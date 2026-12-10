@@ -1,9 +1,15 @@
 <x-marketing-layout :hp="true">
-    {{-- Leads with the searches Google shows this page for ("luma vs eventbrite" at position 7-9,
-         "eventbrite vs ticket tailor" at 16, with no clicks into November 2026), which the two
-         match-up sections below answer, and keeps its keyword (config/marketing_keywords.php). --}}
-    <x-slot name="title">Luma vs Eventbrite vs Ticket Tailor: Compare Event Platforms</x-slot>
-    <x-slot name="description">Luma vs Eventbrite and Eventbrite vs Ticket Tailor, with fees worked out per ticket, then Event Schedule against {{ count($headToHead) }} platforms feature by feature.</x-slot>
+    {{-- Written for the searches this page lost after the July 2026 redesign (Search Console,
+         May-July against September-December 2026): "luma vs meetup", "eventbrite vs meetup",
+         "eventzilla vs eventbrite", "luma events pricing", "eventbrite vs dice", "ticketleap vs
+         ticket tailor". Until July every platform stood on the page as a visible card with its
+         fee beside its name, and Meetup was in the title; the redesign moved them into a tab
+         picker that showed one at a time. The fee table under the hero puts every name and fee
+         back in view, and the match-ups answer the pairs people search for. It keeps its keyword
+         (config/marketing_keywords.php) and the two pairs it still ranks for ("luma vs
+         eventbrite", "eventbrite vs ticket tailor"). --}}
+    <x-slot name="title">Compare Event Platforms: Luma vs Eventbrite vs Meetup & More</x-slot>
+    <x-slot name="description">Luma vs Eventbrite, Eventbrite vs Ticket Tailor, Meetup, DICE and Eventzilla: every event platform's fees and pricing per ticket, side by side.</x-slot>
     <x-slot name="breadcrumbTitle">Compare</x-slot>
 
     @php
@@ -52,23 +58,22 @@
             ],
         ];
 
+        // TicketLeap set beside Ticket Tailor, for "ticketleap vs ticket tailor".
+        $tl = $rates['ticketleap'];
+        $matchupTables['eventbrite-vs-ticket-tailor'][] = ['name' => 'TicketLeap', 'note' => $tl['label'], 'fee' => $tl];
+
+        // One competitor's line from the head-to-head data (ComparisonData, re-checked against each
+        // platform's own pages), so a sentence here never restates a fee of its own.
+        $fact = fn (string $slug, string $feature) => collect($headToHead[$slug]['rows'] ?? [])->firstWhere('feature', $feature)['theirs'] ?? null;
+
         // Both the visible FAQ and its JSON-LD read this one array, so the two
-        // can no longer drift. The fee question deliberately does not restate
-        // /pricing's FAQ answer; it points at the calculator on this page.
+        // can no longer drift. Questions the match-up sections do not already
+        // answer, from the same rates as the tables.
         $compareFaqs = [
             [
-                'q' => 'Luma vs Eventbrite: which should I use?',
-                'a' => 'Luma if your audience already knows you: it has polished event pages, can host the stream for an online event, and lets three admins run a calendar on its free plan. Eventbrite if you need buyers who have never heard of you: its marketplace sends people to your listing, and it takes the card payment itself, so you do not need a payment account of your own. Luma costs less per ticket at ordinary prices; Eventbrite has recurring events and password-protected events, which Luma does not.',
-            ],
-            [
-                'q' => 'Is Luma cheaper than Eventbrite for paid tickets?',
-                'a' => 'At most prices, yes. On a '.$usdWhole(25).' ticket, Luma\'s free plan and Stripe take '.$usd($allIn($lumaFree, 25)).' between them, and Eventbrite takes '.$usd($allIn($eb, 25)).' including its own processing.'
-                    .($lumaEbCrossover ? ' Eventbrite\'s fee is partly fixed, so above about '.$usdWhole(ceil($lumaEbCrossover)).' a ticket it becomes the cheaper of the two.' : '')
-                    .' Once you sell more than about '.$usdWhole($lumaPlusBreakEven).' of tickets a month, Luma Plus at '.$usdWhole($lumaPlusMonthly).' a month, billed annually, costs less than the free plan\'s '.(int) round($lumaFree['percent'] * 100).'%.',
-            ],
-            [
-                'q' => 'Eventbrite vs Ticket Tailor: which costs less?',
-                'a' => 'Ticket Tailor, at every ticket price we can work out. It charges a flat fee per ticket ('.$ttBand.' in the US, $0.85 pay as you go and less with prepaid credits) and your own Stripe, PayPal or Square account charges its processing. On a '.$usdWhole(25).' ticket that comes to about '.$usd($allIn($tt, 25)).', against '.$usd($allIn($eb, 25)).' on Eventbrite, and the gap grows with the price. What Eventbrite gives back for the difference is its marketplace and a checkout you do not have to set up.',
+                'q' => 'Is Luma free, and what are Luma\'s ticket fees?',
+                'a' => 'Luma is free to use, and free events cost nothing. On paid tickets its free plan takes '.(int) round($lumaFree['percent'] * 100).'% of each one, and Stripe\'s card fee comes on top. Luma Plus costs '.$usdWhole($lumaPlusMonthly).' a month, billed annually, and takes no share of tickets, so it comes out cheaper than the free plan when your ticket sales pass about '.$usdWhole($lumaPlusBreakEven).' of tickets a month. On a '.$usdWhole(25).' ticket, Luma\'s free plan and Stripe take '.$usd($allIn($lumaFree, 25)).' between them, and Eventbrite takes '.$usd($allIn($eb, 25)).' including its own processing.'
+                    .($lumaEbCrossover ? ' Eventbrite\'s fee is partly fixed, so above about '.$usdWhole(ceil($lumaEbCrossover)).' a ticket it becomes the cheaper of the two.' : ''),
             ],
             [
                 'q' => 'Does Luma or another event platform work better for paid ticketed events?',
@@ -77,34 +82,6 @@
             [
                 'q' => 'Does Event Schedule really charge no platform fees?',
                 'a' => 'Correct. We never take a percentage of your ticket sales on any plan. You pay your payment processor directly, and on Stripe that is '.str_replace(' per ticket', ' a payment', $rates['stripe']['label']).' in the US. Money from ticket sales goes straight to your own Stripe or PayPal account, not through us.',
-            ],
-            [
-                'q' => 'Can buyers pay with PayPal, and can I refund them from Event Schedule?',
-                'a' => 'Yes to both, on Pro. You connect your own Stripe or PayPal account and choose one for each event, and the money goes to that account. A Stripe, PayPal or Razorpay sale can be refunded from the Sales page in full or in part, with the money going back through the same provider, and a partial refund leaves the tickets valid. A sale taken another way, such as cash or a payment link, is marked as refunded instead, which records it without moving any money.',
-            ],
-            [
-                'q' => 'Does Event Schedule have reserved seating?',
-                'a' => 'Yes, on the Enterprise plan, for venue schedules. You draw a seating plan once, with sections, rows, tables and standing areas, and reuse it for every date. Buyers pick their seats from the map, and the box office can hold seats back, book seats for a phone order, move a buyer or release a seat.',
-            ],
-            [
-                'q' => 'Can someone buy tickets to several events at once, or pay in installments?',
-                'a' => 'Yes. A buyer can put tickets to several of your events in one cart and pay once, and the cart works with Stripe and PayPal. Installments are a Pro feature that runs on Stripe: the first payment is taken at checkout, the ticket is valid straight away, and the rest are charged to the same card month by month.',
-            ],
-            [
-                'q' => 'How is this different from the pricing page?',
-                'a' => 'The pricing page explains what Event Schedule costs. This page puts those costs next to what other platforms charge for the same event, using their published rates, so you can see the difference rather than take our word for it.',
-            ],
-            [
-                'q' => 'Can I move my events over from another platform?',
-                'a' => 'Yes. The Eventbrite import brings events across with their venues, tickets and images, and people who already bought can be imported from a CSV of up to 5,000 rows; both are Pro features. From anywhere else, paste the listing text or drop in a flyer image and the details are filled in for you.',
-            ],
-            [
-                'q' => 'Which of these platforms are open source?',
-                'a' => 'Five of them: Event Schedule, Pretix, Hi.Events, Mobilizon and The Events Calendar. All five publish their source and can be selfhosted. Event Schedule runs on standard PHP and MySQL hosting, Pretix and Hi.Events expect Docker, PostgreSQL and Redis, Mobilizon runs on Elixir and PostgreSQL, and The Events Calendar is a WordPress plugin.',
-            ],
-            [
-                'q' => 'Do I have to pay to use Event Schedule?',
-                'a' => 'Not to publish. The free plan is free forever with unlimited events, unlimited schedules and unlimited free registration. Selling a ticket that carries a price is Pro at '.plan_price($rates['eventschedule']['monthly']).'/mo, which also adds the API, and selfhosted installs get every paid feature at no cost.',
             ],
         ];
     @endphp
@@ -148,8 +125,8 @@
            There are no competitor logos in this repo and none will be
            added (trademarks, and the no-new-asset rule), so the page's
            identity is typographic: the `vs` mark, set in the accent
-           gradient, between the two columns of every head-to-head and
-           on the picker chips. A type device, not decoration - nothing
+           gradient, in the hero and between the two names of every
+           match-up. A type device, not decoration - nothing
            here animates on its own.
 
            Colour rules:
@@ -225,47 +202,6 @@
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
-        }
-
-        /* ---- Platform picker ----------------------------------------
-           A chip per competitor will not fit in a horizontal tab strip at
-           any width, so the tablist wraps into a grid. Panels ship visible
-           and the script hides the inactive ones, so no-JS visitors and
-           crawlers get every head-to-head. */
-        .es-chip {
-            transition: border-color 0.2s, background-color 0.2s, color 0.2s, transform 0.2s;
-        }
-        .es-chip[aria-selected="true"] {
-            border-color: #2563eb;
-            background: #eff6ff;
-            color: #1d4ed8;
-        }
-        .dark .es-chip[aria-selected="true"] {
-            border-color: rgba(96, 165, 250, 0.6);
-            background: rgba(37, 99, 235, 0.16);
-            color: #93c5fd;
-        }
-        .es-chip:hover { transform: translateY(-1px); }
-
-        /* Arrow keys move focus with a programmatic .focus(), which Chrome
-           does not reliably treat as :focus-visible, so the script flags a
-           keyboard state and plain :focus is honoured in it. */
-        .es-chip:focus-visible,
-        .es-picker.is-kbd .es-chip:focus,
-        .es-more:focus-visible {
-            outline: 2px solid #2563eb;
-            outline-offset: 2px;
-        }
-        .dark .es-chip:focus-visible,
-        .dark .es-picker.is-kbd .es-chip:focus,
-        .dark .es-more:focus-visible { outline-color: #60a5fa; }
-
-        /* Below sm only the first eight chips show until "show all" is used.
-           Without JS every chip is visible and the button is hidden. */
-        .es-more { display: none; }
-        .es-picker.is-ready .es-more { display: inline-flex; }
-        @media (max-width: 639px) {
-            .es-picker.is-ready:not(.is-expanded) .es-chip[data-overflow="1"] { display: none; }
         }
 
         {{-- The full matrix --}}
@@ -369,12 +305,12 @@
                     </svg>
                     <span class="text-sm font-medium tracking-wide text-gray-600 dark:text-gray-300">Compare event platforms, all {{ count($headToHead) }}</span>
                 </x-marketing.hero-eyebrow>
-                <span class="es-mask"><span class="es-mask-line">Event Schedule</span></span>
-                <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-vs">vs</span> <span class="text-gradient-compare">everyone else</span></span></span>
+                <span class="es-mask"><span class="es-mask-line">Luma <span class="es-vs">vs</span> Eventbrite <span class="es-vs">vs</span> Meetup</span></span>
+                <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="text-gradient-compare">and {{ count($headToHead) - 3 }} more, fees included</span></span></span>
             </h1>
 
             <p class="es-fade-up es-d-2 mx-auto mb-8 max-w-3xl text-lg text-gray-500 dark:text-gray-400 sm:text-xl">
-                Feature by feature against {{ count($headToHead) }} platforms, with their published rates and ours. No platform fees on our side, on any plan.
+                No platform is the best for everyone. Eventbrite, Meetup and DICE come with an audience of their own and charge for it in fees or a subscription; Luma suits a community that already follows you; Ticket Tailor, Eventzilla and TicketLeap sell tickets without a marketplace. Here is what each one charges, the match-ups people ask about, and where Event Schedule fits: no platform fee on any plan.
             </p>
 
             <div class="es-fade-up es-d-3 flex flex-col items-center justify-center gap-4 sm:flex-row">
@@ -393,94 +329,68 @@
                  lower down, and this says so before they decide the page is not for them. --}}
             <nav class="es-fade-up es-d-3 mt-8 flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-sm" aria-label="Platform match-ups on this page">
                 <span class="text-gray-500 dark:text-gray-400">Comparing two others?</span>
-                <a href="#luma-vs-eventbrite" class="rounded-lg border border-gray-200 bg-white/70 px-3 py-1.5 font-semibold text-gray-700 transition-colors hover:border-blue-300 hover:text-blue-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-200 dark:hover:border-blue-400/40 dark:hover:text-blue-300">Luma vs Eventbrite</a>
-                <a href="#eventbrite-vs-ticket-tailor" class="rounded-lg border border-gray-200 bg-white/70 px-3 py-1.5 font-semibold text-gray-700 transition-colors hover:border-blue-300 hover:text-blue-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-200 dark:hover:border-blue-400/40 dark:hover:text-blue-300">Eventbrite vs Ticket Tailor</a>
+                @foreach ([['luma-vs-eventbrite', 'Luma vs Eventbrite'], ['eventbrite-vs-ticket-tailor', 'Eventbrite vs Ticket Tailor'], ['meetup-vs-eventbrite', 'Meetup vs Eventbrite vs Luma'], ['eventbrite-vs-dice', 'Eventbrite vs DICE'], ['eventzilla-vs-eventbrite', 'Eventzilla vs Eventbrite']] as [$jump, $jumpLabel])
+                    <a href="#{{ $jump }}" class="rounded-lg border border-gray-200 bg-white/70 px-3 py-1.5 font-semibold text-gray-700 transition-colors hover:border-blue-300 hover:text-blue-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-200 dark:hover:border-blue-400/40 dark:hover:text-blue-300">{{ $jumpLabel }}</a>
+                @endforeach
             </nav>
         </div>
     </section>
 
     <!-- ============================================================ -->
-    <!-- Head to head: the picker                                    -->
+    <!-- Every platform's fees, in one visible table                 -->
     <!-- ============================================================ -->
-    {{-- This replaces both the old six-column matrix as lead content and the
-         separate "Detailed comparisons" card grid: the chips are the directory
-         of every comparison page, so none is listed twice. --}}
+    {{-- Until July 2026 every platform was a visible card with its fee beside its name, and the
+         page ranked for searches that name two of them ("luma vs meetup", "eventbrite vs
+         eventzilla"). The redesign put them in a tab picker that showed one at a time, and those
+         searches went. This is one table again, read from the same head-to-head rows the
+         comparison pages use (ComparisonHub::headToHead()), so no fee is written twice. Event
+         Schedule is the last row, not the first: this is a list of fees, not a ranking. --}}
+    @php
+        $ourPlan = $headToHead['eventbrite']['rows'][1]['ours'] ?? null;
+    @endphp
     <section id="head-to-head" class="relative scroll-mt-24 overflow-hidden bg-gray-50 py-16 dark:bg-[#0f0f14] lg:py-24">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mb-8 text-center">
                 <h2 class="es-balance text-3xl font-black tracking-tight text-gray-900 dark:text-white md:text-5xl" data-reveal>
-                    Which are you <span class="text-gradient-compare">using today?</span>
+                    Event platform fees and pricing, <span class="text-gradient-compare">side by side</span>
                 </h2>
                 <p class="mx-auto mt-4 max-w-2xl text-lg text-gray-500 dark:text-gray-400" data-reveal style="--reveal-delay: 0.1s;">
-                    Pick a platform for the short version. Every one has a full comparison behind it.
+                    What each platform takes from a ticket, and what it charges by the month, from its own published pricing. Every name opens a full comparison.
                 </p>
             </div>
 
-            <div class="es-picker" data-reveal="panel">
-                <div class="mb-3 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Choose a platform to compare">
-                    @foreach ($headToHead as $slug => $c)
-                        <button type="button"
-                                class="es-chip rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-300"
-                                role="tab"
-                                id="chip-{{ $slug }}"
-                                aria-controls="vs-{{ $slug }}"
-                                aria-selected="{{ $loop->first ? 'true' : 'false' }}"
-                                tabindex="{{ $loop->first ? '0' : '-1' }}"
-                                @if ($loop->index >= 8) data-overflow="1" @endif>{{ $c['name'] }}</button>
-                    @endforeach
+            <div class="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]" data-reveal="panel">
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-[40rem] text-sm">
+                        <caption class="sr-only">Platform fees and paid plan prices of {{ count($headToHead) }} event platforms, and Event Schedule's</caption>
+                        <thead>
+                            <tr class="border-b border-gray-200 text-xs uppercase tracking-wider text-gray-500 dark:border-white/10 dark:text-gray-400">
+                                <th scope="col" class="px-6 py-3 text-start font-semibold">Platform</th>
+                                <th scope="col" class="px-4 py-3 text-start font-semibold">Fee on a paid ticket</th>
+                                <th scope="col" class="px-4 py-3 text-start font-semibold">Plan price</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                            @foreach ($headToHead as $slug => $c)
+                                <tr>
+                                    <th scope="row" class="px-6 py-3 text-start font-normal">
+                                        <a href="{{ route($c['route']) }}" class="font-semibold text-gray-900 hover:text-blue-700 hover:underline dark:text-white dark:hover:text-blue-300">{{ $c['name'] }}</a>
+                                    </th>
+                                    <td class="es-cost px-4 py-3">{{ $fact($slug, 'Platform fees') ?? 'See the comparison' }}</td>
+                                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ $fact($slug, 'Paid plan price') ?? $fact($slug, 'Free plan') ?? 'See the comparison' }}</td>
+                                </tr>
+                            @endforeach
+                            <tr class="bg-blue-50/60 dark:bg-blue-500/[0.06]">
+                                <th scope="row" class="px-6 py-3 text-start font-semibold text-gray-900 dark:text-white">Event Schedule</th>
+                                <td class="es-keep px-4 py-3 font-semibold">0% on every plan</td>
+                                <td class="px-4 py-3 text-gray-700 dark:text-gray-300">Free forever; {{ $ourPlan }} for paid tickets</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
-
-                <div class="mb-8 text-center">
-                    <button type="button" class="es-more items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-blue-600 transition-colors hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/10 sm:!hidden" aria-expanded="false">
-                        <span data-more-label>Show all {{ count($headToHead) }}</span>
-                        <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
-                    </button>
-                </div>
-
-                {{-- No data-reveal inside these panels: an element in a hidden
-                     panel never intersects, so it would stay at opacity 0 the
-                     first time its panel is shown. --}}
-                <div class="space-y-10">
-                    @foreach ($headToHead as $slug => $c)
-                        <div class="es-vs-panel" role="tabpanel" id="vs-{{ $slug }}" aria-labelledby="chip-{{ $slug }}" tabindex="0">
-                            <div class="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]">
-
-                                <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-gray-200 px-4 py-4 dark:border-white/10 sm:px-6">
-                                    <div class="text-center">
-                                        <div class="text-base font-bold text-gray-900 dark:text-white sm:text-lg">Event Schedule</div>
-                                        <div class="es-keep text-xs font-semibold uppercase tracking-wider">0% platform fee</div>
-                                    </div>
-                                    <div class="es-vs px-2 text-xl sm:text-2xl" aria-hidden="true">vs</div>
-                                    <div class="text-center">
-                                        <div class="text-base font-bold text-gray-900 dark:text-white sm:text-lg">{{ $c['name'] }}</div>
-                                        <div class="text-xs text-gray-500 dark:text-gray-400">{{ $c['rows'][0]['theirs'] }}</div>
-                                    </div>
-                                </div>
-
-                                <dl class="divide-y divide-gray-100 dark:divide-white/5">
-                                    @foreach ($c['rows'] as $row)
-                                        {{-- Rose is only for the platform fee. It was on "Paid plan
-                                             price" too, which rendered values like "Free (fees on
-                                             tickets)" in red and read as a contradiction. --}}
-                                        @php $isMoney = $row['feature'] === 'Platform fees'; @endphp
-                                        <div class="grid grid-cols-[1fr_auto_1fr] items-start gap-2 px-4 py-3.5 sm:px-6">
-                                            <dd class="text-end text-sm font-medium text-gray-800 dark:text-gray-200">{{ $row['ours'] }}</dd>
-                                            <dt class="px-2 text-center text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ $row['feature'] }}</dt>
-                                            <dd class="text-sm {{ $isMoney ? 'es-cost font-semibold' : 'text-gray-600 dark:text-gray-400' }}">{{ $row['theirs'] }}</dd>
-                                        </div>
-                                    @endforeach
-                                </dl>
-
-                                <div class="border-t border-gray-200 px-4 py-4 text-center dark:border-white/10 sm:px-6">
-                                    <a href="{{ route($c['route']) }}" class="group inline-flex items-center gap-2 text-sm font-semibold text-blue-600 transition-all hover:gap-3 dark:text-blue-400">
-                                        Full Event Schedule <span class="es-vs">vs</span> {{ $c['name'] }} comparison
-                                        <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
+                <p class="border-t border-gray-200 px-6 py-4 text-xs text-gray-500 dark:border-white/10 dark:text-gray-400">
+                    Published US rates. Card processing (Stripe's {{ $stripeRate['label'] }}) is added on top wherever the platform does not process the payment itself. The fee calculator below works a whole event out from the same rates.
+                </p>
             </div>
         </div>
     </section>
@@ -508,37 +418,32 @@
                             'Your audience already knows you, and you need good-looking pages and RSVPs more than discovery.',
                             'You run online sessions and want the stream hosted for you rather than a link to a room somewhere else.',
                             'Several people run the calendar: three admins on the free plan, five on Plus.',
-                            'You sell more than about '.$usdWhole($lumaPlusBreakEven).' of tickets a month, where Plus at '.$usdWhole($lumaPlusMonthly).' a month costs less than the free plan\'s '.(int) round($lumaFree['percent'] * 100).'%.',
                         ],
                         'lacks' => 'a repeating series (each date is a copy of the last), password-protected events (unlisted is as private as it gets), and a custom domain, the API or webhooks without Plus.',
                         'route' => 'marketing.compare_luma',
                     ],
                     [
                         'name' => 'Eventbrite',
-                        'picks' => array_values(array_filter([
+                        'picks' => [
                             'You need buyers who have never heard of you: the marketplace and its promotion tools, paid ads included, bring them.',
                             'You would rather not open a payment account: Eventbrite takes the card payment itself.',
-                            $lumaEbCrossover ? 'Your tickets are expensive: above about '.$usdWhole(ceil($lumaEbCrossover)).' its partly fixed fee costs less than Luma\'s percentage.' : null,
                             'You want recurring events, password-protected events and a team on one account, all of which it has.',
-                        ])),
+                        ],
                         'lacks' => 'your own domain, or a page without Eventbrite\'s branding, at any price; two-way calendar sync; and fees that are the highest of the two at ordinary prices, which buyers pay by default unless you absorb them.',
                         'route' => 'marketing.compare_eventbrite',
                     ],
                 ],
-                'aside' => [
-                    'title' => 'And Partiful?',
-                    'text' => 'Partiful is a free invite and RSVP app for social events, with themed pages, text blasts and reminders. Hosts in the US and UK can sell tickets, with fees that depend on the event\'s size and price, and there are no repeating events. It suits a party; for a run of ticketed dates, the two above are the closer match.',
-                    'route' => 'marketing.compare_partiful',
-                    'link' => 'Partiful compared with Event Schedule',
-                ],
-                'fit' => 'Event Schedule sits between the two. Like Luma, the audience is yours to bring, because there is no marketplace sending buyers in. Unlike either, there is no platform fee on any plan: the buyer pays through your own Stripe or PayPal account, the processor\'s rate is the only deduction, and a priced ticket needs Pro at '.plan_price($rates['eventschedule']['monthly']).'/mo. Events repeat as a real series on every plan, and password-protected events come with Enterprise.',
+                'aside' => null,
+                'caption' => 'Luma vs Eventbrite fees on one ticket',
+                'fit' => 'Event Schedule sits between the two. Like Luma, the audience is yours to bring, because there is no marketplace sending buyers in. Unlike either, there is no platform fee on any plan: the buyer pays through your own Stripe or PayPal account, and a priced ticket needs Pro at '.plan_price($rates['eventschedule']['monthly']).'/mo. Events repeat as a real series on every plan.',
             ],
             [
                 'id' => 'eventbrite-vs-ticket-tailor',
                 'left' => 'Eventbrite',
                 'right' => 'Ticket Tailor',
                 'bg' => 'bg-gray-50 dark:bg-[#0f0f14]',
-                'lead' => 'Both are built for selling tickets, and they charge in opposite ways. Eventbrite takes a share of every ticket plus a fixed fee, and processes the payment itself. Ticket Tailor charges a flat fee per ticket whatever it costs, and you connect your own Stripe, PayPal or Square account, which charges its own processing. Per ticket, Ticket Tailor costs less at every price we can work out, and the gap grows with the price.',
+                'lead' => 'Both are built for selling tickets, and they charge in opposite ways. Eventbrite takes a share of every ticket plus a fixed fee, and processes the payment itself. Ticket Tailor charges a flat fee per ticket whatever it costs, and you connect your own Stripe, PayPal or Square account, which charges its own processing. Per ticket, Ticket Tailor costs less at every price we can work out, and the gap grows with the price. TicketLeap, the other seller often set beside Ticket Tailor, charges the way Eventbrite does: '.$tl['label'].', with a flat fee on the cheapest tickets and a cap on the per-ticket fee.',
+                'caption' => 'Ticket Tailor vs Eventbrite fees on one ticket, with TicketLeap',
                 'cards' => [
                     [
                         'name' => 'Eventbrite',
@@ -562,7 +467,7 @@
                     ],
                 ],
                 'aside' => null,
-                'fit' => 'Event Schedule takes Ticket Tailor\'s side of the argument one step further: no fee per ticket at all, only the processor\'s rate on your own account and a flat '.plan_price($rates['eventschedule']['monthly']).'/mo for Pro, whether you sell ten tickets or ten thousand. It adds newsletters and two-way calendar sync on every plan. It does not take Square, and holds and phone bookings live in the box office that comes with allocated seating on Enterprise.',
+                'fit' => 'Event Schedule takes Ticket Tailor\'s side of the argument one step further: no fee per ticket at all, only the processor\'s rate on your own account and a flat '.plan_price($rates['eventschedule']['monthly']).'/mo for Pro, whether you sell ten tickets or ten thousand, with newsletters and two-way calendar sync on every plan. It does not take Square.',
             ],
         ];
     @endphp
@@ -607,7 +512,7 @@
                 <div class="mt-4 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]" data-reveal="panel">
                     <div class="overflow-x-auto">
                         <table class="w-full min-w-[34rem] text-sm">
-                            <caption class="px-6 pt-5 text-start text-base font-bold text-gray-900 dark:text-white">What comes out of one ticket</caption>
+                            <caption class="px-6 pt-5 text-start text-base font-bold text-gray-900 dark:text-white">{{ $m['caption'] }}</caption>
                             <thead>
                                 <tr class="border-b border-gray-200 text-xs uppercase tracking-wider text-gray-500 dark:border-white/10 dark:text-gray-400">
                                     <th scope="col" class="px-6 py-3 text-start font-semibold">Platform</th>
@@ -648,12 +553,11 @@
                         </table>
                     </div>
                     <p class="border-t border-gray-200 px-6 py-4 text-xs text-gray-500 dark:border-white/10 dark:text-gray-400">
-                        The large figure is everything taken from one ticket, the platform's fee and card processing together; the small one is the platform's fee alone. Published US rates, one ticket per order, with the organizer absorbing the fees.
-                        Stripe's card rate ({{ $stripeRate['label'] }}) is added where the platform does not process the payment itself.
+                        Large: everything taken from one ticket, fee and card processing together. Small: the platform's own fee. Published US rates, one ticket per order, fees absorbed, with Stripe's {{ $stripeRate['label'] }} added where the platform does not process the payment itself.
                         @if ($m['id'] === 'luma-vs-eventbrite')
                             Luma Plus's monthly charge is not in the per-ticket figure.
                         @else
-                            Ticket Tailor is shown at the middle of {{ $ttBand }} per ticket: $0.85 pay as you go, less with prepaid credits.
+                            Ticket Tailor is shown at the middle of its {{ $ttBand }} range.
                         @endif
                         The <x-link href="{{ marketing_url('/ticket-fee-calculator') }}">ticket fee calculator</x-link> works out a whole event from the same rates.
                     </p>
@@ -684,13 +588,84 @@
     @endforeach
 
     <!-- ============================================================ -->
+    <!-- Meetup, DICE and Eventzilla                                 -->
+    <!-- ============================================================ -->
+    {{-- The other pairs people search ("eventbrite vs meetup", "luma vs meetup", "eventbrite vs
+         dice", "eventzilla vs eventbrite"), each answered from that platform's comparison entry.
+         Every fee is read from the head-to-head rows, never typed here. --}}
+    @php
+        $moreMatchups = [
+            [
+                'id' => 'meetup-vs-eventbrite',
+                'title' => 'Meetup vs Eventbrite vs Luma',
+                'text' => 'Meetup is a network of local groups: people discover new groups through Meetup itself, with member profiles, RSVPs and group discussions, and that audience is what organizers pay for. Eventbrite sells tickets through a marketplace to people who have never heard of you, and Luma gives a community it already has polished pages and RSVPs. Pick Meetup for a group that wants strangers to find it and join, Eventbrite to sell tickets to a wide public, and Luma when the people are already yours.',
+                'fees' => [['Meetup', 'meetup', 'marketing.compare_meetup'], ['Eventbrite', 'eventbrite', 'marketing.compare_eventbrite'], ['Luma', 'luma', 'marketing.compare_luma']],
+            ],
+            [
+                'id' => 'eventbrite-vs-dice',
+                'title' => 'Eventbrite vs DICE',
+                'text' => 'DICE is mobile-first ticketing for live music and nightlife: fans find shows in its app, and each ticket is tied to the fan\'s phone to stop scalping. It costs organizers nothing and charges its service fee to the buyer. Eventbrite covers every kind of event, takes the card payment itself and charges per ticket, which buyers pay by default unless you absorb it. Pick DICE for gigs and club nights whose fans already use the app, and Eventbrite when the event is not a show.',
+                'fees' => [['DICE', 'dice', 'marketing.compare_dice'], ['Eventbrite', 'eventbrite', 'marketing.compare_eventbrite']],
+            ],
+            [
+                'id' => 'eventzilla-vs-eventbrite',
+                'title' => 'Eventzilla vs Eventbrite',
+                'text' => 'Eventzilla is registration and ticketing built for conferences: badge printing with QR codes, speaker and session management, and integrations with Zapier, HubSpot and Salesforce. It is free for free events and charges per registration on paid ones, on a choice of plans. Eventbrite has the marketplace and the brand buyers recognise; Eventzilla has the conference tools. Pick Eventzilla for a conference with badges and sessions, and Eventbrite when the audience still has to find you.',
+                'fees' => [['Eventzilla', 'eventzilla', 'marketing.compare_eventzilla'], ['Eventbrite', 'eventbrite', 'marketing.compare_eventbrite']],
+            ],
+        ];
+    @endphp
+    <section id="more-matchups" class="relative scroll-mt-24 overflow-hidden bg-white py-16 dark:bg-[#0a0a0f] lg:py-24">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div class="mb-10 text-center">
+                <h2 class="es-balance text-3xl font-black tracking-tight text-gray-900 dark:text-white md:text-5xl" data-reveal>
+                    Meetup, DICE <span class="es-vs">and</span> <span class="text-gradient-compare">Eventzilla</span>
+                </h2>
+                <p class="mx-auto mt-4 max-w-3xl text-lg text-gray-600 dark:text-gray-400" data-reveal style="--reveal-delay: 0.1s;">
+                    Three more platforms people weigh against Eventbrite and Luma, and what each one is for.
+                </p>
+            </div>
+
+            <div class="grid gap-4 lg:grid-cols-3" data-reveal-group="90">
+                @foreach ($moreMatchups as $mm)
+                    <div id="{{ $mm['id'] }}" class="flex scroll-mt-24 flex-col rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/[0.04] sm:p-8" data-reveal="panel">
+                        <h3 class="mb-3 text-xl font-bold text-gray-900 dark:text-white">{{ $mm['title'] }}</h3>
+                        <p class="mb-5 text-gray-700 dark:text-gray-300">{{ $mm['text'] }}</p>
+                        <dl class="mb-6 space-y-2 rounded-2xl bg-gray-50 p-4 text-sm dark:bg-white/[0.03]">
+                            @foreach ($mm['fees'] as [$feeName, $feeSlug, $feeRoute])
+                                <div>
+                                    <dt class="inline font-semibold text-gray-800 dark:text-gray-200">{{ $feeName }}:</dt>
+                                    <dd class="inline text-gray-600 dark:text-gray-400">{{ $fact($feeSlug, 'Platform fees') }}; {{ lcfirst($fact($feeSlug, 'Paid plan price') ?? '') }}</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                        <a href="{{ route($mm['fees'][0][2]) }}" class="group mt-auto inline-flex items-center gap-2 text-sm font-semibold text-blue-600 transition-all hover:gap-3 dark:text-blue-400">
+                            {{ $mm['fees'][0][0] }} compared with Event Schedule
+                            <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                        </a>
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="mt-4 rounded-3xl border border-blue-200 bg-blue-50/60 p-6 dark:border-blue-400/20 dark:bg-blue-500/[0.06] sm:p-8" data-reveal="panel">
+                <h3 class="mb-3 text-lg font-bold text-gray-900 dark:text-white">Where Event Schedule fits</h3>
+                <p class="text-gray-700 dark:text-gray-300">Event Schedule has no marketplace or app audience, so like Luma it suits people you can reach yourself: through your schedule's page, its followers, newsletters and a calendar embedded on your own site, and its events sync both ways with {{ outlook_sync_enabled() ? 'Google Calendar, Outlook and any CalDAV server' : 'Google Calendar and any CalDAV server' }}, free on every plan. In return there is no platform fee on any plan, the money goes to your own Stripe or PayPal account, and a priced ticket needs Pro at {{ plan_price($rates['eventschedule']['monthly']) }}/mo. Moving over is not a retype: on Pro, events come across from Eventbrite with their venues, tickets and images, and from anywhere else you paste the listing or drop in a flyer.</p>
+                <p class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                    <x-link href="{{ route('marketing.switch_from_eventbrite') }}">Leaving Eventbrite: what the import brings across</x-link>
+                    <x-link href="{{ route('marketing.replace') }}">Replacing a workaround rather than a platform</x-link>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
     <!-- What it actually costs                                      -->
     <!-- ============================================================ -->
     {{-- Not a duplicate of /pricing's calculator: that one compares us with
          "a typical platform" at Eventbrite's rates, this one names real platforms
          at their published rates. Both read App\Services\Marketing\TicketFees, so the two
          cannot disagree. --}}
-    <section id="fees" class="relative scroll-mt-24 overflow-hidden bg-white py-16 dark:bg-[#0a0a0f] lg:py-24">
+    <section id="fees" class="relative scroll-mt-24 overflow-hidden bg-gray-50 py-16 dark:bg-[#0f0f14] lg:py-24">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mb-10 text-center">
                 <h2 class="es-balance text-3xl font-black tracking-tight text-gray-900 dark:text-white md:text-5xl" data-reveal>
@@ -719,7 +694,7 @@
         // as well as every row, so the button offered "294 rows" of a 42-row table.
         $matrixRowCount = array_sum(array_map('count', $sections));
     @endphp
-    <section id="matrix" class="scroll-mt-24 bg-gray-50 py-16 dark:bg-[#0f0f14] lg:py-24">
+    <section id="matrix" class="scroll-mt-24 bg-white py-16 dark:bg-[#0a0a0f] lg:py-24">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {{-- Ships open, and the script closes it below md. It must not start
                  closed on desktop: a closed <details> has zero-size boxes, which
@@ -802,222 +777,6 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- Why Event Schedule: the illustrated block                   -->
-    <!-- ============================================================ -->
-    {{-- These six used to be icon-and-prose tiles in six competing gradients,
-         showing nothing. Each now carries a mock built from a primitive that
-         already exists, and the gradients collapse to one tint. --}}
-    <section id="why" class="relative scroll-mt-24 overflow-hidden bg-white py-16 dark:bg-[#0a0a0f] lg:py-24">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="mb-10 text-center">
-                <h2 class="es-balance text-3xl font-black tracking-tight text-gray-900 dark:text-white md:text-5xl" data-reveal>
-                    Where we <span class="text-gradient-compare">actually differ</span>
-                </h2>
-                <p class="mx-auto mt-4 max-w-2xl text-lg text-gray-500 dark:text-gray-400" data-reveal style="--reveal-delay: 0.1s;">
-                    Six things the grid above does not make obvious.
-                </p>
-            </div>
-
-            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="80">
-
-                <!-- 1. Zero platform fees: the bars say it faster than the words -->
-                <div class="es-bento group relative" data-tilt="3" data-reveal="panel">
-                    <div class="es-tilt-inner relative flex h-full flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white p-7 dark:border-white/10 dark:bg-white/[0.04]">
-                        <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Zero platform fees</h3>
-                        <p class="mb-6 text-sm text-gray-600 dark:text-gray-400">We never take a cut of a ticket sale, on any plan. You pay your processor and nothing else.</p>
-                        <div class="mt-auto space-y-3" aria-hidden="true">
-                            <div>
-                                <div class="mb-1 flex items-center justify-between text-xs">
-                                    <span class="font-medium text-gray-700 dark:text-gray-300">Event Schedule</span>
-                                    <span class="es-keep font-bold">0%</span>
-                                </div>
-                                <div class="h-2 rounded-full bg-gray-100 dark:bg-white/10"></div>
-                            </div>
-                            <div>
-                                <div class="mb-1 flex items-center justify-between text-xs">
-                                    <span class="font-medium text-gray-700 dark:text-gray-300">Typical platform</span>
-                                    <span class="es-cost font-bold">3.7% + $1.79</span>
-                                </div>
-                                <div class="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10">
-                                    <div class="es-bar h-full w-[78%] rounded-full bg-rose-500" style="--bd: 0.2s;"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 2. Open source: the real star count -->
-                <div class="es-bento group relative" data-tilt="3" data-reveal="panel">
-                    <div class="es-tilt-inner relative flex h-full flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white p-7 dark:border-white/10 dark:bg-white/[0.04]">
-                        <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Open source, actually</h3>
-                        <p class="mb-6 text-sm text-gray-600 dark:text-gray-400">The whole application is public under the Attribution Assurance License. Read it, fork it, or run your own copy.</p>
-                        <div class="mt-auto">
-                            @include('marketing.partials.github-star-badge')
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 3. Selfhosting: corrected claim, and the stack is the proof -->
-                <div class="es-bento group relative" data-tilt="3" data-reveal="panel">
-                    <div class="es-tilt-inner relative flex h-full flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white p-7 dark:border-white/10 dark:bg-white/[0.04]">
-                        <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Simple to selfhost</h3>
-                        <p class="mb-6 text-sm text-gray-600 dark:text-gray-400">Five platforms here can be run yourself. Ours needs standard PHP and MySQL hosting, where Pretix needs Docker, PostgreSQL and Redis.</p>
-                        <div class="mt-auto space-y-3" aria-hidden="true">
-                            @foreach ([['Event Schedule', ['PHP', 'MySQL'], true], ['Pretix', ['Docker', 'PostgreSQL', 'Redis'], false]] as [$stackName, $parts, $isOurs])
-                                <div>
-                                    <div class="mb-1.5 text-xs font-medium text-gray-700 dark:text-gray-300">{{ $stackName }}</div>
-                                    <div class="flex flex-wrap gap-1.5">
-                                        @foreach ($parts as $part)
-                                            <span class="rounded-md border px-2 py-1 font-mono text-[11px] {{ $isOurs
-                                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300'
-                                                : 'border-gray-200 bg-gray-50 text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400' }}">{{ $part }}</span>
-                                        @endforeach
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 4. AI parsing: the shared paste-in, fields-out primitive -->
-                <div class="es-bento group relative" data-tilt="3" data-reveal="panel">
-                    <div class="es-tilt-inner relative flex h-full flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white p-7 dark:border-white/10 dark:bg-white/[0.04]">
-                        <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Paste it, do not type it</h3>
-                        <p class="mb-6 text-sm text-gray-600 dark:text-gray-400">Paste the text of an email or listing, or drop in a flyer image, and the date, time, venue and description are filled in for you.</p>
-                        <div class="mt-auto rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-black/20" aria-hidden="true">
-                            <div class="mb-3 rounded-lg border border-gray-200 bg-white px-3 py-2 text-[11px] italic text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400">
-                                "Friday Night Jazz, Aug 14 at 8pm, The Blue Room"
-                            </div>
-                            <div class="space-y-1.5">
-                                @foreach ([['Event', 'Friday Night Jazz'], ['Date', 'Fri 14 Aug, 8:00 PM'], ['Venue', 'The Blue Room']] as $fi => $field)
-                                    <div class="es-ai-field flex items-center justify-between gap-2 text-[11px]" style="--i: {{ $fi }};">
-                                        <span class="text-gray-500 dark:text-gray-400">{{ $field[0] }}</span>
-                                        <span class="truncate font-medium text-gray-800 dark:text-gray-200">{{ $field[1] }}</span>
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 5. Calendar sync: the two-way pulse -->
-                <div class="es-bento group relative" data-tilt="3" data-reveal="panel">
-                    <div class="es-tilt-inner relative flex h-full flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white p-7 dark:border-white/10 dark:bg-white/[0.04]">
-                        <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Two-way calendar sync</h3>
-                        <p class="mb-6 text-sm text-gray-600 dark:text-gray-400">{{ outlook_sync_enabled() ? 'Google Calendar, Outlook and any CalDAV server' : 'Google Calendar and any CalDAV server' }}, syncing both directions, included free on every plan.</p>
-                        <div class="mt-auto rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-black/20" aria-hidden="true">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="w-[38%] rounded-xl border border-blue-200 bg-blue-50 px-2 py-2.5 text-center dark:border-blue-500/30 dark:bg-blue-500/10">
-                                    <div class="text-[11px] font-semibold text-blue-700 dark:text-blue-300">Your schedule</div>
-                                </div>
-                                <div class="relative h-px flex-1">
-                                    <div class="h-px w-full" style="background-image: linear-gradient(to right, rgba(59, 130, 246, 0.5) 45%, transparent 45%); background-size: 7px 1px;"></div>
-                                    <span class="es-sync-dot"></span>
-                                </div>
-                                <div class="w-[38%] rounded-xl border border-gray-200 bg-white px-2 py-2.5 text-center dark:border-white/10 dark:bg-white/5">
-                                    <div class="text-[11px] font-semibold text-gray-700 dark:text-gray-300">Their calendar</div>
-                                </div>
-                            </div>
-                            <div class="mt-3 text-center text-[10px] text-gray-500 dark:text-gray-400">changes flow both ways</div>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 6. Event graphics: the flyers you already have, composed into one
-                     image. The mock used to be a single invented poster, which the
-                     generator has no concept of: it lays out the flyer images on your
-                     upcoming events, up to 20, and never draws an event from scratch. -->
-                <div class="es-bento group relative" data-tilt="3" data-reveal="panel">
-                    <div class="es-tilt-inner relative flex h-full flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white p-7 dark:border-white/10 dark:bg-white/[0.04]">
-                        <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Share graphics, generated</h3>
-                        <p class="mb-6 text-sm text-gray-600 dark:text-gray-400">The flyers on your next events, up to 20 of them, laid out as one ready-to-post image in your own colors.</p>
-                        <div class="mt-auto flex justify-center" aria-hidden="true">
-                            <div class="w-32 overflow-hidden rounded-xl border border-gray-200 shadow-md dark:border-white/10">
-                                <div class="bg-gradient-to-br from-blue-600 via-sky-600 to-cyan-500 px-3 py-3">
-                                    <div class="text-center text-[9px] font-semibold uppercase tracking-[0.2em] text-white/70">This week</div>
-                                    <div class="mt-2 grid grid-cols-2 gap-1.5">
-                                        @foreach (['Fri 14', 'Sat 15', 'Sat 15', 'Sun 16'] as $tile)
-                                            <div class="flex h-10 items-end rounded-md bg-white/20 p-1">
-                                                <span class="text-[7px] font-bold leading-none text-white/90">{{ $tile }}</span>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                </div>
-                                <div class="bg-white px-3 py-1.5 text-center text-[8px] font-medium text-gray-500 dark:bg-[#101016] dark:text-gray-300">yourschedule.com</div>
-                            </div>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- Switching over (the one dark band)                          -->
-    <!-- ============================================================ -->
-    {{-- Every claim here maps to a real capability in docs/FEATURES.md:
-         Eventbrite import, bulk attendee import from CSV, and backup/restore. --}}
-    <section id="switch" class="es-band-dark relative scroll-mt-24 overflow-hidden py-16 lg:py-24 noise">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 30% 25%, rgba(37, 99, 235, 0.28), rgba(37, 99, 235, 0) 62%);"></div>
-            <div class="grid-overlay absolute inset-0 opacity-30"></div>
-        </div>
-
-        <div class="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div class="mb-10 max-w-2xl">
-                <h2 class="es-balance mb-3 text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal>
-                    Moving over is <span class="text-gradient-compare">not a retype</span>
-                </h2>
-                <p class="text-lg text-gray-300" data-reveal style="--reveal-delay: 0.1s;">
-                    Bring the events and the attendees with you, then keep a copy of everything.
-                </p>
-            </div>
-
-            <div class="grid gap-4 md:grid-cols-3" data-reveal-group="90">
-                @php
-                    $switchSteps = [
-                        ['Import your events', 'On Pro, events come across from Eventbrite directly, with their venues, ticket types and images. Anywhere else, paste the listing text or drop in a flyer image and the AI reads the details out of it.'],
-                        ['Bring the attendees', 'People who already bought import in bulk from a CSV on Pro, up to 5,000 rows at a time, and each one has a ticket with its own QR code here.'],
-                        ['Keep your own copy', 'Backup and restore is built in, images included. Export whenever you like, selfhost it, or walk away with everything.'],
-                    ];
-                @endphp
-                @foreach ($switchSteps as $sIndex => [$sTitle, $sBody])
-                    <div data-reveal class="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
-                        <div class="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/20 text-sm font-bold text-blue-300">{{ $sIndex + 1 }}</div>
-                        <h3 class="mb-2 font-semibold text-white">{{ $sTitle }}</h3>
-                        <p class="text-sm text-gray-400">{{ $sBody }}</p>
-                    </div>
-                @endforeach
-            </div>
-
-            <p class="mt-8 text-sm" data-reveal>
-                <a href="{{ route('marketing.switch_from_eventbrite') }}" class="group inline-flex items-center gap-2 font-medium text-blue-300 transition-all hover:gap-3 hover:text-blue-200">
-                    Leaving Eventbrite? What the import brings across, and what it does not
-                    <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
-                </a>
-            </p>
-            <p class="mt-3 text-sm" data-reveal>
-                <a href="{{ route('marketing.replace') }}" class="group inline-flex items-center gap-2 font-medium text-blue-300 transition-all hover:gap-3 hover:text-blue-200">
-                    Replacing a workaround rather than a platform?
-                    <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
-                </a>
-            </p>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
     <!-- FAQ                                                         -->
     <!-- ============================================================ -->
     <section id="faq" class="scroll-mt-24 bg-white py-16 dark:bg-[#0a0a0f] lg:py-24">
@@ -1088,13 +847,12 @@
     @php
         $dotSections = [
             ['top', 'Top'],
-            ['head-to-head', 'Head to head'],
+            ['head-to-head', 'Fees side by side'],
             ['luma-vs-eventbrite', 'Luma vs Eventbrite'],
             ['eventbrite-vs-ticket-tailor', 'Eventbrite vs Ticket Tailor'],
+            ['more-matchups', 'Meetup, DICE and Eventzilla'],
             ['fees', 'What it costs'],
             ['matrix', 'The whole grid'],
-            ['why', 'Where we differ'],
-            ['switch', 'Switching over'],
             ['faq', 'FAQ'],
             ['claim', 'Get started'],
         ];
@@ -1112,67 +870,8 @@
         </ul>
     </nav>
 
-    <!-- Platform picker and matrix disclosure (no inline handlers); the fee calculator carries its own script -->
+    <!-- Matrix disclosure (no inline handlers); the fee calculator carries its own script -->
     <script {!! nonce_attr() !!}>
-        (function () {
-            var wrap = document.querySelector('.es-picker');
-            if (!wrap) return;
-
-            var chips = Array.prototype.slice.call(wrap.querySelectorAll('[role="tab"]'));
-            var panels = Array.prototype.slice.call(wrap.querySelectorAll('[role="tabpanel"]'));
-            var more = wrap.querySelector('.es-more');
-            if (chips.length !== panels.length || !chips.length) return;
-
-            function select(index, focus) {
-                chips.forEach(function (chip, i) {
-                    var active = i === index;
-                    chip.setAttribute('aria-selected', active ? 'true' : 'false');
-                    chip.setAttribute('tabindex', active ? '0' : '-1');
-                    if (active && focus) chip.focus();
-                });
-                panels.forEach(function (panel, i) {
-                    if (i === index) {
-                        panel.removeAttribute('hidden');
-                    } else {
-                        panel.setAttribute('hidden', '');
-                    }
-                });
-            }
-
-            chips.forEach(function (chip, i) {
-                chip.addEventListener('click', function () {
-                    wrap.classList.remove('is-kbd');
-                    select(i, false);
-                });
-                chip.addEventListener('keydown', function (e) {
-                    var next = null;
-                    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % chips.length;
-                    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (i - 1 + chips.length) % chips.length;
-                    if (e.key === 'Home') next = 0;
-                    if (e.key === 'End') next = chips.length - 1;
-                    if (next === null) return;
-                    e.preventDefault();
-                    // Arrow keys move focus programmatically, which Chrome does not
-                    // reliably treat as :focus-visible, so flag the keyboard state.
-                    wrap.classList.add('is-kbd');
-                    select(next, true);
-                });
-            });
-
-            if (more) {
-                more.addEventListener('click', function () {
-                    var expanded = wrap.classList.toggle('is-expanded');
-                    more.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-                    var label = more.querySelector('[data-more-label]');
-                    if (label) label.textContent = expanded ? 'Show fewer' : 'Show all ' + chips.length;
-                });
-            }
-
-            // Only now do panels start hiding: without JS every panel stays visible.
-            wrap.classList.add('is-ready');
-            select(0, false);
-        })();
-
         (function () {
             // The full grid ships open so its boxes are measurable; collapse it
             // on small screens, where the whole grid is not a reasonable default.

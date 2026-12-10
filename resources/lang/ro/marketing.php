@@ -22,6 +22,6 @@ return [
     'ai_title' => 'Import de evenimente cu AI: de la afiș la eveniment | Event Schedule',
     'ai_description' => 'Lipește textul sau trage un afiș și AI completează detaliile evenimentului: dată, loc, artiști, preț. Gratuit în toate planurile, cu traducere în 13 limbi.',
 
-    'calendar_sync_title' => 'Sincronizare bidirecțională a calendarului cu Google, Outlook și CalDAV',
-    'calendar_sync_description' => 'Sincronizare bidirecțională cu Google Calendar, Outlook și orice server CalDAV, gratuită în toate planurile. Participanții adaugă un eveniment sau se abonează la fluxul live al calendarului tău.',
+    'calendar_sync_title' => 'Sincronizare bidirecțională cu Google Calendar, Outlook și CalDAV',
+    'calendar_sync_description' => 'Sincronizare bidirecțională cu Google Calendar, plus Outlook și CalDAV: evenimentele pleacă la salvare, iar cele noi sau modificate se importă automat. Gratuită în toate planurile.',
 ];

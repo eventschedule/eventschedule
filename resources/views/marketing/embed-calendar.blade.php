@@ -1,40 +1,12 @@
 <x-marketing-layout :hp="true">
-    <x-slot name="title">Embed an Event Calendar on Your Website - Event Schedule</x-slot>
-    <x-slot name="description">One iframe tag puts your live calendar on your own site, and a small script opens each event over your page. Follows dark mode, speaks 13 languages, never re-pasted.</x-slot>
+    <x-slot name="title">Embed an Event Calendar on Your Website: Free iframe Code</x-slot>
+    <x-slot name="description">Add an event calendar to your website for free: one iframe tag for WordPress, Squarespace, Wix or any page, updated live as you add events.</x-slot>
     <x-slot name="breadcrumbTitle">Embed Calendar</x-slot>
 
     <x-slot name="structuredData">
     <x-seo.webpage
         name="Event Schedule Embed Calendar"
-        description="One iframe tag puts your live calendar on your own site, and a small script opens each event over your page. Follows dark mode, speaks 13 languages, never re-pasted." />
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to embed your Event Schedule calendar on your own website",
-        "description": "Copy the embed code out of your schedule, paste it into your page, and leave it alone.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Copy the tag",
-                "text": "Open your schedule in the admin portal and choose Embed Schedule. The panel shows the embed URL, the iframe tag and a live preview of the calendar."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Paste it into your page",
-                "text": "Drop the tag into your page's HTML wherever the calendar belongs. Any CMS block that accepts raw HTML or an embed will take it."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Leave it alone",
-                "text": "The tag never changes again. Add an event or move a date in Event Schedule and the page on your own site is already correct."
-            }
-        ]
-    }
-    </script>
+        description="Add an event calendar to your website for free: one iframe tag for WordPress, Squarespace, Wix or any page, updated live as you add events." />
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -471,16 +443,15 @@
         // ?layout= is resolved by requested_event_layout() and wins over the stored
         // roles.event_layout in Role::activeEventLayout().
         $knobs = [
-            ['?embed=true', 'required', 'Renders the calendar on its own, with no header, footer or banner around it. It is also the only URL Event Schedule permits another site to frame.'],
-            ['?events=', 'onsite', 'Shows an event on your site when it is clicked: over your page with the script beside the frame, inside the frame without it. Left off, an event opens its own page in a new tab. The Embed dialog adds it unless you choose the new tab.'],
+            ['?embed=true', 'required', 'Renders the calendar on its own, with no header, footer or banner. It is also the only URL Event Schedule lets another site frame.'],
+            ['?events=', 'onsite', 'Opens a clicked event on your site: over your page with the script beside the frame, inside the frame without it. Left off, an event opens its own page in a new tab.'],
             ['width', '100%', 'The frame takes the width of whatever column you drop it into.'],
-            ['height', '800', 'The height it starts at. When you show events on your site, the small script the Embed dialog adds beside the frame fits it to the calendar; without the script, this is the height it keeps.'],
-            ['loading', 'lazy', 'Plain HTML, not a product feature: the browser waits until the frame scrolls into view before fetching it.'],
-            ['?layout=', 'list', 'Opens the frame as a list or as a month calendar, whatever the schedule itself is set to. Two frames on the same page can each take their own. The calendar wants about 768px of frame width; narrower than that it shows a day-by-day agenda instead.'],
-            ['?lang=', 'de', 'Renders the calendar in one of 13 languages. Arabic and Hebrew lay the frame out right to left.'],
-            ['?schedule=', 'jazz-nights', 'Shows a single sub-schedule instead of everything on the calendar.'],
-            ['?dark=true', 'optional', 'Forces dark mode, and ?dark=false forces light. Left off, the frame follows the visitor\'s own system setting.'],
-            ['?month= &year=', '3 / 2027', 'Opens the frame on a specific month instead of the current one.'],
+            ['height', '800', 'The starting height. With the script beside the frame it is fitted to the calendar; without it, this is the height it keeps.'],
+            ['?layout=', 'list', 'A list or a month calendar for this frame, whatever the schedule is set to. Under about 768px wide the calendar shows a day-by-day agenda.'],
+            ['?lang=', 'de', 'One of 13 languages. Arabic and Hebrew lay the frame out right to left.'],
+            ['?schedule=', 'jazz-nights', 'Shows a single sub-schedule instead of the whole calendar.'],
+            ['?dark=true', 'optional', 'Forces dark mode (?dark=false forces light). Left off, the frame follows the visitor\'s system setting.'],
+            ['?month= &year=', '3 / 2027', 'Opens the frame on a given month instead of the current one.'],
         ];
 
         // What the frame brings with it, and what it deliberately leaves behind.
@@ -490,70 +461,51 @@
         // role/show-guest-embed.blade.php, which is roles.event_layout unless
         // ?layout= overrides it for that frame.
         $travels = [
-            ['Every event you publish', 'The frame loads live, so a date you move this afternoon is already right on your site. You never re-paste the tag.'],
-            ['Your schedule\'s own look', 'Background, colours and font come from your Appearance settings, with an Aurora background held still inside the frame so it never distracts from your own page. Custom CSS, on Pro, applies inside the frame too.'],
-            ['Your layout choice', 'Month calendar or list view, whichever your schedule is set to, or pinned per frame with ?layout=.'],
-            ['Sub-schedules and their colours', 'Colour-coded on the calendar, and filterable down to one strand with a URL parameter.'],
-            ['Your events, on your page', 'A click on an event shows it over your own page, with its details, prices and Add to Calendar, so visitors stay on your site. Tickets and registration open in a new tab, on a secure page. If you would rather send every event to its own page, the Embed dialog has that choice too.'],
+            ['Every event you publish', 'The frame loads live, so a date you move this afternoon is already right on your site.'],
+            ['Your schedule\'s look', 'Background, colours, font and layout come from your Appearance settings. Custom CSS, on Pro, applies inside the frame too.'],
+            ['Sub-schedules', 'Colour-coded on the calendar, and filterable down to one with ?schedule=.'],
+            ['Your events, on your page', 'A click shows the event over your page, with its details, prices and Add to Calendar. Tickets and registration open in a new tab, on a secure page.'],
         ];
 
         $staysBehind = [
-            ['Your schedule\'s header and footer', 'The frame is the calendar and nothing else. No banner, no navigation, no page chrome.'],
-            ['The "Powered by Event Schedule" footer', 'Never on the calendar in the frame. Free schedules get it as a small credit line in the copied code, under the frame, and an event a visitor opens ends with a small "Made with Event Schedule" credit. White-label on Pro removes both.'],
+            ['Your schedule\'s header and footer', 'The frame is the calendar and nothing else.'],
+            ['The "Powered by Event Schedule" footer', 'Never on the calendar in the frame. Free schedules get a small credit line under the frame, and an opened event ends with a small "Made with Event Schedule" credit. White-label on Pro removes both.'],
             // Only where the install runs ads at all (config('ads.enabled'), env only).
-            ...(config('ads.enabled') ? [['Ads', 'A free schedule\'s own public pages can carry them. An embed never does, by design.']] : []),
-            ['The language switcher', 'Hidden inside a frame, which is why the language is set in the URL instead.'],
-            ['Sign-up and the calendar feed', 'No email sign-up, no "tell me when tickets go on sale" box and no link to subscribe to your whole calendar inside the frame. An event opened on your site has Add to Calendar for its date; the rest is on the event\'s own page, one click away (the box only where you have switched on the "Notify me" card).'],
-            ['Search engines', 'The embed URL is served noindex, nofollow, so the page that ranks is yours, not the frame inside it.'],
-            ['Your view count', 'Loads of the calendar inside a frame are deliberately not recorded as schedule views, so analytics stay a measure of your own schedule page. An event a visitor opens from it is counted, as a view of that event from your website.'],
+            ...(config('ads.enabled') ? [['Ads', 'A free schedule\'s own pages can carry them. An embed never does, by design.']] : []),
+            ['Search engines', 'The embed URL is served noindex, nofollow, so the page that ranks is yours, not the frame.'],
+            ['Your view count', 'Loads of the calendar in a frame are not counted as schedule views. An event a visitor opens from it is, as a view from your website.'],
         ];
 
         $faqs = [
             [
-                'q' => 'How do I embed my schedule on my website?',
-                'a' => 'Open your schedule in the admin portal and choose Embed Schedule. The panel shows the embed URL, the iframe tag and a live preview of the calendar before you take it anywhere. Copy the tag and paste it into your page\'s HTML wherever the calendar belongs. Any CMS block that accepts raw HTML or an embed will take it.',
+                'q' => 'How do I embed a calendar on my website?',
+                'a' => 'Open your schedule in the admin portal and choose Embed Schedule. The panel shows the iframe code and a live preview. Copy the code and paste it into your page wherever the calendar belongs: a Custom HTML block on WordPress, a Code block on Squarespace, Embed HTML on Wix, or straight into the HTML of any other page.',
             ],
             [
-                'q' => 'Is there a calendar widget or plugin to install?',
-                'a' => 'No. The embeddable calendar is one iframe, with one small script beside it in the code the Embed dialog hands you, so there is nothing to install, update or patch on your website. You paste the code into a block that accepts HTML (a Custom HTML block on WordPress, a Code block on Squarespace, Embed HTML on Wix) and the calendar inside it reads your live schedule. If your builder strips the script, the calendar still works: an event then opens inside the frame instead of over your page.',
+                'q' => 'Is the embeddable calendar free?',
+                'a' => 'Yes, on every plan and on selfhosted installs, with no limit on how many sites you paste it into. The separate ticket widget, which puts the purchase form itself on your page, is a Pro feature; its RSVP version is free.',
             ],
             [
-                'q' => 'Can I customize the embedded calendar\'s appearance?',
-                'a' => 'The frame renders your schedule, so your own appearance settings come with it: background, colours, font, and whether events show as a month calendar or a list. On top of that the URL takes ?layout=calendar or ?layout=list to pin the layout for that frame, ?dark=true to force dark mode, ?schedule= to show a single sub-schedule and ?lang= to pick one of 13 languages. Custom CSS, on the Pro plan, applies inside the frame as well.',
+                'q' => 'Is there a calendar plugin or widget to install?',
+                'a' => 'No. It is one iframe, with one small script beside it in the code the Embed dialog hands you, so there is nothing to install or update. If your builder strips the script, the calendar still works and an event opens inside the frame instead of over your page.',
             ],
             [
-                'q' => 'Does the embed slow down my website?',
-                'a' => 'It is one iframe, so the browser loads it alongside your page rather than waiting for it. When you show events on your site, the code adds one small script of a few kilobytes, loaded without holding up your page, with no stylesheet and no dependency. Add loading="lazy" to the tag and the browser will not fetch the calendar at all until it scrolls into view.',
+                'q' => 'Can I change how the embedded calendar looks?',
+                'a' => 'The frame uses your schedule\'s own background, colours, font and layout. The URL also takes ?layout=calendar or ?layout=list, ?dark=true, ?schedule= for one sub-schedule and ?lang= for one of 13 languages. Custom CSS, on the Pro plan, applies inside the frame as well.',
             ],
             [
-                'q' => 'Will the embedded calendar compete with my own page in search?',
-                'a' => 'No. The embed URL is served noindex, nofollow, so search engines are pointed at the page you own rather than at the frame inside it. Framing is also only permitted on the ?embed=true URL: the ordinary schedule page refuses to be framed at all.',
-            ],
-            [
-                'q' => 'Does it work on mobile?',
-                'a' => 'Yes. A width of 100% means the frame takes the width of whatever column you drop it into, and the calendar inside it is responsive. An event a visitor opens fills the screen on a phone, with a close button at its corner. When you show events on your site, the script beside the frame also fits the frame to the calendar; without it, the height is the one thing you choose, so either give it room or let it scroll.',
-            ],
-            [
-                'q' => 'Is embedding the calendar free?',
-                'a' => 'Yes, on every plan and on selfhosted installs, with no limit on how many sites you paste it into. The separate widget embed, which puts the form itself on your page, splits in two: the RSVP form is free as well, and the ticket purchase form is a Pro feature.',
-            ],
-            [
-                'q' => 'Do embed views show up in my analytics?',
-                'a' => 'The calendar itself, no: loads inside a frame are deliberately not recorded as schedule views. The events people open from it, yes. An event shown on your site is counted as a view of that event, with Your website as where it came from, and if you chose to open events in a new tab, those are ordinary views of your event page, so they are counted too.',
-            ],
-            [
-                'q' => 'Can visitors add events to their calendar or subscribe from the embed?',
-                'a' => 'Add to Calendar, yes: an event a visitor opens from the calendar has it, for that date. The rest is on the event\'s own page, one click away with View full page: a link to subscribe to your whole schedule as a live calendar feed that updates itself when a date moves, and, on an upcoming event with the "Notify me" card switched on, a box to leave an email address and hear when tickets go on sale or if anything changes. To put the feed link on your own page as well, copy its address from your schedule\'s settings under Integrations, then Calendar text and feeds.',
+                'q' => 'Does it work on mobile, and will it slow my site down?',
+                'a' => 'A width of 100% fits the frame to its column and the calendar inside is responsive; an opened event fills the screen on a phone. The iframe loads alongside your page rather than holding it up, the script is a few kilobytes, and loading="lazy" keeps the calendar from loading until it scrolls into view.',
             ],
         ];
 
         $dotSections = [
-            ['top', 'The paste'],
-            ['line', 'The line'],
-            ['tag', 'The rectangle'],
-            ['travels', 'What travels'],
-            ['live', 'Live on this page'],
-            ['steps', 'Three steps'],
+            ['top', 'Embed a calendar'],
+            ['steps', 'How to embed it'],
+            ['line', 'The iframe code'],
+            ['tag', 'Options'],
+            ['travels', 'What it shows'],
+            ['live', 'Live demo'],
             ['plans', 'What it costs'],
             ['faq', 'Questions'],
             ['claim', 'Paste it'],
@@ -583,18 +535,18 @@
                             </svg>
                             <span class="es-paste-muted text-sm font-medium tracking-wide">Embed an event calendar, free</span>
                         </x-marketing.hero-eyebrow>
-                        <span class="es-mask"><span class="es-mask-line">Paste it once.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">It is never <span class="es-paste-accent">wrong</span> again.</span></span>
+                        <span class="es-mask"><span class="es-mask-line">Add your event calendar</span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">to any website with <span class="es-paste-accent">one iframe.</span></span></span>
                     </h1>
 
                     <p class="es-fade-up es-d-2 es-paste-muted mb-8 max-w-xl text-lg sm:text-xl">
-                        Your calendar goes into the website you already have as <span class="es-paste-sel es-paste-mono">one iframe tag</span>, and works on its own: no plugin, no build step. The small script the code carries beside it opens each event over your page and fits the frame to the calendar. You keep adding events here, and the page on your own site is already up to date.
+                        To embed a calendar on your website, copy the code from Embed Schedule and paste it into your page: <span class="es-paste-sel es-paste-mono">one iframe tag</span> that works in WordPress, Squarespace, Wix, Webflow or plain HTML. It is free on every plan, needs no plugin, and stays up to date by itself, because the frame reads your live schedule every time it loads.
                     </p>
 
                     <div class="es-fade-up es-d-3 mb-9 flex flex-wrap gap-2">
-                        <span class="es-paste-chip">Works as one tag</span>
+                        <span class="es-paste-chip">Free on every plan</span>
                         <span class="es-paste-chip">No plugin</span>
-                        <span class="es-paste-chip">No re-pasting</span>
+                        <span class="es-paste-chip">Updates itself</span>
                     </div>
 
                     <div class="es-fade-up es-d-3 flex flex-col items-start gap-4 sm:flex-row">
@@ -652,17 +604,86 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- 2. The line, taken apart                                     -->
+    <!-- 2. How to embed it: three steps and the builders            -->
+    <!-- ============================================================ -->
+    <section id="steps" class="scroll-mt-24 es-paste-rule py-20 lg:py-28">
+        <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+            <div class="mx-auto mb-12 max-w-3xl text-center">
+                <div class="es-paste-mark mb-6" data-reveal><span>01 &middot; how to</span></div>
+                <h2 class="es-balance es-paste-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    How to embed a calendar <span class="es-paste-sel">on your website</span>
+                </h2>
+                <p class="es-paste-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    Three steps, about two minutes, and nothing to install.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-3" data-reveal-group="120">
+                @foreach ([
+                    ['01', 'Copy the code', 'Open your schedule in the admin portal and choose Embed Schedule. The panel shows the iframe code and a live preview of the calendar.'],
+                    ['02', 'Paste it into your page', 'Put the code wherever the calendar belongs, in any block that accepts HTML or an embed. The builders below show where that is.'],
+                    ['03', 'Leave it alone', 'The code never changes. Add an event, move a date or cancel a night, and the calendar on your site is already correct.'],
+                ] as [$stepNum, $stepTitle, $stepBody])
+                    <div class="es-paste-card flex flex-col p-7" data-reveal="panel">
+                        <div class="es-paste-accent es-paste-mono mb-3 text-2xl font-black">{{ $stepNum }}</div>
+                        <h3 class="es-paste-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
+                        <p class="es-paste-muted text-sm leading-relaxed">{{ $stepBody }}</p>
+                    </div>
+                @endforeach
+            </div>
+
+            {{-- Where step two happens on the builders people search for by name ("add event
+                 calendar to website", "embed calendar on website", "iframe calendar widget"). Only
+                 the name of the block each builder takes raw HTML in, nothing about their plans:
+                 the WordPress caveats are sourced on /wordpress-event-calendar, which this links. --}}
+            <div class="mx-auto mt-16 mb-8 max-w-3xl text-center">
+                <h3 class="es-balance es-paste-ink text-2xl font-black tracking-tight md:text-3xl" data-reveal>
+                    Adding the calendar to WordPress, Squarespace, Wix and the rest
+                </h3>
+                <p class="es-paste-muted mt-4" data-reveal>
+                    Every website builder has one block that takes raw HTML, and that is where the iframe goes.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-3" data-reveal-group="90">
+                @foreach ([
+                    ['WordPress', 'In the block editor, add a Custom HTML block where the calendar belongs and paste the tag into it.', ['label' => 'The WordPress guide', 'href' => route('marketing.wordpress_event_calendar')]],
+                    ['Squarespace', 'Add a Code block to the section that should hold the calendar, and paste the tag into the block.', null],
+                    ['Wix', 'From Add Elements choose Embed Code, then Embed HTML, and paste the tag in as code.', null],
+                    ['Webflow', 'Drag a Code Embed element onto the page where the calendar goes and paste the tag into it.', null],
+                    ['Google Sites', 'Choose Insert, then Embed, switch to the Embed code tab, and paste the tag.', null],
+                    ['Any other page', 'Paste the tag into the HTML where the calendar should sit. A builder that offers an HTML, code or embed block takes it the same way.', null],
+                ] as [$builder, $builderHow, $builderLink])
+                    <div class="es-paste-card flex flex-col p-6" data-reveal="panel">
+                        <h4 class="es-paste-ink mb-2 font-bold">{{ $builder }}</h4>
+                        <p class="es-paste-muted text-sm leading-relaxed">{{ $builderHow }}</p>
+                        @if ($builderLink)
+                            <p class="mt-auto pt-4 text-sm">
+                                <x-link href="{{ $builderLink['href'] }}">{{ $builderLink['label'] }}</x-link>
+                            </p>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="mt-8 text-center" data-reveal>
+                <x-link href="{{ route('marketing.docs.sharing') }}">Step by step in the Sharing guide</x-link>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 3. The iframe code, taken apart                             -->
     <!-- ============================================================ -->
     <section id="line" class="scroll-mt-24 es-paste-rule py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-paste-mark mb-6" data-reveal><span>01 &middot; the clipboard</span></div>
+                <div class="es-paste-mark mb-6" data-reveal><span>02 &middot; the code</span></div>
                 <h2 class="es-balance es-paste-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    This is <span class="es-paste-sel">the whole integration.</span>
+                    The iframe code, <span class="es-paste-sel">in full.</span>
                 </h2>
                 <p class="es-paste-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    Not a sample of it. This is the entire thing that goes into your page, exactly as the Embed Schedule panel hands it to you.
+                    This is everything that goes into your page, as the Embed Schedule panel hands it to you.
                 </p>
             </div>
 
@@ -688,18 +709,17 @@
                     </p>
 
                     <p class="es-paste-slip-rule es-paste-slip-dim mt-5 pt-4 text-sm leading-relaxed">
-                        Three lines, and only the first is the calendar: one tag with your own subdomain in it, which works on its own. The second is the small script that shows an event over your page and fits the frame to the calendar; a builder that strips it leaves a calendar that still works, with events opening inside the frame. The third is optional furniture: free schedules carry a small credit line under the frame, and white-label on the Pro plan takes it out of the copied code.
+                        Only the first line is the calendar, and it works on its own. The second is the small script that opens an event over your page and fits the frame to the calendar. The third is the credit line free schedules carry under the frame; white-label on the Pro plan takes it out.
                     </p>
                 </div>
 
                 <!-- What each part of the line is for. -->
                 <div class="space-y-4" data-reveal-group="90">
                     @foreach ([
-                        ['?embed=true', 'The part that matters. It renders the calendar on its own, and it is the only URL Event Schedule allows another site to frame. Point a plain schedule URL at an iframe and the browser refuses it.'],
-                        ['width="100%"', 'The frame is as wide as the column you put it in, so it fits a narrow sidebar and a full-bleed section without being told twice.'],
-                        ['height="800"', 'Where it starts. When you show events on your site, the small script that comes with the code fits the frame to the calendar from there. Without it, the height is your call: give it room, or let it scroll.'],
-                        ['frameborder="0"', 'No browser border drawn around it, so the calendar reads as part of your page rather than a window cut into it.'],
-                        ['embed.js', 'A few kilobytes, loaded without holding your page up. It opens an event over your page, a full-screen sheet on a phone, and fits the frame to the calendar. Choose "Open the event\'s page in a new tab" in the Embed dialog and the code comes without it.'],
+                        ['?embed=true', 'Renders the calendar on its own, and is the only URL another site may frame. A plain schedule URL in an iframe is refused by the browser.'],
+                        ['width="100%"', 'As wide as the column you put it in, from a narrow sidebar to a full-width section.'],
+                        ['height="800"', 'Where it starts. The script fits the frame to the calendar from there; without it, give it room or let it scroll.'],
+                        ['embed.js', 'A few kilobytes, loaded without holding up your page. Choose "Open the event\'s page in a new tab" in the Embed dialog and the code comes without it.'],
                     ] as [$part, $why])
                         <div class="es-paste-card p-5" data-reveal>
                             <code class="es-paste-mono es-paste-accent text-sm font-bold">{{ $part }}</code>
@@ -717,12 +737,12 @@
     <section id="tag" class="scroll-mt-24 es-paste-rule py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-paste-mark mb-6" data-reveal><span>02 &middot; the rectangle</span></div>
+                <div class="es-paste-mark mb-6" data-reveal><span>03 &middot; options</span></div>
                 <h2 class="es-balance es-paste-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    You are giving it <span class="es-paste-sel">a rectangle.</span> The script only helps.
+                    Embed options live <span class="es-paste-sel">in the iframe URL.</span>
                 </h2>
                 <p class="es-paste-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    Which means everything you can change about the embedded calendar lives in the iframe tag and its URL. The script beside it has no settings of its own: leave it in and events open over your page, take it out and they open inside the frame. There is no settings screen on your side of the fence, and nothing to keep in sync.
+                    Everything you can change about the embedded calendar is an attribute of the tag or a parameter on its URL. There is no settings screen on your side, and nothing to keep in sync.
                 </p>
             </div>
 
@@ -747,7 +767,7 @@
                     </tbody>
                 </table>
                 <p class="es-paste-muted mt-5 text-xs leading-relaxed">
-                    Query parameters go on the <code class="es-paste-mono">src</code> URL, after <code class="es-paste-mono">?embed=true</code>. The in-page language switcher is hidden inside a frame, so if you want a language other than the schedule's own, that is what <code class="es-paste-mono">?lang=</code> is for.
+                    Parameters go on the <code class="es-paste-mono">src</code> URL, after <code class="es-paste-mono">?embed=true</code>. The language switcher is hidden inside a frame, which is why the language is set with <code class="es-paste-mono">?lang=</code>.
                 </p>
             </div>
         </div>
@@ -765,12 +785,12 @@
 
             <div class="relative z-10 mx-auto max-w-6xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-paste-mark mb-6" data-reveal><span>03 &middot; the transplant</span></div>
+                    <div class="es-paste-mark mb-6" data-reveal><span>04 &middot; what it shows</span></div>
                     <h2 class="es-balance es-paste-bright text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        What travels with the line, and <span class="es-paste-sel">what stays behind.</span>
+                        What the embedded calendar shows, and <span class="es-paste-sel">what it leaves out.</span>
                     </h2>
                     <p class="es-paste-dim mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                        An embed is not a smaller copy of your schedule page. It is the calendar, on its own, with the page around it deliberately taken off.
+                        The embed is the calendar on its own, with the page around it taken off.
                     </p>
                 </div>
 
@@ -778,7 +798,7 @@
                     <div class="es-paste-card p-6 sm:p-8" data-reveal="panel">
                         <div class="mb-1 flex items-center gap-3">
                             <span class="es-paste-in"></span>
-                            <h3 class="es-paste-lit es-paste-mono text-xs font-bold uppercase es-paste-track">Travels with it</h3>
+                            <h3 class="es-paste-lit es-paste-mono text-xs font-bold uppercase es-paste-track">In the frame</h3>
                         </div>
                         <div class="mt-4">
                             @foreach ($travels as [$inTitle, $inBody])
@@ -796,7 +816,7 @@
                     <div class="es-paste-card p-6 sm:p-8" data-reveal="panel">
                         <div class="mb-1 flex items-center gap-3">
                             <span class="es-paste-out"></span>
-                            <h3 class="es-paste-dim es-paste-mono text-xs font-bold uppercase es-paste-track">Stays behind</h3>
+                            <h3 class="es-paste-dim es-paste-mono text-xs font-bold uppercase es-paste-track">Left out</h3>
                         </div>
                         <div class="mt-4">
                             @foreach ($staysBehind as [$outTitle, $outBody])
@@ -821,12 +841,12 @@
     <section id="live" class="scroll-mt-24 es-paste-rule py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-paste-mark mb-6" data-reveal><span>04 &middot; proof</span></div>
+                <div class="es-paste-mark mb-6" data-reveal><span>05 &middot; live demo</span></div>
                 <h2 class="es-balance es-paste-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    It is <span class="es-paste-sel">on this page</span> right now.
+                    An embedded calendar, <span class="es-paste-sel">live on this page.</span>
                 </h2>
                 <p class="es-paste-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    The rectangle below is not a screenshot. It is a demo schedule in an ordinary iframe, with the same small script beside it, pasted into this marketing page the same way it would be pasted into yours.
+                    Not a screenshot: a demo schedule in an ordinary iframe, with the same script beside it, pasted in the way you would paste it into your site.
                 </p>
             </div>
 
@@ -859,72 +879,6 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- 6. Three steps                                              -->
-    <!-- ============================================================ -->
-    <section id="steps" class="scroll-mt-24 es-paste-rule py-20 lg:py-28">
-        <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-paste-mark mb-6" data-reveal><span>05 &middot; the ritual</span></div>
-                <h2 class="es-balance es-paste-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Copy. Paste. <span class="es-paste-sel">Leave it alone.</span>
-                </h2>
-            </div>
-
-            <div class="grid grid-cols-1 gap-6 md:grid-cols-3" data-reveal-group="120">
-                @foreach ([
-                    ['01', 'Copy the tag', 'Open your schedule in the admin portal and choose Embed Schedule. The panel shows the embed URL, the tag, and a live preview of the calendar before you take it anywhere.'],
-                    ['02', 'Paste it into your page', 'Drop the tag into your HTML wherever the calendar belongs. Any CMS block that accepts raw HTML or an embed will take it, because there is nothing to install.'],
-                    ['03', 'Leave it alone', 'The tag never changes again. Add an event, move a date, cancel a night: the rectangle on your own site is already correct, because it is reading the live schedule.'],
-                ] as [$stepNum, $stepTitle, $stepBody])
-                    <div class="es-paste-card flex flex-col p-7" data-reveal="panel">
-                        <div class="es-paste-accent es-paste-mono mb-3 text-2xl font-black">{{ $stepNum }}</div>
-                        <h3 class="es-paste-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
-                        <p class="es-paste-muted text-sm leading-relaxed">{{ $stepBody }}</p>
-                    </div>
-                @endforeach
-            </div>
-
-            {{-- Where step two happens on the builders people search for by name ("add event
-                 calendar to website", "embed calendar on website", "iframe calendar widget"). Only
-                 the name of the block each builder takes raw HTML in, nothing about their plans:
-                 the WordPress caveats are sourced on /wordpress-event-calendar, which this links. --}}
-            <div class="mx-auto mt-16 mb-8 max-w-3xl text-center">
-                <h3 class="es-balance es-paste-ink text-2xl font-black tracking-tight md:text-3xl" data-reveal>
-                    Adding the calendar to WordPress, Squarespace, Wix and the rest
-                </h3>
-                <p class="es-paste-muted mt-4" data-reveal>
-                    Every website builder has one block that takes raw HTML, and that block is where the iframe goes. Here is its name on the common ones.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-3" data-reveal-group="90">
-                @foreach ([
-                    ['WordPress', 'In the block editor, add a Custom HTML block where the calendar belongs and paste the tag into it.', ['label' => 'The WordPress guide', 'href' => route('marketing.wordpress_event_calendar')]],
-                    ['Squarespace', 'Add a Code block to the section that should hold the calendar, and paste the tag into the block.', null],
-                    ['Wix', 'From Add Elements choose Embed Code, then Embed HTML, and paste the tag in as code.', null],
-                    ['Webflow', 'Drag a Code Embed element onto the page where the calendar goes and paste the tag into it.', null],
-                    ['Google Sites', 'Choose Insert, then Embed, switch to the Embed code tab, and paste the tag.', null],
-                    ['Any other page', 'Paste the tag into the HTML where the calendar should sit. A builder that offers an HTML, code or embed block takes it the same way.', null],
-                ] as [$builder, $builderHow, $builderLink])
-                    <div class="es-paste-card flex flex-col p-6" data-reveal="panel">
-                        <h4 class="es-paste-ink mb-2 font-bold">{{ $builder }}</h4>
-                        <p class="es-paste-muted text-sm leading-relaxed">{{ $builderHow }}</p>
-                        @if ($builderLink)
-                            <p class="mt-auto pt-4 text-sm">
-                                <x-link href="{{ $builderLink['href'] }}">{{ $builderLink['label'] }}</x-link>
-                            </p>
-                        @endif
-                    </div>
-                @endforeach
-            </div>
-
-            <div class="mt-8 text-center" data-reveal>
-                <x-link href="{{ route('marketing.docs.sharing') }}">Read the Sharing guide</x-link>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
     <!-- 7. What it costs, and which embed is which                   -->
     <!-- ============================================================ -->
     <section id="plans" class="scroll-mt-24 es-paste-rule py-20 lg:py-28">
@@ -935,7 +889,7 @@
                     The calendar embed is <span class="es-paste-sel">free.</span>
                 </h2>
                 <p class="es-paste-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    There are two embeds in Event Schedule and they are easy to mix up, so here they are side by side.
+                    There are two embeds in Event Schedule, and they are easy to mix up.
                 </p>
             </div>
 
@@ -988,23 +942,6 @@
                 @endforeach
             </div>
 
-            <div class="mt-4 grid gap-4 md:grid-cols-3" data-reveal-group="90">
-                <a href="{{ marketing_url('/for-community-centers') }}" class="es-paste-card es-paste-hover group flex flex-col p-6 transition-all duration-200 hover:shadow-md" data-reveal>
-                    <span class="es-paste-hover-title es-paste-ink mb-2 text-base font-bold transition-colors">For Community Centers</span>
-                    <span class="es-paste-muted mb-4 text-sm leading-relaxed">Every class, group and hire on the noticeboard page, kept current by whoever runs the calendar.</span>
-                    <span class="es-paste-hover-arrow es-paste-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-widest transition-colors">
-                        Read more
-                        <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
-                    </span>
-                </a>
-                <div class="es-paste-card flex flex-col p-6 md:col-span-2" data-reveal>
-                    <h3 class="es-paste-ink mb-1 text-base font-bold">Everything else on the free plan</h3>
-                    <p class="es-paste-muted text-sm leading-relaxed">The calendar itself, two-way {{ outlook_sync_enabled() ? 'Google, Outlook and CalDAV' : 'Google and CalDAV' }} sync, RSVP with a capacity per date, sub-schedules, built-in analytics, 10 newsletter emails a month (each recipient counts as one) and unlimited free registration are all free. Pro adds paid ticket sales, the check-in dashboard, the ticket purchase widget and custom fields. Event Schedule takes zero platform fees on ticket sales, on every plan.</p>
-                    <div class="mt-auto pt-4">
-                        <x-link href="{{ marketing_url('/pricing') }}">See pricing</x-link>
-                    </div>
-                </div>
-            </div>
         </div>
     </section>
 
@@ -1096,7 +1033,7 @@
                     Frequently asked questions
                 </h2>
                 <p class="es-paste-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
-                    What people ask before they put a frame on a page they care about.
+                    What people ask before they put a calendar on their website.
                 </p>
             </div>
 
@@ -1129,10 +1066,10 @@
                 <div class="relative z-10">
                     <p class="es-paste-lit es-paste-mono mb-4 text-xs font-bold uppercase tracking-[0.3em]">Free on every plan</p>
                     <h2 class="es-balance es-paste-bright mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight md:text-5xl">
-                        Take the name, take <span class="es-paste-sel">the line.</span>
+                        Claim a schedule, <span class="es-paste-sel">embed it today.</span>
                     </h2>
                     <p class="es-paste-dim mx-auto mb-10 max-w-2xl text-lg sm:text-xl">
-                        Claim a schedule, add your first event, and copy the code into the site you already have. Nothing to install, and nothing to keep in sync afterwards.
+                        Add your first event and paste the code into the site you already have. Nothing to install, and nothing to keep in sync.
                     </p>
 
                     <div class="mx-auto flex max-w-2xl flex-col items-stretch justify-center gap-3 sm:flex-row">

@@ -1,16 +1,16 @@
 <x-marketing-layout :hp="true">
     {{-- Outlook is named only where the install can sync with it (outlook_sync_enabled(), env
          only, so safe in edge-cached HTML); the lang strings name it, so the other branch is here. --}}
-    <x-slot name="title">{{ outlook_sync_enabled() ? __('marketing.calendar_sync_title') : 'Two-Way Calendar Sync for Google & CalDAV' }}</x-slot>
-    <x-slot name="description">{{ outlook_sync_enabled() ? __('marketing.calendar_sync_description') : 'Two-way sync with Google Calendar and any CalDAV server, free on every plan. Guests can add one event or subscribe to your live calendar feed.' }}</x-slot>
+    <x-slot name="title">{{ outlook_sync_enabled() ? __('marketing.calendar_sync_title') : 'Two-Way Calendar Sync with Google Calendar & CalDAV' }}</x-slot>
+    <x-slot name="description">{{ outlook_sync_enabled() ? __('marketing.calendar_sync_description') : 'Two-way Google Calendar sync, plus any CalDAV server: events go out when you save, and new or changed events are imported back automatically. Free on every plan.' }}</x-slot>
     <x-slot name="breadcrumbTitle">Calendar Sync</x-slot>
 
     <x-slot name="structuredData">
     <x-seo.webpage
         name="Event Schedule Calendar Sync"
         :description="outlook_sync_enabled()
-            ? 'Two-way calendar sync with Google Calendar, Outlook and Microsoft 365, or any CalDAV server. Events leave when you save them, and edits made in your calendar app come back. Free on every plan.'
-            : 'Two-way calendar sync with Google Calendar or any CalDAV server. Events leave when you save them, and edits made in your calendar app come back. Free on every plan.'" />
+            ? 'Two-way calendar sync with Google Calendar, Outlook and Microsoft 365, or any CalDAV server. Events go out when you save them, and events added or changed in your calendar are imported back automatically. Free on every plan.'
+            : 'Two-way calendar sync with Google Calendar or any CalDAV server. Events go out when you save them, and events added or changed in your calendar are imported back automatically. Free on every plan.'" />
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -570,66 +570,38 @@
         $ledger = [
             [
                 'there' => 'You added an event',
-                'here' => 'It appears on your schedule, filed properly: your slug pattern applied, your default event category set, and the location line turned into a venue rather than left as a line of text.',
+                'here' => 'It is imported onto your schedule with your default category, and its location line becomes a venue rather than a line of text.',
             ],
             [
                 'there' => 'You moved it, renamed it, or changed the place',
-                'here' => 'The same event is updated in place. It is matched by the id we stored when the copy was made, with a check on name and start time behind that, so you do not end up holding two of them.',
+                'here' => 'The same event is updated in place, matched by the id stored when the copy was made, so you do not end up with two of them.',
             ],
             [
                 'there' => 'You deleted it',
-                'here' => 'Whatever you told the schedule to do: keep it here, mark it cancelled, or delete it. Events with ticket sales or ad spend are hidden rather than destroyed, and an event another schedule owns is only taken off yours.',
+                'here' => 'Whatever you told the schedule to do: keep it, mark it cancelled, or delete it. Events with ticket sales are hidden rather than destroyed.',
             ],
         ];
 
         $faqs = [
             [
-                'q' => 'How do I connect Google Calendar?',
-                'a' => 'Connect your Google account once in Account Settings, then open your schedule, choose Edit Schedule and open Integrations. In the Google Calendar row, pick which calendar this schedule uses and a Sync Direction: To Google Calendar, From Google Calendar or Bidirectional Sync. If it sends events to Google, they start moving from your next save. It is on the free plan, and the schedule\'s owner is the one who sets it.',
+                'q' => 'How do I sync Google Calendar with my event schedule?',
+                'a' => 'Connect your Google account once in Account Settings, then open your schedule, choose Edit Schedule and open Integrations. In the Google Calendar row, select which calendar this schedule uses and a Sync Direction: To Google Calendar, From Google Calendar or Bidirectional Sync. If it sends events to Google, they start moving from your next save. It is on the free plan, and the schedule\'s owner is the one who sets it.',
             ],
             [
-                'q' => 'What is two-way calendar sync?',
-                'a' => 'Two-way sync keeps two calendars in step in both directions. An event you create or change on your schedule is '.($outlookLive ? 'written to your Google, Outlook or CalDAV calendar' : 'written to your Google or CalDAV calendar').', and an event you create or change in that calendar is read back onto your schedule. One-way sync does only half of that: it either publishes your schedule into a calendar or reads a calendar into your schedule. A subscribed iCal feed is one-way too, and read-only for the person subscribing.',
+                'q' => 'Is the sync two-way, and how often does it run?',
+                'a' => 'Yes, if you choose Bidirectional Sync. Events you create, edit or delete on your schedule go out when you save. Events created or changed in your calendar are imported back automatically: '.($outlookLive ? 'Google and Outlook send a push notification (a webhook)' : 'Google sends a push notification (a webhook)').' the moment something changes, so they usually arrive within a minute or two, and a sweep every fifteen minutes catches anything a notification missed. CalDAV has no push, so it is polled every fifteen minutes.',
             ],
             [
                 'q' => 'Should I use one-way or two-way sync?',
-                'a' => 'Use the one that matches where changes are made. If events are always created and edited on your schedule, one-way out is simpler, and nobody can move a public listing by dragging an entry in a calendar. If you already plan in a calendar, one-way in builds your public page from it, with new entries arriving as drafts. Choose two-way only when people genuinely edit on both sides, and agree that each event is edited in one place at a time.',
+                'a' => 'Use the one that matches where changes are made. If events are always created and edited on your schedule, one-way out is simpler, and nobody can move a public listing by dragging an entry in a calendar. If you already plan in a calendar, one-way in builds your public page from it. Choose two-way when people edit on both sides, and edit one place at a time: the most recent change wins.',
             ],
             [
-                'q' => 'How often does the calendar sync?',
-                'a' => ($outlookLive ? 'Google and Outlook push a notification' : 'Google pushes a notification').' the moment something changes on their side, so the return leg usually runs within a minute or two. A sweep also runs every fifteen minutes as a backstop, and only re-reads what actually changed. CalDAV has no push, so it is polled on that same fifteen-minute schedule and skipped entirely when the calendar tag has not moved.',
-            ],
-            [
-                'q' => 'Is the sync two-way?',
-                'a' => 'Yes, and you choose. Out sends events to your calendar. Back brings events from your calendar onto your schedule, as drafts until you publish them or choose to publish them as they arrive. Both runs the round trip. Events you create, edit or delete here go out when you save, and events created or edited in your calendar app come back on the return leg. '.($outlookLive ? 'Deletions come back from Google and Outlook, where' : 'Deletions come back from Google, where').' you decide what they should mean; CalDAV brings back new and changed events only. A change that arrives on the return leg is never echoed straight back out again.',
-            ],
-            [
-                'q' => 'Can attendees add events to their personal calendars?',
-                'a' => 'Yes, in two ways, and neither needs an account. The Add to Calendar menu on an event page copies that one event into Google Calendar, Apple Calendar or Microsoft Outlook, as a one-way copy that a later change does not reach. The same menu ends with Subscribe to all events from your schedule: a live iCal feed that keeps updating as you add and edit events. A page already leading with a Register or Buy tickets button shows that button instead of the menu, and the sign-up panel on your schedule and event pages carries the feed link either way.',
-            ],
-            [
-                'q' => 'What is the difference between calendar sync and a calendar feed?',
-                'a' => 'Sync is for you: it connects '.($outlookLive ? 'your own Google, Outlook or CalDAV calendar to your schedule' : 'your own Google or CalDAV calendar to your schedule').', in one direction or both. The feed is for your audience: a read-only iCal address anybody can subscribe to without an account or an email address. It carries your public upcoming events, with a weekly night expanded into one entry per date for the next ninety days, and nothing ever comes back from it. It is not instant either. The feed is cached for an hour, and a subscribed calendar re-reads it on its own timetable, which for Google Calendar can take several hours.',
-            ],
-            [
-                'q' => 'What happens if I delete an event in my calendar app?',
-                'a' => 'That is a per-schedule setting with three options: keep it here, mark it cancelled here, or delete it here. Cancelling is the reversible one and is the right choice once tickets are sold. If you choose delete, events that have ticket sales or ad spend are hidden instead of destroyed, so the sales records survive. An event that belongs to another schedule is never cancelled or deleted for everyone: it is only taken off yours.',
-            ],
-            [
-                'q' => 'What happens if an event is changed in both places at once?',
-                'a' => 'The most recent change wins. Two-way sync here does not merge field by field: a save on your schedule writes the whole entry to the calendar, and a change read back from the calendar rewrites the event\'s name, times and description on your schedule. '.($outlookLive ? 'So if the time is moved in Outlook and the description is edited on the schedule a moment later, before the Outlook change has come back,' : 'So if the time is moved in Google Calendar and the description is edited on the schedule a moment later, before the Google change has come back,').' the save sends the old time out again. Make one change, let it arrive, then make the next.',
+                'q' => 'Do I need CalDAV to sync with Google Calendar?',
+                'a' => 'No. Google Calendar connects with Google sign-in and its own API, including push notifications, so there is nothing to set up on a CalDAV server. CalDAV is for calendars that speak the open standard instead, such as Nextcloud or Fastmail: enter the server URL, a username and a password, and you get the same choice of direction. It is polled every fifteen minutes rather than pushed.',
             ],
             [
                 'q' => 'Why is my synced event not showing up in my calendar?',
-                'a' => 'Check five things in order. Drafts and Internal events are never copied out. A cancelled event is taken off the calendar. A schedule set to From only reads. The entry goes to the calendar chosen for that schedule, which may not be your main one, so make sure it is switched on in your calendar app. And an event saved before you connected is written the next time you save it. '.($outlookLive ? 'On Google and Outlook, the Calendar sync line' : 'On Google, the Calendar sync line').' at the end of the event\'s Listing tab says Synced or Not synced and why.',
-            ],
-            [
-                'q' => 'Will connecting a calendar put my private appointments on my public page?',
-                'a' => 'Not unless you ask it to. Nothing is read from a calendar until you choose a direction that reads, the calendar it reads is the one you pick (your main calendar is never chosen for you), and what it reads arrives as drafts that the public does not see until you publish them. Entries the calendar marks private, invitations you declined, out-of-office blocks and cancelled meetings are left out, and a meeting link never becomes a venue.',
-            ],
-            [
-                'q' => 'Does calendar sync cost anything?',
-                'a' => 'No. '.($outlookLive ? 'Google Calendar, Outlook and CalDAV sync are all on the free plan' : 'Google Calendar and CalDAV sync are both on the free plan').', in both directions, and selfhosted installs get them too. The paid plans are about selling without a monthly cap, the extras around a ticket and your branding, not about your calendar.',
+                'a' => 'Check five things in order. Drafts and Internal events are never copied out. A cancelled event is taken off the calendar. A schedule set to a From direction only reads. The entry goes to the calendar selected for that schedule, which may not be your main one, so make sure that calendar is switched on in your calendar app. And an event saved before you connected is written the next time you save it. '.($outlookLive ? 'On Google and Outlook, the Calendar sync line' : 'On Google, the Calendar sync line').' at the end of the event\'s Listing tab says Synced or Not synced and why.',
             ],
         ];
 
@@ -637,12 +609,10 @@
             ['top', 'The ticket'],
             ['out', 'Leg 01: out'],
             ['back', 'Leg 02: back'],
-            ['choose', 'Which direction'],
             ['carriers', 'The carriers'],
             ['audience', 'Your audience'],
             ['rest', 'Everything else'],
-            ['rules', 'Eight rules'],
-            ['fix', 'Troubleshooting'],
+            ['setup', 'Set it up'],
             ['faq', 'Questions'],
             ['claim', 'Book it'],
         ];
@@ -671,12 +641,12 @@
                             </svg>
                             <span class="es-trip-muted text-sm font-medium tracking-wide">Two-way calendar sync, always free</span>
                         </x-marketing.hero-eyebrow>
-                        <span class="es-mask"><span class="es-mask-line">A sync is a round trip.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">Not a <span class="es-trip-out">one-way flight.</span></span></span>
+                        <span class="es-mask"><span class="es-mask-line">Sync your events with Google Calendar.</span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-trip-out">Both ways.</span></span></span>
                     </h1>
 
                     <p class="es-fade-up es-d-2 es-trip-muted mb-8 max-w-xl text-lg sm:text-xl">
-                        Your events leave for {{ $outlookLive ? 'Google Calendar, Outlook or any CalDAV server the moment' : 'Google Calendar or any CalDAV server the moment' }} you save them. Then the edits you make over there come home again. Two legs, one connection, nothing to pay.
+                        Every event you save on your schedule is copied to {{ $outlookLive ? 'Google Calendar, Outlook or any CalDAV calendar' : 'Google Calendar or any CalDAV calendar' }}, and the events you add or change in that calendar are imported back onto your schedule automatically. You select the calendar and the direction for each schedule. Free on every plan.
                     </p>
 
                     <div class="es-fade-up es-d-2 mb-10 max-w-md" aria-hidden="true">
@@ -796,10 +766,10 @@
                     <div class="es-trip-leg mb-6" data-reveal><span>Leg 01 &middot; outbound</span></div>
                     <p class="es-trip-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What leaves here</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Save it once. It is <span class="es-trip-lit-out">already gone.</span>
+                        From your schedule to your calendar, <span class="es-trip-lit-out">on every save.</span>
                     </h2>
                     <p class="mt-5 text-lg text-gray-300" data-reveal style="--reveal-delay: 0.15s;">
-                        The outbound leg is not a nightly job you wait for. It leaves on the save.
+                        Not a nightly job you wait for: the copy is written as part of the save.
                     </p>
                 </div>
 
@@ -807,12 +777,12 @@
                     <div class="es-trip-card p-6" data-reveal="panel">
                         <p class="es-trip-tag mb-3">On save</p>
                         <h3 class="mb-2 text-lg font-bold text-white">Create, edit, delete</h3>
-                        <p class="es-trip-muted text-sm">All three travel. Add a date and the entry appears; change the time and the same entry moves; delete the event and the entry goes with it. There is no "sync now" button you have to remember.</p>
+                        <p class="es-trip-muted text-sm">All three travel. Add an event and the entry appears, change the time and the same entry moves, delete it and the entry goes too.</p>
                     </div>
                     <div class="es-trip-card p-6" data-reveal="panel">
                         <p class="es-trip-tag mb-3">The wording</p>
                         <h3 class="mb-2 text-lg font-bold text-white">Say it your way</h3>
-                        <p class="es-trip-muted text-sm">A calendar description template decides what the entry says, using the same variables as event graphics: name, date, time, venue, city, link. Leave it empty and the event description travels as-is.</p>
+                        <p class="es-trip-muted text-sm">An optional description template decides what the entry says, with variables for the name, date, time, venue and link.</p>
                     </div>
                     @if ($outlookLive)
                     <div class="es-trip-card p-6" data-reveal="panel">
@@ -846,10 +816,10 @@
                 <div class="es-trip-leg es-trip-leg-in mb-6" data-reveal><span>Leg 02 &middot; return</span></div>
                 <p class="es-trip-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What comes back</p>
                 <h2 class="es-balance es-trip-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    The leg everyone else <span class="es-trip-back">forgets to sell you.</span>
+                    From your calendar to your schedule, <span class="es-trip-back">imported automatically.</span>
                 </h2>
                 <p class="es-trip-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    Plenty of tools will push a copy of your events into a calendar. The return leg is the one that matters on a Tuesday, when the change happens in the calendar app you already had open.
+                    Plenty of tools push a copy of your events into a calendar. Two-way sync also reads the calendar back, so an event you add or move in the calendar app you already had open turns up on your schedule without typing it twice.
                 </p>
             </div>
 
@@ -877,7 +847,7 @@
                 </div>
 
                 <p class="es-trip-muted mt-5 es-trip-rule-t pt-4 text-xs">
-                    Loop-safe on purpose: something that arrives on the return leg is not turned round and pushed straight back out again, so a single edit does not ping-pong between the two systems.
+                    Imported events arrive as drafts until you publish them, or you can publish them as they arrive. Entries the calendar marks private, invitations you declined, out-of-office blocks and cancelled meetings are never read in, and a change that arrives from the calendar is not pushed straight back out again.
                 </p>
             </div>
 
@@ -887,14 +857,14 @@
                         <h3 class="es-trip-ink text-lg font-bold">A push, not a wait</h3>
                         <span class="es-trip-plan">Free</span>
                     </div>
-                    <p class="es-trip-muted text-sm">{{ $outlookLive ? 'Google and Microsoft both notify us' : 'Google notifies us' }} the moment something changes on their side, so the return leg normally runs within a minute or two of you closing the dialog.</p>
+                    <p class="es-trip-muted text-sm">{{ $outlookLive ? 'Google and Microsoft both send a webhook' : 'Google sends a webhook' }} the moment something changes on their side, so the import normally runs within a minute or two of you closing the dialog.</p>
                 </div>
                 <div class="es-trip-card p-6" data-reveal="panel">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
                         <h3 class="es-trip-ink text-lg font-bold">Only what changed</h3>
                         <span class="es-trip-plan">Free</span>
                     </div>
-                    <p class="es-trip-muted text-sm">Each connection keeps a cursor, so a sync reads the handful of entries that moved instead of the whole year. A CalDAV calendar whose tag has not changed is skipped entirely.</p>
+                    <p class="es-trip-muted text-sm">Each connection keeps a cursor, so a sync reads only the entries that moved. A CalDAV calendar that has not changed is skipped.</p>
                 </div>
                 <div class="es-trip-card p-6" data-reveal="panel">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
@@ -904,129 +874,6 @@
                     <p class="es-trip-muted text-sm">A scheduled sweep runs every fifteen minutes for {{ $outlookLive ? 'all three carriers' : 'both carriers' }}, so a notification that never arrives costs you a quarter of an hour, not a missed show.</p>
                 </div>
             </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 3b. Which direction: one-way, two-way or a feed              -->
-    <!-- ============================================================ -->
-    @php
-        // A decision guide: one card per way of keeping two calendars in step, each with
-        // who it suits, what it does and the mistake it invites.
-        $directionChoices = [
-            [
-                'tag' => 'One-way out',
-                'setting' => ($outlookLive ? 'To Google Calendar, To Outlook Calendar, To CalDAV' : 'To Google Calendar, To CalDAV'),
-                'title' => 'Pick it when your schedule is the record',
-                'who' => 'A venue whose events are entered on its schedule, and a bar manager who '.($outlookLive ? 'wants them in the Outlook calendar already open' : 'wants them in the calendar already open').' on the office PC.',
-                'gets' => 'Every published event lands in the calendar the moment it is saved. Nothing typed in the calendar can move a public listing.',
-                'watch' => 'An edit made in the calendar is not read back, and the next save here writes the whole entry again over it. Tell everyone who shares that calendar to change events on the schedule, not in the calendar.',
-                'leg' => 'out',
-            ],
-            [
-                'tag' => 'One-way in',
-                'setting' => ($outlookLive ? 'From Google Calendar, From Outlook Calendar, From CalDAV' : 'From Google Calendar, From CalDAV'),
-                'title' => 'Pick it when you already plan in a calendar',
-                'who' => 'A musician who has kept every gig in Google Calendar for years and wants a public page built from it without typing anything twice.',
-                'gets' => 'New entries arrive on your schedule as drafts. You publish them from the Review list, or switch on Publish new events automatically once you trust the calendar.',
-                'watch' => 'Point it at a calendar that holds only what the public may see. Your main calendar is never read unless you choose it, and choosing it shows a warning, because that is where the dentist and the team meeting live.',
-                'leg' => 'back',
-            ],
-            [
-                'tag' => 'Two-way',
-                'setting' => 'Bidirectional Sync',
-                'title' => 'Pick it when changes happen on both sides',
-                'who' => 'A small theatre where the producer builds the season on the schedule and the stage manager drags rehearsal times around in the calendar.',
-                'gets' => 'The round trip: saves here go out at once, and edits there come back, '.($outlookLive ? 'usually within a minute or two on Google and Outlook.' : 'usually within a minute or two on Google.'),
-                'watch' => 'Two-way sync does not merge. Each side writes the whole entry, so the most recent change wins. Let one edit arrive before you make the next one on the other side.',
-                'leg' => 'both',
-            ],
-            [
-                'tag' => 'Subscription',
-                'setting' => 'The iCal feed',
-                'title' => 'Pick it when other people only need to see',
-                'who' => 'A choir that wants every rehearsal on each singer\'s phone, or a regular audience that wants your nights in their own calendar.',
-                'gets' => 'A read-only calendar address anybody can subscribe to, with no account and no email address. A weekly night arrives as one entry per date for the next ninety days.',
-                'watch' => 'It is not instant. The feed is cached for an hour, and then each subscriber\'s calendar app re-reads it on its own timetable, which is often several hours. Nothing a subscriber does comes back.',
-                'leg' => 'out',
-            ],
-        ];
-
-        // How long a change takes to reach the other side, by route.
-        $directionTiming = [
-            ['Saved on your schedule', 'Your connected calendar (any carrier)', 'When you save. The copy is written as part of the save, not by a nightly job.'],
-            [($outlookLive ? 'Changed in Google Calendar or Outlook' : 'Changed in Google Calendar'), 'Your schedule', 'Usually within a minute or two, on a push notification. A sweep every fifteen minutes catches one that never arrived.'],
-            ['Changed in a CalDAV calendar', 'Your schedule', 'On the next fifteen-minute poll. CalDAV has no push, '.($outlookLive ? 'so this is the slowest of the three.' : 'so this is the slower of the two.')],
-            ['Saved on your schedule', 'A calendar subscribed to your feed', 'Up to an hour for the feed, then whenever that calendar app next refreshes its subscriptions. Google Calendar can take several hours.'],
-        ];
-    @endphp
-    <section id="choose" class="es-trip-rule-t scroll-mt-24 py-20 lg:py-28">
-        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-trip-leg mb-6" data-reveal><span>Choose a direction</span></div>
-                <p class="es-trip-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">One-way, two-way, or a feed</p>
-                <h2 class="es-balance es-trip-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Pick by where <span class="es-trip-out">the change is made.</span>
-                </h2>
-                <p class="es-trip-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    Two-way sync is not automatically the best setting. The right one depends on a single question: when an event moves, where does somebody type the new time? If the answer is always "on the schedule", one-way out is simpler and safer. If it is "in the calendar", you need the return leg.
-                </p>
-            </div>
-
-            <div class="grid gap-6 md:grid-cols-2" data-reveal-group="100">
-                @foreach ($directionChoices as $choice)
-                    <div class="es-trip-card flex flex-col p-6 sm:p-7" data-reveal="panel">
-                        <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <p class="es-trip-tag">{{ $choice['tag'] }}</p>
-                            <span class="es-trip-plan">Free</span>
-                        </div>
-                        <h3 class="es-trip-ink text-xl font-bold">{{ $choice['title'] }}</h3>
-                        <p class="es-trip-muted mt-3 text-sm leading-relaxed">{{ $choice['who'] }}</p>
-                        <dl class="mt-5 space-y-3 text-sm leading-relaxed">
-                            <div>
-                                <dt class="es-trip-ink font-semibold">What you get</dt>
-                                <dd class="es-trip-muted mt-1">{{ $choice['gets'] }}</dd>
-                            </div>
-                            <div>
-                                <dt class="es-trip-ink font-semibold">Watch out for</dt>
-                                <dd class="es-trip-muted mt-1">{{ $choice['watch'] }}</dd>
-                            </div>
-                        </dl>
-                        <div class="es-trip-rule-t mt-auto pt-4">
-                            <p class="es-trip-muted mt-1 text-xs">
-                                Setting: <span class="{{ $choice['leg'] === 'back' ? 'es-trip-back' : 'es-trip-out' }} font-semibold">{{ $choice['setting'] }}</span>
-                            </p>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-
-            <div class="es-trip-card mt-10 overflow-x-auto p-2 sm:p-4" data-reveal="panel">
-                <table class="es-trip-table text-sm">
-                    <caption class="es-trip-muted px-3 pb-2 pt-2 text-left text-sm">How long a change takes to reach the other side</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col" class="es-trip-tag">A change is made</th>
-                            <th scope="col" class="es-trip-tag">It has to reach</th>
-                            <th scope="col" class="es-trip-tag">How long it takes</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($directionTiming as [$timingFrom, $timingTo, $timingHow])
-                            <tr>
-                                <th scope="row" class="es-trip-ink font-bold">{{ $timingFrom }}</th>
-                                <td class="es-trip-muted">{{ $timingTo }}</td>
-                                <td class="es-trip-muted">{{ $timingHow }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-
-            <p class="es-trip-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
-                You are not locked into one answer. Direction is set per schedule and per carrier, so a venue can {{ $outlookLive ? 'send its public nights one way to Outlook for the staff' : 'send its public nights one way to a CalDAV calendar for the staff' }} and still pull a booking calendar in from Google on another schedule. The settings and their exact names are in the
-                <x-link :href="route('marketing.docs.creating_schedules').'#calendar-sync'" class="es-trip-link font-semibold">calendar sync guide</x-link>.
-            </p>
         </div>
     </section>
 
@@ -1156,7 +1003,7 @@
                             <span class="es-trip-chip">Apple Calendar</span>
                             <span class="es-trip-chip">Outlook</span>
                         </div>
-                        <p class="es-trip-muted text-sm">Being straight about it: this leg is one way, and it should be. It hands over a copy of one event, so if you later move the start time, their entry does not hear about it. Anybody who wants to stay current wants the feed instead, which is the last line of the same menu.</p>
+                        <p class="es-trip-muted text-sm">It is a one-way copy of one event, so a later change does not reach it. Anybody who wants to stay current wants the feed, the last line of the same menu.</p>
                     </div>
 
                     <div id="feed" class="es-trip-card flex scroll-mt-24 flex-col p-7" data-reveal="panel">
@@ -1164,15 +1011,11 @@
                             <h3 class="text-xl font-bold text-white">Everything: subscribe to the feed</h3>
                             <span class="es-trip-plan">Free</span>
                         </div>
-                        <p class="es-trip-muted mb-5">Guests find it as Subscribe to all events from your schedule, the last line of every Add to Calendar menu, and as a link in the sign-up panel on your schedule page. It is a live iCal feed that asks for no account and no email address. Google Calendar, Apple Calendar and Outlook all subscribe to it and keep it current. You can copy the same URL from the Integrations tab, next to an RSS one.</p>
+                        <p class="es-trip-muted mb-5">Subscribe to all events from your schedule is the last line of every Add to Calendar menu: a live iCal feed with no account and no email address, which Google Calendar, Apple Calendar and Outlook all keep current.</p>
                         <ul class="es-trip-muted space-y-3 text-sm">
                             <li class="flex gap-3">
                                 <svg aria-hidden="true" class="es-trip-lit-back mt-0.5 h-4 w-4 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>A recurring event arrives as one entry per date for the next ninety days, not as one vague repeating blob.</span>
-                            </li>
-                            <li class="flex gap-3">
-                                <svg aria-hidden="true" class="es-trip-lit-back mt-0.5 h-4 w-4 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span>Each entry keeps the same identifier every time the feed is re-read, so a subscribed calendar updates the entry it already has rather than collecting duplicates.</span>
                             </li>
                             <li class="flex gap-3">
                                 <svg aria-hidden="true" class="es-trip-lit-back mt-0.5 h-4 w-4 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
@@ -1181,10 +1024,6 @@
                             <li class="flex gap-3">
                                 <svg aria-hidden="true" class="es-trip-lit-back mt-0.5 h-4 w-4 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>Live, not instant. The feed is cached for an hour, and Google Calendar can take several hours to re-read a subscription.</span>
-                            </li>
-                            <li class="flex gap-3">
-                                <svg aria-hidden="true" class="es-trip-lit-back mt-0.5 h-4 w-4 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span>The RSS feed is for readers and aggregators rather than calendars. It carries up to fifty items, and a repeating event sends only its next date.</span>
                             </li>
                         </ul>
                         <p class="mt-auto pt-5">
@@ -1215,10 +1054,10 @@
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <div class="es-trip-leg mb-6" data-reveal><span>The small print</span></div>
                 <h2 class="es-balance es-trip-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                    The rest of the itinerary.
+                    Deletions, calendars and repeats.
                 </h2>
                 <p class="es-trip-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
-                    Six things that decide whether a sync survives contact with a real season.
+                    Six things that decide whether a sync holds up over a real season.
                 </p>
             </div>
 
@@ -1231,7 +1070,7 @@
                                 <h3 class="es-trip-ink text-xl font-bold">Deleted over there is a decision, not an accident</h3>
                                 <span class="es-trip-plan">Free</span>
                             </div>
-                            <p class="es-trip-muted mb-4">Decide once, per schedule, what a deletion in the connected calendar means here.</p>
+                            <p class="es-trip-muted mb-4">Decide once, per schedule, what a deletion in {{ $outlookLive ? 'Google or Outlook' : 'Google Calendar' }} means here.</p>
                             <div class="grid gap-3 sm:grid-cols-3">
                                 <div class="es-trip-hair rounded-lg p-3">
                                     <p class="es-trip-ink text-sm font-bold">Keep it here</p>
@@ -1257,10 +1096,10 @@
                     <div class="es-tilt-inner es-trip-card relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-trip-ink text-xl font-bold">Which calendar, exactly</h3>
+                                <h3 class="es-trip-ink text-xl font-bold">Select which calendar to sync</h3>
                                 <span class="es-trip-plan">Free</span>
                             </div>
-                            <p class="es-trip-muted">Your calendar list is read from the account you connected, and you pick one per schedule. Gigs on the work calendar, the choir on another, nothing landing in the wrong place.</p>
+                            <p class="es-trip-muted">Your calendar list is read from the account you connected, and you select one per schedule. Your main calendar is never chosen for you, so gigs, the choir and your dentist stay where they belong.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1272,7 +1111,7 @@
                     <div class="es-tilt-inner es-trip-card relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <h3 class="es-trip-ink mb-4 text-xl font-bold">One schedule, several calendars</h3>
-                            <p class="es-trip-muted">Google sync also has a per-member setting, so each admin on a schedule can point it at their own calendar instead of sharing the owner's. Worth knowing where the line is: the setting costs nothing, but a schedule with more than one team member is on the Enterprise plan.</p>
+                            <p class="es-trip-muted">On Google, each admin on a schedule can also send its events to a calendar of their own instead of sharing the owner's. Team members are part of the Enterprise plan.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1287,7 +1126,7 @@
                                 <h3 class="es-trip-ink text-xl font-bold">A recurring night leaves as one entry</h3>
                                 <span class="es-trip-plan">Free</span>
                             </div>
-                            <p class="es-trip-muted mb-4">A weekly night is one event here: a day-of-week pattern with exceptions for the dates it skips. The outbound leg carries it the same way, as a single calendar entry at the date and time on the event, so your own calendar does not fill up with fifty copies. The feed is the surface that expands the pattern, one entry per date, for anybody who wants every night in their own calendar.</p>
+                            <p class="es-trip-muted mb-4">A weekly night goes out as a single calendar entry on its start date, not fifty copies. A repeating entry in Google{{ $outlookLive ? ' or Outlook' : '' }} comes in as one event per date. The feed is the place that lists every date, for anybody who wants each night in their own calendar.</p>
                             <p class="es-trip-muted text-sm">
                                 <a href="{{ marketing_url('/features/recurring-events') }}" class="es-trip-link font-semibold hover:underline">How recurring events work</a>
                             </p>
@@ -1305,7 +1144,7 @@
                                 <h3 class="es-trip-ink text-xl font-bold">Selfhosted</h3>
                                 <span class="es-trip-plan">Free</span>
                             </div>
-                            <p class="es-trip-muted">All three carriers work on your own server. Google wants its own API credentials and Outlook wants an Azure app registration; CalDAV wants a URL and nothing else, which is why it is the usual answer for a private install.</p>
+                            <p class="es-trip-muted">{{ $outlookLive ? 'All three carriers work on your own server. Google wants its own API credentials and Outlook an Azure app registration;' : 'Both carriers work on your own server. Google wants its own API credentials;' }} CalDAV wants a URL and nothing else.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1320,7 +1159,7 @@
                                 <h3 class="es-trip-ink text-xl font-bold">Turn one leg off whenever you like</h3>
                                 <span class="es-trip-plan">Free</span>
                             </div>
-                            <p class="es-trip-muted mb-4">Direction is one setting per schedule with four choices: out, back, both, or off. Nothing about connecting a calendar is a one-way door, and disconnecting stops the trip without touching the events either side.</p>
+                            <p class="es-trip-muted mb-4">Direction is one setting per schedule: out, back, both, or off. Disconnecting stops the sync without touching the events on either side.</p>
                             <div class="es-trip-rail max-w-sm" aria-hidden="true">
                                 <div class="es-trip-track es-trip-track-out"></div>
                                 <div class="es-trip-track es-trip-track-back"></div>
@@ -1335,149 +1174,17 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- 6b. House rules for a clean two-way sync (fixed-dark band)   -->
-    <!-- ============================================================ -->
-    @php
-        $syncRules = [
-            ['Give the schedule a calendar of its own', ($outlookLive ? 'Make a new calendar in Google, Outlook or on your CalDAV server' : 'Make a new calendar in Google or on your CalDAV server').' for these events alone, and pick it for the schedule. Public nights stay apart from private appointments, the calendar can be shared or hidden as one unit, and if you ever stop syncing you can delete that whole calendar instead of picking entries out one by one.'],
-            ['Set the time zone before the first event', 'Times you type are read in the schedule\'s time zone, and every entry goes out carrying it. A schedule left on the wrong zone puts every entry at the wrong hour in every calendar it reaches, so check it under Edit Schedule before you connect anything.'],
-            ['Connect as the owner', 'The schedule-wide sync runs on the owner\'s account, so the owner is the one who sets it. On Google, each admin can still send the schedule\'s events to a calendar of their own with Sync to My Calendar. Team members are part of the Enterprise plan.'],
-            ['Start the return leg on drafts', 'Leave Publish new events automatically off for the first week. Read what arrives in the Review list, publish what belongs and keep the rest hidden. Switch it on once the calendar has shown you that it only holds public events.'],
-            ['Decide what a deletion means before tickets sell', 'Keep it here is the default and the safest. Mark as cancelled hides the event and can be undone. Delete it here is permanent, although an event with a ticket sale or ad spend on record is hidden instead.'],
-            ['Edit in one place at a time', 'There is no merge. Each side writes the whole entry, so the most recent change wins. '.($outlookLive ? 'Change the time in Outlook, wait' : 'Change the time in Google Calendar, wait').' the minute or two it takes to come back, and only then edit the description on the schedule.'],
-            ['Keep meeting details out of public calendars', 'A meeting link or a dial-in in the location never becomes a venue, and an entry that shows a passcode or a dial-in code waits for you even with publishing switched on. Safer still: keep internal meetings in a calendar the schedule does not read.'],
-            ['Expect repeats to travel differently each way', 'A weekly event on your schedule goes out as one entry on its start date, not as a repeating series. '.($outlookLive ? 'A repeating entry in Google or Outlook comes in' : 'A repeating entry in Google comes in').' as one event per date. If people need every date of your series in their calendar, give them the feed, which lists each date for the next 90 days.'],
-        ];
-    @endphp
-    <section id="rules" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-trip-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
-            <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-                <div class="grid-overlay absolute inset-0 opacity-20"></div>
-                <div class="es-trip-rail absolute inset-x-8 bottom-8 opacity-60" style="mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);">
-                    <div class="es-trip-track es-trip-track-out"></div>
-                    <div class="es-trip-track es-trip-track-back"></div>
-                </div>
-            </div>
-
-            <div class="relative z-10 mx-auto max-w-5xl">
-                <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-trip-leg mb-6" data-reveal><span>Pre-flight checks</span></div>
-                    <p class="es-trip-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Before you switch on both legs</p>
-                    <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Eight rules for a two-way sync <span class="es-trip-lit-back">that stays clean.</span>
-                    </h2>
-                    <p class="mt-5 text-lg text-gray-300" data-reveal style="--reveal-delay: 0.15s;">
-                        Most sync trouble is decided in the first ten minutes: the wrong calendar chosen, a time zone left on its default, a deletion rule nobody thought about until a show vanished. None of these takes long to get right.
-                    </p>
-                </div>
-
-                <ol class="grid gap-4 md:grid-cols-2" data-reveal-group="70">
-                    @foreach ($syncRules as $ruleIndex => [$ruleTitle, $ruleBody])
-                        <li class="es-trip-card flex gap-4 p-6" data-reveal="panel">
-                            <span class="es-trip-lit-out shrink-0 font-mono text-sm font-black" aria-hidden="true">{{ str_pad($ruleIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <div>
-                                <h3 class="text-base font-bold text-white">{{ $ruleTitle }}</h3>
-                                <p class="es-trip-muted mt-1.5 text-sm leading-relaxed">{{ $ruleBody }}</p>
-                            </div>
-                        </li>
-                    @endforeach
-                </ol>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 6c. Troubleshooting: why is my event not showing up?         -->
-    <!-- ============================================================ -->
-    @php
-        $fixColumns = [
-            [
-                'title' => 'Not in your calendar',
-                'leg' => 'out',
-                'checks' => [
-                    ['Is it a draft or Internal?', 'Neither is ever copied out, and making a published event a draft again takes its entry off.'],
-                    ['Is it cancelled?', 'Cancelling takes the entry off the calendar, and saving it while cancelled does not put it back. Restoring the event does.'],
-                    ['Does the direction send?', 'A From direction only reads. Events go out on To or Bidirectional Sync.'],
-                    ['Are you looking at the right calendar?', 'Entries go to the calendar chosen for this schedule, which may not be your main one. Make sure that calendar is switched on in your calendar app\'s list.'],
-                    ['Did it exist before you connected?', 'Events are written as they are saved, so saving it again writes it. On Google, the owner can also run Sync Events from the Actions menu to fill in what is missing.'],
-                ],
-            ],
-            [
-                'title' => 'Not on your schedule',
-                'leg' => 'back',
-                'checks' => [
-                    ['Is it waiting as a draft?', 'Events read in from a calendar arrive as drafts. The Schedule tab says how many are waiting, with a Review button.'],
-                    ['Does the direction read?', 'A To direction only sends. Events come in on From or Bidirectional Sync.'],
-                    ['Is it private, declined or not an event?', 'An entry the calendar marks private, an invitation you declined, an out-of-office block and a cancelled meeting are never read in.'],
-                    ['Does it carry meeting details?', 'An entry showing a passcode or a dial-in code, or made from an email, waits for you even with publishing switched on.'],
-                    ['Is it older than a month?', 'The first read of a newly connected calendar covers the last 30 days and the next 365.'],
-                    ['Is there an amber notice in the row?', 'Reading stops when the schedule changes owner, or when the site\'s operator pauses it, and the row says which.'],
-                ],
-            ],
-            [
-                'title' => 'At the wrong time, or in twice',
-                'leg' => 'both',
-                'checks' => [
-                    ['Every entry is out by the same hours', 'The schedule\'s time zone is wrong. Every entry carries it, so fix it there rather than event by event.'],
-                    ['Copies on a calendar you no longer use', 'Resync to Google Calendar removes the copies it can find on the old calendar, but some may be left behind to delete by hand.'],
-                    ['Two of everything after reconnecting', ($outlookLive ? 'On Google, or after pressing Disconnect on Outlook, the app forgets' : 'On Google the app forgets').' which entry belongs to which event, so after you connect again the next save of each event writes a new entry beside the old one. Delete the old entries first, or choose a fresh calendar.'],
-                    ['A weekly night shows once', 'That is by design: a series goes out as one entry on its start date. The feed lists each date for the next 90 days.'],
-                ],
-            ],
-        ];
-    @endphp
-    <section id="fix" class="scroll-mt-24 py-20 lg:py-28">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-trip-leg es-trip-leg-in mb-6" data-reveal><span>Lost luggage</span></div>
-                <p class="es-trip-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Troubleshooting</p>
-                <h2 class="es-balance es-trip-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Why is my event <span class="es-trip-back">not showing up?</span>
-                </h2>
-                <p class="es-trip-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    First work out which leg it went missing on. An event missing from your calendar is an outbound problem; an entry missing from your schedule is a return-leg one. The checks below are in the order worth trying them.
-                </p>
-            </div>
-
-            <div class="grid gap-6 lg:grid-cols-3" data-reveal-group="100">
-                @foreach ($fixColumns as $fixColumn)
-                    <div class="es-trip-card flex flex-col p-6 sm:p-7" data-reveal="panel">
-                        <p class="es-trip-tag mb-2">{{ $fixColumn['leg'] === 'out' ? 'Leg 01' : ($fixColumn['leg'] === 'back' ? 'Leg 02' : 'Either leg') }}</p>
-                        <h3 class="{{ $fixColumn['leg'] === 'back' ? 'es-trip-back' : 'es-trip-out' }} mb-5 text-xl font-bold">{{ $fixColumn['title'] }}</h3>
-                        <ul class="space-y-4">
-                            @foreach ($fixColumn['checks'] as [$checkQuestion, $checkAnswer])
-                                <li>
-                                    <p class="es-trip-ink text-sm font-semibold">{{ $checkQuestion }}</p>
-                                    <p class="es-trip-muted mt-1 text-sm leading-relaxed">{{ $checkAnswer }}</p>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endforeach
-            </div>
-
-            <div class="es-trip-card mt-8 p-6 sm:p-7" data-reveal="panel">
-                <h3 class="es-trip-ink text-lg font-bold">Ask the event itself</h3>
-                <p class="es-trip-muted mt-2 text-sm leading-relaxed">
-                    On a schedule that {{ $outlookLive ? 'sends its events to Google Calendar or Outlook, every saved event' : 'sends its events to Google Calendar, every saved event' }} has a Calendar sync line at the end of its Listing tab. It reads Synced or Not synced for each connected calendar, says why when the answer is no, and offers Sync Now to copy the event at once or Remove to take it off. It is the quickest way to tell a setting from a fault. More in the guide to
-                    <x-link :href="route('marketing.docs.creating_events').'#google-calendar'" class="es-trip-link font-semibold">calendar sync on an event</x-link>.
-                </p>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
     <!-- 7. Three steps                                               -->
     <!-- ============================================================ -->
-    <section class="es-trip-rule-t py-20 lg:py-28">
+    <section id="setup" class="es-trip-rule-t scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-trip-leg mb-6" data-reveal><span>Booking &middot; three counters</span></div>
+                <div class="es-trip-leg mb-6" data-reveal><span>Setup &middot; three steps</span></div>
                 <h2 class="es-balance es-trip-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                    Booking the trip
+                    How to set up Google Calendar sync
                 </h2>
                 <p class="es-trip-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
-                    Three settings, once, on the schedule's Integrations tab. Then nothing.
+                    Three settings, once, on the schedule's Integrations tab. {{ $outlookLive ? 'Outlook and CalDAV work the same way.' : 'CalDAV works the same way.' }}
                 </p>
             </div>
 
@@ -1494,8 +1201,8 @@
 
             @php
                 $steps = [
-                    ['01', 'Connect the account', ($outlookLive ? 'Sign in to Google or Microsoft once' : 'Sign in to Google once').' from Account Settings, or type a CalDAV server URL, username and password.'],
-                    ['02', 'Pick the calendar and the direction', 'Choose which calendar this schedule uses, then out, back or both. Different schedules can make different choices.'],
+                    ['01', 'Connect your Google account', ($outlookLive ? 'Sign in to Google or Microsoft once' : 'Sign in to Google once').' from Account Settings, or type a CalDAV server URL, username and password.'],
+                    ['02', 'Select the calendar and the direction', 'Select which calendar this schedule uses, then To, From or Bidirectional Sync. Different schedules can make different choices.'],
                     ['03', 'Decide about deletions', ($outlookLive ? 'On Google and Outlook, say what a deletion' : 'On Google, say what a deletion').' in the connected calendar should mean here: keep it, mark it cancelled, or delete it. Then stop thinking about sync.'],
                 ];
             @endphp
@@ -1503,7 +1210,7 @@
             <div class="grid grid-cols-1 gap-6 md:grid-cols-3" data-reveal-group="120">
                 @foreach ($steps as [$stepNum, $stepTitle, $stepBody])
                     <div class="es-trip-card p-7" data-reveal="panel">
-                        <div class="es-trip-stepmark mb-3">Counter {{ $stepNum }}</div>
+                        <div class="es-trip-stepmark mb-3">Step {{ $stepNum }}</div>
                         <h3 class="es-trip-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
                         <p class="es-trip-muted text-sm leading-relaxed">{{ $stepBody }}</p>
                     </div>

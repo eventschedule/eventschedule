@@ -22,6 +22,6 @@ return [
     'ai_title' => 'AI-evenementimport: van flyer naar evenement | Event Schedule',
     'ai_description' => 'Plak de tekst of sleep een flyer erin en AI vult de evenementgegevens in: datum, locatie, artiesten, prijs. Gratis in elk abonnement, met vertaling in 13 talen.',
 
-    'calendar_sync_title' => 'Tweerichtingsagendasynchronisatie met Google, Outlook en CalDAV',
-    'calendar_sync_description' => 'Tweerichtingssynchronisatie met Google Calendar, Outlook en elke CalDAV-server, gratis in elk abonnement. Bezoekers voegen één evenement toe of abonneren zich op je live agendafeed.',
+    'calendar_sync_title' => 'Tweerichtingssync met Google Agenda, Outlook en CalDAV',
+    'calendar_sync_description' => 'Tweerichtingssync met Google Agenda, plus Outlook en CalDAV: evenementen gaan mee zodra je opslaat, en nieuwe of gewijzigde komen automatisch terug. Gratis in elk abonnement.',
 ];
