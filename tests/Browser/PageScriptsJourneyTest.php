@@ -5,6 +5,7 @@ namespace Tests\Browser;
 use App\Models\AnalyticsDaily;
 use App\Models\AnalyticsReferrersDaily;
 use App\Models\AppointmentType;
+use App\Models\NewsletterSegment;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\Setting;
@@ -440,5 +441,35 @@ class PageScriptsJourneyTest extends DuskTestCase
 
             $this->assertNoErrors($browser, 'following');
         });
+    }
+
+    /**
+     * Importing addresses into a newsletter segment (newsletter/import, its Vue app): pasted lines
+     * are read into the form's rows, the segment is named, and Confirm posts them and makes the
+     * segment with both.
+     */
+    public function test_the_newsletter_import_reads_pasted_addresses_and_posts_them(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $role = $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+        Cache::flush();
+
+        $this->browse(function (Browser $browser) use ($owner, $role) {
+            $this->watchErrors($browser);
+            $browser->loginAs($owner)->visit('/newsletter-import?role_id='.UrlUtils::encodeId($role->id))
+                ->waitFor('#import-emails-app input[type=email]')
+                ->type('#import-emails-app input[type=text]', 'Springfield neighbours')
+                ->click('#import-tab-paste')
+                ->type('#import-pane-paste textarea', "Ned Flanders <ned@gmail.com>\nmaude@gmail.com");
+            $browser->script('Array.prototype.find.call(document.querySelectorAll("#import-pane-paste button"), function (b) { return b.textContent.trim() === '.json_encode(__('messages.parse_emails')).'; }).click();');
+            $browser->waitUsing(5, 100, fn () => $browser->script('return Array.prototype.map.call(document.querySelectorAll("#import-pane-form input[type=email]"), function (i) { return i.value; }).join(",");')[0] === 'ned@gmail.com,maude@gmail.com', 'The pasted lines never reached the form.');
+            $this->assertNoErrors($browser, 'newsletter import');
+
+            $browser->script('Array.prototype.find.call(document.querySelectorAll("#import-pane-form button"), function (b) { return b.textContent.trim() === '.json_encode(__('messages.confirm_import')).'; }).click();');
+            $browser->waitUsing(15, 200, fn () => NewsletterSegment::query()->where('name', 'Springfield neighbours')->exists(), 'The import never reached the server.');
+        });
+
+        $segment = NewsletterSegment::query()->where('name', 'Springfield neighbours')->firstOrFail();
+        $this->assertSame(['maude@gmail.com', 'ned@gmail.com'], $segment->segmentUsers()->pluck('email')->map(fn ($e) => strtolower($e))->sort()->values()->all());
     }
 }
