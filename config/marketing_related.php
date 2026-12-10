@@ -155,6 +155,16 @@ return [
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
 
+    // A free tool. Where add to calendar links lead once they need to stay current: an event page
+    // that makes them, calendar sync, the add to calendar company we are compared with, and the
+    // other free tool for one event.
+    'add-to-calendar-generator' => [
+        ['title' => 'Event Landing Page', 'path' => '/event-landing-page', 'blurb' => 'Every event gets a free page: the flyer, the date, a map and a ticket button.'],
+        ['title' => 'Calendar Sync', 'path' => '/features/calendar-sync', 'blurb' => 'Two-way Google Calendar and CalDAV sync.'],
+        ['title' => 'AddEvent Alternative', 'path' => '/addevent-alternative', 'blurb' => 'Ticketing and public event pages, not just calendar buttons.'],
+        ['title' => 'Event Agenda Maker', 'path' => '/event-agenda-maker', 'blurb' => 'Type the times once and print an agenda, an itinerary or a run of show. Free, no account.'],
+    ],
+
     'compare' => [
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'What each plan costs, with no platform fees on any of them.'],
         ['title' => 'All Features', 'path' => '/features', 'blurb' => 'Everything the comparison grid is measuring, explained.'],
@@ -187,7 +197,7 @@ return [
         ['title' => 'Google Calendar', 'path' => '/google-calendar', 'blurb' => 'How the two-way Google Calendar integration works.'],
         ['title' => 'CalDAV', 'path' => '/caldav', 'blurb' => 'Sync with any CalDAV-compatible calendar server.'],
         ['title' => 'AddEvent Alternative', 'path' => '/addevent-alternative', 'blurb' => 'Ticketing and public event pages, not just calendar buttons.'],
-        ['title' => 'Google Calendar Alternative', 'path' => '/google-calendar-alternative', 'blurb' => 'When a Google Calendar link is not enough.'],
+        ['title' => 'Add to Calendar Link Generator', 'path' => '/add-to-calendar-generator', 'blurb' => 'Links for Google, Outlook and Yahoo, an .ics file and a copy-paste button. Free, no account.'],
     ],
 
     'for-djs' => [
@@ -755,7 +765,7 @@ return [
 
     'addevent-alternative' => [
         ['title' => 'Google Calendar Alternative', 'path' => '/google-calendar-alternative', 'blurb' => 'When a Google Calendar link is not enough.'],
-        ['title' => 'Luma Alternative', 'path' => '/luma-alternative', 'blurb' => 'Custom domains, zero platform fees, and open source flexibility.'],
+        ['title' => 'Add to Calendar Link Generator', 'path' => '/add-to-calendar-generator', 'blurb' => 'Links for Google, Outlook and Yahoo, an .ics file and a copy-paste button. Free, no account.'],
         ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
         ['title' => 'Calendar Sync', 'path' => '/features/calendar-sync', 'blurb' => 'Two-way Google Calendar and CalDAV sync.'],
     ],

@@ -1054,6 +1054,14 @@ class MarketingController extends Controller
     }
 
     /**
+     * Add to Calendar Link Generator page: a free tool that runs in the browser alone
+     */
+    public function addToCalendarGenerator()
+    {
+        return view('marketing.add-to-calendar-generator');
+    }
+
+    /**
      * Compare vs Eventbrite page
      */
     public function compareEventbrite()

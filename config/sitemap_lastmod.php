@@ -24,6 +24,7 @@ return [
     '/about' => '2026-12-10',
     '/accelevents-alternative' => '2026-12-10',
     '/accessibility' => '2026-10-08',
+    '/add-to-calendar-generator' => '2026-12-10',
     '/addevent-alternative' => '2026-12-10',
     '/brown-paper-tickets-alternative' => '2026-12-10',
     '/browse' => '2026-11-23',

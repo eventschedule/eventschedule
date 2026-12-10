@@ -49,6 +49,9 @@ class MarkdownUtils
         // The vendor link (vendor-map-claim.js, by querySelector on [data-vue-root], so the
         // .mount('#x') scan in MarkdownReservedIdsTest does not see it).
         'vendor-claim-app',
+        // The free tools on the marketing site (agenda-maker.js, add-to-calendar.js, by
+        // querySelector on [data-vue-root]).
+        'add-to-calendar-generator',
     ];
 
     public static function convertToHtml($markdown, bool $tables = false)
