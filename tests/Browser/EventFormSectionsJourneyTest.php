@@ -670,6 +670,221 @@ class EventFormSectionsJourneyTest extends DuskTestCase
         $this->assertSame(['Krusty Burger', 'Buzz Cola'], array_column($this->stored($event), 'name'));
     }
 
+    private const ADD_PART = '#section-agenda > div > div.mt-3 > button.event-link';
+
+    private const SHOW_TIMES = '#section-agenda .event-tab-title button[role=switch]';
+
+    private function partRow(int $n): string
+    {
+        return '.event-agenda-row:nth-child('.$n.')';
+    }
+
+    private function partNames(Browser $browser): array
+    {
+        return $this->values($browser, '.event-agenda-row .event-agenda-name');
+    }
+
+    /** What a part's description editor holds, or null when the part has none. */
+    private function editorText(Browser $browser, int $n): ?string
+    {
+        return $browser->script('var cm = document.querySelector('.json_encode($this->partRow($n).' .CodeMirror').'); return cm ? cm.CodeMirror.getValue() : null;')[0];
+    }
+
+    private function typeInEditor(Browser $browser, int $n, string $text): void
+    {
+        $this->center($browser, $this->partRow($n).' .CodeMirror');
+        $browser->click($this->partRow($n).' .CodeMirror');
+        $browser->script('var cm = document.querySelector('.json_encode($this->partRow($n).' .CodeMirror').').CodeMirror; cm.focus(); cm.setCursor(cm.lineCount(), 0);');
+        $browser->driver->getKeyboard()->sendKeys($text);
+        $browser->pause(250);
+    }
+
+    private function storedParts(Event $event): array
+    {
+        return EventPart::where('event_id', $event->id)->orderBy('sort_order')->get()
+            ->map(fn ($part) => [$part->name, $part->start_time ?: null, $part->end_time ?: null, $part->description ?: null])->all();
+    }
+
+    /** A part dragged by its handle onto the far side of another (see dragSponsor(): the drag events are sent by hand). */
+    private function dragPart(Browser $browser, int $from, int $to): void
+    {
+        $this->center($browser, '.event-agenda');
+        $browser->driver->manage()->timeouts()->setScriptTimeout(20);
+        $browser->driver->executeAsyncScript(<<<'JS'
+            var from = arguments[0] - 1, to = arguments[1] - 1, done = arguments[2];
+            var rows = Array.from(document.querySelectorAll('.event-agenda-row'));
+            var handle = rows[from].querySelector('.event-drag'), data = new DataTransfer();
+            var fire = function (el, type, part) {
+                var box = el.getBoundingClientRect();
+                el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, clientX: box.left + 20, clientY: box.top + box.height * part, dataTransfer: data }));
+            };
+            fire(handle, 'dragstart', 0.5);
+            setTimeout(function () {
+                fire(rows[to], 'dragover', to > from ? 0.9 : 0.1);
+                setTimeout(function () {
+                    fire(rows[to], 'drop', 0.5);
+                    fire(handle, 'dragend', 0.5);
+                    setTimeout(done, 400);
+                }, 200);
+            }, 200);
+        JS, [$from, $to]);
+    }
+
+    /** Added, named, timed, described, moved about and saved: what is on the screen is what is stored. */
+    public function test_an_agenda_typed_on_the_form_is_the_agenda_that_is_saved(): void
+    {
+        $event = $this->makeEvent();
+        EventPart::create(['event_id' => $event->id, 'name' => 'Doors', 'start_time' => '19:00', 'end_time' => '20:00', 'description' => '', 'sort_order' => 0]);
+        EventPart::create(['event_id' => $event->id, 'name' => 'First set', 'start_time' => '20:00', 'end_time' => '21:00', 'description' => 'Standards.', 'sort_order' => 1]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-agenda');
+            $browser->waitFor($this->partRow(2).' .CodeMirror', 10);
+            $this->assertSame('No unsaved changes', $this->barText($browser), 'opening it is not an edit');
+            $this->assertSame(['Doors', 'First set'], $this->partNames($browser));
+            $this->assertSame('Standards.', $this->editorText($browser, 2), 'a saved description opens in its editor');
+            $this->assertSame('+ '.__('messages.add_description'), $this->text($browser, $this->partRow(1).' .event-agenda-sub > button'), 'an empty one waits behind its link');
+            $this->assertSame('Doors, First set', $this->text($browser, 'a[data-section="section-agenda"] .section-nav-summary'));
+
+            // Adding one is a change, though nothing has been typed.
+            $this->press($browser, self::ADD_PART);
+            $this->assertStringContainsString('Agenda', $this->barText($browser));
+            $this->typeIn($browser, $this->partRow(3).' .event-agenda-name', 'Encore');
+            $this->typeIn($browser, $this->partRow(3).' .event-agenda-times > div:nth-child(1) input', '9:30 pm');
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
+            $this->typeIn($browser, $this->partRow(3).' .event-agenda-times > div:nth-child(2) input', '10 pm');
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
+            $browser->pause(300);
+            $this->assertSame(['9:30 PM', '10:00 PM'], $this->values($browser, $this->partRow(3).' .event-agenda-times input'));
+
+            // Its description: behind the link, then in an editor of its own.
+            $this->press($browser, $this->partRow(3).' .event-agenda-sub > button');
+            $browser->waitFor($this->partRow(3).' .CodeMirror', 5);
+            $this->typeInEditor($browser, 3, 'One more song.');
+            $this->assertSame('One more song.', $this->editorText($browser, 3));
+
+            $this->press($browser, self::ADD_PART);
+            $this->typeIn($browser, $this->partRow(4).' .event-agenda-name', 'Interval');
+            // Enter in a part's name is not Save.
+            $browser->keys($this->partRow(4).' .event-agenda-name', '{enter}')->pause(300);
+            $this->assertFalse($browser->script('return window.vueApp.formSubmitAttempted;')[0]);
+
+            // Up, down, dragged and removed: each description and time goes with its part.
+            $this->press($browser, $this->partRow(4).' .event-agenda-actions button:nth-child(1)');
+            $this->assertSame(['Doors', 'First set', 'Interval', 'Encore'], $this->partNames($browser));
+            $this->press($browser, $this->partRow(1).' .event-agenda-actions button:nth-child(2)');
+            $this->assertSame(['First set', 'Doors', 'Interval', 'Encore'], $this->partNames($browser));
+            $this->assertSame('true', $browser->attribute($this->partRow(1).' .event-agenda-actions button:nth-child(1)', 'disabled'), 'the first cannot go up');
+            $this->assertSame('true', $browser->attribute($this->partRow(4).' .event-agenda-actions button:nth-child(2)', 'disabled'), 'nor the last down');
+            $this->dragPart($browser, 4, 1);
+            $this->assertSame(['Encore', 'First set', 'Doors', 'Interval'], $this->partNames($browser));
+            $this->press($browser, $this->partRow(4).' .event-agenda-actions .is-remove');
+            $this->assertSame(['Encore', 'First set', 'Doors'], $this->partNames($browser));
+            $this->assertSame('One more song.', $this->editorText($browser, 1));
+            $this->assertSame('Standards.', $this->editorText($browser, 2));
+            $this->assertSame(['9:30 PM', '10:00 PM'], $this->values($browser, $this->partRow(1).' .event-agenda-times input'));
+            $this->assertSame('Encore, First set, Doors', $this->text($browser, 'a[data-section="section-agenda"] .section-nav-summary'));
+
+            $this->assertSame([
+                'event_parts[0][name]=Encore', 'event_parts[0][start_time]=21:30', 'event_parts[0][end_time]=22:00', 'event_parts[0][id]=', 'event_parts[0][description]=One more song.',
+                'event_parts[1][name]=First set', 'event_parts[1][start_time]=20:00', 'event_parts[1][end_time]=21:00',
+            ], array_slice($this->posted($browser, 'event_parts'), 0, 8));
+            $this->assertSame(['agenda_show_times=1'], $this->posted($browser, 'agenda_show_times'));
+            $this->save($browser);
+        });
+
+        $this->assertSame([['Encore', '21:30', '22:00', 'One more song.'], ['First set', '20:00', '21:00', 'Standards.'], ['Doors', '19:00', '20:00', null]], $this->storedParts($event));
+        $kept = EventPart::where('event_id', $event->id)->where('name', 'First set')->value('id');
+
+        // Opened again: the same parts, changed, and not added a second time.
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-agenda');
+            $browser->waitFor($this->partRow(2).' .CodeMirror', 10);
+            $this->assertSame('No unsaved changes', $this->barText($browser));
+            $this->assertSame(['Encore', 'First set', 'Doors'], $this->partNames($browser));
+            $this->assertSame('One more song.', $this->editorText($browser, 1));
+            $this->typeInEditor($browser, 2, ' And a ballad.');
+            $this->assertStringContainsString('Agenda', $this->barText($browser), 'typing in a description is a change');
+            $this->save($browser);
+        });
+
+        $this->assertSame([['Encore', '21:30', '22:00', 'One more song.'], ['First set', '20:00', '21:00', 'Standards. And a ballad.'], ['Doors', '19:00', '20:00', null]], $this->storedParts($event));
+        $this->assertSame($kept, EventPart::where('event_id', $event->id)->where('name', 'First set')->value('id'));
+    }
+
+    /** Show times off is said on the page and done by Save; taking every part off leaves no agenda. */
+    public function test_an_agenda_saved_without_its_times_or_its_parts(): void
+    {
+        $event = $this->makeEvent();
+        EventPart::create(['event_id' => $event->id, 'name' => 'Doors', 'start_time' => '19:00', 'end_time' => '20:00', 'description' => '', 'sort_order' => 0]);
+        EventPart::create(['event_id' => $event->id, 'name' => 'First set', 'start_time' => '20:00', 'end_time' => '21:00', 'description' => '', 'sort_order' => 1]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-agenda');
+            $this->assertSame('true', $browser->attribute(self::SHOW_TIMES, 'aria-checked'));
+            $this->press($browser, self::SHOW_TIMES);
+            $this->assertSame('false', $browser->attribute(self::SHOW_TIMES, 'aria-checked'));
+            $this->assertSame(__('messages.agenda_show_times_help'), $this->text($browser, '#section-agenda p.event-hint'));
+            $this->assertSame(0, count($browser->elements('.event-agenda-times')));
+            $this->assertSame(['event_parts[0][start_time]='], $this->posted($browser, 'event_parts[0][start_time]'));
+            $this->assertSame(['event_parts[1][end_time]='], $this->posted($browser, 'event_parts[1][end_time]'));
+            $this->assertSame(['agenda_show_times=0'], $this->posted($browser, 'agenda_show_times'));
+
+            // A part added now has no times to show.
+            $this->press($browser, self::ADD_PART);
+            $this->typeIn($browser, $this->partRow(3).' .event-agenda-name', 'Late set');
+            $this->save($browser);
+        });
+
+        $this->assertSame([['Doors', null, null, null], ['First set', null, null, null], ['Late set', null, null, null]], $this->storedParts($event));
+        $this->assertFalse((bool) $this->talent->fresh()->agenda_show_times, 'and the schedule remembers the choice');
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-agenda');
+            $this->assertSame('false', $browser->attribute(self::SHOW_TIMES, 'aria-checked'));
+            foreach ([3, 2, 1] as $n) {
+                $this->press($browser, $this->partRow($n).' .event-agenda-actions .is-remove');
+            }
+            $this->assertSame(__('messages.agenda_empty_help'), $this->text($browser, '#section-agenda p.event-empty'));
+            $this->assertSame(0, count($browser->elements(self::SHOW_TIMES)), 'no parts, no switch');
+            $this->assertSame([], $this->posted($browser, 'event_parts'));
+            $this->assertStringContainsString('Agenda', $this->barText($browser));
+            $this->save($browser);
+        });
+
+        $this->assertSame([], $this->storedParts($event));
+    }
+
+    public function test_an_agenda_is_on_screen_as_it_was_left_after_a_refused_save(): void
+    {
+        $event = $this->makeEvent();
+        EventPart::create(['event_id' => $event->id, 'name' => 'Doors', 'start_time' => '19:00', 'end_time' => '', 'description' => 'Early.', 'sort_order' => 0]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-agenda');
+            $browser->waitFor($this->partRow(1).' .CodeMirror', 10);
+            $this->typeIn($browser, $this->partRow(1).' .event-agenda-name', 'Doors open');
+            $this->press($browser, self::ADD_PART);
+            $this->typeIn($browser, $this->partRow(2).' .event-agenda-name', 'Headliner');
+            $this->typeIn($browser, $this->partRow(2).' .event-agenda-times > div:nth-child(1) input', '8:45 pm');
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
+            $this->press($browser, $this->partRow(2).' .event-agenda-sub > button');
+            $browser->waitFor($this->partRow(2).' .CodeMirror', 5);
+            $this->typeInEditor($browser, 2, 'Loud.');
+            $this->refuseOverTheName($browser);
+
+            $browser->script('window.showEventSection("section-agenda");');
+            $browser->waitFor($this->partRow(2).' .CodeMirror', 10)->pause(300);
+            $this->assertSame(['Doors open', 'Headliner'], $this->partNames($browser));
+            $this->assertSame(['7:00 PM', '', '8:45 PM', ''], $this->values($browser, '.event-agenda-times input'));
+            $this->assertSame('Early.', $this->editorText($browser, 1));
+            $this->assertSame('Loud.', $this->editorText($browser, 2), 'what was typed comes back in its editor');
+            $this->save($browser);
+        });
+
+        $this->assertSame([['Doors open', '19:00', null, 'Early.'], ['Headliner', '20:45', null, 'Loud.']], $this->storedParts($event));
+    }
+
     /**
      * The agenda's times, a ticket type's sales times and a promo code's. Every key was an unsaved
      * change, which redraws the form, and the redraw put the field back to what is stored: from
