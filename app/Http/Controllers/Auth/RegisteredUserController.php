@@ -261,6 +261,22 @@ class RegisteredUserController extends Controller
         // same: this method sends at most five codes an hour per address.
         Cache::forget('signup_code_checks_'.$email);
 
+        $this->countCodeRequest();
+
+        // No name here, even for a stub account (a past buyer or subscriber): anyone can ask for a
+        // code to any address, so answering with the name told a stranger who that address
+        // belongs to. checkSignupCode() returns it once the right code proves the inbox.
+        return response()->json([
+            'success' => true,
+            'message' => __('messages.code_sent'),
+        ]);
+    }
+
+    /**
+     * The funnel's count of a code asked for, by the door it was asked through (sendVerificationCode()).
+     */
+    private function countCodeRequest(): void
+    {
         // Funnel step between "viewed /sign_up" and "verified account". Hosted signup makes
         // people leave the tab for a 6-digit code, and nothing measured how many never came
         // back. Deduped per day the same way signup_views is, so the ratio between them is
@@ -292,14 +308,6 @@ class RegisteredUserController extends Controller
                 MarketingDailyStat::record('guest_submit_code_requests');
             }
         }
-
-        // No name here, even for a stub account (a past buyer or subscriber): anyone can ask for a
-        // code to any address, so answering with the name told a stranger who that address
-        // belongs to. checkSignupCode() returns it once the right code proves the inbox.
-        return response()->json([
-            'success' => true,
-            'message' => __('messages.code_sent'),
-        ]);
     }
 
     /**
