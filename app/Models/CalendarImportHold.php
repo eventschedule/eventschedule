@@ -11,9 +11,24 @@ use Illuminate\Support\Carbon;
  * An event a calendar sync (or the operator) is keeping off the public page, and why. Written
  * only through App\Services\Calendars\CalendarArrival. See the migration (2026_10_18_000001).
  *
- * Its migration creates the table inside a try block, which Larastan's migration reader does not see.
+ * Larastan's migration reader takes every Schema call in up() in order, so the drop in the catch
+ * block that tidies up after a failed create reads as done and the table as gone: its columns
+ * are declared here, from the migrated schema.
  *
+ * @property int $id
+ * @property int $event_id
+ * @property int $role_id
+ * @property string $reason
+ * @property string|null $was_visibility
+ * @property bool $was_public
+ * @property bool $first_pull
+ * @property int|null $held_by
+ * @property string|null $decision
  * @property Carbon|null $decided_at
+ * @property int|null $decided_by
+ * @property string|null $decided_hash
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  */
 class CalendarImportHold extends Model
 {

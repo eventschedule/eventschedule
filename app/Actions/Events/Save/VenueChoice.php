@@ -21,7 +21,8 @@ final readonly class VenueChoice
     ];
 
     /**
-     * @param  array<string, mixed>  $values  key => what the request answered for it
+     * The venue_* values are what the request answered for each key.
+     *
      * @param  array<string, bool>  $sent  key => has()
      * @param  array<string, bool>  $filledIn  key => filled()
      * @param  array<string, bool>  $flags  key => boolean()

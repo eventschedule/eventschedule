@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -35,6 +36,18 @@ use Illuminate\Support\Facades\Schema;
  * The enum columns widened by raw ALTER TABLE statements, which Larastan's migration reader does not see:
  *
  * @property string|null $payment_method
+ *
+ * Accessors Larastan does not find: getVenueAttribute() answers `$event->venue` before the venue()
+ * relation does, and getIsMultiDayAttribute() is missed because isMultiDay(), a method of another
+ * meaning, has the name Larastan looks for first.
+ *
+ * @property-read Role|null $venue
+ * @property-read bool $is_multi_day
+ *
+ * The event_role row an event was loaded through, on an event that came through a schedule's
+ * many-to-many relation:
+ *
+ * @property-read Pivot $pivot
  */
 #[ObservedBy([EventObserver::class])]
 class Event extends Model

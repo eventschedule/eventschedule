@@ -90,7 +90,7 @@ class FeedActions
      * a time: each publish pushes to the schedule's connected calendars, and a hundred of those
      * do not belong in one request. The asking lapses after an hour, and when the feed is paused.
      *
-     * @return int How many were asked for.
+     * @return array{asked: int, published: int} how many were asked for, and how many published at once
      */
     public function publishAll(EventFeed $feed, Role $role, User $by): array
     {

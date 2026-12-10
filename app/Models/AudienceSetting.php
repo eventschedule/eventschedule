@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
 
 /**
  * How a schedule takes sign-ups from its public signup forms (issue #144). One row per schedule
@@ -14,6 +15,16 @@ use Illuminate\Database\QueryException;
  * review_signups: a sign-up from the schedule page's panel, the Follow dialog or the embedded form
  * is held (role_subscribers.held_at) and nobody is mailed until the owner approves it. A fake
  * address then costs the schedule's mail server nothing, which is what a flood of them is after.
+ *
+ * Larastan's migration reader takes every Schema call in up() in order, so the drop in the catch
+ * block that tidies up after a failed create reads as done and the table as gone: its columns
+ * are declared here, from the migrated schema.
+ *
+ * @property int $id
+ * @property int $role_id
+ * @property bool $review_signups
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  */
 class AudienceSetting extends Model
 {

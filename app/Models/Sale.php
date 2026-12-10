@@ -10,10 +10,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * The enum columns widened by raw ALTER TABLE statements, which Larastan's migration reader does not see:
+ * Columns Larastan's migration reader misses: status and payment_method are enums widened by raw
+ * ALTER TABLE statements, and origin is added in a loop over table names (2026_11_18_100000).
  *
  * @property string $status
  * @property string|null $payment_method
+ * @property string|null $origin
  */
 class Sale extends Model
 {

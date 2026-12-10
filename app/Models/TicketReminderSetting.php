@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
 
 /**
  * When a schedule's ticket holders are reminded (Schedule settings > Tickets > Reminders). One row
@@ -13,6 +14,17 @@ use Illuminate\Database\QueryException;
  *
  * `enabled` NULL means the owner has not chosen, and the schedule follows
  * Role::optionalMailOnByDefault(): never read the column as the answer, ask Role::ticketRemindersOn().
+ *
+ * Larastan's migration reader takes every Schema call in up() in order, so the drop in the catch
+ * block that tidies up after a failed create reads as done and the table as gone: its columns
+ * are declared here, from the migrated schema.
+ *
+ * @property int $id
+ * @property int $role_id
+ * @property bool|null $enabled
+ * @property int $hours_before
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  */
 class TicketReminderSetting extends Model
 {

@@ -5,6 +5,7 @@ namespace App\Services\Events;
 use App\Models\Event;
 use App\Models\Role;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * When an event happens, on the schedule's clock: which days a series falls on (matchesDate()), the

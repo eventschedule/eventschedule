@@ -23,4 +23,20 @@ parameters:
     bootstrapFiles:
         - phpstan-bootstrap.php
     tmpDir: storage/framework/cache/phpstan
+    # A model that declares its casts in a casts() method (rather than $casts) has them read from
+    # the method's body: otherwise a datetime column cast there reads as a string.
+    parseModelCastsMethod: true
+    # Read like a Request: any posted field is a property (`$fields->curator_groups`), through
+    # __get(), as `$request->...` was before these took the request's place.
+    universalObjectCratesClasses:
+        - App\Actions\Events\Save\EventFields
+        - App\Actions\Events\Save\RecurrenceChoice
+        - App\Actions\Schedules\ScheduleForm
+        # Vendor classes that answer any property through __get(): a Stripe object's fields, and
+        # Cashier's Payment, which hands its reads to the Stripe payment intent.
+        - Stripe\StripeObject
+        - Laravel\Cashier\Payment
+        # A pivot row carries whatever columns its relation's withPivot() names, and a model that
+        # came through a many-to-many relation carries that row as `pivot` (Role and Event declare it).
+        - Illuminate\Database\Eloquent\Relations\Pivot
     reportUnmatchedIgnoredErrors: true

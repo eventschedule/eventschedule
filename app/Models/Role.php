@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
@@ -44,6 +45,11 @@ use Illuminate\Validation\Rule;
  *
  * @property string $type
  * @property string $background
+ *
+ * The event_role or role_user row a schedule was loaded through, on a schedule that came through
+ * a many-to-many relation:
+ *
+ * @property-read Pivot $pivot
  */
 #[ObservedBy([RoleObserver::class])]
 class Role extends Model implements MustVerifyEmail

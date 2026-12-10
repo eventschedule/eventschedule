@@ -31,11 +31,6 @@ use Illuminate\Validation\Rule;
 
 class RoleUpdateRequest extends FormRequest
 {
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\Rule|array|string>
-     */
     protected function prepareForValidation(): void
     {
         if (! $this->input('custom_domain')) {

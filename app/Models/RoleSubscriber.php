@@ -10,6 +10,11 @@ use Illuminate\Support\Str;
  * An account-less member of a schedule's audience. See the migration for why there is no
  * unsubscribed_at column: newsletter_unsubscribes (role_id, email) is the single suppression list,
  * shared with the newsletter composer.
+ *
+ * origin is added in a loop over table names (2026_11_18_100000), which Larastan's migration
+ * reader does not follow.
+ *
+ * @property string|null $origin
  */
 class RoleSubscriber extends Model
 {
