@@ -272,7 +272,7 @@
         <p class="text-gray-600 dark:text-gray-300 mb-6">Everything else is configured by editing <code class="doc-inline-code">.env</code> directly. If you ever run <code class="doc-inline-code">php artisan config:cache</code>, re-run it (or <code class="doc-inline-code">php artisan config:clear</code>) after each change, or the old values stay live.</p>
 
         <h3 id="user-accounts" class="doc-subheading">User Accounts and Registration</h3>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">A selfhosted install is single user by default. The first account you create in the setup wizard becomes the instance admin, and after that the sign-up page is closed: visiting it sends you to the login page instead.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">A selfhosted install is single user by default. The first account you create in the setup wizard becomes the instance admin, and after that the sign-up page is closed: visiting it sends you to the login page instead. On an install that skipped the wizard (its database and address were set up by hand) and has Google or Facebook sign-in set up, the first account may be made with either of them, and becomes the admin the same way. An account made through the API's <code class="doc-inline-code">/api/register</code> never does.</p>
         <p class="text-gray-600 dark:text-gray-300 mb-4">Most people never need to change this. Your audience does not need accounts to use the site: they can buy tickets, RSVP, leave post-event feedback, and submit fan photos, videos and comments as guests.</p>
         <p class="text-gray-600 dark:text-gray-300 mb-4">If you do want other people to be able to register on your server, enable it in <code class="doc-inline-code">.env</code>:</p>
 

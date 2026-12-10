@@ -6,6 +6,7 @@ use App\Http\Middleware\CaptureUtmParameters;
 use App\Models\User;
 use App\Services\Accounts\AccountClaims;
 use App\Services\Accounts\Blocklist;
+use App\Services\Accounts\FirstAccount;
 use App\Services\Accounts\SignupReferral;
 use App\Services\Accounts\StubAccountUtils;
 use App\Services\Admin\AuditService;
@@ -57,12 +58,22 @@ final class RegisterUser
             ]);
             $user = $existingUser;
         } else {
-            $user = User::create([
-                ...$this->attributes($request),
-                'email' => $email,
-                'signup_intent' => $signupIntent,
-                'arrival_intent' => arrival_intent_from_session(),
-            ]);
+            // On any non-nexus install (selfhost or a self-hosted SaaS), the first account is the
+            // instance admin, so it can reach the admin portal and the self-updater.
+            $user = FirstAccount::make(! config('app.is_nexus'), function (bool $first) use ($request, $email, $signupIntent) {
+                $user = User::create([
+                    ...$this->attributes($request),
+                    'email' => $email,
+                    'signup_intent' => $signupIntent,
+                    'arrival_intent' => arrival_intent_from_session(),
+                ]);
+
+                if ($first) {
+                    $user->forceFill(['is_admin' => true])->save();
+                }
+
+                return $user;
+            });
         }
 
         // Link referral if referral code exists in session
@@ -202,9 +213,9 @@ final class RegisterUser
             $user->is_subscribed = false;
         }
 
-        // On any non-nexus install (selfhost or a self-hosted SaaS), make the first user the
-        // instance admin so they can reach the admin portal and self-updater.
-        if (! config('app.is_nexus') && User::count() === 1) {
+        // A waiting account taken over (hosted only: off hosted that is refused above) is the
+        // admin when it is the only account. A new one was decided as it was made (FirstAccount).
+        if (! config('app.is_nexus') && ! $user->wasRecentlyCreated && User::count() === 1) {
             $user->is_admin = true;
         }
 

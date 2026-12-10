@@ -155,7 +155,7 @@ docker compose ps</code></pre>
 
         <p class="text-gray-600 dark:text-gray-300 mb-4">The app container waits for the database, runs the migrations and starts. Follow it with <code class="doc-inline-code">docker compose logs -f app</code> if it takes a while.</p>
 
-        <p class="text-gray-600 dark:text-gray-300 mb-4">Then open <code class="doc-inline-code">http://localhost:8080/sign_up</code> and create your account. The first account on the install becomes its admin, and public sign-up closes once it exists: you add people from a schedule's Team tab, or reopen sign-up with <code class="doc-inline-code">ALLOW_REGISTRATION=true</code> in <code class="doc-inline-code">.env</code>.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Then open <code class="doc-inline-code">http://localhost:8080/sign_up</code> and create your account. The first account on the install becomes its admin, whether it is made with a password or with Google or Facebook sign-in, and public sign-up closes once it exists: you add people from a schedule's Team tab, or reopen sign-up with <code class="doc-inline-code">ALLOW_REGISTRATION=true</code> in <code class="doc-inline-code">.env</code>.</p>
 
         <div class="doc-callout doc-callout-info">
             <div class="doc-callout-title">No setup wizard</div>

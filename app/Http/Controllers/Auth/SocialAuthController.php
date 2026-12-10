@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Rules\NotBlocklisted;
 use App\Services\Accounts\AccountClaims;
 use App\Services\Accounts\Blocklist;
+use App\Services\Accounts\FirstAccount;
 use App\Services\Accounts\SignupReferral;
 use App\Services\Accounts\SocialLoginUtils;
 use App\Services\Admin\AuditService;
@@ -201,7 +202,8 @@ class SocialAuthController extends Controller
                 ->withErrors(['email' => NotBlocklisted::sentence($entry->type)]);
         }
 
-        $user = $this->createAccount($socialUser, $provider, $providerId, $email);
+        // On a selfhost install the first account is its admin, as it is by the sign-up form.
+        $user = FirstAccount::make(! config('app.hosted') && ! config('app.is_nexus'), fn (bool $first) => $this->createAccount($socialUser, $provider, $providerId, $email, $first));
 
         // Link referral if referral code exists in session
         if (config('app.hosted')) {
@@ -283,7 +285,7 @@ class SocialAuthController extends Controller
     }
 
     /** The account a new person's first sign-in makes, with what they arrived with. */
-    private function createAccount(SocialUser $socialUser, string $provider, string $providerId, string $email): User
+    private function createAccount(SocialUser $socialUser, string $provider, string $providerId, string $email, bool $first = false): User
     {
         $column = self::PROVIDERS[$provider]['column'];
         $utmParams = session('utm_params', []);
@@ -346,6 +348,10 @@ class SocialAuthController extends Controller
             $user->is_subscribed = false;
         }
         $user->signup_ip = Blocklist::address(request());
+        // The install's first account (FirstAccount), saved inside its lock.
+        if ($first) {
+            $user->is_admin = true;
+        }
         $user->save();
 
         return $user;
