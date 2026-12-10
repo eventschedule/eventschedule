@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Schedules\AddTeamMember;
 use App\Http\Requests\MemberAddRequest;
 use App\Jobs\SendQueuedSms;
 use App\Models\CalendarSync;
@@ -14,9 +15,7 @@ use App\Services\Admin\AuditService;
 use App\Services\Appointments\AppointmentHostService;
 use App\Services\Messaging\SmsService;
 use App\Services\Schedules\ScheduleTransferService;
-use App\Utils\PhoneUtils;
 use App\Utils\UrlUtils;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
@@ -52,19 +51,6 @@ class RoleTeamController extends Controller
         return view('role/add-member', $data);
     }
 
-    /**
-     * Whether a new member is invited by text rather than by email: only a stub (or an
-     * unverified account found by its number), and never a +1 number, which our A2P 10DLC
-     * campaign does not cover for a text the person did not ask for (SmsService::mayNotify()).
-     */
-    private function invitesByText(User $user, bool $isNewStub, bool $userFoundByPhone): bool
-    {
-        return $user->phone && SmsService::isConfigured() && config('app.hosted')
-            && SmsService::mayNotify($user->phone)
-            && ($isNewStub || $userFoundByPhone)
-            && ($isNewStub || (! $user->email_verified_at && ! $user->hasVerifiedPhone()));
-    }
-
     public function storeMember(MemberAddRequest $request, $subdomain)
     {
         $role = Role::subdomain($subdomain)->firstOrFail();
@@ -82,119 +68,15 @@ class RoleTeamController extends Controller
         }
 
         $data = $request->validated();
-        $user = User::whereEmail($data['email'])->first();
-
-        $userFoundByPhone = false;
-        if (! $user && ! empty($data['phone'])) {
-            $user = User::where('phone', PhoneUtils::normalize($data['phone']))->first();
-            if ($user) {
-                $userFoundByPhone = true;
-            }
-        }
-
-        if ($user && $user->isMember($subdomain)) {
+        $added = app(AddTeamMember::class)->handle($role, $data, $request->input('level'), $request->user());
+        if ($added === null) {
             return redirect()->back()->with('error', __('messages.member_already_exists'));
         }
-
-        // Update stub's email to match admin input so the invite goes to the right address
-        // (after membership check to avoid side effects on early return)
-        // Only update if the stub has no other team memberships (besides this schedule) to avoid corrupting another invite
-        $emailUpdateFailed = false;
-        if ($user && $userFoundByPhone && ! empty($data['phone']) && $user->isStub() && $user->email !== strtolower($data['email'])) {
-            if ($user->roles()->where('roles.id', '!=', $role->id)->count() === 0) {
-                try {
-                    $user->email = strtolower($data['email']);
-                    $user->saveQuietly();
-                } catch (QueryException $e) {
-                    report($e);
-                    $user->refresh();
-                    $emailUpdateFailed = true;
-                }
-            } else {
-                $emailUpdateFailed = true;
-            }
-        }
-
-        $isNewStub = false;
-        $phoneAssignFailed = false;
-        if (! $user) {
-            $isNewStub = true;
-            $user = new User;
-            $user->email = strtolower($data['email']);
-            $user->name = $data['name'];
-            $user->password = null;
-            $user->timezone = $request->user()->timezone;
-            $user->language_code = $request->user()->language_code;
-            // Invited members run someone else's schedule; keep them out of the
-            // organizer onboarding funnel (selfhost verifies these immediately)
-            $user->signup_intent = 'team';
-
-            if (! config('app.hosted')) {
-                $user->email_verified_at = now();
-            }
-
-            if (! empty($data['phone'])) {
-                $user->phone = $data['phone'];
-            }
-
-            try {
-                $user->save();
-            } catch (QueryException $e) {
-                if (! empty($data['phone'])) {
-                    report($e);
-                    $user->phone = null;
-                    try {
-                        $user->save();
-                    } catch (QueryException $e2) {
-                        throw $e;
-                    }
-                    $phoneAssignFailed = true;
-                } else {
-                    throw $e;
-                }
-            }
-        } elseif (! $user->phone && ! empty($data['phone'])) {
-            if (! User::where('phone', PhoneUtils::normalize($data['phone']))->where('id', '!=', $user->id)->exists()) {
-                try {
-                    $user->phone = $data['phone'];
-                    $user->save();
-                } catch (QueryException $e) {
-                    report($e);
-                    $user->refresh();
-                    $phoneAssignFailed = true;
-                }
-            } else {
-                $phoneAssignFailed = true;
-            }
-        }
-
-        $level = in_array($request->input('level'), ['admin', 'viewer']) ? $request->input('level') : 'admin';
-
-        if ($user->isFollowing($subdomain)) {
-            $roleUser = RoleUser::where('user_id', $user->id)
-                ->where('role_id', $role->id)
-                ->first();
-
-            $roleUser->level = $level;
-            $roleUser->save();
-
-        } else {
-            $user->roles()->attach($role->id, ['level' => $level, 'created_at' => now()]);
-        }
-
-        $sendSms = $this->invitesByText($user, $isNewStub, $userFoundByPhone);
-        if ($sendSms) {
-            $token = Str::random(40);
-            Cache::put('sms_signup_'.$token, $user->phone, now()->addDays(30));
-            $signupUrl = route('sign_up', ['sms_token' => $token]);
-            $safeName = str_replace(["\r", "\n"], ' ', Str::limit($role->name, 60));
-            $message = __('messages.sms_member_invite', ['name' => $safeName, 'url' => $signupUrl]);
-            SendQueuedSms::dispatch($user->phone, $message);
-        } else {
-            Notification::send($user, new AddedMemberNotification($role, $user, $request->user()));
-        }
-
-        AuditService::log(AuditService::SCHEDULE_MEMBER_ADD, auth()->id(), 'Role', $role->id, null, null, $user->name);
+        $user = $added->user;
+        $sendSms = $added->sendSms;
+        $emailUpdateFailed = $added->emailUpdateFailed;
+        $phoneAssignFailed = $added->phoneAssignFailed;
+        $userFoundByPhone = $added->userFoundByPhone;
 
         $redirect = redirect(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'team']));
 
