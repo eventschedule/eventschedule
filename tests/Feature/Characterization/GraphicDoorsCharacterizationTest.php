@@ -233,6 +233,12 @@ class GraphicDoorsCharacterizationTest extends TestCase
         $this->actingAs($viewer)->deleteJson(route('event.graphic_delete_header_image', $at))->assertStatus(403);
     }
 
+    /** The caption's events, without the "Add your event:" line a schedule that takes requests opens it with (5f324a2d7). */
+    private function events(string $caption): string
+    {
+        return trim(preg_replace('/^'.preg_quote(__('messages.add_your_event_link'), '/').'.*\n/u', '', $caption));
+    }
+
     public function test_the_caption_is_written_with_what_the_page_sends(): void
     {
         $this->flyered('One', 1);
@@ -243,9 +249,9 @@ class GraphicDoorsCharacterizationTest extends TestCase
 
         // The wording is the page's, and an empty one the default: never the stored one.
         $this->assertStringNotContainsString('stored', $this->data('type=text')->json('text'));
-        $this->assertSame("1 One\n\n2 Three", trim(Str::before($this->data('type=text&text_template='.urlencode('{number} {event_name}'))->json('text'), 'Want')));
-        $this->assertSame("1 One\n\n2 Two\n\n3 Three", trim(Str::before($this->data('type=text&number_events=0&text_template='.urlencode('{number} {event_name}'))->json('text'), 'Want')));
-        $this->assertSame("1 One\n\n2 Three", trim(Str::before($this->data('type=text&number_events=0&event_count=1&exclude_recurring=0&number_events=1&event_count=2&text_template='.urlencode('{number} {event_name}'))->json('text'), 'Want')));
+        $this->assertSame("1 One\n\n2 Three", $this->events($this->data('type=text&text_template='.urlencode('{number} {event_name}'))->json('text')));
+        $this->assertSame("1 One\n\n2 Two\n\n3 Three", $this->events($this->data('type=text&number_events=0&text_template='.urlencode('{number} {event_name}'))->json('text')));
+        $this->assertSame("1 One\n\n2 Three", $this->events($this->data('type=text&number_events=0&event_count=1&exclude_recurring=0&number_events=1&event_count=2&text_template='.urlencode('{number} {event_name}'))->json('text')));
 
         // Show all is stored, so one event does not cut the list; sent off, it does.
         $two = fn (string $query) => substr_count($this->data('type=text&number_events=0&event_count=1&text_template='.urlencode('-{event_name}-').'&'.$query)->json('text'), '-');
