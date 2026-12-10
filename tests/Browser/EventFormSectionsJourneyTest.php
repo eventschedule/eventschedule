@@ -762,6 +762,8 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $browser->waitFor($this->partRow(3).' .CodeMirror', 5);
             $this->typeInEditor($browser, 3, 'One more song.');
             $this->assertSame('One more song.', $this->editorText($browser, 3));
+            // And in what the form would send, at once: a new part is not left behind its editor.
+            $this->assertSame(['event_parts[2][description]=One more song.'], $this->posted($browser, 'event_parts[2][description]'));
 
             $this->press($browser, self::ADD_PART);
             $this->typeIn($browser, $this->partRow(4).' .event-agenda-name', 'Interval');
@@ -827,6 +829,7 @@ class EventFormSectionsJourneyTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($event) {
             $this->open($browser, $event, '#section-agenda');
             $this->assertSame('true', $browser->attribute(self::SHOW_TIMES, 'aria-checked'));
+            $this->assertSame('', $this->text($browser, '#section-agenda p.event-hint'), 'no word about times while they show');
             $this->press($browser, self::SHOW_TIMES);
             $this->assertSame('false', $browser->attribute(self::SHOW_TIMES, 'aria-checked'));
             $this->assertSame(__('messages.agenda_show_times_help'), $this->text($browser, '#section-agenda p.event-hint'));
