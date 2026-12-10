@@ -120,7 +120,7 @@ return [
     '/features/vendor-map' => '2026-11-26',
     '/features/waitlist' => '2026-11-20',
     '/features/white-label' => '2026-12-10',
-    '/for-ai-agents' => '2026-11-23',
+    '/for-ai-agents' => '2026-12-10',
     '/for-art-galleries' => '2026-12-10',
     '/for-bars' => '2026-11-20',
     '/for-breweries-and-wineries' => '2026-12-10',
