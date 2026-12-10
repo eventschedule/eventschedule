@@ -22,11 +22,13 @@ class NewsletterSegment extends Model
         'filter_criteria' => 'array',
     ];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
+    /** @return HasMany<NewsletterSegmentUser, $this> */
     public function segmentUsers(): HasMany
     {
         return $this->hasMany(NewsletterSegmentUser::class);

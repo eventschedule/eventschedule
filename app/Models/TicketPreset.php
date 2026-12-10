@@ -53,6 +53,7 @@ class TicketPreset extends Model
         'settings' => 'array',
     ];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);

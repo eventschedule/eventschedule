@@ -37,6 +37,7 @@ class SupportInstall extends Model
         ];
     }
 
+    /** @return HasOne<SupportConversation, $this> */
     public function conversation(): HasOne
     {
         return $this->hasOne(SupportConversation::class);

@@ -55,6 +55,7 @@ class SeatingSeat extends Model
         'state_version' => 'integer',
     ];
 
+    /** @return BelongsTo<SeatingSection, $this> */
     public function section(): BelongsTo
     {
         return $this->belongsTo(SeatingSection::class, 'seating_section_id');
@@ -64,17 +65,21 @@ class SeatingSeat extends Model
      * Named seatingTable(), not table(): Eloquent's Model already owns a $table property
      * holding the table NAME, so $seat->table would silently return the string
      * "seating_seats" instead of this relation.
+     *
+     * @return BelongsTo<SeatingTable, $this>
      */
     public function seatingTable(): BelongsTo
     {
         return $this->belongsTo(SeatingTable::class, 'seating_table_id');
     }
 
+    /** @return BelongsTo<Sale, $this> */
     public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class);
     }
 
+    /** @return BelongsTo<SaleTicket, $this> */
     public function saleTicket(): BelongsTo
     {
         return $this->belongsTo(SaleTicket::class);

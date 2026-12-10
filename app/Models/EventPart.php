@@ -93,36 +93,43 @@ class EventPart extends Model
             : $this->description_html;
     }
 
+    /** @return BelongsTo<Event, $this> */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
+    /** @return HasMany<EventVideo, $this> */
     public function videos(): HasMany
     {
         return $this->hasMany(EventVideo::class);
     }
 
+    /** @return HasMany<EventVideo, $this> */
     public function approvedVideos(): HasMany
     {
         return $this->hasMany(EventVideo::class)->where('is_approved', true);
     }
 
+    /** @return HasMany<EventComment, $this> */
     public function comments(): HasMany
     {
         return $this->hasMany(EventComment::class);
     }
 
+    /** @return HasMany<EventComment, $this> */
     public function approvedComments(): HasMany
     {
         return $this->hasMany(EventComment::class)->where('is_approved', true);
     }
 
+    /** @return HasMany<EventPhoto, $this> */
     public function photos(): HasMany
     {
         return $this->hasMany(EventPhoto::class);
     }
 
+    /** @return HasMany<EventPhoto, $this> */
     public function approvedPhotos(): HasMany
     {
         return $this->hasMany(EventPhoto::class)->where('is_approved', true);

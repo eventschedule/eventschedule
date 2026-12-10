@@ -39,6 +39,12 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
+/**
+ * The enum columns widened by raw ALTER TABLE statements, which Larastan's migration reader does not see:
+ *
+ * @property string $type
+ * @property string $background
+ */
 #[ObservedBy([RoleObserver::class])]
 class Role extends Model implements MustVerifyEmail
 {
@@ -345,6 +351,7 @@ class Role extends Model implements MustVerifyEmail
         $this->notify(new CustomVerifyEmail('role', $this->subdomain));
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -353,6 +360,8 @@ class Role extends Model implements MustVerifyEmail
     /**
      * Ownership handover offers, open and resolved. See App\Models\RoleTransfer and
      * App\Services\Schedules\ScheduleTransferService.
+     *
+     * @return HasMany<RoleTransfer, $this>
      */
     public function transfers(): HasMany
     {
@@ -368,12 +377,15 @@ class Role extends Model implements MustVerifyEmail
     /**
      * The schedule's own photo gallery (not its events' galleries), committed rows only, in the
      * order the owner arranged them.
+     *
+     * @return HasMany<GalleryImage, $this>
      */
     public function galleryImages(): HasMany
     {
         return $this->hasMany(GalleryImage::class)->whereNull('event_id')->whereNull('draft_token')->orderBy('sort_order')->orderBy('id');
     }
 
+    /** @return BelongsToMany<Event, $this, EventRole> */
     public function events(): BelongsToMany
     {
         return $this->belongsToMany(Event::class)
@@ -385,6 +397,8 @@ class Role extends Model implements MustVerifyEmail
      * Talent/venue schedules this curator pulls events from. The reverse of
      * default_curator_ids, which lives on the source and only reaches curators the
      * same user owns.
+     *
+     * @return HasMany<RoleSource, $this>
      */
     public function sources(): HasMany
     {
@@ -414,11 +428,13 @@ class Role extends Model implements MustVerifyEmail
         return $this->hasPassCache;
     }
 
+    /** @return HasMany<GiftCard, $this> */
     public function giftCards(): HasMany
     {
         return $this->hasMany(GiftCard::class);
     }
 
+    /** @return HasMany<AppointmentType, $this> */
     public function appointmentTypes(): HasMany
     {
         return $this->hasMany(AppointmentType::class);
@@ -452,6 +468,7 @@ class Role extends Model implements MustVerifyEmail
         return $this->hasRedeemableGiftCardsCache;
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class)
@@ -467,6 +484,7 @@ class Role extends Model implements MustVerifyEmail
             ->first();
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class)
@@ -476,6 +494,7 @@ class Role extends Model implements MustVerifyEmail
             ->orderBy('name');
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function followers(): BelongsToMany
     {
         return $this->belongsToMany(User::class)
@@ -534,6 +553,8 @@ class Role extends Model implements MustVerifyEmail
      * Account-less members of this schedule's audience: people who gave an email address on the
      * guest portal without creating an account. App\Services\Audience\AudienceResolver decides which of these
      * rows may actually be mailed; NewsletterService unions them with followers() for a campaign.
+     *
+     * @return HasMany<RoleSubscriber, $this>
      */
     public function subscribers(): HasMany
     {
@@ -564,6 +585,7 @@ class Role extends Model implements MustVerifyEmail
      */
     public const NOTIFICATION_EMAIL_TYPES = ['new_request', 'new_sale', 'new_feedback', 'new_poll_option', 'installment_due', 'feed'];
 
+    /** @return BelongsToMany<Event, $this> */
     public function venueEvents(): BelongsToMany
     {
         return $this->belongsToMany(Event::class, 'event_role', 'role_id', 'event_id')
@@ -1615,6 +1637,8 @@ class Role extends Model implements MustVerifyEmail
     /**
      * The schedule's Aurora background settings (App\Services\GuestPages\Aurora). No row reads as Aurora from
      * the accent, arranged by the schedule's id, moving.
+     *
+     * @return HasOne<AuroraSetting, $this>
      */
     public function auroraSetting(): HasOne
     {
@@ -1624,6 +1648,8 @@ class Role extends Model implements MustVerifyEmail
     /**
      * What the schedule's guest page shows (Style > Events). No row reads as the defaults: the
      * next-event card shown.
+     *
+     * @return HasOne<GuestPageSetting, $this>
      */
     public function guestPageSetting(): HasOne
     {
@@ -1634,6 +1660,8 @@ class Role extends Model implements MustVerifyEmail
      * When the schedule's ticket holders are reminded of their event (Tickets > Reminders). No row
      * reads as the defaults: a day before, and on or off as optionalMailOnByDefault() says
      * (app:send-ticket-reminders). Whether they are on is ticketRemindersOn(), never `enabled`.
+     *
+     * @return HasOne<TicketReminderSetting, $this>
      */
     public function ticketReminderSetting(): HasOne
     {
@@ -1643,6 +1671,8 @@ class Role extends Model implements MustVerifyEmail
     /**
      * The schedule's translation glossary (Details > Translation glossary), in the order the owner
      * wrote it. Read through App\Services\Translation\TranslationGlossary, which applies it.
+     *
+     * @return HasMany<TranslationGlossaryEntry, $this>
      */
     public function translationGlossaryEntries(): HasMany
     {
@@ -1680,6 +1710,8 @@ class Role extends Model implements MustVerifyEmail
      * table is at MySQL's row-size limit; a schedule with no row has its map off, which the
      * default model says. Read through App\Services\Venues\VenueMap, which also knows whether the
      * install has a map at all.
+     *
+     * @return HasOne<VenueMapSetting, $this>
      */
     public function venueMapSetting(): HasOne
     {
@@ -1690,6 +1722,8 @@ class Role extends Model implements MustVerifyEmail
      * A platform admin's "Hide schedule": present while this schedule's events are kept out of
      * discovery (EventConstraints::constrainNotOnHiddenSchedule()). Not a column here; see the table's
      * migration.
+     *
+     * @return HasOne<DiscoveryHiddenSchedule, $this>
      */
     public function discoveryHide(): HasOne
     {
@@ -1812,11 +1846,13 @@ class Role extends Model implements MustVerifyEmail
         return $value;
     }
 
+    /** @return HasMany<Newsletter, $this> */
     public function newsletters(): HasMany
     {
         return $this->hasMany(Newsletter::class);
     }
 
+    /** @return HasMany<BoostCampaign, $this> */
     public function boostCampaigns(): HasMany
     {
         return $this->hasMany(BoostCampaign::class);
@@ -1885,23 +1921,33 @@ class Role extends Model implements MustVerifyEmail
         return $this->bookableAppointmentTypesCache = is_null($limit) ? $types : $types->take($limit)->values();
     }
 
+    /** @return HasMany<Group, $this> */
     public function groups(): HasMany
     {
         return $this->hasMany(Group::class);
     }
 
-    /** The addresses this schedule keeps reading for events. */
+    /**
+     * The addresses this schedule keeps reading for events.
+     *
+     * @return HasMany<EventFeed, $this>
+     */
     public function feeds(): HasMany
     {
         return $this->hasMany(EventFeed::class);
     }
 
+    /** @return HasMany<EventTemplate, $this> */
     public function eventTemplates(): HasMany
     {
         return $this->hasMany(EventTemplate::class)->orderByDesc('created_at');
     }
 
-    /** Ticket presets (Tickets > Ticket presets), in the owner's order. Read through App\Services\Ticketing\TicketPresets. */
+    /**
+     * Ticket presets (Tickets > Ticket presets), in the owner's order. Read through App\Services\Ticketing\TicketPresets.
+     *
+     * @return HasMany<TicketPreset, $this>
+     */
     public function ticketPresets(): HasMany
     {
         return $this->hasMany(TicketPreset::class)->orderBy('sort_order')->orderBy('id');
@@ -1910,6 +1956,8 @@ class Role extends Model implements MustVerifyEmail
     /**
      * The owner's "Team members pick from these presets" switch. Not a column here because this
      * table is at MySQL's row-size limit; no row reads as off.
+     *
+     * @return HasOne<TicketPresetSetting, $this>
      */
     public function ticketPresetSetting(): HasOne
     {
@@ -1920,6 +1968,8 @@ class Role extends Model implements MustVerifyEmail
      * How this schedule's calendar syncs treat what they read in (App\Services\Calendars\CalendarArrival).
      * A table of its own because this one is at MySQL's row-size limit; no row reads as "arrive
      * as drafts", which is the safe answer for a sync nobody has said anything about.
+     *
+     * @return HasOne<CalendarSyncSetting, $this>
      */
     public function calendarSyncSetting(): HasOne
     {

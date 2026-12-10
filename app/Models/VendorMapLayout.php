@@ -27,6 +27,7 @@ class VendorMapLayout extends Model
         });
     }
 
+    /** @return BelongsTo<VendorMap, $this> */
     public function map(): BelongsTo
     {
         return $this->belongsTo(VendorMap::class, 'vendor_map_id');

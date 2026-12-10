@@ -47,11 +47,13 @@ class BoostStatement extends Model
         ];
     }
 
+    /** @return BelongsTo<BoostPartner, $this> */
     public function partner(): BelongsTo
     {
         return $this->belongsTo(BoostPartner::class, 'boost_partner_id');
     }
 
+    /** @return HasMany<BoostStatementLine, $this> */
     public function lines(): HasMany
     {
         return $this->hasMany(BoostStatementLine::class);

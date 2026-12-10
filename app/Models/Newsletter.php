@@ -185,27 +185,35 @@ class Newsletter extends Model
         return $query->where('type', 'schedule');
     }
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<NewsletterRecipient, $this> */
     public function recipients(): HasMany
     {
         return $this->hasMany(NewsletterRecipient::class);
     }
 
+    /** @return BelongsTo<NewsletterAbTest, $this> */
     public function abTest(): BelongsTo
     {
         return $this->belongsTo(NewsletterAbTest::class, 'ab_test_id');
     }
 
-    /** The repeating newsletter a copy was sent by. */
+    /**
+     * The repeating newsletter a copy was sent by.
+     *
+     * @return BelongsTo<Newsletter, $this>
+     */
     public function repeatParent(): BelongsTo
     {
         return $this->belongsTo(Newsletter::class, 'repeat_parent_id');

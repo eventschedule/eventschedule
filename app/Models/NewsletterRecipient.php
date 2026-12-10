@@ -31,16 +31,19 @@ class NewsletterRecipient extends Model
         'clicked_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<Newsletter, $this> */
     public function newsletter(): BelongsTo
     {
         return $this->belongsTo(Newsletter::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<NewsletterClick, $this> */
     public function clicks(): HasMany
     {
         return $this->hasMany(NewsletterClick::class);

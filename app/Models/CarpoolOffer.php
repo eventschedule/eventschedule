@@ -27,41 +27,49 @@ class CarpoolOffer extends Model
         'total_spots' => 'integer',
     ];
 
+    /** @return BelongsTo<Event, $this> */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
+    /** @return HasMany<CarpoolRequest, $this> */
     public function requests(): HasMany
     {
         return $this->hasMany(CarpoolRequest::class);
     }
 
+    /** @return HasMany<CarpoolRequest, $this> */
     public function approvedRequests(): HasMany
     {
         return $this->hasMany(CarpoolRequest::class)->where('status', 'approved');
     }
 
+    /** @return HasMany<CarpoolRequest, $this> */
     public function pendingRequests(): HasMany
     {
         return $this->hasMany(CarpoolRequest::class)->where('status', 'pending');
     }
 
+    /** @return HasMany<CarpoolReview, $this> */
     public function reviews(): HasMany
     {
         return $this->hasMany(CarpoolReview::class);
     }
 
+    /** @return HasMany<CarpoolReport, $this> */
     public function reports(): HasMany
     {
         return $this->hasMany(CarpoolReport::class);

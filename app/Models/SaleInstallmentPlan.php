@@ -73,11 +73,13 @@ class SaleInstallmentPlan extends Model
         });
     }
 
+    /** @return BelongsTo<Sale, $this> */
     public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class);
     }
 
+    /** @return HasMany<SaleInstallment, $this> */
     public function installments(): HasMany
     {
         return $this->hasMany(SaleInstallment::class)->orderBy('sequence');

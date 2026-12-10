@@ -34,6 +34,7 @@ class GuestPageSetting extends Model
         'show_next_event' => 'boolean',
     ];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);

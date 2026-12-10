@@ -110,11 +110,13 @@ class AppointmentType extends Model
         'is_deleted' => 'boolean',
     ];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
+    /** @return HasMany<Event, $this> */
     public function events(): HasMany
     {
         return $this->hasMany(Event::class);
@@ -123,6 +125,8 @@ class AppointmentType extends Model
     /**
      * The team member this type is booked with, or none (AppointmentHostService). Not fillable:
      * set only by AppointmentTypeController, which checks the person is an owner or admin here.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function host(): BelongsTo
     {

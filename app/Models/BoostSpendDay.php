@@ -26,6 +26,7 @@ class BoostSpendDay extends Model
         ];
     }
 
+    /** @return BelongsTo<BoostCampaign, $this> */
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(BoostCampaign::class, 'boost_campaign_id');

@@ -29,6 +29,7 @@ class SeatingLevel extends Model
         'height' => 'integer',
     ];
 
+    /** @return HasMany<SeatingSection, $this> */
     public function sections(): HasMany
     {
         return $this->hasMany(SeatingSection::class)->where('is_deleted', false)->orderBy('position');

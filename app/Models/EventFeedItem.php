@@ -86,11 +86,13 @@ class EventFeedItem extends Model
         EventFeed::whereIn('id', $feeds)->get()->each(fn (EventFeed $feed) => $feed->recount());
     }
 
+    /** @return BelongsTo<EventFeed, $this> */
     public function feed(): BelongsTo
     {
         return $this->belongsTo(EventFeed::class, 'event_feed_id');
     }
 
+    /** @return BelongsTo<Event, $this> */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);

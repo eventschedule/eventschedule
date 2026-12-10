@@ -32,6 +32,7 @@ class ParticipantBookingItem extends Model
         'height' => 'integer',
     ];
 
+    /** @return BelongsTo<ParticipantBooking, $this> */
     public function booking(): BelongsTo
     {
         return $this->belongsTo(ParticipantBooking::class, 'participant_booking_id');

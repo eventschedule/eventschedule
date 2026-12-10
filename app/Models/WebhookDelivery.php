@@ -26,6 +26,7 @@ class WebhookDelivery extends Model
         'created_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<Webhook, $this> */
     public function webhook(): BelongsTo
     {
         return $this->belongsTo(Webhook::class);

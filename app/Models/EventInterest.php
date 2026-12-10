@@ -59,6 +59,7 @@ class EventInterest extends Model
         $this->attributes['event_date'] = is_string($value) ? trim($value) : '';
     }
 
+    /** @return BelongsTo<Event, $this> */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);

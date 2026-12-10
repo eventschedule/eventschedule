@@ -29,46 +29,55 @@ class VendorMap extends Model
         'cancelled_days' => 'array',
     ];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
+    /** @return BelongsTo<Event, $this> */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
+    /** @return HasMany<VendorMapSpot, $this> */
     public function spots(): HasMany
     {
         return $this->hasMany(VendorMapSpot::class)->whereNull('retired_at');
     }
 
+    /** @return HasMany<VendorMapSpot, $this> */
     public function allSpots(): HasMany
     {
         return $this->hasMany(VendorMapSpot::class);
     }
 
+    /** @return HasMany<VendorMapArea, $this> */
     public function areas(): HasMany
     {
         return $this->hasMany(VendorMapArea::class)->orderBy('sort_order')->orderBy('id');
     }
 
+    /** @return HasMany<VendorMapLandmark, $this> */
     public function landmarks(): HasMany
     {
         return $this->hasMany(VendorMapLandmark::class);
     }
 
+    /** @return HasMany<VendorMapOccupant, $this> */
     public function occupants(): HasMany
     {
         return $this->hasMany(VendorMapOccupant::class);
     }
 
+    /** @return HasMany<VendorMapDraft, $this> */
     public function drafts(): HasMany
     {
         return $this->hasMany(VendorMapDraft::class);
     }
 
+    /** @return HasMany<VendorMapLayout, $this> */
     public function layouts(): HasMany
     {
         return $this->hasMany(VendorMapLayout::class);

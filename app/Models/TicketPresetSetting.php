@@ -18,6 +18,7 @@ class TicketPresetSetting extends Model
         'team_uses_presets' => 'boolean',
     ];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);

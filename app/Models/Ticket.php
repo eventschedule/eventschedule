@@ -183,11 +183,13 @@ class Ticket extends Model
         return $this->sales_end_at && $this->sales_end_at->isPast();
     }
 
+    /** @return HasMany<Sale, $this> */
     public function sales(): HasMany
     {
         return $this->hasMany(Sale::class);
     }
 
+    /** @return BelongsTo<Event, $this> */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);

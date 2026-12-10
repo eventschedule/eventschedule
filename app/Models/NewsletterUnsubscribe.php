@@ -20,6 +20,7 @@ class NewsletterUnsubscribe extends Model
         'unsubscribed_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);

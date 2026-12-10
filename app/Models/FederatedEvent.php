@@ -83,6 +83,7 @@ class FederatedEvent extends Model
         });
     }
 
+    /** @return BelongsTo<FederatedInstance, $this> */
     public function instance(): BelongsTo
     {
         return $this->belongsTo(FederatedInstance::class, 'federated_instance_id');

@@ -19,11 +19,13 @@ class EventTemplate extends Model
         'template_data' => 'array',
     ];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(\App\Models\Role::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(\App\Models\User::class);

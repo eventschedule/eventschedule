@@ -9,6 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * The enum columns widened by raw ALTER TABLE statements, which Larastan's migration reader does not see:
+ *
+ * @property string $status
+ * @property string|null $payment_method
+ */
 class Sale extends Model
 {
     protected $fillable = [
@@ -251,22 +257,29 @@ class Sale extends Model
         });
     }
 
+    /** @return BelongsTo<Event, $this> */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
-    /** The promoter link the buyer arrived through (the schedule's Promoters tab), if any. */
+    /**
+     * The promoter link the buyer arrived through (the schedule's Promoters tab), if any.
+     *
+     * @return BelongsTo<PromoterLink, $this>
+     */
     public function promoterLink(): BelongsTo
     {
         return $this->belongsTo(PromoterLink::class);
     }
 
+    /** @return HasMany<SaleRefund, $this> */
     public function refunds(): HasMany
     {
         return $this->hasMany(SaleRefund::class);
     }
 
+    /** @return HasMany<SaleTicket, $this> */
     public function saleTickets(): HasMany
     {
         return $this->hasMany(SaleTicket::class);
@@ -278,6 +291,8 @@ class Sale extends Model
      * NOTE the near-miss in naming: sale_tickets.seats is a JSON map of admission slot to
      * check-in timestamp and carries no location at all. Seat LOCATION only ever lives
      * here, on seating_seats.sale_id.
+     *
+     * @return HasMany<SeatingSeat, $this>
      */
     public function seatAssignments(): HasMany
     {
@@ -394,26 +409,31 @@ class Sale extends Model
         return ($target && $request->hasSession() && $request->session()->has('translate')) ? $target : null;
     }
 
+    /** @return BelongsTo<BoostCampaign, $this> */
     public function boostCampaign(): BelongsTo
     {
         return $this->belongsTo(BoostCampaign::class);
     }
 
+    /** @return BelongsTo<PromoCode, $this> */
     public function promoCode(): BelongsTo
     {
         return $this->belongsTo(PromoCode::class);
     }
 
+    /** @return BelongsTo<GiftCard, $this> */
     public function giftCard(): BelongsTo
     {
         return $this->belongsTo(GiftCard::class);
     }
 
+    /** @return HasOne<EventFeedback, $this> */
     public function feedback(): HasOne
     {
         return $this->hasOne(EventFeedback::class);
     }
 
+    /** @return HasOne<SaleInstallmentPlan, $this> */
     public function installmentPlan(): HasOne
     {
         return $this->hasOne(SaleInstallmentPlan::class);
@@ -470,11 +490,13 @@ class Sale extends Model
         };
     }
 
+    /** @return HasMany<Sale, $this> */
     public function groupedSales(): HasMany
     {
         return $this->hasMany(Sale::class, 'group_id', 'group_id');
     }
 
+    /** @return HasMany<Sale, $this> */
     public function guestSales(): HasMany
     {
         return $this->hasMany(Sale::class, 'group_id', 'id')
@@ -491,6 +513,8 @@ class Sale extends Model
      *
      * Guest rows carry order_id too, not just the leg primaries, so this is the complete set and
      * never needs a second hop through group_id.
+     *
+     * @return HasMany<Sale, $this>
      */
     public function orderSales(): HasMany
     {

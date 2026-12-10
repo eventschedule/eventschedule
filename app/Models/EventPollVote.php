@@ -14,11 +14,13 @@ class EventPollVote extends Model
         'event_date',
     ];
 
+    /** @return BelongsTo<EventPoll, $this> */
     public function poll(): BelongsTo
     {
         return $this->belongsTo(EventPoll::class, 'event_poll_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

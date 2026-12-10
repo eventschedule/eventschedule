@@ -42,11 +42,13 @@ class NewsletterSegmentUser extends Model
             ->all();
     }
 
+    /** @return BelongsTo<NewsletterSegment, $this> */
     public function segment(): BelongsTo
     {
         return $this->belongsTo(NewsletterSegment::class, 'newsletter_segment_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

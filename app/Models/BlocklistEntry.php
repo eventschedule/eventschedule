@@ -27,6 +27,7 @@ class BlocklistEntry extends Model
      */
     public ?string $renewal = null;
 
+    /** @return BelongsTo<AccountBlock, $this> */
     public function accountBlock(): BelongsTo
     {
         return $this->belongsTo(AccountBlock::class);

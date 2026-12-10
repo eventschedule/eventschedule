@@ -19,11 +19,13 @@ class CarpoolRequest extends Model
         'reminder_sent_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<CarpoolOffer, $this> */
     public function offer(): BelongsTo
     {
         return $this->belongsTo(CarpoolOffer::class, 'carpool_offer_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

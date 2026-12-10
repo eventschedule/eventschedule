@@ -28,6 +28,7 @@ class TicketReminderSetting extends Model
         'hours_before' => 'integer',
     ];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);

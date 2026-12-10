@@ -30,11 +30,13 @@ class BoostStatementLine extends Model
         ];
     }
 
+    /** @return BelongsTo<BoostStatement, $this> */
     public function statement(): BelongsTo
     {
         return $this->belongsTo(BoostStatement::class, 'boost_statement_id');
     }
 
+    /** @return BelongsTo<BoostCampaign, $this> */
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(BoostCampaign::class, 'boost_campaign_id');

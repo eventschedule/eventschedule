@@ -13,11 +13,13 @@ class SpamClearance extends Model
 {
     protected $guarded = [];
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function clearer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cleared_by');

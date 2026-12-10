@@ -23,6 +23,7 @@ class AudienceSetting extends Model
         'review_signups' => 'boolean',
     ];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);

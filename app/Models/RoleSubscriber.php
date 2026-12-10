@@ -41,6 +41,7 @@ class RoleSubscriber extends Model
         $this->attributes['email'] = strtolower(trim((string) $value));
     }
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);

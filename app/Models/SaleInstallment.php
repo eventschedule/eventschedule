@@ -9,6 +9,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * One scheduled payment within a plan. Installment 1 is taken at checkout; the rest are charged
  * off-session by app:charge-installments.
+ *
+ * Its status is an enum widened by a raw ALTER TABLE, which Larastan's migration reader does not see.
+ *
+ * @property string $status
  */
 class SaleInstallment extends Model
 {
@@ -63,12 +67,15 @@ class SaleInstallment extends Model
      * A plan is N separate PaymentIntents, so a refund is metered per leg rather than against the
      * sale's balance - and this relation is what lets a retried plan refund skip the legs it has
      * already claimed instead of aborting on the first one.
+     *
+     * @return HasMany<SaleRefund, $this>
      */
     public function refunds(): HasMany
     {
         return $this->hasMany(SaleRefund::class, 'sale_installment_id');
     }
 
+    /** @return BelongsTo<SaleInstallmentPlan, $this> */
     public function plan(): BelongsTo
     {
         return $this->belongsTo(SaleInstallmentPlan::class, 'sale_installment_plan_id');

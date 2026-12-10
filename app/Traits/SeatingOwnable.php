@@ -36,11 +36,13 @@ trait SeatingOwnable
         });
     }
 
+    /** @return BelongsTo<SeatingPlan, $this> */
     public function seatingPlan(): BelongsTo
     {
         return $this->belongsTo(SeatingPlan::class);
     }
 
+    /** @return BelongsTo<EventSeatingMap, $this> */
     public function eventSeatingMap(): BelongsTo
     {
         return $this->belongsTo(EventSeatingMap::class);

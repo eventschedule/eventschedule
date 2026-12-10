@@ -42,16 +42,19 @@ class EventPhoto extends Model
         return StoredFiles::url($value);
     }
 
+    /** @return BelongsTo<Event, $this> */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
+    /** @return BelongsTo<EventPart, $this> */
     public function eventPart(): BelongsTo
     {
         return $this->belongsTo(EventPart::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

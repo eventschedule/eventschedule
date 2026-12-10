@@ -42,26 +42,31 @@ class SeatingPlan extends Model
         ];
     }
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
+    /** @return HasMany<SeatingLevel, $this> */
     public function levels(): HasMany
     {
         return $this->hasMany(SeatingLevel::class)->orderBy('position');
     }
 
+    /** @return HasMany<SeatingSection, $this> */
     public function sections(): HasMany
     {
         return $this->hasMany(SeatingSection::class)->where('is_deleted', false)->orderBy('position');
     }
 
+    /** @return HasMany<SeatingSeat, $this> */
     public function seats(): HasMany
     {
         return $this->hasMany(SeatingSeat::class);
     }
 
+    /** @return HasMany<EventSeatingMap, $this> */
     public function maps(): HasMany
     {
         return $this->hasMany(EventSeatingMap::class);

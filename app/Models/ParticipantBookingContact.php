@@ -16,6 +16,7 @@ class ParticipantBookingContact extends Model
 
     public const MAX_PER_BOOKING = 20;
 
+    /** @return BelongsTo<ParticipantBooking, $this> */
     public function booking(): BelongsTo
     {
         return $this->belongsTo(ParticipantBooking::class, 'participant_booking_id');

@@ -52,11 +52,13 @@ class SaleRefund extends Model
      */
     protected $casts = [];
 
+    /** @return BelongsTo<Sale, $this> */
     public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class);
     }
 
+    /** @return BelongsTo<SaleInstallment, $this> */
     public function installment(): BelongsTo
     {
         return $this->belongsTo(SaleInstallment::class, 'sale_installment_id');

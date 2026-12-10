@@ -25,21 +25,25 @@ class NewsletterAbTest extends Model
         'winner_selected_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
+    /** @return HasMany<Newsletter, $this> */
     public function newsletters(): HasMany
     {
         return $this->hasMany(Newsletter::class, 'ab_test_id');
     }
 
+    /** @return HasOne<Newsletter, $this> */
     public function variantA(): HasOne
     {
         return $this->hasOne(Newsletter::class, 'ab_test_id')->where('ab_variant', 'A');
     }
 
+    /** @return HasOne<Newsletter, $this> */
     public function variantB(): HasOne
     {
         return $this->hasOne(Newsletter::class, 'ab_test_id')->where('ab_variant', 'B');

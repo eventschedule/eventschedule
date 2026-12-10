@@ -27,11 +27,13 @@ class EventPoll extends Model
         'pending_options' => 'array',
     ];
 
+    /** @return BelongsTo<Event, $this> */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
+    /** @return HasMany<EventPollVote, $this> */
     public function votes(): HasMany
     {
         return $this->hasMany(EventPollVote::class);

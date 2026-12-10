@@ -175,21 +175,25 @@ class EventFeed extends Model
         return hash('sha256', $url);
     }
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function addedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'added_by');
     }
 
+    /** @return BelongsTo<Group, $this> */
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
     }
 
+    /** @return HasMany<EventFeedItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(EventFeedItem::class);

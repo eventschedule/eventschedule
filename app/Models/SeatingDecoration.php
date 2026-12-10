@@ -40,6 +40,7 @@ class SeatingDecoration extends Model
         'position' => 'integer',
     ];
 
+    /** @return BelongsTo<SeatingLevel, $this> */
     public function level(): BelongsTo
     {
         return $this->belongsTo(SeatingLevel::class, 'seating_level_id');

@@ -15,6 +15,7 @@ class DiscoveryHiddenSchedule extends Model
 {
     protected $guarded = [];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);

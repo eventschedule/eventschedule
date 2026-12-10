@@ -65,11 +65,13 @@ class SeatingSection extends Model
         'is_deleted' => 'boolean',
     ];
 
+    /** @return BelongsTo<SeatingLevel, $this> */
     public function level(): BelongsTo
     {
         return $this->belongsTo(SeatingLevel::class, 'seating_level_id');
     }
 
+    /** @return BelongsTo<Ticket, $this> */
     public function ticket(): BelongsTo
     {
         return $this->belongsTo(Ticket::class);
@@ -103,16 +105,19 @@ class SeatingSection extends Model
         ];
     }
 
+    /** @return BelongsTo<Ticket, $this> */
     public function tableTicket(): BelongsTo
     {
         return $this->belongsTo(Ticket::class, 'table_ticket_id');
     }
 
+    /** @return HasMany<SeatingTable, $this> */
     public function tables(): HasMany
     {
         return $this->hasMany(SeatingTable::class, 'seating_section_id');
     }
 
+    /** @return HasMany<SeatingSeat, $this> */
     public function seats(): HasMany
     {
         // row_position, not row_label: a lexicographic sort puts row AA before row B.

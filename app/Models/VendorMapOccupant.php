@@ -53,16 +53,19 @@ class VendorMapOccupant extends Model
         });
     }
 
+    /** @return BelongsTo<VendorMap, $this> */
     public function map(): BelongsTo
     {
         return $this->belongsTo(VendorMap::class, 'vendor_map_id');
     }
 
+    /** @return BelongsTo<VendorMapSpot, $this> */
     public function spot(): BelongsTo
     {
         return $this->belongsTo(VendorMapSpot::class, 'spot_id');
     }
 
+    /** @return BelongsTo<Role, $this> */
     public function vendor(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'vendor_role_id');

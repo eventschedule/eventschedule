@@ -94,41 +94,49 @@ class BoostCampaign extends Model
         'spend_final_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<Event, $this> */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<BoostAd, $this> */
     public function ads(): HasMany
     {
         return $this->hasMany(BoostAd::class);
     }
 
+    /** @return HasMany<BoostBillingRecord, $this> */
     public function billingRecords(): HasMany
     {
         return $this->hasMany(BoostBillingRecord::class);
     }
 
+    /** @return BelongsTo<BoostPartner, $this> */
     public function partner(): BelongsTo
     {
         return $this->belongsTo(BoostPartner::class, 'boost_partner_id');
     }
 
+    /** @return HasMany<BoostAdVersion, $this> */
     public function versions(): HasMany
     {
         return $this->hasMany(BoostAdVersion::class)->orderBy('version');
     }
 
+    /** @return HasMany<BoostSpendDay, $this> */
     public function spendDays(): HasMany
     {
         return $this->hasMany(BoostSpendDay::class);

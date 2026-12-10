@@ -10,6 +10,12 @@ use App\Utils\UrlUtils;
  * A row is authored either by a signed-in user (user_id) or by a guest who supplied a
  * name and email on the submission form (guest_name / guest_email). Display surfaces
  * should always go through submitterName() rather than reaching for the relation.
+ *
+ * The two columns are added to the three tables in a loop (2026_07_24_000000), which Larastan's
+ * migration reader does not follow.
+ *
+ * @property string|null $guest_name
+ * @property string|null $guest_email
  */
 trait HasFanSubmitter
 {

@@ -19,6 +19,7 @@ class NewsletterClick extends Model
         'clicked_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<NewsletterRecipient, $this> */
     public function recipient(): BelongsTo
     {
         return $this->belongsTo(NewsletterRecipient::class, 'newsletter_recipient_id');

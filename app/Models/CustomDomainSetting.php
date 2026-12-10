@@ -29,6 +29,7 @@ class CustomDomainSetting extends Model
     /** @var array<int, true>|null */
     private static ?array $subdomainFirst = null;
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);

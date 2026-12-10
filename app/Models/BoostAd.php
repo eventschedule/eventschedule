@@ -37,6 +37,7 @@ class BoostAd extends Model
         'ctr' => 'decimal:4',
     ];
 
+    /** @return BelongsTo<BoostCampaign, $this> */
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(BoostCampaign::class, 'boost_campaign_id');

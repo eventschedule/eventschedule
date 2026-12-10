@@ -20,19 +20,31 @@ class RoleSource extends Model
         'group_id',
     ];
 
-    /** The curator. */
+    /**
+     * The curator.
+     *
+     * @return BelongsTo<Role, $this>
+     */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
-    /** The talent/venue being followed. */
+    /**
+     * The talent/venue being followed.
+     *
+     * @return BelongsTo<Role, $this>
+     */
     public function sourceRole(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'source_role_id');
     }
 
-    /** Optional sub-schedule on the curator to file this source's events under. */
+    /**
+     * Optional sub-schedule on the curator to file this source's events under.
+     *
+     * @return BelongsTo<Group, $this>
+     */
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);

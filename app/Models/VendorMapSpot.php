@@ -24,11 +24,13 @@ class VendorMapSpot extends Model
         'retired_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<VendorMap, $this> */
     public function map(): BelongsTo
     {
         return $this->belongsTo(VendorMap::class, 'vendor_map_id');
     }
 
+    /** @return BelongsTo<VendorMapArea, $this> */
     public function area(): BelongsTo
     {
         return $this->belongsTo(VendorMapArea::class, 'area_id');

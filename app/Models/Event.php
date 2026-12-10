@@ -31,6 +31,11 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * The enum columns widened by raw ALTER TABLE statements, which Larastan's migration reader does not see:
+ *
+ * @property string|null $payment_method
+ */
 #[ObservedBy([EventObserver::class])]
 class Event extends Model
 {
@@ -423,21 +428,25 @@ class Event extends Model
             || (int) $this->user_id === (int) $role->user_id;
     }
 
+    /** @return HasMany<Ticket, $this> */
     public function tickets(): HasMany
     {
         return $this->hasMany(Ticket::class)->where('is_deleted', false)->where('is_addon', false)->orderBy('price', 'desc');
     }
 
+    /** @return HasMany<Ticket, $this> */
     public function addons(): HasMany
     {
         return $this->hasMany(Ticket::class)->where('is_deleted', false)->where('is_addon', true)->orderBy('price', 'desc');
     }
 
+    /** @return BelongsTo<SeatingPlan, $this> */
     public function seatingPlan(): BelongsTo
     {
         return $this->belongsTo(SeatingPlan::class);
     }
 
+    /** @return HasMany<EventSeatingMap, $this> */
     public function seatingMaps(): HasMany
     {
         return $this->hasMany(EventSeatingMap::class);
@@ -452,52 +461,65 @@ class Event extends Model
         return ! empty($this->seating_plan_id);
     }
 
+    /** @return HasMany<PromoCode, $this> */
     public function promoCodes(): HasMany
     {
         return $this->hasMany(PromoCode::class);
     }
 
+    /** @return HasMany<EventPart, $this> */
     public function parts(): HasMany
     {
         return $this->hasMany(EventPart::class)->orderBy('sort_order');
     }
 
-    /** The event's FAQ in its order, answered or not (EventFaq::scopeAnswered() for a guest). */
+    /**
+     * The event's FAQ in its order, answered or not (EventFaq::scopeAnswered() for a guest).
+     *
+     * @return HasMany<EventFaq, $this>
+     */
     public function faqs(): HasMany
     {
         return $this->hasMany(EventFaq::class)->orderBy('sort_order')->orderBy('id');
     }
 
+    /** @return HasMany<EventVideo, $this> */
     public function videos(): HasMany
     {
         return $this->hasMany(EventVideo::class);
     }
 
+    /** @return HasMany<EventVideo, $this> */
     public function approvedVideos(): HasMany
     {
         return $this->hasMany(EventVideo::class)->where('is_approved', true);
     }
 
+    /** @return HasMany<EventVideo, $this> */
     public function pendingVideos(): HasMany
     {
         return $this->hasMany(EventVideo::class)->where('is_approved', false);
     }
 
+    /** @return HasMany<EventComment, $this> */
     public function comments(): HasMany
     {
         return $this->hasMany(EventComment::class);
     }
 
+    /** @return HasMany<EventComment, $this> */
     public function approvedComments(): HasMany
     {
         return $this->hasMany(EventComment::class)->where('is_approved', true);
     }
 
+    /** @return HasMany<EventComment, $this> */
     public function pendingComments(): HasMany
     {
         return $this->hasMany(EventComment::class)->where('is_approved', false);
     }
 
+    /** @return HasMany<EventPhoto, $this> */
     public function photos(): HasMany
     {
         return $this->hasMany(EventPhoto::class);
@@ -506,6 +528,8 @@ class Event extends Model
     /**
      * The organizer's gallery (not fan photos - those are photos()), committed rows only, in the
      * order the organizer arranged them.
+     *
+     * @return HasMany<GalleryImage, $this>
      */
     public function galleryImages(): HasMany
     {
@@ -529,31 +553,37 @@ class Event extends Model
             : $this->galleryImages()->exists();
     }
 
+    /** @return HasMany<EventPhoto, $this> */
     public function approvedPhotos(): HasMany
     {
         return $this->hasMany(EventPhoto::class)->where('is_approved', true);
     }
 
+    /** @return HasMany<EventPhoto, $this> */
     public function pendingPhotos(): HasMany
     {
         return $this->hasMany(EventPhoto::class)->where('is_approved', false);
     }
 
+    /** @return HasMany<EventPoll, $this> */
     public function polls(): HasMany
     {
         return $this->hasMany(EventPoll::class)->orderBy('sort_order');
     }
 
+    /** @return HasMany<EventPoll, $this> */
     public function activePolls(): HasMany
     {
         return $this->hasMany(EventPoll::class)->where('is_active', true)->orderBy('sort_order');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsToMany<Role, $this, EventRole> */
     public function venue(): BelongsToMany
     {
         // Load venue from event_role table where the role is a venue
@@ -597,11 +627,13 @@ class Event extends Model
         return $role ? $role->pivot->group_id : null;
     }
 
+    /** @return BelongsTo<Role, $this> */
     public function creatorRole(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'creator_role_id');
     }
 
+    /** @return BelongsTo<AppointmentType, $this> */
     public function appointmentType(): BelongsTo
     {
         return $this->belongsTo(AppointmentType::class);
@@ -610,6 +642,8 @@ class Event extends Model
     /**
      * The team member a booking was made with (events.appointment_host_user_id, stamped by
      * AppointmentService::book() and kept when the type's host changes). Not fillable.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function appointmentHost(): BelongsTo
     {
@@ -675,6 +709,7 @@ class Event extends Model
         return null;
     }
 
+    /** @return BelongsToMany<Role, $this, EventRole> */
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class)
@@ -726,21 +761,25 @@ class Event extends Model
         return $query;
     }
 
+    /** @return HasMany<Sale, $this> */
     public function sales(): HasMany
     {
         return $this->hasMany(Sale::class)->where('is_deleted', false);
     }
 
+    /** @return HasMany<TicketWaitlist, $this> */
     public function ticketWaitlists(): HasMany
     {
         return $this->hasMany(TicketWaitlist::class);
     }
 
+    /** @return HasMany<EventFeedback, $this> */
     public function feedbacks(): HasMany
     {
         return $this->hasMany(EventFeedback::class);
     }
 
+    /** @return HasMany<CarpoolOffer, $this> */
     public function carpoolOffers(): HasMany
     {
         return $this->hasMany(CarpoolOffer::class);
@@ -901,6 +940,8 @@ class Event extends Model
      * Every attached schedule, not just curators, and with no is_accepted filter - callers that
      * care about visibility have to read the pivot. It is loaded here so they can: the event
      * form uses it to avoid ticking a schedule that declined the event.
+     *
+     * @return BelongsToMany<Role, $this>
      */
     public function curators(): BelongsToMany
     {
@@ -1576,6 +1617,7 @@ class Event extends Model
         return $values[$key] ?? null;
     }
 
+    /** @return HasMany<BoostCampaign, $this> */
     public function boostCampaigns(): HasMany
     {
         return $this->hasMany(BoostCampaign::class);
@@ -1589,6 +1631,8 @@ class Event extends Model
      * which POSTs the buyer's hashed email to Meta's Conversions API. An on-network promotion
      * has nothing to do with Meta, so without this filter promoting an event on this platform
      * would silently start sending its purchase data to Facebook.
+     *
+     * @return HasOne<BoostCampaign, $this>
      */
     public function activeBoostCampaign(): HasOne
     {
@@ -1600,6 +1644,8 @@ class Event extends Model
 
     /**
      * The event's active on-network promotion, if any.
+     *
+     * @return HasOne<BoostCampaign, $this>
      */
     public function activeNetworkPromotion(): HasOne
     {

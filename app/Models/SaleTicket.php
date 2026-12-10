@@ -82,16 +82,19 @@ class SaleTicket extends Model
             ->all();
     }
 
+    /** @return HasMany<SeatingSeat, $this> */
     public function seatingSeats(): HasMany
     {
         return $this->hasMany(SeatingSeat::class);
     }
 
+    /** @return BelongsTo<Sale, $this> */
     public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class);
     }
 
+    /** @return BelongsTo<Ticket, $this> */
     public function ticket(): BelongsTo
     {
         return $this->belongsTo(Ticket::class);

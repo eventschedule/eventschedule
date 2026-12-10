@@ -72,6 +72,7 @@ class FederatedInstance extends Model
             && $this->welcome_sent_at->gte($this->welcomed_at);
     }
 
+    /** @return HasMany<FederatedEvent, $this> */
     public function events(): HasMany
     {
         return $this->hasMany(FederatedEvent::class);

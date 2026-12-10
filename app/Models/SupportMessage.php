@@ -27,11 +27,13 @@ class SupportMessage extends Model
         ];
     }
 
+    /** @return BelongsTo<SupportConversation, $this> */
     public function conversation(): BelongsTo
     {
         return $this->belongsTo(SupportConversation::class, 'support_conversation_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

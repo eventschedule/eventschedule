@@ -26,6 +26,7 @@ class AnalyticsMissingDaily extends Model
     /** Distinct slugs one visitor can open a row for on one schedule in a day. */
     private const MAX_NEW_SLUGS_PER_IP_PER_DAY = 5;
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);

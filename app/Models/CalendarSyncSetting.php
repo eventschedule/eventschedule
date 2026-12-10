@@ -36,6 +36,7 @@ class CalendarSyncSetting extends Model
         'taken_off_notified_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);

@@ -37,11 +37,13 @@ class SeatingTable extends Model
         'height' => 'integer',
     ];
 
+    /** @return BelongsTo<SeatingSection, $this> */
     public function section(): BelongsTo
     {
         return $this->belongsTo(SeatingSection::class, 'seating_section_id');
     }
 
+    /** @return HasMany<SeatingSeat, $this> */
     public function seats(): HasMany
     {
         return $this->hasMany(SeatingSeat::class, 'seating_table_id')->orderBy('position');

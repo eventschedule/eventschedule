@@ -18,16 +18,19 @@ class AccountBlock extends Model
         'role_ids' => 'array',
     ];
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function blocker(): BelongsTo
     {
         return $this->belongsTo(User::class, 'blocked_by');
     }
 
+    /** @return HasMany<BlocklistEntry, $this> */
     public function entries(): HasMany
     {
         return $this->hasMany(BlocklistEntry::class);

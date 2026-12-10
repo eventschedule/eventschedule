@@ -47,16 +47,19 @@ class BoostPartner extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<BoostCampaign, $this> */
     public function campaigns(): HasMany
     {
         return $this->hasMany(BoostCampaign::class);
     }
 
+    /** @return HasMany<BoostStatement, $this> */
     public function statements(): HasMany
     {
         return $this->hasMany(BoostStatement::class);

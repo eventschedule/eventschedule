@@ -21,26 +21,31 @@ class CalendarExposureReview extends Model
         'emailed_kinds' => 'array',
     ];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function hider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'hidden_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function pauser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'paused_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function emailer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'emailed_by');

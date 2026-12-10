@@ -34,26 +34,31 @@ class EventSeatingMap extends Model
         'materialized_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<Event, $this> */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
+    /** @return BelongsTo<SeatingPlan, $this> */
     public function seatingPlan(): BelongsTo
     {
         return $this->belongsTo(SeatingPlan::class);
     }
 
+    /** @return HasMany<SeatingLevel, $this> */
     public function levels(): HasMany
     {
         return $this->hasMany(SeatingLevel::class)->orderBy('position');
     }
 
+    /** @return HasMany<SeatingSection, $this> */
     public function sections(): HasMany
     {
         return $this->hasMany(SeatingSection::class)->where('is_deleted', false)->orderBy('position');
     }
 
+    /** @return HasMany<SeatingSeat, $this> */
     public function seats(): HasMany
     {
         return $this->hasMany(SeatingSeat::class);

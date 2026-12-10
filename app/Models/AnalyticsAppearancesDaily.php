@@ -28,6 +28,8 @@ class AnalyticsAppearancesDaily extends Model
 
     /**
      * The talent/venue being tracked
+     *
+     * @return BelongsTo<Role, $this>
      */
     public function role(): BelongsTo
     {
@@ -36,6 +38,8 @@ class AnalyticsAppearancesDaily extends Model
 
     /**
      * The schedule where the view occurred
+     *
+     * @return BelongsTo<Role, $this>
      */
     public function scheduleRole(): BelongsTo
     {

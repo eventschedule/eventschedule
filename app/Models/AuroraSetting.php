@@ -19,6 +19,7 @@ class AuroraSetting extends Model
         'motion' => 'boolean',
     ];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);

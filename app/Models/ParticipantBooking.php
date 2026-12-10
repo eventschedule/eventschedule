@@ -36,21 +36,25 @@ class ParticipantBooking extends Model
         return $normalized === '' ? null : mb_substr($normalized, 0, 255);
     }
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
+    /** @return BelongsTo<Role, $this> */
     public function participant(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'participant_id');
     }
 
+    /** @return HasMany<ParticipantBookingContact, $this> */
     public function contacts(): HasMany
     {
         return $this->hasMany(ParticipantBookingContact::class)->orderBy('position')->orderBy('id');
     }
 
+    /** @return HasMany<ParticipantBookingItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(ParticipantBookingItem::class)->orderBy('position')->orderBy('id');

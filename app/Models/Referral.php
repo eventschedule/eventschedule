@@ -25,21 +25,25 @@ class Referral extends Model
         'credited_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<User, $this> */
     public function referrer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'referrer_user_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function referredUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'referred_user_id');
     }
 
+    /** @return BelongsTo<Role, $this> */
     public function referredRole(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'referred_role_id');
     }
 
+    /** @return BelongsTo<Role, $this> */
     public function creditedRole(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'credited_role_id');

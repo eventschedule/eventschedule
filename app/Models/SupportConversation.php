@@ -44,22 +44,29 @@ class SupportConversation extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    /** The selfhosted install this conversation is with (support chat for selfhost admins). */
+    /**
+     * The selfhosted install this conversation is with (support chat for selfhost admins).
+     *
+     * @return BelongsTo<SupportInstall, $this>
+     */
     public function install(): BelongsTo
     {
         return $this->belongsTo(SupportInstall::class, 'support_install_id');
     }
 
+    /** @return HasMany<SupportMessage, $this> */
     public function messages(): HasMany
     {
         return $this->hasMany(SupportMessage::class)->orderBy('created_at', 'asc');
     }
 
+    /** @return HasOne<SupportMessage, $this> */
     public function latestMessage(): HasOne
     {
         return $this->hasOne(SupportMessage::class)->latestOfMany();

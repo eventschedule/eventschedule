@@ -19,16 +19,19 @@ class CarpoolReview extends Model
         'rating' => 'integer',
     ];
 
+    /** @return BelongsTo<CarpoolOffer, $this> */
     public function offer(): BelongsTo
     {
         return $this->belongsTo(CarpoolOffer::class, 'carpool_offer_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewer_user_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function reviewed(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_user_id');

@@ -25,6 +25,7 @@ class BoostBillingRecord extends Model
         'markup_amount' => 'decimal:2',
     ];
 
+    /** @return BelongsTo<BoostCampaign, $this> */
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(BoostCampaign::class, 'boost_campaign_id');

@@ -25,6 +25,7 @@ class AnalyticsDaily extends Model
         'date' => 'date',
     ];
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
