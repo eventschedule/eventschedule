@@ -1918,3 +1918,20 @@
 .amx-narrow .amx-ros .amx-ros-who { grid-column: 3; grid-row: 2; }
 .amx-narrow .amx-ros .amx-ros-note { grid-column: 3; grid-row: 3; }
 
+/* An online event: the zone under the date, and each item's time where the viewer is. */
+.amx-zone {
+    margin-top: 2px;
+    font-size: 0.86em;
+    opacity: 0.85;
+}
+
+.amx-local {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--am-accent-ink);
+}
+

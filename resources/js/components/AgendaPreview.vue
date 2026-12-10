@@ -33,7 +33,15 @@ const props = defineProps({
     social: { type: Boolean, default: false },
     // Lays a wide sheet out as a column of this width in its middle (a long agenda as a square).
     column: { type: Number, default: 0 },
+    // An online event: the zone its times are in ("Times in Pacific Daylight Time").
+    zoneNote: { type: String, default: '' },
+    // An online event seen from another zone: row id to that row's time where the viewer is.
+    localTimes: { type: Object, default: null },
 });
+
+function local(row) {
+    return props.localTimes && props.localTimes[row.id] ? props.localTimes[row.id] : '';
+}
 
 const show = computed(() => props.look.show);
 const layout = computed(() => props.state.layout);
@@ -153,6 +161,7 @@ const rosColumns = computed(() => ({
                         <p class="amx-kicker">{{ layoutName }}</p>
                         <h3 v-if="state.name.trim()" class="amx-title"><bdi>{{ state.name }}</bdi></h3>
                         <p v-if="dateLine" class="amx-date">{{ dateLine }}</p>
+                        <p v-if="zoneNote" class="amx-date amx-zone">{{ zoneNote }}</p>
                     </div>
                 </div>
                 <div class="amx-rule" aria-hidden="true"><span></span></div>
@@ -188,7 +197,7 @@ const rosColumns = computed(() => ({
                         <tbody>
                             <tr v-for="(row, index) in group.rows" :key="row.id" :data-row="row.id" :class="`amx-c${index % 4}`">
                                 <td class="amx-ros-num">{{ index + 1 }}</td>
-                                <td class="amx-ros-time"><span class="amx-when-in" dir="ltr"><span class="amx-start">{{ time(row.startMin) }}</span><span v-if="show.end && row.endMin !== null" class="amx-end">to {{ time(row.endMin) }}</span></span></td>
+                                <td class="amx-ros-time"><span class="amx-when-in" dir="ltr"><span class="amx-start">{{ time(row.startMin) }}</span><span v-if="show.end && row.endMin !== null" class="amx-end">to {{ time(row.endMin) }}</span><span v-if="local(row)" class="amx-local">{{ local(row) }} your time</span></span></td>
                                 <td class="amx-ros-len">{{ formatLength(row.length) }}</td>
                                 <td class="amx-ros-item"><p class="amx-name"><bdi>{{ row.title || 'Untitled' }}</bdi></p></td>
                                 <td v-if="rosColumns.who" class="amx-ros-who">
@@ -222,6 +231,7 @@ const rosColumns = computed(() => ({
                                     <div v-for="row in slot.plenary" :key="row.id" :data-row="row.id" class="amx-sess">
                                         <p class="amx-name"><bdi>{{ row.title || 'Untitled' }}</bdi></p>
                                         <p v-if="ownTime(row, slot)" class="amx-sess-time"><bdi dir="ltr">{{ ownTime(row, slot) }}</bdi></p>
+                                        <p v-if="local(row)" class="amx-sess-time amx-local"><bdi dir="ltr">{{ local(row) }} your time</bdi></p>
                                         <p v-if="hasMeta(row)" class="amx-meta">
                                             <span v-if="show.who && row.who" class="amx-who"><bdi>{{ row.who }}</bdi></span>
                                             <span v-if="show.where && row.where" class="amx-where"><bdi>{{ row.where }}</bdi></span>
@@ -234,6 +244,7 @@ const rosColumns = computed(() => ({
                                         <div v-for="row in cell" :key="row.id" :data-row="row.id" class="amx-sess">
                                             <p class="amx-name"><bdi>{{ row.title || 'Untitled' }}</bdi></p>
                                             <p v-if="ownTime(row, slot)" class="amx-sess-time"><bdi dir="ltr">{{ ownTime(row, slot) }}</bdi></p>
+                                        <p v-if="local(row)" class="amx-sess-time amx-local"><bdi dir="ltr">{{ local(row) }} your time</bdi></p>
                                             <p v-if="hasMeta(row)" class="amx-meta">
                                                 <span v-if="show.who && row.who" class="amx-who"><bdi>{{ row.who }}</bdi></span>
                                                 <span v-if="show.where && row.where" class="amx-where"><bdi>{{ row.where }}</bdi></span>
@@ -251,7 +262,7 @@ const rosColumns = computed(() => ({
                         <li v-for="(row, index) in group.rows" :key="row.id" :data-row="row.id" :class="['amx-item', `amx-c${index % 4}`]">
                             <span class="amx-num" aria-hidden="true">{{ pad(index + 1) }}</span>
                             <!-- Times are English and left to right, also on a right-to-left agenda. -->
-                            <p class="amx-when"><span class="amx-when-in" dir="ltr"><span class="amx-start">{{ time(row.startMin) }}</span><span v-if="show.end && row.endMin !== null" class="amx-end">to {{ time(row.endMin) }}</span></span></p>
+                            <p class="amx-when"><span class="amx-when-in" dir="ltr"><span class="amx-start">{{ time(row.startMin) }}</span><span v-if="show.end && row.endMin !== null" class="amx-end">to {{ time(row.endMin) }}</span><span v-if="local(row)" class="amx-local">{{ local(row) }} your time</span></span></p>
                             <span class="amx-dot" aria-hidden="true"></span>
                             <div class="amx-what">
                                 <p class="amx-name"><bdi>{{ row.title || 'Untitled' }}</bdi></p>

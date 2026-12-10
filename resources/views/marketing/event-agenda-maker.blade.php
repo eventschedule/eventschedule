@@ -173,7 +173,7 @@
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {{-- The Vue mount. What is here is replaced when the maker starts, so it is only seen
                  with JavaScript off. --}}
-            <div id="event-agenda-maker" data-vue-root data-publish-url="{{ route('agenda_maker.publish') }}">
+            <div id="event-agenda-maker" data-vue-root data-publish-url="{{ route('agenda_maker.publish') }}" data-site-url="{{ marketing_url('/event-agenda-maker') }}">
                 <div class="rounded-3xl border border-gray-200 bg-gray-50 p-6 text-center text-gray-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-300">
                     <p class="font-semibold text-gray-900 dark:text-white">The agenda maker is loading.</p>
                     <p class="mt-2 text-sm">It needs JavaScript. If it does not appear, turn JavaScript on for this site, or use the guide below to write your agenda by hand.</p>
