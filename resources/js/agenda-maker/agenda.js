@@ -46,6 +46,7 @@ export function sampleState() {
         days: 1,
         layout: 'agenda',
         clock: defaultClock(),
+        timezone: '',
         rows: [
             row('09:00', '30', 'Doors open, coffee and name badges', '', 'Front hall'),
             row('', '15', 'Welcome and plan for the day', 'Sam Rivera', 'Main room'),
@@ -65,6 +66,7 @@ export function emptyState(previous) {
         days: 1,
         layout: previous?.layout || 'agenda',
         clock: previous?.clock || defaultClock(),
+        timezone: '',
         rows: [blankRow(1)],
     };
 }
@@ -117,9 +119,14 @@ export function cleanState(raw) {
         days,
         layout: LAYOUTS.includes(raw.layout) ? raw.layout : 'agenda',
         clock: raw.clock === '24' ? '24' : '12',
+        // An online event's time zone (IANA), or '' for an event in one place.
+        timezone: typeof raw.timezone === 'string' && ZONE_NAME.test(raw.timezone) ? raw.timezone : '',
         rows: rows.length ? rows : [blankRow(1)],
     };
 }
+
+/** The shape of an IANA zone name (share.js accepts the same); whether the browser knows it is asked where it is used. */
+export const ZONE_NAME = /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+){0,2}$/;
 
 export function toMinutes(hhmm) {
     if (!/^\d{2}:\d{2}$/.test(hhmm || '')) {
@@ -320,12 +327,22 @@ function icsStamp(dateObj, minutes) {
     return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
 }
 
+function utcStamp(ms) {
+    return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+}
+
 /**
- * The rows as a calendar file. Times are "floating" (no time zone), which is what an agenda
- * means: 9:00 where the event is, whoever opens the file. A row with no start time cannot be
- * placed in a calendar and is left out; `count` says how many went in.
+ * The rows as a calendar file. Times are "floating" (no time zone), which is what an agenda in
+ * one place means: 9:00 where the event is, whoever opens the file. An online event carries its
+ * zone: give `toInstant(date, minutes, zone)` (timezone.js wallToInstant) and every time is
+ * written as the exact moment in UTC, which every calendar shows in its owner's own time, with
+ * the zone named in X-WR-TIMEZONE. A row with no start time cannot be placed in a calendar and is
+ * left out; `count` says how many went in.
+ *
+ * @param {object} state
+ * @param {{ toInstant?: function(string, number, string): (number|null) }} [options]
  */
-export function toIcs(state) {
+export function toIcs(state, options = {}) {
     const now = new Date();
     const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
     const lines = [
@@ -338,6 +355,21 @@ export function toIcs(state) {
     if (state.name.trim()) {
         lines.push(`X-WR-CALNAME:${icsEscape(state.name.trim())}`);
     }
+    const zone = state.timezone && typeof options.toInstant === 'function' ? state.timezone : '';
+    if (zone) {
+        lines.push(`X-WR-TIMEZONE:${zone}`);
+    }
+    const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const when = (date, minutes) => {
+        if (zone) {
+            const at = options.toInstant(isoDay(date), minutes, zone);
+            if (at !== null) {
+                return utcStamp(at);
+            }
+        }
+
+        return icsStamp(date, minutes);
+    };
 
     let count = 0;
     resolve(state).forEach((group) => {
@@ -351,9 +383,9 @@ export function toIcs(state) {
             lines.push('BEGIN:VEVENT');
             lines.push(`UID:${r.id}-${stamp}@event-agenda-maker`);
             lines.push(`DTSTAMP:${stamp}`);
-            lines.push(`DTSTART:${icsStamp(date, r.startMin)}`);
+            lines.push(`DTSTART:${when(date, r.startMin)}`);
             if (r.endMin !== null) {
-                lines.push(`DTEND:${icsStamp(date, r.endMin)}`);
+                lines.push(`DTEND:${when(date, r.endMin)}`);
             }
             lines.push(`SUMMARY:${icsEscape(r.title.trim() || 'Untitled')}`);
             const place = [r.where.trim(), (r.track || '').trim()].filter(Boolean).join(', ');

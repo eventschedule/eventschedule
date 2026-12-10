@@ -209,7 +209,8 @@ class EventAgendaMakerPageTest extends TestCase
             $this->assertFileExists(public_path("vendor/fonts/{$dir}/font.css"));
         }
         foreach (['styles.js', 'fonts.js', 'look.js', 'themes.css', 'export-image.js', 'pictures.js', 'StylePanel.vue', 'PaperSheet.vue', 'tracks.js',
-            'entry.js', 'recent.js', 'clipboard.js', 'ActionBar.vue', 'EntryField.vue', 'ItemRows.vue', 'PasteImport.vue', 'StartChooser.vue'] as $name) {
+            'entry.js', 'recent.js', 'clipboard.js', 'ActionBar.vue', 'EntryField.vue', 'ItemRows.vue', 'PasteImport.vue', 'StartChooser.vue',
+            'embed.js', 'ShareDialog.vue', 'NowNext.vue'] as $name) {
             $file = resource_path('js/agenda-maker/'.$name);
             $this->assertDoesNotMatchRegularExpression('~https?://(?!www\.w3\.org/)~', file_get_contents($file), basename($file).' reaches outside the site');
         }
@@ -306,6 +307,34 @@ class EventAgendaMakerPageTest extends TestCase
         foreach (preg_split('/\s+/', implode(' ', $classes[1])) as $class) {
             $this->assertMatchesRegularExpression('~^amx-~', $class, "the paper uses \"{$class}\", which the picture download would not carry");
         }
+    }
+
+    /**
+     * A share link carries the whole agenda in the address's hash (#a=...), which browsers never
+     * send to a server. Nothing on the page may send it either: every counter and reporter here
+     * (the page-view beacon, the page stats, Realtime, Google Analytics, Sentry) builds its address
+     * from the path alone, and the maker never puts the agenda into the title, which Realtime sends.
+     */
+    public function test_no_counter_on_the_page_reads_the_share_link_in_the_hash(): void
+    {
+        $html = $this->get('/event-agenda-maker')->assertOk()->getContent();
+
+        preg_match_all('~<script\b[^>]*>(.*?)</script>~s', $html, $scripts);
+        $senders = array_filter($scripts[1], fn ($js) => preg_match('~sendBeacon|gtag\(|Sentry\.init|fetch\(~', $js));
+        $this->assertNotEmpty($senders);
+        foreach ($senders as $js) {
+            $this->assertDoesNotMatchRegularExpression('~location\.href|location\.hash|document\.URL|document\.location~', $js, 'a script that sends something reads the full address');
+        }
+
+        foreach (['components/AgendaMaker.vue', 'agenda-maker/ShareDialog.vue', 'agenda-maker/NowNext.vue', 'agenda-maker/share.js'] as $file) {
+            $this->assertStringNotContainsString('document.title', file_get_contents(resource_path('js/'.$file)), "{$file} sets the page title, which Realtime sends");
+        }
+        foreach (['resources/js/support-chat-boot.js', 'resources/js/components/SupportChatWidget.vue'] as $file) {
+            $this->assertDoesNotMatchRegularExpression('~location\.href|document\.URL~', file_get_contents(base_path($file)));
+        }
+
+        $maker = file_get_contents(resource_path('js/components/AgendaMaker.vue'));
+        $this->assertStringContainsString("history.replaceState(null, '', window.location.pathname + window.location.search)", $maker, 'making a copy takes the shared agenda out of the address');
     }
 
     /** Runs a module of the agenda maker in Node and returns what it printed, as JSON. */

@@ -27,13 +27,18 @@ import PaperSheet from '../agenda-maker/PaperSheet.vue';
 import PasteImport from '../agenda-maker/PasteImport.vue';
 import StartChooser from '../agenda-maker/StartChooser.vue';
 import StylePanel from '../agenda-maker/StylePanel.vue';
+import NowNext from '../agenda-maker/NowNext.vue';
+import ShareDialog from '../agenda-maker/ShareDialog.vue';
 import { useLook } from '../agenda-maker/look.js';
-import { paperSize } from '../agenda-maker/styles.js';
+import { cleanLook, paperSize, themeToLook } from '../agenda-maker/styles.js';
+import { toHtml } from '../agenda-maker/embed.js';
+import { decodeShare, readShareHash } from '../agenda-maker/share.js';
+import { inYourTime, isValidZone, viewerZone, wallToInstant } from '../agenda-maker/timezone.js';
 import { copyText, download } from '../agenda-maker/clipboard.js';
 import { findTemplate, templateState } from '../agenda-maker/templates.js';
 import { keep, readRecent, recentLabel, without, worthKeeping, writeRecent } from '../agenda-maker/recent.js';
 import {
-    MAX_DAYS, MAX_ROWS, STORAGE_KEY, blankRow, cleanState, fileName, hasContent,
+    MAX_DAYS, MAX_ROWS, STORAGE_KEY, blankRow, cleanState, fileName, formatTime, hasContent,
     resolve, sampleState, toIcs, toPlainText,
 } from '../agenda-maker/agenda.js';
 
@@ -319,10 +324,67 @@ const moreItems = computed(() => [
     { id: 'image-story', label: 'Story image', hint: 'For stories and status updates' },
     { id: 'text', label: 'Copy as text', hint: 'For a message, an email or a notes app' },
     { id: 'ics', label: 'Add to calendar', hint: state.date ? 'A calendar file with every item' : 'Add a date first' },
+    { id: 'website', label: 'Copy for your website', hint: 'HTML to paste into your site, styles included' },
+    { id: 'screen', label: 'Show on a screen', hint: 'Now and next, full screen, for the room' },
     { id: 'publish', label: 'Publish as a live event', hint: 'A free event page guests can follow' },
 ]);
 
+/* ---------- time zones (an online event) ---------- */
+
+const zones = (() => {
+    try {
+        return Intl.supportedValuesOf('timeZone');
+    } catch (e) {
+        return [viewerZone()];
+    }
+})();
+
+/** "Times in Pacific Daylight Time" for an online event, on its first day (or today). */
+function zoneNoteFor(st) {
+    if (!st.timezone || !isValidZone(st.timezone)) {
+        return '';
+    }
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(st.date || '') ? st.date : new Date().toISOString().slice(0, 10);
+    const at = wallToInstant(day, 12 * 60, st.timezone) ?? Date.now();
+    try {
+        const part = new Intl.DateTimeFormat(locale, { timeZone: st.timezone, timeZoneName: 'long' })
+            .formatToParts(new Date(at)).find((p) => p.type === 'timeZoneName');
+
+        return `Times in ${part ? part.value : st.timezone}`;
+    } catch (e) {
+        return `Times in ${st.timezone}`;
+    }
+}
+
+/** Each item's start where the viewer is, for an online event in another zone. */
+function localTimesFor(st) {
+    if (!st.timezone) {
+        return null;
+    }
+    const local = inYourTime(st, st.timezone, viewerZone(), { locale, clock: st.clock });
+    if (!local) {
+        return null;
+    }
+    const map = {};
+    local.items.forEach((item) => {
+        map[item.id] = `${item.weekday ? `${item.weekday} ` : ''}${formatTime(item.startMin, st.clock)}`;
+    });
+
+    return map;
+}
+
+const zoneNote = computed(() => zoneNoteFor(previewState.value));
+
+function setOnline(on) {
+    state.timezone = on ? (state.timezone || viewerZone()) : '';
+}
+
 function printAgenda() {
+    if (shared.value) {
+        setTimeout(() => window.print(), 50);
+
+        return;
+    }
     if (isExample.value) {
         say('This is the example. Pick how to start on the left, then download your own.');
     }
@@ -347,20 +409,14 @@ async function copyAsText() {
     say(done ? 'Copied as text. Paste it into a message, an email or a notes app.' : 'Your browser did not allow copying. Select the preview and copy it instead.');
 }
 
-async function share() {
-    const text = toPlainText(state, locale);
-    if (navigator.share) {
-        try {
-            await navigator.share({ title: state.name.trim() || 'Agenda', text });
+function share() {
+    if (isExample.value) {
+        say('This is the example. Pick how to start, then share your own.');
 
-            return;
-        } catch (e) {
-            if (e && e.name === 'AbortError') {
-                return;
-            }
-        }
+        return;
     }
-    await copyAsText();
+    fullPreview.value = false;
+    shareOpen.value = true;
 }
 
 function openDatePicker() {
@@ -373,20 +429,22 @@ function openDatePicker() {
     });
 }
 
-function downloadIcs() {
-    if (!state.date) {
+function downloadIcs(st = state) {
+    if (!st.date) {
         say('Add a date first, so the calendar knows which day each item is on.');
-        openDatePicker();
+        if (st === state) {
+            openDatePicker();
+        }
 
         return;
     }
-    const { text, count } = toIcs(state);
+    const { text, count } = toIcs(st, { toInstant: wallToInstant });
     if (!count) {
         say('Give at least one item a start time, then add it to a calendar again.');
 
         return;
     }
-    download(text, fileName(state.name, 'ics'), 'text/calendar;charset=utf-8');
+    download(text, fileName(st.name, 'ics'), 'text/calendar;charset=utf-8');
     say(`Downloaded a calendar file with ${count} ${count === 1 ? 'item' : 'items'}. Open it to add them to your calendar.`);
 }
 
@@ -397,10 +455,90 @@ function onMore(id) {
         copyAsText();
     } else if (id === 'ics') {
         downloadIcs();
+    } else if (id === 'website') {
+        copyForWebsite();
+    } else if (id === 'screen') {
+        screenFor.value = state;
     } else if (id === 'publish') {
         publisher.value?.publish();
     }
 }
+
+async function copyForWebsite() {
+    const siteUrl = document.getElementById('event-agenda-maker')?.dataset.siteUrl || '';
+    const html = toHtml(state, look, { siteUrl, locale, zoneNote: zoneNoteFor(state) });
+    const done = await copyText(html);
+    say(done ? 'Copied the HTML. Paste it into an HTML or embed block on your website.' : 'Your browser did not allow copying.');
+}
+
+/* ---------- share links, and an agenda someone shared ---------- */
+
+const shareOpen = ref(false);
+const screenFor = ref(null);
+const shared = ref(null);
+const sharedError = ref('');
+
+async function openFromHash() {
+    const hash = window.location.hash || '';
+    if (!/(?:^#|&)a=/.test(hash)) {
+        shared.value = null;
+        sharedError.value = '';
+
+        return;
+    }
+    try {
+        const raw = await decodeShare(readShareHash(hash));
+        const st = cleanState(raw);
+        shared.value = {
+            state: st,
+            look: raw.theme ? themeToLook(raw.theme, look) : cleanLook(look),
+        };
+        sharedError.value = '';
+        if (new URLSearchParams(hash.slice(1)).has('display')) {
+            screenFor.value = st;
+        }
+    } catch (e) {
+        shared.value = null;
+        sharedError.value = e && e.code === 'bad-version'
+            ? 'This link was made by a newer version of the agenda maker. Reload the page and try again.'
+            : 'This agenda link is broken or incomplete, often because it was cut short when it was pasted. Ask for the link again, or start your own agenda.';
+    }
+}
+
+function leaveShared() {
+    shared.value = null;
+    sharedError.value = '';
+    screenFor.value = null;
+    try {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch (e) {
+        window.location.hash = '';
+    }
+}
+
+function copyShared() {
+    const theirs = shared.value;
+    if (!theirs) {
+        return;
+    }
+    leaveShared();
+    look.style = theirs.look.style;
+    look.accent = theirs.look.accent;
+    look.fonts = theirs.look.fonts;
+    startWith(JSON.parse(JSON.stringify(theirs.state)), 'Made a copy. It is yours to edit, and it stays in this browser.');
+}
+
+const sharedGroups = computed(() => (shared.value ? resolve(shared.value.state) : []));
+const sharedLocal = computed(() => (shared.value ? localTimesFor(shared.value.state) : null));
+const printState = computed(() => (shared.value ? shared.value.state : state));
+const printGroups = computed(() => (shared.value ? sharedGroups.value : groups.value));
+const printLook = computed(() => (shared.value ? shared.value.look : look));
+
+onMounted(() => {
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+});
+onBeforeUnmount(() => window.removeEventListener('hashchange', openFromHash));
 
 /* ---------- the preview follows the editor ---------- */
 
@@ -436,7 +574,8 @@ function followRow(id) {
 const narrow = ref(false);
 const keyboard = ref(false);
 const fullPreview = ref(false);
-const barShown = ref(false);
+const makerInView = ref(false);
+const barShown = computed(() => Boolean(narrow.value && makerInView.value && !shared.value && !sharedError.value));
 const bar = ref(null);
 const maker = ref(null);
 let makerObserver = null;
@@ -484,15 +623,12 @@ function onKey(event) {
 
 onMounted(() => {
     narrowQuery = window.matchMedia('(max-width: 1023.98px)');
-    let inView = false;
     const update = () => {
         narrow.value = narrowQuery.matches;
-        barShown.value = Boolean(narrowQuery.matches && inView);
         onViewport();
     };
     makerObserver = new IntersectionObserver((entries) => {
-        inView = entries[0].isIntersecting;
-        update();
+        makerInView.value = entries[0].isIntersecting;
     }, { rootMargin: '0px 0px -15% 0px' });
     if (maker.value) {
         makerObserver.observe(maker.value);
@@ -587,7 +723,38 @@ const stepClass = (on) => ['inline-flex h-5 w-5 items-center justify-center roun
 </script>
 
 <template>
-    <div ref="maker" :class="['grid grid-cols-1 gap-4 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-6 min-[1440px]:grid-cols-[480px_minmax(0,1fr)]', barShown ? 'pb-20' : '']">
+    <div>
+    <!-- An agenda someone shared: read-only, with a copy to edit -->
+    <section v-if="shared || sharedError" id="am-shared" aria-labelledby="am-shared-title" class="mx-auto max-w-4xl">
+        <div v-if="sharedError" class="rounded-3xl border border-gray-200 bg-white p-6 text-center shadow-sm dark:border-white/10 dark:bg-white/[0.04] sm:p-10">
+            <h2 id="am-shared-title" class="text-2xl font-bold text-gray-900 dark:text-white">This link does not open an agenda</h2>
+            <p class="mx-auto mt-2 max-w-xl text-gray-600 dark:text-gray-400">{{ sharedError }}</p>
+            <button type="button" class="mt-6 inline-flex min-h-[48px] items-center rounded-xl bg-[#2f5fd0] px-5 text-sm font-semibold text-white hover:bg-[#2552bd] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA] focus-visible:ring-offset-2" @click="leaveShared">Start your own agenda</button>
+        </div>
+        <template v-else>
+            <div class="flex flex-wrap items-end justify-between gap-4">
+                <div class="min-w-0">
+                    <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#2f5fd0] dark:text-[#9bb8ff]">Shared agenda</p>
+                    <h2 id="am-shared-title" class="mt-1 text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl"><bdi>{{ shared.state.name || 'Agenda' }}</bdi></h2>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" data-shared="copy" class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#2f5fd0] px-4 text-sm font-semibold text-white shadow-sm hover:bg-[#2552bd] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0a0a0f]" @click="copyShared">Make a copy to edit</button>
+                    <button type="button" :class="quietButton" @click="printAgenda">Print or PDF</button>
+                    <button type="button" :class="quietButton" @click="downloadIcs(shared.state)">Calendar</button>
+                    <button type="button" :class="quietButton" @click="screenFor = shared.state">Show on a screen</button>
+                </div>
+            </div>
+            <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">This agenda came inside the link you opened; nothing was sent to us. A copy you make stays in this browser.</p>
+            <div class="mt-4 rounded-3xl bg-gray-100 p-3 dark:bg-black/40 sm:p-5">
+                <PaperSheet :width="paperSize(shared.look).width">
+                    <AgendaPreview :state="shared.state" :groups="sharedGroups" :look="shared.look" :locale="locale" :width="paperSize(shared.look).width" :min-height="paperSize(shared.look).height"
+                        :zone-note="zoneNoteFor(shared.state)" :local-times="sharedLocal" />
+                </PaperSheet>
+            </div>
+        </template>
+    </section>
+
+    <div v-show="!shared && !sharedError" ref="maker" :class="['grid grid-cols-1 gap-4 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-6 min-[1440px]:grid-cols-[480px_minmax(0,1fr)]', barShown ? 'pb-20' : '']">
         <!-- The preview: beside the panel from a laptop up, pinned small at the top on a phone -->
         <section id="am-preview" aria-labelledby="am-preview-title"
             class="min-w-0 max-lg:sticky max-lg:top-16 max-lg:z-30 max-lg:-mx-4 max-lg:border-b max-lg:border-gray-200 max-lg:bg-gray-100 max-lg:dark:border-white/10 max-lg:dark:bg-[#101016] sm:max-lg:-mx-6 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:flex lg:h-[calc(100vh-96px)] lg:flex-col">
@@ -601,7 +768,7 @@ const stepClass = (on) => ['inline-flex h-5 w-5 items-center justify-center roun
                     :style="narrow ? { height: keyboard ? '120px' : '36vh' } : null">
                     <div ref="sheetBox" class="relative">
                         <PaperSheet :width="sheetWidth">
-                            <AgendaPreview :state="previewState" :groups="previewGroups" :look="previewLook" :locale="locale" :logo="pictures.logo" :banner="pictures.banner" :width="sheetWidth" :min-height="paperSize(look).height" />
+                            <AgendaPreview :state="previewState" :groups="previewGroups" :look="previewLook" :locale="locale" :logo="pictures.logo" :banner="pictures.banner" :width="sheetWidth" :min-height="paperSize(look).height" :zone-note="zoneNote" />
                         </PaperSheet>
                         <div v-if="ring" class="pointer-events-none absolute rounded-lg ring-2 ring-[#4E81FA] ring-offset-2 ring-offset-transparent transition-all duration-200" :style="{ top: `${ring.top}px`, left: `${ring.left}px`, width: `${ring.width}px`, height: `${ring.height}px` }" aria-hidden="true"></div>
                     </div>
@@ -659,6 +826,25 @@ const stepClass = (on) => ['inline-flex h-5 w-5 items-center justify-center roun
                         </div>
                     </div>
 
+                    <div class="mt-3">
+                        <div class="flex min-h-[44px] items-center gap-3">
+                            <button id="am-online" type="button" role="switch" :aria-checked="state.timezone ? 'true' : 'false'" aria-describedby="am-online-hint"
+                                :class="['relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0a0a0f]', state.timezone ? 'bg-[#2f5fd0]' : 'bg-gray-300 dark:bg-white/20']"
+                                @click="setOnline(!state.timezone)">
+                                <span :class="['pointer-events-none inline-block h-5 w-5 translate-y-0.5 rounded-full bg-white shadow transition-transform duration-200', state.timezone ? 'translate-x-[1.375rem] rtl:-translate-x-[1.375rem]' : 'translate-x-0.5 rtl:-translate-x-0.5']" aria-hidden="true"></span>
+                            </button>
+                            <label for="am-online" class="cursor-pointer text-sm font-medium text-gray-800 dark:text-gray-200">Online event</label>
+                        </div>
+                        <p id="am-online-hint" class="sr-only">Guests in other time zones see each time in their own as well.</p>
+                        <div v-if="state.timezone" class="mt-2">
+                            <label for="am-zone" :class="label">Time zone of the times you type</label>
+                            <select id="am-zone" v-model="state.timezone" :class="field">
+                                <option v-for="z in zones" :key="z" :value="z">{{ z.replace(/_/g, ' ') }}</option>
+                            </select>
+                            <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ state.date ? 'A shared link and the screen show each time in the viewer\'s own zone too, and the calendar file carries the zone.' : 'Add a date too, so each time converts correctly for guests elsewhere.' }}</p>
+                        </div>
+                    </div>
+
                     <div class="mt-5 flex items-center justify-between gap-2">
                         <h3 class="text-base font-bold text-gray-900 dark:text-white">Items</h3>
                         <div class="relative" data-items-menu>
@@ -691,6 +877,10 @@ const stepClass = (on) => ['inline-flex h-5 w-5 items-center justify-center roun
 
         <PasteImport :open="pasteOpen" :can-append="!pasteFromChooser && !isExample && hasItems" :clock="state.clock" @close="pasteOpen = false" @import="onImport" />
 
+    </div>
+
+    <ShareDialog :open="shareOpen" :state="state" :look="look" @close="shareOpen = false" @say="say" @pdf="shareOpen = false; printAgenda()" @publish="shareOpen = false; publisher?.publish()" />
+
         <Teleport to="body">
             <!-- The phone's whole preview, with what to do with it -->
             <div v-if="fullPreview" class="fixed inset-0 z-[70] flex flex-col bg-gray-100 dark:bg-[#0b0b10]" role="dialog" aria-modal="true" aria-labelledby="am-full-title">
@@ -703,7 +893,7 @@ const stepClass = (on) => ['inline-flex h-5 w-5 items-center justify-center roun
                 </div>
                 <div class="min-h-0 flex-1 overflow-y-auto p-3">
                     <PaperSheet :width="sheetWidth">
-                        <AgendaPreview :state="state" :groups="groups" :look="look" :locale="locale" :logo="pictures.logo" :banner="pictures.banner" :width="sheetWidth" :min-height="paperSize(look).height" />
+                        <AgendaPreview :state="state" :groups="groups" :look="look" :locale="locale" :logo="pictures.logo" :banner="pictures.banner" :width="sheetWidth" :min-height="paperSize(look).height" :zone-note="zoneNote" />
                     </PaperSheet>
                 </div>
                 <div class="border-t border-gray-200 bg-white px-3 pt-2 dark:border-white/10 dark:bg-[#121219]" :style="{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }">
@@ -740,8 +930,11 @@ const stepClass = (on) => ['inline-flex h-5 w-5 items-center justify-center roun
                 </div>
             </div>
 
+            <NowNext v-if="screenFor" :state="screenFor" @close="screenFor = null" />
+
             <div id="am-print-root" aria-hidden="true">
-                <AgendaPreview :state="state" :groups="groups" :look="look" :locale="locale" :logo="pictures.logo" :banner="pictures.banner" mode="print" />
+                <AgendaPreview :state="printState" :groups="printGroups" :look="printLook" :locale="locale" :logo="shared ? '' : pictures.logo" :banner="shared ? '' : pictures.banner" mode="print"
+                    :zone-note="zoneNoteFor(printState)" :local-times="shared ? sharedLocal : null" />
             </div>
         </Teleport>
     </div>

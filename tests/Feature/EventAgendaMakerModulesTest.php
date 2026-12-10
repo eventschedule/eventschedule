@@ -11,7 +11,7 @@ use Tests\TestCase;
  * The event agenda maker's logic modules, run in Node from the files the browser loads:
  * paste to import (parse.js), share links (share.js), starter templates (templates.js), QR codes
  * (qr.js), "in your time" (timezone.js), "now and next" (nownext.js), typed times and lengths
- * (entry.js) and recent agendas (recent.js), all under
+ * (entry.js), recent agendas (recent.js) and the copy for a website (embed.js), all under
  * resources/js/agenda-maker/.
  *
  * Each module has a driver under tests/fixtures/agenda-maker/ that asserts with node:assert and
@@ -50,6 +50,11 @@ class EventAgendaMakerModulesTest extends TestCase
     public function test_recent_agendas_are_kept_checked_and_capped(): void
     {
         $this->node('recent');
+    }
+
+    public function test_the_website_copy_escapes_what_was_typed_and_an_online_event_carries_its_zone(): void
+    {
+        $this->node('embed');
     }
 
     public function test_a_share_link_round_trips_and_refuses_a_crafted_one(): void
