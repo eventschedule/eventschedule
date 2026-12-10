@@ -576,6 +576,12 @@ class DocsManifestTest extends TestCase
         $sitemap = file_get_contents(resource_path('views/sitemap.blade.php'));
 
         foreach (DocsUtils::pages() as $key => $page) {
+            // It names /docs/selfhost/federation as its canonical (c344d5a9f), so it is left out on
+            // purpose; SitemapCoverageTest's CANONICAL_ELSEWHERE holds that the page it names is listed.
+            if ($page['route'] === 'marketing.docs.saas.federation') {
+                continue;
+            }
+
             $this->assertTrue(
                 str_contains($sitemap, $page['route']) || str_contains($sitemap, $page['path']),
                 "Docs page '{$key}' is missing from resources/views/sitemap.blade.php."
