@@ -400,6 +400,8 @@ class User extends Authenticatable implements MustVerifyEmail
      * drift from the pivot.
      *
      * Memoized for the request - the Sales page asks six separate getters for this set.
+     *
+     * @return EloquentCollection<int, Role>
      */
     public function manageableRoles(): EloquentCollection
     {
@@ -409,6 +411,8 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Schedules this user may scan tickets for. Same as manageableRoles() plus viewers, matching
      * canScanEvent() - a viewer is exactly the person you hand the door to.
+     *
+     * @return EloquentCollection<int, Role>
      */
     public function scannableRoles(): EloquentCollection
     {
@@ -425,6 +429,8 @@ class User extends Authenticatable implements MustVerifyEmail
      *
      * Keyed on member() rather than editor() because a viewer loses the /scan picker to the same
      * gate and deserves the same sentence.
+     *
+     * @return EloquentCollection<int, Role>
      */
     public function planBlockedRoles(): EloquentCollection
     {
@@ -450,6 +456,10 @@ class User extends Authenticatable implements MustVerifyEmail
         return (int) $this->id === (int) $role->user_id || $role->isEnterprise();
     }
 
+    /**
+     * @param  BelongsToMany<Role, $this>  $relation
+     * @return EloquentCollection<int, Role>
+     */
     private function filterTeamRoles(BelongsToMany $relation): EloquentCollection
     {
         // Selfhost has no plan to check (isEnterprise() is unconditionally true there), so it must

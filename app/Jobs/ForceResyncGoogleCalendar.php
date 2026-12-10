@@ -238,6 +238,7 @@ class ForceResyncGoogleCalendar implements ShouldQueue
         return $this->connection === 'sync';
     }
 
+    /** @return Builder<Event> */
     private function eventsQuery(): Builder
     {
         return Event::whereHas('roles', function ($query) {

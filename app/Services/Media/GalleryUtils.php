@@ -176,6 +176,8 @@ class GalleryUtils
 
     /**
      * The committed rows of one gallery: an event's, or a schedule's own (event_id null).
+     *
+     * @return Builder<GalleryImage>
      */
     public static function committedQuery(Role $owner, ?Event $event): Builder
     {

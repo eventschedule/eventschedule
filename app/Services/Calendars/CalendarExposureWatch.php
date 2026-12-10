@@ -69,6 +69,8 @@ class CalendarExposureWatch
      * hidden event keeps its row, so putting it back and marking the schedule reviewed does not
      * list it again as a new match, and a held draft the owner publishes is listed as it was found.
      * What is listed is only what is on a page (listed()).
+     *
+     * @return Builder<Event>
      */
     public static function candidates(): Builder
     {

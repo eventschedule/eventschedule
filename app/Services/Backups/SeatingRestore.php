@@ -96,7 +96,14 @@ final class SeatingRestore
         self::insertSeats($rows, $refIds, $ownerAttrs, $idMap, $isMap);
     }
 
-    /** One row of the archive; null, reported, for one that cannot be written. */
+    /**
+     * One row of the archive; null, reported, for one that cannot be written.
+     *
+     * @template T of Model
+     *
+     * @param  callable(): T  $create
+     * @return T|null
+     */
     private static function row(callable $create): ?Model
     {
         try {

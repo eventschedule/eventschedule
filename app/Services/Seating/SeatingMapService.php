@@ -405,6 +405,8 @@ class SeatingMapService
      * excluding any whose section has been removed. Seats of a soft-deleted section are kept on
      * purpose (a sold one must not lose its history) which is exactly why they have to be
      * filtered out of anything that decides what can still be sold.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<SeatingSeat>
      */
     public function seatsForMap(EventSeatingMap $map): \Illuminate\Database\Eloquent\Builder
     {

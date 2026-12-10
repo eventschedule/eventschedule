@@ -297,6 +297,8 @@ class NewsletterSegment extends Model
     /**
      * Who bought: every sale but a cancelled, expired or refunded one. Rule A is stricter, and only
      * where it applies (unsolicitedEmails(), optedInAmong()).
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Sale>|null
      */
     private function buyerSales(): ?\Illuminate\Database\Eloquent\Builder
     {
@@ -323,6 +325,7 @@ class NewsletterSegment extends Model
         return $query;
     }
 
+    /** @return \Illuminate\Database\Eloquent\Builder<Sale>|null */
     private function groupSales(): ?\Illuminate\Database\Eloquent\Builder
     {
         $criteria = $this->filter_criteria;

@@ -18,7 +18,11 @@ use Illuminate\Support\Facades\DB;
  */
 final class PendingRequests
 {
-    /** The events with a request waiting on $role. */
+    /**
+     * The events with a request waiting on $role.
+     *
+     * @return Builder<Event>
+     */
     public static function events(Role $role): Builder
     {
         return Event::whereHas('roles', function ($query) use ($role) {

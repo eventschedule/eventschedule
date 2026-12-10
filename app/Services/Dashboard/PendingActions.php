@@ -309,6 +309,9 @@ final class PendingActions
      * The events whose form this person can open, EventRights::canEditEvent() as one query: every
      * row of pushEventRows() links to that form. A curator that only lists an event, or a schedule
      * that declined it, has no say over it, and its row answered "You are not authorized".
+     *
+     * @param  Builder<Event>  $events
+     * @return Builder<Event>
      */
     private static function editable(Builder $events, Collection $roleIds): Builder
     {

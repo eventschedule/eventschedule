@@ -967,6 +967,10 @@ class Event extends Model
         return UrlUtils::encodeId($this->id);
     }
 
+    /**
+     * @param  Builder<Event>  $query
+     * @return Builder<Event>
+     */
     public function scopeManagedBy(Builder $query, User $user): Builder
     {
         $roles = $user->manageableRoles();
@@ -1059,6 +1063,9 @@ class Event extends Model
      * canEditEvent() to admins: a curator that only lists an event offers it to nobody on its team,
      * and somebody else's event counts only once this schedule accepted it, so a declined schedule's
      * staff are not offered it and the POST at TicketScanController::scanned() refuses them too.
+     *
+     * @param  Builder<Event>  $query
+     * @return Builder<Event>
      */
     public function scopeScannableBy(Builder $query, User $user): Builder
     {

@@ -261,6 +261,9 @@ class UpcomingEvents
      * is_private normally travels with a password, but rows that predate that rule do not. The
      * scope, not an `= ''` test: the column pads with spaces, so that also let a password of
      * only spaces through.
+     *
+     * @param  Builder<Event>  $query
+     * @return Builder<Event>
      */
     private function guestVisible(Builder $query, Role $role, ?Group $group): Builder
     {

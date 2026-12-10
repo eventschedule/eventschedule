@@ -1065,6 +1065,8 @@ Hosting town halls, talent shows, AA meetings, and everything in between since t
      *   subdomain taken. roles.email alone is not enough (any owner can type that address, and
      *   the /examples showcase schedules do), and a NULL owner is a real placeholder that nobody
      *   has claimed yet, not an orphan.
+     *
+     * @return Builder<Role>
      */
     protected function resettableDemoRoles(Role $curator): Builder
     {
