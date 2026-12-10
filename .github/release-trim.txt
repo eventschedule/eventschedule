@@ -34,6 +34,8 @@
 + resources/views/marketing/partials/hp-kit.blade.php
 # Named by components/marketing/fee-calculator, which ships with the other components.
 + resources/views/marketing/partials/ticket-fee-math.blade.php
+# Named by components/marketing/more-tools, which ships with the other components.
++ resources/views/marketing/partials/tool-card-styles.blade.php
 
 # The /examples page's pictures (App\Services\Marketing\ExampleSchedules, read by MarketingController alone).
 - public/images/examples
