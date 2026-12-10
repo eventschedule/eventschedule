@@ -340,7 +340,7 @@ class SchedulerHealth
 
         // Past the guard above every remaining rail is named 'http', so this only has to ask
         // whether one of them is still fresh.
-        return $rails->reject->stale->isNotEmpty();
+        return $rails->reject(fn ($rail) => $rail->stale)->isNotEmpty();
     }
 
     /**

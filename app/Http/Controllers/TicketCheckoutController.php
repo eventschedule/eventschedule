@@ -15,6 +15,7 @@ use App\Services\Admin\AuditService;
 use App\Services\Analytics\GuestFunnel;
 use App\Services\Outbound\WebhookService;
 use App\Services\Payments\CheckoutContext;
+use App\Services\Payments\Gateways\PaymentUrlGateway;
 use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Ticketing\Checkout\LegGate;
@@ -554,7 +555,7 @@ class TicketCheckoutController extends Controller
         // Accept either a per-sale HMAC token or the legacy global secret
         $secret = request()->query('secret');
         $gateway = payment_gateways()->get('payment_url');
-        if (! $secret || ! $gateway || ! $gateway->verifySecret($secret, $sale, $user)) {
+        if (! $secret || ! $gateway instanceof PaymentUrlGateway || ! $gateway->verifySecret($secret, $sale, $user)) {
             abort(403, 'Invalid secret');
         }
 
@@ -595,7 +596,7 @@ class TicketCheckoutController extends Controller
         // Accept either a per-sale HMAC token or the legacy global secret
         $secret = request()->query('secret');
         $gateway = payment_gateways()->get('payment_url');
-        if (! $secret || ! $gateway || ! $gateway->verifySecret($secret, $sale, $user)) {
+        if (! $secret || ! $gateway instanceof PaymentUrlGateway || ! $gateway->verifySecret($secret, $sale, $user)) {
             abort(403, 'Invalid secret');
         }
 
