@@ -1684,6 +1684,11 @@ class AnalyticsService
                 ->where('event_date', '>=', $start->toDateString())
                 ->when($eventDateEnd, fn ($q2) => $q2->where('event_date', '<=', $eventDateEnd->toDateString()));
         })
+            // By the date each ticket is for, then by row: an event's line in the breakdown carries
+            // the date of the first of its tickets counted, and with no order that was whichever
+            // the database returned first, so a series showed another of its dates on each install.
+            ->orderBy(DB::table('sales')->select('event_date')->whereColumn('sales.id', 'sale_tickets.sale_id'))
+            ->orderBy('sale_tickets.id')
             ->with(['sale:id,event_id,event_date', 'sale.event:id,name,name_en,creator_role_id,starts_at', 'sale.event.creatorRole:id,timezone', 'ticket:id,type'])
             ->get();
     }

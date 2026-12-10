@@ -76,12 +76,6 @@ class AnalyticsCheckinFiguresCharacterizationTest extends TestCase
         $hours[12] = 1;
         $hours[0] = 1;
 
-        // An event's row carries the date of whichever of its sale tickets the read returned first,
-        // and the read has no order: MySQL gave the 5th locally and the 20th on CI. Any of the
-        // dates it sold for in the range is what it does today.
-        $this->assertContains($stats['events_breakdown'][0]['event_date'] ?? null, ['2026-06-05', '2026-06-20', '2026-06-25']);
-        $stats['events_breakdown'][0]['event_date'] = '2026-06-05';
-
         $this->assertSame([
             'has_data' => true,
             'total_sold' => 10,
@@ -114,7 +108,9 @@ class AnalyticsCheckinFiguresCharacterizationTest extends TestCase
 
         // Three of eight: 37.5; the Balcony one of four: 25.0.
         $this->assertSame(37.5, $stats['attendance_rate']);
-        $this->assertSame(['General' => 50.0, 'Balcony' => 25.0], array_column($stats['ticket_types'], 'attendance_rate', 'name'));
+        // Four sold of each: a tie keeps the read's order, by the date a ticket is for, and Balcony's
+        // first is for the 1st.
+        $this->assertSame(['Balcony' => 25.0, 'General' => 50.0], array_column($stats['ticket_types'], 'attendance_rate', 'name'));
         $this->assertSame(33.3, round(1 / 3 * 100, 1), 'fixture arithmetic');
     }
 }
