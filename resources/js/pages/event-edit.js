@@ -19,6 +19,7 @@
 import EventPolls from './event-edit/EventPolls.vue';
 import EventSponsors from './event-edit/EventSponsors.vue';
 import EventAgenda from './event-edit/EventAgenda.vue';
+import EventFaq from './event-edit/EventFaq.vue';
 import { TIME_STEP_MINUTES, formatMinutesToTime, formatPartTime, initPartTimePicker, parseTimeToMinutes, typedText } from './event-edit/times.js';
 import { faqEditorMixin } from './event-faq-editor.js';
 
@@ -766,7 +767,8 @@ if (EventEditConfig.saveAsTemplate) {
   });
 
   window.app = createApp({
-    // The FAQ row under About (event/partials/faq-editor).
+    // The FAQ row under About (event/partials/faq-editor): what the form reads of it. Its editing is
+    // event-edit/EventFaq.vue.
     mixins: [faqEditorMixin],
     data() {
       return {
@@ -4489,6 +4491,7 @@ if (EventEditConfig.saveAsTemplate) {
   app.component('event-polls', EventPolls);
   app.component('event-sponsors', EventSponsors);
   app.component('event-agenda', EventAgenda);
+  app.component('event-faq', EventFaq);
   app.directive('typed-text', typedText);
   const vueInstance = app.mount('#app');
 

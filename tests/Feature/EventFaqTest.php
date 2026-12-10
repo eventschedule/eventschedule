@@ -323,9 +323,11 @@ class EventFaqTest extends TestCase
         // Only through the island, never as a text node of the Vue template.
         $this->assertStringNotContainsString('7*7', preg_replace('#<script\b[^>]*>.*?</script>#s', '', $html));
         $this->assertStringNotContainsString('<b>Bold</b>', $html);
-        // The marker is Vue's to render: without a running script, no list is posted.
+        // The marker is Vue's to render: without a running script, no list is posted. The component
+        // (resources/js/pages/event-edit/EventFaq.vue) draws it, and the page does not.
         $this->assertStringNotContainsString('name="faqs_submitted"', $html);
-        $this->assertStringContainsString(':name="faqMounted ? \'faqs_submitted\' : null"', $html);
+        $this->assertStringContainsString('<event-faq :faq="faq"', $html);
+        $this->assertStringContainsString('<input type="hidden" name="faqs_submitted" value="1">', file_get_contents(resource_path('js/pages/event-edit/EventFaq.vue')));
         $this->assertStringContainsString('id="event-faq"', $html);
     }
 
