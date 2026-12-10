@@ -137,6 +137,8 @@
         .flatpickr-day.selected, .flatpickr-day.selected:hover { background: #2f5fd0; border-color: #2f5fd0; color: #fff; }
     </style>
 
+    <x-marketing.tool-breadcrumb />
+
     <!-- ============================================================ -->
     <!-- Hero                                                         -->
     <!-- ============================================================ -->
@@ -292,6 +294,8 @@
             </div>
         </div>
     </section>
+
+    <x-marketing.more-tools />
 
     <x-marketing.related-pages />
 

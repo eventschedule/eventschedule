@@ -134,25 +134,28 @@ return [
         ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
         ['title' => 'Eventbrite Alternative', 'path' => '/eventbrite-alternative', 'blurb' => 'Zero platform fees instead of 3.7% + $1.79 a ticket, paid to your own Stripe or PayPal.'],
         ['title' => 'Selling Tickets', 'path' => '/features/ticketing', 'blurb' => 'Ticket types, QR check-in and a live door dashboard, with zero platform fees.'],
-        ['title' => 'Free Event Planning Tools', 'path' => '/tools', 'blurb' => 'An agenda maker and the rest of our free tools, all running in your browser with no account.'],
+        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
 
-    // A free tool. The pages an agenda leads to: where a timed agenda is the event (a conference,
-    // in a room or online), the page an agenda is published on, and the hub of the free tools.
     // A free tool. The pages a flyer leads to: the event page its link or QR code opens, free
-    // sign-ups on it, the graphics the app makes once the events are listed, and the other tools.
+    // sign-ups on it, the graphics the app makes once the events are listed, and the newsletter
+    // that tells followers about the next one. The other tools are the strip above this one
+    // (components/marketing/more-tools), so none of them is a card here.
     'event-flyer-maker' => [
         ['title' => 'Event Landing Page', 'path' => '/event-landing-page', 'blurb' => 'Every event gets a free page: the flyer, the date, a map and a ticket button.'],
         ['title' => 'Free Registration & RSVP', 'path' => '/features/registration', 'blurb' => 'Free sign-ups with a cap per date, a waitlist and a QR code, on every plan.'],
         ['title' => 'Event Graphics', 'path' => '/features/event-graphics', 'blurb' => 'Once your events are listed, the app makes the week\'s post from them.'],
-        ['title' => 'Free Event Planning Tools', 'path' => '/tools', 'blurb' => 'An agenda maker, a ticket fee calculator and the rest of our free tools, all running in your browser with no account.'],
+        ['title' => 'Newsletters', 'path' => '/features/newsletters', 'blurb' => 'Send the week\'s highlights to your subscribers.'],
     ],
 
+    // A free tool. The pages an agenda leads to: where a timed agenda is the event (a conference,
+    // in a room or online), the page an agenda is published on, and the sign-ups beside it. The
+    // other tools and their hub are the strip above this one (components/marketing/more-tools).
     'event-agenda-maker' => [
         ['title' => 'For Conferences & Expos', 'path' => '/for-conferences-and-expos', 'blurb' => 'A booth map exhibitors find themselves on, and visitors search by company.'],
         ['title' => 'For Virtual Conferences', 'path' => '/for-virtual-conferences', 'blurb' => 'One event per day with a timed agenda inside it and one join link.'],
         ['title' => 'Event Landing Page', 'path' => '/event-landing-page', 'blurb' => 'Every event gets a free page: the flyer, the date, a map and a ticket button.'],
-        ['title' => 'Free Event Planning Tools', 'path' => '/tools', 'blurb' => 'A ticket fee calculator and the rest of our free tools, all running in your browser with no account.'],
+        ['title' => 'Free Registration & RSVP', 'path' => '/features/registration', 'blurb' => 'Free sign-ups with a cap per date, a waitlist and a QR code, on every plan.'],
     ],
 
     // The hub of the free tools (config/marketing_tools.php): where a plan becomes a published
@@ -165,22 +168,24 @@ return [
     ],
 
     // A free tool. Where add to calendar links lead once they need to stay current: an event page
-    // that makes them, calendar sync, the add to calendar company we are compared with, and the
-    // other free tool for one event.
+    // that makes them, calendar sync, the add to calendar company we are compared with, and a
+    // calendar on your own site. The other tools are the strip above this one
+    // (components/marketing/more-tools).
     'add-to-calendar-generator' => [
         ['title' => 'Event Landing Page', 'path' => '/event-landing-page', 'blurb' => 'Every event gets a free page: the flyer, the date, a map and a ticket button.'],
         ['title' => 'Calendar Sync', 'path' => '/features/calendar-sync', 'blurb' => 'Two-way Google Calendar and CalDAV sync.'],
         ['title' => 'AddEvent Alternative', 'path' => '/addevent-alternative', 'blurb' => 'Ticketing and public event pages, not just calendar buttons.'],
-        ['title' => 'Event Agenda Maker', 'path' => '/event-agenda-maker', 'blurb' => 'Type the times once and print an agenda, an itinerary or a run of show. Free, no account.'],
+        ['title' => 'Embed Calendar', 'path' => '/features/embed-calendar', 'blurb' => 'Embed your calendar on any website with one line of code.'],
     ],
 
     // A free tool. Where a seating chart leads: selling the seats from a map of the room, the
-    // audience that seats every show, another free tool and the hub of them all.
+    // audiences that seat every show and every gala, and selling the tickets. The other tools
+    // are the strip above this one (components/marketing/more-tools).
     'seating-chart-maker' => [
         ['title' => 'Allocated Seating', 'path' => '/features/allocated-seating', 'blurb' => 'Draw your room once and let buyers pick their own seats from a map of it.'],
         ['title' => 'For Theaters', 'path' => '/for-theaters', 'blurb' => 'Run a season, a run and a house from one schedule.'],
-        ['title' => 'Event Agenda Maker', 'path' => '/event-agenda-maker', 'blurb' => 'Type the times once and print an agenda, an itinerary or a run of show. Free, no account.'],
-        ['title' => 'Free Event Planning Tools', 'path' => '/tools', 'blurb' => 'A seating chart maker and the rest of our free tools, all running in your browser with no account.'],
+        ['title' => 'For Nonprofits', 'path' => '/for-nonprofits', 'blurb' => 'Galas, volunteer days and campaigns, with zero platform fees on every ticket.'],
+        ['title' => 'Selling Tickets', 'path' => '/features/ticketing', 'blurb' => 'Ticket types, QR check-in and a live door dashboard, with zero platform fees.'],
     ],
 
     'compare' => [

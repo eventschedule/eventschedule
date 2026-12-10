@@ -33,6 +33,26 @@ class FreeTools
     }
 
     /**
+     * Whether $route is the page of one of the tools, listed or not yet: the marketing layout
+     * reads it to put the hub between Home and the tool in the page's BreadcrumbList.
+     */
+    public static function isTool(?string $route): bool
+    {
+        return $route !== null && in_array($route, array_column(config('marketing_tools', []), 'route'), true);
+    }
+
+    /**
+     * The tools a tool's own page offers next (components/marketing/more-tools): every one the hub
+     * lists, in its order, except the one whose page this is.
+     *
+     * @return list<array{key: string, route: string, title: string, description: string, icon: string, preview: string, url: string}>
+     */
+    public static function others(?string $route): array
+    {
+        return array_values(array_filter(self::available(), fn (array $tool) => $tool['route'] !== $route));
+    }
+
+    /**
      * The hub's grid for $count cards: the column count at each width, and how many of the first
      * cards span two columns so that every row is full (the house rule for a bento grid). From a
      * tablet up the grid has two columns, and from a laptop up three, or two for four cards.
