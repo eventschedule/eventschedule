@@ -78,6 +78,182 @@ class GrowthExportService
     private const ROLLUP_TOP = 50;
 
     /**
+     * What the payload's reader is told about it (meta.notes, build()), in the order they were added.
+     */
+    private const NOTES = [
+        'Revenue is reported per currency: sales has no currency column, it comes from events.ticket_currency_code.',
+        'There is no users.last_login_at. From schema_version 9 the signup rows carry an activity proxy built '
+            .'from audit rows (logins_90d, event_edits_90d): a lower bound, because a remember-me login writes none.',
+        'marketing_daily_stats.visitors is nexus-only and is null elsewhere.',
+        'The newest cohort is always immature - see funnel_trend.last_index.',
+        'Row tables are columnar: read columns[] then rows[][].',
+        'traffic[] columns are null for months before that counter existed, not 0. A real zero '
+            .'and an untracked month are different answers - see MarketingDailyStat::COLUMN_TRACKED_FROM.',
+        'activation, cohorts and acquisition count EVERY verified account. funnel counts only the '
+            .'organizer cohort (signup_intent null or organizer), so its denominator is smaller and '
+            .'the two sets of rates are not comparable.',
+        'claims counts OWNERLESS schedules, which every other section deliberately excludes. Do '
+            .'not add its totals to anything else. claims.claimed is null for months before the '
+            .'claim feature shipped, not 0 - it comes from schedule.claim audit rows. '
+            .'claims.auto_created comes from roles.created_at and is real for every month.',
+        'reached_event means the visitor OPENED the event form of their own accord, or has an '
+            .'event. Saving a first schedule redirects straight to that form, and that one visit is '
+            .'deliberately not stamped - counting it would make reached_event equal saved_schedule '
+            .'for every organizer and turn the stage into a 100% that measures nothing. Compare the '
+            .'months either side of that change with care: before it, the stage also counted people '
+            .'who only ever landed there.',
+        'signup_code_requests, signup_code_verified and signup_code_invalid count the emailed-code '
+            .'step of the email sign-up path only (Google sign-ups never see it). All three are deduped '
+            .'per IP+user-agent per day and share the same bot filters, so verified/requests is the '
+            .'code step\'s conversion. signup_code_invalid is visitors who had at least one code '
+            .'rejected; it overlaps both others (a mistype followed by a success counts in each) and '
+            .'is null before 2026-09-25.',
+        'traffic[].guest_submit_views, guest_submit_code_requests and guest_submit_submissions count the '
+            .'public "Submit your event" page (the request form of venue and curator schedules), one '
+            .'visitor per day each with the sign-up counters\' bot filters. submissions/views is the '
+            .'page\'s conversion. code_requests is NOT a stage every submitter passes: only a new account '
+            .'on hosted is asked for a code, so submissions can exceed it. Accounts made there are '
+            .'signup_intent=request and are not organizers. All three are null before 2026-10-06.',
+        'hit_ticket_paywall counts organizers shown the paid-ticket paywall in the event editor '
+            .'(a priced row on a schedule that cannot sell it), including a price typed and never '
+            .'saved. It is null for a window that opens before the first such view on this install. '
+            .'It is not a subset of saved_paid_ticket, and reached_checkout is not a subset of it. '
+            .'subscription.create audit rows carry new_values.source = "tickets" when the checkout '
+            .'was opened from that paywall.',
+        'churn counts subscription_cancellations, which began on 2026-09-28: cancellations before '
+            .'that have no row. Comments are deliberately left out of this export (free text). '
+            .'source is app (the plan tab form), portal (the Stripe portal OR dashboard, which Stripe '
+            .'does not tell apart), payment_failed, payment_disputed, schedule_deleted or admin. Transfers '
+            .'(a schedule changing hands) are counted in churn.transferred, not churn.cancelled. '
+            .'nudges and owner_digests totals shrink when a schedule or user is deleted (cascade).',
+        'gmv_by_currency and the schedule rows exclude the demo schedule\'s sales. Exports before '
+            .'schema_version 6 did not exclude them from gmv_by_currency, and the hourly demo re-seed '
+            .'put roughly $12k-15k of fake USD into whichever month was current: discard USD '
+            .'gmv_by_currency from any earlier export. gmv_recent_by_currency (added in 6) gives each '
+            .'schedule\'s revenue per currency, so a schedule that sold in more than one currency, '
+            .'which reports gmv_currency null, can still be sized.',
+        'traffic[].visitors_basis is server, mixed or beacon. From 2026-09-07 the visit counters '
+            .'(visitors, page_views, docs_*, pricing_*) are counted by a JS beacon on edge-cached '
+            .'pages, and daily visitors fell about 4x across that line. Whether that removed bots or '
+            .'the beacon under-counts is not established - see MarketingDailyStat::COLUMN_REBASED_AT. '
+            .'Do not compare visit counts across bases. signup_* counters are unaffected.',
+        'monetization.mrr and .arr come from live Stripe subscriptions (active, past_due, or '
+            .'cancelled but paid until ends_at) at their configured price, and match the /admin '
+            .'dashboard ARR. From schema_version 7 trialing subscriptions are excluded (counted in '
+            .'trialing_subscriptions), a paid plan with no live subscription counts 0, and a price '
+            .'config no longer names counts 0 (unrecognized_price_subscriptions). Before 7, mrr '
+            .'counted trials and booked the last two at a by-tier estimate: do not compare mrr '
+            .'across that line. arpu divides by the priced subscriptions, not by plan_counts, '
+            .'which include admin grants and referral credits.',
+        'monetization.ticket_trials counts the card-free paid-selling trial, which is not a plan: '
+            .'those schedules stay "free" in plan_counts. converted means a real subscription created '
+            .'after the trial started and within 14 days of its end; sold_during means a paid sale '
+            .'on a schedule-created event inside the trial window.',
+        'Since schema_version 8, PAYING means billing: a live, non-trialing Stripe subscription (the '
+            .'MRR definition, schedules.billing). plan is the tier, which also covers admin grants, '
+            .'referral credits, legacy plan_expires rows and trials. payers_vs_free, retention.paid and '
+            .'segments.by_schedule_type.billing use billing; paid_plan and free_pressure stay tier-based. '
+            .'Before 8, "paid" meant the tier, so those sections were mostly comped-vs-free.',
+        'Since schema_version 8, tickets, revenue and ticket types are credited to the schedule that '
+            .'CREATED the event (events.creator_role_id), not to every schedule listed on it - a venue '
+            .'and the talent playing there used to both get the same sale. Legacy events with no '
+            .'creator fall back to every listed schedule. Event counts only include events the schedule '
+            .'created or accepted, and events_recent_90d counts events CREATED in the window (it read '
+            .'updated_at, which translation and sync writes bump).',
+        'Since schema_version 8, attribution values (utm_source, utm_medium, referrer_domain, '
+            .'landing_path) shared by fewer than '.self::MIN_ATTRIBUTION_GROUP.' signups read "(other)". '
+            .'Exempt: our own marketing/docs pages, published blog posts (/blog/<slug>), and known '
+            .'platforms, which are canonicalised (google.co.uk and the Android search app both read '
+            .'google). referrer_channel groups referrers as search, ai, social, community, email, '
+            .'messaging, calendar, auth, own, schedule or other, so a rare AI referrer still counts as ai. '
+            .'Always replaced, whatever the count: a utm or path containing @ ("(redacted)"), an IP referrer '
+            .'("(ip)"), a schedule subdomain or customer domain or a host under it ("(schedule)"), and token-shaped path '
+            .'segments (":token"). Landing paths are lowercased with a leading slash. A personal site '
+            .'that refers 3+ signups can still appear by name.',
+        'Since schema_version 8, uid and sid are 12 hex characters (6 could collide at a few '
+            .'thousand users), so ids do not match across that line. Rollups past the top '
+            .self::ROLLUP_TOP.' groups end in one "(rest)" row, so their signups sum to the row total.',
+        'meta.range applies only to funnel and funnel_trend (see meta.range_applies_to). Every '
+            .'section derived from the row tables is all-time or trailing. meta.partial_month names the '
+            .'month in progress: its counts are month-to-date, never compare them to a full month.',
+        'demo exclusion is demo CONTENT (Role::constrainDemoContent: the demo account, its '
+            .'contact address, the showcase schedules) since schema_version 8. Before, it was the '
+            .'demo-% subdomain shape, which kept the fabricated showcase schedules and hid real '
+            .'schedules named demo-something.',
+        'Since schema_version 9: daily[] dates a change to the day (UTC); meta.releases says when each '
+            .'version first ran here (recorded from 2026-10-01 on, so earlier releases are absent); '
+            .'nudge_outcomes says what nudged schedules did in the 14 days after (no holdout group, so '
+            .'NOT causal); buyers counts the audience side, including attendees who later created a '
+            .'schedule; reach is weekly guest traffic; usage is feature use by operation. Activity '
+            .'(signups.logins_90d, event_edits_90d) comes from audit rows: a lower bound, because a '
+            .'remember-me login writes none. country is k-anonymised like attribution, at 5.',
+        'Since schema_version 10 (additive: nothing earlier changed meaning): schedules.external_tickets_90d '
+            .'counts published events a schedule created in the last 90 days that carry a registration '
+            .'link instead of our tickets or RSVP. self_serve is the ones linking to a platform an '
+            .'organizer sells through alone, box_office the ones linking to a system venues contract '
+            .'with. Read self_serve as a CEILING on sellers who could sell here: the link says where '
+            .'tickets are sold, not who sells them, and one event is enough to count. priced is only an '
+            .'admission price. Left out: anonymous guest submissions and schedules that import events '
+            .'on a timer. Platforms come from a fixed list, never the host, and a name fewer than 5 '
+            .'schedules carry is folded. claims.claimable_with_contact is the placeholders the claim '
+            .'page and invitations can still reach.',
+        'From the release committed on 2026-10-04 the first-touch cookie is written only with marketing '
+            .'consent, and no answer counts as no. It is the only carrier off an edge-cached marketing '
+            .'page, so a visitor who did not allow it and first touched one signs up with landing_path '
+            .'/sign_up or /login and no utm or referrer. hero_variant is the exception from schema 11: '
+            .'the homepage puts it on the sign-up link, so a visitor who clicks through and signs up in '
+            .'that visit carries it whatever they answered. A first touch on a page that has a session '
+            .'(a schedule\'s page, /sign_up reached from off-site) is still recorded. Compare '
+            .'marketing-page channels and landing pages as shares of attributed signups, never as '
+            .'counts across that release.',
+        'Since schema_version 12: events_by_source carries imported (events the schedule created '
+            .'through an import) and one imported_{source} per source: ai (text or a flyer), ics (a '
+            .'calendar feed), page (a web page\'s own event data), page_ai (a web page read by the '
+            .'model), eventbrite, google, microsoft, caldav. They are a subset of created, and are 0 '
+            .'for every event made before the release that added events.import_source: an older '
+            .'import reads as made by hand. daily.events_imported is the same count by day. TWO '
+            .'MEANINGS CHANGED: events_by_source.google is now events linked to a Google entry by '
+            .'the owner\'s sync, in either direction, and features.gcal is a Google sync direction '
+            .'being set. Both used to read columns nothing has written since April 2026, so they sat '
+            .'frozen in every earlier pull: do not compare them across this version. A calendar pull '
+            .'creates a venue schedule per location, owned by the same account, so count OWNERS '
+            .'(uid), not schedules, when asking how many organizers have a full calendar.',
+        'Since schema_version 17: events_by_source also carries imported_feed, events made by a '
+            .'feed (an address the schedule keeps reading about once an hour), and imported includes '
+            .'them. Unlike every other source they arrive with nobody at the keyboard: a schedule '
+            .'with a feed can gain a hundred events in one read. Do not read imported_feed, or '
+            .'daily.events_imported from this version on, as a count of things an organizer did.',
+        'Since schema_version 21 (additive): the schedule rows say where each schedule stands now. '
+            .'Subscription: sub_status, trial_ends_in, cancel_pending (cancelled and not over yet: still '
+            .'in billing while sub_status is active or past_due, and a cancelled trial that will not '
+            .'convert while it reads trialing), period_ends_in, cancel_reason (a fixed key, never the '
+            .'comment), plan_ends_in (a paid tier no subscription pays for), '
+            .'ticket_trial_ends_in. Selling: upcoming_ticketed_events, upcoming_paid_events and '
+            .'upcoming_paid_blocked look '.self::UPCOMING_DAYS.' days ahead and count a series once; '
+            .'a series counts while it runs, so its next date can lie past the horizon; '
+            .'upcoming_orders are orders for dates still to come on those events; unpaid_orders_30d '
+            .'splits unpaid from expired, and expired includes every checkout abandoned online. '
+            .'Sync: gsync_direction and gsync_calendar (primary = no calendar chosen), and '
+            .'max_events_one_day_90d with the source of most of that day. last_event_created leaves out '
+            .'feeds and calendar syncs. Every *_in and last_event_created is a bucket of days, never a date. meta.app_commit and a commit on '
+            .'each meta.releases entry date a deploy to its commit where the host sets APP_COMMIT; '
+            .'hero_test.daily splits the headline test by day.',
+        'Since schema_version 29, hero_test can hold a page round: two homepages under one headline '
+            .'(rows[].page full or new), split evenly (split even) and ended by a person, never by '
+            .'the code. Its rows carry saved_schedule and saved_event over the same accounts as '
+            .'signups. Decide on signups per visitor at the dates in looks, not on any day between: '
+            .'a visitor is a browser-day, and a visitor without analytics consent is given a page '
+            .'afresh on each view, so some people count in both arms. marketing_pages is not split '
+            .'by arm, so its figures for the homepage move while a page round runs.',
+        'Since schema_version 24, blocked accounts (AccountBlockService, nearly always spam) are left '
+            .'out of every count of people and of what they made: the funnel, the signup and schedule '
+            .'rows, traffic[].verified_signups, daily and every schedule-based section. A block applies '
+            .'to every pull made after it, so a month re-reads lower once its spam is blocked, and the '
+            .'counts before this version include it (October 2026 most of all). traffic[]\'s visit and '
+            .'signup_* counters are visitor counts and cannot tell; MRR is what Stripe bills and is unchanged.',
+    ];
+
+    /**
      * Row-table ceiling. Hit it and the export records the fact plus the true total in
      * meta.truncated - a silently short table would read as "this is everything".
      */
@@ -233,35 +409,7 @@ class GrowthExportService
             ? $this->cohort($startDate, $endDate)->whereNotNull('ticket_paywall_viewed_at')->count()
             : null;
 
-        // Traffic stages (1-2): anonymous, only meaningful for a window inside the tracked period.
-        $trackingStart = MarketingDailyStat::min('date');
-        $rangeTracked = $trackingStart !== null
-            && $startDate->toDateString() >= Carbon::parse($trackingStart)->toDateString();
-        $visitors = null;
-        $signupViews = null;
-        $codeCounts = ['signup_code_requests' => null, 'signup_code_verified' => null, 'signup_code_invalid' => null];
-        if ($rangeTracked) {
-            $sums = MarketingDailyStat::whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
-                ->selectRaw('COALESCE(SUM(visitors), 0) as v, COALESCE(SUM(signup_views), 0) as s, '
-                    .'COALESCE(SUM(signup_code_requests), 0) as signup_code_requests, '
-                    .'COALESCE(SUM(signup_code_verified), 0) as signup_code_verified, '
-                    .'COALESCE(SUM(signup_code_invalid), 0) as signup_code_invalid')
-                ->first();
-            // Visitors are only recorded on the nexus; keep n/a on other deployments.
-            $visitors = config('app.is_nexus') ? (int) $sums->v : null; // @phpstan-ignore property.notFound (an alias the query selects)
-            $signupViews = (int) $sums->s; // @phpstan-ignore property.notFound (an alias the query selects)
-
-            // Per column, not per table: $rangeTracked only says the TABLE existed at the start
-            // of the window. These columns arrived later with default(0), so a window opening
-            // before a column's own start date would report its backfilled zeros as a
-            // measurement. Null renders as "n/a" instead.
-            foreach (array_keys($codeCounts) as $column) {
-                $from = MarketingDailyStat::COLUMN_TRACKED_FROM[$column] ?? null;
-                if ($from !== null && $startDate->toDateString() >= $from) {
-                    $codeCounts[$column] = (int) $sums->{$column};
-                }
-            }
-        }
+        [$trackingStart, $rangeTracked, $visitors, $signupViews, $codeCounts] = $this->trafficCounts($startDate, $endDate);
 
         // The email-code wall, which sits between the sign-up page and an account on the email
         // path. Its own group, never part of the chain: Google sign-ups skip the code entirely,
@@ -297,6 +445,75 @@ class GrowthExportService
             ['key' => 'subscribed', 'group' => 'plan', 'count' => $subscribed],
         ];
 
+        $stages = self::withStepConversions($stages, $visitors);
+
+        $biggestDrop = self::biggestDrop($stages);
+
+        // North-star: signup -> first event (%), with period-over-period change (points).
+        $firstEventConv = $accounts > 0 ? round($savedEvent / $accounts * 100, 1) : null;
+        $firstEventConvChange = $this->firstEventConvChange($firstEventConv, $prevStartDate, $prevEndDate, $eventFilter);
+
+        // Overall visitor -> first event (%), only when traffic is tracked for the window.
+        $visitorToEventConv = ($visitors && $visitors > 0) ? round($savedEvent / $visitors * 100, 1) : null;
+
+        return [
+            'stages' => $stages,
+            'cohort_size' => $accounts,
+            'excluded_intents' => $excludedIntents,
+            'first_event_conv' => $firstEventConv,
+            'first_event_conv_change' => $firstEventConvChange,
+            'visitor_to_event_conv' => $visitorToEventConv,
+            'biggest_drop' => $biggestDrop,
+            'traffic_tracked' => $rangeTracked,
+            'tracking_started_at' => $trackingStart,
+        ];
+    }
+
+    /**
+     * The funnel's traffic stages for a window (funnelData()): when counting began, whether the
+     * window lies inside it, and its visitors, sign-up page views and code counts, each null where
+     * it was not counted.
+     *
+     * @return array{0: ?string, 1: bool, 2: ?int, 3: ?int, 4: array<string, ?int>}
+     */
+    private function trafficCounts(Carbon $startDate, Carbon $endDate): array
+    {
+        // Traffic stages (1-2): anonymous, only meaningful for a window inside the tracked period.
+        $trackingStart = MarketingDailyStat::min('date');
+        $rangeTracked = $trackingStart !== null
+            && $startDate->toDateString() >= Carbon::parse($trackingStart)->toDateString();
+        $visitors = null;
+        $signupViews = null;
+        $codeCounts = ['signup_code_requests' => null, 'signup_code_verified' => null, 'signup_code_invalid' => null];
+        if ($rangeTracked) {
+            $sums = MarketingDailyStat::whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+                ->selectRaw('COALESCE(SUM(visitors), 0) as v, COALESCE(SUM(signup_views), 0) as s, '
+                    .'COALESCE(SUM(signup_code_requests), 0) as signup_code_requests, '
+                    .'COALESCE(SUM(signup_code_verified), 0) as signup_code_verified, '
+                    .'COALESCE(SUM(signup_code_invalid), 0) as signup_code_invalid')
+                ->first();
+            // Visitors are only recorded on the nexus; keep n/a on other deployments.
+            $visitors = config('app.is_nexus') ? (int) $sums->v : null; // @phpstan-ignore property.notFound (an alias the query selects)
+            $signupViews = (int) $sums->s; // @phpstan-ignore property.notFound (an alias the query selects)
+
+            // Per column, not per table: $rangeTracked only says the TABLE existed at the start
+            // of the window. These columns arrived later with default(0), so a window opening
+            // before a column's own start date would report its backfilled zeros as a
+            // measurement. Null renders as "n/a" instead.
+            foreach (array_keys($codeCounts) as $column) {
+                $from = MarketingDailyStat::COLUMN_TRACKED_FROM[$column] ?? null;
+                if ($from !== null && $startDate->toDateString() >= $from) {
+                    $codeCounts[$column] = (int) $sums->{$column};
+                }
+            }
+        }
+
+        return [$trackingStart, $rangeTracked, $visitors, $signupViews, $codeCounts];
+    }
+
+    /** Each stage with its bar's width and its conversion from the stage above it (funnelData()). */
+    private static function withStepConversions(array $stages, ?int $visitors): array
+    {
         // Bar width denominator: stage-1 visitors when present, else the largest stage.
         $available = array_values(array_filter(array_column($stages, 'count'), fn ($c) => $c !== null));
         $maxCount = ! empty($available) ? max($available) : 0;
@@ -336,6 +553,12 @@ class GrowthExportService
         }
         unset($stage);
 
+        return $stages;
+    }
+
+    /** The funnel's biggest leak (funnelData()), or null where no stage loses anybody. */
+    private static function biggestDrop(array $stages): ?array
+    {
         // Biggest leak: the worst adjacent drop by absolute users lost.
         //
         // Traffic stages are excluded (anonymous, a different population). The TICKETS stages are
@@ -371,8 +594,12 @@ class GrowthExportService
             }
         }
 
-        // North-star: signup -> first event (%), with period-over-period change (points).
-        $firstEventConv = $accounts > 0 ? round($savedEvent / $accounts * 100, 1) : null;
+        return $biggestDrop;
+    }
+
+    /** The change in sign-up to first event conversion against the window before, in points (funnelData()). */
+    private function firstEventConvChange(?float $firstEventConv, Carbon $prevStartDate, Carbon $prevEndDate, \Closure $eventFilter): ?float
+    {
         $prevAccounts = $this->cohort($prevStartDate, $prevEndDate)->count();
         $prevSavedEvent = $prevAccounts > 0
             ? $this->cohort($prevStartDate, $prevEndDate)->whereHas('createdEvents', $eventFilter)->count()
@@ -382,20 +609,7 @@ class GrowthExportService
             ? round($firstEventConv - $prevFirstEventConv, 1)
             : null;
 
-        // Overall visitor -> first event (%), only when traffic is tracked for the window.
-        $visitorToEventConv = ($visitors && $visitors > 0) ? round($savedEvent / $visitors * 100, 1) : null;
-
-        return [
-            'stages' => $stages,
-            'cohort_size' => $accounts,
-            'excluded_intents' => $excludedIntents,
-            'first_event_conv' => $firstEventConv,
-            'first_event_conv_change' => $firstEventConvChange,
-            'visitor_to_event_conv' => $visitorToEventConv,
-            'biggest_drop' => $biggestDrop,
-            'traffic_tracked' => $rangeTracked,
-            'tracking_started_at' => $trackingStart,
-        ];
+        return $firstEventConvChange;
     }
 
     /**
@@ -568,178 +782,7 @@ class GrowthExportService
         $signups = $this->signupRows();
         $schedules = $this->scheduleRows($months);
 
-        $notes = [
-            'Revenue is reported per currency: sales has no currency column, it comes from events.ticket_currency_code.',
-            'There is no users.last_login_at. From schema_version 9 the signup rows carry an activity proxy built '
-                .'from audit rows (logins_90d, event_edits_90d): a lower bound, because a remember-me login writes none.',
-            'marketing_daily_stats.visitors is nexus-only and is null elsewhere.',
-            'The newest cohort is always immature - see funnel_trend.last_index.',
-            'Row tables are columnar: read columns[] then rows[][].',
-            'traffic[] columns are null for months before that counter existed, not 0. A real zero '
-                .'and an untracked month are different answers - see MarketingDailyStat::COLUMN_TRACKED_FROM.',
-            'activation, cohorts and acquisition count EVERY verified account. funnel counts only the '
-                .'organizer cohort (signup_intent null or organizer), so its denominator is smaller and '
-                .'the two sets of rates are not comparable.',
-            'claims counts OWNERLESS schedules, which every other section deliberately excludes. Do '
-                .'not add its totals to anything else. claims.claimed is null for months before the '
-                .'claim feature shipped, not 0 - it comes from schedule.claim audit rows. '
-                .'claims.auto_created comes from roles.created_at and is real for every month.',
-            'reached_event means the visitor OPENED the event form of their own accord, or has an '
-                .'event. Saving a first schedule redirects straight to that form, and that one visit is '
-                .'deliberately not stamped - counting it would make reached_event equal saved_schedule '
-                .'for every organizer and turn the stage into a 100% that measures nothing. Compare the '
-                .'months either side of that change with care: before it, the stage also counted people '
-                .'who only ever landed there.',
-            'signup_code_requests, signup_code_verified and signup_code_invalid count the emailed-code '
-                .'step of the email sign-up path only (Google sign-ups never see it). All three are deduped '
-                .'per IP+user-agent per day and share the same bot filters, so verified/requests is the '
-                .'code step\'s conversion. signup_code_invalid is visitors who had at least one code '
-                .'rejected; it overlaps both others (a mistype followed by a success counts in each) and '
-                .'is null before 2026-09-25.',
-            'traffic[].guest_submit_views, guest_submit_code_requests and guest_submit_submissions count the '
-                .'public "Submit your event" page (the request form of venue and curator schedules), one '
-                .'visitor per day each with the sign-up counters\' bot filters. submissions/views is the '
-                .'page\'s conversion. code_requests is NOT a stage every submitter passes: only a new account '
-                .'on hosted is asked for a code, so submissions can exceed it. Accounts made there are '
-                .'signup_intent=request and are not organizers. All three are null before 2026-10-06.',
-            'hit_ticket_paywall counts organizers shown the paid-ticket paywall in the event editor '
-                .'(a priced row on a schedule that cannot sell it), including a price typed and never '
-                .'saved. It is null for a window that opens before the first such view on this install. '
-                .'It is not a subset of saved_paid_ticket, and reached_checkout is not a subset of it. '
-                .'subscription.create audit rows carry new_values.source = "tickets" when the checkout '
-                .'was opened from that paywall.',
-            'churn counts subscription_cancellations, which began on 2026-09-28: cancellations before '
-                .'that have no row. Comments are deliberately left out of this export (free text). '
-                .'source is app (the plan tab form), portal (the Stripe portal OR dashboard, which Stripe '
-                .'does not tell apart), payment_failed, payment_disputed, schedule_deleted or admin. Transfers '
-                .'(a schedule changing hands) are counted in churn.transferred, not churn.cancelled. '
-                .'nudges and owner_digests totals shrink when a schedule or user is deleted (cascade).',
-            'gmv_by_currency and the schedule rows exclude the demo schedule\'s sales. Exports before '
-                .'schema_version 6 did not exclude them from gmv_by_currency, and the hourly demo re-seed '
-                .'put roughly $12k-15k of fake USD into whichever month was current: discard USD '
-                .'gmv_by_currency from any earlier export. gmv_recent_by_currency (added in 6) gives each '
-                .'schedule\'s revenue per currency, so a schedule that sold in more than one currency, '
-                .'which reports gmv_currency null, can still be sized.',
-            'traffic[].visitors_basis is server, mixed or beacon. From 2026-09-07 the visit counters '
-                .'(visitors, page_views, docs_*, pricing_*) are counted by a JS beacon on edge-cached '
-                .'pages, and daily visitors fell about 4x across that line. Whether that removed bots or '
-                .'the beacon under-counts is not established - see MarketingDailyStat::COLUMN_REBASED_AT. '
-                .'Do not compare visit counts across bases. signup_* counters are unaffected.',
-            'monetization.mrr and .arr come from live Stripe subscriptions (active, past_due, or '
-                .'cancelled but paid until ends_at) at their configured price, and match the /admin '
-                .'dashboard ARR. From schema_version 7 trialing subscriptions are excluded (counted in '
-                .'trialing_subscriptions), a paid plan with no live subscription counts 0, and a price '
-                .'config no longer names counts 0 (unrecognized_price_subscriptions). Before 7, mrr '
-                .'counted trials and booked the last two at a by-tier estimate: do not compare mrr '
-                .'across that line. arpu divides by the priced subscriptions, not by plan_counts, '
-                .'which include admin grants and referral credits.',
-            'monetization.ticket_trials counts the card-free paid-selling trial, which is not a plan: '
-                .'those schedules stay "free" in plan_counts. converted means a real subscription created '
-                .'after the trial started and within 14 days of its end; sold_during means a paid sale '
-                .'on a schedule-created event inside the trial window.',
-            'Since schema_version 8, PAYING means billing: a live, non-trialing Stripe subscription (the '
-                .'MRR definition, schedules.billing). plan is the tier, which also covers admin grants, '
-                .'referral credits, legacy plan_expires rows and trials. payers_vs_free, retention.paid and '
-                .'segments.by_schedule_type.billing use billing; paid_plan and free_pressure stay tier-based. '
-                .'Before 8, "paid" meant the tier, so those sections were mostly comped-vs-free.',
-            'Since schema_version 8, tickets, revenue and ticket types are credited to the schedule that '
-                .'CREATED the event (events.creator_role_id), not to every schedule listed on it - a venue '
-                .'and the talent playing there used to both get the same sale. Legacy events with no '
-                .'creator fall back to every listed schedule. Event counts only include events the schedule '
-                .'created or accepted, and events_recent_90d counts events CREATED in the window (it read '
-                .'updated_at, which translation and sync writes bump).',
-            'Since schema_version 8, attribution values (utm_source, utm_medium, referrer_domain, '
-                .'landing_path) shared by fewer than '.self::MIN_ATTRIBUTION_GROUP.' signups read "(other)". '
-                .'Exempt: our own marketing/docs pages, published blog posts (/blog/<slug>), and known '
-                .'platforms, which are canonicalised (google.co.uk and the Android search app both read '
-                .'google). referrer_channel groups referrers as search, ai, social, community, email, '
-                .'messaging, calendar, auth, own, schedule or other, so a rare AI referrer still counts as ai. '
-                .'Always replaced, whatever the count: a utm or path containing @ ("(redacted)"), an IP referrer '
-                .'("(ip)"), a schedule subdomain or customer domain or a host under it ("(schedule)"), and token-shaped path '
-                .'segments (":token"). Landing paths are lowercased with a leading slash. A personal site '
-                .'that refers 3+ signups can still appear by name.',
-            'Since schema_version 8, uid and sid are 12 hex characters (6 could collide at a few '
-                .'thousand users), so ids do not match across that line. Rollups past the top '
-                .self::ROLLUP_TOP.' groups end in one "(rest)" row, so their signups sum to the row total.',
-            'meta.range applies only to funnel and funnel_trend (see meta.range_applies_to). Every '
-                .'section derived from the row tables is all-time or trailing. meta.partial_month names the '
-                .'month in progress: its counts are month-to-date, never compare them to a full month.',
-            'demo exclusion is demo CONTENT (Role::constrainDemoContent: the demo account, its '
-                .'contact address, the showcase schedules) since schema_version 8. Before, it was the '
-                .'demo-% subdomain shape, which kept the fabricated showcase schedules and hid real '
-                .'schedules named demo-something.',
-            'Since schema_version 9: daily[] dates a change to the day (UTC); meta.releases says when each '
-                .'version first ran here (recorded from 2026-10-01 on, so earlier releases are absent); '
-                .'nudge_outcomes says what nudged schedules did in the 14 days after (no holdout group, so '
-                .'NOT causal); buyers counts the audience side, including attendees who later created a '
-                .'schedule; reach is weekly guest traffic; usage is feature use by operation. Activity '
-                .'(signups.logins_90d, event_edits_90d) comes from audit rows: a lower bound, because a '
-                .'remember-me login writes none. country is k-anonymised like attribution, at 5.',
-            'Since schema_version 10 (additive: nothing earlier changed meaning): schedules.external_tickets_90d '
-                .'counts published events a schedule created in the last 90 days that carry a registration '
-                .'link instead of our tickets or RSVP. self_serve is the ones linking to a platform an '
-                .'organizer sells through alone, box_office the ones linking to a system venues contract '
-                .'with. Read self_serve as a CEILING on sellers who could sell here: the link says where '
-                .'tickets are sold, not who sells them, and one event is enough to count. priced is only an '
-                .'admission price. Left out: anonymous guest submissions and schedules that import events '
-                .'on a timer. Platforms come from a fixed list, never the host, and a name fewer than 5 '
-                .'schedules carry is folded. claims.claimable_with_contact is the placeholders the claim '
-                .'page and invitations can still reach.',
-            'From the release committed on 2026-10-04 the first-touch cookie is written only with marketing '
-                .'consent, and no answer counts as no. It is the only carrier off an edge-cached marketing '
-                .'page, so a visitor who did not allow it and first touched one signs up with landing_path '
-                .'/sign_up or /login and no utm or referrer. hero_variant is the exception from schema 11: '
-                .'the homepage puts it on the sign-up link, so a visitor who clicks through and signs up in '
-                .'that visit carries it whatever they answered. A first touch on a page that has a session '
-                .'(a schedule\'s page, /sign_up reached from off-site) is still recorded. Compare '
-                .'marketing-page channels and landing pages as shares of attributed signups, never as '
-                .'counts across that release.',
-            'Since schema_version 12: events_by_source carries imported (events the schedule created '
-                .'through an import) and one imported_{source} per source: ai (text or a flyer), ics (a '
-                .'calendar feed), page (a web page\'s own event data), page_ai (a web page read by the '
-                .'model), eventbrite, google, microsoft, caldav. They are a subset of created, and are 0 '
-                .'for every event made before the release that added events.import_source: an older '
-                .'import reads as made by hand. daily.events_imported is the same count by day. TWO '
-                .'MEANINGS CHANGED: events_by_source.google is now events linked to a Google entry by '
-                .'the owner\'s sync, in either direction, and features.gcal is a Google sync direction '
-                .'being set. Both used to read columns nothing has written since April 2026, so they sat '
-                .'frozen in every earlier pull: do not compare them across this version. A calendar pull '
-                .'creates a venue schedule per location, owned by the same account, so count OWNERS '
-                .'(uid), not schedules, when asking how many organizers have a full calendar.',
-            'Since schema_version 17: events_by_source also carries imported_feed, events made by a '
-                .'feed (an address the schedule keeps reading about once an hour), and imported includes '
-                .'them. Unlike every other source they arrive with nobody at the keyboard: a schedule '
-                .'with a feed can gain a hundred events in one read. Do not read imported_feed, or '
-                .'daily.events_imported from this version on, as a count of things an organizer did.',
-            'Since schema_version 21 (additive): the schedule rows say where each schedule stands now. '
-                .'Subscription: sub_status, trial_ends_in, cancel_pending (cancelled and not over yet: still '
-                .'in billing while sub_status is active or past_due, and a cancelled trial that will not '
-                .'convert while it reads trialing), period_ends_in, cancel_reason (a fixed key, never the '
-                .'comment), plan_ends_in (a paid tier no subscription pays for), '
-                .'ticket_trial_ends_in. Selling: upcoming_ticketed_events, upcoming_paid_events and '
-                .'upcoming_paid_blocked look '.self::UPCOMING_DAYS.' days ahead and count a series once; '
-                .'a series counts while it runs, so its next date can lie past the horizon; '
-                .'upcoming_orders are orders for dates still to come on those events; unpaid_orders_30d '
-                .'splits unpaid from expired, and expired includes every checkout abandoned online. '
-                .'Sync: gsync_direction and gsync_calendar (primary = no calendar chosen), and '
-                .'max_events_one_day_90d with the source of most of that day. last_event_created leaves out '
-                .'feeds and calendar syncs. Every *_in and last_event_created is a bucket of days, never a date. meta.app_commit and a commit on '
-                .'each meta.releases entry date a deploy to its commit where the host sets APP_COMMIT; '
-                .'hero_test.daily splits the headline test by day.',
-            'Since schema_version 29, hero_test can hold a page round: two homepages under one headline '
-                .'(rows[].page full or new), split evenly (split even) and ended by a person, never by '
-                .'the code. Its rows carry saved_schedule and saved_event over the same accounts as '
-                .'signups. Decide on signups per visitor at the dates in looks, not on any day between: '
-                .'a visitor is a browser-day, and a visitor without analytics consent is given a page '
-                .'afresh on each view, so some people count in both arms. marketing_pages is not split '
-                .'by arm, so its figures for the homepage move while a page round runs.',
-            'Since schema_version 24, blocked accounts (AccountBlockService, nearly always spam) are left '
-                .'out of every count of people and of what they made: the funnel, the signup and schedule '
-                .'rows, traffic[].verified_signups, daily and every schedule-based section. A block applies '
-                .'to every pull made after it, so a month re-reads lower once its spam is blocked, and the '
-                .'counts before this version include it (October 2026 most of all). traffic[]\'s visit and '
-                .'signup_* counters are visitor counts and cannot tell; MRR is what Stripe bills and is unchanged.',
-        ];
+        $notes = self::NOTES;
         // Every derived section is computed from the row tables, so if those were capped
         // the sections describe the most recent N rows and not the whole population.
         if ($signups['truncated'] || $schedules['truncated']) {
