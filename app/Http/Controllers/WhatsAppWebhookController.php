@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
 use App\Actions\Schedules\AutoCurateEvent;
+use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Ai\EventParser;
@@ -90,30 +91,7 @@ class WhatsAppWebhookController extends Controller
         $tempFiles = [];
 
         try {
-            // Download image if present
-            if ($numMedia > 0) {
-                $mediaContentType = $request->input('MediaContentType0', '');
-                $mediaUrl = $request->input('MediaUrl0', '');
-
-                if (str_starts_with($mediaContentType, 'image/') && $mediaUrl) {
-                    $imageData = WhatsAppService::downloadMedia($mediaUrl);
-                    if ($imageData) {
-                        $extension = match (true) {
-                            str_contains($mediaContentType, 'png') => 'png',
-                            str_contains($mediaContentType, 'gif') => 'gif',
-                            str_contains($mediaContentType, 'webp') => 'webp',
-                            default => 'jpg',
-                        };
-                        $tempPath = storage_path('app/temp/whatsapp_'.Str::random(16).'.'.$extension);
-                        if (! is_dir(dirname($tempPath))) {
-                            mkdir(dirname($tempPath), 0755, true);
-                        }
-                        file_put_contents($tempPath, $imageData);
-                        $tempFiles[] = $tempPath;
-                        $file = new UploadedFile($tempPath, 'event_image.'.$extension, $mediaContentType, null, true);
-                    }
-                }
-            }
+            $file = $numMedia > 0 ? self::downloadedImage($request, $tempFiles) : null;
 
             if (empty($body) && ! $file) {
                 WhatsAppService::sendMessage($phone, __('messages.whatsapp_empty_message'));
@@ -162,33 +140,7 @@ class WhatsAppWebhookController extends Controller
             // Auto-curate into default curator schedules
             app(AutoCurateEvent::class)->handle($role, $event, auth()->user());
 
-            // Build confirmation message
-            $timezone = $role->timezone ?: $user->timezone ?: 'UTC';
-            $eventUrl = $event->getGuestUrl($role->subdomain);
-            $message = __('messages.whatsapp_event_created', [
-                'name' => $event->name,
-                'url' => $eventUrl,
-            ]);
-
-            if ($event->starts_at) {
-                $date = Carbon::parse($event->starts_at)->setTimezone($timezone);
-                if ($event->is_multi_day) {
-                    $end = $date->copy()->addMinutes($event->durationInMinutes());
-                    if ($date->year !== $end->year) {
-                        $dateStr = $date->format('M j, Y').' - '.$end->format('M j, Y');
-                    } elseif ($date->month !== $end->month) {
-                        $dateStr = $date->format('M j').' - '.$end->format('M j, Y');
-                    } else {
-                        $dateStr = $date->format('M j').' - '.$end->format('j, Y');
-                    }
-                } else {
-                    $dateStr = $date->format('M j, Y g:ia');
-                }
-                $message = __('messages.whatsapp_event_created', [
-                    'name' => $event->name,
-                    'url' => $eventUrl,
-                ])."\n".$dateStr;
-            }
+            $message = self::confirmation($event, $role, $user);
 
             WhatsAppService::sendMessage($phone, $message);
 
@@ -209,6 +161,73 @@ class WhatsAppWebhookController extends Controller
         }
 
         return response($twiml, 200)->header('Content-Type', 'text/xml');
+    }
+
+    /**
+     * The picture a message carries, fetched from Twilio when it is an image and kept in a
+     * temporary file handle() removes afterwards; null when there is none or it could not be had.
+     */
+    private static function downloadedImage(Request $request, array &$tempFiles): ?UploadedFile
+    {
+        // Download image if present
+        $mediaContentType = $request->input('MediaContentType0', '');
+        $mediaUrl = $request->input('MediaUrl0', '');
+
+        if (str_starts_with($mediaContentType, 'image/') && $mediaUrl) {
+            $imageData = WhatsAppService::downloadMedia($mediaUrl);
+            if ($imageData) {
+                $extension = match (true) {
+                    str_contains($mediaContentType, 'png') => 'png',
+                    str_contains($mediaContentType, 'gif') => 'gif',
+                    str_contains($mediaContentType, 'webp') => 'webp',
+                    default => 'jpg',
+                };
+                $tempPath = storage_path('app/temp/whatsapp_'.Str::random(16).'.'.$extension);
+                if (! is_dir(dirname($tempPath))) {
+                    mkdir(dirname($tempPath), 0755, true);
+                }
+                file_put_contents($tempPath, $imageData);
+                $tempFiles[] = $tempPath;
+
+                return new UploadedFile($tempPath, 'event_image.'.$extension, $mediaContentType, null, true);
+            }
+        }
+
+        return null;
+    }
+
+    /** The reply that confirms the event: its name and address, and its dates on the schedule's clock. */
+    private static function confirmation(Event $event, Role $role, User $user): string
+    {
+        // Build confirmation message
+        $timezone = $role->timezone ?: $user->timezone ?: 'UTC';
+        $eventUrl = $event->getGuestUrl($role->subdomain);
+        $message = __('messages.whatsapp_event_created', [
+            'name' => $event->name,
+            'url' => $eventUrl,
+        ]);
+
+        if ($event->starts_at) {
+            $date = Carbon::parse($event->starts_at)->setTimezone($timezone);
+            if ($event->is_multi_day) {
+                $end = $date->copy()->addMinutes($event->durationInMinutes());
+                if ($date->year !== $end->year) {
+                    $dateStr = $date->format('M j, Y').' - '.$end->format('M j, Y');
+                } elseif ($date->month !== $end->month) {
+                    $dateStr = $date->format('M j').' - '.$end->format('M j, Y');
+                } else {
+                    $dateStr = $date->format('M j').' - '.$end->format('j, Y');
+                }
+            } else {
+                $dateStr = $date->format('M j, Y g:ia');
+            }
+            $message = __('messages.whatsapp_event_created', [
+                'name' => $event->name,
+                'url' => $eventUrl,
+            ])."\n".$dateStr;
+        }
+
+        return $message;
     }
 
     private function buildSaveRequest(array $eventData, Role $role, User $user): Request
