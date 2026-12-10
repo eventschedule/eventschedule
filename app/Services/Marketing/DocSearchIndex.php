@@ -76,6 +76,42 @@ class DocSearchIndex
         ];
 
         $index = [
+            ...self::gettingStartedEntries($r, $offered),
+            ...self::eventEntries($r, $offered),
+            ...self::ticketEntries($r, $offered),
+            ...self::accountEntries($r, $offered),
+            ...self::selfhostSetupEntries($r, $offered),
+            ...self::selfhostOperatorEntries($r, $offered),
+            ...self::saasEntries($r, $offered),
+            ...self::developerEntries($r, $offered),
+        ];
+
+        // A passage the guide leaves out (a feature this hosted install has not set up) is not
+        // offered by its search either, or a result would open a section that is not there.
+        $hidden = array_keys(array_filter([
+            'Creating Schedules|Accommodation' => ! $offered['stay22'],
+            'Creating Schedules|Push Notifications' => ! $offered['push'],
+            'Creating Schedules|Do Not Show Other Schedules\' Promotions' => ! $offered['promotions'],
+            'Creating Schedules|Outlook Calendar' => ! $offered['outlook'],
+            // The Plan tab's ads passage is in its hosted branch: a selfhost guide has no such section.
+            'Managing Schedules|Ads on Free Schedules' => ! (config('app.hosted') && config('ads.enabled')),
+            'Selling Tickets|Wallet Passes' => ! $offered['google_wallet'] && ! $offered['apple_wallet'],
+            'Account Settings|Outlook Calendar' => ! $offered['outlook'],
+            'Account Settings|Facebook Settings' => ! $offered['facebook'],
+            'Boost|On-Network Promotions' => ! $offered['promotions'],
+            'Boost|Hosting Other Schedules\' Promotions' => ! $offered['promotions'],
+        ]));
+
+        return array_values(array_filter($index, fn ($entry) => ! in_array($entry['page'].'|'.$entry['section'], $hidden, true)));
+    }
+
+    /**
+     * The guide from its start to how a schedule looks: getting started, creating schedules and
+     * their styling.
+     */
+    private static function gettingStartedEntries(array $r, array $offered): array
+    {
+        return [
             // ===== USER GUIDE =====
 
             // Getting Started
@@ -175,7 +211,16 @@ class DocSearchIndex
             ['page' => 'Schedule Styling', 'section' => 'Custom CSS', 'description' => 'Add custom CSS for advanced styling (Pro).', 'url' => $r['schedule_styling'].'#custom-css', 'category' => 'User Guide', 'keywords' => 'css stylesheet custom code'],
             ['page' => 'Schedule Styling', 'section' => 'Hiding Sections', 'description' => 'Hide any panel on your schedule or event pages with one line of CSS (Pro).', 'url' => $r['schedule_styling'].'#hiding-sections', 'category' => 'User Guide', 'keywords' => 'hide remove section panel css display none notify me performer list'],
             ['page' => 'Schedule Styling', 'section' => 'Live Preview', 'description' => 'See your header, events, background and colors as you change them, in light and dark.', 'url' => $r['schedule_styling'].'#live-preview', 'category' => 'User Guide', 'keywords' => 'preview real-time light dark view schedule not saved'],
+        ];
+    }
 
+    /**
+     * Running a schedule and its events: managing schedules, creating events, AI import, sharing
+     * and newsletters.
+     */
+    private static function eventEntries(array $r, array $offered): array
+    {
+        return [
             // Managing Schedules
             ['page' => 'Managing Schedules', 'section' => 'Overview', 'description' => 'Introduction to the schedule admin panel and tabs.', 'url' => $r['managing_schedules'].'#overview', 'category' => 'User Guide', 'keywords' => 'admin panel dashboard'],
             ['page' => 'Managing Schedules', 'section' => 'Schedule', 'description' => 'Main calendar view with event management.', 'url' => $r['managing_schedules'].'#schedule', 'category' => 'User Guide', 'keywords' => 'calendar events manage filters search chips copy link'],
@@ -288,7 +333,16 @@ class DocSearchIndex
             ['page' => 'Newsletters', 'section' => 'Verification Above 50 Recipients', 'description' => 'Sending to more than 50 people needs a verified phone number or your own email settings.', 'url' => $r['newsletters'].'#verification', 'category' => 'User Guide', 'keywords' => 'verify phone 50 recipients email settings'],
             ['page' => 'Newsletters', 'section' => 'Review of a First Newsletter', 'description' => 'A newer account\'s first newsletter to more than 10 people waits for a quick review, and email sending can be paused on an account while we take a look, with Request access to ask for it back.', 'url' => $r['newsletters'].'#review', 'category' => 'User Guide', 'keywords' => 'review in review held approved waiting paused email sending request access first newsletter'],
             ['page' => 'Newsletters', 'section' => 'When Imported Addresses Are Mailed', 'description' => 'Imported and hand-added addresses are mailed once your plan\'s first payment has gone through, or with your own email settings; a trial is not a payment.', 'url' => $r['newsletters'].'#imported-addresses', 'category' => 'User Guide', 'keywords' => 'import imported csv hand added manual segment trial first payment left out'],
+        ];
+    }
 
+    /**
+     * Selling: tickets (with seating and vendor maps), subscriptions and passes, appointments and
+     * gift cards.
+     */
+    private static function ticketEntries(array $r, array $offered): array
+    {
+        return [
             // Tickets
             ['page' => 'Selling Tickets', 'section' => 'General Ticketing', 'description' => 'Overview of ticket sales setup and features.', 'url' => $r['tickets'].'#general', 'category' => 'User Guide', 'keywords' => 'ticketing overview sell'],
             ['page' => 'Selling Tickets', 'section' => 'Ticket Presets', 'description' => 'Start an event\'s tickets from a named preset, save a setup as one, and have the team pick from them.', 'url' => $r['tickets'].'#ticket-presets', 'category' => 'User Guide', 'keywords' => 'preset presets template default ticket setup regular special save as default team staff pick price lock'],
@@ -400,7 +454,13 @@ class DocSearchIndex
             ['page' => 'Gift Cards', 'section' => 'Managing Gift Cards', 'description' => 'Track sold gift cards, balances, and redemptions on the Sales page, and mark, cancel, or refund them.', 'url' => $r['gift_cards'].'#managing', 'category' => 'User Guide', 'keywords' => 'manage track sales tab balance outstanding mark paid cancel refund resend'],
             ['page' => 'Gift Cards', 'section' => 'Why a Code Can Be Refused', 'description' => 'The reasons checkout turns a gift card code down.', 'url' => $r['gift_cards'].'#code-refused', 'category' => 'User Guide', 'keywords' => 'gift card code refused invalid expired currency'],
             ['page' => 'Gift Cards', 'section' => 'Abandoned Checkout', 'description' => 'The balance goes back to the card when an unpaid order expires.', 'url' => $r['gift_cards'].'#abandoned-checkout', 'category' => 'User Guide', 'keywords' => 'abandoned checkout balance returned unpaid'],
+        ];
+    }
 
+    /** The rest of the guide: event graphics, analytics, account settings, scan agenda and Boost. */
+    private static function accountEntries(array $r, array $offered): array
+    {
+        return [
             // Event Graphics
             ['page' => 'Event Graphics', 'section' => 'Overview', 'description' => 'Generate a shareable image and ready-to-paste text from your upcoming events, free on every plan.', 'url' => $r['event_graphics'].'#overview', 'category' => 'User Guide', 'keywords' => 'graphics images social media flyer free plan credit watermark download copy'],
             ['page' => 'Event Graphics', 'section' => 'Layout and Shape', 'description' => 'Grid, Rows or List, flyers per row, and a fixed social shape: Square, Portrait, Story or Wide, or leave it on Natural.', 'url' => $r['event_graphics'].'#overview', 'category' => 'User Guide', 'keywords' => 'layout grid rows list flyers per row shape image size square portrait story wide landscape natural auto 1080 1200 630 social format instagram facebook dimensions aspect ratio'],
@@ -482,7 +542,16 @@ class DocSearchIndex
             ['page' => 'Boost', 'section' => 'Billing & Refunds', 'description' => 'Pricing structure and refund policy.', 'url' => $r['boost'].'#billing', 'category' => 'User Guide', 'keywords' => 'billing pricing refund cost'],
             ['page' => 'Boost', 'section' => 'Tips', 'description' => 'Best practices for successful ad campaigns.', 'url' => $r['boost'].'#tips', 'category' => 'User Guide', 'keywords' => 'tips best practices advice'],
             ['page' => 'Boost', 'section' => 'The Boost Event Button on an Event', 'description' => 'Where the Boost Event button is on the event form, and what each of its states means.', 'url' => $r['boost'].'#boost-from-event', 'category' => 'User Guide', 'keywords' => 'boost event button event form actions'],
+        ];
+    }
 
+    /**
+     * Selfhosting, from installing to the services an install connects: Stripe, the calendars and
+     * email.
+     */
+    private static function selfhostSetupEntries(array $r, array $offered): array
+    {
+        return [
             // ===== SELFHOST =====
 
             // Overview (the group's landing page)
@@ -592,7 +661,13 @@ class DocSearchIndex
             ['page' => 'Email Setup', 'section' => 'No Mail Transport', 'description' => 'What is skipped and what is only written to the log while MAIL_MAILER is log or array.', 'url' => $r['selfhost_email'].'#no-transport', 'category' => 'Selfhost', 'keywords' => 'mail_mailer log array skipped not sent'],
             ['page' => 'Email Setup', 'section' => 'Differences from the Hosted Service', 'description' => 'No per-schedule sender, no newsletter allowance, and no platform nudges or digests on a selfhosted install.', 'url' => $r['selfhost_email'].'#hosted-differences', 'category' => 'Selfhost', 'keywords' => 'hosted selfhost difference onboarding digest nudges'],
             ['page' => 'Email Setup', 'section' => 'Packages and updates', 'description' => 'A package added with composer require is removed by the next update; use the provider\'s SMTP.', 'url' => $r['selfhost_email'].'#composer-packages', 'category' => 'Selfhost', 'keywords' => 'postmark resend composer vendor update package removed smtp'],
+        ];
+    }
 
+    /** Selfhosting, running an install: AI, accessibility, the admin panel and Boost. */
+    private static function selfhostOperatorEntries(array $r, array $offered): array
+    {
+        return [
             // AI (Selfhost)
             ['page' => 'AI Setup', 'section' => 'Overview', 'description' => 'Enable AI features with Google Gemini and OpenAI.', 'url' => $r['selfhost_ai'].'#overview', 'category' => 'Selfhost', 'keywords' => 'ai gemini openai setup'],
             ['page' => 'AI Setup', 'section' => 'AI Features', 'description' => 'Every AI feature a key turns on: import, a daily auto import from event URLs, agenda scanning, translation and image generation.', 'url' => $r['selfhost_ai'].'#features', 'category' => 'Selfhost', 'keywords' => 'features import scan translate images auto import daily urls cities filter curator unclaimed'],
@@ -689,7 +764,13 @@ class DocSearchIndex
             ['page' => 'Boost Setup', 'section' => 'Scheduled Command', 'description' => 'Set up the Boost sync scheduler.', 'url' => $r['selfhost_boost'].'#scheduled-command', 'category' => 'Selfhost', 'keywords' => 'scheduler cron command sync'],
             ['page' => 'Boost Setup', 'section' => 'The Admin Boost Page', 'description' => 'What the admin panel\'s Boost page shows on a selfhosted install, and which cards are hosted only.', 'url' => $r['selfhost_boost'].'#admin-boost-page', 'category' => 'Selfhost', 'keywords' => 'admin boost page campaigns credit spending limit'],
             ['page' => 'Boost Setup', 'section' => 'Boost partners (hosted only)', 'description' => 'The extra variables and how a partner connects and is confirmed.', 'url' => $r['selfhost_boost'].'#boost-partners', 'category' => 'Selfhost', 'keywords' => 'boost partners BOOST_PARTNERS_ENABLED META_BUSINESS_ID META_SYSTEM_USER_ID META_LOGIN_CONFIG_ID hosted'],
+        ];
+    }
 
+    /** Running a hosted service of your own. */
+    private static function saasEntries(array $r, array $offered): array
+    {
+        return [
             // ===== SAAS =====
 
             // SaaS Setup
@@ -777,7 +858,13 @@ class DocSearchIndex
             ['page' => 'Event Schedule Network', 'section' => 'Turning It Off', 'description' => 'Switching off takes the listings down.', 'url' => $r['selfhost_federation'].'#turning-off', 'category' => 'Selfhost', 'keywords' => 'disable turn off remove listings'],
             ['page' => 'Event Schedule Network', 'section' => 'The Prompt on the Dashboard', 'description' => 'List on the network, in one click, from a schedule owner\'s dashboard.', 'url' => $r['selfhost_federation'].'#listing-prompt', 'category' => 'Selfhost', 'keywords' => 'dashboard prompt list on the network'],
             ['page' => 'Event Schedule Network', 'section' => 'The Invitation on the Dashboard', 'description' => 'How often an administrator is invited to share events on eventschedule.com, and how to stop it.', 'url' => $r['selfhost_federation'].'#invitation', 'category' => 'Selfhost', 'keywords' => 'invitation invite modal pop-up dashboard not now don\'t ask again three times 30 days choose what to share see what\'s on it'],
+        ];
+    }
 
+    /** For developers, and the referral program. */
+    private static function developerEntries(array $r, array $offered): array
+    {
+        return [
             // ===== DEVELOPER =====
 
             // API Reference
@@ -858,24 +945,6 @@ class DocSearchIndex
             ['page' => 'Referral Program', 'section' => 'Referral History', 'description' => 'Every referral, its status and what comes next.', 'url' => $r['referral_program'].'#history', 'category' => 'User Guide', 'keywords' => 'referral history table list credit due expired'],
             ['page' => 'Referral Program', 'section' => 'Your Referrals', 'description' => 'How many of your referrals are at each of the four steps.', 'url' => $r['referral_program'].'#dashboard', 'category' => 'User Guide', 'keywords' => 'referrals dashboard steps signed up subscribed earned applied next credit due'],
         ];
-
-        // A passage the guide leaves out (a feature this hosted install has not set up) is not
-        // offered by its search either, or a result would open a section that is not there.
-        $hidden = array_keys(array_filter([
-            'Creating Schedules|Accommodation' => ! $offered['stay22'],
-            'Creating Schedules|Push Notifications' => ! $offered['push'],
-            'Creating Schedules|Do Not Show Other Schedules\' Promotions' => ! $offered['promotions'],
-            'Creating Schedules|Outlook Calendar' => ! $offered['outlook'],
-            // The Plan tab's ads passage is in its hosted branch: a selfhost guide has no such section.
-            'Managing Schedules|Ads on Free Schedules' => ! (config('app.hosted') && config('ads.enabled')),
-            'Selling Tickets|Wallet Passes' => ! $offered['google_wallet'] && ! $offered['apple_wallet'],
-            'Account Settings|Outlook Calendar' => ! $offered['outlook'],
-            'Account Settings|Facebook Settings' => ! $offered['facebook'],
-            'Boost|On-Network Promotions' => ! $offered['promotions'],
-            'Boost|Hosting Other Schedules\' Promotions' => ! $offered['promotions'],
-        ]));
-
-        return array_values(array_filter($index, fn ($entry) => ! in_array($entry['page'].'|'.$entry['section'], $hidden, true)));
     }
 
     /**
