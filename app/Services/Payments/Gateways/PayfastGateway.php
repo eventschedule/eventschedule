@@ -345,71 +345,7 @@ class PayfastGateway extends PaymentGatewayDriver
             return $this->refuseCheckout($sale, 'payfast_refused', __('messages.payfast_checkout_unavailable'));
         }
 
-        $encodedSaleId = UrlUtils::encodeId($sale->id);
-
-        // The embed flag rides the buyer-facing callbacks so an embedded purchase lands back on the
-        // embedded ticket view, exactly as the Stripe session URLs do.
-        $callbackParams = [
-            'gateway' => $this->key(),
-            'sale_id' => $encodedSaleId,
-            'secret' => $sale->secret,
-        ];
-
-        if ($context->isEmbed) {
-            $callbackParams['embed'] = 'true';
-        }
-
-        // Two different hosts, deliberately.
-        //
-        // return_url/cancel_url use custom_domain_url() so a buyer who checked out on the schedule's
-        // own domain is returned to it rather than being bounced onto the subdomain.
-        //
-        // notify_url uses app_url(): it is a machine-to-machine callback Payfast may deliver hours
-        // later (Instant EFT clears slowly), so it must not depend on a host the owner can retire.
-        // routes/web/webhooks.php says exactly this - "it has to keep working no matter which host the buyer
-        // arrived on" - and binding it to a custom domain broke that: ResolveCustomDomain 404s any
-        // host that is not currently direct+active, so a domain removal or DNS repoint mid-flight
-        // would take the buyer's money and lose the settlement, silently and unrecoverably.
-        //
-        // The path is built relative - route(..., false) - because app_url() prepends the root, and
-        // on selfhost that root already carries the front-controller base path. Handing it an
-        // absolute path (or one parsed out of an absolute URL) doubles that segment, so an install
-        // served from /public/ would send Payfast to /public/public/... The ITN would 404, the buyer
-        // would be charged, and the sale would sit unpaid with its seats held forever - no log line,
-        // because the request never reaches a controller. This is the idiom every other app_url()
-        // call site uses for the same reason.
-        //
-        // The body rewrite that made all this necessary is now opted out of below, so these values
-        // reach the browser byte-identical to what was signed.
-        $fields = [
-            'merchant_id' => $credentials['payfast_merchant_id'],
-            'merchant_key' => $credentials['payfast_merchant_key'],
-            // The sale secret rides along on the buyer-facing callbacks: the id alone is a Sqid and
-            // proves nothing, and PaymentGatewayController::resolve() refuses both without it. Not on
-            // notify_url, which Payfast authenticates by signature instead and which must not carry a
-            // ticket token through a third party's logs.
-            'return_url' => custom_domain_url(route('payments.return', $callbackParams)),
-            'cancel_url' => custom_domain_url(route('payments.cancel', $callbackParams)),
-            'notify_url' => app_url(route('payments.webhook', ['gateway' => $this->key(), 'sale_id' => $encodedSaleId], false)),
-            'name_first' => $this->clean($sale->name, 100),
-            'email_address' => $sale->email,
-            // The encoded sale id, so the ITN can be cross-checked against the sale in its own URL.
-            // Payfast caps this at 100 characters.
-            'm_payment_id' => $encodedSaleId,
-            // Major units with exactly two decimals, and no thousands separator - not cents.
-            'amount' => number_format($context->total(), 2, '.', ''),
-            'item_name' => $this->clean($event->name ?: __('messages.tickets'), self::MAX_ITEM_NAME),
-        ];
-
-        $description = $this->clean($event->short_description ?: '', self::MAX_ITEM_DESCRIPTION);
-        if ($description !== '') {
-            $fields['item_description'] = $description;
-        }
-
-        $restrictTo = $this->restrictedPaymentType($credentials);
-        if ($restrictTo !== null) {
-            $fields['payment_method'] = $restrictTo;
-        }
+        $fields = $this->checkoutFields($context, $credentials);
 
         // Drop empties BEFORE signing, so the set posted by the view is exactly the set signed here.
         // sign() skips empty values, while the view renders whatever it is given - so a field that
@@ -584,6 +520,99 @@ class PayfastGateway extends PaymentGatewayDriver
             $this->key(),
         );
 
+        $this->recordOutcome($sale, $outcome);
+
+        return response()->noContent();
+    }
+
+    // ----------------------------------------------------------------- helpers
+
+    /**
+     * The fields of the form that posts the buyer to Payfast (startCheckout()), before the empty
+     * ones are dropped and the rest signed.
+     *
+     * @param  array<string, mixed>  $credentials  the resolved set, owner's or installation's
+     * @return array<string, mixed>
+     */
+    private function checkoutFields(CheckoutContext $context, array $credentials): array
+    {
+        $sale = $context->sale;
+        $event = $context->event;
+
+        $encodedSaleId = UrlUtils::encodeId($sale->id);
+
+        // The embed flag rides the buyer-facing callbacks so an embedded purchase lands back on the
+        // embedded ticket view, exactly as the Stripe session URLs do.
+        $callbackParams = [
+            'gateway' => $this->key(),
+            'sale_id' => $encodedSaleId,
+            'secret' => $sale->secret,
+        ];
+
+        if ($context->isEmbed) {
+            $callbackParams['embed'] = 'true';
+        }
+
+        // Two different hosts, deliberately.
+        //
+        // return_url/cancel_url use custom_domain_url() so a buyer who checked out on the schedule's
+        // own domain is returned to it rather than being bounced onto the subdomain.
+        //
+        // notify_url uses app_url(): it is a machine-to-machine callback Payfast may deliver hours
+        // later (Instant EFT clears slowly), so it must not depend on a host the owner can retire.
+        // routes/web/webhooks.php says exactly this - "it has to keep working no matter which host the buyer
+        // arrived on" - and binding it to a custom domain broke that: ResolveCustomDomain 404s any
+        // host that is not currently direct+active, so a domain removal or DNS repoint mid-flight
+        // would take the buyer's money and lose the settlement, silently and unrecoverably.
+        //
+        // The path is built relative - route(..., false) - because app_url() prepends the root, and
+        // on selfhost that root already carries the front-controller base path. Handing it an
+        // absolute path (or one parsed out of an absolute URL) doubles that segment, so an install
+        // served from /public/ would send Payfast to /public/public/... The ITN would 404, the buyer
+        // would be charged, and the sale would sit unpaid with its seats held forever - no log line,
+        // because the request never reaches a controller. This is the idiom every other app_url()
+        // call site uses for the same reason.
+        //
+        // The body rewrite that made all this necessary is now opted out of below, so these values
+        // reach the browser byte-identical to what was signed.
+        $fields = [
+            'merchant_id' => $credentials['payfast_merchant_id'],
+            'merchant_key' => $credentials['payfast_merchant_key'],
+            // The sale secret rides along on the buyer-facing callbacks: the id alone is a Sqid and
+            // proves nothing, and PaymentGatewayController::resolve() refuses both without it. Not on
+            // notify_url, which Payfast authenticates by signature instead and which must not carry a
+            // ticket token through a third party's logs.
+            'return_url' => custom_domain_url(route('payments.return', $callbackParams)),
+            'cancel_url' => custom_domain_url(route('payments.cancel', $callbackParams)),
+            'notify_url' => app_url(route('payments.webhook', ['gateway' => $this->key(), 'sale_id' => $encodedSaleId], false)),
+            'name_first' => $this->clean($sale->name, 100),
+            'email_address' => $sale->email,
+            // The encoded sale id, so the ITN can be cross-checked against the sale in its own URL.
+            // Payfast caps this at 100 characters.
+            'm_payment_id' => $encodedSaleId,
+            // Major units with exactly two decimals, and no thousands separator - not cents.
+            'amount' => number_format($context->total(), 2, '.', ''),
+            'item_name' => $this->clean($event->name ?: __('messages.tickets'), self::MAX_ITEM_NAME),
+        ];
+
+        $description = $this->clean($event->short_description ?: '', self::MAX_ITEM_DESCRIPTION);
+        if ($description !== '') {
+            $fields['item_description'] = $description;
+        }
+
+        $restrictTo = $this->restrictedPaymentType($credentials);
+        if ($restrictTo !== null) {
+            $fields['payment_method'] = $restrictTo;
+        }
+
+        return $fields;
+    }
+
+    /**
+     * What a settled ITN is recorded as (handleWebhook()), by the outcome settle() answered.
+     */
+    private function recordOutcome(Sale $sale, string $outcome): void
+    {
         // The outcome decides how loudly this is recorded, because some of them mean Payfast HAS the
         // buyer's money and this install cannot honour it. All of them still answer 204: a retry
         // cannot fix any of these, and a non-2xx would just make Payfast redeliver the same news.
@@ -636,11 +665,7 @@ class PayfastGateway extends PaymentGatewayDriver
                 ));
             })(),
         };
-
-        return response()->noContent();
     }
-
-    // ----------------------------------------------------------------- helpers
 
     /**
      * The single payment type to pin the checkout to, or null to let Payfast offer everything.
