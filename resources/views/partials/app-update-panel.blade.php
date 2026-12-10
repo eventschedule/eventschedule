@@ -45,6 +45,7 @@
     @endif
 
     @include('partials.app-update-outcome')
+    @include('partials.app-update-kept')
     @include('partials.app-update-progress')
     @include('partials.app-update-notes')
 

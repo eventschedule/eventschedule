@@ -13,7 +13,8 @@ namespace App\Services\Updates;
  * Only a file that differs is written, so most of a release (the packages in vendor/) is left
  * alone and the app is half one version and half the other for seconds, not a minute. The file
  * that says which version is installed goes last: until it is in, the install still says the old
- * version and still offers the update. Nothing an install has that a release does not is deleted.
+ * version and still offers the update. Nothing an install has that a release does not is deleted,
+ * and a .htaccess or public/.user.ini its owner edited is not written (OwnersFiles): kept().
  */
 final class ReleaseInstaller
 {
@@ -22,6 +23,9 @@ final class ReleaseInstaller
 
     /** @var list<array{path: string, replaces: bool}>|null the files to write, in order */
     private ?array $plan = null;
+
+    /** @var list<string> the owner's edited files the plan leaves alone (OwnersFiles) */
+    private array $kept = [];
 
     /** @var list<string> the folders that were made for new files */
     private array $madeFolders = [];
@@ -62,6 +66,7 @@ final class ReleaseInstaller
         $excluded = array_map(fn ($folder) => trim((string) $folder, '/').'/', $this->excluded);
         $length = strlen(rtrim($this->release, '/')) + 1;
         $plan = [];
+        $owners = OwnersFiles::in($this->release);
 
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->release, \FilesystemIterator::SKIP_DOTS));
 
@@ -74,7 +79,13 @@ final class ReleaseInstaller
 
             $installed = $this->base.'/'.$path;
 
-            if (! $this->same($file->getPathname(), $installed)) {
+            if ($this->same($file->getPathname(), $installed)) {
+                continue;
+            }
+
+            if ($owners->isEdited($path, $installed)) {
+                $this->kept[] = $path;
+            } else {
                 $plan[] = ['path' => $path, 'replaces' => is_file($installed)];
             }
         }
@@ -82,6 +93,18 @@ final class ReleaseInstaller
         usort($plan, fn ($a, $b) => [self::turn($a['path']), $a['path']] <=> [self::turn($b['path']), $b['path']]);
 
         return $this->plan = $plan;
+    }
+
+    /**
+     * The owner's edited files that differ from the release's and are not written.
+     *
+     * @return list<string>
+     */
+    public function kept(): array
+    {
+        $this->plan();
+
+        return $this->kept;
     }
 
     /** The first file that could not be written, so it can be said before anything is replaced. */

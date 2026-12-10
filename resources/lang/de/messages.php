@@ -1175,6 +1175,8 @@ return [
     'app_update_failed' => 'Das Update wurde wegen eines Fehlers abgebrochen. Der Fehler steht im Log.',
     'app_update_done' => 'Sie verwenden jetzt :version, aktualisiert von :from.',
     'app_update_last' => 'Aktualisiert von :from, :time.',
+    'app_update_kept' => 'Ihre bearbeitete Datei :file wurde unverändert beibehalten. Diese Version hat die Datei nicht geändert, es ist also nichts weiter zu tun. Die Kopie dieser Version liegt in :copy.',
+    'app_update_kept_changed' => 'Ihre bearbeitete Datei :file wurde unverändert beibehalten und enthält daher nicht die Änderungen, die :version an dieser Datei vorgenommen hat, darunter möglicherweise eine Sicherheitskorrektur. Vergleichen Sie sie mit der neuen Kopie in :copy und übernehmen Sie diese Änderungen in Ihre Datei.',
     'app_update_step_queued' => 'Warten, bis der Scheduler das Update startet',
     'app_update_queued' => 'Das Update startet in ein bis zwei Minuten und läuft auf dem Server: Sie können diese Seite verlassen.',
     'app_update_not_picked_up' => 'Der Scheduler hat das Update nicht gestartet. Klicken Sie erneut auf „Aktualisieren“, dann läuft es stattdessen über diese Seite.',

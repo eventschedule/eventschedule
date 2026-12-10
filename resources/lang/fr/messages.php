@@ -1187,6 +1187,8 @@ return [
     'app_update_failed' => 'La mise à jour s\'est arrêtée à cause d\'une erreur, qui se trouve dans le journal.',
     'app_update_done' => 'Vous utilisez maintenant :version, mise à jour depuis :from.',
     'app_update_last' => 'Mise à jour depuis :from :time.',
+    'app_update_kept' => 'Votre fichier :file modifié a été conservé tel quel. Cette version ne l\'a pas changé, il n\'y a donc rien d\'autre à faire. La copie de cette version se trouve dans :copy.',
+    'app_update_kept_changed' => 'Votre fichier :file modifié a été conservé tel quel ; il ne contient donc pas les changements que :version a apportés à ce fichier, qui peuvent inclure un correctif de sécurité. Comparez-le avec la nouvelle copie dans :copy et reportez ces changements dans le vôtre.',
     'app_update_step_queued' => 'En attente du planificateur, qui lancera la mise à jour',
     'app_update_queued' => 'La mise à jour démarre d\'ici une minute ou deux et se déroule sur le serveur : vous pouvez quitter cette page.',
     'app_update_not_picked_up' => 'Le planificateur n\'a pas lancé la mise à jour. Cliquez à nouveau sur Mettre à jour : elle se fera depuis cette page.',

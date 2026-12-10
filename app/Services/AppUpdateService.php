@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\Updates\BackgroundUpdate;
 use App\Services\Updates\FetchedRelease;
+use App\Services\Updates\OwnersFiles;
 use App\Services\Updates\PublishedRelease;
 use App\Services\Updates\ReleaseDownload;
 use App\Services\Updates\ReleaseInstaller;
@@ -70,6 +71,9 @@ class AppUpdateService
      * release that needs a newer one than either stops that side on boot.
      */
     public const PHP_SEEN_KEY = 'app_update.php_seen.';
+
+    /** The version putBackOwnersFiles() last looked at. */
+    public const OWNERS_FILES_KEY = 'app_update.owners_files_checked';
 
     /** The installed state finishUpdate() last saw through, and one it failed on (see there). */
     public const FINISHED_KEY = 'app_update.finished_version';
@@ -614,6 +618,9 @@ class AppUpdateService
                 return $refused;
             }
 
+            // The owner's edited files it did not write (OwnersFiles), to tell them.
+            $kept = $this->keptFiles;
+
             // The files are in, whatever the migrations below do (justInstalled()).
             Cache::put(self::JUST_INSTALLED_KEY, $versionAvailable, self::JUST_INSTALLED_SECONDS);
 
@@ -631,6 +638,7 @@ class AppUpdateService
             if ($unfinished !== null) {
                 return [
                     'status' => 'updated',
+                    'kept' => $kept, 'to' => $versionAvailable,
                     'unfinished' => true,
                     'message' => __('messages.app_updated_to', ['version' => $versionAvailable]),
                     'detail' => 'The files of '.$versionAvailable.' are in, but its migrations and cache clears failed here ('
@@ -640,7 +648,7 @@ class AppUpdateService
                 ];
             }
 
-            return ['status' => 'updated', 'message' => __('messages.app_updated_to', ['version' => $versionAvailable])];
+            return ['status' => 'updated', 'kept' => $kept, 'to' => $versionAvailable, 'message' => __('messages.app_updated_to', ['version' => $versionAvailable])];
         } catch (UpdateStopped $e) {
             Log::warning('App update: '.$e->getMessage());
 
@@ -662,12 +670,21 @@ class AppUpdateService
     }
 
     /**
+     * What the last installRelease() left of the owner's edited files (OwnersFiles::record()).
+     *
+     * @var list<array{path: string, changed: bool, copy: string}>
+     */
+    protected array $keptFiles = [];
+
+    /**
      * The unpacked release in place of the version that is installed (ReleaseInstaller), every file
-     * it replaces kept first and put back if it stops part way. Null when it is in; the refusal
-     * when a file it has to write cannot be, with nothing replaced.
+     * it replaces kept first and put back if it stops part way. Null when it is in, with the owner's
+     * edited files it left alone in $keptFiles; the refusal when a file it has to write cannot be,
+     * with nothing replaced.
      */
     protected function installRelease(string $folder, string $version, bool $forConsole, \Closure $makeRoom): ?array
     {
+        $this->keptFiles = [];
         $installer = new ReleaseInstaller(base_path(), $folder, array_values((array) config('self-update.exclude_folders', [])), storage_path('app/update-backup'));
 
         // The walk before the download asked every file of the install; this asks exactly what will
@@ -711,6 +728,8 @@ class AppUpdateService
         foreach ($caches as $cache) {
             @unlink($cache);
         }
+
+        $this->keptFiles = OwnersFiles::in($folder)->record($installer->kept(), $folder, storage_path('app/update-backup'), $this->versionInstalled(), $version);
 
         return null;
     }
@@ -1135,6 +1154,7 @@ class AppUpdateService
 
         $this->makeVendorGitWritable($directory.'/vendor');
         $excluded = array_map(fn ($folder) => rtrim($directory, '/').'/'.trim((string) $folder, '/').'/', (array) config('self-update.exclude_folders', []));
+        $owners = OwnersFiles::in($directory);
 
         try {
             $paths = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::SELF_FIRST, \RecursiveIteratorIterator::CATCH_GET_CHILD);
@@ -1166,7 +1186,9 @@ class AppUpdateService
 
                 // A session, a compiled page, an upload, what an update kept: often another user's
                 // (the website's, the scheduler's, root's), and no update writes over it.
-                if (! $path->isWritable() && ! collect($excluded)->contains(fn ($skip) => str_starts_with($path->getPathname(), $skip))) {
+                if (! $path->isWritable() && ! collect($excluded)->contains(fn ($skip) => str_starts_with($path->getPathname(), $skip))
+                    // An owner's edited .htaccess is never written (OwnersFiles).
+                    && ! $owners->isEdited(substr($path->getPathname(), strlen(rtrim($directory, '/')) + 1), $path->getPathname())) {
                     return $path->getPathname();
                 }
             }
@@ -1341,9 +1363,32 @@ class AppUpdateService
                 app(self::class)->readNewFiles();
             }
 
+            self::putBackOwnersFiles();
+
             self::finish($fromPage);
         } catch (\Throwable $e) {
             @error_log('Event Schedule: finishing an update failed: '.get_class($e).': '.$e->getMessage());
+        }
+    }
+
+    /**
+     * The owner's edited .htaccess and public/.user.ini that the updater of the version before this
+     * one replaced, put back (OwnersFiles::restoreAfterOldUpdater()); once, and only where this
+     * install's updates are its own: a git checkout keeps no backups to put back from.
+     */
+    private static function putBackOwnersFiles(): void
+    {
+        $version = (string) config('self-update.version_installed');
+
+        if (config('app.is_nexus') || ! self::finishes() || Cache::get(self::OWNERS_FILES_KEY) === $version) {
+            return;
+        }
+
+        // Asked once a version: what an update kept lists every file it replaced.
+        Cache::forever(self::OWNERS_FILES_KEY, $version);
+
+        foreach (OwnersFiles::restoreAfterOldUpdater(base_path(), storage_path('app/update-backup'), $version) as $file) {
+            @error_log('Event Schedule: the update replaced your edited '.$file['path'].', so it was put back; the new version\'s copy is in '.$file['copy'].'.');
         }
     }
 

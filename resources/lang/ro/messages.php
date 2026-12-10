@@ -1227,6 +1227,8 @@ return [
     'app_update_failed' => 'Actualizarea s-a oprit din cauza unei erori, care este în jurnal.',
     'app_update_done' => 'Folosiți acum :version, actualizată de la :from.',
     'app_update_last' => 'Actualizată de la :from, :time.',
+    'app_update_kept' => 'Fișierul :file pe care l-ați editat a fost păstrat așa cum era. Această versiune nu a modificat fișierul, deci nu mai trebuie făcut nimic. Copia acestei versiuni se află în :copy.',
+    'app_update_kept_changed' => 'Fișierul :file pe care l-ați editat a fost păstrat așa cum era, deci nu conține modificările aduse acestui fișier de :version, care pot include o remediere de securitate. Comparați-l cu noua copie din :copy și adăugați acele modificări în fișierul dumneavoastră.',
     'app_update_step_queued' => 'Se așteaptă ca planificatorul să pornească actualizarea',
     'app_update_queued' => 'Actualizarea pornește într-un minut sau două și rulează pe server: puteți părăsi această pagină.',
     'app_update_not_picked_up' => 'Planificatorul nu a pornit actualizarea. Apăsați din nou Actualizează și va rula din această pagină.',

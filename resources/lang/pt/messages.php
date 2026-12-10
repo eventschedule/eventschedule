@@ -695,6 +695,8 @@ return [
     'app_update_failed' => 'A atualização parou por causa de um erro, que está no log.',
     'app_update_done' => 'Você está na :version, atualizada a partir da :from.',
     'app_update_last' => 'Atualizado de :from :time.',
+    'app_update_kept' => 'Seu arquivo :file editado foi mantido como estava. Esta versão não alterou esse arquivo, então não é preciso fazer mais nada. A cópia desta versão está em :copy.',
+    'app_update_kept_changed' => 'Seu arquivo :file editado foi mantido como estava, então ele não tem as alterações que a :version fez nesse arquivo, que podem incluir uma correção de segurança. Compare-o com a nova cópia em :copy e adicione essas alterações ao seu.',
     'app_update_step_queued' => 'Aguardando o agendador iniciar a atualização',
     'app_update_queued' => 'A atualização começa em um ou dois minutos e roda no servidor: você pode sair desta página.',
     'app_update_not_picked_up' => 'O agendador não iniciou a atualização. Clique em Atualizar novamente e ela será executada por esta página.',

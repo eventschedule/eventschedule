@@ -1222,6 +1222,8 @@ return [
     'app_update_failed' => 'Värskendus peatus vea tõttu, mis on logis.',
     'app_update_done' => 'Kasutate nüüd versiooni :version, värskendatud versioonilt :from.',
     'app_update_last' => 'Värskendatud versioonilt :from :time.',
+    'app_update_kept' => 'Teie muudetud fail :file jäeti alles nii, nagu see oli. See versioon seda faili ei muutnud, seega pole muud vaja teha. Selle versiooni koopia asub asukohas :copy.',
+    'app_update_kept_changed' => 'Teie muudetud fail :file jäeti alles nii, nagu see oli, seega puuduvad sellest muudatused, mille versioon :version selles failis tegi ja mis võivad sisaldada turvaparandust. Võrrelge seda uue koopiaga asukohas :copy ja lisage need muudatused oma faili.',
     'app_update_step_queued' => 'Ootame, kuni ajasti värskenduse käivitab',
     'app_update_queued' => 'Värskendus algab minuti või kahe jooksul ja toimub serveris: võite sellelt lehelt lahkuda.',
     'app_update_not_picked_up' => 'Ajasti ei käivitanud värskendust. Vajutage uuesti „Värskenda“ ja see toimub sellelt lehelt.',

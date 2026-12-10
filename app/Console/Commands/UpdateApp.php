@@ -77,6 +77,7 @@ class UpdateApp extends Command
         }
 
         $this->info($result['message']);
+        $this->sayKept($result['kept'] ?? [], $result['to'] ?? '');
         $this->sayHowToHandBack($appUpdate);
 
         // An update installed but not finished says what failed and what to run.
@@ -85,6 +86,21 @@ class UpdateApp extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The owner's edited files the update did not replace (App\Services\Updates\OwnersFiles): a
+     * warning where this version changed one, since their copy lacks that change.
+     *
+     * @param  list<array{path: string, changed: bool, copy: string}>  $kept
+     */
+    private function sayKept(array $kept, string $version): void
+    {
+        foreach ($kept as $file) {
+            $file['changed']
+                ? $this->warn(__('messages.app_update_kept_changed', ['file' => $file['path'], 'version' => $version, 'copy' => $file['copy']]))
+                : $this->line(__('messages.app_update_kept', ['file' => $file['path'], 'copy' => $file['copy']]));
+        }
     }
 
     /** Run as root, what it made under storage (caches, logs, compiled pages) is root's until this. */

@@ -3155,4 +3155,6 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'app_update_mail_not_set_up' => 'Este servidor ainda não envia e-mails, por isso nada é enviado até que isso seja configurado.',
     'app_update_mail_intro' => 'O seu site, :host, usa a versão :installed. A página Atualização da aplicação tem tudo o que é preciso para o atualizar.',
     'app_update_last' => 'Atualizada a partir de :from :time.',
+    'app_update_kept' => 'O seu ficheiro :file editado foi mantido como estava. Esta versão não alterou esse ficheiro, por isso não é preciso fazer mais nada. A cópia desta versão está em :copy.',
+    'app_update_kept_changed' => 'O seu ficheiro :file editado foi mantido como estava, por isso não tem as alterações que a :version fez nesse ficheiro, que podem incluir uma correção de segurança. Compare-o com a nova cópia em :copy e acrescente essas alterações ao seu.',
 ]);

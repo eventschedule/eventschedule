@@ -1562,6 +1562,8 @@ return [
     'app_update_failed' => 'The update stopped because of an error, which is in the log.',
     'app_update_done' => 'You\'re on :version, updated from :from.',
     'app_update_last' => 'Updated from :from :time.',
+    'app_update_kept' => 'Your edited :file was kept as it was. This version did not change that file, so nothing else is needed. This version\'s copy is in :copy.',
+    'app_update_kept_changed' => 'Your edited :file was kept as it was, so it does not have the changes :version made to that file, which may include a security fix. Compare it with the new copy in :copy and add those changes to yours.',
     'app_update_step_queued' => 'Waiting for the scheduler to start the update',
     'app_update_queued' => 'The update starts within a minute or two and runs on the server: you can leave this page.',
     'app_update_not_picked_up' => 'The scheduler did not start the update. Press Update again and it runs from this page instead.',

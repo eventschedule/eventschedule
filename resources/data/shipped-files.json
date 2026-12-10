@@ -1,0 +1,56 @@
+{
+    ".htaccess": [
+        {
+            "sha256": "046f40008f0b95cce222398ba41358a9b4261f2838eeddce75bc18d1c8e1f9d6",
+            "after": "v1.0.10"
+        },
+        {
+            "sha256": "15b446cfb96104660c33aeab95c4be963382a0ddc353478dc2669d96f0379382",
+            "after": "v1.0.106"
+        }
+    ],
+    "public/.htaccess": [
+        {
+            "sha256": "42493ebc7bad9b95a90363cae9d46ca9934f2d5b4177088d7a08371d5a2623c7",
+            "after": null
+        },
+        {
+            "sha256": "94b13a65eb6aaf2a0f075211076292cc44e9b2b652503c3051ae656e914771c0",
+            "after": "v1.0.9"
+        },
+        {
+            "sha256": "aea4a67cde61eaf7aca2cc8d50f63d10b49972981392b55374c10d434994e6de",
+            "after": "v1.0.10"
+        },
+        {
+            "sha256": "d5767cc8bca5d9ecb9c66d9ea663051585d236700f14dfb17582349660b4c7b0",
+            "after": "v1.0.52"
+        },
+        {
+            "sha256": "aedf6b90d3e4f03bf0923b09852b377c3305718d16eb8b5abfc8f6b7870718e8",
+            "after": "v1.0.75"
+        },
+        {
+            "sha256": "bbbaf0b77d4aa9f483134dedc8f12f69af2169f8c683e0edcad6444b64ca5811",
+            "after": "v1.0.133"
+        },
+        {
+            "sha256": "6239c3449d771afcd24bd4c175b3cc636577989da7e35a17de51c5f8bc3d61e3",
+            "after": "v1.0.138"
+        },
+        {
+            "sha256": "dfe4f44dcdd211f00d68ab03a516d38553d61822fbadcc3284b4d5251389e23f",
+            "after": "v1.0.152"
+        }
+    ],
+    "public/.user.ini": [
+        {
+            "sha256": "e5b21d926090fe8b659608785060f1cd0270ef8bb9431e24c73cd0fe272553b3",
+            "after": null
+        },
+        {
+            "sha256": "ae2983e00cda63a348f0169f7f9a910a2e839d2fd3e16b75d8b31d3f737b4e22",
+            "after": "v1.0.138"
+        }
+    ]
+}

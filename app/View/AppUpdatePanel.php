@@ -4,6 +4,7 @@ namespace App\View;
 
 use App\Models\User;
 use App\Services\AppUpdateService;
+use App\Services\Updates\OwnersFiles;
 use App\Services\Updates\ReleaseInstaller;
 use App\Services\Updates\ReleaseNotes;
 use App\Services\Updates\UpdateMail;
@@ -47,6 +48,8 @@ final class AppUpdatePanel
             'files_check' => $obstacle === null ? $this->updates->filesCheckShown() : null,
             'unfinished' => $this->updates->unfinishedUpdate(),
             'last_update' => $last = $this->lastUpdate($installed),
+            // The owner's edited files that update left as they were.
+            'kept_files' => OwnersFiles::lastKept(storage_path('app/update-backup'), $installed),
             'release_notes' => $this->notes($installed, $waiting ? $available : null, $last['from'] ?? null),
             'notes_available_url' => $available !== null ? $this->updates->releaseNotesUrl($available) : null,
             'notes_installed_url' => $this->updates->releaseNotesUrl($installed),
