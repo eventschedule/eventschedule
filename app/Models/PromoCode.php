@@ -99,7 +99,7 @@ class PromoCode extends Model
             $discount = $value;
         }
 
-        $decimals = MoneyUtils::decimalsFor($this->event?->currency_code);
+        $decimals = MoneyUtils::decimalsFor($this->event?->ticket_currency_code);
 
         return round(min($discount, $eligibleSubtotal), $decimals);
     }

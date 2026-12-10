@@ -247,6 +247,36 @@ class TicketingTest extends TestCase
         $response->assertOk()->assertJson(['valid' => true]);
     }
 
+    /**
+     * A discount is rounded to the places of the event's own currency. PromoCode::calculateDiscount()
+     * asked the event for `currency_code`, a column events do not have (it is ticket_currency_code),
+     * so every currency was rounded to two places and yen came back with sen.
+     */
+    public function test_a_promo_code_on_a_yen_event_takes_off_whole_yen(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner);
+        $event = $this->createEvent($role, ['tickets_enabled' => true, 'ticket_currency_code' => 'JPY']);
+        $ticket = $this->createTicket($event, ['price' => 333, 'quantity' => 50]);
+
+        \App\Models\PromoCode::create([
+            'event_id' => $event->id,
+            'code' => 'TEN',
+            'type' => 'percentage',
+            'value' => 10,
+            'is_active' => true,
+        ]);
+
+        $response = $this->post(route('promo_code.validate', ['subdomain' => $role->subdomain]), [
+            'event_id' => UrlUtils::encodeId($event->id),
+            'code' => 'TEN',
+            'tickets' => [UrlUtils::encodeId($ticket->id) => 1],
+        ]);
+
+        $response->assertOk()->assertJson(['valid' => true]);
+        $this->assertEquals(33, $response->json('discount_amount'));
+    }
+
     public function test_addon_purchase(): void
     {
         $owner = $this->createOwner();
