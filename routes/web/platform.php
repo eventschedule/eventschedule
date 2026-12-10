@@ -59,7 +59,3 @@ Route::post('/update/check', [AppUpdateController::class, 'check'])
 Route::post('/update/mail', [AppUpdateController::class, 'mail'])
     ->name('app.update.mail')
     ->middleware($updateMiddleware);
-// Install updates automatically (App\Services\Updates\AutomaticUpdates), from either page.
-Route::post('/update/automatic', [AppUpdateController::class, 'automatic'])
-    ->name('app.update.automatic')
-    ->middleware($updateMiddleware);

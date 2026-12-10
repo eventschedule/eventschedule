@@ -4,7 +4,6 @@ namespace App\View;
 
 use App\Models\User;
 use App\Services\AppUpdateService;
-use App\Services\Updates\AutomaticUpdates;
 use App\Services\Updates\OwnersFiles;
 use App\Services\Updates\ReleaseInstaller;
 use App\Services\Updates\ReleaseNotes;
@@ -19,7 +18,7 @@ use Illuminate\Support\Carbon;
  */
 final class AppUpdatePanel
 {
-    public function __construct(private readonly AppUpdateService $updates, private readonly UpdateMail $mail, private readonly AutomaticUpdates $automatic) {}
+    public function __construct(private readonly AppUpdateService $updates, private readonly UpdateMail $mail) {}
 
     /** What the panel shows. Asks GitHub when the latest version is not in the cache. */
     public function data(User $viewer): array
@@ -56,8 +55,6 @@ final class AppUpdatePanel
             'notes_all_url' => $this->updates->releaseNotesUrl(),
             // Told by email of a new version: the admins are, so only they are asked.
             'update_mail' => $viewer->isAdmin() ? ['wanted' => $this->mail->wanted($viewer), 'email' => (string) $viewer->email, 'can_send' => UpdateMail::canSend()] : null,
-            // The install's own switch, for its admins, where it can update itself at all.
-            'automatic_updates' => $viewer->isAdmin() && AutomaticUpdates::possible() ? ['on' => $this->automatic->on(), 'hour' => AutomaticUpdates::HOUR, 'timezone' => (string) config('app.timezone'), 'can_send' => UpdateMail::canSend()] : null,
         ];
     }
 
