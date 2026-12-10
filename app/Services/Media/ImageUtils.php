@@ -889,27 +889,8 @@ class ImageUtils
             ['ok' => false, 'filename' => null, 'reason' => $reason, 'detail' => $detail, 'src' => $src, 'animated' => $animated]
         );
 
-        if (! $storedName) {
-            return $skipAll('missing');
-        }
-
-        // Demo seed flyers ship in the repo as small WebPs already; there is nothing to gain
-        // and no storage disk to write to.
-        if (str_starts_with($storedName, 'demo_')) {
-            return $skipAll('demo');
-        }
-
-        // A few legacy rows hold a full URL rather than a stored filename.
-        if (str_starts_with($storedName, 'http')) {
-            return $skipAll('external');
-        }
-
-        // Before any decoding, and before any I/O: a GD built without WebP support has no
-        // imagewebp(), and calling it is a fatal Error. On the `sync` queue (the selfhost
-        // default) that Error propagates out of the Event save that dispatched the job and turns
-        // a successful flyer upload into a 500.
-        if (! function_exists('imagewebp')) {
-            return $skipAll('unsupported');
+        if ($refusal = self::refusalBeforeReading($storedName)) {
+            return $skipAll($refusal);
         }
 
         $sourcePath = self::storagePathFor($storedName);
@@ -1005,13 +986,7 @@ class ImageUtils
                 );
             }
 
-            $sourceImage = match ($mimeType) {
-                'image/jpeg' => @imagecreatefromjpeg($tempIn),
-                'image/png' => @imagecreatefrompng($tempIn),
-                'image/gif' => @imagecreatefromgif($tempIn),
-                'image/webp' => @imagecreatefromwebp($tempIn),
-                default => null,
-            };
+            $sourceImage = self::decodeImage($mimeType, $tempIn);
 
             if (! $sourceImage) {
                 // GD cannot decode an animated WebP at all, which ends here: no still thumbnail,
@@ -1028,42 +1003,7 @@ class ImageUtils
             $srcHeight = imagesy($sourceImage);
             $src = ['w' => $srcWidth, 'h' => $srcHeight];
 
-            $results = [];
-            // The last width written, and what writing it returned.
-            $written = null;
-
-            foreach ($widths as $width) {
-                // A width past what every slot could always afford is only worth a file when it
-                // is a wider picture than the last one. An original that is no wider than that
-                // one, or a resample this process cannot afford (the output alone is up to 44MB
-                // at 3840, beside the decoded original), records that last picture again: the
-                // same file under the wider key, which the page reads as "nothing wider" rather
-                // than as a skip that would mark the whole row.
-                if ($width > self::UNMEASURED_VARIANT_WIDTH) {
-                    $destWidth = min($width, $srcWidth);
-                    $destPixels = $destWidth * max(1, (int) round($srcHeight * ($destWidth / $srcWidth)));
-                    $narrower = $written !== null && $written[1]['ok'] ? $written[1] : null;
-
-                    if ($narrower && $written[0] >= $srcWidth) {
-                        $results[$width] = $narrower;
-
-                        continue;
-                    }
-
-                    // Always measured, whatever happened to the narrower one: with nothing to
-                    // stand in for it, a resample this process cannot afford is a skip, never a
-                    // fatal out-of-memory error inside the save that queued this on `sync`.
-                    if (! self::canDecodePixels($destPixels, $ceilingBytes, 0)) {
-                        $results[$width] = $narrower ?? ['ok' => false, 'filename' => null, 'reason' => 'too_large', 'src' => $src, 'animated' => $animated];
-
-                        continue;
-                    }
-                }
-
-                $results[$width] = self::writeStoredVariant($sourceImage, $storedName, $width, $srcWidth, $srcHeight, $tempOut)
-                    + ['src' => $src, 'animated' => $animated];
-                $written = [$width, $results[$width]];
-            }
+            $results = self::writeWidths($sourceImage, $storedName, $widths, $srcWidth, $srcHeight, $tempOut, $ceilingBytes, $src, $animated);
 
             return $results;
         } finally {
@@ -1080,6 +1020,99 @@ class ImageUtils
             // restoreMemoryLimit() checks rather than trusting that.
             self::restoreMemoryLimit($previousMemoryLimit);
         }
+    }
+
+    /**
+     * Why generateStoredVariants() makes nothing of a stored name before anything is read: no name,
+     * a demo seed, an outside URL, or a GD with no WebP. Null when it may go on.
+     */
+    private static function refusalBeforeReading(string $storedName): ?string
+    {
+        if (! $storedName) {
+            return 'missing';
+        }
+
+        // Demo seed flyers ship in the repo as small WebPs already; there is nothing to gain
+        // and no storage disk to write to.
+        if (str_starts_with($storedName, 'demo_')) {
+            return 'demo';
+        }
+
+        // A few legacy rows hold a full URL rather than a stored filename.
+        if (str_starts_with($storedName, 'http')) {
+            return 'external';
+        }
+
+        // Before any decoding, and before any I/O: a GD built without WebP support has no
+        // imagewebp(), and calling it is a fatal Error. On the `sync` queue (the selfhost
+        // default) that Error propagates out of the Event save that dispatched the job and turns
+        // a successful flyer upload into a 500.
+        if (! function_exists('imagewebp')) {
+            return 'unsupported';
+        }
+
+        return null;
+    }
+
+    /** The decoded original by its type, or null where GD cannot read it (generateStoredVariants()). */
+    private static function decodeImage(?string $mimeType, string $tempIn): mixed
+    {
+        return match ($mimeType) {
+            'image/jpeg' => @imagecreatefromjpeg($tempIn),
+            'image/png' => @imagecreatefrompng($tempIn),
+            'image/gif' => @imagecreatefromgif($tempIn),
+            'image/webp' => @imagecreatefromwebp($tempIn),
+            default => null,
+        };
+    }
+
+    /**
+     * Every width generateStoredVariants() asked for, written from the decoded original, smallest
+     * first, each with the original's size and whether it moves.
+     *
+     * @param  int[]  $widths
+     * @param  array{w: int, h: int}  $src
+     */
+    private static function writeWidths(\GdImage $sourceImage, string $storedName, array $widths, int $srcWidth, int $srcHeight, string $tempOut, int $ceilingBytes, array $src, ?bool $animated): array
+    {
+        $results = [];
+        // The last width written, and what writing it returned.
+        $written = null;
+
+        foreach ($widths as $width) {
+            // A width past what every slot could always afford is only worth a file when it
+            // is a wider picture than the last one. An original that is no wider than that
+            // one, or a resample this process cannot afford (the output alone is up to 44MB
+            // at 3840, beside the decoded original), records that last picture again: the
+            // same file under the wider key, which the page reads as "nothing wider" rather
+            // than as a skip that would mark the whole row.
+            if ($width > self::UNMEASURED_VARIANT_WIDTH) {
+                $destWidth = min($width, $srcWidth);
+                $destPixels = $destWidth * max(1, (int) round($srcHeight * ($destWidth / $srcWidth)));
+                $narrower = $written !== null && $written[1]['ok'] ? $written[1] : null;
+
+                if ($narrower && $written[0] >= $srcWidth) {
+                    $results[$width] = $narrower;
+
+                    continue;
+                }
+
+                // Always measured, whatever happened to the narrower one: with nothing to
+                // stand in for it, a resample this process cannot afford is a skip, never a
+                // fatal out-of-memory error inside the save that queued this on `sync`.
+                if (! self::canDecodePixels($destPixels, $ceilingBytes, 0)) {
+                    $results[$width] = $narrower ?? ['ok' => false, 'filename' => null, 'reason' => 'too_large', 'src' => $src, 'animated' => $animated];
+
+                    continue;
+                }
+            }
+
+            $results[$width] = self::writeStoredVariant($sourceImage, $storedName, $width, $srcWidth, $srcHeight, $tempOut)
+                + ['src' => $src, 'animated' => $animated];
+            $written = [$width, $results[$width]];
+        }
+
+        return $results;
     }
 
     /**
