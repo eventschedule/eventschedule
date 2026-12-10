@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Services\designs\ListDesign;
 use App\Utils\EventTextGenerator;
+use App\Utils\ListWording;
+use App\Utils\SlugPatternUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
@@ -67,17 +70,16 @@ class EventTextGeneratorTest extends TestCase
         // Every non-empty TEXT line carries the RLM; URL-only lines are exempt (see
         // below); blank separator lines stay blank.
         foreach ($lines as $line) {
-            if ($line === '' || str_contains($line, 'eventschedule.test')) {
+            if ($line === '' || str_starts_with($line, 'eventschedule.test')) {
                 continue;
             }
             $this->assertStringStartsWith(self::RLM, $line, "line not RTL-marked: {$line}");
         }
 
-        // URL lines (event link + "want to see your event here?" request link) are
-        // completely clean: no RLM and no isolate, so WhatsApp reliably auto-links
-        // them. The host is the very first character of the line.
-        $urlLines = array_values(array_filter($lines, fn ($l) => str_contains($l, 'eventschedule.test')));
-        $this->assertGreaterThanOrEqual(2, count($urlLines), 'expected event + request URL lines');
+        // The event's link line is completely clean: no RLM and no isolate, so
+        // WhatsApp reliably auto-links it. The host is the very first character of the line.
+        $urlLines = array_values(array_filter($lines, fn ($l) => str_contains($l, 'eventschedule.test') && ! str_contains($l, '/request')));
+        $this->assertCount(1, $urlLines, 'expected the event URL line');
         foreach ($urlLines as $urlLine) {
             $this->assertStringStartsWith('eventschedule.test', $urlLine, "URL line not clean: {$urlLine}");
             $this->assertStringNotContainsString(self::RLM, $urlLine);
@@ -89,6 +91,58 @@ class EventTextGeneratorTest extends TestCase
         $nameLine = collect($lines)->first(fn ($l) => str_contains($l, 'מפגש בדיקה'));
         $this->assertNotNull($nameLine);
         $this->assertStringStartsWith(self::RLM, $nameLine);
+    }
+
+    public function test_the_request_link_opens_the_message_on_one_line_after_its_words(): void
+    {
+        $this->forceDottedHost();
+
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue', [
+            'language_code' => 'he',
+            'accept_requests' => true,
+        ]);
+        $event = $this->createEvent($role, ['name' => 'מפגש בדיקה']);
+
+        $lines = explode("\n", EventTextGenerator::generate($role, [$event]));
+
+        // First line: the words, a space, the link, and nothing after it. The RLM opens the line
+        // (and the bubble) right-to-left; nothing invisible touches the link.
+        $this->assertMatchesRegularExpression('#^'.self::RLM.'להוספת אירוע: eventschedule\.test/\S+/request$#u', $lines[0]);
+        $this->assertStringNotContainsString(self::LRI, $lines[0]);
+        $this->assertSame('', $lines[1]);
+        $this->assertStringContainsString('מפגש בדיקה', $lines[3]);
+        $this->assertCount(1, array_filter($lines, fn ($l) => str_contains($l, '/request')));
+    }
+
+    public function test_the_request_link_line_is_plain_in_a_left_to_right_schedule(): void
+    {
+        $this->forceDottedHost();
+
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue', ['language_code' => 'en', 'accept_requests' => true]);
+        $event = $this->createEvent($role, ['name' => 'Test Night']);
+
+        $lines = explode("\n", EventTextGenerator::generate($role, [$event]));
+
+        $this->assertMatchesRegularExpression('#^Add your event: eventschedule\.test/\S+/request$#', $lines[0]);
+    }
+
+    public function test_a_name_that_ends_in_a_colon_is_not_given_a_second_one(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue', ['language_code' => 'en']);
+        $event = $this->createEvent($role, ['name' => 'Words of Women:']);
+        $plain = $this->createEvent($role, ['name' => 'Jazz Night']);
+
+        $text = EventTextGenerator::generate($role, [$event, $plain], false, "*{event_name}*:\n{url}");
+
+        $this->assertStringContainsString('*Words of Women*:', $text);
+        $this->assertStringNotContainsString('::', $text);
+        $this->assertStringContainsString('*Jazz Night*:', $text);
+
+        // A template with no colon after the name keeps the name as written.
+        $this->assertStringContainsString('*Words of Women:*', EventTextGenerator::generate($role, [$event], false, "*{event_name}*\n{url}"));
     }
 
     public function test_ip_host_url_line_is_clean_for_rtl_schedule(): void
@@ -103,7 +157,7 @@ class EventTextGeneratorTest extends TestCase
 
         $text = EventTextGenerator::generate($role, [$event]);
 
-        $urlLine = collect(explode("\n", $text))->first(fn ($l) => str_contains($l, '192.168.0.10'));
+        $urlLine = collect(explode("\n", $text))->first(fn ($l) => str_contains($l, '192.168.0.10') && ! str_contains($l, '/request'));
         $this->assertNotNull($urlLine, 'expected an IP-host URL line');
         $this->assertStringStartsWith('192.168.0.10', $urlLine);
         $this->assertStringNotContainsString(self::RLM, $urlLine);
@@ -207,7 +261,7 @@ class EventTextGeneratorTest extends TestCase
 
         // Each URL line begins with the bare host (no leading bidi mark) and carries
         // no RLM, so WhatsApp reliably auto-links it.
-        $urlLines = array_values(array_filter(explode("\n", $text), fn ($l) => str_contains($l, 'eventschedule.test')));
+        $urlLines = array_values(array_filter(explode("\n", $text), fn ($l) => str_contains($l, 'eventschedule.test') && ! str_contains($l, '/request')));
         $this->assertNotEmpty($urlLines);
         foreach ($urlLines as $urlLine) {
             $this->assertStringStartsWith('eventschedule.test', $urlLine, "URL line not bare: {$urlLine}");
@@ -304,8 +358,8 @@ class EventTextGeneratorTest extends TestCase
         $event = $event->fresh();
 
         $this->assertSame('in US', trim(EventTextGenerator::parseTemplate('in {country}', $event, $venue, false)));
-        $this->assertSame('show-us', \App\Utils\SlugPatternUtils::generateSlug('{event_name}-{country}', 'Show', null, $event, $venue));
-        $this->assertSame('US', \App\Utils\ListWording::values($event, $curator, 'en', ['country'])['country']);
+        $this->assertSame('show-us', SlugPatternUtils::generateSlug('{event_name}-{country}', 'Show', null, $event, $venue));
+        $this->assertSame('US', ListWording::values($event, $curator, 'en', ['country'])['country']);
 
         if (extension_loaded('gd')) {
             $this->assertSame('in US', $this->overlay($venue, $event, 'in {country}'));
@@ -366,7 +420,7 @@ class EventTextGeneratorTest extends TestCase
 
     private function overlay($role, $event, string $template): string
     {
-        $design = new \App\Services\designs\ListDesign($role, collect([$event]));
+        $design = new ListDesign($role, collect([$event]));
         $parse = new \ReflectionMethod($design, 'parseOverlayText');
         $parse->setAccessible(true);
 

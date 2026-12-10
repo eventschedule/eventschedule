@@ -3152,7 +3152,7 @@ return [
     'event_password_help' => 'Gasten moeten een wachtwoord invoeren om dit evenement te bekijken. Laat leeg voor geen wachtwoord.',
     'event_password_required' => 'Voor dit evenement is een wachtwoord nodig om het te bekijken.',
     'incorrect_password' => 'Onjuist wachtwoord. Probeer het opnieuw.',
-    'want_to_see_your_event_here' => 'Wilt u uw evenement hier zien? Voeg het toe op',
+    'add_your_event_link' => 'Voeg je evenement toe:',
     'approved_schedules' => 'Goedgekeurde agenda\'s',
     'approved_schedules_help' => 'Evenementen ingediend vanuit deze agenda\'s worden automatisch goedgekeurd',
     'add_schedule' => 'Agenda toevoegen',

@@ -403,7 +403,7 @@ example.com/summer-concert</code></pre>
 
         <div class="doc-callout doc-callout-info">
             <div class="doc-callout-title">An invitation at the end</div>
-            <p>If your schedule accepts <a href="{{ route('marketing.docs.managing_schedules') }}#requests" class="doc-link">event requests</a>, a short "want to see your event here?" line and a link to your request page are appended after the last event. Turn off event requests on the schedule to remove it.</p>
+            <p>If your schedule accepts <a href="{{ route('marketing.docs.managing_schedules') }}#requests" class="doc-link">event requests</a>, the text opens with one short line, "Add your event:" followed by the link to your request page. Turn off event requests on the schedule to remove it.</p>
         </div>
     </section>
 

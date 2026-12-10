@@ -3152,7 +3152,7 @@ return [
     'event_password_help' => 'Exige a los invitados que introduzcan una contraseña para ver este evento. Déjalo en blanco para no usar contraseña.',
     'event_password_required' => 'Este evento requiere una contraseña para verlo.',
     'incorrect_password' => 'Contraseña incorrecta. Inténtalo de nuevo.',
-    'want_to_see_your_event_here' => '¿Quieres ver tu evento aquí? Agrégalo en',
+    'add_your_event_link' => 'Añade tu evento:',
     'approved_schedules' => 'Calendarios Aprobados',
     'approved_schedules_help' => 'Los eventos enviados desde estos calendarios se aprobarán automáticamente',
     'add_schedule' => 'Agregar Calendario',

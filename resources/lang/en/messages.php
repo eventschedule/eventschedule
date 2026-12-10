@@ -3502,7 +3502,7 @@ return [
     'event_password_help' => 'Require guests to enter a password to view this event. Leave blank for no password.',
     'event_password_required' => 'This event requires a password to view.',
     'incorrect_password' => 'Incorrect password. Please try again.',
-    'want_to_see_your_event_here' => 'Want to see your event here? Add it at',
+    'add_your_event_link' => 'Add your event:',
     'approved_schedules' => 'Approved schedules',
     'approved_schedules_help' => 'Events submitted from these schedules will be automatically approved',
     'add_schedule' => 'Add schedule',

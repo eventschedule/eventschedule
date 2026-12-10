@@ -3153,7 +3153,7 @@ return [
     'event_password_help' => 'Les invités devront saisir un mot de passe pour voir cet événement. Laissez vide pour aucun mot de passe.',
     'event_password_required' => 'Cet événement nécessite un mot de passe pour être consulté.',
     'incorrect_password' => 'Mot de passe incorrect. Veuillez réessayer.',
-    'want_to_see_your_event_here' => 'Vous voulez voir votre événement ici ? Ajoutez-le sur',
+    'add_your_event_link' => 'Ajoutez votre événement :',
     'approved_schedules' => 'Calendriers approuvés',
     'approved_schedules_help' => 'Les événements soumis depuis ces calendriers seront automatiquement approuvés',
     'add_schedule' => 'Ajouter un calendrier',

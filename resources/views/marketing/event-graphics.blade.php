@@ -924,7 +924,7 @@
                             <div class="es-gal-code-dim">&hellip; then the same four lines for every other event</div>
                         </div>
                         <p class="es-gal-dim mt-4 text-sm">
-                            One entry per event, from a template you control. Asterisks are bold in WhatsApp. If your schedule accepts event submissions, a short "want to see your event here?" line and its link are added at the end.
+                            One entry per event, from a template you control. Asterisks are bold in WhatsApp. If your schedule accepts event submissions, it opens with one short "Add your event:" line and its link.
                         </p>
                     </div>
                 </div>

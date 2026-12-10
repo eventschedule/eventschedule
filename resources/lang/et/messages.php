@@ -3149,7 +3149,7 @@ return [
     'event_password_help' => 'Nõudke külalistelt sündmuse vaatamiseks parooli sisestamist. Kui parooli pole vaja, jätke väli tühjaks.',
     'event_password_required' => 'Selle sündmuse vaatamiseks on vaja parooli.',
     'incorrect_password' => 'Vale parool. Palun proovige uuesti.',
-    'want_to_see_your_event_here' => 'Soovid oma sündmust siin näha? Lisa see aadressil',
+    'add_your_event_link' => 'Lisa oma sündmus:',
     'approved_schedules' => 'Kinnitatud kalendrid',
     'approved_schedules_help' => 'Nendest kalendritest esitatud sündmused kinnitatakse automaatselt',
     'add_schedule' => 'Lisa kalender',

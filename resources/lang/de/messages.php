@@ -3152,7 +3152,7 @@ return [
     'event_password_help' => 'Gäste müssen ein Passwort eingeben, um diese Veranstaltung anzusehen. Leer lassen, wenn kein Passwort verwendet werden soll.',
     'event_password_required' => 'Zum Ansehen dieser Veranstaltung ist ein Passwort erforderlich.',
     'incorrect_password' => 'Falsches Passwort. Bitte versuchen Sie es erneut.',
-    'want_to_see_your_event_here' => 'Möchtest du dein Event hier sehen? Füge es hinzu auf',
+    'add_your_event_link' => 'Eigene Veranstaltung eintragen:',
     'approved_schedules' => 'Genehmigte Kalender',
     'approved_schedules_help' => 'Veranstaltungen, die von diesen Kalendern eingereicht werden, werden automatisch genehmigt',
     'add_schedule' => 'Kalender hinzufügen',

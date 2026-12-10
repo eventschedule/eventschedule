@@ -3163,7 +3163,7 @@ return [
     'event_password_help' => 'Solicită invitaților să introducă o parolă pentru a vedea acest eveniment. Lasă gol pentru fără parolă.',
     'event_password_required' => 'Acest eveniment necesită o parolă pentru vizualizare.',
     'incorrect_password' => 'Parolă incorectă. Vă rugăm încercați din nou.',
-    'want_to_see_your_event_here' => 'Vrei să-ți vezi evenimentul aici? Adaugă-l la',
+    'add_your_event_link' => 'Adaugă evenimentul tău:',
     'approved_schedules' => 'Programe Aprobate',
     'approved_schedules_help' => 'Evenimentele trimise din aceste programe vor fi aprobate automat',
     'add_schedule' => 'Adaugă Program',

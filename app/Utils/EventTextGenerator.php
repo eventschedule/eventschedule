@@ -24,18 +24,15 @@ class EventTextGenerator
         // dependent); forced-English text stays LTR.
         $isRtlLang = ! $forceEnglish && ($role->language_code == 'he' || $role->language_code == 'ar');
 
-        // Normalize to 0-based sequential keys so {number} reflects position regardless of how the caller built the collection.
-        $events = collect($events)->values();
-
-        foreach ($events as $i => $event) {
-            $text .= self::parseTemplate($template, $event, $role, $directRegistration, $urlSettings, $i + 1, $forceEnglish, $isRtlLang);
-            $text .= "\n\n";
-        }
-
-        // Append "Want to see your event here?" message if schedule accepts event requests
+        // "Add your event: example.com/request" opens the message, on ONE line, when the schedule
+        // accepts event requests. It used to close it, as a question on one line and the link on
+        // the next: a reader scrolled past every event to find it, and in a right-to-left
+        // language the sentence ended in a preposition ("... add it at") with the link dropped
+        // to the left edge of the line below. The link ends the line, after a space, so no
+        // invisible character touches it (WhatsApp's link detection needs that, see below), and
+        // in a right-to-left line it sits at the line's end, after the words, as it should.
         if ($role->acceptEventRequests()) {
             $lang = $forceEnglish ? 'en' : strtolower($role->language_code ?? 'en');
-            $message = trans('messages.want_to_see_your_event_here', [], $lang);
 
             if ($domain = $role->handedOutCustomDomain()) {
                 $url = $domain.'/request';
@@ -44,15 +41,15 @@ class EventTextGenerator
             }
             $url = preg_replace('#^https?://#', '', $url);
 
-            // Mark the URL with a Left-to-Right Isolate (U+2066 ... U+2069) so the
-            // per-line pass below can recognize this as a URL line. On its own line
-            // the isolate is stripped back off (leaving a bare, link-detectable URL);
-            // it only survives when a URL sits inline with other text.
-            if ($isRtlLang) {
-                $url = "\u{2066}".$url."\u{2069}";
-            }
+            $text .= trans('messages.add_your_event_link', [], $lang).' '.$url."\n\n";
+        }
 
-            $text .= $message."\n".$url."\n";
+        // Normalize to 0-based sequential keys so {number} reflects position regardless of how the caller built the collection.
+        $events = collect($events)->values();
+
+        foreach ($events as $i => $event) {
+            $text .= self::parseTemplate($template, $event, $role, $directRegistration, $urlSettings, $i + 1, $forceEnglish, $isRtlLang);
+            $text .= "\n\n";
         }
 
         // For RTL languages, prepend a Right-to-Left Mark (U+200F) to every
@@ -66,7 +63,7 @@ class EventTextGenerator
         // auto-detection is unreliable when any invisible char sits next to a URL -
         // a leading mark can stop the match from starting at the URL, and a trailing
         // one can be swallowed into the tapped href and corrupt it. So the isolate
-        // added around the {url} token (parseTemplate) and the request URL above is
+        // added around the {url} token (parseTemplate) is
         // treated as a transient marker here: on a URL-only line it is stripped back
         // off and NO RLM is added, leaving a bare URL that resolves LTR and renders
         // left-aligned inside the RTL bubble (expected for a link). The isolate only
@@ -123,6 +120,12 @@ class EventTextGenerator
         // survives and keeps it a clean LTR run inside the RTL line.
         if ($isolateUrl && ($replacements['{url}'] ?? '') !== '') {
             $replacements['{url}'] = "\u{2066}".$replacements['{url}']."\u{2069}";
+        }
+
+        // A template that puts a colon after the name ("*{event_name}*:") doubled the one a name
+        // already ends with ("Words of women:" printed "*Words of women:*:").
+        if (preg_match('/\{event_name\}[*_~]*[:\x{FF1A}]/u', $template) === 1 && isset($replacements['{event_name}'])) {
+            $replacements['{event_name}'] = preg_replace('/\s*[:\x{FF1A}]+\s*$/u', '', (string) $replacements['{event_name}']);
         }
 
         $result = str_replace(array_keys($replacements), array_values($replacements), $template);

@@ -3209,7 +3209,7 @@ return [
     'event_password_help' => 'דרוש מהאורחים להזין סיסמה כדי לצפות באירוע זה. השאר ריק אם אין צורך בסיסמה.',
     'event_password_required' => 'אירוע זה דורש סיסמה לצפייה.',
     'incorrect_password' => 'סיסמה שגויה. אנא נסה שוב.',
-    'want_to_see_your_event_here' => 'רוצה לראות את האירוע שלך כאן? הוסף אותו ב',
+    'add_your_event_link' => 'להוספת אירוע:',
     'approved_schedules' => 'לוחות זמנים מאושרים',
     'approved_schedules_help' => 'אירועים שיוגשו מלוחות זמנים אלה יאושרו אוטומטית',
     'add_schedule' => 'הוסף לוח זמנים',
