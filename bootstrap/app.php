@@ -16,6 +16,7 @@ use App\Http\Middleware\RecordActiveDay;
 use App\Http\Middleware\RedirectIfAuthenticated;
 use App\Http\Middleware\RedirectPublicPath;
 use App\Http\Middleware\RedirectToAppSubdomain;
+use App\Http\Middleware\RedirectWwwHost;
 use App\Http\Middleware\ResolveCustomDomain;
 use App\Http\Middleware\SanitizeUserAgent;
 use App\Http\Middleware\SecurityHeaders;
@@ -139,6 +140,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Detect trailing slash in URL before Laravel normalizes it
         $middleware->prepend(DetectTrailingSlash::class);
+
+        // An address on the www host goes to the page that replaced it in one 301, ahead of
+        // DetectTrailingSlash, whose own hop for a trailing slash was a second one there.
+        $middleware->prepend(RedirectWwwHost::class);
 
         $middleware->append(SecurityHeaders::class);
 

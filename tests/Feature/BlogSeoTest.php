@@ -532,7 +532,7 @@ class BlogSeoTest extends TestCase
 
     public function test_the_daily_generator_does_nothing_when_a_post_was_published_two_hours_ago(): void
     {
-        config(['app.hosted' => true]);
+        config(['app.hosted' => true, 'blog.autopublish' => true]);
 
         $recent = $this->makePost(['title' => 'Published Earlier']);
         DB::table('blog_posts')->where('id', $recent->id)->update(['created_at' => now()->subHours(2)]);
@@ -551,7 +551,7 @@ class BlogSeoTest extends TestCase
      */
     public function test_the_sub_audience_generator_does_nothing_when_a_post_was_created_three_hours_ago(): void
     {
-        config(['app.hosted' => true]);
+        config(['app.hosted' => true, 'blog.autopublish' => true]);
 
         $recent = $this->makePost(['title' => 'Daily Post From Midnight']);
         DB::table('blog_posts')->where('id', $recent->id)->update(['created_at' => now()->subHours(3)]);
@@ -569,7 +569,7 @@ class BlogSeoTest extends TestCase
      */
     public function test_the_sub_audience_generator_waits_a_week_after_its_last_post(): void
     {
-        config(['app.hosted' => true, 'blog.sub_audience_every_days' => 7]);
+        config(['app.hosted' => true, 'blog.autopublish' => true, 'blog.sub_audience_every_days' => 7]);
 
         $slug = collect(config('sub_audiences'))->first()['sub_audiences'];
         $slug = collect($slug)->first()['slug'];
@@ -590,7 +590,7 @@ class BlogSeoTest extends TestCase
      */
     public function test_the_daily_generator_does_nothing_when_a_post_was_created_24_hours_ago(): void
     {
-        config(['app.hosted' => true]);
+        config(['app.hosted' => true, 'blog.autopublish' => true]);
 
         $recent = $this->makePost(['title' => 'Sub-Audience Post From Yesterday', 'slug' => 'for-solo-artists']);
         DB::table('blog_posts')->where('id', $recent->id)->update(['created_at' => now()->subHours(24)]);

@@ -265,6 +265,30 @@ final class ScheduleAccess
             ->whereNot(fn ($q) => self::constrainDemoContent($q));
     }
 
+    /**
+     * Whether this schedule's own pages have nothing on them to index: no event it ever accepted
+     * (past ones count) and no description. Such a page is the schedule's name over an empty
+     * calendar, and many of them are a thin-content signal for the whole property (293 of 664
+     * schedules had no listed event when the global sitemap began leaving them out).
+     *
+     * Only the schedule's own pages ask this (the robots meta in layouts/app-guest.blade.php, not
+     * an event's page) and its own sitemap, which then has nothing to list. The global sitemap
+     * already leaves out a schedule with no accepted event. One event, or a description, and the
+     * page is indexed again. Read on a fully loaded row: a narrowed select reads the description
+     * as empty.
+     */
+    public function hasNothingToIndex(): bool
+    {
+        if (! $this->role->exists || filled(trim((string) $this->role->description)) || filled(trim((string) $this->role->short_description))) {
+            return false;
+        }
+
+        return ! DB::table('event_role')
+            ->where('role_id', $this->role->id)
+            ->where('is_accepted', true)
+            ->exists();
+    }
+
     public function isEditableBy(?User $user): bool
     {
         if (! $user) {

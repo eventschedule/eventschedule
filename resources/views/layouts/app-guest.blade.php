@@ -191,8 +191,10 @@
              countyfairgrounds, weekendyogaretreat, battleofthebands, karateclub and painting alone
              took ~165k of 637k requests in 89 days, several out-crawling the tenant that earns 44%
              of the property's clicks - and thousands of thin fabricated event pages are a
-             site-wide quality signal. They stay fully viewable; only the indexing goes. --}}
-        @if ($noIndex || request()->embed || request('graphic') || (isset($event) && $event->exists && ($event->is_private || $event->is_draft)) || ($role->exists && ! (new \App\Services\Schedules\ScheduleAccess($role))->isIndexableHost()))
+             site-wide quality signal. They stay fully viewable; only the indexing goes. The
+             schedule's own pages also answer noindex while it has no accepted event and no
+             description (ScheduleAccess::hasNothingToIndex()); an event's page keeps its own rule. --}}
+        @if ($noIndex || request()->embed || request('graphic') || (isset($event) && $event->exists && ($event->is_private || $event->is_draft)) || ($role->exists && ! (new \App\Services\Schedules\ScheduleAccess($role))->isIndexableHost()) || (! (isset($event) && $event->exists) && (new \App\Services\Schedules\ScheduleAccess($role))->hasNothingToIndex()))
             <meta name="robots" content="noindex, nofollow">
         @else
             {{-- max-image-preview:large and the uncapped snippet and video previews, as on the

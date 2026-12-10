@@ -12,6 +12,16 @@
 
 return [
     /*
+    | Whether the two generators (app:generate-daily-blog-post and app:generate-sub-audience-blog)
+    | write and publish posts on their own. Off unless BLOG_AUTOPUBLISH says otherwise: by
+    | 2026-12, 229 of the 266 blog pages Google showed had drawn no click in 26 weeks, and a batch
+    | of unreviewed generated pages is a quality signal for the whole site.
+    | Each command asks this itself, so the scheduler and /translate_data stop together. An
+    | admin's Generate button is a person choosing to write one, and does not ask it.
+    */
+    'autopublish' => (bool) env('BLOG_AUTOPUBLISH', false),
+
+    /*
     | The days between two posts from app:generate-sub-audience-blog (0 for no gap). It runs
     | first each morning, and any post holds the planned daily post back for 25 hours.
     */

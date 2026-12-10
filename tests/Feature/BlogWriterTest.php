@@ -339,18 +339,11 @@ class BlogWriterTest extends TestCase
 
     public function test_the_daily_command_publishes_what_passes_and_says_when_it_holds(): void
     {
-        // The command skips about three days in ten at random: seed a day it writes.
-        for ($seed = 1; ; $seed++) {
-            mt_srand($seed);
-            if (rand(1, 100) <= 70) {
-                break;
-            }
-        }
+        config(['blog.autopublish' => true]);
 
         $plan = $this->brief(['topic' => 'Pricing door tickets for a small night', 'closest_existing' => [], 'what_this_adds' => 'Numbers.']);
         $this->model(['plan' => $plan, 'draft' => $this->goodPost(), 'edit' => $this->goodPost()]);
 
-        mt_srand($seed);
         $this->artisan('app:generate-daily-blog-post')->expectsOutputToContain('Created blog post: How to Price Door Tickets for a Small Night')->assertExitCode(0);
 
         $this->assertSame(1, BlogPost::published()->count());
@@ -363,20 +356,49 @@ class BlogWriterTest extends TestCase
 
     public function test_two_generators_cannot_write_at_once(): void
     {
-        for ($seed = 1; ; $seed++) {
-            mt_srand($seed);
-            if (rand(1, 100) <= 70) {
-                break;
-            }
-        }
+        config(['blog.autopublish' => true]);
 
         $this->model([]);
         $this->assertTrue(BlogWriter::claim());
 
-        mt_srand($seed);
         $this->artisan('app:generate-daily-blog-post')->expectsOutputToContain('Another blog post is being written')->assertExitCode(0);
 
         $this->assertSame([], $this->asked, 'the model was asked while another post was being written');
+    }
+
+    /**
+     * The generators write nothing on their own unless BLOG_AUTOPUBLISH turns them on: the posts
+     * they wrote unattended were most of the blog's pages that never drew a click. Every day
+     * now, not seven in ten: the random skip only made the pattern look human.
+     */
+    public function test_the_generators_write_nothing_unless_autopublish_is_on(): void
+    {
+        $this->assertFalse(config('blog.autopublish'), 'autopublish is on by default');
+
+        $this->model(['plan' => $this->brief(), 'brief' => $this->brief(), 'draft' => $this->goodPost(), 'edit' => $this->goodPost()]);
+
+        $this->artisan('app:generate-daily-blog-post')->expectsOutputToContain('BLOG_AUTOPUBLISH is off')->assertExitCode(0);
+        $this->artisan('app:generate-sub-audience-blog')->expectsOutputToContain('BLOG_AUTOPUBLISH is off')->assertExitCode(0);
+        $this->artisan('app:generate-sub-audience-blog', ['--all' => true])->expectsOutputToContain('BLOG_AUTOPUBLISH is off')->assertExitCode(0);
+
+        $this->assertSame([], $this->asked, 'the model was asked with autopublish off');
+        $this->assertSame(0, BlogPost::count());
+        $this->assertFalse(BlogWriter::busy());
+    }
+
+    public function test_the_daily_command_writes_every_day_it_is_on(): void
+    {
+        config(['blog.autopublish' => true]);
+
+        // No seeding: a run with nothing published in the last day always writes.
+        foreach ([1, 2, 3] as $day) {
+            BlogPost::query()->delete();
+            $plan = $this->brief(['topic' => 'Pricing door tickets for a small night', 'closest_existing' => [], 'what_this_adds' => 'Numbers.']);
+            $this->model(['plan' => $plan, 'draft' => $this->goodPost(), 'edit' => $this->goodPost()]);
+
+            $this->artisan('app:generate-daily-blog-post')->expectsOutputToContain('Created blog post')->assertExitCode(0);
+            $this->assertSame(1, BlogPost::count(), "run {$day} skipped");
+        }
     }
 
     public function test_the_admins_generate_button_runs_one_step_a_request(): void

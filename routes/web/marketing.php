@@ -520,7 +520,7 @@ if (config('app.is_nexus')) {
             Route::get('/docs/newsletters', fn () => redirect('https://'._base_domain().'/docs/newsletters', 301));
             Route::get('/docs/analytics', fn () => redirect('https://'._base_domain().'/docs/analytics', 301));
             Route::get('/docs/account-settings', fn () => redirect('https://'._base_domain().'/docs/account-settings', 301));
-            Route::get('/docs/availability', fn () => redirect('https://'._base_domain().'/docs/availability', 301));
+            Route::get('/docs/availability', fn () => redirect('https://'._base_domain().'/docs/managing-schedules#availability', 301));
             Route::get('/docs/boost', fn () => redirect('https://'._base_domain().'/docs/boost', 301));
             Route::get('/docs/ai-import', fn () => redirect('https://'._base_domain().'/docs/ai-import', 301));
             Route::get('/docs/scan-agenda', fn () => redirect('https://'._base_domain().'/docs/scan-agenda', 301));

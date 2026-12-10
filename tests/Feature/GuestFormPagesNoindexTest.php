@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Services\Schedules\ScheduleAccess;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -77,8 +78,10 @@ class GuestFormPagesNoindexTest extends TestCase
         }
 
         // The control: every one of these schedules is indexable, so the layout's schedule rule is
-        // not what put noindex on the pages above.
+        // not what put noindex on the pages above. A description, because a schedule with no
+        // accepted event and none is noindex on its own page for that alone.
         foreach ([$submits, $imports, $books, $shop, $rides, $locked] as $role) {
+            DB::table('roles')->where('id', $role->id)->update(['description' => 'Readings, talks and the odd quiz night.']);
             $this->assertTrue((new ScheduleAccess($role->fresh()))->isIndexableHost());
             $this->assertIndexable($this->robotsOf(route('role.view_guest', ['subdomain' => $role->subdomain])));
         }
@@ -87,7 +90,7 @@ class GuestFormPagesNoindexTest extends TestCase
     /** A schedule's /book is its service menu, and stays indexable. */
     public function test_the_appointment_booking_pages_stay_indexable(): void
     {
-        $role = $this->createRole($this->createOwner(), 'talent');
+        $role = $this->createRole($this->createOwner(), 'talent', ['description' => 'Coaching for singers.']);
         $first = $this->createAppointmentType($role, ['name' => 'Intro Call']);
         $this->createAppointmentType($role, ['name' => 'Full Session']);
 

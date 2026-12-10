@@ -1,21 +1,12 @@
-{{-- Self-canonical, deliberately.
-
-     The body is the same partial the selfhost page renders, and this page briefly carried
-     canonical="/docs/selfhost/federation" to consolidate the two. That contradicted the repo
-     convention this page exists under: federation is available to every non-nexus install, so its
-     docs are MIRRORED across both trees rather than living in one - which is why
-     tests/Feature/FederationDocsTest.php asserts that both pages render, that both are in the docs
-     search index, and that both are listed in sitemap.blade.php. A page you deliberately publish,
-     link to from docs/saas/setup.blade.php, give a config/docs.php manifest entry and submit in the
-     sitemap must not then tell Google to ignore it: that is the one combination Search Console
-     files as "Alternate page with proper canonical tag", i.e. permanently unindexed.
-
-     The title, description and lede are written for a SaaS operator rather than a selfhoster, which
-     is what makes the two distinct pages sharing one body. If they should ever really consolidate,
-     that is a product decision that has to move the test, the manifest entry, the search index and
-     the setup-guide link together - not a canonical on its own. --}}
+{{-- Canonical to the selfhost page, which renders the same partial: the two shared one body
+     under two titles, and Google was choosing between them for itself. Federation works the
+     same way on either kind of install, so one page is indexed and the selfhost one carries it.
+     This page stays where it is for the setup guide's link, the docs manifest and the docs
+     search, and is left out of the sitemap, because a listed page that names another as its
+     canonical is the contradiction SitemapCoverageTest refuses. --}}
 <x-docs-page
     key="saas/federation"
+    canonical="/docs/selfhost/federation"
     title="The Event Schedule Network on a White-Label SaaS - Event Schedule"
     description="Share your customers' public events with the eventschedule.com listings. Each customer schedule opts in for itself, and every listing links back to you."
     lede="Share your customers' public events with the eventschedule.com listings and send the discovery traffic back to your platform. You turn the network on for the whole install, eventschedule.com approves it once, and each customer's schedule then chooses whether to be listed."
