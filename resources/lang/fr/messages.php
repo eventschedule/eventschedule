@@ -145,7 +145,7 @@ return [
     'show_next_event' => 'Afficher le prochain événement',
     'show_next_event_help' => 'Des cartes au-dessus du calendrier pour vos trois prochains événements, la première en grand. La vue en liste ne les affiche jamais, car la liste commence elle-même par le prochain événement.',
     'hide_videos' => 'Masquer les vidéos des artistes',
-    'hide_videos_help' => 'Lorsqu\'activé, le bandeau de vidéos des artistes de vos prochains événements ne sera pas affiché sur le calendrier public.',
+    'hide_videos_help' => 'Les vidéos YouTube des artistes ne sont affichées ni sur la page de ce planning ni sur les pages de ses événements.',
     'show_accessibility_widget' => 'Afficher le widget d\'accessibilité',
     'show_accessibility_widget_help' => 'Lorsqu\'activé, un widget d\'accessibilité s\'affichera sur le calendrier public afin que les visiteurs puissent ajuster la taille de police, le contraste et le mouvement.',
     'show_subscribe_panel' => 'Afficher le panneau d\'inscription',

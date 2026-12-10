@@ -1201,6 +1201,18 @@ class Role extends Model implements MustVerifyEmail
         return $href !== null && $slug !== '' ? (new ScheduleUrls($this))->guestPathBase().'/'.$slug : $href;
     }
 
+    /**
+     * Whether this schedule's pages leave its performers' videos out: the strip on its own page
+     * and each performer's videos on an event page shown under its address (the same event under
+     * the venue's or a performer's own address still shows them). Fan videos have their own
+     * switch. Offered to venues and curators only, so a value an event schedule kept from another
+     * type is never read.
+     */
+    public function hidesPerformerVideos(): bool
+    {
+        return ! $this->isTalent() && (bool) $this->hide_videos;
+    }
+
     public function getFirstVideoUrl()
     {
         if (! $this->youtube_links) {

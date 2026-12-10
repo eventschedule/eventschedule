@@ -145,7 +145,7 @@ return [
     'show_next_event' => 'Afișează Evenimentul Următor',
     'show_next_event_help' => 'Carduri deasupra calendarului pentru următoarele tale trei evenimente, primul mare. Vizualizarea listă nu le afișează niciodată, deoarece lista începe chiar cu următorul eveniment.',
     'hide_videos' => 'Ascunde Videoclipurile Artiștilor',
-    'hide_videos_help' => 'Când este activat, banda de videoclipuri cu artiștii evenimentelor tale viitoare nu va fi afișată în calendarul public.',
+    'hide_videos_help' => 'Videoclipurile YouTube ale artiștilor nu sunt afișate pe pagina acestui program și nici pe paginile evenimentelor sale.',
     'show_accessibility_widget' => 'Afișează Widget-ul de Accesibilitate',
     'show_accessibility_widget_help' => 'Când este activat, un widget de accesibilitate va fi afișat în calendarul public pentru ca vizitatorii să poată ajusta dimensiunea fontului, contrastul și mișcarea.',
     'show_subscribe_panel' => 'Afișează Panoul de Abonare',

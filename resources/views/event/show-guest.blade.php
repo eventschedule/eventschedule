@@ -307,7 +307,11 @@
           // one line of text each, which is a worse page than the one this replaced. Anything with
           // something to show keeps its card; the rest become one compact list below.
           $allMembers = $event->members();
-          $talentMembers = $allMembers->filter(fn($m) => $m->isClaimed() || $m->getFirstVideoUrl() || $m->profile_image_url || $m->description);
+          // "Hide performers' videos" on the schedule this page is shown under (the address's
+          // schedule, not the event's): the same event under the venue's or a performer's own
+          // address still shows them. Fan videos have their own switch further down.
+          $showPerformerVideos = ! $role->hidesPerformerVideos();
+          $talentMembers = $allMembers->filter(fn($m) => $m->isClaimed() || ($showPerformerVideos && $m->getFirstVideoUrl()) || $m->profile_image_url || $m->description);
           // Each card asks is_demo_role() of its act, which reads the act's owner.
           $talentMembers->loadMissing('user');
           $bareTalent = $allMembers->reject(fn($m) => $talentMembers->contains('id', $m->id));
@@ -1779,7 +1783,7 @@
                          "cleared" while doing nothing. A claimed act's own team still gets the
                          per-video control below. Only worth offering for more than one video;
                          otherwise the per-video remove says the same thing.  --}}
-                    @if (auth()->user() && auth()->user()->canEditEvent($event) && ! $each->isClaimed() && $each->youtube_links && count($each->decodeLinks('youtube_links')) > 1)
+                    @if ($showPerformerVideos && auth()->user() && auth()->user()->canEditEvent($event) && ! $each->isClaimed() && $each->youtube_links && count($each->decodeLinks('youtube_links')) > 1)
                       <button type="button"
                         class="clear-videos-btn inline-flex items-center rounded-md px-3 py-1.5 text-xs font-semibold text-red-600 bg-white dark:bg-gray-800 border border-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 shadow-sm"
                         data-clear-url="{{ app_url(route('event.clear_videos', ['subdomain' => $role->subdomain, 'event_hash' => App\Utils\UrlUtils::encodeId($event->id), 'role_hash' => App\Utils\UrlUtils::encodeId($each->id)], false)) }}">
@@ -1813,7 +1817,7 @@
                 @endif
 
                 {{-- YouTube videos --}}
-                @if ($each->youtube_links)
+                @if ($showPerformerVideos && $each->youtube_links)
                   @php
                     $sidebarVideoLinks = $each->decodeLinks('youtube_links');
                   @endphp

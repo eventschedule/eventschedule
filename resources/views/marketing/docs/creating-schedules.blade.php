@@ -571,7 +571,7 @@
         <span id="videos-links"></span>
         <h3 id="videos" class="doc-subheading">Videos</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">Click <strong class="text-gray-900 dark:text-white">+ Add Video</strong>, paste a YouTube link, and it is added with its thumbnail and title. Your videos appear in a panel on your schedule page, and the closed row names the first few.</p>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">A Venue or Curator schedule's page also shows a strip of videos from the performers of its upcoming events. <strong class="text-gray-900 dark:text-white">Hide Performers' Videos</strong>, in this row, takes that strip off and leaves your own videos where they are. An event schedule has no such strip, so it has no switch.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">A Venue or Curator schedule's page also shows a strip of videos from the performers of its upcoming events. <strong class="text-gray-900 dark:text-white">Hide Performers' Videos</strong>, in this row, takes that strip off and leaves your own videos where they are. It also leaves the performers' videos off your event pages, when they are opened at your schedule's address: the same event opened at a venue's or a performer's own address still shows them, unless that schedule hides them too. Videos fans add to an event have their own switch, and nothing is removed from any performer's page. An event schedule has no such strip, so it has no switch.</p>
 
         <!-- Gallery -->
         <h3 id="gallery" class="doc-subheading">Gallery <x-doc-badge plan="pro" /></h3>

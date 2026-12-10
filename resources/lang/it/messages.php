@@ -144,7 +144,7 @@ return [
     'show_next_event' => 'Mostra Prossimo Evento',
     'show_next_event_help' => 'Schede sopra il calendario per i tuoi prossimi tre eventi, la prima in grande. La vista elenco non le mostra mai, perché l’elenco si apre già sul prossimo evento.',
     'hide_videos' => 'Nascondi Video degli Artisti',
-    'hide_videos_help' => 'Quando abilitato, la striscia di video degli artisti dei tuoi prossimi eventi non verrà mostrata nel calendario pubblico.',
+    'hide_videos_help' => 'I video YouTube degli artisti non vengono mostrati né nella pagina di questo calendario né nelle pagine dei suoi eventi.',
     'show_accessibility_widget' => 'Mostra Widget di Accessibilità',
     'show_accessibility_widget_help' => 'Quando abilitato, un widget di accessibilità verrà mostrato nel calendario pubblico in modo che i visitatori possano regolare la dimensione del carattere, il contrasto e il movimento.',
     'show_subscribe_panel' => 'Mostra Pannello di Iscrizione',

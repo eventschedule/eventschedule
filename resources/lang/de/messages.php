@@ -1006,7 +1006,7 @@ return [
     'show_next_event' => 'Nächste Veranstaltung anzeigen',
     'show_next_event_help' => 'Karten über dem Kalender für Ihre nächsten drei Veranstaltungen, die erste groß. In der Listenansicht erscheinen sie nie, weil die Liste selbst mit der nächsten Veranstaltung beginnt.',
     'hide_videos' => 'Videos der Künstler ausblenden',
-    'hide_videos_help' => 'Wenn aktiviert, wird die Leiste mit Videos der Künstler Ihrer kommenden Veranstaltungen nicht im öffentlichen Kalender angezeigt.',
+    'hide_videos_help' => 'YouTube-Videos der Künstler werden weder auf der Seite dieses Zeitplans noch auf den Seiten seiner Veranstaltungen angezeigt.',
     'show_accessibility_widget' => 'Barrierefreiheits-Widget anzeigen',
     'show_accessibility_widget_help' => 'Wenn aktiviert, wird im öffentlichen Kalender ein Barrierefreiheits-Widget angezeigt, mit dem Besucher Schriftgröße, Kontrast und Bewegung anpassen können.',
     'show_subscribe_panel' => 'Bereich „Bleib auf dem Laufenden“ anzeigen',

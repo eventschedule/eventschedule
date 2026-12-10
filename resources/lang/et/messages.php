@@ -145,7 +145,7 @@ return [
     'show_next_event' => 'Näita Järgmist Sündmust',
     'show_next_event_help' => 'Kaardid kalendri kohal teie järgmise kolme sündmusega, esimene suurelt. Loendivaates neid ei kuvata, sest loend algab ise järgmise sündmusega.',
     'hide_videos' => 'Peida Esinejate Videod',
-    'hide_videos_help' => 'Kui see on lubatud, ei kuvata avalikus kalendris teie eelseisvate sündmuste esinejate videoriba.',
+    'hide_videos_help' => 'Esinejate YouTube\'i videoid ei näidata selle ajakava lehel ega selle sündmuste lehtedel.',
     'show_accessibility_widget' => 'Näita juurdepääsetavuse vidinat',
     'show_accessibility_widget_help' => 'Kui see on lubatud, kuvatakse avalikus kalendris juurdepääsetavuse vidin, et külastajad saaksid kohandada fondisuurust, kontrasti ja liikumist.',
     'show_subscribe_panel' => 'Näita liitumispaneeli',

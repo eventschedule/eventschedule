@@ -144,7 +144,7 @@ return [
     'show_next_event' => 'Show next event',
     'show_next_event_help' => 'Cards above the calendar for your next three events, the first one large. The list view never shows them, because the list opens on the next event itself.',
     'hide_videos' => 'Hide performers\' videos',
-    'hide_videos_help' => 'When enabled, the strip of videos from your upcoming events\' performers will not be shown on the public schedule.',
+    'hide_videos_help' => 'Performers\' YouTube videos are not shown on this schedule\'s page or on its event pages.',
     'show_accessibility_widget' => 'Show accessibility widget',
     'show_accessibility_widget_help' => 'When enabled, an accessibility widget will be shown on the public schedule so visitors can adjust font size, contrast, and motion.',
     'show_subscribe_panel' => 'Show sign-up panel',

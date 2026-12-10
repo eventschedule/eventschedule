@@ -144,7 +144,7 @@ return [
     'show_next_event' => 'Toon Volgend Evenement',
     'show_next_event_help' => 'Kaarten boven de agenda voor je volgende drie evenementen, de eerste groot. De lijstweergave toont ze nooit, omdat de lijst zelf met het volgende evenement begint.',
     'hide_videos' => 'Video\'s van artiesten verbergen',
-    'hide_videos_help' => 'Wanneer ingeschakeld, wordt de strook met video\'s van de artiesten van uw komende evenementen niet weergegeven op de openbare agenda.',
+    'hide_videos_help' => 'YouTube-video\'s van artiesten worden niet getoond op de pagina van deze agenda en ook niet op de pagina\'s van de evenementen ervan.',
     'show_accessibility_widget' => 'Toegankelijkheidswidget weergeven',
     'show_accessibility_widget_help' => 'Wanneer ingeschakeld, wordt een toegankelijkheidswidget weergegeven op de openbare agenda zodat bezoekers de tekengrootte, het contrast en de beweging kunnen aanpassen.',
     'show_subscribe_panel' => 'Aanmeldpaneel weergeven',
