@@ -14,7 +14,6 @@ return [
     'App\\Services\\Ai\\GeminiClient::sendRequest' => 216, // Lane 18b: GeminiUtils::sendRequest() moved whole out of app/Utils (not budgeted there), not new code
     'App\\Services\\Outbound\\YouTubeSearch::searchYouTube' => 175, // Lane 18b: GeminiUtils::searchYouTube() moved whole out of app/Utils (not budgeted there), not new code
     'App\\Services\\Events\\Api\\EventApiData::toApiData' => 176, // P-B: Event::toApiData() moved whole out of the model (not budgeted there), not new code
-    'App\\Services\\Schedules\\ScheduleSaveGuard::apply' => 165, // S2.2: the prelude of RoleController::update() (1431), moved verbatim, not new code
     'App\\Http\\Controllers\\InvoiceNinjaController::eventPurchaseWebhook' => 198,
     'App\\Http\\Controllers\\Traits\\CalendarDataTrait::calendarEventToVueArray' => 198,
     'App\\Services\\Analytics\\AnalyticsService::getCheckinStats' => 197,

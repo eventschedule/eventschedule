@@ -48,25 +48,7 @@ final class ScheduleSaveGuard
     {
         // Demo mode restrictions - prevent changes to sensitive settings
         if ($demoMode) {
-            // Put the sensitive fields back as stored
-            $form->merge([
-                'language_code' => $role->language_code,
-                'translation_language_code' => $role->translation_language_code,
-                'timezone' => $role->timezone,
-                'new_subdomain' => $role->subdomain,
-                'custom_domain' => $role->custom_domain,
-                'custom_css' => $role->custom_css,
-                'google_calendar_id' => RoleUser::where('role_id', $role->id)->where('user_id', $role->user_id)->first()?->google_calendar_id,
-                'sync_direction' => $role->sync_direction,
-                'caldav_sync_direction' => $role->caldav_sync_direction,
-                'email_settings' => null,
-                // Adding a source rewrites thousands of event links, which is exactly the
-                // kind of change demo mode exists to prevent.
-                'source_schedules_submitted' => 0,
-            ]);
-            // No pictures from the demo account. `$request->files->remove()` never took effect here
-            // (allFiles() had already been read) and named the wrong header and background keys.
-            array_map($form->removeFile(...), ['profile_image', 'header_image_url', 'background_image_url', 'new_sponsor_logos']);
+            self::keepDemoSettings($form, $role);
         }
 
         // A calendar row posts the direction it was drawn with (role/partials/calendar-publish-
@@ -208,6 +190,33 @@ final class ScheduleSaveGuard
                 'custom_domain_mode' => $role->custom_domain_mode,
             ]);
         }
+    }
+
+    /**
+     * The demo account's save (apply()): the settings a visitor must not change put back as stored,
+     * and no pictures taken.
+     */
+    private static function keepDemoSettings(ScheduleForm $form, Role $role): void
+    {
+        // Put the sensitive fields back as stored
+        $form->merge([
+            'language_code' => $role->language_code,
+            'translation_language_code' => $role->translation_language_code,
+            'timezone' => $role->timezone,
+            'new_subdomain' => $role->subdomain,
+            'custom_domain' => $role->custom_domain,
+            'custom_css' => $role->custom_css,
+            'google_calendar_id' => RoleUser::where('role_id', $role->id)->where('user_id', $role->user_id)->first()?->google_calendar_id,
+            'sync_direction' => $role->sync_direction,
+            'caldav_sync_direction' => $role->caldav_sync_direction,
+            'email_settings' => null,
+            // Adding a source rewrites thousands of event links, which is exactly the
+            // kind of change demo mode exists to prevent.
+            'source_schedules_submitted' => 0,
+        ]);
+        // No pictures from the demo account. `$request->files->remove()` never took effect here
+        // (allFiles() had already been read) and named the wrong header and background keys.
+        array_map($form->removeFile(...), ['profile_image', 'header_image_url', 'background_image_url', 'new_sponsor_logos']);
     }
 
     /**
