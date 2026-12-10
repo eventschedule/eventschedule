@@ -56,6 +56,18 @@ class MarketingDataCharacterizationTest extends TestCase
         'ticketleap', 'songkick', 'allevents', 'universe',
     ];
 
+    /**
+     * Competitors and tools whose own page was folded into its hub on 2026-12-10 (no click in 26
+     * weeks): the route is a 301 to /compare or /replace, and the data stays, because the /compare
+     * hub still sets each competitor beside the app in its head-to-head picker.
+     */
+    private const FOLDED_COMPARISONS = [
+        'timely', 'the-events-calendar', 'bandsintown', 'posh', 'partiful', 'facebook-events',
+        'zeffy', 'tockify', 'mobilizon', 'ticketleap', 'allevents', 'universe',
+    ];
+
+    private const FOLDED_REPLACEMENTS = ['google-forms', 'canva', 'surveymonkey', 'trello'];
+
     private const REPLACEMENT_KEYS = [
         'google-forms', 'mailchimp', 'canva', 'linktree', 'google-sheets',
         'calendly', 'surveymonkey', 'doodle', 'qr-code-generators',
@@ -77,9 +89,13 @@ class MarketingDataCharacterizationTest extends TestCase
         $data = $this->collectData(ComparisonData::class, self::COMPARISON_KEYS);
 
         $routes = $this->namedRoutesMatching('marketing.compare_');
-        $this->assertCount(count(self::COMPARISON_KEYS), $routes);
+        $this->assertCount(count(self::COMPARISON_KEYS) - count(self::FOLDED_COMPARISONS), $routes);
 
-        foreach (self::COMPARISON_KEYS as $key) {
+        foreach (self::FOLDED_COMPARISONS as $key) {
+            $this->get('/'.$key.'-alternative')->assertStatus(301)->assertRedirect(route('marketing.compare'));
+        }
+
+        foreach (array_diff(self::COMPARISON_KEYS, self::FOLDED_COMPARISONS) as $key) {
             $competitorName = $data[$key]['competitor']['name']
                 ?? $data[$key]['competitorName']
                 ?? $data[$key]['name']
@@ -97,7 +113,11 @@ class MarketingDataCharacterizationTest extends TestCase
         $data = $this->collectData(ReplacementData::class, self::REPLACEMENT_KEYS);
 
         $routes = $this->namedRoutesMatching('marketing.replace_');
-        $this->assertCount(count(self::REPLACEMENT_KEYS), $routes);
+        $this->assertCount(count(self::REPLACEMENT_KEYS) - count(self::FOLDED_REPLACEMENTS), $routes);
+
+        foreach (self::FOLDED_REPLACEMENTS as $key) {
+            $this->get('/'.$key.'-replacement')->assertStatus(301)->assertRedirect(route('marketing.replace'));
+        }
 
         foreach ($routes as $route) {
             $response = $this->get('/'.$route->uri());

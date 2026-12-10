@@ -1517,7 +1517,7 @@
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <h2 class="es-dash-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
             <div class="grid grid-cols-2 gap-4 md:grid-cols-4" data-reveal-group="70">
-                @foreach ([['/for-venues', 'Venues'], ['/for-curators', 'Curators'], ['/for-bars', 'Bars'], ['/for-musicians', 'Musicians']] as [$relHref, $relName])
+                @foreach ([['/for-venues', 'Venues'], ['/for-curators', 'Curators'], ['/for-bars', 'Bars'], ['/for-live-concerts', 'Live Concerts']] as [$relHref, $relName])
                     <a href="{{ marketing_url($relHref) }}" class="es-dash-hover es-dash-card group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
                         <span class="es-dash-hover-title es-dash-ink mb-3 text-sm font-semibold transition-colors">For {{ $relName }}</span>
                         <span class="es-dash-hover-arrow es-dash-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">

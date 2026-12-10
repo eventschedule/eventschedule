@@ -1274,7 +1274,7 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-reveal-group="70">
                 @php
                     $popular = [
-                        ['/for-musicians', 'Musicians', 'Gigs in the calendar you check on the way to the gig.'],
+                        ['/for-djs', 'DJs', 'Sets in the calendar you check on the way to the gig.'],
                         ['/for-venues', 'Venues', 'A room diary that agrees with the public listings.'],
                         ['/for-theaters', 'Theaters', 'One event for a whole run, and one feed entry per date.'],
                     ];

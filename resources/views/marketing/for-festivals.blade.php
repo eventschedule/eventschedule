@@ -1259,7 +1259,7 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" data-reveal-group="70">
                 @foreach ([
                     ['/for-live-concerts', 'Live Concerts'],
-                    ['/for-food-trucks-and-vendors', 'Food Trucks & Vendors'],
+                    ['/for-farmers-markets', 'Farmers Markets'],
                     ['/for-curators', 'Curators'],
                     ['/for-music-venues', 'Music Venues'],
                 ] as [$relHref, $relName])

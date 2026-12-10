@@ -2101,7 +2101,7 @@
                         <h2 class="oc-h2" data-reveal style="--reveal-delay: 0.06s;">Related pages</h2>
 
                         <div class="oc-electives" data-reveal-group="70">
-                            @foreach ([['/for-workshop-instructors', 'Workshop Instructors'], ['/for-webinars', 'Webinars'], ['/for-fitness-and-yoga', 'Fitness & Yoga'], ['/for-virtual-conferences', 'Virtual Conferences']] as [$relHref, $relName])
+                            @foreach ([['/for-live-qa-sessions', 'Live Q&A Sessions'], ['/for-webinars', 'Webinars'], ['/for-fitness-and-yoga', 'Fitness & Yoga'], ['/for-virtual-conferences', 'Virtual Conferences']] as [$relHref, $relName])
                                 <a href="{{ marketing_url($relHref) }}" class="oc-elective" data-reveal>
                                     <small aria-hidden="true">Elective</small>
                                     <strong>For {{ $relName }}</strong>

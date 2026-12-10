@@ -9613,8 +9613,8 @@
                 "route": "marketing.compare_pretix"
             },
             {
-                "name": "Mobilizon",
-                "route": "marketing.compare_mobilizon"
+                "name": "Luma",
+                "route": "marketing.compare_luma"
             },
             {
                 "name": "Eventbrite",
@@ -10475,16 +10475,16 @@
         ],
         "cross_links": [
             {
-                "name": "Bandsintown",
-                "route": "marketing.compare_bandsintown"
+                "name": "Eventbrite",
+                "route": "marketing.compare_eventbrite"
             },
             {
                 "name": "DICE",
                 "route": "marketing.compare_dice"
             },
             {
-                "name": "Facebook Events",
-                "route": "marketing.compare_facebook_events"
+                "name": "Ticket Tailor",
+                "route": "marketing.compare_ticket_tailor"
             }
         ],
         "why_choose": {

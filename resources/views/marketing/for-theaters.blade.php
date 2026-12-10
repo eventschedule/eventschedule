@@ -2037,7 +2037,7 @@
                     <h2 class="th-d th-h2" data-reveal style="--reveal-delay: 0.08s;">Related pages</h2>
                 </div>
                 <div class="th-also" data-reveal-group="70">
-                    @foreach ([['/for-theater-performers', 'Theater Performers'], ['/for-venues', 'Venues'], ['/for-dance-groups', 'Dance Groups'], ['/for-community-centers', 'Community Centers']] as [$relHref, $relName])
+                    @foreach ([['/for-comedy-clubs', 'Comedy Clubs'], ['/for-venues', 'Venues'], ['/for-music-venues', 'Music Venues'], ['/for-community-centers', 'Community Centers']] as [$relHref, $relName])
                         <a href="{{ marketing_url($relHref) }}" class="th-leaf" data-reveal>
                             <span class="th-orn" aria-hidden="true" style="margin: 0; width: 5rem;">&#10022;&#xFE0E;</span>
                             <strong>For {{ $relName }}</strong>

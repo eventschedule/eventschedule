@@ -1179,7 +1179,7 @@
                 @foreach ([
                     ['/for-community-centers', 'Community Centers'],
                     ['/for-nonprofits', 'Nonprofits'],
-                    ['/for-schools', 'Schools'],
+                    ['/for-festivals', 'Festivals'],
                     ['/for-libraries', 'Libraries'],
                 ] as [$relHref, $relName])
                     <a href="{{ marketing_url($relHref) }}" data-reveal class="es-nave-card es-nave-hover group flex items-center justify-between p-5">

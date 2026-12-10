@@ -305,8 +305,8 @@ class BlogWriterTest extends TestCase
 
     public function test_an_audience_post_keeps_its_address_its_section_and_links_its_own_page(): void
     {
-        $audience = ['slug' => 'for-heritage-sites', 'name' => 'Heritage Sites & Historic Houses', 'page' => 'for-museums', 'title' => 'Museums', 'features' => ['Ticket sales', 'Recurring events']];
-        $parent = BlogLinks::base().'/for-museums';
+        $audience = ['slug' => 'for-heritage-sites', 'name' => 'Heritage Sites & Historic Houses', 'page' => 'for-art-galleries', 'title' => 'Museums', 'features' => ['Ticket sales', 'Recurring events']];
+        $parent = BlogLinks::base().'/for-art-galleries';
 
         // Without its audience's page among the links, it is held.
         $this->model(['brief' => $this->brief(), 'draft' => $this->goodPost(), 'edit' => $this->goodPost(), 'edit-again' => $this->goodPost()]);

@@ -1838,7 +1838,7 @@
                 </div>
 
                 <div class="dj-ins" data-reveal-group="70">
-                    @foreach ([['/for-musicians', 'Musicians'], ['/for-nightclubs', 'Nightclubs'], ['/for-bars', 'Bars'], ['/for-live-concerts', 'Live Concerts']] as [$relHref, $relName])
+                    @foreach ([['/for-music-venues', 'Music Venues'], ['/for-nightclubs', 'Nightclubs'], ['/for-bars', 'Bars'], ['/for-live-concerts', 'Live Concerts']] as [$relHref, $relName])
                         <a href="{{ marketing_url($relHref) }}" class="dj-in" data-reveal>
                             <small><span class="dj-led" aria-hidden="true"></span>Event Schedule for</small>
                             <strong>{{ $relName }}</strong>

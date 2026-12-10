@@ -50,13 +50,13 @@ class UseCasesPageTest extends TestCase
             ->filter(fn ($name) => str_starts_with($name, 'for-'))
             ->values();
 
-        $this->assertGreaterThanOrEqual(41, $pages->count());
+        $this->assertGreaterThanOrEqual(33, $pages->count());
 
         foreach ($pages as $slug) {
             $this->assertStringContainsString('href="'.marketing_url('/'.$slug).'"', $html, "Nothing on /use-cases links to /{$slug}: the page would be an orphan under its own parent");
         }
 
-        // The eighth of the communities is not a for- page.
+        // The last of the communities is not a for- page.
         $this->assertStringContainsString('href="'.marketing_url('/community-event-calendar').'"', $html);
     }
 
@@ -70,7 +70,7 @@ class UseCasesPageTest extends TestCase
 
         $this->assertSame(count($listed), count(array_unique($listed)), 'A name is on the list twice');
         $this->assertSame($listed, array_column($cards, 'key'), 'The list and the records the script is handed are not the same names in the same order');
-        $this->assertCount(43, $cards);
+        $this->assertCount(32, $cards);
 
         foreach ($cards as $card) {
             $this->assertNotSame('', $card['blurb'], $card['key'].' has no sentence for the stage');
@@ -100,7 +100,7 @@ class UseCasesPageTest extends TestCase
                 $count++;
             }
         }
-        $this->assertGreaterThanOrEqual(220, $count);
+        $this->assertGreaterThanOrEqual(180, $count);
     }
 
     public function test_start_for_free_opens_the_schedule_type_the_audience_s_own_page_opens(): void
@@ -131,8 +131,8 @@ class UseCasesPageTest extends TestCase
         $html = $this->html();
         $first = $this->cards($html)[0];
 
-        $this->assertSame('for-musicians', $first['key']);
-        $this->assertStringContainsString('data-uc-act="for-musicians" aria-current="true"', $html);
+        $this->assertSame('for-djs', $first['key']);
+        $this->assertStringContainsString('data-uc-act="for-djs" aria-current="true"', $html);
         $this->assertSame(1, preg_match('/<div class="uc-stage" data-uc-stage data-accent="blue" data-kind="schedule">/', $html));
         $this->assertStringContainsString('<h3 class="uc-stage-name" data-uc="name">'.e($first['name']).'</h3>', $html);
         $this->assertStringContainsString('data-uc="start">', $html);
@@ -269,8 +269,8 @@ class UseCasesPageTest extends TestCase
         $items = $collection['mainEntity']['itemListElement'];
 
         $this->assertSame(count($items), $collection['mainEntity']['numberOfItems']);
-        // The forty-three names on the list and the two guides that head a group.
-        $this->assertCount(45, $items);
+        // The thirty-two names on the list and the two guides that head a group.
+        $this->assertCount(34, $items);
         foreach ($items as $item) {
             $this->assertStringContainsString('href="'.$item['url'].'"', $html, 'The schema lists '.$item['name'].', which the page does not link');
         }

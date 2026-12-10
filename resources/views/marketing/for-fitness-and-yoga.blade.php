@@ -2010,7 +2010,7 @@
                     </a>
                 </div>
                 <div class="fy-onward" data-reveal-group="80">
-                    @foreach ([['/for-workshop-instructors', 'Workshop Instructors'], ['/for-dance-groups', 'Dance Groups'], ['/for-online-classes', 'Online Classes'], ['/for-community-centers', 'Community Centers']] as [$relHref, $relName])
+                    @foreach ([['/for-theaters', 'Theaters'], ['/for-libraries', 'Libraries'], ['/for-online-classes', 'Online Classes'], ['/for-community-centers', 'Community Centers']] as [$relHref, $relName])
                         <a href="{{ marketing_url($relHref) }}" class="fy-card" data-reveal>
                             <strong>For {{ $relName }}</strong>
                             <span>

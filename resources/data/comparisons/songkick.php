@@ -109,9 +109,9 @@ return [
         ],
     ],
     'cross_links' => [
-        ['name' => 'Bandsintown', 'route' => 'marketing.compare_bandsintown'],
+        ['name' => 'Eventbrite', 'route' => 'marketing.compare_eventbrite'],
         ['name' => 'DICE', 'route' => 'marketing.compare_dice'],
-        ['name' => 'Facebook Events', 'route' => 'marketing.compare_facebook_events'],
+        ['name' => 'Ticket Tailor', 'route' => 'marketing.compare_ticket_tailor'],
     ],
     'why_choose' => [
         'summary' => 'Songkick is where fans learn that a date exists. Event Schedule is where the date lives: one page of your own that takes the guest list, sells the ticket on Pro, and is the same page wherever a fan found the link.',

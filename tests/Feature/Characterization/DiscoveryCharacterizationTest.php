@@ -423,7 +423,7 @@ class DiscoveryCharacterizationTest extends TestCase
             return substr_count(json_encode([$data['key_advantages'] ?? null, $data['why_choose'] ?? null, $data['faq'] ?? null, $data['comparison_rows'] ?? null, $data['why_switch'] ?? null]), 'Outlook');
         };
 
-        foreach (['/timely-alternative', '/doodle-replacement'] as $page) {
+        foreach (['/addevent-alternative', '/doodle-replacement'] as $page) {
             config(['services.microsoft.client_id' => null, 'services.microsoft.client_secret' => null]);
             $this->assertSame(0, $said($page), $page);
             config(['services.microsoft.client_id' => 'id', 'services.microsoft.client_secret' => 'secret']);

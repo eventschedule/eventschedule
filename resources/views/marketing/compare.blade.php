@@ -100,12 +100,12 @@
             "name": "Event platform comparisons",
             "numberOfItems": {{ count($headToHead) }},
             "itemListElement": [
-                @foreach ($headToHead as $c)
+                @foreach ($headToHead as $slug => $c)
                 {
                     "@type": "ListItem",
                     "position": {{ $loop->iteration }},
                     "name": {!! \App\Services\Marketing\SeoUtils::jsonLd('Event Schedule vs '.$c['name']) !!},
-                    "url": "{{ route($c['route']) }}"
+                    "url": "{{ $c['route'] ? route($c['route']) : route('marketing.compare').'#vs-'.$slug }}"
                 }@if (! $loop->last),@endif
                 @endforeach
             ]
@@ -374,7 +374,11 @@
                             @foreach ($headToHead as $slug => $c)
                                 <tr>
                                     <th scope="row" class="px-6 py-3 text-start font-normal">
-                                        <a href="{{ route($c['route']) }}" class="font-semibold text-gray-900 hover:text-blue-700 hover:underline dark:text-white dark:hover:text-blue-300">{{ $c['name'] }}</a>
+                                        @if ($c['route'])
+                                            <a href="{{ route($c['route']) }}" class="font-semibold text-gray-900 hover:text-blue-700 hover:underline dark:text-white dark:hover:text-blue-300">{{ $c['name'] }}</a>
+                                        @else
+                                            <span id="vs-{{ $slug }}" class="font-semibold text-gray-900 dark:text-white">{{ $c['name'] }}</span>
+                                        @endif
                                     </th>
                                     <td class="es-cost px-4 py-3">{{ $fact($slug, 'Platform fees') ?? 'See the comparison' }}</td>
                                     <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ $fact($slug, 'Paid plan price') ?? $fact($slug, 'Free plan') ?? 'See the comparison' }}</td>
@@ -576,10 +580,12 @@
                         <div class="flex flex-col rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/[0.04] sm:p-8">
                             <h3 class="mb-3 text-lg font-bold text-gray-900 dark:text-white">{{ $m['aside']['title'] }}</h3>
                             <p class="mb-6 text-gray-700 dark:text-gray-300">{{ $m['aside']['text'] }}</p>
-                            <a href="{{ route($m['aside']['route']) }}" class="group mt-auto inline-flex items-center gap-2 text-sm font-semibold text-blue-600 transition-all hover:gap-3 dark:text-blue-400">
-                                {{ $m['aside']['link'] }}
-                                <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
-                            </a>
+                            @if ($m['aside']['route'])
+                                <a href="{{ route($m['aside']['route']) }}" class="group mt-auto inline-flex items-center gap-2 text-sm font-semibold text-blue-600 transition-all hover:gap-3 dark:text-blue-400">
+                                    {{ $m['aside']['link'] }}
+                                    <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                                </a>
+                            @endif
                         </div>
                     @endif
                 </div>

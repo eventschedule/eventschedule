@@ -13,18 +13,18 @@
         "url": "{{ config('app.url') }}/replace",
         "numberOfItems": 12,
         "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "Google Forms", "url": "{{ config('app.url') }}/google-forms-replacement"},
+            {"@type": "ListItem", "position": 1, "name": "Google Forms", "url": "{{ config('app.url') }}/replace#L01"},
             {"@type": "ListItem", "position": 2, "name": "Mailchimp", "url": "{{ config('app.url') }}/mailchimp-replacement"},
-            {"@type": "ListItem", "position": 3, "name": "Canva", "url": "{{ config('app.url') }}/canva-replacement"},
+            {"@type": "ListItem", "position": 3, "name": "Canva", "url": "{{ config('app.url') }}/replace#L03"},
             {"@type": "ListItem", "position": 4, "name": "Linktree", "url": "{{ config('app.url') }}/linktree-replacement"},
             {"@type": "ListItem", "position": 5, "name": "Google Sheets", "url": "{{ config('app.url') }}/google-sheets-replacement"},
             {"@type": "ListItem", "position": 6, "name": "Calendly", "url": "{{ config('app.url') }}/calendly-replacement"},
-            {"@type": "ListItem", "position": 7, "name": "SurveyMonkey", "url": "{{ config('app.url') }}/surveymonkey-replacement"},
+            {"@type": "ListItem", "position": 7, "name": "SurveyMonkey", "url": "{{ config('app.url') }}/replace#L07"},
             {"@type": "ListItem", "position": 8, "name": "Doodle", "url": "{{ config('app.url') }}/doodle-replacement"},
             {"@type": "ListItem", "position": 9, "name": "QR Code Generators", "url": "{{ config('app.url') }}/qr-code-generator-replacement"},
             {"@type": "ListItem", "position": 10, "name": "Squarespace", "url": "{{ config('app.url') }}/squarespace-replacement"},
             {"@type": "ListItem", "position": 11, "name": "Notion", "url": "{{ config('app.url') }}/notion-replacement"},
-            {"@type": "ListItem", "position": 12, "name": "Trello", "url": "{{ config('app.url') }}/trello-replacement"}
+            {"@type": "ListItem", "position": 12, "name": "Trello", "url": "{{ config('app.url') }}/replace#L12"}
         ]
     }
     </script>
@@ -377,7 +377,7 @@
         .dark .es-belt-row:hover { background-color: rgba(142, 203, 255, 0.06); }
         .es-belt-tool { font-size: 0.95rem; font-weight: 700; color: #0f4c81; }
         .dark .es-belt-tool { color: #8ecbff; }
-        .es-belt-tool:hover { text-decoration: underline; }
+        a.es-belt-tool:hover { text-decoration: underline; }
 
         /* --- Plan pills ---------------------------------------------- */
         .es-belt-tier {
@@ -708,7 +708,8 @@
                     <div class="es-belt-stitch">
                         <div class="es-belt-loops">
                             @foreach ($loops as [$lNum, $lTool, $lRoute, $lBench, $lJob, $lHere, $lTiers])
-                                <a href="{{ route($lRoute) }}" class="es-belt-loop">
+                                {{-- A tool whose own page was folded into this one (2026-12-10) leads to its row below. --}}
+                                <a href="{{ Route::has($lRoute) ? route($lRoute) : '#'.$lNum }}" class="es-belt-loop">
                                     <span class="es-belt-loop-n" aria-hidden="true">{{ $lNum }}</span>
                                     <span class="es-belt-loop-t">{{ $lTool }}</span>
                                 </a>
@@ -879,10 +880,14 @@
                     </thead>
                     <tbody>
                         @foreach ($loops as [$lNum, $lTool, $lRoute, $lBench, $lJob, $lHere, $lTiers])
-                            <tr class="es-belt-row">
+                            <tr class="es-belt-row" id="{{ $lNum }}">
                                 <th scope="row" class="font-normal">
                                     <span class="es-belt-mono es-belt-xs es-belt-muted block font-bold">{{ $lNum }}</span>
-                                    <a href="{{ route($lRoute) }}" class="es-belt-tool">{{ $lTool }}</a>
+                                    @if (Route::has($lRoute))
+                                        <a href="{{ route($lRoute) }}" class="es-belt-tool">{{ $lTool }}</a>
+                                    @else
+                                        <span class="es-belt-tool">{{ $lTool }}</span>
+                                    @endif
                                     <span class="es-belt-muted es-belt-xs mt-1 block">{{ $lBench }}</span>
                                 </th>
                                 <td class="es-belt-muted es-belt-small hidden md:table-cell">{{ $lJob }}</td>

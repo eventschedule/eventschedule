@@ -1750,7 +1750,7 @@
             ],
             [
                 'name' => 'Mobilizon',
-                'path' => '/mobilizon-alternative',
+                'path' => '/compare',
                 'rows' => [
                     ['Licence', 'AGPLv3'],
                     ['Selfhost on', 'Elixir and PostgreSQL, or join an existing instance'],
@@ -1762,7 +1762,7 @@
             ],
             [
                 'name' => 'The Events Calendar',
-                'path' => '/the-events-calendar-alternative',
+                'path' => '/compare',
                 'rows' => [
                     ['Licence', 'GPLv2 or later'],
                     ['Selfhost on', 'A plugin inside your own WordPress site'],

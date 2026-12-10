@@ -51,7 +51,7 @@ class MarketingHouseStyleTest extends TestCase
 
     public function test_a_page_that_did_not_ask_is_left_alone(): void
     {
-        $html = $this->get('/for-musicians')->assertOk()->getContent();
+        $html = $this->get('/for-djs')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('id="hp"', $html);
         $this->assertStringNotContainsString('--hp-bg', $html);

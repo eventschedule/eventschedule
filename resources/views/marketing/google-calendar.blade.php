@@ -1404,7 +1404,7 @@
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <h2 class="es-invite-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Popular with</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-reveal-group="70">
-                @foreach ([['/for-musicians', 'Musicians', 'Gigs in the calendar you check on the way to the gig.'], ['/for-venues', 'Venues', 'A room diary that agrees with the public listings.'], ['/for-community-centers', 'Community Centers', 'Bookings taken in the calendar the office already lives in.']] as [$relHref, $relName, $relBlurb])
+                @foreach ([['/for-djs', 'DJs', 'Sets in the calendar you check on the way to the gig.'], ['/for-venues', 'Venues', 'A room diary that agrees with the public listings.'], ['/for-community-centers', 'Community Centers', 'Bookings taken in the calendar the office already lives in.']] as [$relHref, $relName, $relBlurb])
                     <a href="{{ marketing_url($relHref) }}" class="es-invite-hover es-invite-card group flex flex-col p-6 transition-all duration-200 hover:shadow-md" data-reveal>
                         <span class="es-invite-hover-title es-invite-ink mb-2 font-bold transition-colors">For {{ $relName }}</span>
                         <span class="es-invite-muted mb-4 text-sm">{{ $relBlurb }}</span>

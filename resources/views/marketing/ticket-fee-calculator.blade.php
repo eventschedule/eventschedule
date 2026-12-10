@@ -72,24 +72,27 @@
                 'rate' => $feeRates['ticketleap']['label'],
                 'how' => $usd($feeRates['ticketleap']['fixed']).' + '.$pct($feeRates['ticketleap']['percent']).' of the price on each ticket, or a flat '.$usd($feeRates['ticketleap']['low_fixed']).' on a ticket of '.$usd($feeRates['ticketleap']['low_price']).' or less, capped at '.$usd($feeRates['ticketleap']['cap']).' a ticket. On top of that, a '.$pct($feeRates['ticketleap']['processing']).' online transaction fee on each order, with no cap. No subscription.',
                 'source' => 'ticketleap.com/info/pricing',
-                'route' => 'marketing.compare_ticketleap',
-                'link' => 'TicketLeap alternative',
+                // Its own comparison page was folded into /compare on 2026-12-10.
+                'route' => null,
+                'link' => null,
             ],
             [
                 'key' => 'universe',
                 'rate' => $feeRates['universe']['label'],
                 'how' => 'On the US Starter tier, '.$pct($feeRates['universe']['percent']).' + '.$usd($feeRates['universe']['fixed']).' on each ticket, capped at '.$usd($feeRates['universe']['cap']).', plus a '.$pct($feeRates['universe']['processing']).' processing fee through Universe Payments. Connect your own Stripe account instead and the service fee stays, with Stripe\'s rate in place of the processing fee.',
                 'source' => 'support.universe.com, payment processing preferences',
-                'route' => 'marketing.compare_universe',
-                'link' => 'Universe alternative',
+                // Its own comparison page was folded into /compare on 2026-12-10.
+                'route' => null,
+                'link' => null,
             ],
             [
                 'key' => 'allevents',
                 'rate' => $feeRates['allevents']['label'],
                 'how' => 'A booking fee of '.$usd($feeRates['allevents']['fixed']).' on each paid ticket sold online, charged to the buyer unless you absorb it; free tickets and payments taken offline carry none. Outside India the ticket money goes to your own Stripe or PayPal account, which charges its own processing. Events priced in Indian rupees pay 10% + INR 10 a ticket instead, and AllEvents collects that money itself. Its paid plans raise how many upcoming events you can list at once.',
                 'source' => 'allevents.in/pages/pricing',
-                'route' => 'marketing.compare_allevents',
-                'link' => 'AllEvents alternative',
+                // Its own comparison page was folded into /compare on 2026-12-10.
+                'route' => null,
+                'link' => null,
             ],
             [
                 'key' => 'hi-events',

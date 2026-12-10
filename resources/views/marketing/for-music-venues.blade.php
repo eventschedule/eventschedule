@@ -2128,7 +2128,7 @@
                 </div>
 
                 <div class="mv-blades" data-reveal-group="80">
-                    @foreach ([['/for-venues', 'Venues'], ['/for-nightclubs', 'Nightclubs'], ['/for-bars', 'Bars'], ['/for-musicians', 'Musicians']] as [$relHref, $relName])
+                    @foreach ([['/for-venues', 'Venues'], ['/for-nightclubs', 'Nightclubs'], ['/for-bars', 'Bars'], ['/for-live-concerts', 'Live Concerts']] as [$relHref, $relName])
                         <a href="{{ marketing_url($relHref) }}" class="mv-blade" data-reveal>
                             <strong>For {{ $relName }}</strong>
                             <span>

@@ -2,6 +2,8 @@
 
 namespace App\Services\Marketing;
 
+use Illuminate\Support\Facades\Route;
+
 /**
  * The data behind the /compare hub: the table of the five best known tools, and one short
  * head-to-head for each competitor with a page of its own (ComparisonData).
@@ -161,7 +163,10 @@ final class ComparisonHub
                 'name' => $data['name'],
                 'slug' => $data['slug'] ?? $slug,
                 'tagline' => $data['tagline'] ?? '',
-                'route' => 'marketing.compare_'.str_replace('-', '_', $slug),
+                // Null once the competitor's own page was folded into this hub (a 301 here, since
+                // 2026-12-10): its head-to-head stays on /compare, which is where the old address
+                // now lands, and the panel offers no link to a page that is not there.
+                'route' => Route::has($route = 'marketing.compare_'.str_replace('-', '_', $slug)) ? $route : null,
                 'rows' => array_values(array_map(fn ($row) => [
                     'feature' => $row[0],
                     'ours' => $row[1],

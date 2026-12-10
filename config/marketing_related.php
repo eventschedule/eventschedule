@@ -3,7 +3,7 @@
 /**
  * Related marketing pages map.
  *
- * Keyed by request path (e.g. 'features/ticketing', 'for-musicians', 'pricing').
+ * Keyed by request path (e.g. 'features/ticketing', 'for-djs', 'pricing').
  * Each value is an array of 3-6 related entries with: title, path, blurb.
  *
  * Used by <x-marketing.related-pages /> to render the "Keep exploring" strip, which
@@ -172,19 +172,8 @@ return [
         ['title' => 'Google Calendar Alternative', 'path' => '/google-calendar-alternative', 'blurb' => 'When a Google Calendar link is not enough.'],
     ],
 
-    // Six since the 2026-10-15 SEO crawl: the Songkick comparison and the lineup page had two
-    // inbound links and one, and a band's tour dates are what both are about.
-    'for-musicians' => [
-        ['title' => 'For DJs', 'path' => '/for-djs', 'blurb' => 'DJ sets, residencies, and guest spots in one place.'],
-        ['title' => 'For Music Venues', 'path' => '/for-music-venues', 'blurb' => 'Fill the calendar at the venues you play.'],
-        ['title' => 'Ticketing', 'path' => '/features/ticketing', 'blurb' => 'Sell tickets to your shows with zero platform fees.'],
-        ['title' => 'Bandsintown Alternative', 'path' => '/bandsintown-alternative', 'blurb' => 'Your own tour-date page with ticketing and calendar sync.'],
-        ['title' => 'Songkick Alternative', 'path' => '/songkick-alternative', 'blurb' => 'Tour dates on your own page, with registrations and tickets built in.'],
-        ['title' => 'Event Lineup', 'path' => '/features/lineup', 'blurb' => 'Every act on the bill is named on the event and linked to a page of its own.'],
-    ],
-
     'for-djs' => [
-        ['title' => 'For Musicians', 'path' => '/for-musicians', 'blurb' => 'Tour dates, gigs, and fans on one link.'],
+        ['title' => 'For Live Concerts', 'path' => '/for-live-concerts', 'blurb' => 'Put a whole tour online: a room, door time and on-sale per city.'],
         ['title' => 'For Nightclubs', 'path' => '/for-nightclubs', 'blurb' => 'Run the room your sets light up.'],
         ['title' => 'Ticketing', 'path' => '/features/ticketing', 'blurb' => 'Sell advance tickets with zero platform fees.'],
         ['title' => 'Event Graphics', 'path' => '/features/event-graphics', 'blurb' => 'Auto-generate set-time flyers for your socials.'],
@@ -208,7 +197,7 @@ return [
 
     'for-circus-acrobatics' => [
         ['title' => 'For Magicians', 'path' => '/for-magicians', 'blurb' => 'Shows, residencies, and private bookings on one schedule.'],
-        ['title' => 'For Dance Groups', 'path' => '/for-dance-groups', 'blurb' => 'Rehearsals, recitals, and touring dates in one place.'],
+        ['title' => 'For Theaters', 'path' => '/for-theaters', 'blurb' => 'Run a season, a run and a house from one schedule.'],
         ['title' => 'Ticketing', 'path' => '/features/ticketing', 'blurb' => 'Sell tickets to your shows with zero platform fees.'],
         ['title' => 'Event Graphics', 'path' => '/features/event-graphics', 'blurb' => 'Auto-generate show posters for your socials.'],
     ],
@@ -272,7 +261,7 @@ return [
         ['title' => 'Ticketing', 'path' => '/features/ticketing', 'blurb' => 'Ticket types, QR check-in, and zero platform fees.'],
         ['title' => 'Recurring Events', 'path' => '/features/recurring-events', 'blurb' => 'Set a residency once, and skip the weeks you close.'],
         ['title' => 'Sub-schedules', 'path' => '/features/sub-schedules', 'blurb' => 'Keep every night in its own lane on one link.'],
-        ['title' => 'Posh Alternative', 'path' => '/posh-alternative', 'blurb' => 'Ticketing for parties and nights out with zero platform fees.'],
+        ['title' => 'Eventbrite Alternative', 'path' => '/eventbrite-alternative', 'blurb' => 'Zero platform fees instead of 3.7% + $1.79 a ticket, paid to your own Stripe or PayPal.'],
     ],
 
     // The for-art-galleries page already links the neighbouring audience pages
@@ -313,33 +302,6 @@ return [
         ['title' => 'Ticketing', 'path' => '/features/ticketing', 'blurb' => 'Advance and door pricing, QR check-in, and zero platform fees.'],
         ['title' => 'Sub-schedules', 'path' => '/features/sub-schedules', 'blurb' => 'Keep the open mic, the showcase and the weekend apart.'],
         ['title' => 'Newsletters', 'path' => '/features/newsletters', 'blurb' => 'Email the people who follow the room, with open rates.'],
-    ],
-
-    // The for-food-trucks-and-vendors page already links the neighbouring
-    // audience pages inline, so this strip carries the features a route needs.
-    'for-food-trucks-and-vendors' => [
-        ['title' => 'Recurring Events', 'path' => '/features/recurring-events', 'blurb' => 'Set a regular pitch once, and take out the weeks you lose it.'],
-        ['title' => 'Newsletters', 'path' => '/features/newsletters', 'blurb' => "Send the week's route to the people who follow you."],
-        ['title' => 'Embed Calendar', 'path' => '/features/embed-calendar', 'blurb' => 'Drop the route into the website you already have.'],
-        ['title' => 'Vendor Map', 'path' => '/features/vendor-map', 'blurb' => 'At a market that uses one, find your own stall from the organizer\'s link.'],
-    ],
-
-    // The for-theater-performers page already links the neighbouring audience
-    // pages inline, so this strip carries the features a performer reaches for.
-    'for-theater-performers' => [
-        ['title' => 'Sub-schedules', 'path' => '/features/sub-schedules', 'blurb' => 'Keep productions, teaching and auditions apart on one link.'],
-        ['title' => 'Recurring Events', 'path' => '/features/recurring-events', 'blurb' => 'Set a run once, with a closing performance.'],
-        ['title' => 'Ticketing', 'path' => '/features/ticketing', 'blurb' => 'Ticket types, QR check-in, and zero platform fees.'],
-        ['title' => 'Newsletters', 'path' => '/features/newsletters', 'blurb' => 'Email the people who follow you, with open rates.'],
-    ],
-
-    // The for-dance-groups page already links the neighbouring audience pages
-    // inline, so this strip carries the features a studio week reaches for.
-    'for-dance-groups' => [
-        ['title' => 'Recurring Events', 'path' => '/features/recurring-events', 'blurb' => 'Set a weekly class once, and skip the weeks you are closed.'],
-        ['title' => 'Ticketing', 'path' => '/features/ticketing', 'blurb' => 'Class cards, memberships and show tickets with zero platform fees.'],
-        ['title' => 'Sub-schedules', 'path' => '/features/sub-schedules', 'blurb' => 'Keep classes, rehearsals and performances apart on one link.'],
-        ['title' => 'Newsletters', 'path' => '/features/newsletters', 'blurb' => 'Email the people who follow your studio, with open rates.'],
     ],
 
     'for-bars' => [
@@ -551,7 +513,7 @@ return [
     'features/recurring-events' => [
         ['title' => 'Ticketing', 'path' => '/features/ticketing', 'blurb' => 'Sell tickets with QR check-in and zero platform fees.'],
         ['title' => 'Calendar Sync', 'path' => '/features/calendar-sync', 'blurb' => 'Two-way sync with Google Calendar, Outlook and any CalDAV server.'],
-        ['title' => 'For Sports Leagues', 'path' => '/for-sports-leagues', 'blurb' => 'A fixture list per team, one season calendar for the league, and rides to away games.'],
+        ['title' => 'For Fitness & Yoga', 'path' => '/for-fitness-and-yoga', 'blurb' => 'Class packs and memberships for a studio that runs most days.'],
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
 
@@ -598,14 +560,14 @@ return [
         ['title' => 'Embed Tickets', 'path' => '/features/embed-tickets', 'blurb' => 'Put the ticket checkout on your own website with one iframe tag.'],
         ['title' => 'Custom CSS', 'path' => '/features/custom-css', 'blurb' => 'Write your own CSS and customize every pixel of your schedule.'],
         ['title' => 'WordPress Event Calendar', 'path' => '/wordpress-event-calendar', 'blurb' => 'Put your live calendar on a WordPress page with one Custom HTML block.'],
-        ['title' => 'The Events Calendar Alternative', 'path' => '/the-events-calendar-alternative', 'blurb' => 'Event pages, ticketing and calendar sync without a WordPress plugin.'],
+        ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
     ],
 
     'features/fan-videos' => [
         ['title' => 'Feedback', 'path' => '/features/feedback', 'blurb' => 'A rating and an optional comment from everyone who booked.'],
         ['title' => 'Polls', 'path' => '/features/polls', 'blurb' => 'Add a poll to any event: a question and two to ten choices.'],
         ['title' => 'Event Graphics', 'path' => '/features/event-graphics', 'blurb' => 'Auto-generate flyers and share graphics from your events.'],
-        ['title' => 'For Musicians', 'path' => '/for-musicians', 'blurb' => 'Tour dates, gigs, and fans on one link.'],
+        ['title' => 'For Live Concerts', 'path' => '/for-live-concerts', 'blurb' => 'Put a whole tour online: a room, door time and on-sale per city.'],
     ],
 
     'caldav' => [
@@ -654,19 +616,19 @@ return [
         ['title' => 'For Libraries', 'path' => '/for-libraries', 'blurb' => 'Set story time up once and give every date its own place count.'],
         ['title' => 'For Farmers Markets', 'path' => '/for-farmers-markets', 'blurb' => 'Market days, vendor lineups, and seasonal events.'],
         ['title' => 'Humanitix Alternative', 'path' => '/humanitix-alternative', 'blurb' => 'Flat pricing instead of per-ticket fees, plus selfhosting.'],
-        ['title' => 'Facebook Events Alternative', 'path' => '/facebook-events-alternative', 'blurb' => 'An events page you own, with ticketing and calendar sync.'],
+        ['title' => 'Meetup Alternative', 'path' => '/meetup-alternative', 'blurb' => 'Zero platform fees and custom domains, without a subscription.'],
     ],
 
     'for-farmers-markets' => [
         ['title' => 'Vendor Map', 'path' => '/features/vendor-map', 'blurb' => 'A map of your stalls that vendors claim from one link and shoppers open with a QR code.'],
-        ['title' => 'For Food Trucks', 'path' => '/for-food-trucks-and-vendors', 'blurb' => "One link that always has today's stop."],
+        ['title' => 'For Craft Fairs', 'path' => '/for-craft-fairs', 'blurb' => 'Every maker on a table map that shoppers search by what they make.'],
         ['title' => 'For Flea Markets', 'path' => '/for-flea-markets', 'blurb' => 'Sellers who come and go, on one map that knows who is here today.'],
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
 
     'for-craft-fairs' => [
         ['title' => 'Vendor Map', 'path' => '/features/vendor-map', 'blurb' => 'A map of your stalls that vendors claim from one link and shoppers open with a QR code.'],
-        ['title' => 'For Visual Artists', 'path' => '/for-visual-artists', 'blurb' => 'One page for your exhibitions, open studio days and workshops.'],
+        ['title' => 'For Art Galleries', 'path' => '/for-art-galleries', 'blurb' => 'A six-week hang is one recurring event, not thirty entries.'],
         ['title' => 'For Farmers Markets', 'path' => '/for-farmers-markets', 'blurb' => 'Market days, the stall map, and the week\'s vendors.'],
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
@@ -694,8 +656,8 @@ return [
 
     'for-libraries' => [
         ['title' => 'For Community Centers', 'path' => '/for-community-centers', 'blurb' => 'Programs, classes, hall-hire requests and events in one place.'],
-        ['title' => 'For Workshop Instructors', 'path' => '/for-workshop-instructors', 'blurb' => 'Announce classes, sell spots, and build multi-session series.'],
-        ['title' => 'For Museums', 'path' => '/for-museums', 'blurb' => 'Tours, talks and family days on top of the galleries that are simply open.'],
+        ['title' => 'For Online Classes', 'path' => '/for-online-classes', 'blurb' => 'Sell online classes with registration and recurring sessions.'],
+        ['title' => 'For Art Galleries', 'path' => '/for-art-galleries', 'blurb' => 'A six-week hang is one recurring event, not thirty entries.'],
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
 
@@ -706,15 +668,8 @@ return [
         ['title' => 'Newsletters', 'path' => '/features/newsletters', 'blurb' => 'Write to the congregation yourself, within an allowance counted per recipient.'],
     ],
 
-    'for-schools' => [
-        ['title' => 'For Libraries', 'path' => '/for-libraries', 'blurb' => 'Set story time up once and give every date its own place count.'],
-        ['title' => 'Appointments', 'path' => '/features/appointments', 'blurb' => 'Write your hours down once and let guests pick an open time.'],
-        ['title' => 'For Sports Leagues', 'path' => '/for-sports-leagues', 'blurb' => 'A fixture list per team, one season calendar for the league, and rides to away games.'],
-        ['title' => 'Sub-schedules', 'path' => '/features/sub-schedules', 'blurb' => 'Keep each year group, club and team on its own link.'],
-    ],
-
     'for-nonprofits' => [
-        ['title' => 'Zeffy Alternative', 'path' => '/zeffy-alternative', 'blurb' => 'Open source ticketing for any organizer, with zero platform fees.'],
+        ['title' => 'For Community Centers', 'path' => '/for-community-centers', 'blurb' => 'Programs, classes, hall-hire requests and events in one place.'],
         ['title' => 'Humanitix Alternative', 'path' => '/humanitix-alternative', 'blurb' => 'Flat pricing instead of per-ticket fees, plus selfhosting.'],
         ['title' => 'For Churches', 'path' => '/for-churches', 'blurb' => 'Sunday set once, and every group, rehearsal and sign-up on the same link.'],
         ['title' => 'Newsletters', 'path' => '/features/newsletters', 'blurb' => 'Write to supporters yourself, within an allowance counted per recipient.'],
@@ -724,36 +679,15 @@ return [
     // that do those jobs were not in its strip (the lineup page had one inbound link).
     'for-festivals' => [
         ['title' => 'Passes & Subscriptions', 'path' => '/features/passes', 'blurb' => 'One pass, many events, counted down on a single QR code.'],
-        ['title' => 'For Food Trucks', 'path' => '/for-food-trucks-and-vendors', 'blurb' => "One link that always has today's stop."],
+        ['title' => 'For Farmers Markets', 'path' => '/for-farmers-markets', 'blurb' => 'Market days, the stall map, and the week\'s vendors.'],
         ['title' => 'Vendor Map', 'path' => '/features/vendor-map', 'blurb' => 'A map of your stalls that vendors claim from one link and shoppers open with a QR code.'],
         ['title' => 'For Curators', 'path' => '/for-curators', 'blurb' => 'Run a festival or multi-artist bill across many schedules.'],
         ['title' => 'Event Lineup', 'path' => '/features/lineup', 'blurb' => 'Every act on the bill is named on the event and linked to a page of its own.'],
         ['title' => 'Sub-schedules', 'path' => '/features/sub-schedules', 'blurb' => 'Keep each stage apart on one link.'],
     ],
 
-    'for-sports-leagues' => [
-        ['title' => 'Recurring Events', 'path' => '/features/recurring-events', 'blurb' => 'Set the weekly training session once, and skip the weeks the pitch is closed.'],
-        ['title' => 'Passes & Subscriptions', 'path' => '/features/passes', 'blurb' => 'One pass, many events, counted down on a single QR code.'],
-        ['title' => 'Carpool', 'path' => '/features/carpool', 'blurb' => 'Let families offer and ask for a seat to the away game.'],
-        ['title' => 'For Schools', 'path' => '/for-schools', 'blurb' => 'Term dates, the school play and parent evenings on one calendar families subscribe to.'],
-    ],
-
-    'for-museums' => [
-        ['title' => 'For Art Galleries', 'path' => '/for-art-galleries', 'blurb' => 'A six-week hang is one recurring event, not thirty entries.'],
-        ['title' => 'For Libraries', 'path' => '/for-libraries', 'blurb' => 'Set story time up once and give every date its own place count.'],
-        ['title' => 'Passes & Subscriptions', 'path' => '/features/passes', 'blurb' => 'One pass, many events, counted down on a single QR code.'],
-        ['title' => 'Appointments', 'path' => '/features/appointments', 'blurb' => 'Write your hours down once and let guests pick an open time.'],
-    ],
-
-    'for-meetup-groups' => [
-        ['title' => 'Meetup Alternative', 'path' => '/meetup-alternative', 'blurb' => 'Zero platform fees and custom domains, without a subscription.'],
-        ['title' => 'Mobilizon Alternative', 'path' => '/mobilizon-alternative', 'blurb' => 'Open source events with ticketing and calendar sync built in.'],
-        ['title' => 'For Curators', 'path' => '/for-curators', 'blurb' => 'Run a festival or multi-artist bill across many schedules.'],
-        ['title' => 'Newsletters', 'path' => '/features/newsletters', 'blurb' => 'Write to members yourself, within an allowance counted per recipient.'],
-    ],
-
     'for-online-classes' => [
-        ['title' => 'For Workshop Instructors', 'path' => '/for-workshop-instructors', 'blurb' => 'Announce classes, sell spots, and build multi-session series.'],
+        ['title' => 'For Fitness & Yoga', 'path' => '/for-fitness-and-yoga', 'blurb' => 'Class packs and memberships for a studio that runs most days.'],
         ['title' => 'For Webinars', 'path' => '/for-webinars', 'blurb' => 'Registration, ticketing, and a join link on any platform.'],
         ['title' => 'Use Cases', 'path' => '/use-cases', 'blurb' => 'Event scheduling for musicians, venues, restaurants and theaters.'],
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
@@ -766,36 +700,15 @@ return [
         ['title' => 'Splash Alternative', 'path' => '/splash-alternative', 'blurb' => 'Zero platform fees and open source, without enterprise pricing.'],
     ],
 
-    'for-visual-artists' => [
-        ['title' => 'For Art Galleries', 'path' => '/for-art-galleries', 'blurb' => 'A six-week hang is one recurring event, not thirty entries.'],
-        ['title' => 'For Workshop Instructors', 'path' => '/for-workshop-instructors', 'blurb' => 'Announce classes, sell spots, and build multi-session series.'],
-        ['title' => 'Use Cases', 'path' => '/use-cases', 'blurb' => 'Event scheduling for musicians, venues, restaurants and theaters.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
-    'for-watch-parties' => [
-        ['title' => 'For Live Q&A Sessions', 'path' => '/for-live-qa-sessions', 'blurb' => 'Registration, ticketing and email for a live Q&A on any platform.'],
-        ['title' => 'For Online Classes', 'path' => '/for-online-classes', 'blurb' => 'Sell online classes with registration and recurring sessions.'],
-        ['title' => 'Use Cases', 'path' => '/use-cases', 'blurb' => 'Event scheduling for musicians, venues, restaurants and theaters.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
-    'for-workshop-instructors' => [
-        ['title' => 'For Online Classes', 'path' => '/for-online-classes', 'blurb' => 'Sell online classes with registration and recurring sessions.'],
-        ['title' => 'For Fitness & Yoga', 'path' => '/for-fitness-and-yoga', 'blurb' => 'Share your class schedule and sell drop-ins and class passes.'],
-        ['title' => 'For Schools', 'path' => '/for-schools', 'blurb' => 'Term dates, the school play and parent evenings on one calendar families subscribe to.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
     'for-fitness-and-yoga' => [
         ['title' => 'Passes & Subscriptions', 'path' => '/features/passes', 'blurb' => 'One pass, many events, counted down on a single QR code.'],
         ['title' => 'Recurring Events', 'path' => '/features/recurring-events', 'blurb' => 'Set a weekly class once, and skip the weeks you are closed.'],
-        ['title' => 'For Workshop Instructors', 'path' => '/for-workshop-instructors', 'blurb' => 'Announce classes, sell spots, and build multi-session series.'],
+        ['title' => 'Free Registration & RSVP', 'path' => '/features/registration', 'blurb' => 'Free sign-ups with a cap per date, a waitlist and a QR code, on every plan.'],
         ['title' => 'For Online Classes', 'path' => '/for-online-classes', 'blurb' => 'Sell online classes with registration and recurring sessions.'],
     ],
 
     'for-live-concerts' => [
-        ['title' => 'For Musicians', 'path' => '/for-musicians', 'blurb' => 'Tour dates, gigs, and fans on one link.'],
+        ['title' => 'For DJs', 'path' => '/for-djs', 'blurb' => 'DJ sets, residencies, and guest spots in one place.'],
         ['title' => 'For Music Venues', 'path' => '/for-music-venues', 'blurb' => 'Run your live music calendar in one place.'],
         ['title' => 'Online Events', 'path' => '/features/online-events', 'blurb' => 'Paste a Zoom, Meet or stream link once and the ticket and listing follow.'],
         ['title' => 'Brown Paper Tickets Alternative', 'path' => '/brown-paper-tickets-alternative', 'blurb' => 'Brown Paper Tickets is being retired: zero platform fees and unlimited free registration.'],
@@ -826,19 +739,19 @@ return [
         ['title' => 'Google Calendar Alternative', 'path' => '/google-calendar-alternative', 'blurb' => 'When a Google Calendar link is not enough.'],
         ['title' => 'Luma Alternative', 'path' => '/luma-alternative', 'blurb' => 'Custom domains, zero platform fees, and open source flexibility.'],
         ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
-        ['title' => 'Tockify Alternative', 'path' => '/tockify-alternative', 'blurb' => 'An embeddable calendar that also takes registrations.'],
+        ['title' => 'Calendar Sync', 'path' => '/features/calendar-sync', 'blurb' => 'Two-way Google Calendar and CalDAV sync.'],
     ],
 
     'brown-paper-tickets-alternative' => [
         ['title' => 'Eventbrite Alternative', 'path' => '/eventbrite-alternative', 'blurb' => 'Keep more of every ticket you sell.'],
-        ['title' => 'TicketLeap Alternative', 'path' => '/ticketleap-alternative', 'blurb' => 'No per-ticket fees, payouts into your own account, and calendar sync.'],
+        ['title' => 'Ticket Tailor Alternative', 'path' => '/ticket-tailor-alternative', 'blurb' => 'Zero platform fees, open source flexibility, and AI features.'],
         ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
 
     'dice-alternative' => [
         ['title' => 'Eventbrite Alternative', 'path' => '/eventbrite-alternative', 'blurb' => 'Keep more of every ticket you sell.'],
-        ['title' => 'Universe Alternative', 'path' => '/universe-alternative', 'blurb' => 'Zero platform fees instead of a service fee on every ticket.'],
+        ['title' => 'Ticket Tailor Alternative', 'path' => '/ticket-tailor-alternative', 'blurb' => 'Zero platform fees, open source flexibility, and AI features.'],
         ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
@@ -865,28 +778,28 @@ return [
         ['title' => 'AddEvent Alternative', 'path' => '/addevent-alternative', 'blurb' => 'Ticketing and public event pages, not just calendar buttons.'],
         ['title' => 'Meetup Alternative', 'path' => '/meetup-alternative', 'blurb' => 'Zero platform fees and custom domains, without a subscription.'],
         ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
-        ['title' => 'Timely Alternative', 'path' => '/timely-alternative', 'blurb' => 'A free plan and ticketing with zero platform fees, not an annual add-on.'],
+        ['title' => 'Embed Calendar', 'path' => '/features/embed-calendar', 'blurb' => 'Drop the guide into the site you already have.'],
     ],
 
     'humanitix-alternative' => [
         ['title' => 'Eventbrite Alternative', 'path' => '/eventbrite-alternative', 'blurb' => 'Keep more of every ticket you sell.'],
         ['title' => 'Tito Alternative', 'path' => '/tito-alternative', 'blurb' => 'Flat pricing instead of a percentage of every ticket.'],
         ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
-        ['title' => 'Zeffy Alternative', 'path' => '/zeffy-alternative', 'blurb' => 'Open source ticketing for any organizer, with zero platform fees.'],
+        ['title' => 'For Nonprofits', 'path' => '/for-nonprofits', 'blurb' => 'Galas, volunteer days and campaigns, with zero platform fees on every ticket.'],
     ],
 
     'luma-alternative' => [
         ['title' => 'Eventbrite Alternative', 'path' => '/eventbrite-alternative', 'blurb' => 'Keep more of every ticket you sell.'],
         ['title' => 'Meetup Alternative', 'path' => '/meetup-alternative', 'blurb' => 'Zero platform fees and custom domains, without a subscription.'],
         ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
-        ['title' => 'Partiful Alternative', 'path' => '/partiful-alternative', 'blurb' => 'Free RSVPs, plus recurring events and a public schedule page.'],
+        ['title' => 'Free Registration & RSVP', 'path' => '/features/registration', 'blurb' => 'Free sign-ups with a cap per date, a waitlist and a QR code, on every plan.'],
     ],
 
     'meetup-alternative' => [
         ['title' => 'Luma Alternative', 'path' => '/luma-alternative', 'blurb' => 'Custom domains, zero platform fees, and open source flexibility.'],
         ['title' => 'Eventbrite Alternative', 'path' => '/eventbrite-alternative', 'blurb' => 'Keep more of every ticket you sell.'],
-        ['title' => 'For Meetup Groups', 'path' => '/for-meetup-groups', 'blurb' => 'Free RSVPs with a cap, a page the group owns, and no organizer fee to keep it.'],
-        ['title' => 'Mobilizon Alternative', 'path' => '/mobilizon-alternative', 'blurb' => 'Open source events with ticketing and calendar sync built in.'],
+        ['title' => 'For Community Centers', 'path' => '/for-community-centers', 'blurb' => 'Programs, classes, hall-hire requests and events in one place.'],
+        ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
     ],
 
     'pretix-alternative' => [
@@ -931,114 +844,24 @@ return [
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
 
-    'timely-alternative' => [
-        ['title' => 'The Events Calendar Alternative', 'path' => '/the-events-calendar-alternative', 'blurb' => 'Event pages, ticketing and calendar sync without a WordPress plugin.'],
-        ['title' => 'Tockify Alternative', 'path' => '/tockify-alternative', 'blurb' => 'An embeddable calendar that also takes registrations.'],
-        ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
-    'the-events-calendar-alternative' => [
-        ['title' => 'Timely Alternative', 'path' => '/timely-alternative', 'blurb' => 'A free plan and ticketing with zero platform fees, not an annual add-on.'],
-        ['title' => 'Tockify Alternative', 'path' => '/tockify-alternative', 'blurb' => 'An embeddable calendar that also takes registrations.'],
-        ['title' => 'WordPress Event Calendar', 'path' => '/wordpress-event-calendar', 'blurb' => 'Put your live calendar on a WordPress page with one Custom HTML block.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
-    'tockify-alternative' => [
-        ['title' => 'Timely Alternative', 'path' => '/timely-alternative', 'blurb' => 'A free plan and ticketing with zero platform fees, not an annual add-on.'],
-        ['title' => 'The Events Calendar Alternative', 'path' => '/the-events-calendar-alternative', 'blurb' => 'Event pages, ticketing and calendar sync without a WordPress plugin.'],
-        ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
-    'bandsintown-alternative' => [
-        ['title' => 'Facebook Events Alternative', 'path' => '/facebook-events-alternative', 'blurb' => 'An events page you own, with ticketing and calendar sync.'],
-        ['title' => 'Songkick Alternative', 'path' => '/songkick-alternative', 'blurb' => 'Tour dates on your own page, with registrations and tickets built in.'],
-        ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
-    'posh-alternative' => [
-        ['title' => 'Partiful Alternative', 'path' => '/partiful-alternative', 'blurb' => 'Free RSVPs, plus recurring events and a public schedule page.'],
-        ['title' => 'Bandsintown Alternative', 'path' => '/bandsintown-alternative', 'blurb' => 'Your own tour-date page with ticketing and calendar sync.'],
-        ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
-    'partiful-alternative' => [
-        ['title' => 'Posh Alternative', 'path' => '/posh-alternative', 'blurb' => 'Ticketing for parties and nights out with zero platform fees.'],
-        ['title' => 'Facebook Events Alternative', 'path' => '/facebook-events-alternative', 'blurb' => 'An events page you own, with ticketing and calendar sync.'],
-        ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
-    'facebook-events-alternative' => [
-        ['title' => 'Partiful Alternative', 'path' => '/partiful-alternative', 'blurb' => 'Free RSVPs, plus recurring events and a public schedule page.'],
-        ['title' => 'AllEvents Alternative', 'path' => '/allevents-alternative', 'blurb' => 'Your own schedule page, with no booking fee on the tickets you sell.'],
-        ['title' => 'Community Event Calendar', 'path' => '/community-event-calendar', 'blurb' => 'One shared calendar for a town, fed by the organizers in it.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
-    'zeffy-alternative' => [
-        ['title' => 'Facebook Events Alternative', 'path' => '/facebook-events-alternative', 'blurb' => 'An events page you own, with ticketing and calendar sync.'],
-        ['title' => 'Hi.Events Alternative', 'path' => '/hi-events-alternative', 'blurb' => 'Two open source ticketing platforms, compared line by line.'],
-        ['title' => 'For Nonprofits', 'path' => '/for-nonprofits', 'blurb' => 'Galas, volunteer days and campaigns, with zero platform fees on every ticket.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
     'hi-events-alternative' => [
-        ['title' => 'Mobilizon Alternative', 'path' => '/mobilizon-alternative', 'blurb' => 'Open source events with ticketing and calendar sync built in.'],
-        ['title' => 'Zeffy Alternative', 'path' => '/zeffy-alternative', 'blurb' => 'Open source ticketing for any organizer, with zero platform fees.'],
+        ['title' => 'Pretix Alternative', 'path' => '/pretix-alternative', 'blurb' => 'Flat pricing instead of per-ticket fees, plus AI features.'],
+        ['title' => 'Eventbrite Alternative', 'path' => '/eventbrite-alternative', 'blurb' => 'Zero platform fees instead of 3.7% + $1.79 a ticket, paid to your own Stripe or PayPal.'],
         ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
-    'mobilizon-alternative' => [
-        ['title' => 'Hi.Events Alternative', 'path' => '/hi-events-alternative', 'blurb' => 'Two open source ticketing platforms, compared line by line.'],
-        ['title' => 'Facebook Events Alternative', 'path' => '/facebook-events-alternative', 'blurb' => 'An events page you own, with ticketing and calendar sync.'],
-        ['title' => 'For Nonprofits', 'path' => '/for-nonprofits', 'blurb' => 'Galas, volunteer days and campaigns, with zero platform fees on every ticket.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
-    // TicketLeap's standout is its free seating chart builder, so the seating page is the card a
-    // reader weighing the two is most likely to want next.
-    'ticketleap-alternative' => [
-        ['title' => 'Ticket Fee Calculator', 'path' => '/ticket-fee-calculator', 'blurb' => 'What TicketLeap, Eventbrite and five other platforms take from your ticket sales.'],
-        ['title' => 'Allocated Seating', 'path' => '/features/allocated-seating', 'blurb' => 'Draw your room once and let buyers pick their own seats from a map of it.'],
-        ['title' => 'Eventbrite Alternative', 'path' => '/eventbrite-alternative', 'blurb' => 'Keep more of every ticket you sell.'],
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
 
     // Songkick lists artists' dates for their fans, so the reader is a performer or the venue they
     // play: the cards follow them rather than the other ticketing comparisons.
     'songkick-alternative' => [
-        ['title' => 'Bandsintown Alternative', 'path' => '/bandsintown-alternative', 'blurb' => 'Your own tour-date page with ticketing and calendar sync.'],
-        ['title' => 'For Musicians', 'path' => '/for-musicians', 'blurb' => 'Tour dates, gigs, and fans on one link.'],
+        ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
+        ['title' => 'For Live Concerts', 'path' => '/for-live-concerts', 'blurb' => 'Put a whole tour online: a room, door time and on-sale per city.'],
         ['title' => 'For Music Venues', 'path' => '/for-music-venues', 'blurb' => 'Run your live music calendar in one place.'],
         ['title' => 'Embed Calendar', 'path' => '/features/embed-calendar', 'blurb' => 'Embed your calendar on any website with one line of code.'],
     ],
 
-    // AllEvents is a city-wide discovery feed, so the cards lead to what an organizer gets instead:
-    // the fee maths, a page of their own for every event, and a shared calendar a town can run itself.
-    'allevents-alternative' => [
-        ['title' => 'Ticket Fee Calculator', 'path' => '/ticket-fee-calculator', 'blurb' => 'What AllEvents, Eventbrite and five other platforms take from your ticket sales.'],
-        ['title' => 'Event Landing Page', 'path' => '/event-landing-page', 'blurb' => 'Every event gets a free page: the flyer, the date, a map and a ticket button.'],
-        ['title' => 'Community Event Calendar', 'path' => '/community-event-calendar', 'blurb' => 'One shared calendar for a town, fed by the organizers in it.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
-    // Universe retired its seat maps in 2019 and sells long runs of timed dates, so the seating and
-    // recurring-event pages are the cards a reader weighing the two is most likely to want next.
-    'universe-alternative' => [
-        ['title' => 'Ticket Fee Calculator', 'path' => '/ticket-fee-calculator', 'blurb' => 'What Universe, Eventbrite and five other platforms take from your ticket sales.'],
-        ['title' => 'Allocated Seating', 'path' => '/features/allocated-seating', 'blurb' => 'Draw your room once and let buyers pick their own seats from a map of it.'],
-        ['title' => 'Recurring Events', 'path' => '/features/recurring-events', 'blurb' => 'Set a long run of dates once, with tickets counted per date.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
     'replace' => [
-        ['title' => 'Google Forms Replacement', 'path' => '/google-forms-replacement', 'blurb' => 'Built-in ticketing, payments, and public event pages.'],
+        ['title' => 'Linktree Replacement', 'path' => '/linktree-replacement', 'blurb' => 'One bio link that shows your actual dates, not just buttons.'],
         ['title' => 'Mailchimp Replacement', 'path' => '/mailchimp-replacement', 'blurb' => 'Built-in newsletters with A/B testing and attendee management.'],
         ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
@@ -1051,22 +874,8 @@ return [
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
 
-    'canva-replacement' => [
-        ['title' => 'Event Graphics', 'path' => '/features/event-graphics', 'blurb' => 'Auto-generate flyers and share graphics from your events.'],
-        ['title' => 'Linktree Replacement', 'path' => '/linktree-replacement', 'blurb' => 'One bio link that shows your actual dates, not just buttons.'],
-        ['title' => 'Replace Your Tools', 'path' => '/replace', 'blurb' => 'Swapping a spreadsheet or a form rather than a platform.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
     'doodle-replacement' => [
         ['title' => 'Calendly Replacement', 'path' => '/calendly-replacement', 'blurb' => 'One-on-one bookings plus public events with ticketing.'],
-        ['title' => 'SurveyMonkey Replacement', 'path' => '/surveymonkey-replacement', 'blurb' => 'Purpose-built event signup with ticketing and payments.'],
-        ['title' => 'Replace Your Tools', 'path' => '/replace', 'blurb' => 'Swapping a spreadsheet or a form rather than a platform.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
-    'google-forms-replacement' => [
-        ['title' => 'SurveyMonkey Replacement', 'path' => '/surveymonkey-replacement', 'blurb' => 'Purpose-built event signup with ticketing and payments.'],
         ['title' => 'Google Sheets Replacement', 'path' => '/google-sheets-replacement', 'blurb' => 'Attendee management and ticket sales tracking in one place.'],
         ['title' => 'Replace Your Tools', 'path' => '/replace', 'blurb' => 'Swapping a spreadsheet or a form rather than a platform.'],
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
@@ -1074,27 +883,27 @@ return [
 
     'google-sheets-replacement' => [
         ['title' => 'Notion Replacement', 'path' => '/notion-replacement', 'blurb' => 'Public event pages, ticketing, and Google Calendar sync.'],
-        ['title' => 'Trello Replacement', 'path' => '/trello-replacement', 'blurb' => 'Public event pages, built-in ticketing, and payments.'],
+        ['title' => 'Calendly Replacement', 'path' => '/calendly-replacement', 'blurb' => 'One-on-one bookings plus public events with ticketing.'],
         ['title' => 'Replace Your Tools', 'path' => '/replace', 'blurb' => 'Swapping a spreadsheet or a form rather than a platform.'],
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
 
     'linktree-replacement' => [
         ['title' => 'Squarespace Replacement', 'path' => '/squarespace-replacement', 'blurb' => 'Purpose-built event pages and ticketing, with no site to build.'],
-        ['title' => 'Canva Replacement', 'path' => '/canva-replacement', 'blurb' => 'Graphics and flyers generated from your event details.'],
+        ['title' => 'Mailchimp Replacement', 'path' => '/mailchimp-replacement', 'blurb' => 'Built-in newsletters with A/B testing and attendee management.'],
         ['title' => 'Replace Your Tools', 'path' => '/replace', 'blurb' => 'Swapping a spreadsheet or a form rather than a platform.'],
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
 
     'mailchimp-replacement' => [
         ['title' => 'Newsletters', 'path' => '/features/newsletters', 'blurb' => 'Send branded newsletters to your followers and ticket buyers.'],
-        ['title' => 'SurveyMonkey Replacement', 'path' => '/surveymonkey-replacement', 'blurb' => 'Purpose-built event signup with ticketing and payments.'],
+        ['title' => 'Linktree Replacement', 'path' => '/linktree-replacement', 'blurb' => 'One bio link that shows your actual dates, not just buttons.'],
         ['title' => 'Replace Your Tools', 'path' => '/replace', 'blurb' => 'Swapping a spreadsheet or a form rather than a platform.'],
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
 
     'notion-replacement' => [
-        ['title' => 'Trello Replacement', 'path' => '/trello-replacement', 'blurb' => 'Public event pages, built-in ticketing, and payments.'],
+        ['title' => 'Calendly Replacement', 'path' => '/calendly-replacement', 'blurb' => 'One-on-one bookings plus public events with ticketing.'],
         ['title' => 'Google Sheets Replacement', 'path' => '/google-sheets-replacement', 'blurb' => 'Attendee management and ticket sales tracking in one place.'],
         ['title' => 'Replace Your Tools', 'path' => '/replace', 'blurb' => 'Swapping a spreadsheet or a form rather than a platform.'],
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
@@ -1114,20 +923,6 @@ return [
         ['title' => 'Event Landing Page', 'path' => '/event-landing-page', 'blurb' => 'Every event gets a free page: the flyer, the date, a map and a ticket button.'],
     ],
 
-    'surveymonkey-replacement' => [
-        ['title' => 'Google Forms Replacement', 'path' => '/google-forms-replacement', 'blurb' => 'Built-in ticketing, payments, and public event pages.'],
-        ['title' => 'Doodle Replacement', 'path' => '/doodle-replacement', 'blurb' => 'Beyond date polls: public pages, ticketing, and a calendar.'],
-        ['title' => 'Replace Your Tools', 'path' => '/replace', 'blurb' => 'Swapping a spreadsheet or a form rather than a platform.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
-    'trello-replacement' => [
-        ['title' => 'Notion Replacement', 'path' => '/notion-replacement', 'blurb' => 'Public event pages, ticketing, and Google Calendar sync.'],
-        ['title' => 'Google Sheets Replacement', 'path' => '/google-sheets-replacement', 'blurb' => 'Attendee management and ticket sales tracking in one place.'],
-        ['title' => 'Replace Your Tools', 'path' => '/replace', 'blurb' => 'Swapping a spreadsheet or a form rather than a platform.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
-    ],
-
     // Phase 6.3 generic pages. /features/registration is the free, no-payment half of ticketing
     // and links across to it for the paid half; the two calendar pages point at the feature pages
     // they explain for one audience or one website builder.
@@ -1135,7 +930,7 @@ return [
         ['title' => 'Selling Tickets', 'path' => '/features/ticketing', 'blurb' => 'Ticket types, QR check-in and a live door dashboard, with zero platform fees.'],
         ['title' => 'Ticket Waitlist', 'path' => '/features/waitlist', 'blurb' => 'A sold-out date offers a returned seat to one person at a time.'],
         ['title' => 'Check-in Dashboard', 'path' => '/features/check-in', 'blurb' => 'Watch the room fill up while you are standing at the door.'],
-        ['title' => 'For Meetup Groups', 'path' => '/for-meetup-groups', 'blurb' => 'Free RSVPs with a cap, a page the group owns, and no organizer fee to keep it.'],
+        ['title' => 'Meetup Alternative', 'path' => '/meetup-alternative', 'blurb' => 'Zero platform fees and custom domains, without a subscription.'],
     ],
 
     'features/booking-requests' => [
@@ -1182,7 +977,7 @@ return [
     'wordpress-event-calendar' => [
         ['title' => 'Embed Calendar', 'path' => '/features/embed-calendar', 'blurb' => 'Embed your calendar on any website with one line of code.'],
         ['title' => 'Embed Tickets', 'path' => '/features/embed-tickets', 'blurb' => 'Put the ticket checkout on your own website with one iframe tag.'],
-        ['title' => 'The Events Calendar Alternative', 'path' => '/the-events-calendar-alternative', 'blurb' => 'Event pages, ticketing and calendar sync without a WordPress plugin.'],
+        ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
         ['title' => 'Free Registration & RSVP', 'path' => '/features/registration', 'blurb' => 'Free sign-ups with a cap per date, a waitlist and a QR code, on every plan.'],
     ],
 ];

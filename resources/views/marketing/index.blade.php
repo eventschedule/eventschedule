@@ -3261,13 +3261,13 @@
     @php
         $marqueeRows = [
             [
-                ['Musicians', 'bg-blue-500', marketing_url('/for-musicians')],
+                ['Musicians', 'bg-blue-500', marketing_url('/for-live-concerts')],
                 ['Venues', 'bg-sky-500', marketing_url('/for-venues')],
                 ['DJs', 'bg-cyan-500', marketing_url('/for-djs')],
                 ['Promoters', 'bg-blue-400', marketing_url('/for-curators')],
-                ['Food Trucks', 'bg-cyan-500', marketing_url('/for-food-trucks-and-vendors')],
+                ['Spoken Word', 'bg-cyan-500', marketing_url('/for-spoken-word')],
                 ['Theaters', 'bg-amber-500', marketing_url('/for-theaters')],
-                ['Bands', 'bg-emerald-500', marketing_url('/for-live-concerts')],
+                ['Bars', 'bg-emerald-500', marketing_url('/for-bars')],
                 ['Festivals', 'bg-rose-500', marketing_url('/for-festivals')],
             ],
             [

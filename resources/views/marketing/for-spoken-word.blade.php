@@ -1665,7 +1665,7 @@
                     <section style="margin-top: 2.6rem;">
                         <h2 class="sw-h2s">Related pages</h2>
                         <ul class="sw-index">
-                            @foreach ([['/for-comedians', 'Comedians'], ['/for-musicians', 'Musicians'], ['/for-theater-performers', 'Theater Performers'], ['/for-libraries', 'Libraries']] as [$relHref, $relName])
+                            @foreach ([['/for-comedians', 'Comedians'], ['/for-bars', 'Bars'], ['/for-theaters', 'Theaters'], ['/for-libraries', 'Libraries']] as [$relHref, $relName])
                                 <li>
                                     <a href="{{ marketing_url($relHref) }}">
                                         <span>For {{ $relName }}</span>

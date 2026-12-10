@@ -102,7 +102,7 @@ class BlogFactsTest extends TestCase
         $targets = BlogLinks::targets();
         $base = BlogLinks::base();
 
-        foreach (['/features/ticketing', '/pricing', '/docs/tickets', '/eventbrite-alternative', '/for-museums'] as $path) {
+        foreach (['/features/ticketing', '/pricing', '/docs/tickets', '/eventbrite-alternative', '/for-art-galleries'] as $path) {
             $this->assertArrayHasKey($base.$path, $targets, $path);
         }
         $this->assertArrayHasKey($base, $targets, 'the home page');

@@ -312,7 +312,7 @@ class DocsUtils
      * page, first in manifest order. So a feature page and its guide link each other from a single
      * manifest entry, and cannot drift into linking one way only.
      *
-     * @param  string  $path  a URL path, e.g. '/features/gift-cards' or 'for-musicians'
+     * @param  string  $path  a URL path, e.g. '/features/gift-cards' or 'for-djs'
      * @return array{key: string, anchor: string, url: string, title: string}|null
      */
     public static function guideForPath(string $path): ?array

@@ -120,7 +120,7 @@ return [
     ],
     'cross_links' => [
         ['name' => 'Pretix', 'route' => 'marketing.compare_pretix'],
-        ['name' => 'Mobilizon', 'route' => 'marketing.compare_mobilizon'],
+        ['name' => 'Luma', 'route' => 'marketing.compare_luma'],
         ['name' => 'Eventbrite', 'route' => 'marketing.compare_eventbrite'],
     ],
     // Hi.Events Cloud's rate from TicketFees::rates() (hi.events/pricing, checked 2026-09-24).

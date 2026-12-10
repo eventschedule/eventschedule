@@ -97,7 +97,7 @@ class BlogController extends Controller
 
     /**
      * The audience posts grouped under the page they belong to, in the order of
-     * config/sub_audiences.php: [['title' => 'Museums', 'page' => 'for-museums', 'posts' => [...]]].
+     * config/sub_audiences.php: [['title' => 'Museums', 'page' => 'for-art-galleries', 'posts' => [...]]].
      */
     private function audienceDirectory(): array
     {
