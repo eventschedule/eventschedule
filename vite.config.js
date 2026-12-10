@@ -50,6 +50,7 @@ export default defineConfig({
                 'resources/js/pages/admin-translation-suggestions.js',
                 'resources/js/pages/admin-users.js',
                 'resources/js/pages/appointment-booking.js',
+                'resources/js/pages/following.js',
                 //'resources/js/leaflet.js',
                 'resources/css/app.css',
                 'resources/css/marketing-app.css',

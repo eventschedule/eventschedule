@@ -146,214 +146,28 @@
         </div>
     </div>
 
+{{-- The page's script is resources/js/pages/following.js, named on the request so layouts/app
+     loads it ahead of app.js; what the server tells it is this island. --}}
+@php
+    request()->attributes->set('page_vite_entries', array_merge(request()->attributes->get('page_vite_entries', []), ['resources/js/pages/following.js']));
+    $followingPageConfig = [
+        'sortBy' => $sortBy,
+        'sortDir' => $sortDir,
+        't' => [
+            'unfollow' => __('messages.unfollow'),
+            'delete' => __('messages.delete'),
+            'confirm' => __('messages.are_you_sure'),
+            'copied' => __('messages.copied'),
+            'syncError' => __('messages.sync_error'),
+            'notConnected' => __('messages.google_calendar_not_connected'),
+            'selectCalendar' => __('messages.select_your_calendar'),
+        ],
+        'calendarsUrl' => url('/google-calendar/calendars'),
+        'memberSyncUrl' => url('/google-calendar/member-sync'),
+    ];
+@endphp
 <script {!! nonce_attr() !!}>
-(function() {
-    let timeoutId;
-    let currentSortBy = @json($sortBy);
-    let currentSortDir = @json($sortDir);
-    const filterInput = document.getElementById('filter');
-    const clearButton = document.getElementById('clear-filter');
-    const bulkActionBtn = document.getElementById('bulk-action-btn');
-    const bulkSubdomainsInput = document.getElementById('bulk-subdomains');
-    const bulkActionForm = document.getElementById('bulk-action-form');
-    const followingTable = document.getElementById('following-table');
-
-    const unfollowLabel = @json(__('messages.unfollow'));
-    const deleteLabel = @json(__('messages.delete'));
-    const confirmMessage = @json(__('messages.are_you_sure'));
-    const copiedLabel = @json(__('messages.copied'));
-    const syncError = @json(__('messages.sync_error'));
-    const notConnected = @json(__('messages.google_calendar_not_connected'));
-    const selectCalendar = @json(__('messages.select_your_calendar'));
-    const calendarsUrl = @json(url('/google-calendar/calendars'));
-    const memberSyncUrl = @json(url('/google-calendar/member-sync'));
-
-    clearButton.hidden = ! filterInput.value;
-
-    filterInput.addEventListener('input', function(e) {
-        clearTimeout(timeoutId);
-        clearButton.hidden = ! e.target.value;
-        timeoutId = setTimeout(updateResults, 500);
-    });
-
-    clearButton.addEventListener('click', function() {
-        filterInput.value = '';
-        clearButton.hidden = true;
-        updateResults();
-        filterInput.focus();
-    });
-
-    function updateResults() {
-        const params = new URLSearchParams();
-        if (filterInput.value) {
-            params.append('filter', filterInput.value);
-        }
-        params.append('sort_by', currentSortBy);
-        params.append('sort_dir', currentSortDir);
-
-        fetch(`${window.location.pathname}?${params.toString()}`, {
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        })
-        .then(response => response.text())
-        .then(html => {
-            followingTable.innerHTML = html;
-            updateBulkActionButton();
-        })
-        .catch(() => {});
-    }
-
-    function rowCheckboxes() {
-        return Array.from(followingTable.querySelectorAll('.row-checkbox'));
-    }
-
-    function updateSelectAllState() {
-        const selectAll = document.getElementById('select-all');
-        const boxes = rowCheckboxes();
-        if (selectAll && boxes.length > 0) {
-            const allChecked = boxes.every(cb => cb.checked);
-            selectAll.checked = allChecked;
-            selectAll.indeterminate = ! allChecked && boxes.some(cb => cb.checked);
-        }
-    }
-
-    function updateBulkActionButton() {
-        const checked = rowCheckboxes().filter(cb => cb.checked);
-        // A followed schedule nobody runs (no address of its own) is removed, not just unfollowed.
-        const unfollowCount = checked.filter(cb => cb.dataset.hasEmail === 'true').length;
-        const deleteCount = checked.length - unfollowCount;
-
-        bulkSubdomainsInput.value = JSON.stringify(checked.map(cb => cb.value));
-        bulkActionBtn.hidden = checked.length === 0;
-
-        if (unfollowCount > 0 && deleteCount > 0) {
-            bulkActionBtn.textContent = `${unfollowLabel} (${unfollowCount}) | ${deleteLabel} (${deleteCount})`;
-        } else if (deleteCount > 0) {
-            bulkActionBtn.textContent = `${deleteLabel} (${deleteCount})`;
-        } else {
-            bulkActionBtn.textContent = `${unfollowLabel} (${unfollowCount})`;
-        }
-    }
-
-    // The list is replaced whole by the filter box and by sorting, so everything in it is heard
-    // on the wrapper that stays: a listener on a row would be gone with the row.
-    followingTable.addEventListener('change', function(e) {
-        if (e.target.id === 'select-all') {
-            rowCheckboxes().forEach(cb => cb.checked = e.target.checked);
-        } else if (! e.target.classList.contains('row-checkbox')) {
-            return;
-        }
-        updateSelectAllState();
-        updateBulkActionButton();
-    });
-
-    followingTable.addEventListener('click', function(e) {
-        const header = e.target.closest('[data-sort]');
-        if (header) {
-            const sortBy = header.getAttribute('data-sort');
-            currentSortDir = currentSortBy === sortBy && currentSortDir === 'asc' ? 'desc' : 'asc';
-            currentSortBy = sortBy;
-            updateResults();
-            return;
-        }
-
-        // Anywhere on a row ticks it, except on the things in it that do something themselves.
-        const row = e.target.closest('tbody tr');
-        if (! row || e.target.closest('a, button, input, .pop-up-menu')) {
-            return;
-        }
-        const cb = row.querySelector('.row-checkbox');
-        if (cb) {
-            cb.checked = ! cb.checked;
-            updateSelectAllState();
-            updateBulkActionButton();
-        }
-    });
-
-    bulkActionForm.addEventListener('submit', function(e) {
-        if (! confirm(confirmMessage)) {
-            e.preventDefault();
-        }
-    });
-
-    function toast(text) {
-        if (typeof Toastify !== 'undefined') {
-            Toastify({ text: text, duration: 2000, position: 'center', style: { background: '#4BB543' } }).showToast();
-        }
-    }
-
-    function postMemberSync(subdomain, calendarId) {
-        return fetch(memberSyncUrl + '/' + encodeURIComponent(subdomain), {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ google_calendar_id: calendarId }),
-        })
-        .then(response => response.json())
-        .then(data => {
-            alert(data.message || data.error);
-            if (! data.error) {
-                location.reload();
-            }
-        });
-    }
-
-    function syncToCalendar(subdomain) {
-        fetch(calendarsUrl)
-            .then(response => response.json())
-            .then(data => {
-                const calendars = (data.calendars && Array.isArray(data.calendars)) ? data.calendars : [];
-                if (! calendars.length) {
-                    alert(notConnected);
-                    return;
-                }
-
-                const options = calendars.map((cal, i) => (i + 1) + '. ' + cal.summary).join('\n');
-                const choice = prompt(selectCalendar + ':\n\n' + options);
-                if (! choice) {
-                    return;
-                }
-
-                const index = parseInt(choice, 10) - 1;
-                if (isNaN(index) || index < 0 || index >= calendars.length) {
-                    return;
-                }
-
-                return postMemberSync(subdomain, calendars[index].id);
-            })
-            .catch(() => alert(syncError));
-    }
-
-    // A row's menu. Heard in the capture phase: the layout stops a click inside one of its menus
-    // from travelling any further up, and the menu closes itself on the same click.
-    document.addEventListener('click', function(e) {
-        if (! e.target.closest) {
-            return;
-        }
-
-        const copy = e.target.closest('[data-copy-feed]');
-        if (copy) {
-            // The menu closes under the pointer, so the old "Copied" written into the button was
-            // never seen. Said where it can be.
-            navigator.clipboard.writeText(copy.getAttribute('data-copy-feed'))
-                .then(() => toast(copiedLabel))
-                .catch(() => {});
-            return;
-        }
-
-        const sync = e.target.closest('[data-calendar-sync]');
-        if (sync) {
-            syncToCalendar(sync.getAttribute('data-calendar-sync'));
-            return;
-        }
-
-        const unsync = e.target.closest('[data-calendar-unsync]');
-        if (unsync && confirm(confirmMessage)) {
-            postMemberSync(unsync.getAttribute('data-calendar-unsync'), '').catch(() => alert(syncError));
-        }
-    }, true);
-})();
+    window.FollowingPageConfig = @json($followingPageConfig);
 </script>
 
 </x-app-admin-layout>

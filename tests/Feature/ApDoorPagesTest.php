@@ -137,6 +137,9 @@ class ApDoorPagesTest extends TestCase
         $html = $this->page($follower, route('following'));
 
         $this->assertOpensLikeThePortal($html, __('messages.following'));
+        // Its script is a Vite module the page names on the request, its values one island (lane I).
+        $this->assertContains('resources/js/pages/following.js', app('request')->attributes->get('page_vite_entries', []));
+        $this->assertStringContainsString('window.FollowingPageConfig = {"sortBy":"name","sortDir":"asc",', $html);
         $this->assertSame(1, substr_count($html, 'data-sort="name"'));
         $this->assertSame(0, substr_count($html, 'data-sort="email"'));
         $this->assertSame(0, substr_count($html, 'data-sort="phone"'));
