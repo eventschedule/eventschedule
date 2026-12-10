@@ -339,21 +339,7 @@ class RealtimeSoFar
             $previousTotal = in_array(null, $previous, true) ? null : (int) array_sum($previous);
 
             if ($this->period === '7d') {
-                $windows = [];
-                for ($j = 1; $j <= self::USUAL_WEEKS; $j++) {
-                    $value = $window($first->subWeeks($j), $today->subWeeks($j));
-                    if ($value !== null) {
-                        $windows[] = $value;
-                    }
-                }
-                if (count($windows) >= self::USUAL_MIN) {
-                    $compare['usual'] = [
-                        'expected' => round(array_sum($windows) / count($windows), 1),
-                        'low' => (int) round(min($windows)),
-                        'high' => (int) round(max($windows)),
-                        'available' => count($windows),
-                    ];
-                }
+                $compare['usual'] = $this->usualWeek($window, $first, $today);
             }
         }
 
@@ -391,6 +377,31 @@ class RealtimeSoFar
                 'day' => $day['shown'] ? ['value' => $day['value'], 'low' => $day['low'], 'high' => $day['high']] : null,
             ],
         ];
+    }
+
+    /**
+     * A usual week, for the 7 days (periodSeries()): the mean of the four weeks before, each cut at
+     * the same clock time, with the lowest and highest of them; null with fewer than USUAL_MIN known.
+     */
+    private function usualWeek(\Closure $window, CarbonImmutable $first, CarbonImmutable $today): ?array
+    {
+        $windows = [];
+        for ($j = 1; $j <= self::USUAL_WEEKS; $j++) {
+            $value = $window($first->subWeeks($j), $today->subWeeks($j));
+            if ($value !== null) {
+                $windows[] = $value;
+            }
+        }
+        if (count($windows) >= self::USUAL_MIN) {
+            return [
+                'expected' => round(array_sum($windows) / count($windows), 1),
+                'low' => (int) round(min($windows)),
+                'high' => (int) round(max($windows)),
+                'available' => count($windows),
+            ];
+        }
+
+        return null;
     }
 
     /**
