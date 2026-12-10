@@ -489,7 +489,7 @@ class SitemapController extends Controller
         // one of them (pageRanges()). A section is a page of its own from SECTION_MIN_POSTS
         // posts; blog/index keeps a thinner one out of the index, so it is not listed here either.
         if ($range['min'] === null && Route::has('blog.category')) {
-            $perSection = BlogPost::published()->selectRaw('category, count(*) as posts')->groupBy('category')->pluck('posts', 'category');
+            $perSection = BlogPost::listed()->selectRaw('category, count(*) as posts')->groupBy('category')->pluck('posts', 'category');
 
             foreach (array_keys(BlogPost::CATEGORIES) as $section) {
                 if (($perSection[$section] ?? 0) >= BlogPost::SECTION_MIN_POSTS) {
@@ -909,10 +909,9 @@ class SitemapController extends Controller
     {
         return BlogPost::query()
             ->select(['id', 'slug', 'published_at', 'updated_at', 'is_published'])
-            ->published()
             // A post an admin marked noindex renders `noindex, follow`; listing it here would
             // ask Google to crawl a URL the page itself refuses.
-            ->where('noindex', false);
+            ->listed();
     }
 
     /** Bound a query to one page's id range. A null bound is open (see pageRanges). */

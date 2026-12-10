@@ -16,35 +16,6 @@
         description="Put a circus run, aerial classes and festival stops on one link: tickets for each show, family and school pricing, zero platform fees, a calendar fans follow."
         audience="Circus & Acrobatic Performers"
         keywords="circus schedule, acrobat show calendar, circus performer booking, circus event management, free circus scheduling, aerial class passes, circus troupe schedule" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How circus performers share their schedule with Event Schedule",
-        "description": "Get your performance schedule online in three steps.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Add your acts",
-                "text": "Shows, workshops, festival appearances. Import from Google Calendar or add manually."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Share one link",
-                "text": "Add to your website, social bios, and booking portfolio. Planners see everything."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Build your following",
-                "text": "Fans who sign up with their email get a digest of the dates you add, automatically. You write the newsletter and choose when it goes out."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -1624,10 +1595,6 @@
                             'a' => 'Yes. List all your performances in one place - touring shows, local gigs, festival appearances, and private events. Use sub-schedules to sort and colour-code by show type or tour leg, each with its own link. Your schedule link still shows everything in one calendar.',
                         ],
                         [
-                            'q' => 'How do audiences discover my performances?',
-                            'a' => 'Share your schedule link on social media, on your booking page, or embed the calendar on your website. Fans who leave an email address get a digest automatically when you add dates, at most one every few days. Beyond that you write the newsletter and choose when it goes out, and somebody who followed you from their own account only ever hears from you that way. Fans who would rather not give an email can subscribe to your calendar from your page instead. And on a single show, once you switch on the "Notify me" card, anyone can leave just an email address to hear when its tickets go on sale, if it is cancelled, and shortly before it starts, plus any change notice you send.',
-                        ],
-                        [
                             'q' => 'Can I sell tickets to my shows?',
                             'a' => 'Yes, on Pro, which is what opens paid checkout. Take payment through Stripe or PayPal straight to your own account, or through Payfast (rand only), Razorpay (Indian rupees only), Invoice Ninja, a payment link or cash, with as many ticket types as the night needs, each at its own fixed price and its own inventory per date. Zero platform fees on every plan, so the only deduction is your payment provider\'s own. If a show is rained off, a Stripe, PayPal or Razorpay sale can be refunded in full or in part from the Sales page, and the money goes back through the provider. A tier like Ringside is a ticket type sold by the number; a seat map the audience picks from is drawn on a venue schedule on Enterprise, so a troupe with its own big top would set that up as a venue.',
                         ],
@@ -1636,28 +1603,8 @@
                             'a' => 'Yes. On the Pro plan you can sell multi-use passes alongside regular tickets - a 10-visit pass, an unlimited membership, a festival pass or a season pass on a recurring class. Passes are redeemable across the events you scope them to, usage is counted for you, and you can set a cancellation deadline for late drops. Zero platform fees apply to passes too.',
                         ],
                         [
-                            'q' => 'Can my whole troupe manage one schedule?',
-                            'a' => 'On Enterprise, yes. A free schedule is a single account. Enterprise adds team members, up to five on the hosted plans, so your rigger, stage manager, and performers can all update the calendar. Enterprise also turns on availability for event schedules, where each member marks the days they cannot work and you see it against the calendar.',
-                        ],
-                        [
-                            'q' => 'A festival listed my act before I joined. Is there already a page for me?',
-                            'a' => 'There may be. When a festival or venue names an act that is not on Event Schedule, its event page still shows that act in the lineup by name, and the app creates a page for the act. That page says which schedule created it and that you have not claimed it, credits each date to the schedule that added it, and stays out of search engines until it is claimed. If it carries your email address, create an account or sign in with that address and press Claim this page: it becomes your schedule, and the festivals that already listed you keep listing you without asking again, while anyone new sends a request you accept. If it is not you, This is not me takes it down.',
-                        ],
-                        [
                             'q' => 'How do I schedule a circus run with a show every day?',
                             'a' => 'Make each show time one recurring event: a 19:00 evening series set to Weekly with the days you play ticked, and a 14:00 matinee series with Saturday and Sunday ticked, both ending on closing night. Every performance then has its own page and its own ticket count, so a sold-out Saturday does not close the Sunday. Untick your dark day, put a date you will not play in Exclude Dates, and add an extra show with Include Dates. Recurring events are free; a price on the tickets needs Pro.',
-                        ],
-                        [
-                            'q' => 'Should a circus sell family tickets, or adult and child tickets?',
-                            'a' => 'Adult and child tickets with a volume discount are the safer choice, because every person stays counted against the tent\'s seats and at the gate. A single family ticket is quicker to buy, but tickets are counted rather than people, so a family of four takes one place from that ticket\'s quantity: set its quantity in families and take its seats out of the other types yourself. Ticket types and volume discounts are free to set up; charging a price for them is Pro.',
-                        ],
-                        [
-                            'q' => 'How do I take a school group booking for a circus show?',
-                            'a' => 'Give the ticket type schools buy a volume discount, for example 15% off from 20 tickets, and the teacher books the whole class in one order. One scan at the gate admits every ticket on that order, so the group goes in on one code. If the school pays on invoice, Invoice Ninja on Pro bills the sale as an invoice with the QR code written into its notes.',
-                        ],
-                        [
-                            'q' => 'Can students buy a whole term of aerial classes at once?',
-                            'a' => 'Yes, on Pro. A season pass sold on a recurring class covers every date of that series once. A visit pass with a set number of classes can cover your Classes sub-schedule, so it works at any class and never at a show. Turn on advance booking and holders reserve their dates from their pass page, with a cap per date that keeps places free for drop-ins and a cancellation deadline you choose.',
                         ],
                     ];
                 @endphp

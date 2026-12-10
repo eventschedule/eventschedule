@@ -8,8 +8,7 @@
         name="Event Schedule - Selfhosted"
         :description="__('marketing.selfhost_description')" />
     @php
-        // One array drives the steps beside the install stage and this HowTo block, so the
-        // markup and the schema can never drift apart.
+        // The three steps beside the install stage, named once.
         $howToSteps = [
             [
                 'name' => 'Install the files',
@@ -30,10 +29,6 @@
             ],
         ];
     @endphp
-    <x-seo.howto-schema
-        name="How to Selfhost Event Schedule"
-        description="Install the open source Event Schedule platform on your own server in three steps."
-        :steps="$howToSteps" />
     {{-- FAQ JSON-LD is emitted beside the visible FAQ near the end of the page, driven by one $selfhostFaqs array so the markup always matches the rendered content. --}}
     </x-slot>
 
@@ -1396,8 +1391,7 @@
     <!-- ============================================================ -->
     <!-- The install, played: terminal, wizard, cron, running        -->
     <!-- ============================================================ -->
-    {{-- One window and four scenes. The steps beside it are the HowTo block's own, so the
-         schema and the page cannot disagree. Progressive enhancement: without the script every
+    {{-- One window and four scenes, the steps beside it from $howToSteps. Progressive enhancement: without the script every
          scene stands in the page, one under the other, each with its heading, so a crawler
          and a no-JS visitor get every command. The script adds .is-ready, which stacks the
          scenes in one cell and shows the one for the step the stage is on. --}}
@@ -2591,19 +2585,8 @@
             ['q' => 'Is Event Schedule really free to selfhost?', 'a' => 'Yes. Event Schedule is open source under the Attribution Assurance License. There is no licence fee, no per-event charge and no platform fee on ticket sales. Your only costs are the server and the processing fees your payment provider charges.'],
             ['q' => 'Do I get the paid features when I selfhost?', 'a' => 'A selfhosted install is treated as Enterprise throughout the code, so ticketing, team members, the API, AI generation and everything else are included at no cost. Two features, auto import from URLs and one-click app updates, exist only on selfhosted installs. Per-schedule custom domains are the one thing that does not carry over, because they belong to hosted mode and your install already runs on a domain you chose.'],
             ['q' => 'What do I need on the server?', 'a' => 'PHP 8.2 or newer on a current patch release, with the BCMath, Ctype, Fileinfo, Intl, JSON, Mbstring, OpenSSL, PDO (MySQL), MySQLi, Tokenizer, XML, cURL, GD and Zip extensions. MySQL 5.7+ or MariaDB 10.3+, Apache or Nginx with rewrites and the document root on the public directory, an SSL certificate, and a way to run one command every minute. Most shared hosts already meet this. Composer and Node are not needed, because the release zip ships with its dependencies installed.'],
-            ['q' => 'Can I use PostgreSQL or SQLite instead of MySQL?', 'a' => 'No. MySQL 5.7 or newer, or MariaDB 10.3 or newer, is the only database Event Schedule runs on. The setup wizard asks only for a MySQL connection, and the Docker stack brings its own MariaDB 11.'],
             ['q' => 'Can I run Event Schedule with Docker?', 'a' => 'Yes. The eventschedule/dockerfiles repository runs it with Docker Compose in four containers: the app on PHP-FPM, Nginx on port 8080, MariaDB 11 and a scheduler that replaces the cron entry. You need Docker Engine 24 or newer with Compose v2, and a reverse proxy such as Caddy or Traefik for HTTPS. Set a fixed APP_KEY in .env before the first start, and update by rebuilding the image rather than with the in-app Update button.'],
-            ['q' => 'How do I back up a selfhosted install?', 'a' => 'Back up three things: the database (mysqldump, or mariadb-dump in the Docker stack), the storage directory with the uploaded images, and the .env file, whose APP_KEY is needed to read the credentials saved in the database. Nothing does this for you, so put it on a timer and keep the copies off the server. To move a single schedule, Settings > Backup & Restore exports it as a .zip and imports it as a new schedule on any install.'],
-            ['q' => 'What are the selfhosting terms?', 'a' => 'Two things govern a selfhosted install. The code is under the Attribution Assurance License, which asks that the original attribution stays in place. The selfhosting terms, which you accept when you create the first account, cover your relationship with Event Schedule: you take the software as is, you own your data and are responsible for it, and you support your own customers. Event Schedule cannot access, change or remove data on your server.'],
-            ['q' => 'Can I install it on shared hosting?', 'a' => 'Yes. If your host offers Softaculous, Event Schedule installs in one click with the database and configuration set up for you. Otherwise upload the release zip and point your document root at the public directory.'],
             ['q' => 'How do updates work?', 'a' => 'Once a day the scheduler asks GitHub for the latest release, and Settings > App update shows it beside your installed version. One click downloads it, replaces the files and runs the database migrations, with no terminal needed. Before it changes anything it checks that your PHP is new enough for that release and that the web-server user can write every file of the app; if either fails, nothing is touched and the screen says why, and php artisan app:update on the server does the same job. A Docker install updates by rebuilding its image instead. Take a backup first.'],
-            ['q' => 'Do I have to set up a cron job?', 'a' => 'Yes, one line: "* * * * * php /path/to/eventschedule/artisan schedule:run". It drives reminder emails, scheduled newsletters, calendar sync and the release of expired ticket reservations. Without it those stop running, while the site itself looks perfectly healthy.'],
-            ['q' => 'Can I run it without a crontab?', 'a' => 'Yes. Set APP_CRON_SECRET in .env to a long random string, then have your control panel or any outside cron service request https://your-domain.com/translate_data?secret=YOUR_SECRET once a minute. It runs the same schedule as the cron entry. Use one or the other, never both, because each is a complete copy of the schedule. The Docker stack needs neither: its scheduler container does the job.'],
-            ['q' => 'Which payment methods work on a selfhosted install?', 'a' => 'Stripe, PayPal, Payfast (for rand), Razorpay (for Indian rupees), Invoice Ninja, a payment link and cash, with no platform fee on any of them. Stripe runs on the platform keys in your .env, which is the only Stripe rail a selfhost has. PayPal and Razorpay can each be one account for the whole install, set with PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET or RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET, or each schedule owner can connect their own in Settings > Payment Methods. Neither has to call your server for an ordinary sale, so only their optional webhooks need a public address. A Stripe, PayPal or Razorpay sale can be refunded from the Sales page, in full or in part, and the money goes back through the provider.'],
-            ['q' => 'Which features need my own accounts or keys?', 'a' => 'Anything that talks to another service needs your own account with it, and that part does nothing until you add the credentials: an SMTP service or Amazon SES for email (or the server\'s own sendmail), Stripe, PayPal, Payfast or Razorpay for payments, a Google or Microsoft app for calendar sync, a Gemini or OpenAI key for the AI features, a Google Wallet issuer account and an Apple Developer Program membership for the wallet buttons on tickets, Google keys for maps and YouTube search, Twilio for phone verification and events created from WhatsApp, a OneSignal app for push notifications, Cloudflare Turnstile keys for the challenge on public forms, a Facebook app for Sign in with Facebook, an OpenStreetMap-style address search (MAP_GEOCODER_URL) for the venue map, and a Meta ad account for Boost. Everything else, CalDAV sync included, needs no keys of yours in .env.'],
-            ['q' => 'Does a selfhosted install send anything back to Event Schedule?', 'a' => 'Not unless an admin switches something on. There is no usage reporting and no phone-home. Two optional features do send data to eventschedule.com, and both start off. The Event Schedule network shares only your public events into the eventschedule.com listings, with every listing linking back to your own site, and a schedule is only listed once someone who manages it says yes. Translation sharing sends wording you corrected in the translation manager, when an admin presses Share or, with automatic sharing on, as it is saved. Crash reports are a third opt-in: the Report errors to the developers box in the setup wizard, unticked unless you tick it (REPORT_ERRORS in .env), sends errors to Event Schedule\'s error tracker. The daily update check asks GitHub, not us, for the newest version number.'],
-            ['q' => 'Can I run it as a white-label SaaS for my own customers?', 'a' => 'Yes. Set IS_HOSTED=true and the same install runs multi-tenant, with a subdomain per customer, Stripe subscription billing and your own prices on the Pro and Enterprise tiers. You set the prices and keep the revenue. One thing to know before you price it: the licence credit stays on the public pages of every customer you charge. It is a small chip in the corner, it sits on your free tier too, and it is the whole of what the software costs you.'],
-            ['q' => 'Can I move from the hosted version to selfhosted?', 'a' => 'Yes. Backup and restore is built in, so you can export your schedule data, with images if you want them, and import it into your own install.'],
         ];
     @endphp
     <x-seo.faq-schema :items="$selfhostFaqs" />

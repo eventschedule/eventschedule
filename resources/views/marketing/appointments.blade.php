@@ -218,52 +218,12 @@
                 'a' => 'For one-to-one bookings it covers the core: weekly hours, date overrides, buffers, minimum notice, a booking window, approvals, payment, a calendar invite, a reminder, and a private link to reschedule or cancel. The difference is where the bookings live. They go into the same schedule as your events, so a gig or a synced Google Calendar entry takes its time off the booking page, and the same account runs your public event pages and ticket sales. Each time goes to one guest, so a class with several places belongs on an event with tickets or free RSVPs.',
             ],
             [
-                'q' => 'Can I be booked twice at the same time?',
-                'a' => 'No. Open times respect your weekly hours, your buffers and your minimum notice, and any time already taken on your schedule is removed. That includes events synced in from '.(outlook_sync_enabled() ? 'Google Calendar, Outlook or CalDAV' : 'Google Calendar or CalDAV').', bookings for your other appointment types, and requests still waiting on your approval.',
-            ],
-            [
                 'q' => 'Can I charge for appointments?',
                 'a' => 'Yes, on the Pro plan. A type can be free or priced; every plan carries a free type, and putting a price on one is the Pro line, the same line that applies to tickets. Paid types take payment by Stripe, PayPal, Payfast, Razorpay, a payment link, or cash, whichever you have connected. Invoice Ninja is not offered for appointments, because it would set up a product and a subscription for every booking. Free bookings are confirmed at once, a paid type stays hidden from guests until a payment method it can use is connected, and Event Schedule takes no cut of what you charge.',
             ],
             [
-                'q' => 'How do I refund a paid booking?',
-                'a' => 'Refund it on the Sales page rather than cancelling it. A Stripe, PayPal or Razorpay booking goes back through that provider, in full or in part: a partial refund leaves the booking in place, and a full one cancels it, puts the time back on offer and tells the guest it is cancelled. A Payfast, payment-link or cash booking is marked refunded instead, which cancels it the same way but moves no money. Refund only appears while the sale is paid, so if you cancel first, return the money with your provider using the amount and reference in your cancellation email.',
-            ],
-            [
-                'q' => 'Can I approve bookings before they are confirmed?',
-                'a' => 'Turn on approval for a type and new bookings arrive as requests. The booking page tells the guest that nothing is confirmed until you say so, the slot stays blocked while the request is open, and the guest is emailed either way when you accept or decline.',
-            ],
-            [
-                'q' => 'What do guests get after booking?',
-                'a' => 'A confirmation email with a calendar invite, and a private link that lets them move the booking to another time or cancel it while the appointment is still ahead of them. A reminder email follows about a day before it starts.',
-            ],
-            [
-                'q' => 'Do guests need an account to book?',
-                'a' => 'No. A guest picks a time and gives a name and an email address, a phone number if the type asks for one, and any notes for you. Everything after that runs from a private link in their email, not a login.',
-            ],
-            [
-                'q' => 'Can a booking be moved instead of cancelled?',
-                'a' => 'Yes, from either side. The guest uses Reschedule on their private link; you use Reschedule on the booking row, and your picker ignores the minimum notice and the booking window so you can move something to later today. The booking keeps its payment, its private link and its place in your sales, and the invite in the guest\'s calendar moves rather than doubling up.',
-            ],
-            [
-                'q' => 'Do the emails send themselves?',
-                'a' => 'On the hosted platform appointment mail goes out through your schedule\'s own email settings, so it arrives from your address rather than ours. Until those are configured guests get no confirmations or reminders, and the Appointments tab warns you about it. Selfhosted deployments use whatever mail transport you have set up.',
-            ],
-            [
                 'q' => 'Which plan includes appointment booking?',
                 'a' => 'Booking is on the free plan, with one appointment type: weekly hours, a public booking page, a private link for the guest and every confirmation and reminder email. Pro is what adds more types, lets you put a price on one, and unlocks the scheduling rules - per-date overrides, buffers, minimum notice and an approval step. Nothing you build is thrown away if a Pro plan lapses: every type is kept exactly as you left it, the rules you set stay set, the oldest free one keeps taking bookings, every booking already made is honoured, and every guest\'s private link still opens. Selfhosted deployments have no cap and no gate at all.',
-            ],
-            [
-                'q' => 'How do I stop people booking at the last minute?',
-                'a' => 'Set a minimum notice on the type, in hours. With 12, a guest booking at 10:00 cannot take anything before 22:00; with 24, nothing before 10:00 tomorrow. The booking page states the rule before a guest picks, so nobody is refused after choosing. When you move a booking yourself, your own picker ignores the notice, so you can still fit someone in today. Minimum notice is one of the scheduling rules that come with Pro.',
-            ],
-            [
-                'q' => 'How do I block out holidays and days off?',
-                'a' => 'Add a date override to the type and leave it marked Unavailable, or set shorter hours for just that date. Overrides belong to one type, so for a week away add them to every active type. Overrides are part of Pro; on the Free plan, switch your type off while you are away and on again when you are back, and bookings already made keep their time. For a type with no host, a timed event on your schedule, or a timed entry synced from '.(outlook_sync_enabled() ? 'Google Calendar, Outlook or CalDAV' : 'Google Calendar or CalDAV').', also takes its time off the page. An all-day entry with no start time does not block anything.',
-            ],
-            [
-                'q' => 'Can clients book a recurring weekly appointment?',
-                'a' => 'No. Each booking is one time. A regular client books the next session from your link, often straight after the last one, and moves it from their own private link when a week changes. If several people share a regular time, such as a weekly class, that is an event with tickets or free registration rather than an appointment, because each appointment time goes to one guest.',
             ],
             [
                 'q' => 'Does appointment booking work across time zones?',

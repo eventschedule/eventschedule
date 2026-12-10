@@ -566,40 +566,8 @@
                 'a' => 'Use a sub-schedule when the strand shares your audience and only needs its own section, colour and link. Make a separate schedule when it needs something only a schedule has: its own followers, its own calendar feed, its own name and design, its own team or its own plan. A second venue across town, or a resident company with a following of its own, is a schedule. A curator schedule can then pull in both with event sources, so one combined calendar still exists. On eventschedule.com an account can own up to 50 schedules.',
             ],
             [
-                'q' => 'How many sub-schedules should a calendar have?',
-                'a' => 'There is no cap, but three to seven is the range where a visitor reads the whole dropdown at a glance. The filter only appears from two sub-schedules, and a section that holds one or two events a season reads 0 in most months of the calendar view, which looks like a closed section. Fold a thin strand into its neighbour, or leave those events unfiled: they still show under Show All.',
-            ],
-            [
-                'q' => 'Does renaming a sub-schedule change its link?',
-                'a' => 'No. Renaming keeps the address it already had. Only editing the slug itself, with Edit under the address, changes it, and then the old address no longer opens that section. So settle the slug before it goes on a poster, a QR code or a newsletter.',
-            ],
-            [
-                'q' => 'Can a sub-schedule hide events from the public?',
-                'a' => 'No, and this is worth being exact about. A sub-schedule stores a name, an English name, a URL slug and a colour, and nothing else. There is no visibility setting on it, so filing an event under one never takes it off your public schedule. If you want an event hidden, set its visibility instead. Draft keeps it members-only until you publish it and is free on every plan; Internal and Unlisted go further and are on the Enterprise plan.',
-            ],
-            [
-                'q' => 'Can one event be in two sub-schedules?',
-                'a' => 'Not within the same schedule: an event is filed under one sub-schedule there, chosen from a dropdown on the event form. Where an event appears on more than one schedule, say a venue\'s and a curator\'s, each schedule files it under its own sub-schedule independently, because the link between the two is stored per schedule.',
-            ],
-            [
                 'q' => 'How do visitors filter?',
                 'a' => 'A "Schedule" dropdown appears in the filter panel on your public calendar, listing every sub-schedule with a count beside it, plus a "Show All" option. The count is for the view the visitor is on: the month showing in the calendar, or the whole upcoming run in list view. It only appears once you have more than one sub-schedule, since a single divider is not a choice.',
-            ],
-            [
-                'q' => 'Can I link straight to one sub-schedule?',
-                'a' => 'Yes. Each one gets its own address at your-schedule.eventschedule.com/its-slug, and the page loads already filtered to that section. There is also a schedule query parameter, which is what the filter adds to event links so a visitor who clicks through and comes back is still looking at the section they chose.',
-            ],
-            [
-                'q' => 'Can visitors subscribe to one sub-schedule in their calendar app?',
-                'a' => 'No. The live calendar feed a visitor can subscribe to, from an event\'s Add to Calendar menu or the sign-up panel, covers every public event on your schedule, whichever section they were looking at. To send somebody to one section, give them its link, which opens the calendar already filtered to it. An embed can do the same.',
-            ],
-            [
-                'q' => 'Can events from other schedules be filed into a sub-schedule automatically?',
-                'a' => 'Yes, on a curator schedule. List the event and venue schedules you follow as event sources and choose one of your sub-schedules for each: everything a source publishes lands behind that divider as it arrives, and changing the sub-schedule later moves the events already filed from that source too. Event sources are free on every plan.',
-            ],
-            [
-                'q' => 'Can I nest sub-schedules?',
-                'a' => 'No. Sub-schedules are a single level of sorting inside a schedule. If you need a genuinely separate public page, create a second schedule rather than nesting.',
             ],
             [
                 'q' => 'Are sub-schedules free?',

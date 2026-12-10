@@ -676,38 +676,12 @@
                 'a' => 'Many organizers choose none, because a card that never expires never leads to an awkward conversation, and the outstanding balance simply stays on the books until it is spent. If you do set one, make it generous, show it before purchase and print it on the card, which Event Schedule does for you. Laws on gift card expiry differ between countries and regions, and some limit it, so check what applies where you sell before choosing a period.',
             ],
             [
-                'q' => 'Can a gift card be delivered on a chosen date, like a birthday?',
-                'a' => 'Not on a schedule: the card is emailed to the recipient as soon as the payment is confirmed (for a cash card, when you mark it paid). A buyer who wants it opened on the day can tick Send to myself, which makes them the recipient, and then hand the code over in person or write it inside a card.',
-            ],
-            [
                 'q' => 'What can a gift card be spent on?',
                 'a' => 'A gift card can be redeemed toward tickets for any event on the schedule that sold it, including events you add later. It works when the event is priced in the same currency as the card.',
             ],
             [
-                'q' => 'How does the recipient receive the gift card?',
-                'a' => 'The recipient is emailed the gift card with its code and the buyer\'s personal message, and the buyer gets a receipt carrying the same code as a backup. At checkout the recipient enters the code and the balance is deducted from their order right away.',
-            ],
-            [
-                'q' => 'What if the order costs more or less than the balance?',
-                'a' => 'If the order costs less, the remainder stays on the card for next time. If it costs more, the card covers what it can and the customer pays the difference with any normal payment method. If that order is later cancelled or refunded in full, the amount the card paid goes back on to it.',
-            ],
-            // Sale::chargedTotal() is net of the card and Sale::booted credits the card back on its
-            // own, so a refund can never hand the buyer the card's share as cash.
-            [
-                'q' => 'What happens to the card when a ticket order is refunded?',
-                'a' => 'A full refund works like a cancellation: the amount the card paid goes back on to it, as long as the card is still active, and only the part that was actually charged goes back through Stripe, PayPal or Razorpay. On the Sunday Matinee order above, the card paid $60 and the buyer paid $21, so a full refund sends $21 back to the buyer and puts $60 back on the card. A partial refund leaves the order paid, so the card keeps its deduction and the money comes out of the charged part.',
-            ],
-            [
                 'q' => 'Which plan includes gift cards?',
                 'a' => 'Selling gift cards is a Pro feature, at '.plan_price($proMonthly).' a month. Redeeming a card that has already been bought always works, even if you later turn selling off, because a sold card is an outstanding liability rather than a feature.',
-            ],
-            [
-                'q' => 'Can a gift card be paid for with PayPal?',
-                'a' => 'No. A gift card is paid for through Stripe, Invoice Ninja, a payment link or cash, whichever you pick in the gift card settings. PayPal, Payfast and Razorpay take ticket payments but not gift card payments, even when they are connected. A card bought another way can still be spent on an event that takes PayPal: the code pays what it can and PayPal takes the rest.',
-            ],
-            [
-                'q' => 'Do gift cards expire?',
-                'a' => 'Only if you choose. Set a validity period and a card expires that many days after its payment is confirmed, or leave it empty and it never expires. Buyers see the expiry rule on the purchase page before they pay.',
             ],
         ];
 

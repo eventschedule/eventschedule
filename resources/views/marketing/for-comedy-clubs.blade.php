@@ -947,24 +947,8 @@
                 'a' => 'Yes, and that is the normal way round for a comedy room. Put each show up with its ticket types as soon as you have the date, and add the participants when you book them: the show updates in place, so nobody has to be sent a new link. Make each headline weekend an event of its own, or a two-night run that ends that Sunday (Clone Event copies last weekend\'s in a minute) rather than one date of a recurring series, because a recurring event carries one list of participants for every date it runs.',
             ],
             [
-                'q' => 'What happens to the comics I add to a show?',
-                'a' => 'Adding someone as a participant attaches them to the show, and the night\'s page lists the whole bill, whether or not they have an account. If they already run their own schedule on Event Schedule, the date turns up there for them to accept, or straight away if they have added your club to their approved list. If they do not, adding them creates a public page that says your club made it and that they have not claimed it yet, and you can tick a box to email them a link to it. They claim it by signing in with the email address on it. Until then it stays out of search engines, and once they do, your dates stay on it and your future ones post without waiting for approval.',
-            ],
-            [
-                'q' => 'How do comics ask for a spot?',
-                'a' => 'Turn on booking requests and comics can submit to your schedule instead of messaging you. Every request waits for you to accept it, and you are emailed when new ones are pending. Comics you book regularly can go on an approved list so their submissions post without waiting, as long as they are sending them from their own schedule.',
-            ],
-            [
                 'q' => 'Can I charge different prices for advance and at the door?',
                 'a' => 'Yes. Set up two ticket types at different prices and sell both from the same night. Each type carries its own count, and the count is kept per occurrence, so a sold-out Friday does not stop next Friday selling. A type can also be given a single date to go on sale or come off it, which applies once to the whole run rather than repeating each week. Check people in by scanning the QR code on each ticket, and take payment through your own Stripe or PayPal account, a payment link or cash, with no platform fee on top.',
-            ],
-            [
-                'q' => 'Can people ask to hear when a show goes on sale?',
-                'a' => 'Yes, with nothing but an email address. Switch on the free "Notify me" card, announce the show, give its tickets a date to go on sale, and anyone who wants in can leave their address on the event page without an account. They get one email when tickets go on sale, one if the show is cancelled, a reminder shortly before it starts, and any change notice you send, and nothing else. It is kept per date, so asking about one Friday is not a sign-up for every Friday. You can see how many people are waiting on the event\'s Tickets panel, and it is free on every plan.',
-            ],
-            [
-                'q' => 'Can I refund a ticket, or part of one?',
-                'a' => 'Yes, from the Sales page, on Pro. A ticket paid through Stripe, PayPal or Razorpay can be refunded in full or in part, and the money goes back through the provider before the sale is marked refunded. A full refund puts that ticket back on sale for its night, and on Pro the waitlist for that night is told. A partial refund leaves the ticket valid. A sale taken in cash or through a payment link is recorded with Mark as Refunded, which moves no money. The buyer is not emailed about a refund, so let them know yourself.',
             ],
             [
                 'q' => 'How do I run an open mic sign-up list online?',
@@ -973,14 +957,6 @@
             [
                 'q' => 'Can a comedy club sell an early and a late show on the same night?',
                 'a' => 'Yes, as two events. An event keeps one start time, so set up the 8:00 show, clone it and change the time to 10:30. Each show keeps its own ticket count, so a sold-out early show leaves the late one untouched. Online sales stop when a show starts; switch on Allow sales after event starts in the Sales rules row and walk-ups can keep buying from their phones until the show ends.',
-            ],
-            [
-                'q' => 'Where should a comedy club put its drink minimum and age policy?',
-                'a' => 'In three places, so nobody can say they were not told: the short description, which shows on the event page and in your listings; each ticket type\'s description, which buyers read while choosing; and Ticket notes, which go into the confirmation email and are printed on the ticket. A required question on the ticket type can record that a buyer says they are of age, but it checks nothing, so keep checking ID at the door.',
-            ],
-            [
-                'q' => 'How do I cut no-shows at a free comedy night?',
-                'a' => 'Everyone with a ticket or a registration gets a reminder email before the show. Reminders are on every plan, on by default on Pro and Enterprise (on the free plan you switch them on under Tickets, Reminders), and go out one day before unless you change it, and switching the schedule to three hours before suits a room of weeknight shows people sign up for on a whim. On a free ticket or registration the reminder carries a Can\'t make it? link, so someone who drops out frees their place instead of leaving a seat empty. After a few weeks, count the room against the list each night, and release more places than the room holds by the share that never shows.',
             ],
         ];
 

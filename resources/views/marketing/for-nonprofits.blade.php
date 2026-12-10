@@ -9,35 +9,6 @@
         description="Event management for charities, volunteer programs and campaign groups: free registration with a capacity for volunteer days, ticketed galas with zero platform fees, and one page supporters subscribe to."
         audience="Nonprofits, Charities, Volunteer Programs & Advocacy Groups"
         keywords="nonprofit event management, charity event ticketing, volunteer sign-up, fundraising gala tickets, nonprofit event calendar" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to run a nonprofit's events with Event Schedule",
-        "description": "One schedule for the organization, free sign-ups for the events that cost nothing, and tickets for the one night that raises money.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Start the schedule",
-                "text": "Create a schedule for the organization and split programs, chapters or campaigns into sub-schedules, each with its own link."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Open the free events",
-                "text": "Add volunteer days, info sessions and clean-ups with free registration and a capacity, counted separately for every date."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Sell the gala",
-                "text": "On Pro, give the fundraiser its ticket types and prices, paid into your own Stripe or PayPal account with zero platform fees."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -281,40 +252,12 @@
                 'a' => 'Work back from the goal. Agree what the night must raise after costs, find the cost per head of the room (venue, food, drink) and add the fixed costs (sound, printing, insurance). A supporter ticket at about one and a half times the cost per head covers the evening with a little over, a table of eight gets a small saving per seat, and one cheap ticket with a small quantity keeps the room from being only donors. The rest of the goal comes from sponsors, donations added at checkout and what happens in the room, such as an auction. Divide the costs by everything that came in and you have the cost to raise each unit, the figure to compare year on year.',
             ],
             [
-                'q' => 'Can people pay what they want for a community event?',
-                'a' => 'Yes, on Pro. Give the event a free ticket type and switch on Ask for a donation at checkout: the ticket reads "Free · donations welcome", and each person pays what they choose, or nothing. You set up to three suggested amounts and decide whether people may type their own. Donations are taken through Stripe, PayPal, Payfast or Razorpay, and a donation with a free ticket must be at least the provider\'s smallest charge. A donation is added on the event\'s own checkout, so it cannot be combined with other events in one cart.',
-            ],
-            [
                 'q' => 'Does Event Schedule issue tax receipts for donations?',
                 'a' => 'No. A donation added at checkout appears as its own line in the buyer\'s total and in their confirmation email, which thanks them for it, and in the Donation column of the sales export on Pro. A formal receipt for a tax claim comes from your accounting or donor system, which can take its figures from that export. Also worth knowing: in many countries only the part of a gala ticket above the value of what the guest receives (the dinner, the show) counts as a gift, and the rules differ from place to place, so ask your accountant how to word the ticket.',
             ],
             [
-                'q' => 'Can volunteers sign up for a specific job on a shift?',
-                'a' => 'Yes, with ticket types priced at zero, which are free on every plan. Choose Sell tickets on the event and add one type per job, each with its own number of places and description, for example Sorting with 8 places and Driver with 3. Each type can ask its own questions. What Event Schedule does not do is the rest of volunteer management: it does not assign people to jobs they did not pick, log hours, or keep background checks and training records.',
-            ],
-            [
                 'q' => 'Where does the ticket money go?',
                 'a' => 'Straight to the organization. On Pro, a ticket is paid into your own Stripe or PayPal account, billed through your own Invoice Ninja company, taken by a payment link you control, or collected in cash at the door, chosen per event. Your payment provider charges its own processing fee, and Event Schedule adds nothing on top. If a guest cannot come, refund them from the Sales page: a Stripe, PayPal or Razorpay sale goes back through the provider in full or in part, and any other method is marked as refunded so your records stay straight.',
-            ],
-            [
-                'q' => 'How do volunteer sign-ups work?',
-                'a' => 'Make the shift an event with free registration and give it a capacity. Volunteers register instead of paying, the count is kept for each date on its own, and registration stops when the places are gone. A shift that runs every Saturday is one recurring event, and a date exception takes out the Saturday you are closed. Free registration is unlimited on every plan, and the QR code on each registration scans at the door on every plan too.',
-            ],
-            [
-                'q' => 'How many supporters can we email?',
-                'a' => 'Two different things reach supporters. Anyone who leaves an email address on your page and confirms it gets a short digest when you publish new events, at most one every 72 hours, and that does not touch your newsletter allowance. A newsletter you write yourself counts each recipient against a monthly allowance: 10 on the free plan, 100 on Pro and 1,000 on Enterprise. So one appeal to 300 supporters is more than a month of Pro. Connect the schedule\'s own email settings, or selfhost, and that allowance no longer applies.',
-            ],
-            [
-                'q' => 'Can more than one person on staff manage events?',
-                'a' => 'The free and Pro plans have one team member per schedule. Adding colleagues is Enterprise, at '.plan_price($entMonthly).' a month: an admin runs the schedule day to day and sees ticket sales, and a viewer is read-only but can scan tickets at the door, which suits volunteers working the entrance.',
-            ],
-            [
-                'q' => 'Can we show our sponsors?',
-                'a' => 'Yes, on Pro. Sponsor and partner logos sit on the schedule page in Gold, Silver and Bronze tiers, so the headline sponsor of the gala is not the same size as the local bakery that gave the raffle prize. One event can also show sponsors of its own instead of the schedule\'s, which suits a gala with its own backers. Sponsors also get what every visitor gets: an event page they can share with their own staff.',
-            ],
-            [
-                'q' => 'Who owns our supporters\' data?',
-                'a' => 'You do. The people who register, subscribe or buy a ticket are listed on your schedule, and you can export a backup of the schedule at any time. Event Schedule is open source, so an organization that has to keep personal data on its own server can selfhost the whole platform, and a selfhosted install includes every feature with no plan limits.',
             ],
         ];
 

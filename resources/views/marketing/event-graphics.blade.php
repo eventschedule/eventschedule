@@ -101,10 +101,6 @@
                 'a' => 'Two things, side by side: one PNG image and one block of formatted text. The image is composed on the server from the flyer images of your upcoming events, at the shape you choose. The text is built from your template, one entry per event, ready to paste. You download the image and copy the text.',
             ],
             [
-                'q' => 'Which of my events end up on the graphic?',
-                'a' => 'Events that start from now on and have their own flyer image, earliest first, up to twenty, and you can lower that number. You can also cap how many events any one performer or venue contributes, so a busy act or room does not take the whole poster. A multi-day event still running counts as upcoming. Drafts, private, unlisted and password protected events, and cancelled events are never included, and recurring events can be excluded with one setting. Events without a flyer still appear in the text, because the text does not need artwork.',
-            ],
-            [
                 'q' => 'What sizes can the image be?',
                 'a' => 'Square at 1080 by 1080, Portrait at 1080 by 1350, Story at 1080 by 1920, or Wide at 1200 by 630. The finished graphic is scaled to fit inside the shape you pick and centred, and the padding around it is filled with your schedule\'s own background, so nothing is ever cropped or stretched. Leave it on Natural and the image keeps the size the flyers need, which grows with the number of events.',
             ],
@@ -113,32 +109,8 @@
                 'a' => 'Yes. Upload a header image and it runs across the top of every graphic at full width, and switch on your schedule\'s profile image to put your logo centered below it. Add header text for a headline and footer text for a sign-off of up to two lines, both of which accept variables like {schedule_name}, {month_name} and {first_event_date}. You can also switch on the date strip over each flyer and give it your own short template instead of the date. The background, the accent colour on the numbered badges and the colour of your header and footer wording all come from your schedule\'s appearance settings, so the graphic already looks like you.',
             ],
             [
-                'q' => 'Does the graphic carry Event Schedule branding?',
-                'a' => 'One small mark. On eventschedule.com every graphic carries an eventschedule.com credit in its bottom right corner, whatever the plan: white label takes our name off your pages, not off this image. A graphic made on a selfhosted install carries no credit at all.',
-            ],
-            [
-                'q' => 'Can it post to Instagram for me?',
-                'a' => 'No, and it does not pretend to. There is no social account connection here. What you get is an image file and a block of text, which is why it works everywhere: Instagram, WhatsApp, Telegram, Facebook, a newsletter, a printed sheet on the door. Asterisks around a word render as bold in WhatsApp, which is why the default template uses them; most other apps, Instagram and Facebook included, show the asterisks as typed, so take them out of a caption meant for somewhere else.',
-            ],
-            [
-                'q' => 'Can the graphic be emailed out on a schedule?',
-                'a' => 'On the Enterprise plan, yes. Set a daily, weekly or monthly cadence, the day and the hour, and a comma-separated list of recipients, then press Send it now to check the result: it sends the real email straight away to everyone on the list, so start with your own address. For designed campaigns to the people who follow your schedule, use newsletters instead.',
-            ],
-            [
                 'q' => 'What size should an event graphic be for Instagram?',
                 'a' => 'For the feed, Portrait at 1080 by 1350 pixels takes more room on a phone than a square, and Square at 1080 by 1080 is the safe choice when the same image also goes to Facebook. For Stories, use Story at 1080 by 1920 and keep words away from the top and bottom, where the app draws its own name bar and reply box. Whatever the shape, count the events: nine on a Square post leaves each flyer about a quarter of a phone screen wide, twenty leaves it about a fifth.',
-            ],
-            [
-                'q' => 'How do I make an event flyer readable on a phone?',
-                'a' => 'Make one thing big, usually the event or act name, then the day and the venue a size down, and move everything else to the event page. Use strong contrast rather than thin pale type over a photo, and check that the date is still readable when the flyer is the size of a stamp. On an Event Schedule graphic, keep the lower-left corner clear for the QR code and design at 4:5 (1080 by 1350), which the Grid layout barely trims.',
-            ],
-            [
-                'q' => 'How often should I post event graphics?',
-                'a' => 'Pick a rhythm and keep it: a lineup at the start of each week, a month overview in its first days, and a story on the day of each event cover most series. Regularity matters more than volume, because people learn when to look. Generate again whenever dates are added, since the graphic is drawn fresh from your upcoming events each time.',
-            ],
-            [
-                'q' => 'Can AI design the flyer for me?',
-                'a' => 'On the Enterprise plan, yes, one event at a time: the AI Generator on the event form can draw a flyer image from the event\'s details in a style you describe. The events graphic then composes it with your other flyers like any uploaded image. The AI instruction on the graphic page rewrites the caption only, never the picture.',
             ],
             [
                 'q' => 'Is the event graphics feature free?',
@@ -172,34 +144,6 @@
     <x-seo.webpage
         name="Event Schedule Event Graphics"
         description="Turn the flyers of your upcoming events into one shareable image and a ready-to-paste caption, sized for Instagram, stories, link previews or print, free on every plan." />
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to generate an event graphic with Event Schedule",
-        "description": "Give your events flyer images, open Event Graphics, and download the composed image with its caption.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Give your events a flyer",
-                "text": "The graphic is built from event flyer images, so upload one to each event you want on the wall."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Open Event Graphics and choose the shape",
-                "text": "Pick the arrangement, the output format, how many events to include, and add your header image, header text and footer text."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Download the image, copy the text",
-                "text": "Download the PNG and copy the formatted caption, then paste both wherever you post."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,

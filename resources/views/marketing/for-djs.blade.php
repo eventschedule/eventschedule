@@ -15,35 +15,6 @@
         description="One link for every DJ gig: residencies that repeat themselves, set times, guest lists and ticket links, plus a 15-minute weekly routine that keeps it current."
         audience="DJs"
         keywords="DJ schedule, DJ set times, DJ residency schedule, DJ booking platform, DJ event calendar, DJ gig management, club DJ calendar, DJ link in bio, free DJ scheduling" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How DJs share their set times with Event Schedule",
-        "description": "Three steps from your next set to a packed dancefloor.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Add your sets",
-                "text": "Import from Google Cal or add manually. Residencies auto-repeat weekly or monthly."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Drop your link",
-                "text": "Add to your RA profile, Linktree, SoundCloud bio. Anywhere fans find you."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Pack the dancefloor",
-                "text": "Fans sign up for email, hear automatically about the dates you add, and show up ready to dance."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -1875,16 +1846,9 @@
                             $faqs = [
                                 ['q' => 'Can I track both residencies and one-off bookings?', 'a' => 'Yes. Set up recurring events for your weekly or monthly residencies and they auto-repeat on your schedule. Add guest spots and festival bookings as one-off events. Everything shows up in one clean calendar that fans can follow.'],
                                 ['q' => 'How should a DJ share upcoming gigs?', 'a' => 'Put every date on one page and use that page\'s link everywhere: your Instagram and TikTok bio, your RA profile, SoundCloud and Mixcloud, and the signature on the emails you send bookers. Each listing should say the venue and city, your set time, how to get in and who else is playing. Fans who want more can subscribe to the calendar feed or sign up for email, so a new date reaches them without them checking back.'],
-                                ['q' => 'What is the difference between a residency and a guest spot?', 'a' => 'A residency is a regular slot at one club, weekly, fortnightly or monthly, usually on the same night. A guest spot is a one-off booking. On Event Schedule a residency is one recurring event that lists every date by itself, with nights off removed under Exclude Dates, and a guest spot is a single event. Both show on the same page in date order.'],
-                                ['q' => 'Should I list my set time or the door time?', 'a' => 'Both, because fans need the door time to get in and the set time to know when to arrive. Start the event at doors and add your set, with its time, in the event\'s Agenda, which the event page shows in order. Adding agenda parts by hand is free on every plan.'],
-                                ['q' => 'How do I run a guest list for my sets?', 'a' => 'Use free registration with a limit, which is free on every plan. Each name gets a confirmation email with a QR code, the door scans it with any phone, and on a weekly night the limit counts for each night on its own. If the club runs the list or sells the tickets, choose Tickets elsewhere and link to their page instead.'],
-                                ['q' => 'Does it handle late-night sets that cross midnight?', 'a' => 'Yes. Event Schedule handles overnight events correctly. A set that starts at 11 PM Saturday and ends at 4 AM Sunday displays properly on the Saturday listing, so fans know when to show up.'],
                                 ['q' => 'What happens when a club adds me to their lineup?', 'a' => 'It arrives as a request on your schedule. Accept it and the set shows on your link too, with no double entry, and because both schedules share one event, a changed set time shows on both. The event page lists the whole lineup, whether or not every DJ on it has signed up.'],
-                                ['q' => 'A promoter listed me before I joined. Is that page mine?', 'a' => 'It can be. Naming a DJ who is not on Event Schedule creates a page for them, so the name can appear on the lineup. The page says who created it and that you have not claimed it yet, credits each date to the club or promoter that added it, and stays out of search engines. Press Claim this page, sign in with the email address it carries, and it becomes your schedule, with those promoters still listing you. If it is not you, press This is not me.'],
                                 ['q' => 'Can I sell advance tickets to my sets?', 'a' => 'Yes, on the Pro plan. Connect your own Stripe or PayPal account, or take cash at the door, and sell tickets directly from your schedule with zero platform fees. Each ticket includes a unique QR code for check-in at the door, and you keep 100% of the sale minus your payment provider\'s fee. A Stripe, PayPal or Razorpay sale can be refunded in full or in part from the Sales page, and the money goes back through the provider. Not on sale yet? Switch on the "Notify me" card and fans can leave just an email address on the event page to hear when tickets go on sale.'],
                                 ['q' => 'Can fans add my set times to their own calendar?', 'a' => 'Yes. Your page offers a live calendar feed that fans can subscribe to in Google Calendar, Apple Calendar or Outlook, with no email address needed. Unlike a one-off download, it updates itself when a set time moves. Each event page also has its own Add to Calendar button.'],
-                                ['q' => 'Can I keep private gigs and secret parties off my public schedule?', 'a' => 'Yes. Draft events are free and stay hidden until you publish them. On the Enterprise plan you can also mark events internal for your team only, or unlisted with an optional password, so a wedding, corporate booking, or secret location party is reachable only by direct link.'],
-                                ['q' => 'Can I run separate club nights or brands on one schedule?', 'a' => 'Yes. Sub-schedules are free and let you group events by club night or brand, so your weekly techno night and your open format bookings stay organized under one account. Your link still shows everything in one place, and you can embed the calendar on any website.'],
                             ];
                         @endphp
                         @foreach ($faqs as ['q' => $q, 'a' => $a])

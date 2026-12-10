@@ -1101,7 +1101,6 @@
     {{-- ============================================================
          7. Questions, related pages and the finale
          ============================================================ --}}
-    <x-seo.faq-schema :items="$saFaqs" />
     <x-marketing.hp-faq :items="$saFaqs">Stackapella <span class="hp-ink-grad">questions</span></x-marketing.hp-faq>
 
     <x-marketing.related-pages />

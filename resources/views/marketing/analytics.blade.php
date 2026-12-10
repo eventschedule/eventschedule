@@ -525,37 +525,12 @@
                         : 'Separately, the site\'s administrators see a live view of the last hour of activity across the site, including schedule pages; it identifies a visitor only if they accepted cookies, is deleted about an hour later, and is never shown to schedule owners.'),
             ],
             [
-                'q' => 'How accurate are the numbers?',
-                'a' => 'They lean conservative on purpose. Over a hundred known crawler signatures are dropped before anything is counted, along with requests that do not behave like a browser, such as one that sends no Accept-Language header. The same visitor counts at most ten views per schedule per day. Your own visits as the owner or a team member are not counted, and views through an embedded calendar are not counted either. So the figure you read is a floor, not a boast.',
-            ],
-            [
-                'q' => 'How precise are visitor locations?',
-                'a' => 'Country only. The lookup file the app ships with resolves an IP to a country, and that is the whole of what gets stored: a schedule, a date, a two-letter country code and a count. There is no city, no region and no map pin.',
-            ],
-            [
-                // RoleController::handleSocialRedirect / recordSocialClick; UrlUtils::shortLinkSlugs.
-                'q' => 'Can I see which links people click on my schedule?',
-                'a' => 'Yes. Every link on your schedule answers at a short address on your own schedule URL: /instagram for Instagram, and the site\'s own name for one the app does not recognise, so a link to merchtable.example answers at /merchtable. A click through that address is counted before the visitor is sent on, behind the same crawler filter and ten-a-day cap as a view, and the Analytics page lists the clicks by platform or site. Your schedule\'s links list also shows the all-time clicks beside each short address. Clicks by you as the owner, or by a team member, are not counted.',
-            ],
-            [
-                'q' => 'Can I look at one schedule, or one event, on its own?',
-                'a' => 'Yes. Pick a schedule to see just its numbers, or leave it on all of them for a combined view with a per-schedule split. With a schedule selected you can narrow further to a single event and read that event\'s views on their own. Event and venue schedules also get appearance views: the traffic your events pulled while listed on somebody else\'s schedule.',
-            ],
-            [
                 'q' => 'Which event metrics should I track?',
                 'a' => 'Five, in the order a guest moves. Page views on the event itself (is anyone looking), sources (where they came from), conversion rate (completed sales divided by event page views), sales by purchase date (when they buy, against the last event at the same distance from its date), and attendance with no-shows (did they come). Read them in that order: low views is a reach problem, plenty of views with few sales is a page or price problem, and a high no-show rate on one ticket type is a problem with that type. The first two are on the Web Analytics tab, conversion and sales on Revenue, attendance on Check-Ins.',
             ],
             [
-                'q' => 'What is a good conversion rate for an event page?',
-                'a' => 'There is no figure that holds for every event, because the rate depends on the price, the audience and how the visitors arrived: a link sent to people who already asked for it converts far better than a post seen by strangers. The useful comparison is your own events against each other. Note what counts here: one checkout is one sale however many tickets it holds, and a free registration is a sale too, so a free event converts higher than a paid one without the page being any better. If an event has plenty of views and few sales, look at the page on a phone, the price and the date before spending more on reach.',
-            ],
-            [
                 'q' => 'How do I track which promotion sold the tickets?',
                 'a' => 'Tag every link you post with utm_source, utm_medium and utm_campaign, and the Campaigns list on Web Analytics shows the views each brought, on every plan. To count tickets and revenue per link, use promoter links, part of Pro: each has its own ?via= code, and the Promoters tab shows the visits, tickets, revenue net of refunds and any commission it earned. A sale goes to the last promoter link the buyer followed. A link can stand for a channel rather than a person, such as one printed on every poster. Newsletters and boosts sent from Event Schedule are tagged for you and get their own funnel on the Revenue tab, from emails sent or ads shown through to sales.',
-            ],
-            [
-                'q' => 'How do I measure no-shows at an event?',
-                'a' => 'Scan tickets at the door; scanning is free on every plan and works on any phone with a camera. The Check-Ins tab then shows the attendance rate and the no-shows, meaning tickets for shows that have begun that were never scanned, with attendance split by ticket type and the hour people arrived. Two things to know when reading it. An event where nobody scanned reads as all no-shows, not as missing data. And a Free registration event has no ticket to record a scan against, so it does not appear there: count those rooms by hand.',
             ],
         ];
 

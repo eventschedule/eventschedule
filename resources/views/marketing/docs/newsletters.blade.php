@@ -918,47 +918,4 @@
     </section>
 
 
-    <x-slot:schema>
-        <script type="application/ld+json" {!! nonce_attr() !!}>
-        {
-            "@context": "https://schema.org",
-            "@type": "HowTo",
-            "name": "How to Send Newsletters with Event Schedule",
-            "description": "Create, design, and send newsletters to your followers, email subscribers and ticket buyers with Event Schedule's built-in newsletter builder.",
-            "totalTime": "PT10M",
-            "step": [
-                {
-                    "@type": "HowToStep",
-                    "name": "Create a Newsletter",
-                    "text": "Go to Admin Panel, then Newsletters, and click Create Newsletter to open the builder.",
-                    "url": "{{ url(route('marketing.docs.newsletters')) }}#newsletter-builder"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Write the Subject and Add Content Blocks",
-                    "text": "On the Content tab, enter the subject line, then add and arrange blocks such as headings, text, events, buttons and images.",
-                    "url": "{{ url(route('marketing.docs.newsletters')) }}#block-types"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Choose a Design and Style",
-                    "text": "On the Style tab, pick a design (Modern, Classic, Minimal, Bold or Compact) and adjust the colors, font and button style.",
-                    "url": "{{ url(route('marketing.docs.newsletters')) }}#templates"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Select Recipients",
-                    "text": "On the Settings tab, keep everyone (all followers and email subscribers together) or choose segments: all followers, email subscribers, ticket buyers, a waitlist, a sub-schedule or a manual list. The To line under the subject says who it will reach and how many.",
-                    "url": "{{ url(route('marketing.docs.newsletters')) }}#recipients"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Send or Schedule",
-                    "text": "Send a test to yourself first, then press Review and send to see who it goes to and how many, and send it now or schedule it for a future date and time.",
-                    "url": "{{ url(route('marketing.docs.newsletters')) }}#sending"
-                }
-            ]
-        }
-        </script>
-    </x-slot:schema>
 </x-docs-page>

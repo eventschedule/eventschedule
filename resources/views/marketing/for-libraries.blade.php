@@ -16,35 +16,6 @@
         description="Set a library program up once as a recurring event, exclude the dates the branch is closed, and take free registrations with a place limit counted separately for every date."
         audience="Libraries"
         keywords="library program calendar, library event schedule, story time scheduling, author event management, free library scheduling" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to put a library program calendar online with Event Schedule",
-        "description": "Catalogue the program once and every date looks after itself.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Catalogue the program",
-                "text": "Add the program once as a recurring event: the days it runs, the sub-schedule it belongs to, and an end date or a number of sessions."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Take out the closed days",
-                "text": "Add date exceptions for public holidays and staff training days, and add extra dates for one-off sessions."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Open the places",
-                "text": "Turn on free registration and set a place limit. The limit is counted separately for every date, so each session has its own list."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -1344,28 +1315,8 @@
                 'a' => 'Yes. Sub-schedules organise one calendar into strands, so children\'s story times, teen clubs, adult talks and community meetings each sit on their own strand with their own colour, and a patron can filter the calendar down to just the strand they came for. To be exact about what a sub-schedule is: it organises and colour-codes, and it cannot hide anything. A program you are not ready to publish is a Draft instead.',
             ],
             [
-                'q' => 'How do patrons find out about library programs?',
-                'a' => 'Four ways, and none of them is an algorithm. Patrons follow your schedule and you email them a newsletter when you have something to say. Your calendar embeds on the library website you already have. Every schedule has a downloadable QR code you can print on a bookmark, a poster or a shelf label. And each date has an iCal download so it lands in the patron\'s own calendar, or a patron can subscribe to the whole calendar as a live feed that follows when a date moves or comes out. Being exact about the two kinds of email: programs you publish reach the list on their own, as one digest covering the batch, while a newsletter with anything else in it is written and sent by you. A meeting-room request that arrives through your form is filed on your schedule, so do not count on it staying out of that digest; if you would rather patrons heard only about programs you put out yourself, the digest has an off switch under Settings, Notifications.',
-            ],
-            [
                 'q' => 'Can patrons register for programs?',
                 'a' => 'Yes, on the free plan. Turn on registration and set a place limit, and the limit is counted separately for every date, so this Tuesday filling up does not close next Tuesday. Patrons get a confirmation email with their own link. For a paid program, take payment through Stripe or PayPal, a payment link or cash at the desk, with zero platform fees past the provider\'s own processing. Named ticket types that carry a price are the Pro plan at '.plan_price($proMonthly).' a month.',
-            ],
-            [
-                'q' => 'What happens when a story time fills up?',
-                'a' => 'The Register button on that date becomes Join Waitlist, on the free plan. When a registration is cancelled and a place comes back, whoever joined the waitlist first is emailed. Each date keeps its own list, so a full Tuesday has a waitlist while next Tuesday is still open. The waitlist for a sold-out paid ticket is the Pro version of the same thing.',
-            ],
-            [
-                'q' => 'Can patrons hear when tickets for an author event go on sale?',
-                'a' => 'Yes, on every plan. Switch on the "Notify me" card, publish the author evening before tickets are on sale, and its page offers "Tell me when tickets go on sale". A patron leaves just an email address and gets one email when tickets go on sale, one if you cancel, and a reminder shortly before it starts, plus a change notice if you choose to send one when you move it. It is not a subscription to your schedule, it does not count against the newsletter allowance, and every email has a one-click unsubscribe. The on-sale email is about tickets: opening free registration on a program does not send one.',
-            ],
-            [
-                'q' => 'What happens on the weeks the branch is closed?',
-                'a' => 'You add a date exception and that date comes out of the run, so patrons simply do not see a session that day. Exceptions work the other way too: add a single extra date for a half-term session without setting up a second program. A recurrence can also be told to stop, either on a date or after a set number of sessions, so a school-year program is not still listed in August.',
-            ],
-            [
-                'q' => 'Can community groups ask to use the meeting room?',
-                'a' => 'Yes. Turn on event requests and your schedule gets a public form. A submission arrives as a pending request rather than a published event, you approve or decline it, and you can keep a list of schedules whose submissions are approved without review. Requests are free, and so is the approval queue.',
             ],
             [
                 'q' => 'How should a library program calendar be organised by age group?',
@@ -1374,18 +1325,6 @@
             [
                 'q' => 'Can each branch have its own calendar and the library system one for all of them?',
                 'a' => 'Yes, on the free plan. Give each branch its own Venue schedule, so its programs carry its address and map. Then create one Curator schedule for the system and add every branch under Event Sources: what a branch publishes appears on the system calendar within minutes, and each branch can be filed under a sub-schedule of its own name so patrons filter by branch. One account can own up to 50 schedules on eventschedule.com. The automatic email to subscribers covers only events a schedule created itself, so a patron who wants new programs by email should subscribe to their branch.',
-            ],
-            [
-                'q' => 'Can I print a monthly program calendar?',
-                'a' => 'Not as a ready-made month grid. Two free tools get you most of the way. The Events graphic, in the schedule\'s Actions menu, draws up to 20 upcoming programs from their flyers in one image, with a List layout that gives each a line with its name, venue and time; programs without a flyer are left out of the image. Its caption is plain text that can list every upcoming program, which you can paste into the sheet you print. A recurring program appears once, under its next date, so name it with its day ("Tuesdays"). For a monthly email instead, set a newsletter to repeat on the 1st with its Events block on The rest of the month it is sent in.',
-            ],
-            [
-                'q' => 'Do patrons get a reminder before a program they registered for?',
-                'a' => 'Yes, on every plan, and it is on by default on Pro and Enterprise (on the free plan you switch it on). Each registration gets one reminder email before its date: 3 hours, or 1, 2 or 3 days before, chosen under Tickets, Reminders in the schedule\'s settings. The confirmation email links to the patron\'s ticket page, where they can cancel, which frees the place and tells the next person on the waitlist.',
-            ],
-            [
-                'q' => 'Can the whole staff have logins?',
-                'a' => 'Not on the free plan, which is one team member. Multiple team members, up to five, are an Enterprise feature at '.plan_price($entMonthly).' a month, along with custom domains. Plenty of branches run the whole calendar from one shared account, so it is worth knowing which you need before you pay for it. On Enterprise, a viewer login is read-only and sees no sales, but can scan tickets at the door. And before whoever set the schedule up moves on, they can hand it to a colleague, on any plan.',
             ],
         ];
 

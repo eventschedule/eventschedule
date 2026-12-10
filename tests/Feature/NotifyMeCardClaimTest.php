@@ -129,8 +129,8 @@ class NotifyMeCardClaimTest extends TestCase
      * that must still be there, so an exemption cannot outlive the sentence that earned it.
      */
     private const QUOTES_WITHOUT_OFFERING = [
-        // Says the sign-up is NOT offered on a hidden event, which the switch does not change.
-        'private-events.blade.php' => 'sign-up is not offered on it',
+        // private-events.blade.php was here, for "sign-up is not offered on it"; that answer left
+        // the page with its long FAQ on 2026-12-10, and the page no longer names the card.
     ];
 
     /** @return array<string, string> label => absolute path */
@@ -252,6 +252,7 @@ class NotifyMeCardClaimTest extends TestCase
     public function test_the_exemptions_have_no_stale_entries(): void
     {
         $files = $this->scannedFiles();
+        $this->assertNotEmpty($files, 'fixture: the pages are scanned');
 
         foreach (self::QUOTES_WITHOUT_OFFERING as $label => $snippet) {
             $this->assertArrayHasKey($label, $files, "{$label} is exempt but no longer scanned.");

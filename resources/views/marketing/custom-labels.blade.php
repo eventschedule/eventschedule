@@ -668,48 +668,20 @@
 
         $faqs = [
             [
-                'q' => 'Why would an organizer rename the words on their pages?',
-                'a' => 'Because the shipped words are general and your audience is not. A yoga studio runs classes, a church holds services, a library runs programs and a comedy club has shows, and a page that calls them all events reads like somebody else\'s software. The right word also matches what people type when they look for you, and a button that says what really happens ("Book a mat", "Reserve seats") is clearer than a generic one. Renaming changes only the words: the layout, the links and what each button does stay the same.',
+                'q' => 'What are custom labels?',
+                'a' => 'Custom labels let you rename the built-in words on your public schedule. There are ' . $sheetCount . ' of them, and each one is a string Event Schedule prints for you rather than something you typed: "Events", "Venue", "Follow", "Free entry", "Back to Schedule" and so on. Override "Events" with "Classes" and every place that label prints reads "Classes" instead.',
             ],
             [
                 'q' => 'Can I change "Tickets" to "Admission"?',
                 'a' => 'Yes, through the two ticket buttons. There is no label that is the word Tickets on its own: an event shows Get Tickets when every ticket is free and Buy Tickets when one has a price, so rename both, for example to "Get admission" and "Buy admission". Register, the button for free registration, is a third label. The checkout page and the emails a buyer receives keep their own wording.',
             ],
             [
-                'q' => 'Can I rename "Venue" to "Location"?',
-                'a' => 'Yes. Venue is the name of the venue filter on your calendar and of the chip that shows when a visitor uses it, so "Location", "Room" or "Hall" all work there. The names and addresses of the venues themselves were never shipped wording: they are what you typed, and you change them on the venue.',
-            ],
-            [
-                'q' => 'How many labels can one schedule override?',
-                'a' => 'Up to 30 of the ' . $sheetCount . ' at a time. Each override is a replacement of up to 200 characters, plus an optional second form for the language the schedule translates into. Remove one and the shipped word comes back when you save.',
-            ],
-            [
-                'q' => 'What are custom labels?',
-                'a' => 'Custom labels let you rename the built-in words on your public schedule. There are ' . $sheetCount . ' of them, and each one is a string Event Schedule prints for you rather than something you typed: "Events", "Venue", "Follow", "Free entry", "Back to Schedule" and so on. Override "Events" with "Classes" and every place that label prints reads "Classes" instead.',
-            ],
-            [
                 'q' => 'Which labels can I rename?',
                 'a' => 'Exactly ' . $sheetCount . ', all of them listed on this page: seven on the header and its buttons, fourteen on the calendar and its filters, eleven on an event page, and five across fan content and the sponsors panel. Schedule types, plan names and the rest of the admin portal are not on the list.',
             ],
             [
-                'q' => 'If I rename Events, does Filter Events change too?',
-                'a' => 'No. "Filter Events", "Past Events", "Show Past Events" and "No scheduled events" are labels of their own, so rename each one you want to match. A line that is not on the list keeps the shipped wording, translated, whatever you call your events: the Add to Calendar menu now carries "Subscribe to all events from" your schedule, a live calendar feed, and on an upcoming public event, where the "Notify me" card is switched on, "Tell me when tickets go on sale" or "Tell me if anything changes".',
-            ],
-            [
-                'q' => 'Can I rename the ticket and registration buttons?',
-                'a' => 'Yes. "Register", "Get Tickets", "Buy Tickets" and "Add to Calendar" are four of the ' . $sheetCount . ', so a class page can read "Book a mat" and a gig "Reserve a place". The ticket checkout page and the emails a buyer receives keep their own wording, and the questions on your forms were always yours to write, with custom fields.',
-            ],
-            [
                 'q' => 'Do custom labels work with translations?',
                 'a' => 'Each override holds two forms: the wording you typed, and a second form in the language your schedule translates into. If you have a translation language set and an AI key configured, the scheduled translation run fills that second form in for you, and on a schedule written in something other than English there is a field for writing it by hand instead. Be clear on what this is not: it is two forms per label, not a translation of the interface into every supported language. The shipped labels are already translated in all ' . count(config('app.supported_languages', [])) . ' languages Event Schedule speaks, and an override replaces that pair for your schedule.',
-            ],
-            [
-                'q' => 'Can I invent a label that does not exist yet?',
-                'a' => 'No. You rename one of the ' . $sheetCount . ' labels the pages already print; you cannot add a thirty-ninth. The replacement itself is yours to write, up to 200 characters, and one schedule can carry up to 30 overrides at a time.',
-            ],
-            [
-                'q' => 'Where do the renamed words show up?',
-                'a' => 'On your public schedule page and its calendar, on every event page beneath it, on the photo gallery, on the appointment booking page, in the embeddable calendar, and on the Schedule tab of your own admin portal, which renders the same calendar. Labels are set per schedule, so a studio and a conference on one account keep separate vocabularies.',
             ],
             [
                 'q' => 'Is it free?',

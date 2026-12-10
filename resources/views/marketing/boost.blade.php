@@ -525,43 +525,8 @@
                 'a' => 'Facebook and Instagram, and you can restrict a campaign to just one of them. Which surface it appears on inside a platform, whether that is the feed, Stories or Reels, is Meta\'s delivery decision rather than a setting here.'.($promotionsLive ? ' Separately, where the Event Schedule site you are on runs a promotions network, your event can also run as a promoted card on other schedules\' pages on that same site.' : ''),
             ],
             [
-                'q' => 'How does targeting work?',
-                'a' => 'Boost reads the event. Anything with a venue, hybrid included, targets a 25-mile radius around it, or the venue\'s country if the address has no coordinates. An online-only event targets countries instead. Age starts at 18 to 65 and interests are inferred from the event\'s category. Advanced mode lets you search Meta interests, change the age range, restrict the platform and set the objective.',
-            ],
-            [
-                'q' => 'Can I boost an event before tickets are on sale?',
-                'a' => 'Yes. Boost needs a published event, not one that is already selling. If the event has no tickets set up, the ad\'s button defaults to Learn more instead of Get tickets. Switch on the "Notify me" card and, on a public event, a visitor who clicks through before they can buy can leave just an email address to be told when tickets go on sale, and the number of people waiting shows on the event\'s Tickets panel when you edit it.',
-            ],
-            [
-                'q' => 'Can I pause or cancel a campaign?',
-                'a' => 'Yes, at any time, from the campaign page. Pausing stops delivery and keeps the campaign; resuming picks it back up. Cancelling ends it and returns the part of the budget that was never delivered, plus that part\'s share of the service fee.',
-            ],
-            [
-                'q' => 'What happens to unspent budget?',
-                'a' => 'It comes back. If Meta rejects the ad, or you cancel before anything has been delivered, the whole amount is refunded. If the campaign finishes with budget left, the remainder and its proportional share of the service fee are refunded automatically. Refunds go back to the card you paid with, or to the schedule\'s boost credit if you paid from credit.',
-            ],
-            [
-                'q' => 'Do I need a Meta Ads account?',
-                'a' => 'No. Event Schedule holds the ad account, builds the creative from your event and handles delivery. You never touch Ads Manager, and you do not connect a Facebook Page of your own.',
-            ],
-            ...($promotionsLive ? [[
-                'q' => 'What are on-network promotions?',
-                'a' => 'A second channel that does not involve Meta at all: your event runs as a promoted card on the public pages of that site\'s free-plan schedules. You prepay a budget and pick CPM, where you pay per thousand times it is shown, or CPC, where impressions are free and you pay per click. Targeting by visitor country and by schedule type is optional. Reporting is by type of schedule, never by naming the pages you ran on.',
-            ], [
-                'q' => 'Will other schedules\' promotions appear on my pages?',
-                'a' => 'Only while your schedule is on the Free plan, and only on a site whose operator runs a promotions network. Pro and Enterprise pages carry nothing at all. If you are on Free and would rather stay clear, "Do not show other schedules\' promotions" lives in your schedule\'s Advanced settings, it is free, and turning it on does not stop you buying promotions later. The same toggle covers ads if the site runs those too.',
-            ]] : []),
-            [
                 'q' => 'How much should I spend on Facebook and Instagram ads for an event?',
                 'a' => 'Work backwards from the tickets the ad has to sell. Multiply them by what you keep from each ticket, and on eventschedule.com divide by 1.2, because a 20% service fee is added on top of the ad budget: twelve $20 tickets bring in $240, which covers a $200 budget and its $40 fee. That is the most the campaign can cost and still break even, so spend less while you learn how your events respond. On eventschedule.com the first campaign is capped at $10 anyway, the cap rises to $25 once one has completed and up to $1,000 with a longer record, and whatever a campaign does not spend is refunded.',
-            ],
-            [
-                'q' => 'When should I start advertising an event on Facebook and Instagram?',
-                'a' => 'One to two weeks before suits most one-off events: close enough that people are deciding, with time for Meta to review the ad and for the campaign to deliver. Quick mode sets the window for you, from the day you pay until the event, held between 3 and 14 days, so a campaign bought a month ahead stops about two weeks before the door. For a far-off date, boost in the final fortnight or set your own start and end dates in Advanced mode. Avoid the last 24 hours, which Boost warns about, and give a weekly night its own dates in Advanced mode, since it has no single date to aim at.',
-            ],
-            [
-                'q' => 'How do I know whether my event ad worked?',
-                'a' => 'Set the cost per sale against what a ticket brings in, divided by 1.2 on eventschedule.com, because the funnel counts the ad spend without the service fee. While the campaign runs, its own page shows impressions, reach, clicks, click-through rate, cost per click and cost per thousand. Afterwards, the Boost funnel on the Revenue tab of Analytics follows it through to page views and sales, with cost per sale and a return on ad spend, because every link in the ad is tagged. If the numbers fall off between impressions and clicks, change the picture and the headline; between page views and sales, look at the page, the price or the date. Someone who saw the ad may buy later through another link, so read the cost per sale as the cautious figure.',
             ],
         ];
 

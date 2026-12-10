@@ -607,10 +607,6 @@
                 'a' => 'Publishing a schedule is free forever, and that free plan already covers the page, unlimited events, two-way '.(outlook_sync_enabled() ? 'Google, Outlook and CalDAV' : 'Google and CalDAV').' sync, RSVP with a capacity per date and no monthly ceiling on it, scanning at the door, one appointment type, event graphics, built-in analytics, the embeddable calendar and ten newsletter emails a month, each recipient counting as one. Pro is '.plan_price($proMonthly).' a month and is what lets a ticket carry a price, then adds the live check-in dashboard, polls, post-event feedback, more appointment types with paid bookings and the API. Enterprise is '.plan_price($entMonthly).'. Event Schedule charges zero platform fees on ticket sales on every plan, free included, so the door money is yours minus your payment provider\'s processing fee.',
             ],
             [
-                'q' => 'Can it take PayPal, and refund a buyer from the same place?',
-                'a' => 'Yes, on Pro. Connect your own Stripe or PayPal account and choose per event; Payfast (rand only), Razorpay (Indian rupees only), Invoice Ninja, a payment link and cash are there too. A Stripe, PayPal or Razorpay sale is refunded from the Sales page, in full or in part, and the money goes back through the provider before the sale changes status. A full refund puts the places back on sale, while a partial one leaves the tickets valid. A sale paid any other way is marked as refunded instead, because there is no money for the app to move. A ticket buyer is not emailed about a refund, so tell them yourself.',
-            ],
-            [
                 'q' => 'What replaces the "notify me" form and the mailing-list sign-up?',
                 'a' => 'Two free things on your public pages. On an event page, once you switch on the "Notify me" card, a visitor can leave just an email address under "Tell me when tickets go on sale", or "Tell me if anything changes" once you are selling. They hear when tickets go on sale, if the event is cancelled, and once shortly before it starts, plus any notice you choose to send if the date or venue changes. On the schedule page, the sign-up panel takes an email address, and confirming it sets up an account that follows the schedule. Confirmed subscribers get a digest of the new events you publish, at most one every 72 hours. Neither list counts against the newsletter allowance, which is only spent on newsletters you write.',
             ],
@@ -621,26 +617,6 @@
             [
                 'q' => 'What should an all-in-one event platform actually replace?',
                 'a' => 'Every tool that holds a copy of the event. If a tool stores the date, the place, the price or the list of who is coming, it goes wrong the moment the event moves, and somebody has to remember to fix it: the flyer, the link in bio, the sign-up form, the attendee spreadsheet, the door list, the mailout of upcoming dates. Those are the ones worth folding into one record. A tool whose job would exist with no event in it, such as your accounts, a shop or an email automation, should stay, and be connected instead.',
-            ],
-            [
-                'q' => 'Does Event Schedule calculate sales tax or VAT on tickets?',
-                'a' => 'No. A ticket price is what the buyer pays, and no tax is added on top or collected for you, so set prices that already include any tax you owe. For your records, the Sales page lists every sale and refund, the sales CSV export on Pro gives your accountant the rows, and the Invoice Ninja integration on Pro can bill a sale as an invoice. Ask a tax professional what applies to your events.',
-            ],
-            [
-                'q' => 'Can I send text messages to my attendees?',
-                'a' => 'No. Tickets, the reminder before each event, change and cancellation notices and newsletters all go by email, and nothing is sent to buyers or followers by SMS or WhatsApp. On Enterprise you can create events by sending a WhatsApp message to the platform, but that is a way in for you, not a channel out to your audience. If texting is how your audience hears from you, keep that service.',
-            ],
-            [
-                'q' => 'Do I have to move everything at once?',
-                'a' => 'No, and most people should not. Two-way calendar sync means the dates keep flowing to the calendar your team already reads, and the embeddable calendar drops the same schedule into the site you already have, so the old page can stay up while you move. Your mailing list comes across by paste or CSV, up to ten thousand addresses per import. Then you can retire one loop at a time.',
-            ],
-            [
-                'q' => 'Can I keep using my own domain and my own look?',
-                'a' => 'Custom CSS on schedule pages is on the Pro plan, and running the schedule on your own domain is an Enterprise feature. On any plan you can embed the calendar, or the ticket form on Pro, into the website you already own, which is the usual answer if the site is not the thing you wanted to replace.',
-            ],
-            [
-                'q' => 'What happens to my data if I want out again?',
-                'a' => 'Backup and restore is on the free plan and exports your schedule data, with images if you want them. Pro adds a sales CSV export, a REST API and webhooks. Event Schedule is also open source, so the last resort is to selfhost the whole thing, where every Pro and Enterprise feature is switched on.',
             ],
         ];
 

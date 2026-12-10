@@ -634,47 +634,4 @@
     </section>
 
 
-    <x-slot:schema>
-        <script type="application/ld+json" {!! nonce_attr() !!}>
-        {
-            "@context": "https://schema.org",
-            "@type": "HowTo",
-            "name": "How to Use Event Schedule Analytics",
-            "description": "Track views, devices, traffic sources, social link clicks, broken links, revenue, and check-ins with Event Schedule's built-in analytics dashboard.",
-            "totalTime": "PT5M",
-            "step": [
-                {
-                    "@type": "HowToStep",
-                    "name": "Access the Analytics Dashboard",
-                    "text": "Click Analytics in the main navigation to open the analytics dashboard and view your schedule performance.",
-                    "url": "{{ url(route('marketing.docs.analytics')) }}#overview"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Apply Filters",
-                    "text": "Use the schedule selector, event selector and date range dropdown to filter the data displayed.",
-                    "url": "{{ url(route('marketing.docs.analytics')) }}#filters"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Review Web Analytics",
-                    "text": "Check page views, device breakdown, top events, broken links, traffic sources, visitor locations and social link clicks on the Web Analytics tab.",
-                    "url": "{{ url(route('marketing.docs.analytics')) }}#web-analytics"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Track Revenue",
-                    "text": "Switch to the Revenue tab to see total revenue, conversion rate, promo code stats, and boost and newsletter funnels.",
-                    "url": "{{ url(route('marketing.docs.analytics')) }}#revenue"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Monitor Check-ins",
-                    "text": "Use the Check-Ins tab to track attendance rates, arrival times, and per-event check-in data.",
-                    "url": "{{ url(route('marketing.docs.analytics')) }}#checkins"
-                }
-            ]
-        }
-        </script>
-    </x-slot:schema>
 </x-docs-page>

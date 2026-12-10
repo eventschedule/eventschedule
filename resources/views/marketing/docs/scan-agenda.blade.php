@@ -303,41 +303,4 @@
     </section>
 
 
-    <x-slot:schema>
-        <script type="application/ld+json" {!! nonce_attr() !!}>
-        {
-            "@context": "https://schema.org",
-            "@type": "HowTo",
-            "name": "How to Scan an Agenda in Event Schedule",
-            "description": "Photograph a printed agenda, program or setlist with your phone and let AI turn each line into an event part you review, reorder and save.",
-            "totalTime": "PT5M",
-            "step": [
-                {
-                    "@type": "HowToStep",
-                    "name": "Open Scan Agenda",
-                    "text": "Open the schedule in the admin panel on a phone, open the Actions menu, and choose Scan Agenda.",
-                    "url": "{{ url(route('marketing.docs.scan_agenda')) }}#getting-started"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Pick the event and start the camera",
-                    "text": "Confirm the event in the selector, tap Start Camera, and allow camera access.",
-                    "url": "{{ url(route('marketing.docs.scan_agenda')) }}#getting-started"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Capture the agenda",
-                    "text": "Frame the whole printed agenda and tap the shutter button so the AI can read it.",
-                    "url": "{{ url(route('marketing.docs.scan_agenda')) }}#how-it-works"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Review and save",
-                    "text": "Edit the parsed parts, add anything missing, drag them into order, and tap Save to write them to the event.",
-                    "url": "{{ url(route('marketing.docs.scan_agenda')) }}#how-it-works"
-                }
-            ]
-        }
-        </script>
-    </x-slot:schema>
 </x-docs-page>

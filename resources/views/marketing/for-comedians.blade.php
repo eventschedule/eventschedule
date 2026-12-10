@@ -17,35 +17,6 @@
         description="Every open mic, guest spot and headline on one public list, with clubs tagging you onto lineups. Free to list; your own tickets sell on Pro with zero platform fees."
         audience="Comedians"
         keywords="comedian schedule, comedy show calendar, stand-up comedy booking, comedy event management, free comedian scheduling, open mic tracker, comedy tour schedule, comedian link in bio" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How comedians share their show dates with Event Schedule",
-        "description": "Three steps. More butts in seats.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Add your sets",
-                "text": "Import from Google Calendar or add your mics, guest sets, and headlining gigs."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Share one link",
-                "text": "Drop it in your bio. Fans see all your upcoming shows in one place."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Fill the room",
-                "text": "Fans sign up for email and hear from you directly. No more posting into the algorithm void."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -1746,13 +1717,8 @@
                             $faqs = [
                                 ['q' => 'Is Event Schedule free for comedians?', 'a' => 'Yes. Event Schedule is free forever for sharing your show dates and building a fan following, and free door lists never run out. Newsletters are free too, at 10 a month counted per recipient. Charging for a ticket is the Pro part, and Pro lifts the newsletter ceiling with it. Zero platform fees on any ticket sale, on any plan.'],
                                 ['q' => 'Can I sell tickets to my comedy shows?', 'a' => 'Yes. A free show takes registrations or zero-price tickets on any plan; a ticket with a price needs Pro. Connect your own Stripe or PayPal account, or take cash at the door, and sell tickets directly from your schedule. Create multiple ticket types like general admission, VIP, and early bird. Every ticket includes a QR code for check-in at the door. Zero platform fees - you only pay your payment provider\'s own processing fee. Refunds come with it: from the Sales page, a Stripe, PayPal or Razorpay sale can be refunded in full or in part, and the money goes back through the provider.'],
-                                ['q' => 'Can fans get told when tickets for my show go on sale?', 'a' => 'Yes, when you sell the tickets here. Switch on the "Notify me" card in Edit schedule > Engagement > Mailing list (free on every plan, off until you do), announce the show before tickets exist, and a fan can leave just an email address on the event page, no account needed. They get one email when your tickets go on sale here, one if the show is cancelled, and a reminder in the two days before it starts, plus any change notice you choose to send. Nothing else, and every one has a one-click unsubscribe. The event\'s Tickets panel shows you how many people are waiting.'],
-                                ['q' => 'How do fans hear about my new shows?', 'a' => 'Fans who sign up with their email get an automatic digest when you add new shows, batched so a run of new dates arrives as one email. You can also send newsletters with upcoming dates yourself. Fans who would rather not give an address can subscribe to your calendar feed, which updates itself when a show moves. And your schedule link goes in your social bios, on podcasts, or anywhere fans find you.'],
                                 ['q' => 'Can comedy clubs add me to their lineup?', 'a' => 'Yes. When a comedy club adds you to their event on Event Schedule, it arrives as a request on your schedule. Accept it and the show appears there too, so you never add the same gig in two places, and because both schedules share one event, a changed start time shows on both. Not on Event Schedule yet? The club\'s listing creates a page with your name on it, kept out of search engines until you claim it by signing in with the email address it carries.'],
                                 ['q' => 'Can I track open mics and bringer shows without announcing them?', 'a' => 'Yes. Save any set as a draft and it stays off your public schedule until you publish it. Drafts are free and unlimited, so you can plan a whole week of mics privately. On the Enterprise plan you can also make events internal or unlisted with an optional password for corporate and private gigs.'],
-                                ['q' => 'How do comedians keep track of open mics and spots?', 'a' => 'Put every spot on one calendar and decide, spot by spot, whether fans should see it. Sign-up mics where you may not get up stay as Drafts that only you and your team see, a weekly mic is one recurring event, and booked spots, showcases and your own shows are public, each with a page of its own. Two-way sync with '.(outlook_sync_enabled() ? 'Google Calendar, Outlook or CalDAV' : 'Google Calendar or CalDAV').' puts the same list in the calendar on your phone.'],
-                                ['q' => 'How do I get added to a producer\'s lineup on Event Schedule?', 'a' => 'Ask the producer to add you on their event\'s Participants tab using the email address in your schedule\'s Contact info (or its phone number). Your schedule comes up under Matching schedules, and the show arrives on your Requests tab for you to accept. If they type your name with no matching address, a page is made for you that you can claim later with the email address they entered.'],
-                                ['q' => 'Should I list free shows and open mics publicly?', 'a' => 'List the ones where a fan can actually see you: a booked spot, a showcase, a bringer you need people for, your own free show. A sign-up mic where you might go up at the end of the night is better kept as a Draft. For a free show where you want a headcount, use free registration with a limit for the room, on every plan; for a walk-in show, say that it is free and needs no ticket in the Short Description.'],
                                 ['q' => 'Can I run stand-up, improv, and a podcast on one schedule?', 'a' => 'Yes. Sub-schedules let you split your calendar into separate lineups like stand-up sets, improv nights, and podcast tapings. Fans can see everything in one place, or you can share each lineup with its own link. Sub-schedules are included on the free plan.'],
                             ];
                         @endphp

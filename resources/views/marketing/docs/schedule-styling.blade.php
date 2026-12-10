@@ -705,41 +705,4 @@
     </section>
 
 
-    <x-slot:schema>
-        <script type="application/ld+json" {!! nonce_attr() !!}>
-        {
-            "@context": "https://schema.org",
-            "@type": "HowTo",
-            "name": "How to Style Your Event Schedule",
-            "description": "Customize your schedule's appearance with colors, fonts, backgrounds, and more. Most changes show in a live preview before you save.",
-            "totalTime": "PT5M",
-            "step": [
-                {
-                    "@type": "HowToStep",
-                    "name": "Upload Profile and Header Images",
-                    "text": "Upload a square profile image and choose a header from 31 presets, upload a custom header, display a logo wall of your venues, or use no header.",
-                    "url": "{{ url(route('marketing.docs.schedule_styling')) }}#profile-image"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Choose Typography",
-                    "text": "Pick from more than 230 Google Fonts in a list that shows your schedule's name in each one.",
-                    "url": "{{ url(route('marketing.docs.schedule_styling')) }}#typography"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Set Background and Colors",
-                    "text": "Choose Aurora, soft drifting lights drawn from your colors, a gradient by its swatch from over 380 presets, a solid color, or a background image. Set your accent color for buttons and links.",
-                    "url": "{{ url(route('marketing.docs.schedule_styling')) }}#backgrounds"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Choose Event Layout",
-                    "text": "Set the default layout for your schedule page: the month calendar grid, or a list of full-width event cards.",
-                    "url": "{{ url(route('marketing.docs.schedule_styling')) }}#event-layout"
-                }
-            ]
-        }
-        </script>
-    </x-slot:schema>
 </x-docs-page>

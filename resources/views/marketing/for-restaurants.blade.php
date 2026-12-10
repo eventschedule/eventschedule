@@ -956,24 +956,8 @@
                 'a' => 'Give the ticket a quantity and that is the number of covers. It is counted per date, so a sold-out Saturday does not stop the following Saturday selling. When the quantity is gone the sitting closes itself, which means the number you are cooking for is the number that sold.',
             ],
             [
-                'q' => 'Can sales stop before the night, so I know what to buy?',
-                'a' => 'Yes. A ticket type takes a date and time to come off sale, so you can close Thursday at midnight and do the ordering on Friday against a final number. It is a single date set on that event rather than a rule that repeats, which is exactly what a one-off dinner wants.',
-            ],
-            [
-                'q' => 'Can I announce a dinner before bookings open?',
-                'a' => 'Yes. Switch on the free "Notify me" card, put the dinner up with a date for its tickets to go on sale, and anyone who wants a seat can leave an email address on the event page without an account. They get one email when bookings open, one if the dinner is cancelled, a reminder shortly before it, and any change notice you send, and nothing else. You can see how many people are waiting on the event\'s Tickets panel, it is never shown publicly, and it is free on every plan.',
-            ],
-            [
                 'q' => 'Can I collect allergies and dietary requirements?',
                 'a' => 'Yes, on every plan. Put the question on the ticket and it is asked at checkout, so the answers arrive with the sale rather than in a separate email thread you have to reconcile against the list. Ask for allergies, a course choice, or a wine pairing. By default the person booking answers once for their party. Having each guest answer for themselves (Individual tickets with Collect ticket fields per guest) is Pro, and the sales CSV export, also Pro, carries every answer.',
-            ],
-            [
-                'q' => 'What about private hire enquiries?',
-                'a' => 'Turn on booking requests and people can ask about a date through your page. Every enquiry waits for you to accept it, so nothing appears publicly that you have not agreed to, and you are emailed when new ones are waiting. Keep private dining on its own sub-schedule and you can share a link that shows only those events.',
-            ],
-            [
-                'q' => 'Can I refund a booking if a guest cancels?',
-                'a' => 'Yes, from the Sales page, on Pro. A booking paid through Stripe, PayPal or Razorpay can be refunded in full or in part, and the money goes back through the provider before the sale is marked refunded. A full refund puts the cover back on sale for that date. A partial refund, if you keep a cancellation charge, leaves the booking and its cover in place. A booking paid in cash or through a payment link is recorded with Mark as Refunded, which moves no money. The guest is not emailed about a refund, so let them know yourself.',
             ],
             [
                 'q' => 'Should a restaurant take a deposit or full payment for a ticketed dinner?',
@@ -982,14 +966,6 @@
             [
                 'q' => 'How do I sell two sittings of the same dinner?',
                 'a' => 'Make each sitting its own event, because an event has one start time: set up the 6pm sitting with its covers, cutoff and questions, clone it, and change the time for 8:30pm. Each sitting then sells from its own count and closes on its own, and a guest picks the one they want. If the sittings repeat every week, make each a recurring event, so every date keeps its own count.',
-            ],
-            [
-                'q' => 'Can guests add a wine pairing when they book?',
-                'a' => 'Yes, two ways. Sell "Dinner" and "Dinner with pairing" as two ticket types with the same quantity and choose Combined Total, so both draw on one count of covers; that works on every plan, and a price on either needs Pro. Or sell the pairing as an add-on with its own stock and a limit per order, which is Pro and suits a pairing poured from a fixed number of bottles. Either way the pairing count is in the sales export (Pro) before you open the wine.',
-            ],
-            [
-                'q' => 'Does Event Schedule add tax or a service charge to a dinner ticket?',
-                'a' => 'No. It does not calculate or collect sales tax, so set the ticket price with any tax included, and say in the ticket\'s description whether service is included or left to the table. Event Schedule takes no platform fee of its own; the only deduction is your payment provider\'s fee. On Pro, the sales CSV export gives your accountant every booking.',
             ],
         ];
 

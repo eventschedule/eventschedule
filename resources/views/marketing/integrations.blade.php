@@ -752,32 +752,12 @@
                 'a' => 'Into an account you own. With Stripe on the hosted platform the charge is created on your own connected account, so payouts land on your Stripe schedule and you pay Stripe its processing fee and nothing else; a selfhosted install uses your own Stripe keys directly. PayPal, Payfast and Razorpay pay into the account you connect, and Invoice Ninja into the gateway behind your Invoice Ninja company. Event Schedule takes zero platform fees on any of them.',
             ],
             [
-                'q' => 'Can I refund through an integration?',
-                'a' => 'Through three of them, on Pro. A Stripe, PayPal or Razorpay sale is refunded from the Sales page, in full or in part, and the money goes back through the provider before the sale changes; a partial refund leaves the sale paid and its tickets valid. For Payfast, Invoice Ninja, a payment link or cash, the Sales page offers Mark as Refunded instead, which records the refund without moving money, so you return it wherever it was paid.',
-            ],
-            [
-                'q' => 'Can I connect a tool that is not on this page?',
-                'a' => 'That is what the terminal block is for. A webhook POSTs to any URL you own on fourteen event types, signed with HMAC-SHA256 so you can verify it came from us, and the REST API lets your own code read and write schedules, events and sales with a key in an X-API-Key header. There is no Zapier or Make app; those two ports are the general-purpose route, and both are on the Pro plan.',
-            ],
-            [
                 'q' => 'Do you integrate with Zoom, YouTube or Twitch?',
                 'a' => 'No, and it is worth being plain about it. An online event carries one link field: mark the event as online and paste the URL to wherever you are streaming.'.($outlookLive ? ' The one place that field gets filled in for you is Outlook, where turning on Teams meetings writes the join link into it for events that have no venue.' : ''),
             ],
             [
-                'q' => 'What happens if I delete an event in my calendar?',
-                'a' => 'You decide, per schedule. An event deleted in the calendar you import from can be kept in Event Schedule, marked as cancelled so it is hidden but reversible, or deleted outright. Events that have ticket sales or a running ad boost are hidden instead of deleted, so a stray drag in a calendar app cannot take a sold show with it.',
-            ],
-            [
                 'q' => 'Which Event Schedule integration should I set up first?',
                 'a' => 'The one at the start of your events. If they already live in your '.($outlookLive ? 'Google, Outlook or CalDAV' : 'Google or CalDAV').' calendar, connect that calendar first: it is free and it fills your schedule. If you sell tickets, connect Stripe (or PayPal, Payfast or Razorpay where those fit your currency) next, because that is where the money lands, and a priced ticket needs Pro. On eventschedule.com, fill in Email Settings after that, so confirmations come from your own address and you can email buyers about a change. Webhooks and the API come last, once you know what your own systems need to hear.',
-            ],
-            [
-                'q' => 'Can Event Schedule import events from another website automatically?',
-                'a' => 'Yes, in three ways. A Feed reads a calendar address (.ics or webcal), an RSS, Atom or JSON feed, or a page that lists events, about once an hour, and publishes new events or holds them as drafts for you; it is Enterprise on eventschedule.com and included when you selfhost. Import from a link reads the same kinds of address once, when you ask, on every plan, and publishes what it adds. A curator schedule can also name event and venue schedules on Event Schedule as event sources, and everything they publish is listed on it automatically, free.',
-            ],
-            [
-                'q' => 'Can people subscribe to my schedule in their own calendar app?',
-                'a' => 'Yes, on every plan and with no account needed. Each schedule has an iCal feed address that Google Calendar, Apple Calendar and Outlook can subscribe to, and an RSS feed for readers. A subscribed calendar re-reads the address on its own, so a date you move reaches it without anybody doing anything. Recurring events are listed date by date for the next 90 days. Visitors are offered the iCal feed in the Add to Calendar menu of an event that is not selling tickets or taking registrations, and you can copy both addresses from Edit Schedule, Integrations, Calendar text and feeds.',
             ],
         ];
 

@@ -494,48 +494,12 @@
                 'a' => 'An event that is not advertised to the public: a staff party, a members-only class, a wedding, a private hire. In practice "private" means one of three things, and it pays to know which you need. Kept to your own team (Draft until it is ready, Internal if it never will be). Open only to the people you send the link to (Unlisted). Or open only to people with the link AND a password (Unlisted with a password). None of them stops an invited guest from forwarding what they were sent.',
             ],
             [
-                'q' => 'How do I share a private event link safely?',
-                'a' => 'Set the event to Unlisted, give it a password, and send the two separately: the link in the invitation, the password in a second message or in person. Pick a password that is not the event\'s name or date, and remember it must be typed exactly, capitals included. If the event sells tickets or takes registrations, set a password and send it with the link. Keep door codes and home addresses out of the description and send them to confirmed guests directly.',
-            ],
-            [
-                'q' => 'Can I make a private event on the free plan?',
-                'a' => 'Partly. Draft is free on every plan and keeps an event to your schedule\'s team, which covers holds, plans and anything not ready yet, but nobody outside the team can open a Draft. A page that invited guests can open while the public cannot is Unlisted, which is on the Enterprise plan, as is Internal. A selfhosted installation has all four states. For a private hire that only needs to show the room is taken, a Public event called "Private event" with nothing else in it works on any plan; it will also appear in your feeds and in the digest your subscribers get, so keep its name plain.',
-            ],
-            [
                 'q' => 'Will an unlisted event show up in Google?',
                 'a' => 'It should not. An Unlisted page tells search engines not to index it or follow its links, and it is left out of your sitemap, your feeds and the search on eventschedule.com, with or without a password. That is an instruction search engines follow, not a lock: if somebody posts the link on a public page, anyone who clicks it can open the event unless it has a password.',
             ],
             [
                 'q' => 'Can I mix public and private events on the same schedule?',
                 'a' => 'Yes. Visibility is stored on the event, not on the schedule, so Public, Draft, Internal and Unlisted events can sit side by side on one calendar. Public events carry on appearing normally while the hidden ones stay out of every public surface.',
-            ],
-            [
-                'q' => 'Where exactly does a hidden event disappear from?',
-                'a' => 'Your public schedule page and its calendar, the public iCal feed (the live calendar guests can subscribe to from an event\'s Add to Calendar menu) and the RSS feed, the XML sitemap, the discovery search on eventschedule.com, the automatic digest of new events your email subscribers get, the upcoming-events block in a newsletter, and the generated event graphics.'.(config('ads.enabled') && config('ads.native_enabled') ? ' A hidden event also cannot be put behind an on-network promotion, and the "Tell me when tickets go on sale" sign-up is not offered on it.' : ' The "Tell me when tickets go on sale" sign-up is not offered on it either.').' The one door left open is the direct link, and only for Unlisted.',
-            ],
-            [
-                'q' => 'Who can see an unlisted event?',
-                'a' => 'Anyone holding its link can open it, and if you set a password they see only the title until they enter it. Guests will not find it on your schedule page, in your iCal or RSS feed, the sitemap or search, or in the digest your email subscribers get, and the "Tell me when tickets go on sale" sign-up is not offered on it. Signed-in members of your schedule still see it on the calendar. If it sells tickets or takes registrations, set a password and send it with the link.',
-            ],
-            [
-                'q' => 'Does a private event still sync to my own calendar?',
-                'a' => 'Draft and Internal events are never pushed to a connected calendar at all. An Unlisted event is pushed, and it is written as private: private visibility on Google, '.(outlook_sync_enabled() ? 'private sensitivity on Outlook, and ' : 'and ').'CLASS:PRIVATE on CalDAV. The public iCal and RSS feeds your visitors subscribe to leave all three out.',
-            ],
-            [
-                'q' => 'Can I sell tickets to an unlisted event?',
-                'a' => 'Yes, on Enterprise. Set a password on the event and send it with the link, so that the people you invited are the ones who book.',
-            ],
-            [
-                'q' => 'What if people asked to hear about an event I then hide?',
-                'a' => 'They stop hearing about it. The "Tell me when tickets go on sale" list checks the event\'s visibility again each time an email is due, so once the event is Draft, Internal or Unlisted, the tickets-on-sale email, the reminder and any change notice stop, like every other public surface on this page. A cancellation notice is the exception and still goes out, because that is the news they most need.',
-            ],
-            [
-                'q' => 'Can a sub-schedule be private?',
-                'a' => 'No, and it is worth being clear about it. Sub-schedules organise and colour-code events on one link; they carry a name, a slug and a colour, and no visibility flag at all. Hiding is always a setting on the event itself.',
-            ],
-            [
-                'q' => 'What happens to my hidden events if my plan lapses?',
-                'a' => 'They stay hidden. Internal and Unlisted are Enterprise states, so on the next save of a schedule that is no longer Enterprise an Internal or an Unlisted event becomes a Draft. Nothing you hid is ever flipped public by a downgrade, and a restored backup keeps the same invariant, so an Internal event cannot come back published. The one setting worth re-checking is your schedule default: for a schedule that is no longer Enterprise, a default of Internal falls back to Draft, while a default of Unlisted falls back to Public for new events.',
             ],
             [
                 'q' => 'Which plan includes private events?',

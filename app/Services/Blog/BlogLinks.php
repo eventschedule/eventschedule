@@ -111,7 +111,7 @@ class BlogLinks
      */
     public static function nearby(string $topic, array $firstSlugs = [], ?string $exceptSlug = null, int $limit = 6): array
     {
-        $posts = BlogPost::published()->where('noindex', false)->get(['id', 'title', 'slug']);
+        $posts = BlogPost::listed()->get(['id', 'title', 'slug']);
         $words = self::significantWords($topic);
         $ranked = [];
 

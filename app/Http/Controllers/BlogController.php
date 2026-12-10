@@ -29,7 +29,7 @@ class BlogController extends Controller
             abort(404);
         }
 
-        $query = BlogPost::published()->orderBy('published_at', 'desc');
+        $query = BlogPost::listed()->orderBy('published_at', 'desc');
 
         // A tag is a string or it is nothing: ?tag[]=x used to reach the query as an array.
         $tag = $request->query('tag');
@@ -76,7 +76,7 @@ class BlogController extends Controller
 
         $posts = $query->select($columns)->paginate(12)->withQueryString();
 
-        $counts = BlogPost::published()
+        $counts = BlogPost::listed()
             ->selectRaw('category, count(*) as posts')
             ->groupBy('category')
             ->pluck('posts', 'category');
@@ -101,7 +101,7 @@ class BlogController extends Controller
      */
     private function audienceDirectory(): array
     {
-        $titles = BlogPost::published()->where('category', 'by-event')->pluck('title', 'slug');
+        $titles = BlogPost::listed()->where('category', 'by-event')->pluck('title', 'slug');
         $groups = [];
 
         foreach (config('sub_audiences', []) as $audience) {
@@ -184,7 +184,7 @@ class BlogController extends Controller
      */
     public function feed()
     {
-        $posts = BlogPost::published()
+        $posts = BlogPost::listed()
             ->orderBy('published_at', 'desc')
             ->take(20)
             ->get();

@@ -660,32 +660,8 @@
                 'a' => 'Yes. Each connects once under Settings, Payment Methods, and then each event chooses how it takes money: Stripe, PayPal, Payfast for events priced in rand, Razorpay for events priced in Indian rupees, Invoice Ninja, a plain payment URL or cash. A corporate booking that needs an invoice and a public show that wants a card payment can run side by side.',
             ],
             [
-                'q' => 'Can I refund an Invoice Ninja sale from Event Schedule?',
-                'a' => 'You can record the refund, not send it. An Invoice Ninja sale shows Mark as Refunded on the Sales page, which marks the sale refunded here and puts its seats back on sale, but moves no money and changes nothing in Invoice Ninja, so return the payment there yourself. Stripe, PayPal and Razorpay are the only methods where a refund from the Sales page sends the money back for you.',
-            ],
-            [
-                'q' => 'Can one invoice cover tickets to several events?',
-                'a' => 'No. The multi-event cart takes one payment for the whole basket, so it runs on Stripe, PayPal, Razorpay and cash only. An Invoice Ninja event is bought on its own, one purchase at a time.',
-            ],
-            [
-                'q' => 'What happens if a payment link cannot be created?',
-                'a' => 'Checkout falls back to invoice mode and the buyer gets an invoice, rather than seeing an error. The failure is logged for you instead of being handed to the customer.',
-            ],
-            [
                 'q' => 'Can a buyer pay an Invoice Ninja ticket by bank transfer?',
                 'a' => 'Yes. The buyer gets an invoice, and pays it however your invoice tells them to, including by transfer. When the money arrives, enter the payment against that invoice in Invoice Ninja. Invoice Ninja reports it to Event Schedule like an online payment, the amount is checked, the sale turns paid and the ticket is emailed. Until then the sale is unpaid and its QR code does not admit anyone.',
-            ],
-            [
-                'q' => 'How long are seats held while an invoice is unpaid?',
-                'a' => 'Until it is paid, unless you switch on Expire unpaid tickets in the event\'s Sales rules row. That setting releases an unpaid order after the number of hours you enter and puts its tickets back on sale; it appears once a ticket type has both a price and a limited quantity. Set it longer than the payment terms on your invoices, because a payment that arrives after the order has expired does not bring it back. One exception whatever you choose: an order paid partly with a gift card, or carrying a donation, is released after 48 hours if it is still unpaid.',
-            ],
-            [
-                'q' => 'Can a company get one invoice for several tickets?',
-                'a' => 'Yes, when they are bought in one order. A single purchase becomes a single invoice with a line for each ticket type and its quantity, so a firm booking ten standard seats and two VIP seats gets one invoice with two lines. Separate purchases make separate invoices, all under the same client when the email address and currency match.',
-            ],
-            [
-                'q' => 'My selfhosted install connected from curl but failed here. Why?',
-                'a' => 'That was a real bug, reported as issue 110, and it had three causes. The API URL was being trimmed by a character list rather than a suffix, so a host ending in a, p, i, v or 1 lost its last letter. Requests carried no user agent, which Cloudflare bot protection and most managed firewall rules answer with an HTML page that looks exactly like a bad token. And redirects were invisible. All three are fixed, and a failed connection now names which of those it was instead of saying only that it failed.',
             ],
         ];
 

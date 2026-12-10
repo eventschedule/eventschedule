@@ -8,7 +8,7 @@
                 data-search on 31 of its links, and some pages indent
                 second-level entries - an array schema covering all of that
                 would be worse than the markup it replaced.
-      schema  - extra JSON-LD (FAQPage, HowTo) appended after the TechArticle
+      schema  - extra JSON-LD (FAQPage) appended after the TechArticle
       cta     - full override of the tail panel
       default - the page body: the existing <section class="doc-section"> blocks
 

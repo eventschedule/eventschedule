@@ -15,35 +15,6 @@
         description="Set a production up once as a run with a day-of-week pattern, dark days and a closing performance, then sell the whole run from one link with zero platform fees."
         audience="Theaters"
         keywords="theater calendar, show run scheduling, season pass, theater ticketing, performance dates, matinee scheduling" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to put a theatrical run online with Event Schedule",
-        "description": "Set the run up once and sell the whole thing from one link.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Set the run",
-                "text": "Create the production as a recurring event, pick the days it plays, and give it an end: a closing date, or a number of performances."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Mark the dark days",
-                "text": "Add date exceptions for the nights you are dark, and add the matinee as its own event on the days it plays."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Sell the run",
-                "text": "Add named ticket types for each price, and a season pass valid for every performance of the run, once each."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -1084,10 +1055,6 @@
                 'a' => 'Create the production once as a recurring event, choose the days it plays, and give the recurrence an end: either a closing date or a number of performances. A run that closes after fourteen performances stops on its own rather than repeating until somebody remembers to switch it off. Add date exceptions for the nights you are dark.',
             ],
             [
-                'q' => 'What about matinees?',
-                'a' => 'A matinee is its own event. A recurring event has one start time, so it produces one performance on each day it plays, and a Saturday matinee needs a second event alongside the evening run. It is a little more setup and it keeps the two curtain times, and their tickets, properly separate.',
-            ],
-            [
                 'q' => 'Can I sell a pass for the whole run?',
                 'a' => 'Yes, on the Pro plan. A season pass is tied to the production\'s recurrence and is valid for every performance of the run, once each, and you can set how many seats it admits per performance. It is sold alongside single tickets rather than instead of them.',
             ],
@@ -1096,32 +1063,8 @@
                 'a' => 'Yes, two ways. Named ticket types price parts of the house by the number: create as many as the production needs, each with its own price, quantity and sales window, and a group rate that applies when somebody buys several at once (add-ons are on Pro). On Enterprise you can price the house by its actual seats instead: draw the auditorium once as a seating plan on your venue schedule and give each section a price band. Buyers get the best seats left together or pick their own off the map, and the box office console can pick several seats at once to hold back, book for a caller or release, and move a booking to another seat.',
             ],
             [
-                'q' => 'How far ahead should a theater publish its season calendar?',
-                'a' => 'As soon as the dates and the rights are settled, and all at once. Subscribers need time to commit, and each production\'s page needs time to be found in search before single tickets go on sale. Enter every production as a Draft, which only your team sees, publish the season on announcement day, and switch on the "Notify me" card so anyone who arrives before single tickets open can leave an email address and hear when they do.',
-            ],
-            [
-                'q' => 'How do I list previews and opening night?',
-                'a' => 'Give the previews a short run of their own that ends the night before opening, with lower prices on its ticket types, and start the main run on opening night. A sales window on the main run cannot do the job, because on a recurring event a sales window is a single moment for every performance, so a preview-price ticket could be bought for a later night. Opening night stays a date of the run unless it is a gala at its own price; on Enterprise, hold the critics\' seats back in the box office console with the reason house seats.',
-            ],
-            [
                 'q' => 'How should a theater list captioned, audio-described and relaxed performances?',
                 'a' => 'Give each one its own event on its date, named for what it is, and take that date out of the run under Exclude Dates, so the performance has a page that says what changes, where to sit and when a touch tour starts. On Pro, a dropdown custom field such as Access, set to Show as filter, lets visitors narrow the calendar to those performances and gives you a link to send to access groups. On a seated house, a wheelchair space can only be sold from a section set to Accessibility only, and a companion seat cannot be taken on its own while the space beside it is free. Give that section a ticket type of its own so only people who choose it get those places.',
-            ],
-            [
-                'q' => 'Can I sell a subscription with one seat at each production?',
-                'a' => 'Yes, on the Pro plan, as a festival pass: one visit to each event it covers. Sell it from an event of its own, pick the season\'s productions as its covered events, and turn on Let holders book seats in advance, so each holder chooses a date for every production from their pass page; on a seated house the pass books the best seat available. A season pass is the other kind, valid for every performance of one recurring run, once each.',
-            ],
-            [
-                'q' => 'Can I run more than one space?',
-                'a' => 'Yes, on every plan. Sub-schedules keep the mainstage, the studio and the family programme apart on one link, so somebody looking for the studio season is not reading through the whole year to find it.',
-            ],
-            [
-                'q' => 'Can people ask to be told when tickets go on sale?',
-                'a' => 'Yes, free on every plan. Switch on the "Notify me" card, announce a production before tickets are ready, and each performance page offers "Tell me when tickets go on sale". A visitor leaves an email address, with no account, and hears when tickets go on sale, if the performance is cancelled, and again shortly before it starts, plus any change notice you choose to send. Each date of a run keeps its own list, the event editor shows how many people are waiting, and it is not a subscription to your schedule.',
-            ],
-            [
-                'q' => 'Can I refund a ticket if a performance is cancelled?',
-                'a' => 'Yes, from the Sales page, on Pro. A Stripe, PayPal or Razorpay sale goes back through the provider, in full or in part, and the sale only changes once the money has moved. A partial refund leaves the ticket valid; a full refund puts the seats back on sale, and on a reserved-seating date the seat returns to the map. A sale taken another way, such as cash at the box office or a payment link, is marked as refunded and you return the money yourself.',
             ],
         ];
 

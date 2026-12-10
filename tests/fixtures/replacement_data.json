@@ -469,10 +469,6 @@
                 "answer": "The allowance counts recipients, not newsletters: 10 a month on the free plan at $0, 100 on Pro at $5 a month and 1,000 on Enterprise at $15 a month. One newsletter to 300 people uses 300, and a send that would pass the limit is refused whole, never delivered in part. The automatic digest of new events is outside the count. A schedule that sends through its own mail server has no cap on any plan, and neither does a selfhosted install."
             },
             {
-                "question": "My list has 5,000 people. Should I switch?",
-                "answer": "Not for the newsletters, unless you connect your own mail server. The largest hosted allowance is 1,000 newsletter emails a month, each recipient counting as one, so one newsletter to 5,000 people cannot go out on it. With your own SMTP provider entered in the schedule's Email Settings the cap is lifted, and deliverability becomes yours to look after. If that does not appeal, keep Mailchimp for campaigns and use the schedule for event pages, sign-ups and tickets."
-            },
-            {
                 "question": "Can I keep using Mailchimp alongside Event Schedule?",
                 "answer": "You can, and for a large list it is the sensible arrangement. There is no built-in Mailchimp sync. Every schedule publishes an RSS feed of its upcoming events, and Mailchimp's RSS automation sends from a feed on the schedule you set. On Pro, the Sales page exports orders as a CSV that you can import into your Mailchimp audience."
             },
@@ -483,10 +479,6 @@
             {
                 "question": "How do I move my Mailchimp subscribers across?",
                 "answer": "Export the audience from Mailchimp as a CSV and upload the subscribed file on the Import Emails tab, up to 10,000 addresses at a time on any plan. They land in a segment you can send newsletters to; no account is created for anyone and nobody is added to your followers. Imported addresses do not receive the automatic digest, which goes only to people who signed up on your pages or ticked the box at checkout."
-            },
-            {
-                "question": "Is signing up double opt-in, as it can be in Mailchimp?",
-                "answer": "On the sign-up panel and the embedded form it always is: a visitor gives a name and an email address and joins only after opening the confirmation link. The tick box at checkout is single opt-in, because the ticket is already being sent to that address. Someone still awaiting confirmation is never emailed."
             }
         ],
         "cross_links": [
@@ -993,20 +985,12 @@
                 "answer": "Add them to the schedule and each one is shown as an icon and given a short address on your own URL: /instagram for a platform the app recognises, or the site's brand name for anything else. Clicks on those addresses are counted in Analytics on every plan, with your own clicks left out. There is no title, thumbnail or timer on a link, so a page that is mostly links reads better on Linktree."
             },
             {
-                "question": "Can I keep Linktree and use both?",
-                "answer": "If dates are only part of what you link to, that is the better arrangement. Make the schedule the first button on your Linktree, titled something like All dates and tickets, and stop adding a link per show. Linktree keeps the releases, the merch and the rest; the schedule keeps the calendar."
-            },
-            {
                 "question": "What does Linktree still do better?",
                 "answer": "Anything that is a link and not a date. It gives every link a titled button, lets you time links to appear and disappear, sells downloads and courses, and for touring acts shows dates from a Seated or Bandsintown profile. A schedule page is built around events and treats other links as a row of icons."
             },
             {
                 "question": "Is it free, and what does a free page look like?",
                 "answer": "The schedule page, unlimited events, free registration, email sign-ups, short links and analytics cost $0. A free page shows Event Schedule branding. Pro at $5 a month removes the branding and adds tickets with a price; your own domain is on Enterprise at $15 a month."
-            },
-            {
-                "question": "How do I move my existing dates and sign-ups across?",
-                "answer": "Dates come in through the import page, which reads a link, pasted text or a flyer image into events you review first; it is free within a daily allowance. Sign-ups come out of Linktree as a CSV and go in on the Import Emails tab, up to 10,000 addresses at a time. Imported addresses can be sent newsletters, but only people who sign up on your own page get the automatic digest of new events."
             },
             {
                 "question": "Can visitors buy tickets without leaving my page?",
@@ -1264,16 +1248,8 @@
                 "answer": "The Free plan, at $0, covers unlimited events, public pages, free registration with a capacity limit and scanning at the door. A ticket with a price, the CSV export, the attendee import and your own questions on the form are Pro, at $5 a month. More than one team member is Enterprise, at $15 a month. No plan takes a platform fee on sales; the payment processor charges its own."
             },
             {
-                "question": "Can several people work the door from the same list?",
-                "answer": "On Enterprise, up to five team members can sign in, and a viewer can scan tickets without seeing any sales. A ticket admits once, so one shown at a second entrance comes up as already used. On Free and Pro the schedule has a single login."
-            },
-            {
                 "question": "Can I add my own columns, like dietary needs or T-shirt size?",
                 "answer": "On Pro, custom fields put your own questions on the registration or checkout form, and each one is a column in the CSV export. There is no formula column, though: counts and sums beyond the built-in totals are done in the export."
-            },
-            {
-                "question": "Does the scanner work without a signal, like a printed list does?",
-                "answer": "No. The scanner is a page in the phone's browser and needs a connection to check each code. For a venue with no signal, print the guest list from the CSV export on Pro and tick names in pen. That is the one place the paper list still wins."
             }
         ],
         "cross_links": [
@@ -1529,14 +1505,6 @@
             {
                 "question": "What does Calendly still do better?",
                 "answer": "Meetings between busy people. Round robin and collective scheduling across a team, text message reminders through Workflows, and a fresh Zoom link for every booking are things Event Schedule does not do. Its appointments are email only, with a meeting link you enter yourself."
-            },
-            {
-                "question": "Can I move my existing Calendly bookings across?",
-                "answer": "No, there is no import for bookings, and moving them would mean asking each person to book again. Let the ones already made run their course in Calendly and send new people to the new page. Classes are quicker to move, because the event is created once and people sign up afresh."
-            },
-            {
-                "question": "What happens when a guest needs to move or cancel a paid booking?",
-                "answer": "The guest moves it from the private link in their confirmation and the payment stays attached, so nobody pays twice. To give money back, refund from the Sales page: a Stripe, PayPal or Razorpay payment is returned through the provider, in full or in part. Refund before you cancel, because cancelling on its own moves no money."
             }
         ],
         "cross_links": [
@@ -2049,20 +2017,12 @@
                 "answer": "Sign-up sheets for events, in most cases: free registration gives each date a limit, a waitlist, a QR confirmation and a reminder on the free plan. A sheet of thirty short slots on one evening maps less neatly, since each session would be its own event. For bookable time slots there is appointment booking: one appointment type on the free plan, more types, paid bookings and scheduling rules on Pro, with its emails sent through your schedule's own email settings on eventschedule.com."
             },
             {
-                "question": "Can my team mark when they are unavailable?",
-                "answer": "Only as whole days away. On Enterprise, each member of an event schedule's team, viewers included, can mark the whole days they are not free, and everyone on the team sees those days on the schedule's calendar. It is a private note with no times and no voting, so it tells a band who is away in August and does not find the evening everyone is free."
-            },
-            {
                 "question": "What does Doodle still do better?",
                 "answer": "Finding a time. The group poll, voting without an account, scheduling that checks your calendar and invites to everyone who responded are its core, and Event Schedule does not attempt them. Keep Doodle for meetings and for any date that depends on particular people."
             },
             {
                 "question": "What does Event Schedule cost for a club or a class?",
                 "answer": "A schedule, unlimited events, free registration, reminders, calendar sync and the calendar feed are on the free plan at $0. Pro at $5 a month adds priced tickets, event polls and more appointment types. Enterprise at $15 a month adds up to five team members and availability marking."
-            },
-            {
-                "question": "How do I move my existing Doodle polls?",
-                "answer": "You move their results, not the polls. Add each booked date as an event, or import the dates from the Google Calendar they were booked into, and set each sign-up sheet's seat count as a Registration Limit. Old polls can stay in Doodle as a record."
             }
         ],
         "cross_links": [
@@ -2321,14 +2281,6 @@
             {
                 "question": "Do door staff need an app or a scanner gun?",
                 "answer": "Neither: the scanner is a page in the phone browser that uses the camera. It needs a connection for every scan, because each one is checked against a single shared record, and there is no offline mode. Door staff with a sign-in of their own are team members, which is Enterprise, up to five people."
-            },
-            {
-                "question": "What happens when someone shows a screenshot of another person's ticket?",
-                "answer": "The first scan of that code admits the order. The next scan, from any phone at any door, shows already checked in with the time of the first one, and the person on the door decides what to do. A screenshot is fine for the real guest, and it opens with no signal."
-            },
-            {
-                "question": "I already sent out codes from a generator. Can I move those guests across?",
-                "answer": "The old codes cannot be brought in, because they are images with no order behind them. The guests can: on Pro, import the list from CSV onto an event with ticket types, with Send Email on, and each person imported as paid receives a confirmation with a code that scans. Tell them the new email replaces the old one."
             }
         ],
         "cross_links": [
@@ -2584,14 +2536,6 @@
             {
                 "question": "What does it cost on top of a Squarespace plan?",
                 "answer": "If you keep the site it is an addition, not a swap. Event pages, the calendar embed, recurring events, free registration and door scanning are on the Free plan at $0. Tickets with a price, the ticket widget and pages without our branding are on Pro at $5 a month, and a custom domain is on Enterprise at $15 a month. No platform fee is taken on sales; your payment processor charges its own."
-            },
-            {
-                "question": "What does Squarespace still do better?",
-                "answer": "Design, and everything that is not an event. You lay out each page block by block, and the events sit in the same navigation and style as the rest of the site. An embedded calendar is a frame whose height you set yourself, and it arrives in the schedule's own colours and fonts, which you match to the site by hand."
-            },
-            {
-                "question": "Can my existing Squarespace events be imported?",
-                "answer": "There is no importer for a calendar page, and Squarespace's own site export does not include calendar pages. Upcoming events are entered again: paste an event's text or its link and the details are read for you, within a daily limit, then check them. Moving only the coming dates, and leaving past events on the old page, is the short route."
             }
         ],
         "cross_links": [
@@ -2837,20 +2781,12 @@
                 "answer": "The whole planning side. Event Schedule has no documents, no task lists and no relations between databases, and custom fields on events are a Pro feature. A Notion page can also be laid out however you like, where an event page here keeps one structure and takes your accent color, font and images."
             },
             {
-                "question": "Can visitors add my events to Google Calendar from a published Notion page?",
-                "answer": "Not from the published page. Notion's help says a database can be viewed in Notion Calendar and not in Google or iCloud calendar. On Event Schedule an event page has an Add to Calendar menu, and the schedule has a live feed that a calendar app can subscribe to."
-            },
-            {
                 "question": "How do I move my events out of a Notion database?",
                 "answer": "Export the view as CSV and paste its contents into the import box, or add a screenshot of the view. One read can return several events for review, and nothing is added until you tick it. The longer notes inside each page stay in Notion, which is usually where they belong."
             },
             {
                 "question": "Do I pay for each team member?",
                 "answer": "No plan is priced by the seat. Free is $0 with one login per schedule, Pro is $5 a month and adds priced tickets, and Enterprise is $15 a month and carries up to five team members as admins or viewers. If more than five people edit your Notion database today, that ceiling is the thing to weigh."
-            },
-            {
-                "question": "Can I hide draft events the way a filtered view does?",
-                "answer": "Every plan has two states, Public and Draft, and a draft is seen only by the schedule's own people. Unlisted events, reached by a direct link with an optional password, and Internal events for the team are on Enterprise. A sub-schedule is not a way to hide anything."
             },
             {
                 "question": "Can I put the calendar on my own website?",

@@ -17,35 +17,6 @@
         description="Put your bar's whole week on one link. Recurring quiz nights and live music, free registration, and zero platform fees on ticket sales."
         audience="Bars, Pubs and Taprooms"
         keywords="bar event calendar, pub quiz night schedule, live music calendar for bars, bar event management software, free pub event calendar, recurring bar events" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to put a bar's weekly event calendar online with Event Schedule",
-        "description": "Get your bar's week online in three steps.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Chalk up the week",
-                "text": "Add each regular night once as a recurring event and set the day it lands on. Use sub-schedules to keep live music, quiz nights and sports apart on the same page."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Share one link",
-                "text": "Put the link on your door, your bio and your bookings page, or embed the calendar on the website you already have."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Keep the regulars posted",
-                "text": "People follow your schedule and you email them directly when something changes or a new night goes up. No algorithm decides who finds out."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -1342,32 +1313,8 @@
                 'a' => 'Yes. Turn on Accept requests in your schedule settings and performers can submit an event from your public page. Submissions land on your Requests tab, where you review each one and accept or decline it before anything appears on your calendar. This is not tied to a paid plan.',
             ],
             [
-                'q' => 'How do I tell my regulars what is on this week?',
-                'a' => 'People follow your schedule and you email them directly, so nothing decides who sees it except you. The free plan covers 10 newsletter emails a month and Pro raises it to 100, counted per recipient rather than per send, so it is worth knowing the number before you plan around it. Regulars can also sign up on your page with their name and email address, and once they confirm it they get a round-up of your new nights on their own, at most one every 72 hours. That round-up does not come out of the newsletter allowance.',
-            ],
-            [
-                'q' => 'Can I sell tickets to a ticketed night?',
-                'a' => 'Yes, on Pro at '.plan_price($proMonthly).' a month, which is what a ticket with a price on it needs. Take the money through your own Stripe or PayPal account, or a payment link or cash at the bar, and sell straight from your calendar. Scanning the QR code at the door is not gated at all, on any plan. Pro also brings the live check-in dashboard for a busy door, promo codes and add-ons. Event Schedule charges zero platform fees either way, so beyond the processor\'s own fee the money is yours. If a night is called off, refund it from the Sales page: a Stripe, PayPal or Razorpay sale goes back through the provider, in full or in part. Free registration with a capacity limit is there for the nights you do not charge for.',
-            ],
-            [
-                'q' => 'Can regulars put our whole week in their own calendar?',
-                'a' => 'Yes, on every plan. The Add to Calendar menu on an event that is not selling tickets, taking registrations or sending buyers to an outside ticket link, and the sign-up panel on your schedule page, offer a subscription to all your events: a live calendar feed that updates itself when a night moves or a new one goes up, and it needs no email address. A single night can still be downloaded as an .ics file, which is a one-off copy that never updates.',
-            ],
-            [
                 'q' => 'How do I put my bar\'s event calendar on my website?',
                 'a' => 'Open your schedule, choose Embed Schedule from the Actions menu, pick Calendar or List and a theme that matches your site, then copy the iframe code and paste it into your website\'s page builder. The frame reads live from your schedule, so a night you add or cancel shows on your site straight away with nothing to re-upload. Embedding is free on every plan; on eventschedule.com\'s free plan the code adds a small credit line under the frame, which Pro removes.',
-            ],
-            [
-                'q' => 'How can quiz teams book a table online?',
-                'a' => 'Make the quiz a recurring event and, on its Tickets tab, choose Sell tickets and add one ticket type called something like Team table, with no price, a quantity equal to your tables and a Max Per Order of 1. Add a question to that type asking for the team name. Each week keeps its own count, every team gets a QR code by email, and a team that drops out cancels from its ticket page, which frees the table. All of it is free on every plan.',
-            ],
-            [
-                'q' => 'What events bring people into a bar on a quiet night?',
-                'a' => 'The ones that give a regular a reason to come back the same night every week: a quiz, an open mic, karaoke, a board game night, a weekly residency for a local band. Pick one for the quiet night, keep it on the same day and time, and give it at least six weeks before you judge it, because a weekly night grows by word of mouth from the people who came last week. Then make it easy to find: one link, a QR code on the tables, and a weekly email or post that names it.',
-            ],
-            [
-                'q' => 'Should happy hour and drink specials go on the event calendar?',
-                'a' => 'Usually not. A calendar is for things people plan around, and a daily happy hour entered as seven events a week pushes the quiz and the gig out of view. Put standing offers in your schedule\'s description, mention the night\'s special in that night\'s short description (two-for-one pints at the quiz, say), or on Pro use the announcement bar at the top of your schedule page. Keep separate events for specials that are one-off occasions, like a tap takeover or a launch night.',
             ],
         ];
 

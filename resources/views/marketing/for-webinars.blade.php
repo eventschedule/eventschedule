@@ -14,35 +14,6 @@
         description="Publish a webinar on a public schedule, take free registrations or sell tickets with zero platform fees, and hand the join link only to the people who registered. One Event URL field, so any meeting or streaming platform works."
         audience="Webinar Hosts"
         keywords="webinar hosting, webinar scheduling, webinar registration, paid webinars, recurring webinar series" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to run a webinar with Event Schedule",
-        "description": "Publish the session, take the registrations, and send the join link only to the people who registered.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Paste the link",
-                "text": "Create the webinar and paste your meeting or streaming link into the Event URL field. Add a running order if the session has segments."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Open registration",
-                "text": "Turn on free registration with a capacity limit, or add ticket types and sell through your own Stripe or PayPal account with zero platform fees."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Go on air",
-                "text": "Everyone who registered gets their own registration page carrying the join link. Swap the link and Event Schedule offers to email them all before it saves (on eventschedule.com, once your schedule has its own email settings)."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -1003,34 +974,6 @@
             [
                 'q' => 'Can I schedule a recurring webinar series?',
                 'a' => 'Yes, on the free plan. Set the days of the week it runs, add date exceptions for the weeks you are skipping, and give the recurrence an end: either a closing date or a number of sessions, so a series that is meant to be twelve weeks long stops after twelve. Registration capacity is counted per session date, so next week starts empty even though it is the same event.',
-            ],
-            [
-                'q' => 'What is the best day and time to hold a webinar?',
-                'a' => 'For an audience at work, Tuesday to Thursday, late morning or just after lunch in the time zone where most of your registrants are. Avoid Monday mornings and Friday afternoons. A consumer or hobby audience is often freer on a weekday evening or a weekend morning. Plan an hour on the calendar with about 45 minutes of content and the rest for questions. If your audience spans two regions that share no working hours, run the webinar twice at two times as two separate events, each with its own link and registration count.',
-            ],
-            [
-                'q' => 'How many reminder emails should I send before a webinar?',
-                'a' => 'Two or three messages in total is usually enough: the confirmation when someone signs up, one the day before and one on the day. More starts to read as noise. Event Schedule sends the confirmation, with a calendar invite and a link to the registration page that holds the join link, and one reminder per registration at the time you choose: 3 hours, or 1, 2 or 3 days, before the start. To add a second touch, schedule a newsletter to the Ticket Buyers segment narrowed to that webinar.',
-            ],
-            [
-                'q' => 'How do I send the webinar recording to people who registered?',
-                'a' => 'Upload the recording to YouTube, Vimeo or your own site, since Event Schedule does not host video. Then create a newsletter, choose the Ticket Buyers segment and narrow it to that webinar, and add a Video block, which shows the YouTube thumbnail and links to the video. The segment includes everyone who registered, those who did not attend as well. Each recipient counts against the monthly newsletter allowance of 10 on Free, 100 on Pro and 1,000 on Enterprise, or no limit with your own email settings.',
-            ],
-            [
-                'q' => 'How can I collect questions before a webinar?',
-                'a' => 'Ask for them when people sign up, then open the session with the most common ones. In Event Schedule, custom questions on the free registration form are a Pro feature, while a question attached to a ticket type is free on every plan, so a webinar sold as a single ticket type priced at zero can carry one; its button then reads Get Tickets, and a waitlist on a sold-out ticket type is Pro, while the free registration waitlist is free. Each answer is stored with the registration and shown when you open it on the Sales page. During the session, use your meeting platform\'s own chat or Q&A.',
-            ],
-            [
-                'q' => 'Do people who registered find out if I move the session?',
-                'a' => 'Yes, once you say so. Change the join link or the venue and Event Schedule stops on the way to saving and asks whether to email everyone who registered, with a short note you can write into it; cancelling a session emails them as part of cancelling, with the same kind of note, and on eventschedule.com registrants get both when your schedule sends through its own email settings. On a one-off session moving the date or the time asks too, though on a recurring series the prompt covers the link and the venue rather than the weekly time. Free registrations are on the list either way, and so is anyone who left only an email address on the event page to hear about it, whose copy never carries the join link. Followers are different, and there are two of them. Somebody signed in who pressed Follow is on a list only a newsletter you write reaches; pressing Follow on its own sends nothing to an account follower automatically when you add a session. Somebody who left an email address on your page and confirmed it is on the other list, and a new session does reach them on its own, as a digest rather than a message per webinar.',
-            ],
-            [
-                'q' => 'Can people get a reminder without registering?',
-                'a' => 'Yes, on every plan, once you switch on the "Notify me" card. A public session\'s page then carries a short form: somebody leaves an email address, with no account and no name, and gets a reminder 48 hours before the session starts, word if it is cancelled, and any change notice you choose to send. On a paid session that is not on sale yet the form reads "Tell me when tickets go on sale", and they also get one email when it is. None of those emails carries the join link; each one points at the public page, so registering is still the way into the room. The list is not a subscription to your schedule, unsubscribing deletes the address, and the event editor\'s Tickets panel shows how many people are waiting.',
-            ],
-            [
-                'q' => 'Can I refund a webinar ticket?',
-                'a' => 'Yes, from the Sales page, on Pro. A Stripe, PayPal or Razorpay sale goes back through the provider, in full or in part, and its status changes only once the money has moved. A partial refund leaves the ticket valid, so the attendee\'s page and its join link keep working; only a full refund cancels it and returns the place to the session. Sales taken by Invoice Ninja, a payment link or cash are marked as refunded instead, which records the refund without moving any money.',
             ],
             [
                 'q' => 'Is Event Schedule free for hosting webinars?',

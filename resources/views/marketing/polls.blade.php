@@ -493,14 +493,6 @@
                 'a' => 'You add a poll to an event: a question, and between two and ten choices. It shows up on the event page and inside that event\'s card on your calendar. A signed-in guest marks one choice, the vote is recorded, and the count comes straight back with a bar, a number and a percentage against every choice. One event can carry up to five polls.',
             ],
             [
-                'q' => 'Who can create polls?',
-                'a' => 'Anyone who can edit the event, on a schedule with the Pro plan. Polls live in the Polls row of the event editor\'s Engagement tab, and you can read the results there whenever you like, whether or not you have voted yourself.',
-            ],
-            [
-                'q' => 'Can guests see the results before voting?',
-                'a' => 'No. Until a guest votes they see the choices and nothing else: no totals, no percentages, no leading option. The count appears the moment they mark the ballot. The one exception is a closed poll, because closing it publishes the result to everybody, including people who never voted and people who are not signed in.',
-            ],
-            [
                 'q' => 'Do guests need an account to vote?',
                 'a' => 'Yes. A vote is tied to an account, which is what stops one person voting twice. Guests who are not signed in see the choices with a sign-in link in place of the buttons. Votes cannot be changed once they are cast. On a draft or an Internal event, only signed-in members of your schedule can vote. On an Unlisted event, anyone signed in who has the link can vote, after entering the password if the event has one.',
             ],
@@ -509,32 +501,8 @@
                 'a' => 'No. You see what your guests see once they have voted, a count and a share against every choice, and the Polls row in the event editor shows it at any time (on a recurring event, every date added together). Each vote is stored against the voter\'s account, because that is what keeps it to one per person, but no screen lists who picked what, and a schedule backup carries the counts without the names.',
             ],
             [
-                'q' => 'Can guests add a choice of their own?',
-                'a' => 'Yes, if you turn write-ins on for that poll. A signed-in guest can add a choice, up to the same ceiling of ten. Turn approval on as well and their suggestion waits in a pending queue in the Polls row of the event editor until you approve or reject it, and approving it adds the choice with its author\'s vote already attached. A suggestion that duplicates a choice already on the ballot is refused before it reaches you.',
-            ],
-            [
-                'q' => 'What happens on a recurring event?',
-                'a' => 'Each date is polled separately. A vote is recorded against the date the guest is looking at, so a weekly event collects a fresh count every week instead of pooling a month of answers into one bar. On a one-off event there is simply the one count.',
-            ],
-            [
-                'q' => 'Can I change the choices after people start voting?',
-                'a' => 'No, and that is deliberate. Once a poll holds a single vote the option list is locked, so everyone who voted was answering the same ballot. The question text can still be edited, and you can close the poll, reopen it or delete it at any point.',
-            ],
-            [
                 'q' => 'What are good poll questions to ask at an event?',
                 'a' => 'Questions whose answer decides something you have not decided yet. Before the event: the date or start time, the format, which speaker, act or topic. On the night: something the room can settle in a minute, such as the closing song or which question the panel takes first. Afterwards: which nights to bring back, or how long next season\'s sessions should run. Keep each question to one decision, write choices that cannot overlap, and only list choices you would act on.',
-            ],
-            [
-                'q' => 'How many options should a poll have?',
-                'a' => 'Three to five is the sweet spot. Two works for a straight either-or. Past six, votes spread so thin that the leader can be what a small minority wanted: with eight choices and forty votes, a choice can lead with six. Event Schedule allows between two and ten choices per poll, guest write-ins included.',
-            ],
-            [
-                'q' => 'Should I poll attendees before or after an event?',
-                'a' => 'Both, about different things. Before, poll on what can still change: the date, the format, the lineup. Afterwards, poll on what to repeat or change next time. To hear how the event itself went, use post-event feedback rather than a poll, because a star rating and a comment from each attendee tells you more than a count.',
-            ],
-            [
-                'q' => 'What is the difference between an event poll and post-event feedback?',
-                'a' => 'A poll asks one question with fixed choices and returns a count per choice, from anyone signed in who can see the event, while it is open. Post-event feedback is emailed to ticket buyers and RSVP attendees 1 to 48 hours after the event ends and collects a 1 to 5 star rating and an optional comment from each of them. Both are Pro; on eventschedule.com feedback also needs the schedule\'s own email settings.',
             ],
             [
                 'q' => 'Is there a free version of polls?',

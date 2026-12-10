@@ -789,7 +789,6 @@
     <!-- ============================================================ -->
     <!-- 4. FAQ                                                       -->
     <!-- ============================================================ -->
-    <x-seo.faq-schema :items="$faqs" />
 
     <section id="faq" class="scroll-mt-24 es-post-hr border-t py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">

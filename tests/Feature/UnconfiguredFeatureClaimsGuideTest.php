@@ -36,7 +36,7 @@ class UnconfiguredFeatureClaimsGuideTest extends TestCase
             'marketing.docs.account_settings' => ['id="microsoft"', 'Connect Outlook Calendar', 'Microsoft Graph'],
             'marketing.docs.creating_schedules' => ['id="integrations-microsoft"', 'Select Outlook Calendar', 'To Outlook Calendar', 'Google and Outlook rows', 'Google Calendar, Outlook or CalDAV normally'],
             'marketing.docs.creating_events' => ['Google or Outlook calendar', 'Google, Outlook and CalDAV calendars', '#integrations-microsoft'],
-            'marketing.docs.getting_started' => ['Google Calendar, Outlook Calendar and CalDAV Calendar'],
+            // getting_started named it only in its FAQPage block, which went on 2026-12-10 (a FAQ of nine).
             'marketing.docs.appointments' => ['Google Calendar, Outlook or CalDAV'],
             'marketing.docs.developer.api' => ['Outlook sync subscriptions', 'Outlook calendar and CalDAV calendar'],
         ],

@@ -7,17 +7,6 @@
     <x-seo.webpage
         name="Event Schedule White-Label Ticketing Platform"
         description="Free, open source white-label ticketing platform with multi-tenant subscription billing built in. Selfhost it and set your own prices: only Stripe's fee comes off what your customers pay." />
-    @php
-        $howToSteps = [
-            ['name' => 'Deploy the platform', 'text' => 'Install Event Schedule on your own server with Docker or the Softaculous one-click installer, then point wildcard DNS at it so every customer can get a subdomain.'],
-            ['name' => 'Apply your branding', 'text' => 'Point APP_LOGO_LIGHT and APP_LOGO_DARK at your own logos, run the install on your own domain, and set APP_MARKETING_URL so the platform runs under your own name and brand, bar the small attribution link the license asks for. The license covers the code, not the Event Schedule name or logo.'],
-            ['name' => 'Connect Stripe and set your prices', 'text' => 'Connect your Stripe account, create prices for your Pro and Enterprise tiers, set the trial length with TRIAL_DAYS, and open sign-ups.'],
-        ];
-    @endphp
-    <x-seo.howto-schema
-        name="How to Launch a White-Label Ticketing SaaS"
-        description="Deploy the open source Event Schedule platform, brand it, and start charging your own customers in three steps."
-        :steps="$howToSteps" />
     </x-slot>
 
     @php
@@ -2229,66 +2218,16 @@
                 'a' => 'White-label ticketing software is an event ticketing platform you rebrand and sell as your own product. Event Schedule goes further than most: you selfhost the entire open source platform, so customers sign up on your domain and pay through your Stripe account. The only trace of us is a small attribution link on the public pages of the customers you charge.',
             ],
             [
-                'q' => 'How do I start an online ticketing business?',
-                'a' => 'The technology half is now the easy half: deploy Event Schedule on a server, connect Stripe, set your prices, and open sign-ups. That gives you your own Eventbrite-style platform with subscriptions, ticketing, and check-in built in. The real work is picking a niche and finding your first customers, and you can put your energy there.',
-            ],
-            [
                 'q' => 'How does the free white-label license work?',
                 'a' => 'Event Schedule is open source under the Attribution Assurance License (AAL). You can run it commercially at no cost as long as you keep the attribution, which appears as a small link in the corner of every public schedule page. There are no license fees, no revenue share, and no per-ticket fees.',
-            ],
-            [
-                'q' => 'Can I call my platform Event Schedule?',
-                'a' => 'No. The license lets you use the code, not the name: the Event Schedule name and logo may not be used to promote a product built from it without written permission. Give your platform its own name, logo and domain, and if you want to mention where it comes from, say it is "Powered by Event Schedule". The small credit on public schedule pages already does that for you.',
-                'more' => ['label' => 'Read the trademark policy', 'href' => 'https://github.com/eventschedule/eventschedule/blob/main/TRADEMARK.md'],
-            ],
-            [
-                'q' => 'Can I set my own subscription prices?',
-                'a' => 'Yes. You create the products and prices in your own Stripe account, and the built-in Free, Pro, and Enterprise tiers use them. You also control the trial length with a single TRIAL_DAYS setting. Whatever your customers pay lands in your Stripe account, and subscriptions are billed per schedule, so a customer who runs three pays for each one they upgrade.',
             ],
             [
                 'q' => 'Is there a limit on customers or ticket sales?',
                 'a' => 'There is no cap on the number of customers, each account can own up to 50 schedules, and nobody takes a cut of a ticket sale. The built-in Free tier does have allowances your customers upgrade past: 10 newsletter emails a month (each recipient counts as one) and 25 fan photos. Selling a ticket that carries a price belongs to Pro and Enterprise, which is the upgrade most of your customers will buy, while free RSVPs and registration stay unlimited on every tier.',
             ],
             [
-                'q' => 'How do my customers get paid for their tickets?',
-                'a' => 'Straight into their own accounts. A customer connects Stripe through your platform\'s Stripe Connect, or connects their own PayPal account, which needs nothing set up on your side. Payfast (for rand), Razorpay (for Indian rupees), Invoice Ninja, a payment link and cash are there too, each connected by the customer. Nothing in the checkout takes a cut, so your revenue comes from subscriptions and the operator rails (ads, promotions, the accommodation map), not from your customers\' ticket sales. A Stripe, PayPal or Razorpay sale can be refunded from the Sales page, in full or in part, and the money goes back through the provider.',
-                'more' => ['label' => 'How PayPal checkout works', 'href' => 'marketing.paypal'],
-            ],
-            [
-                'q' => 'How is this different from a reseller or partner program?',
-                'a' => 'Reseller programs rent you a brand skin on someone else\'s platform: typically a revenue share, per-ticket fees, and no code access. With Event Schedule you run the actual software on your own servers. Nobody can raise your rates, change your terms, or switch your platform off.',
-            ],
-            [
-                'q' => 'What do I need to host it?',
-                'a' => 'A server you control with PHP 8.2 or newer and MySQL 5.7+ or MariaDB 10.3+, a domain with wildcard DNS and a wildcard certificate for customer subdomains, a working mail transport, and a Stripe account for billing. Install with Docker or the one-click Softaculous installer. The setup guide covers everything from environment variables to going live. One optional extra is worth knowing about: add Google Wallet issuer credentials once, and every customer\'s buyers get an Add to Google Wallet button with their tickets. An Apple Developer Program membership does the same for Apple Wallet.',
-                'more' => ['label' => 'Set up Google Wallet passes', 'href' => 'marketing.docs.selfhost.google_wallet'],
-            ],
-            [
-                'q' => 'Who handles GDPR and data protection?',
-                'a' => 'You do, because the platform runs on your infrastructure and you are the data controller for your customers. That is a responsibility, but also an advantage: the data stays on servers you choose, and the open source code means you can audit exactly how it is handled.',
-            ],
-            [
-                'q' => 'Can my customers use their own domain?',
-                'a' => 'Yes. Every customer gets a subdomain like acme.yourdomain.com out of the box, and a schedule on your Enterprise tier can add the customer\'s own domain. In Redirect mode the customer sends their domain to the schedule through Cloudflare, with nothing to set up on your side. In Direct mode the page is served on their domain itself, with certificates issued through DigitalOcean App Platform, so Direct needs your platform deployed there. The custom domains guide covers both.',
-                'more' => ['label' => 'Read the custom domains guide', 'href' => 'marketing.docs.saas.custom_domains'],
-            ],
-            [
-                'q' => 'Do I get all features, or is there a paid tier for operators?',
-                'a' => 'There is no paid tier for operators: you get the whole codebase and we never bill you. A single-tenant install runs with every Enterprise feature unlocked. In SaaS mode the tiers apply to every schedule on the platform, including your own, so grant yourself a plan from /admin to unlock Pro and Enterprise screens. The feature split ships with the platform; the prices are yours to set.',
-            ],
-            [
-                'q' => 'What can I do from the admin panel?',
-                'a' => 'Run the platform. See users, revenue, analytics and usage across every customer, grant any schedule a plan by hand, approve paid promotions before they serve, and manage your customers\' custom domains. You can also edit any schedule\'s name, subdomain and contact details, release a subdomain someone is sitting on, and restore that schedule later. Each of those schedule changes is written to the audit log.',
-                'more' => ['label' => 'Read the admin panel guide', 'href' => 'marketing.docs.selfhost.admin'],
-            ],
-            [
                 'q' => 'How much does a white-label ticketing platform cost?',
                 'a' => 'Running your own on Event Schedule costs no license fee and no share of anything: your costs are a server, a domain with a wildcard certificate, a mail transport, and Stripe\'s fee on each plan payment you collect. Your customers pay their own processor\'s fee on their tickets ('.str_replace('per ticket', 'per charge', \App\Utils\TicketFees::rates()['stripe']['label']).' with Stripe in the US) and whatever you charge for your plans. If you only need white-label ticketing for your own events, eventschedule.com does it with nothing to run: Pro at '.plan_price($proMonthly).' a month takes our branding off and sells priced tickets, and Enterprise at '.plan_price($entMonthly).' adds your own domain.',
-            ],
-            [
-                'q' => 'Can I white-label ticketing without running a server?',
-                'a' => 'Yes, for your own events. A schedule on eventschedule.com\'s Pro plan carries none of our branding on its pages, Enterprise serves it on your own domain, and its Email Settings send its mail from your address. What you cannot do on eventschedule.com is sell the platform to other organizers under your name: that takes your own install, which costs no license fee.',
-                'more' => ['label' => 'White-label branding', 'href' => 'marketing.white_label'],
             ],
             [
                 'q' => 'Can I take a fee on every ticket my customers sell?',

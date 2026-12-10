@@ -15,35 +15,6 @@
         description="Schedule live Q&A sessions and office hours for free: registration with a place limit per date, one join link for Zoom, YouTube Live or any platform, and zero platform fees."
         audience="Q&A Session Hosts"
         keywords="live Q&A platform, Q&A session scheduling, interactive Q&A events, paid Q&A sessions, office hours scheduling, AMA scheduling" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to host a live Q&A session with Event Schedule",
-        "description": "Three steps to schedule a live Q&A session, open registration, and collect what your audience wants to ask.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Set the hour",
-                "text": "Create the session with its date and time, mark it online and paste your join link, and add agenda segments if the hour has a shape."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Open registration",
-                "text": "Switch the session to Registration, set how many places there are, and write the note that goes out with every confirmation email."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Collect the questions",
-                "text": "Add a poll your audience can suggest options for, or let them comment on the session page, then host the hour wherever you already host it."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -976,10 +947,6 @@
                 'a' => 'Yes, three ways, and it is worth knowing exactly what each one is. A poll on the session lets people vote between your options and, if you allow it, suggest their own, which you approve before anyone sees them; polls are on the Pro plan. Comments are free: your audience can leave one on the session, or on a single agenda segment, and nothing appears until you approve it. And the note you attach to registration goes out with every confirmation email, so you can simply ask people to reply with what they want covered. If you want a question with every sign-up on the free plan, give the session one ticket type priced at zero and add a field to that ticket type: ticket-type questions are free on every plan, while questions on the Registration form are Pro.',
             ],
             [
-                'q' => 'What streaming platforms work with Event Schedule?',
-                'a' => 'Any platform that gives you a meeting or streaming link. Zoom, Google Meet, Microsoft Teams, YouTube Live, or whatever you move to next year. Mark the session as online and paste the link. The public session page names only the platform\'s domain, such as zoom.us; the link itself is on each attendee\'s own registration page, which their confirmation email opens, and in the reminder email before the session. To be straight with you, this is one link field rather than a streaming integration, and there is no embedded player.',
-            ],
-            [
                 'q' => 'Can I charge for live Q&A sessions?',
                 'a' => 'Yes, on the Pro plan at '.plan_price($proMonthly).' a month. Connect your own Stripe or PayPal account and sell named ticket types for a premium AMA or a paid deep dive, each with its own price, quantity and sales window. Pro is what puts a price on a ticket, and it brings the rest of the door tooling with it: the live check-in dashboard, discount codes, add-ons and a waitlist on a sold-out ticket type. Scanning a ticket\'s QR code at the door is free on every plan. Event Schedule charges zero platform fees at every plan level, free included, so past your processor\'s own fee the money is yours. Free sessions do not need any of this: registration with a place limit is free and unlimited.',
             ],
@@ -988,32 +955,12 @@
                 'a' => 'Yes. Unlimited sessions, registration with a capacity limit, the agenda, recurring office hours, the embeddable calendar, the embeddable registration widget, two-way '.(outlook_sync_enabled() ? 'Google, Outlook and CalDAV' : 'Google and CalDAV').' sync, built-in analytics and newsletters are all free forever, and there is no ceiling on how many people register. Polls, custom questions on the registration form and charging for a seat are on the Pro plan at '.plan_price($proMonthly).' a month. There are zero platform fees on ticket sales on every plan.',
             ],
             [
-                'q' => 'Do my followers get an email when I schedule a new session?',
-                'a' => 'Anyone who left you an email address and confirmed it, yes: a newly scheduled session reaches them as a digest, batched and never more often than once every few days, and it does not draw on your newsletter allowance. Somebody who followed you from their own account is a separate list, reached only by a newsletter you write, with 10 emails a month on the free plan, 100 on Pro and 1,000 on Enterprise, counted per recipient rather than per send.',
-            ],
-            [
-                'q' => 'Can I cap how many people join?',
-                'a' => 'Yes, and the count is per session date. Set a number of places on the session and every occurrence of a weekly office hour counts its own registrations, so this Thursday filling up does not close next Thursday. The page shows how many places are left, and once a date is full it stops taking registrations for that date. A waitlist for a full registration date is free as well; it is the waitlist on a sold-out paid ticket type that is a Pro feature.',
-            ],
-            [
-                'q' => 'Can people get a reminder without registering?',
-                'a' => 'Yes. Switch on the free "Notify me" card and, beside the register button, "Tell me if anything changes" takes an email address and nothing else, no account and no name. That person gets a reminder shortly before the session, a notice if it is cancelled, and any change notice you choose to send, say when the join link moves. Every one of those emails unsubscribes in one click. Each date of a weekly office hour is its own list, it is not a subscription to your schedule, and it is free on every plan. For every date at once, your schedule\'s live calendar feed updates itself and costs no email address at all.',
-            ],
-            [
                 'q' => 'How do you run a live Q&A session?',
                 'a' => 'Pick one hour that suits the audience you most need, publish it with registration so you know who is coming and can send them the link, and collect questions before you start so the first minutes are not silent. On the day, have a moderator read each question aloud and merge duplicates while the host answers, open with the best of the advance questions, announce the last two questions before you take them, and end with where the recording will be and when the next session is. In Event Schedule the session, its agenda, free registration with a place limit, comments held for approval and the reminder email are free on every plan.',
             ],
             [
-                'q' => 'What is the best time for a live Q&A with a global audience?',
-                'a' => 'There is no hour that suits everyone, so choose for where your registrations come from. 17:00 UTC in winter is 12:00 in New York, 17:00 in London and 18:00 in Berlin, which is why transatlantic sessions often land there; it is 04:00 the next morning in Sydney. For an audience split across far-apart regions, alternate the hour between sessions. Event Schedule shows the time in your schedule\'s timezone with the zone\'s short name beside it, and anyone who adds the session to their calendar sees it in their own time.',
-            ],
-            [
                 'q' => 'How do attendees get the link to join?',
                 'a' => 'Mark the session online and paste the meeting or stream link. The public page names only the platform, such as zoom.us. Everyone who registers gets a confirmation email that opens their own registration page, where the link is, and the reminder email before the session, which is on by default on Pro and Enterprise and one switch on the free plan, carries the link too. So give an online session registration or tickets if people need the link.',
-            ],
-            [
-                'q' => 'Can I record a live Q&A and share it afterwards?',
-                'a' => 'Record it on the platform you host on: Event Schedule does not stream, store or play video. Afterwards, send the link to a Ticket Buyers segment narrowed to that session, which reaches everyone who registered, free registration included, and counts each recipient against the newsletter allowance. For a one-off session, add the link to its description; for a weekly series, whose description is shared by every date, add each recording under Videos on the schedule instead.',
             ],
         ];
 

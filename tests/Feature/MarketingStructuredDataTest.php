@@ -151,14 +151,17 @@ class MarketingStructuredDataTest extends TestCase
     }
 
     /**
-     * compare-single and replace-single render 26 and 12 URLs from controller data, and both built
-     * their HowTo block by hand with {{ str_replace('"', '\\"', ...) }}. Blade then HTML-escaped the
-     * quote the str_replace had just escaped, so `\&quot;` - not a JSON escape at all - reached the
-     * page, and one double quote in a competitor name or a step invalidated the whole block.
+     * compare-single and replace-single render every comparison and replacement page from
+     * controller data, and both once built their HowTo block by hand with
+     * {{ str_replace('"', '\\"', ...) }}. Blade then HTML-escaped the quote the str_replace had
+     * just escaped, so `\&quot;` - not a JSON escape at all - reached the page, and one double quote
+     * in a competitor name or a step invalidated the whole block. The HowTo is gone (2026-12-10),
+     * but the name still rides in the WebPage node and the questions in the FAQPage.
      *
-     * Rendered from the real data with the name and the steps swapped for a hostile string, beside
-     * a control with plain ones: every block must decode, the HowTo must say exactly what it was
-     * given, and neither template may gain a <script> element.
+     * Rendered from the real data with the name, the steps and a question swapped for a hostile
+     * string, beside a control with plain ones: every block must decode, the WebPage and the
+     * FAQPage must say exactly what they were given, the steps must stay out of the structured
+     * data, and neither template may gain a <script> element.
      */
     public function test_the_compare_and_replace_templates_encode_their_json_ld(): void
     {
@@ -179,6 +182,7 @@ class MarketingStructuredDataTest extends TestCase
                     ['title' => $text, 'description' => 'Step one for '.$text],
                     ['title' => 'Then '.$text, 'description' => 'Step two for '.$text],
                 ];
+                $data['faq'] = [['question' => 'Is '.$text.' free?', 'answer' => 'Answer for '.$text]];
 
                 Route::get($path, fn () => view('marketing.'.$view, $data));
 
@@ -195,15 +199,15 @@ class MarketingStructuredDataTest extends TestCase
                 $this->assertIsArray($block, "JSON-LD block {$i} on {$view} did not decode");
             }
 
-            $howTo = $this->nodeOfType($blocks, 'HowTo');
-            $this->assertNotNull($howTo, "{$view} lost its HowTo block");
-            $this->assertSame('How to switch from '.$hostile.' to Event Schedule', $howTo['name']);
+            // The steps are on the page and nowhere in the structured data.
+            $this->assertNull($this->nodeOfType($blocks, 'HowTo'), "{$view} carries a HowTo block again");
+            $this->assertStringContainsString(e('Step one for '.$hostile), $body, "{$view} lost its visible steps");
+
+            $faqPage = $this->nodeOfType($blocks, 'FAQPage');
+            $this->assertNotNull($faqPage, "{$view} lost its FAQPage block");
             $this->assertSame(
-                [
-                    ['@type' => 'HowToStep', 'position' => 1, 'name' => $hostile, 'text' => 'Step one for '.$hostile],
-                    ['@type' => 'HowToStep', 'position' => 2, 'name' => 'Then '.$hostile, 'text' => 'Step two for '.$hostile],
-                ],
-                $howTo['step']
+                [['@type' => 'Question', 'name' => 'Is '.$hostile.' free?', 'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Answer for '.$hostile]]],
+                $faqPage['mainEntity']
             );
 
             // The competitor or the replaced tool is quoted into the page's WebPage node too.
@@ -221,6 +225,60 @@ class MarketingStructuredDataTest extends TestCase
             );
             $this->assertStringNotContainsString('<script>alert(1)</script>', $body);
         }
+    }
+
+    /**
+     * Google shows neither HowTo nor FAQ results for a site like this one since 2023, so the
+     * markup only told it the pages were templated: in 2026-11 FAQPage was on 150 of 196 marketing
+     * pages, most of them 10 to 17 questions long, and HowTo on 92. Since 2026-12-10 no page
+     * carries HowTo, FAQPage is kept only where a page asks six questions or fewer, and every
+     * question it names is one the page shows.
+     *
+     * /faq is the one long one, because the whole page is questions and answers. /for-ai-agents is
+     * being rewritten on its own; take it off this list when its FAQ is six or fewer.
+     */
+    public function test_no_page_carries_howto_and_faq_markup_is_short_and_visible(): void
+    {
+        $longFaqAllowed = ['/faq', '/for-ai-agents'];
+
+        $xml = simplexml_load_string($this->get('/sitemap-pages.xml')->assertOk()->streamedContent());
+        $paths = collect(iterator_to_array($xml->url, false))->map(fn ($node) => parse_url((string) $node->loc, PHP_URL_PATH) ?: '/')->all();
+        $this->assertGreaterThan(100, count($paths), 'fixture: the sitemap lists the marketing pages');
+
+        $withFaq = 0;
+        foreach ($paths as $path) {
+            $html = $this->get($path)->assertOk()->getContent();
+            $blocks = $this->jsonLdBlocks($html);
+
+            $howTos = [];
+            $faqPages = [];
+            foreach ($blocks as $block) {
+                $this->collectNodesOfType($block, 'HowTo', $howTos);
+                $this->collectNodesOfType($block, 'FAQPage', $faqPages);
+            }
+
+            $this->assertSame([], $howTos, "{$path} carries HowTo markup");
+            $this->assertLessThanOrEqual(1, count($faqPages), "{$path} carries two FAQPage blocks");
+
+            if ($faqPages === []) {
+                continue;
+            }
+
+            $withFaq++;
+            $questions = array_column($faqPages[0]['mainEntity'] ?? [], 'name');
+            $this->assertNotEmpty($questions, "{$path} carries an empty FAQPage");
+
+            if (! in_array($path, $longFaqAllowed, true)) {
+                $this->assertLessThanOrEqual(6, count($questions), "{$path} marks up ".count($questions).' questions; keep FAQPage to six or fewer');
+            }
+
+            $visible = preg_replace('~<script\b[^>]*>.*?</script>~s', '', $html);
+            foreach ($questions as $question) {
+                $this->assertStringContainsString(e($question), $visible, "{$path} marks up a question it does not show: {$question}");
+            }
+        }
+
+        $this->assertGreaterThan(50, $withFaq, 'fixture: pages with a short FAQ keep their FAQPage');
     }
 
     /**

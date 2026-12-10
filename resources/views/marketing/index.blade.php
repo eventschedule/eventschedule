@@ -2677,7 +2677,7 @@
         keywords="event calendar, event ticketing, sell tickets online, zero platform fees, event management software, eventbrite alternative"
         :mentions="['Eventbrite', 'Luma', 'TicketLeap']"
     />
-    {{-- FAQ JSON-LD is emitted alongside the visible FAQ section near the end of the page, driven by one $homeFaqs array so the markup always matches the rendered content. --}}
+    {{-- No FAQPage for the twelve questions near the end of the page: FAQ markup is kept only where a page's FAQ is six questions or fewer (2026-12-10). The light variant's six carry one (partials/home-new). --}}
     {{-- Structured data: list the publicly visible events in the rail --}}
     @php
         $eventListItems = [];
@@ -4360,7 +4360,6 @@
             ['q' => 'Do the performers and venues I list need an account?', 'a' => 'No. Name a performer or venue who is not on Event Schedule and the event page still shows them, and they get a page of their own that says who created it and that they have not claimed it yet. It stays out of search engines until they claim it by signing in with the email address or phone number you entered for them, and the schedules that already list them keep listing them.'],
         ];
     @endphp
-    <x-seo.faq-schema :items="$homeFaqs" />
     <section class="hp-sec">
         <div class="hp-wrap">
             <div class="hp-faq-grid">
