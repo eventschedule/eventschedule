@@ -247,6 +247,7 @@ final class Subdomains
         'search-events',
         'search-roles',
         'search-subdomains',
+        'seating-chart-maker',
         'self-host-event-schedule',
         'self-hosting-terms-of-service',
         'selfhost',

@@ -45,6 +45,7 @@ return [
     '/event-agenda-maker' => ['keyword' => 'event agenda maker'],
     '/tools' => ['keyword' => 'free event planning tools'],
     '/add-to-calendar-generator' => ['keyword' => 'add to calendar link generator'],
+    '/seating-chart-maker' => ['keyword' => 'seating chart maker'],
     '/replace' => ['keyword' => 'all-in-one event platform'],
 
     // Hosting and licensing

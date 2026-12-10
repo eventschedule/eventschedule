@@ -55,6 +55,9 @@ class MarkdownUtils
         // The free tools on the marketing site (agenda-maker.js, add-to-calendar.js, by
         // querySelector on [data-vue-root]).
         'add-to-calendar-generator',
+        // The free seating chart maker (seating-chart-maker.js, by querySelector on
+        // [data-vue-root]).
+        'seating-chart-maker',
     ];
 
     public static function convertToHtml($markdown, bool $tables = false)

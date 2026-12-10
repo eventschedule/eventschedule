@@ -103,7 +103,7 @@ return [
     ],
 
     'features/allocated-seating' => [
-        ['title' => 'Selling Tickets', 'path' => '/features/ticketing', 'blurb' => 'Ticket types, QR check-in and a live door dashboard, with zero platform fees.'],
+        ['title' => 'Seating Chart Maker', 'path' => '/seating-chart-maker', 'blurb' => 'Plan who sits where at a wedding, gala or classroom and print the chart. Free, no account.'],
         ['title' => 'For Theaters', 'path' => '/for-theaters', 'blurb' => 'Run a season, a run and a house from one schedule.'],
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
         ['title' => 'Selfhost', 'path' => '/selfhost', 'blurb' => 'Run every Enterprise feature on your own server at no cost.'],
@@ -163,6 +163,15 @@ return [
         ['title' => 'Calendar Sync', 'path' => '/features/calendar-sync', 'blurb' => 'Two-way Google Calendar and CalDAV sync.'],
         ['title' => 'AddEvent Alternative', 'path' => '/addevent-alternative', 'blurb' => 'Ticketing and public event pages, not just calendar buttons.'],
         ['title' => 'Event Agenda Maker', 'path' => '/event-agenda-maker', 'blurb' => 'Type the times once and print an agenda, an itinerary or a run of show. Free, no account.'],
+    ],
+
+    // A free tool. Where a seating chart leads: selling the seats from a map of the room, the
+    // audience that seats every show, another free tool and the hub of them all.
+    'seating-chart-maker' => [
+        ['title' => 'Allocated Seating', 'path' => '/features/allocated-seating', 'blurb' => 'Draw your room once and let buyers pick their own seats from a map of it.'],
+        ['title' => 'For Theaters', 'path' => '/for-theaters', 'blurb' => 'Run a season, a run and a house from one schedule.'],
+        ['title' => 'Event Agenda Maker', 'path' => '/event-agenda-maker', 'blurb' => 'Type the times once and print an agenda, an itinerary or a run of show. Free, no account.'],
+        ['title' => 'Free Event Planning Tools', 'path' => '/tools', 'blurb' => 'A seating chart maker and the rest of our free tools, all running in your browser with no account.'],
     ],
 
     'compare' => [

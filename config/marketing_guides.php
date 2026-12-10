@@ -94,4 +94,6 @@ return [
     // A tool for add to calendar links; the guide is the Add to Calendar menu every event page has,
     // and the live calendar feed beside it.
     '/add-to-calendar-generator' => 'sharing#calendar-feeds',
+    // A tool for planning who sits where; the guide is drawing a room that buyers pick seats from.
+    '/seating-chart-maker' => 'allocated-seating#build',
 ];
