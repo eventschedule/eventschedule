@@ -38,6 +38,7 @@ export default defineConfig({
                 'resources/js/vendor-map-designer.js',
                 'resources/js/vendor-map-public.js',
                 'resources/js/vendor-map-claim.js',
+                'resources/js/agenda-maker.js',
                 'resources/js/pages/event-edit.js',
                 'resources/js/pages/role-edit.js',
                 'resources/js/pages/schedule-calendar.js',

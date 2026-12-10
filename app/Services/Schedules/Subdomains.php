@@ -132,6 +132,7 @@ final class Subdomains
         'email',
         'embed-calendar',
         'embed-tickets',
+        'event-agenda-maker',
         'event-landing-page',
         'eventbrite-alternative',
         'eventzilla-alternative',

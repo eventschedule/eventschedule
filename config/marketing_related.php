@@ -137,6 +137,15 @@ return [
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
 
+    // A free tool. The pages an agenda leads to: where a timed agenda is the event (a conference,
+    // in a room or online), the page an agenda is published on, and the other free tool.
+    'event-agenda-maker' => [
+        ['title' => 'For Conferences & Expos', 'path' => '/for-conferences-and-expos', 'blurb' => 'A booth map exhibitors find themselves on, and visitors search by company.'],
+        ['title' => 'For Virtual Conferences', 'path' => '/for-virtual-conferences', 'blurb' => 'One event per day with a timed agenda inside it and one join link.'],
+        ['title' => 'Event Landing Page', 'path' => '/event-landing-page', 'blurb' => 'Every event gets a free page: the flyer, the date, a map and a ticket button.'],
+        ['title' => 'Ticket Fee Calculator', 'path' => '/ticket-fee-calculator', 'blurb' => 'What Eventbrite and six other platforms take from your ticket sales, next to our 0% platform fee.'],
+    ],
+
     'compare' => [
         ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'What each plan costs, with no platform fees on any of them.'],
         ['title' => 'All Features', 'path' => '/features', 'blurb' => 'Everything the comparison grid is measuring, explained.'],
@@ -644,7 +653,7 @@ return [
         ['title' => 'Vendor Map', 'path' => '/features/vendor-map', 'blurb' => 'A map of your stalls that vendors claim from one link and shoppers open with a QR code.'],
         ['title' => 'Selling Tickets', 'path' => '/features/ticketing', 'blurb' => 'Ticket types, QR check-in and a live door dashboard, with zero platform fees.'],
         ['title' => 'Sub-schedules', 'path' => '/features/sub-schedules', 'blurb' => 'Keep each track, hall or stage apart on one link.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
+        ['title' => 'Event Agenda Maker', 'path' => '/event-agenda-maker', 'blurb' => 'Type the times once and print an agenda, an itinerary or a run of show. Free, no account.'],
     ],
 
     'for-hotels-and-resorts' => [
@@ -697,7 +706,7 @@ return [
         ['title' => 'For Webinars', 'path' => '/for-webinars', 'blurb' => 'Registration, ticketing, and a join link on any platform.'],
         ['title' => 'For Live Q&A Sessions', 'path' => '/for-live-qa-sessions', 'blurb' => 'Registration, ticketing and email for a live Q&A on any platform.'],
         ['title' => 'Sched Alternative', 'path' => '/sched-alternative', 'blurb' => 'Zero platform fees, calendar sync, and open source flexibility.'],
-        ['title' => 'Splash Alternative', 'path' => '/splash-alternative', 'blurb' => 'Zero platform fees and open source, without enterprise pricing.'],
+        ['title' => 'Event Agenda Maker', 'path' => '/event-agenda-maker', 'blurb' => 'Type the times once and print an agenda, an itinerary or a run of show. Free, no account.'],
     ],
 
     'for-fitness-and-yoga' => [
@@ -968,7 +977,7 @@ return [
     // Cross-linked with /squarespace-replacement, which owns the comparison with a website
     // builder while this page owns the anatomy of the page itself.
     'event-landing-page' => [
-        ['title' => 'Squarespace Replacement', 'path' => '/squarespace-replacement', 'blurb' => 'Purpose-built event pages and ticketing, with no site to build.'],
+        ['title' => 'Event Agenda Maker', 'path' => '/event-agenda-maker', 'blurb' => 'Type the times once and print an agenda, an itinerary or a run of show. Free, no account.'],
         ['title' => 'Selling Tickets', 'path' => '/features/ticketing', 'blurb' => 'Ticket types, QR check-in and a live door dashboard, with zero platform fees.'],
         ['title' => 'Free Registration & RSVP', 'path' => '/features/registration', 'blurb' => 'Free sign-ups with a cap per date, a waitlist and a QR code, on every plan.'],
         ['title' => 'Custom Domain', 'path' => '/features/custom-domain', 'blurb' => 'Use your own domain instead of the default subdomain.'],

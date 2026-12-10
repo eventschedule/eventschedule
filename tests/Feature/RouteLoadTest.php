@@ -205,6 +205,7 @@ class RouteLoadTest extends TestCase
             // Comparison pages
             '/compare',
             '/ticket-fee-calculator',
+            '/event-agenda-maker',
             '/eventbrite-alternative',
             '/luma-alternative',
             '/ticket-tailor-alternative',

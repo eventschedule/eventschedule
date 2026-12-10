@@ -53,6 +53,10 @@ echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
         {!! $lastmodTag('/ticket-fee-calculator') !!}
     </url>
     <url>
+        <loc>{{ url('/event-agenda-maker') }}</loc>
+        {!! $lastmodTag('/event-agenda-maker') !!}
+    </url>
+    <url>
         <loc>{{ url('/eventbrite-alternative') }}</loc>
         {!! $lastmodTag('/eventbrite-alternative') !!}
     </url>

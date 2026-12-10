@@ -42,6 +42,7 @@ return [
     '/why-create-account' => ['keyword' => 'free account'],
     '/compare' => ['keyword' => 'compare event platforms'],
     '/ticket-fee-calculator' => ['keyword' => 'ticket fee calculator'],
+    '/event-agenda-maker' => ['keyword' => 'event agenda maker'],
     '/replace' => ['keyword' => 'all-in-one event platform'],
 
     // Hosting and licensing
