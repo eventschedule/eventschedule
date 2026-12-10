@@ -11,6 +11,51 @@ use App\Services\Links\YouTubeLinks;
  */
 final class YouTubeSearch
 {
+    /** Set by fakeFetch(). Never consulted outside a test run. */
+    private static ?\Closure $fakeFetcher = null;
+
+    /**
+     * Stand in for the requests to the YouTube Data API in tests: the closure receives the address
+     * and returns what fetch() would have, [the response body or false, the HTTP status]. Pass null
+     * to remove it.
+     */
+    public static function fakeFetch(?\Closure $fetcher): void
+    {
+        self::$fakeFetcher = $fetcher;
+    }
+
+    /**
+     * One GET to the YouTube Data API, over cURL rather than file_get_contents: HTTPS only, at most
+     * 1 MB, ten seconds. [the response body or false, the HTTP status].
+     *
+     * @return array{0: string|false, 1: int}
+     */
+    private static function fetch(string $url): array
+    {
+        if (self::$fakeFetcher !== null && app()->runningUnitTests()) {
+            return (self::$fakeFetcher)($url);
+        }
+
+        $ch = curl_init();
+        curl_setopt_array($ch, [
+            CURLOPT_URL => $url,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 10,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_USERAGENT => 'EventSchedule/1.0',
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, // Only HTTPS for Google API
+            CURLOPT_MAXFILESIZE => 1048576, // 1MB limit
+        ]);
+
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        return [$response, $httpCode];
+    }
+
     public static function searchYouTube($query, $maxResults = 6)
     {
         // Always limit to maximum 6 videos for consistency
@@ -54,23 +99,7 @@ final class YouTubeSearch
             .'&videoSyndicated=true'
             .'&regionCode=IL';        // Israel region
 
-        // Use secure cURL instead of file_get_contents
-        $ch = curl_init();
-        curl_setopt_array($ch, [
-            CURLOPT_URL => $searchUrl,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 10,
-            CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_USERAGENT => 'EventSchedule/1.0',
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, // Only HTTPS for Google API
-            CURLOPT_MAXFILESIZE => 1048576, // 1MB limit
-        ]);
-
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        [$response, $httpCode] = self::fetch($searchUrl);
 
         if ($response === false || $httpCode !== 200) {
             \Log::error('Failed to search YouTube: '.json_encode($response));
@@ -130,22 +159,7 @@ final class YouTubeSearch
                 .'&id='.$videoIdsString
                 .'&part=statistics,status';
 
-            $ch = curl_init();
-            curl_setopt_array($ch, [
-                CURLOPT_URL => $statsUrl,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => 10,
-                CURLOPT_CONNECTTIMEOUT => 5,
-                CURLOPT_USERAGENT => 'EventSchedule/1.0',
-                CURLOPT_SSL_VERIFYPEER => true,
-                CURLOPT_SSL_VERIFYHOST => 2,
-                CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
-                CURLOPT_MAXFILESIZE => 1048576,
-            ]);
-
-            $statsResponse = curl_exec($ch);
-            $statsHttpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
+            [$statsResponse, $statsHttpCode] = self::fetch($statsUrl);
 
             $statusItems = [];
 

@@ -36,6 +36,9 @@ final class GeminiClient
     /** Set by fakeResponses(). Never consulted outside a test run. */
     private static ?\Closure $fakeResponder = null;
 
+    /** Set by fakeTransport(). Never consulted outside a test run. */
+    private static ?\Closure $fakeTransport = null;
+
     /**
      * Stand in for the AI provider in tests: the closure receives sendRequest()'s arguments
      * ($prompt, $imageData, $purpose, $options) and returns what the provider would have, a list
@@ -47,6 +50,47 @@ final class GeminiClient
     public static function fakeResponses(?\Closure $responder): void
     {
         self::$fakeResponder = $responder;
+    }
+
+    /**
+     * Stand in for the one exchange with Gemini in tests, below everything sendRequest() decides:
+     * the closure receives the address, the request body and the timeout, and returns what post()
+     * would have, [the response body or false, curl's error number, the HTTP status]. Pass null to
+     * remove it.
+     */
+    public static function fakeTransport(?\Closure $transport): void
+    {
+        self::$fakeTransport = $transport;
+    }
+
+    /**
+     * One POST to Gemini, over curl: [the response body or false, curl's error number, the HTTP
+     * status].
+     *
+     * @return array{0: string|false, 1: int, 2: int}
+     */
+    private static function post(string $url, array $data, int $timeout): array
+    {
+        if (self::$fakeTransport !== null && app()->runningUnitTests()) {
+            return (self::$fakeTransport)($url, $data, $timeout);
+        }
+
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+            CURLOPT_POSTFIELDS => json_encode($data),
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT => $timeout,
+        ]);
+
+        $response = curl_exec($ch);
+        $curlErrno = curl_errno($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        return [$response, $curlErrno, $httpCode];
     }
 
     /**
@@ -177,20 +221,7 @@ final class GeminiClient
             $data['contents'][0]['parts'][] = ['text' => $prompt];
         }
 
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_POST => true,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-            CURLOPT_POSTFIELDS => json_encode($data),
-            CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_TIMEOUT => $options['timeout'] ?? 55,
-        ]);
-
-        $response = curl_exec($ch);
-        $curlErrno = curl_errno($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        [$response, $curlErrno, $httpCode] = self::post($url, $data, $options['timeout'] ?? 55);
 
         if ($curlErrno === CURLE_OPERATION_TIMEDOUT) {
             $exception = new \Exception('Gemini API request timed out');
