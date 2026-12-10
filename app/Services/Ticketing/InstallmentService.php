@@ -2,17 +2,26 @@
 
 namespace App\Services\Ticketing;
 
+use App\Models\AnalyticsEventsDaily;
 use App\Models\Event;
 use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
+use App\Services\Admin\AuditService;
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
+use App\Services\Promotions\MetaAdsService;
 use App\Utils\MoneyUtils;
+use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Stripe\Checkout\Session;
+use Stripe\PaymentIntent;
+use Stripe\PaymentMethod;
+use Stripe\SetupIntent;
+use Stripe\StripeClient;
 
 class InstallmentService
 {
@@ -372,8 +381,8 @@ class InstallmentService
                 }
             }
 
-            \App\Services\Admin\AuditService::log(
-                \App\Services\Admin\AuditService::SALE_INSTALLMENT_PAID, null, 'Sale', $lockedPlan->sale_id,
+            AuditService::log(
+                AuditService::SALE_INSTALLMENT_PAID, null, 'Sale', $lockedPlan->sale_id,
                 null, ['amount' => $paidAmount],
                 'installment:event_id:'.($sale?->event_id ?? 0)
             );
@@ -572,8 +581,8 @@ class InstallmentService
             'plan_status' => $plan->status,
         ]);
 
-        \App\Services\Admin\AuditService::log(
-            \App\Services\Admin\AuditService::SALE_INSTALLMENT_FAILED, null, 'Sale', $plan->sale_id,
+        AuditService::log(
+            AuditService::SALE_INSTALLMENT_FAILED, null, 'Sale', $plan->sale_id,
             null, ['unmatched_amount' => $amount, 'reference' => $reference],
             'installment:event_id:'.($plan->sale?->event_id ?? 0)
         );
@@ -601,18 +610,18 @@ class InstallmentService
 
             $legTotal = $leg->legTotalPayment();
 
-            \App\Models\AnalyticsEventsDaily::incrementSale($leg->event_id, $legTotal);
+            AnalyticsEventsDaily::incrementSale($leg->event_id, $legTotal);
 
             $legPromo = $leg->legTotalDiscount();
             if ($legPromo > 0) {
-                \App\Models\AnalyticsEventsDaily::incrementPromoSale($leg->event_id, $legPromo);
+                AnalyticsEventsDaily::incrementPromoSale($leg->event_id, $legPromo);
             }
 
             // The ordinary paid path reports this from StripeController; the installment branch
             // breaks out before that block, so without this an event running a boost campaign
             // recorded no conversion at all for a payment-plan purchase and Meta optimised against
             // a sale it never saw. Same leg total the analytics credit above uses.
-            app()->make(\App\Services\Promotions\MetaAdsService::class)->sendSaleConversion($leg, $legTotal);
+            app()->make(MetaAdsService::class)->sendSaleConversion($leg, $legTotal);
 
             WebhookService::dispatch('sale.paid', $leg);
             foreach ($leg->guestSales()->get() as $guestSale) {
@@ -649,6 +658,36 @@ class InstallmentService
 
         if (is_string($method) && $method !== '') {
             $plan->stripe_payment_method_id = $method;
+        }
+    }
+
+    /**
+     * The plan re-pointed at the organizer's live connected account, when they unlinked Stripe and
+     * connected again under a new one (InstallmentController::pay(), before any session is made).
+     */
+    public function followReconnectedAccount(SaleInstallmentPlan $plan, ?string $live): void
+    {
+        // Reconnected under a new account. The stored Customer and PaymentMethod live on the OLD
+        // account, so they can be neither charged nor retrieved - and leaving the snapshot stale
+        // makes the webhook's account guard reject this very payment. Re-snapshot and drop the
+        // dead card; the session below carries setup_future_usage, so paying re-establishes one on
+        // the account that will actually be charged.
+        if ($live && $plan->stripe_account_id && $live !== $plan->stripe_account_id) {
+            \Log::warning('Installment plan re-pointed at a new connected account', [
+                'plan_id' => $plan->id,
+                'old_account' => $plan->stripe_account_id,
+                'new_account' => $live,
+            ]);
+
+            $plan->forceFill([
+                'stripe_account_id' => $live,
+                'stripe_customer_id' => null,
+                'stripe_payment_method_id' => null,
+                'card_brand' => null,
+                'card_last4' => null,
+                'card_exp_month' => null,
+                'card_exp_year' => null,
+            ])->save();
         }
     }
 
@@ -769,7 +808,7 @@ class InstallmentService
         $useConnect = config('app.hosted') && $plan->stripe_account_id;
 
         return [
-            new \Stripe\StripeClient($useConnect
+            new StripeClient($useConnect
                 ? config('services.stripe.key')
                 : config('services.stripe_platform.secret')),
             $useConnect ? ['stripe_account' => $plan->stripe_account_id] : [],
@@ -784,7 +823,7 @@ class InstallmentService
      * client inline and the cron-to-settlement handoff - where every serious bug in this feature
      * lived - was untestable.
      */
-    public function chargeOffSession(SaleInstallmentPlan $plan, SaleInstallment $installment, string $idempotencyKey): \Stripe\PaymentIntent
+    public function chargeOffSession(SaleInstallmentPlan $plan, SaleInstallment $installment, string $idempotencyKey): PaymentIntent
     {
         [$stripe, $options] = $this->stripeContextFor($plan);
 
@@ -796,8 +835,8 @@ class InstallmentService
             'off_session' => true,
             'confirm' => true,
             'metadata' => [
-                'installment_id' => \App\Utils\UrlUtils::encodeId($installment->id),
-                'sale_id' => \App\Utils\UrlUtils::encodeId($plan->sale_id),
+                'installment_id' => UrlUtils::encodeId($installment->id),
+                'sale_id' => UrlUtils::encodeId($plan->sale_id),
             ],
         ], $options + ['idempotency_key' => $idempotencyKey]);
     }
@@ -827,21 +866,21 @@ class InstallmentService
      * setting we do not control - so the session rail fetches what it was not given rather than
      * leaving the plan with no card and the balance uncollectable.
      */
-    public function retrievePaymentIntent(SaleInstallmentPlan $plan, string $id): ?\Stripe\PaymentIntent
+    public function retrievePaymentIntent(SaleInstallmentPlan $plan, string $id): ?PaymentIntent
     {
         return $this->stripeRead($plan, 'payment intent', $id,
             fn ($stripe, $options) => $stripe->paymentIntents->retrieve($id, [], $options));
     }
 
     /** The same, with the charge behind it, which is what says whether the money was given back. */
-    public function retrievePaymentWithCharge(SaleInstallmentPlan $plan, string $id): ?\Stripe\PaymentIntent
+    public function retrievePaymentWithCharge(SaleInstallmentPlan $plan, string $id): ?PaymentIntent
     {
         return $this->stripeRead($plan, 'payment intent', $id,
             fn ($stripe, $options) => $stripe->paymentIntents->retrieve($id, ['expand' => ['latest_charge']], $options));
     }
 
     /** The card behind a stored payment method - brand, last4 and expiry all live here. */
-    public function retrievePaymentMethod(SaleInstallmentPlan $plan, string $id): ?\Stripe\PaymentMethod
+    public function retrievePaymentMethod(SaleInstallmentPlan $plan, string $id): ?PaymentMethod
     {
         return $this->stripeRead($plan, 'payment method', $id,
             fn ($stripe, $options) => $stripe->paymentMethods->retrieve($id, [], $options));
@@ -856,14 +895,14 @@ class InstallmentService
      * carried a report() before the shared implementation was extracted, and losing it would put
      * a silent failure back into the one feature whose entire defect was silence.
      */
-    public function retrieveSetupIntent(SaleInstallmentPlan $plan, string $id): ?\Stripe\SetupIntent
+    public function retrieveSetupIntent(SaleInstallmentPlan $plan, string $id): ?SetupIntent
     {
         return $this->stripeRead($plan, 'setup intent', $id,
             fn ($stripe, $options) => $stripe->setupIntents->retrieve($id, [], $options), report: true);
     }
 
     /** A Checkout Session the buyer was redirected back on. */
-    public function retrieveCheckoutSession(SaleInstallmentPlan $plan, string $id): ?\Stripe\Checkout\Session
+    public function retrieveCheckoutSession(SaleInstallmentPlan $plan, string $id): ?Session
     {
         return $this->stripeRead($plan, 'checkout session', $id,
             fn ($stripe, $options) => $stripe->checkout->sessions->retrieve($id, [], $options));

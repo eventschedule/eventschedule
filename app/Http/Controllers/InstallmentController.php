@@ -212,28 +212,7 @@ class InstallmentController extends Controller
             return back()->with('error', __('messages.installments_requires_stripe'));
         }
 
-        // Reconnected under a new account. The stored Customer and PaymentMethod live on the OLD
-        // account, so they can be neither charged nor retrieved - and leaving the snapshot stale
-        // makes the webhook's account guard reject this very payment. Re-snapshot and drop the
-        // dead card; the session below carries setup_future_usage, so paying re-establishes one on
-        // the account that will actually be charged.
-        if ($live && $plan->stripe_account_id && $live !== $plan->stripe_account_id) {
-            \Log::warning('Installment plan re-pointed at a new connected account', [
-                'plan_id' => $plan->id,
-                'old_account' => $plan->stripe_account_id,
-                'new_account' => $live,
-            ]);
-
-            $plan->forceFill([
-                'stripe_account_id' => $live,
-                'stripe_customer_id' => null,
-                'stripe_payment_method_id' => null,
-                'card_brand' => null,
-                'card_last4' => null,
-                'card_exp_month' => null,
-                'card_exp_year' => null,
-            ])->save();
-        }
+        app(InstallmentService::class)->followReconnectedAccount($plan, $live);
 
         $useConnect = config('app.hosted') && $live;
         $stripe = new StripeClient($useConnect ? config('services.stripe.key') : config('services.stripe_platform.secret'));
