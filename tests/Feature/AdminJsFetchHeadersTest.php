@@ -142,7 +142,7 @@ class AdminJsFetchHeadersTest extends TestCase
      */
     public function test_the_php_export_checks_for_a_redirect(): void
     {
-        $source = file_get_contents(resource_path('views/admin/translations/suggestions.blade.php'));
+        $source = file_get_contents(resource_path('js/pages/admin-translation-suggestions.js'));
 
         $this->assertStringContainsString('r.redirected', $source,
             'The text/plain PHP export cannot use the JSON headers - acceptsAnyContentType() and '

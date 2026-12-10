@@ -247,6 +247,20 @@ class ApAdminSystemPagesTest extends TestCase
     }
 
     /** The way back from the suggestions names the page it leads to. */
+    /**
+     * The two pages' scripts are Vite modules (lane I): each page names its own on the request, so
+     * layouts/app loads it ahead of app.js, and prints what the server tells it as one island.
+     */
+    public function test_the_translation_pages_name_their_scripts(): void
+    {
+        foreach (['admin.translations' => ['resources/js/pages/admin-translations.js', 'AdminTranslationsConfig'],
+            'admin.translations.suggestions' => ['resources/js/pages/admin-translation-suggestions.js', 'AdminTranslationSuggestionsConfig']] as $route => [$module, $island]) {
+            $html = $this->page(route($route));
+            $this->assertSame([$module], app('request')->attributes->get('page_vite_entries'), $route);
+            $this->assertSame(1, substr_count($html, 'window.'.$island.' = {"msg":'), $route);
+        }
+    }
+
     public function test_the_suggestions_page_hangs_from_translations_by_name(): void
     {
         $html = $this->page(route('admin.translations.suggestions'));

@@ -46,6 +46,8 @@ export default defineConfig({
                 'resources/js/pages/analytics.js',
                 'resources/js/pages/analytics-realtime.js',
                 'resources/js/pages/admin-dashboard.js',
+                'resources/js/pages/admin-translations.js',
+                'resources/js/pages/admin-translation-suggestions.js',
                 //'resources/js/leaflet.js',
                 'resources/css/app.css',
                 'resources/css/marketing-app.css',
