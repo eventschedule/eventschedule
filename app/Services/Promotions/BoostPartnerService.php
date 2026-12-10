@@ -13,6 +13,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Admin\AuditService;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -75,11 +76,11 @@ class BoostPartnerService
             }
 
             $budget = round((float) $data['budget'], 2);
-            $start = ! empty($data['scheduled_start']) ? \Carbon\Carbon::parse($data['scheduled_start']) : $defaults['scheduled_start'];
+            $start = ! empty($data['scheduled_start']) ? Carbon::parse($data['scheduled_start']) : $defaults['scheduled_start'];
             if ($start->lt(now())) {
                 $start = now();
             }
-            $end = ! empty($data['scheduled_end']) ? \Carbon\Carbon::parse($data['scheduled_end']) : $defaults['scheduled_end'];
+            $end = ! empty($data['scheduled_end']) ? Carbon::parse($data['scheduled_end']) : $defaults['scheduled_end'];
 
             $campaign = new BoostCampaign([
                 'event_id' => $event->id,
@@ -216,7 +217,7 @@ class BoostPartnerService
         // A request that was declined or refused by Meta goes back for approval on any resend.
         $resend = in_array($campaign->status, ['declined', 'rejected'], true);
         $budgetChanged = $newBudget !== round((float) $campaign->user_budget, 2);
-        $newEnd = ! empty($data['scheduled_end']) ? \Carbon\Carbon::parse($data['scheduled_end']) : $campaign->scheduled_end;
+        $newEnd = ! empty($data['scheduled_end']) ? Carbon::parse($data['scheduled_end']) : $campaign->scheduled_end;
         $endChanged = $newEnd && (! $campaign->scheduled_end || ! $newEnd->equalTo($campaign->scheduled_end));
         if ($newEnd && $campaign->scheduled_start && $newEnd->lte($campaign->scheduled_start)) {
             throw BoostPartnerException::invalid(__('validation.after', ['attribute' => __('messages.end_date'), 'date' => __('messages.start_date')]));
@@ -257,23 +258,13 @@ class BoostPartnerService
                 throw BoostPartnerException::state();
             }
 
-            $nextVersion = $needsApproval ? $campaign->version + 1 : $campaign->version;
-
             $versionData = $proposed + [
                 'budget' => $newBudget,
                 'end_date' => $newEnd,
                 'targeting' => $newTargeting,
             ];
 
-            if ($needsApproval) {
-                BoostAdVersion::create($versionData + [
-                    'boost_campaign_id' => $campaign->id,
-                    'version' => $nextVersion,
-                    'created_by' => $user->id,
-                ]);
-            } elseif ($current) {
-                $current->update($versionData);
-            }
+            $nextVersion = $this->writeVersion($campaign, $user, $versionData, $needsApproval, $current);
 
             $campaign->fill([
                 'user_budget' => $newBudget,
@@ -327,6 +318,28 @@ class BoostPartnerService
         }
 
         return $result;
+    }
+
+    /**
+     * The ad version an edit writes (edit()): a new one, numbered next, when the change needs
+     * approval again; otherwise the current one, updated in place. Answers the version the boost is
+     * now on.
+     */
+    private function writeVersion(BoostCampaign $campaign, User $user, array $versionData, bool $needsApproval, ?BoostAdVersion $current): int
+    {
+        $nextVersion = $needsApproval ? $campaign->version + 1 : $campaign->version;
+
+        if ($needsApproval) {
+            BoostAdVersion::create($versionData + [
+                'boost_campaign_id' => $campaign->id,
+                'version' => $nextVersion,
+                'created_by' => $user->id,
+            ]);
+        } elseif ($current) {
+            $current->update($versionData);
+        }
+
+        return $nextVersion;
     }
 
     // -------------------------------------------------------------------------------------

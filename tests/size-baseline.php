@@ -23,7 +23,6 @@ return [
     'App\\Http\\Controllers\\Traits\\CalendarDataTrait::calendarEventToVueArray' => 198,
     'App\\Http\\Controllers\\WhatsAppWebhookController::handle' => 188,
     'App\\Services\\Analytics\\AnalyticsService::getCheckinStats' => 197,
-    'App\\Services\\Promotions\\BoostPartnerService::edit' => 156,
     'App\\Services\\Demo\\DemoService::createDemoTalents' => 251,
     'App\\Services\\Demo\\DemoService::createDemoVenues' => 241,
     'App\\Services\\Demo\\DemoService::createFollowedSchedules' => 346,
