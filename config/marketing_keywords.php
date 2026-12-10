@@ -46,6 +46,7 @@ return [
     '/tools' => ['keyword' => 'free event planning tools'],
     '/add-to-calendar-generator' => ['keyword' => 'add to calendar link generator'],
     '/seating-chart-maker' => ['keyword' => 'seating chart maker'],
+    '/event-flyer-maker' => ['keyword' => 'event flyer maker'],
     '/replace' => ['keyword' => 'all-in-one event platform'],
 
     // Hosting and licensing

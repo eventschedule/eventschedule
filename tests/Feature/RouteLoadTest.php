@@ -209,6 +209,7 @@ class RouteLoadTest extends TestCase
             '/tools',
             '/add-to-calendar-generator',
             '/seating-chart-maker',
+            '/event-flyer-maker',
             '/eventbrite-alternative',
             '/luma-alternative',
             '/ticket-tailor-alternative',

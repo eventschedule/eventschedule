@@ -135,6 +135,7 @@ final class Subdomains
         'embed-tickets',
         'event-agenda-maker',
         'agenda-maker',
+        'event-flyer-maker',
         'event-landing-page',
         'eventbrite-alternative',
         'eventzilla-alternative',

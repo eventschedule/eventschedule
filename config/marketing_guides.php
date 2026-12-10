@@ -96,4 +96,6 @@ return [
     '/add-to-calendar-generator' => 'sharing#calendar-feeds',
     // A tool for planning who sits where; the guide is drawing a room that buyers pick seats from.
     '/seating-chart-maker' => 'allocated-seating#build',
+    // A tool for making a flyer by hand; the guide is the graphic the app makes from a schedule's own events.
+    '/event-flyer-maker' => 'event-graphics',
 ];

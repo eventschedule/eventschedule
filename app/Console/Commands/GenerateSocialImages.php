@@ -147,6 +147,7 @@ class GenerateSocialImages extends Command
         'tools' => '/tools',
         'add-to-calendar-generator' => '/add-to-calendar-generator',
         'seating-chart-maker' => '/seating-chart-maker',
+        'event-flyer-maker' => '/event-flyer-maker',
         'eventbrite-alternative' => '/eventbrite-alternative',
         'luma-alternative' => '/luma-alternative',
         'ticket-tailor-alternative' => '/ticket-tailor-alternative',
