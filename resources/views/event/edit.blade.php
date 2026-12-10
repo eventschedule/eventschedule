@@ -160,7 +160,6 @@
       'unsaved_changes' => __('messages.unsaved_changes'),
       'saving_removes_times' => __('messages.saving_removes_agenda_times'),
       'saving_removes_sponsors' => __('messages.saving_removes_event_sponsors'),
-      'import_found_nothing' => __('messages.agenda_import_found_nothing'),
       'engagement' => [
           'names' => [
               'fan_comments_enabled' => __('messages.fan_comments_enabled'),
@@ -615,16 +614,7 @@
   $ownMemberKey = \App\Utils\UrlUtils::encodeId($role->id);
   $performersOffered = ! $addingPerformersOff
       || collect($selectedMembersNow)->contains(fn ($member) => (string) ($member['id'] ?? '') !== $ownMemberKey);
-  $eventPartsNow = $event->exists ? $event->parts : ($clonedParts ?? []);
-  if (session()->hasOldInput('agenda_show_times')) {
-      $eventPartsNow = collect((array) old('event_parts', []))->map(fn ($postedPart) => [
-          'id' => $postedPart['id'] ?? '',
-          'name' => (string) ($postedPart['name'] ?? ''),
-          'description' => (string) ($postedPart['description'] ?? ''),
-          'start_time' => (string) ($postedPart['start_time'] ?? ''),
-          'end_time' => (string) ($postedPart['end_time'] ?? ''),
-      ])->values()->all();
-  }
+  $agendaEditor = new \App\View\Events\AgendaEditor($event, $role, $subdomain, $clonedParts ?? []);
   // A refused save gives the ticket types, promo codes and add-ons back as they were typed. The
   // choice of "Sell tickets" already came back (old('tickets_enabled')) and these did not: the
   // page showed one blank row, and the next save published it as one free, unlimited ticket.
@@ -719,9 +709,6 @@
           ]);
       })->values()->all();
   }
-  // Worked out here, not inside @json(): that directive splits its argument on commas.
-  $agendaHasTimes = collect($eventPartsNow)->contains(fn ($part) => filled(data_get($part, 'start_time')) || filled(data_get($part, 'end_time')));
-  $agendaShowTimesNow = (bool) old('agenda_show_times', $agendaHasTimes ?: ($role->agenda_show_times ?? true));
   $paymentRowWarning = null;
   if (! $connectedGateways) {
       $paymentRowWarning = __('messages.connect_stripe_to_get_paid');
@@ -5089,79 +5076,11 @@
                             </div>
                         </div>
 
-                        <p v-cloak v-if="eventParts.length && ! agendaShowTimes" class="event-hint">{{ __('messages.agenda_show_times_help') }}</p>
-                        <p v-cloak v-if="!eventParts.length" class="event-empty">{{ __('messages.agenda_empty_help') }}</p>
-
-                        <div v-cloak v-if="eventParts.length" class="event-agenda-head" :class="{ 'no-times': ! agendaShowTimes }" aria-hidden="true">
-                            <i></i>
-                            <span v-if="agendaShowTimes"><span>{{ __('messages.start_time') }}</span><span>{{ __('messages.end_time') }}</span></span>
-                            <span>{{ __('messages.part_name') }}</span>
-                        </div>
-                        <div v-cloak v-if="eventParts.length" class="event-agenda" @dragover.prevent="onContainerPartDragOver($event)" @drop="onPartDrop()">
-                            <div v-for="(part, index) in eventParts" :key="part.uid" class="event-agenda-row"
-                                 @dragover="onPartDragOver(index, $event)" @drop="onPartDrop()"
-                                 :class="{ 'opacity-50': partDragIndex === index }"
-                                 :style="{ paddingTop: partDropTargetIndex === index && partDragIndex !== null && partDragIndex !== index ? '2.5rem' : '', transition: 'padding 150ms ease' }">
-                                <div class="event-agenda-line" :class="{ 'has-times': agendaShowTimes }">
-                                    {{-- Only the handle starts a drag, so text in the fields can still be selected. --}}
-                                    <span class="event-drag" draggable="true" @dragstart="onPartDragStart(index)" @dragend="onPartDragEnd" title="{{ __('messages.drag_to_reorder') }}">
-                                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-                                            <circle cx="5.5" cy="3.5" r="1.5"/><circle cx="10.5" cy="3.5" r="1.5"/><circle cx="5.5" cy="8" r="1.5"/><circle cx="10.5" cy="8" r="1.5"/><circle cx="5.5" cy="12.5" r="1.5"/><circle cx="10.5" cy="12.5" r="1.5"/>
-                                        </svg>
-                                    </span>
-                                    <input type="text" v-model="part.name" :name="'event_parts[' + index + '][name]'" required @keydown.enter.prevent placeholder="{{ __('messages.part_name') }}" aria-label="{{ __('messages.part_name') }}"
-                                        class="event-agenda-name block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm" />
-                                    <div class="event-agenda-actions">
-                                        <button type="button" class="event-icon-btn" @click="movePartUp(index)" :disabled="index === 0" title="{{ __('messages.up') }}" aria-label="{{ __('messages.up') }}">
-                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" /></svg>
-                                        </button>
-                                        <button type="button" class="event-icon-btn" @click="movePartDown(index)" :disabled="index === eventParts.length - 1" title="{{ __('messages.down') }}" aria-label="{{ __('messages.down') }}">
-                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
-                                        </button>
-                                        <button type="button" class="event-icon-btn is-remove" @click="removePart(index)" title="{{ __('messages.remove') }}" aria-label="{{ __('messages.remove') }}">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                                        </button>
-                                    </div>
-                                    <div class="event-agenda-times" v-if="agendaShowTimes">
-                                        <div class="relative">
-                                            <input type="text" v-typed-text="formatPartTime(part.start_time)" placeholder="{{ __('messages.start_time') }}" aria-label="{{ __('messages.start_time') }}"
-                                                   @focus="initPartTimePickerOnFocus($event, part.uid, 'start')" @change="onPartTimeChange(index, 'start_time', $event)" @keydown.enter.prevent
-                                                   class="block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm" />
-                                            <div class="time-dropdown" :ref="'part_start_dropdown_' + part.uid"></div>
-                                        </div>
-                                        <div class="relative">
-                                            <input type="text" v-typed-text="formatPartTime(part.end_time)" placeholder="{{ __('messages.end_time') }}" aria-label="{{ __('messages.end_time') }}"
-                                                   @focus="initPartTimePickerOnFocus($event, part.uid, 'end')" @change="onPartTimeChange(index, 'end_time', $event)" @keydown.enter.prevent
-                                                   class="block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm" />
-                                            <div class="time-dropdown" :ref="'part_end_dropdown_' + part.uid"></div>
-                                        </div>
-                                    </div>
-                                </div>
-                                {{-- Always posted. With "Show times" off the agenda has no times, and that is SAID: sent
-                                     as empty values, and announced by the save bar. It used to happen by the fields
-                                     simply not being on the page, which the server read as "delete them". --}}
-                                <input type="hidden" :name="'event_parts[' + index + '][start_time]'" :value="agendaShowTimes ? part.start_time : ''" />
-                                <input type="hidden" :name="'event_parts[' + index + '][end_time]'" :value="agendaShowTimes ? part.end_time : ''" />
-                                <input type="hidden" :name="'event_parts[' + index + '][id]'" :value="part.id || ''" />
-                                <div class="event-agenda-sub">
-                                    <button type="button" class="event-link" v-if="! partDescOpen[part.uid]" @click="openPartDescription(part)">+ {{ __('messages.add_description') }}</button>
-                                    <div v-show="partDescOpen[part.uid]">
-                                        <textarea :ref="'partDescription_' + part.uid" :name="'event_parts[' + index + '][description]'" rows="3"
-                                                  data-content-dir="{{ content_dir($role) }}" aria-label="{{ __('messages.description') }}"
-                                                  class="block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">@{{ part.description }}</textarea>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="mt-3">
-                            <button type="button" @click="addPart" class="event-link">+ {{ __('messages.add_part') }}</button>
-                        </div>
-                        <input type="hidden" name="agenda_show_times" :value="agendaShowTimes ? '1' : '0'" />
-
+                        {{-- resources/js/pages/event-edit/EventAgenda.vue: the parts, their editors, the import, and the fields Save posts for them. --}}
+                        <event-agenda :parts="eventParts" :show-times="agendaShowTimes" :setup="agendaSetup" @changed="markTabDirty('section-agenda')">
                         {{-- A first event is not shown a locked row: the same rule as the description's generator. --}}
                         @if ((config('services.google.gemini_key') || config('services.openai.api_key')) && ! ($isFirstEventRun && config('app.hosted') && ! $role->isEnterprise()))
-                        <div class="event-subrows">
+                            <template v-slot:import-row="{ open, toggle }">
                             @if (config('app.hosted') && ! $role->isEnterprise())
                             {{-- Not on this plan: the row says so and opens the upgrade prompt. It used to show the
                                  controls, which then failed with an alert. --}}
@@ -5171,81 +5090,15 @@
                                 <x-lock-badge tier="enterprise" class="event-row-lock" />
                             </button>
                             @else
-                            <button type="button" class="event-subrow agenda-tab" data-tab="import" :aria-expanded="(agendaImportOpen || showPartsPreview) ? 'true' : 'false'" @click="agendaImportOpen = ! agendaImportOpen">
+                            <button type="button" class="event-subrow agenda-tab" data-tab="import" :aria-expanded="open ? 'true' : 'false'" @click="toggle">
                                 <span class="event-row-title">{{ __('messages.import') }}</span>
                                 <span class="event-row-summary is-empty">{{ __('messages.agenda_import_prompt') }}</span>
                                 <svg class="event-row-chevron" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
                             </button>
-                            <div v-show="agendaImportOpen || showPartsPreview" class="event-subrow-body">
-                                <div v-if="partsImportError" role="alert" class="mb-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-700 dark:text-red-400">@{{ partsImportError }}</div>
-                                <textarea v-model="partsText" rows="4" class="block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm" placeholder="{{ __('messages.paste_setlist_or_agenda') }}" aria-label="{{ __('messages.paste_setlist_or_agenda') }}"></textarea>
-                                <div class="mt-2 flex flex-wrap items-center gap-2">
-                                    <x-secondary-button @click="parsePartsFromText" v-bind:disabled="parsingParts || !partsText">{{ __('messages.read_this_text') }}</x-secondary-button>
-                                    <x-secondary-button type="button" @click="$refs.partsImageInput.click()" v-bind:disabled="parsingParts">
-                                        <span v-if="parsingParts">{{ __('messages.parsing_image') }}</span>
-                                        <span v-else>{{ __('messages.or_choose_a_photo') }}</span>
-                                    </x-secondary-button>
-                                    <input type="file" ref="partsImageInput" @change="parsePartsFromImage($event)" accept="image/*" class="hidden" />
-                                </div>
-                                <p class="event-hint">{{ __('messages.agenda_import_adds') }}</p>
-                                <div v-if="showPartsPreview" class="mt-3 border border-blue-200 dark:border-blue-800 rounded-lg p-4 bg-blue-50 dark:bg-blue-900/20">
-                                    <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">{{ __('messages.preview_parts') }}</h3>
-                                    <div class="space-y-2 mb-4">
-                                        <div v-for="(part, index) in parsedPartsPreview" :key="index" class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                                            <span class="font-medium text-gray-500">@{{ index + 1 }}.</span>
-                                            <span>@{{ part.name }}</span>
-                                            <span v-if="part.start_time" class="text-gray-400">(@{{ formatPartTime(part.start_time) }}<span v-if="part.end_time"> - @{{ formatPartTime(part.end_time) }}</span>)</span>
-                                        </div>
-                                    </div>
-                                    <div class="flex items-center gap-3">
-                                        <button type="button" class="event-link event-link-quiet" @click="showPartsPreview = false; parsedPartsPreview = []">{{ __('messages.discard') }}</button>
-                                        <x-secondary-button @click="acceptParsedParts">{{ __('messages.accept_parts') }}</x-secondary-button>
-                                    </div>
-                                </div>
-                                <div class="event-links" v-if="! agendaPromptOpen && ! partsAiPrompt">
-                                    <button type="button" class="event-link" @click="agendaPromptOpen = true">+ {{ __('messages.instructions_for_the_ai') }}</button>
-                                </div>
-                                <div class="mt-3" v-show="agendaPromptOpen || partsAiPrompt">
-                                    <x-input-label :value="__('messages.ai_agenda_prompt')" />
-                                    <textarea v-model="partsAiPrompt" rows="2" maxlength="500" class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm"
-                                        placeholder="{{ __('messages.ai_agenda_prompt_placeholder') }}"></textarea>
-                                    <div class="mt-2">
-                                        <label class="flex items-center gap-3 cursor-pointer">
-    <button type="button" role="switch" :aria-checked="savePartsAiPromptDefault ? 'true' : 'false'" @click="savePartsAiPromptDefault = ! savePartsAiPromptDefault; markTabDirty('section-agenda')"
-        :class="['relative inline-flex h-6 w-11 flex-shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800', savePartsAiPromptDefault ? 'bg-[var(--brand-button-bg)]' : 'bg-gray-200 dark:bg-gray-700']">
-        <span :class="['inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5', savePartsAiPromptDefault ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0.5 rtl:-translate-x-0.5']"></span>
-    </button>
-    <span><span class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('messages.use_instructions_for_every_event') }}</span></span>
-</label>
-                                    </div>
-                                </div>
-                                <input type="hidden" name="agenda_ai_prompt" :value="partsAiPrompt" />
-                                <input type="hidden" name="save_ai_prompt_default" :value="savePartsAiPromptDefault ? '1' : '0'" />
-                                <div class="mt-3">
-                                    <label class="flex items-start gap-3 cursor-pointer">
-    <button type="button" role="switch" :aria-checked="saveAgendaImage ? 'true' : 'false'" @click="saveAgendaImage = ! saveAgendaImage; markTabDirty('section-agenda')"
-        :class="['relative inline-flex h-6 w-11 flex-shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800', saveAgendaImage ? 'bg-[var(--brand-button-bg)]' : 'bg-gray-200 dark:bg-gray-700']">
-        <span :class="['inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5', saveAgendaImage ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0.5 rtl:-translate-x-0.5']"></span>
-    </button>
-    <span><span class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('messages.keep_the_photo') }}</span><span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('messages.keep_the_photo_help') }}</span></span>
-</label>
-                                </div>
-                                <div v-if="agendaImageFullUrl" class="mt-3">
-                                    <div class="relative inline-block">
-                                        <img :src="agendaImageFullUrl" style="max-height:120px" class="rounded-lg border border-gray-200 dark:border-gray-600" />
-                                        <button type="button" @click="deleteAgendaImage" title="{{ __('messages.remove') }}" aria-label="{{ __('messages.remove') }}"
-                                            style="width: 20px; height: 20px; min-width: 20px; min-height: 20px;"
-                                            class="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center">
-                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
                             @endif
-                        </div>
+                            </template>
                         @endif
-                        <input type="hidden" name="save_agenda_image" :value="saveAgendaImage ? '1' : '0'" />
-                        <input type="hidden" name="agenda_image_url" :value="agendaImageUrl" />
+                        </event-agenda>
                     </div>
                 </div>
                 @if ($pageShown)
@@ -6366,7 +6219,6 @@
       gallery_finishing: @json(__('messages.gallery_finishing')),
       sold_reserved: @json(__('messages.sold_reserved')),
       seating_seats: @json(__('messages.seating_seats')),
-      ai_rate_limit: @json(__('messages.ai_rate_limit')),
       something_went_wrong: @json(__('messages.something_went_wrong')),
       are_you_sure: @json(__('messages.are_you_sure')),
       failed_to_delete_image: @json(__('messages.failed_to_delete_image')),
@@ -6560,13 +6412,9 @@
     venuePhone: @json($selectedVenue ? $selectedVenue->phone : ''),
     smsConfigured: @json(\App\Services\Messaging\SmsService::isConfigured() && config('app.hosted')),
     isHosted: @json(config('app.hosted')),
-    eventParts: @json($eventPartsNow),
-    partUidCounter: @json(count($eventPartsNow)),
-    partsAiPrompt: @json($event->agenda_ai_prompt ?? $role->agenda_ai_prompt ?? ''),
-    agendaShowTimes: @json($agendaShowTimesNow),
-    saveAgendaImage: @json($role->agenda_save_image ?? false),
-    agendaImageUrl: @json($event->getAttributes()['agenda_image_url'] ?? ''),
-    agendaImageFullUrl: @json($event->agenda_image_url ?: ''),
+    eventParts: @json($agendaEditor->parts()),
+    agendaShowTimes: @json($agendaEditor->showTimes()),
+    agendaSetup: @json($agendaEditor->setup()),
     promoLinkBaseUrl: @json($event->exists ? $event->getGuestUrl($subdomain) : ''),
     polls: @json($pollsEditor->polls($polls)),
     pollsSetup: @json($pollsEditor->setup()),
@@ -6580,10 +6428,8 @@
     get encodedEventId() { return '{{ \App\Utils\UrlUtils::encodeId($event->id) }}'; },
 @endif
     get csrfToken() { return '{{ csrf_token() }}'; },
-    get parseEventPartsUrl() { return '{{ url('/' . $subdomain . '/parse-event-parts') }}'; },
 @if ($event->exists)
     get deleteImageUrl() { return '{{ route('event.delete_image', ['subdomain' => $subdomain]) }}'; },
-    get deleteAgendaImageQuery() { return '?hash={{ \App\Utils\UrlUtils::encodeId($event->id) }}&image_type=agenda'; },
 @endif
     get venueTypeForInPerson() { return '{{ (count($venues) > 0 ? 'use_existing' : 'create_new'); }}'; },
     get newEventAtSelectedVenue() { return @json(! $event->exists && $selectedVenue); },

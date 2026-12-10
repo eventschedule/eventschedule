@@ -205,7 +205,8 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
         $this->assertSame(['Renamed part', 'Typed and not saved'], array_column($parts, 'name'));
         $this->assertSame('19:30', $parts[0]['start_time']);
         $this->assertSame('Its description', $parts[1]['description']);
-        $this->assertStringContainsString('partUidCounter: 2,', $html);
+        // A part added next takes the key after them (App\View\Events\AgendaEditor::setup()).
+        $this->assertSame(2, $this->pageData($html, 'agendaSetup')['uidStart']);
     }
 
     public function test_polls_come_back_as_they_were_being_edited(): void

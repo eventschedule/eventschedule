@@ -18,228 +18,15 @@
 
 import EventPolls from './event-edit/EventPolls.vue';
 import EventSponsors from './event-edit/EventSponsors.vue';
+import EventAgenda from './event-edit/EventAgenda.vue';
+import { TIME_STEP_MINUTES, formatMinutesToTime, formatPartTime, initPartTimePicker, parseTimeToMinutes, typedText } from './event-edit/times.js';
 import { faqEditorMixin } from './event-faq-editor.js';
 
 const EventEditConfig = window.EventEditConfig;
 
-// The shared helpers: the time pickers, the date pickers' setup, the address check and the
-// flyer and link helpers the main script calls. They ran in the page's head, ahead of the form.
-    // --- Global time helper functions (used by main event and parts) ---
-    var use24hr = EventEditConfig.use24hr;
-
-    function parseTimeToMinutes(timeStr) {
-        if (!timeStr) return null;
-        timeStr = timeStr.trim();
-
-        // Try 24hr format: HH:mm or H:mm
-        var match24 = timeStr.match(/^(\d{1,2}):(\d{2})$/);
-        if (match24 && use24hr) {
-            var h = parseInt(match24[1], 10);
-            var m = parseInt(match24[2], 10);
-            if (h >= 0 && h <= 23 && m >= 0 && m <= 59) return h * 60 + m;
-        }
-
-        // Try 12hr format: h:mm AM/PM or h:mmAM/PM
-        var match12 = timeStr.match(/^(\d{1,2}):(\d{2})\s*(AM|PM|am|pm)$/i);
-        if (match12) {
-            var h = parseInt(match12[1], 10);
-            var m = parseInt(match12[2], 10);
-            var period = match12[3].toUpperCase();
-            if (h >= 1 && h <= 12 && m >= 0 && m <= 59) {
-                if (period === 'AM' && h === 12) h = 0;
-                else if (period === 'PM' && h !== 12) h += 12;
-                return h * 60 + m;
-            }
-        }
-
-        // Try shorthand: 2pm, 11am
-        var matchShort = timeStr.match(/^(\d{1,2})\s*(AM|PM|am|pm)$/i);
-        if (matchShort) {
-            var h = parseInt(matchShort[1], 10);
-            var period = matchShort[2].toUpperCase();
-            if (h >= 1 && h <= 12) {
-                if (period === 'AM' && h === 12) h = 0;
-                else if (period === 'PM' && h !== 12) h += 12;
-                return h * 60;
-            }
-        }
-
-        // Try bare HH:mm in 12hr mode (assume as-is if valid)
-        if (!use24hr && match24) {
-            var h = parseInt(match24[1], 10);
-            var m = parseInt(match24[2], 10);
-            if (h >= 0 && h <= 23 && m >= 0 && m <= 59) return h * 60 + m;
-        }
-
-        return null;
-    }
-
-    // The time pickers' step: a quarter of an hour, so an agenda or an event can start at 9:45
-    // or end at 10:15 from the list. A time typed by hand may be any minute.
-    var TIME_STEP_MINUTES = 15;
-
-    function formatMinutesToTime(minutes) {
-        var h = Math.floor(minutes / 60) % 24;
-        var m = minutes % 60;
-        if (use24hr) {
-            return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
-        } else {
-            var period = h < 12 ? 'AM' : 'PM';
-            var h12 = h % 12 || 12;
-            return h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + period;
-        }
-    }
-
-    // Simplified time picker for event parts (lazy initialization)
-    function initPartTimePicker(inputEl, dropdownEl) {
-        if (inputEl._timepickerInit) return; // Already initialized
-        inputEl._timepickerInit = true;
-
-        var timeOptions = [];
-        for (var m = 0; m < 1440; m += TIME_STEP_MINUTES) {
-            timeOptions.push(formatMinutesToTime(m));
-        }
-
-        // Build dropdown items
-        timeOptions.forEach(function(label) {
-            var div = document.createElement('div');
-            div.className = 'time-dropdown-item';
-            div.textContent = label;
-            div.setAttribute('data-value', label);
-            div.addEventListener('mousedown', function(e) {
-                e.preventDefault();
-                inputEl.value = label;
-                closeDropdown();
-                inputEl.dispatchEvent(new Event('change', { bubbles: true }));
-            });
-            dropdownEl.appendChild(div);
-        });
-
-        var highlightedIndex = -1;
-
-        function getVisibleItems() {
-            return Array.from(dropdownEl.querySelectorAll('.time-dropdown-item:not(.hidden)'));
-        }
-
-        function setHighlight(idx) {
-            var items = getVisibleItems();
-            items.forEach(function(el, i) {
-                el.classList.toggle('highlighted', i === idx);
-            });
-            highlightedIndex = idx;
-            if (idx >= 0 && idx < items.length) {
-                items[idx].scrollIntoView({ block: 'nearest' });
-            }
-        }
-
-        function showAllItems() {
-            var items = dropdownEl.querySelectorAll('.time-dropdown-item');
-            items.forEach(function(el) {
-                el.classList.remove('hidden');
-            });
-            highlightedIndex = -1;
-        }
-
-        function openDropdown() {
-            showAllItems();
-            dropdownEl.classList.add('open');
-            scrollToNearest();
-        }
-
-        function closeDropdown() {
-            dropdownEl.classList.remove('open');
-            highlightedIndex = -1;
-        }
-
-        function filterItems() {
-            var query = inputEl.value.trim().toLowerCase();
-            var items = dropdownEl.querySelectorAll('.time-dropdown-item');
-            items.forEach(function(el) {
-                var val = el.getAttribute('data-value').toLowerCase();
-                if (!query || val.indexOf(query) !== -1) {
-                    el.classList.remove('hidden');
-                } else {
-                    el.classList.add('hidden');
-                }
-            });
-            highlightedIndex = -1;
-        }
-
-        function scrollToNearest() {
-            var minutes = parseTimeToMinutes(inputEl.value);
-            if (minutes === null) minutes = 540; // Default to 9am
-            var closest = Math.round(minutes / TIME_STEP_MINUTES) * TIME_STEP_MINUTES;
-            if (closest >= 1440) closest = 0;
-            var target = formatMinutesToTime(closest);
-            var items = getVisibleItems();
-            for (var i = 0; i < items.length; i++) {
-                if (items[i].getAttribute('data-value') === target) {
-                    items[i].scrollIntoView({ block: 'center' });
-                    setHighlight(i);
-                    return;
-                }
-            }
-        }
-
-        inputEl.addEventListener('focus', function() {
-            openDropdown();
-        });
-
-        inputEl.addEventListener('click', function() {
-            if (!dropdownEl.classList.contains('open')) {
-                openDropdown();
-            }
-        });
-
-        inputEl.addEventListener('input', function() {
-            filterItems();
-            if (dropdownEl.classList.contains('open')) {
-                var visible = getVisibleItems();
-                if (visible.length > 0) {
-                    setHighlight(0);
-                }
-            }
-        });
-
-        inputEl.addEventListener('blur', function() {
-            closeDropdown();
-        });
-
-        inputEl.addEventListener('keydown', function(e) {
-            if (!dropdownEl.classList.contains('open')) return;
-            var items = getVisibleItems();
-            if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                var next = highlightedIndex + 1;
-                if (next >= items.length) next = 0;
-                setHighlight(next);
-            } else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                var prev = highlightedIndex - 1;
-                if (prev < 0) prev = items.length - 1;
-                setHighlight(prev);
-            } else if (e.key === 'Enter') {
-                e.preventDefault();
-                if (highlightedIndex >= 0 && highlightedIndex < items.length) {
-                    inputEl.value = items[highlightedIndex].getAttribute('data-value');
-                    closeDropdown();
-                    inputEl.dispatchEvent(new Event('change', { bubbles: true }));
-                }
-            } else if (e.key === 'Escape' || e.key === 'Tab') {
-                closeDropdown();
-            }
-        });
-
-        // Close on click outside
-        document.addEventListener('mousedown', function(e) {
-            if (!inputEl.contains(e.target) && !dropdownEl.contains(e.target)) {
-                closeDropdown();
-            }
-        });
-
-        // Open immediately since this is called on focus
-        openDropdown();
-    }
+// The shared helpers: the date pickers' setup, the event's own time pickers, the address check
+// and the flyer and link helpers the main script calls. They ran in the page's head, ahead of the
+// form. How a time is read and written, and the list it opens, is ./event-edit/times.js.
 
     document.addEventListener('DOMContentLoaded', function() {
         var fpLocale = window.flatpickrLocales ? window.flatpickrLocales[window.appLocale] : null;
@@ -1067,8 +854,6 @@ if (EventEditConfig.saveAsTemplate) {
         externalStash: null,
         sponsorFormOpen: EventEditConfig.sponsorFormOpen,
         memberMoreOpen: false,
-        partDescOpen: {},
-        partsImportError: '',
         sponsorsSetup: EventEditConfig.sponsorsSetup,
         engagementSettings: EventEditConfig.engagementSettings,
         engagementInherited: EventEditConfig.engagementInherited,
@@ -1077,8 +862,6 @@ if (EventEditConfig.saveAsTemplate) {
         // plan has them (EventRepo::saveEvent, $ticketExtrasAllowed).
         savedExternal: EventEditConfig.savedExternal,
         savedAddonCount: EventEditConfig.savedAddonCount,
-        agendaImportOpen: false,
-        agendaPromptOpen: false,
         ticketsTouched: false,
         // Ticket presets (App\Services\Ticketing\TicketPresets): the schedule's presets, the one the tab still
         // matches (presetLit, '' once it is edited by hand), the one the event was saved with, and,
@@ -1348,25 +1131,11 @@ if (EventEditConfig.saveAsTemplate) {
           start_time: part.start_time || '',
           end_time: part.end_time || '',
         })),
-        partUidCounter: EventEditConfig.partUidCounter,
-        parsingParts: false,
-        parsedPartsPreview: [],
-        showPartsPreview: false,
-        showPartsTextInput: false,
-        partsText: '',
-        partsAiPrompt: EventEditConfig.partsAiPrompt,
-        savePartsAiPromptDefault: false,
         // An agenda that has times opens showing them: starting from the schedule's last choice
         // opened such an event already set to remove them, which nobody had asked for.
         agendaShowTimes: EventEditConfig.agendaShowTimes,
-        agendaShowDescription: true,
-        saveAgendaImage: EventEditConfig.saveAgendaImage,
-        agendaImageUrl: EventEditConfig.agendaImageUrl,
-        agendaImageFullUrl: EventEditConfig.agendaImageFullUrl,
-        partDragIndex: null,
-        partDropTargetIndex: null,
+        agendaSetup: EventEditConfig.agendaSetup,
         promoLinkBaseUrl: EventEditConfig.promoLinkBaseUrl,
-        partEditors: {},
         polls: EventEditConfig.polls,
         pollsSetup: EventEditConfig.pollsSetup,
         eventExists: EventEditConfig.eventExists,
@@ -2416,306 +2185,7 @@ if (EventEditConfig.saveAsTemplate) {
       clearEventUrl() {
         this.event.event_url = "";
       },
-      addPart() {
-        const newPart = { uid: this.partUidCounter++, id: '', name: '', description: '', start_time: '', end_time: '' };
-        this.eventParts.push(newPart);
-        this.initPartEditor(newPart);
-      },
-      removePart(index) {
-        const part = this.eventParts[index];
-        this.destroyPartEditor(part);
-        this.eventParts.splice(index, 1);
-      },
-      formatPartTime(time) {
-        if (!time) return '';
-        var minutes = parseTimeToMinutes(time);
-        if (minutes === null) return time;
-        return formatMinutesToTime(minutes);
-      },
-      onPartTimeChange(index, field, event) {
-        var minutes = parseTimeToMinutes(event.target.value);
-        if (minutes !== null) {
-          var h = Math.floor(minutes / 60);
-          var m = minutes % 60;
-          this.eventParts[index][field] = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
-          event.target.value = formatMinutesToTime(minutes);
-        } else {
-          this.eventParts[index][field] = '';
-          event.target.value = '';
-        }
-      },
-      initPartTimePickerOnFocus(event, uid, type) {
-        var inputEl = event.target;
-        var dropdownRef = 'part_' + type + '_dropdown_' + uid;
-        var dropdownEl = this.$refs[dropdownRef];
-        if (Array.isArray(dropdownEl)) {
-          dropdownEl = dropdownEl[0];
-        }
-        if (dropdownEl && !inputEl._timepickerInit) {
-          initPartTimePicker(inputEl, dropdownEl);
-        }
-      },
-      movePartUp(index) {
-        if (index > 0) {
-          const temp = this.eventParts[index];
-          this.eventParts.splice(index, 1);
-          this.eventParts.splice(index - 1, 0, temp);
-        }
-      },
-      movePartDown(index) {
-        if (index < this.eventParts.length - 1) {
-          const temp = this.eventParts[index];
-          this.eventParts.splice(index, 1);
-          this.eventParts.splice(index + 1, 0, temp);
-        }
-      },
-      onPartDragStart(index) {
-        this.partDragIndex = index;
-      },
-      onPartDragOver(index, event) {
-        event.preventDefault();
-        if (this.partDragIndex === null) return;
-        const rect = event.currentTarget.getBoundingClientRect();
-        const midpoint = rect.top + rect.height / 2;
-        const target = event.clientY < midpoint ? index : index + 1;
-        if (target === this.partDragIndex || target === this.partDragIndex + 1) {
-          this.partDropTargetIndex = null;
-        } else {
-          this.partDropTargetIndex = target;
-        }
-      },
-      onPartDrop() {
-        if (this.partDragIndex === null || this.partDropTargetIndex === null) {
-          this.partDragIndex = null;
-          this.partDropTargetIndex = null;
-          return;
-        }
-        const item = this.eventParts.splice(this.partDragIndex, 1)[0];
-        const insertAt = this.partDropTargetIndex > this.partDragIndex ? this.partDropTargetIndex - 1 : this.partDropTargetIndex;
-        this.eventParts.splice(insertAt, 0, item);
-        this.partDragIndex = null;
-        this.partDropTargetIndex = null;
-      },
-      onPartDragEnd() {
-        this.partDragIndex = null;
-        this.partDropTargetIndex = null;
-      },
-      onContainerPartDragOver(event) {
-        if (this.partDragIndex === null || this.eventParts.length === 0) return;
-        const container = event.currentTarget;
-        const firstChild = container.children[0];
-        if (firstChild) {
-          const rect = firstChild.getBoundingClientRect();
-          if (event.clientY < rect.top + rect.height / 2) {
-            if (0 !== this.partDragIndex && 0 !== this.partDragIndex + 1) {
-              this.partDropTargetIndex = 0;
-            } else {
-              this.partDropTargetIndex = null;
-            }
-          }
-        }
-      },
-      openPartDescription(part) {
-        this.partDescOpen[part.uid] = true;
-        this.$nextTick(() => {
-          var editor = this.partEditors[part.uid];
-          var field = this.$refs['partDescription_' + part.uid];
-          if (editor && editor.codemirror) {
-            editor.codemirror.focus();
-          } else if (field && field[0]) {
-            field[0].focus();
-          }
-        });
-      },
-      initPartEditor(part) {
-        if (!this.agendaShowDescription) return;
-        this.$nextTick(() => {
-          const textarea = this.$refs['partDescription_' + part.uid];
-          if (textarea && textarea[0] && !this.partEditors[part.uid] && window.initTinyMDE) {
-            this.partEditors[part.uid] = window.initTinyMDE(textarea[0], () => {
-              part.description = this.partEditors[part.uid].value();
-            });
-          }
-        });
-      },
-      destroyPartEditor(part) {
-        if (this.partEditors[part.uid]) {
-          this.partEditors[part.uid]._stopEditorObserver?.();
-          this.partEditors[part.uid].toTextArea();
-          delete this.partEditors[part.uid];
-        }
-      },
-      initAllPartEditors() {
-        // A description that has text shows; an empty one waits behind its link.
-        this.eventParts.forEach(part => {
-          if (part.description) {
-            this.partDescOpen[part.uid] = true;
-          }
-        });
-        if (! this.agendaShowDescription) return;
-        // This runs from mounted(), and the form mounts from an inline script, which runs BEFORE
-        // the deferred app.js module that defines window.initTinyMDE. So every saved part's
-        // description used to be skipped and left as a one-row textarea, while a part added later
-        // got the editor: "the agenda is compressed into tiny windows" once it had been saved
-        // (support, 2026-11). Wait for the module when it has not run yet.
-        if (window.initTinyMDE) {
-          this.eventParts.forEach(part => this.initPartEditor(part));
-        } else if (document.readyState !== 'complete') {
-          // (Was `=== 'loading'` while this ran inline. A module runs once the page is parsed,
-          // at 'interactive', still ahead of app.js and of DOMContentLoaded.)
-          document.addEventListener('DOMContentLoaded', () => {
-            if (this.agendaShowDescription) this.eventParts.forEach(part => this.initPartEditor(part));
-          }, { once: true });
-        }
-      },
-      destroyAllPartEditors() {
-        this.eventParts.forEach(part => this.destroyPartEditor(part));
-      },
-      parsePartsFromImage(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-        this.parsingParts = true;
-        this.partsImportError = '';
-        const formData = new FormData();
-        formData.append('parts_image', file);
-        formData.append('ai_prompt', this.partsAiPrompt);
-        formData.append('save_ai_prompt_default', this.savePartsAiPromptDefault ? '1' : '0');
-        formData.append('save_agenda_image', this.saveAgendaImage ? '1' : '0');
-        if (EventEditConfig.eventExists) {
-        formData.append('event_id', EventEditConfig.encodedEventId);
-        }
-        formData.append('_token', EventEditConfig.csrfToken);
-        fetch(EventEditConfig.parseEventPartsUrl, {
-          method: 'POST',
-          body: formData,
-          headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        })
-        .then(r => {
-          if (r.status === 429) throw new Error(EventEditConfig.t.ai_rate_limit);
-          // What the server said, when it said something: every refusal used to read "Request failed".
-          if (!r.ok) {
-            return r.json().catch(() => ({})).then(body => {
-              throw new Error(body.error || body.message || EventEditConfig.t.something_went_wrong);
-            });
-          }
-          return r.json();
-        })
-        .then(data => {
-          this.parsingParts = false;
-          event.target.value = '';
-          if (data.error) {
-            this.partsImportError = data.error;
-          } else {
-            const parts = data.parts || [];
-            if (parts.length > 0) {
-              this.parsedPartsPreview = parts;
-              this.showPartsPreview = true;
-            } else {
-              this.partsImportError = this.tabLabels.import_found_nothing;
-            }
-            if (data.agenda_image_url) {
-              this.agendaImageUrl = data.agenda_image_url;
-              this.agendaImageFullUrl = data.agenda_image_full_url;
-            }
-          }
-        })
-        .catch(err => {
-          this.parsingParts = false;
-          event.target.value = '';
-          this.partsImportError = err.message || EventEditConfig.t.something_went_wrong;
-        });
-      },
-      parsePartsFromText() {
-        if (!this.partsText) return;
-        this.parsingParts = true;
-        this.partsImportError = '';
-        const formData = new FormData();
-        formData.append('parts_text', this.partsText);
-        formData.append('ai_prompt', this.partsAiPrompt);
-        formData.append('save_ai_prompt_default', this.savePartsAiPromptDefault ? '1' : '0');
-        if (EventEditConfig.eventExists) {
-        formData.append('event_id', EventEditConfig.encodedEventId);
-        }
-        formData.append('_token', EventEditConfig.csrfToken);
-        fetch(EventEditConfig.parseEventPartsUrl, {
-          method: 'POST',
-          body: formData,
-          headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        })
-        .then(r => {
-          if (r.status === 429) throw new Error(EventEditConfig.t.ai_rate_limit);
-          // What the server said, when it said something: every refusal used to read "Request failed".
-          if (!r.ok) {
-            return r.json().catch(() => ({})).then(body => {
-              throw new Error(body.error || body.message || EventEditConfig.t.something_went_wrong);
-            });
-          }
-          return r.json();
-        })
-        .then(data => {
-          this.parsingParts = false;
-          if (data.error) {
-            this.partsImportError = data.error;
-          } else {
-            const parts = data.parts || [];
-            if (parts.length > 0) {
-              this.parsedPartsPreview = parts;
-              this.showPartsPreview = true;
-            } else {
-              this.partsImportError = this.tabLabels.import_found_nothing;
-            }
-          }
-        })
-        .catch(err => {
-          this.parsingParts = false;
-          this.partsImportError = err.message || EventEditConfig.t.something_went_wrong;
-        });
-      },
-      acceptParsedParts() {
-        this.parsedPartsPreview.forEach(part => {
-          const added = {
-            uid: this.partUidCounter++,
-            id: '',
-            name: part.name || '',
-            description: part.description || '',
-            start_time: part.start_time || '',
-            end_time: part.end_time || '',
-          };
-          this.eventParts.push(added);
-          // As a part added by hand is: its description gets its editor, and shows when it has text.
-          if (added.description) {
-            this.partDescOpen[added.uid] = true;
-          }
-          this.initPartEditor(added);
-        });
-        this.parsedPartsPreview = [];
-        this.showPartsPreview = false;
-        this.showPartsTextInput = false;
-        this.partsText = '';
-        this.partsImportError = '';
-      },
-      deleteAgendaImage() {
-        if (!confirm(EventEditConfig.t.are_you_sure)) return;
-        if (EventEditConfig.eventExists) {
-        fetch(EventEditConfig.deleteImageUrl + EventEditConfig.deleteAgendaImageQuery, {
-          method: 'DELETE',
-          headers: {
-            'X-CSRF-TOKEN': EventEditConfig.csrfToken,
-            'Accept': 'application/json'
-          }
-        }).then(response => {
-          if (response.ok) {
-            this.agendaImageUrl = '';
-            this.agendaImageFullUrl = '';
-          } else {
-            alert(EventEditConfig.t.failed_to_delete_image);
-          }
-        });
-        } else {
-        this.agendaImageUrl = '';
-        this.agendaImageFullUrl = '';
-        }
-      },
+      formatPartTime,
       onChangeVenueType(type) {
         if (type === 'in_person' && !this.isInPerson && !this.roleIsVenue) {
             this.venueType = EventEditConfig.venueTypeForInPerson;
@@ -4851,13 +4321,6 @@ if (EventEditConfig.saveAsTemplate) {
           this.initializeRecurringEndDatePicker();
         }
       },
-      agendaShowDescription(newVal) {
-        if (newVal) {
-          this.initAllPartEditors();
-        } else {
-          this.destroyAllPartEditors();
-        }
-      },
     },
     mounted() {
       this.showMemberTypeRadio = this.selectedMembers.length === 0;
@@ -4927,11 +4390,6 @@ if (EventEditConfig.saveAsTemplate) {
 
       // Initialize curator group selections
       this.initializeCuratorGroupSelections();
-
-      // Initialize part description editors
-      this.$nextTick(() => {
-        this.initAllPartEditors();
-      });
 
       // Initialize date pickers after Vite module loads (modules execute before DOMContentLoaded)
       var self = this;
@@ -5030,25 +4488,8 @@ if (EventEditConfig.saveAsTemplate) {
   app.component('gallery-editor', window.EsGallery.component);
   app.component('event-polls', EventPolls);
   app.component('event-sponsors', EventSponsors);
-  // The text of a field typed in by hand that is kept in another form than it is shown ("19:45" for
-  // "7:45 PM"), so it cannot be a v-model. As :value it could not be typed in at all: every key is
-  // an unsaved change, which redraws the form, and a redraw puts a :value back whether or not it
-  // changed. This writes only a text that did change, and otherwise leaves the field with the
-  // caret in it alone.
-  app.directive('typed-text', {
-    beforeMount(el, binding) {
-      el.value = binding.value;
-      el._saysItOnLeaving = true;
-    },
-    beforeUpdate(el, binding) {
-      if (binding.value === binding.oldValue && document.activeElement === el) {
-        return;
-      }
-      if (el.value !== binding.value) {
-        el.value = binding.value;
-      }
-    },
-  });
+  app.component('event-agenda', EventAgenda);
+  app.directive('typed-text', typedText);
   const vueInstance = app.mount('#app');
 
   // Store reference for section navigation

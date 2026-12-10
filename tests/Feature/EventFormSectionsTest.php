@@ -349,7 +349,11 @@ class EventFormSectionsTest extends TestCase
 
         // Participants are the people on stage; said whether or not anyone is listed.
         $this->assertSame(1, substr_count($html, '<p class="event-hint">'.e(__('messages.participants_help')).'</p>'));
-        $this->assertStringContainsString('v-if="eventParts.length && ! agendaShowTimes" class="event-hint">'.e(__('messages.agenda_show_times_help')), $html);
+        // The agenda's says why the times went, in its own words (resources/js/pages/event-edit/EventAgenda.vue).
+        $this->assertStringContainsString('<p v-if="parts.length && ! showTimes" class="event-hint">{{ words.agenda_show_times_help }}</p>', file_get_contents(resource_path('js/pages/event-edit/EventAgenda.vue')));
+        $this->assertStringContainsString('<event-agenda :parts="eventParts" :show-times="agendaShowTimes"', $html);
+        $this->assertSame(1, preg_match('/^\s*agendaSetup: (\{.*\}),$/m', $html, $agendaSetup));
+        $this->assertSame(__('messages.agenda_show_times_help'), json_decode($agendaSetup[1], true)['words']['agenda_show_times_help']);
     }
 
     /** The "Same as schedule" choice for sponsors names them, or says the schedule has none. */
