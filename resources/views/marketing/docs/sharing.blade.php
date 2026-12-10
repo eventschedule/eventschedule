@@ -528,47 +528,4 @@ frameborder="0"&gt;&lt;/iframe&gt;
     </section>
 
 
-    <x-slot:schema>
-        <script type="application/ld+json" {!! nonce_attr() !!}>
-        {
-            "@context": "https://schema.org",
-            "@type": "HowTo",
-            "name": "How to Share Your Event Schedule",
-            "description": "Learn how to share your schedule with the world. Embed on your website, share on social media, and grow your audience.",
-            "totalTime": "PT5M",
-            "step": [
-                {
-                    "@type": "HowToStep",
-                    "name": "Share Your Schedule URL",
-                    "text": "Every schedule gets a unique, shareable URL. Share this link on your website, social media profiles, email signatures, or printed materials.",
-                    "url": "{{ url(route('marketing.docs.sharing')) }}#schedule-url"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Embed on Your Website",
-                    "text": "Open your schedule in the admin portal, choose Embed Schedule from the Actions menu, pick a layout, copy the iframe code, and paste it into your website.",
-                    "url": "{{ url(route('marketing.docs.sharing')) }}#embed"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Share on Social Media",
-                    "text": "Share your schedule or individual event URLs on social media. Event Schedule automatically generates preview cards.",
-                    "url": "{{ url(route('marketing.docs.sharing')) }}#social"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Build Your Followers",
-                    "text": "Visitors can press Follow or sign up with their name and email address, and confirming a sign-up also sets up an account that follows your schedule. Everyone who joins is in the audience your newsletters go to, and confirmed subscribers get an automatic digest of your new public events. Manage them from the Followers tab in the admin portal.",
-                    "url": "{{ url(route('marketing.docs.sharing')) }}#followers"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Offer a Calendar Feed",
-                    "text": "Guests can subscribe to all your events as a live calendar feed from the Add to Calendar menu on an event page or from the sign-up panel, and a date you move updates in their calendar on its own. Copy the iCal and RSS feed URLs from the Calendar text and feeds row of the Integrations tab when you edit your schedule.",
-                    "url": "{{ url(route('marketing.docs.sharing')) }}#calendar-feeds"
-                }
-            ]
-        }
-        </script>
-    </x-slot:schema>
 </x-docs-page>

@@ -949,36 +949,8 @@
                 'a' => 'Yes. With a vendor map on Pro, send traders one link and each claims their own stall and the Saturdays they come, and you approve them on the map. On the free plan, turn on submissions and traders can offer themselves for a date through your market page, with your terms shown on the form. Every submission waits for you to approve it, so nothing appears publicly that you have not agreed to, and you are emailed when new ones are waiting. Turn on Require Account and name your regulars as approved schedules: what they then submit, signed in, is approved automatically, which leaves you reading only the new ones. On the Pro plan you can add your own questions to that form.',
             ],
             [
-                'q' => 'Can I charge for pitches and take the money online?',
-                'a' => 'Yes, on Pro at '.plan_price($proMonthly).' a month, which is what opens paid checkout. A pitch fee is a named ticket type with its own price and stock, and the stock is counted per market date, so a full Saturday does not stop the following Saturday selling. Scanning the QR code at the gate on market morning is free on any plan. Pro also adds the live check-in dashboard. Questions on the pitch fee itself, such as whether they need power or how long the van is, are free to add on any plan; questions asked once for the whole order are Pro. Traders pay through your own Stripe or PayPal account, or by a payment link or cash, and Event Schedule charges no platform fee on top.',
-            ],
-            [
-                'q' => 'Can I refund a pitch fee if a trader pulls out or the day is rained off?',
-                'a' => 'Yes, from the Sales page, in full or in part. Refunds come with Pro, since a pitch fee with a price is Pro, and a market that later moves back to Free can still refund what it took. A fee paid through Stripe, PayPal or Razorpay goes back to the trader through that provider, and only then is the sale marked refunded. A fee paid by cash, a payment link or any other way shows Mark as Refunded instead, which records the refund without moving money. A partial refund keeps the pitch booked, and a full one frees it for somebody else. Event Schedule does not email the trader about a refund, so a word from you is still worth sending.',
-            ],
-            [
-                'q' => 'How do shoppers hear about the market?',
-                'a' => 'They follow the market, and you email them. Your schedule has a QR code you can download and print on the A-board, the pitch sign or the tote bags, so somebody standing in front of you is one scan and one tap from being on the list. Once they confirm the address, new events you post reach them on their own, batched so a season posted in one sitting is one message. When there is something worth saying beyond the dates, a new trader or the first strawberries, that is a newsletter you write. You can also embed the calendar on the website you already have, and shoppers can subscribe to the market\'s calendar feed without giving an email address: the next three months of market days appear in their own Google, Outlook or Apple calendar and keep rolling forward, and a date you move or take out follows.',
-            ],
-            [
                 'q' => 'What should a farmers market calendar show?',
                 'a' => 'The days and hours, the place with a map, which traders are there that week, anything on in the morning such as a demo or music, and whether a date is off. Shoppers mostly ask two things: is it on this Saturday, and is my baker there. On Event Schedule the season is one recurring event with a closing date, the venue page carries the address and map, the agenda holds the demo and the band, and the vendor map shows which traders are there each Saturday, on the map and on your market page. Put the parking and the dog rule in the description once, rather than in every weekly post.',
-            ],
-            [
-                'q' => 'How do I show which vendors are at the market each week?',
-                'a' => 'Put them on the vendor map. It keeps the traders date by date on one recurring season: a regular is on their stall every Saturday, a guest is added to an empty stall for one day, and a trader who cannot come taps Not coming for that date. Your market page shows who is at the market this week, and shoppers scan the code on the entrance sign to see today\'s map and search it by name or by what is sold. Drawing the map and adding traders yourself are free; the link where traders claim their own stall is part of Pro.',
-            ],
-            [
-                'q' => 'How do I tell shoppers the market is cancelled for weather?',
-                'a' => 'Decide before the season what calls it off and by what time, and write it on the market page, so traders and shoppers know when to look. On a recurring season, take the date out as a date exception, under Exclude Dates: it leaves the calendar and the subscribed calendar feeds. With a vendor map, Cancel this day on its tab takes the date out the same way and the map tells shoppers why. Nobody is emailed either way, so send a short newsletter and post it where your shoppers follow you. If each market day is its own event, Cancel event instead: the page shows it was cancelled and you can notify everyone who registered, paid a pitch fee or asked to hear about it (on eventschedule.com, people who paid or registered are emailed only when the market sends through its own email settings). Do not use Cancel on a recurring season, which cancels every date at once. Neither refunds a pitch fee; that is done sale by sale from the Sales page.',
-            ],
-            [
-                'q' => 'How do I get the market into local event guides?',
-                'a' => 'Three ways. A guide that runs a Curator schedule on Event Schedule can add your market as an event source, and your market days appear on it as you publish them; or, once you follow the guide, tick it under Default curator schedules and each new event is sent to it for review. A guide elsewhere can take your iCal or RSS feed address, which you copy from Edit Schedule, Integrations, Calendar text and feeds, so its listing follows your changes. And embedding the calendar on the market\'s own website gives every guide one place to check. All three are free.',
-            ],
-            [
-                'q' => 'Can I run a separate winter or evening market?',
-                'a' => 'Yes, on every plan. Sub-schedules keep the winter market, the midweek evening market and the craft strand on their own strands of the same link, each with a link that shows only those events, so somebody looking for the December markets is not scrolling through the summer.',
             ],
         ];
 

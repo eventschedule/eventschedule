@@ -341,7 +341,6 @@
     <!-- ============================================================ -->
     <!-- 8. Questions, the strip and the finale                       -->
     <!-- ============================================================ -->
-    <x-seo.faq-schema :items="$ptFaqs" />
     <x-marketing.hp-faq :items="$ptFaqs">Participants <span class="hp-ink-grad">questions</span></x-marketing.hp-faq>
 
     <x-marketing.related-pages />

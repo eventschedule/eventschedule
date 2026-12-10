@@ -336,7 +336,6 @@
         </div>
     </section>
 
-    <x-seo.faq-schema :items="$vma['faqs']" />
 
     <x-marketing.related-pages />
 

@@ -15,35 +15,6 @@
         description="Run the entry side of your club from one link: capacity, cover, timed ticket tiers and QR check-in at the door, with zero platform fees on ticket sales."
         audience="Nightclubs and Dance Venues"
         keywords="nightclub event calendar, club night ticketing, door capacity management, QR check-in nightclub, recurring club nights, free nightclub scheduling" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to run a nightclub's entry and calendar with Event Schedule",
-        "description": "Get your club's nights and door online in three steps.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Add your nights",
-                "text": "Set each regular night up once as a recurring event, and use sub-schedules to keep the house night, the hip-hop night and the headline shows apart on the same link."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Set the door",
-                "text": "Turn on registration with a capacity limit for free nights, or add ticket types with their own sales windows so cover changes at a set time."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Scan them in",
-                "text": "Every ticket carries a QR code. Scan it on the door, free on every plan, and on Pro the live check-in dashboard counts arrivals against the tickets sold."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -1131,10 +1102,6 @@
                 'a' => 'Yes. Sharing your nights, running recurring residencies, splitting them into sub-schedules, taking free registrations with a capacity limit, and two-way sync with '.(outlook_sync_enabled() ? 'Google, Outlook or CalDAV' : 'Google or CalDAV').' are all free forever, with no ceiling on the names you take. Scanning the QR on a ticket at the door costs nothing on any plan. Charging cover is Pro at '.plan_price($proMonthly).' a month, which brings the live check-in dashboard for the door and passes with it. Event Schedule charges zero platform fees on tickets either way.',
             ],
             [
-                'q' => 'Can people sign up for a free night without paying?',
-                'a' => 'Yes, on every plan. Turn on registration for the night and set how many places there are. The page shows how many are left and stops taking names once they are gone, so a free night still has a real capacity rather than an open door.',
-            ],
-            [
                 'q' => 'How do I charge less before a certain time?',
                 'a' => 'Give the night more than one ticket type and put a sales window on each. A cheap early tier can stop selling at 11pm and a full-price tier take over after it, so cover changes on the clock without anyone editing the page at the door.',
             ],
@@ -1143,36 +1110,12 @@
                 'a' => 'Yes: early bird, advance, on the door, table, as many as the night needs, each with its own price, quantity and sales window. Charging for them is Pro at '.plan_price($proMonthly).' a month, and Pro is where the rest of the door lives too - add-ons that attach to a ticket, promo codes, and the live check-in dashboard. A guest-list night that costs nothing to get into takes free registrations on any plan. Take payment through your own Stripe or PayPal account, or a payment link or cash on the door, and there are zero platform fees either way.'
             ],
             [
-                'q' => 'Can DJs ask to play at my club?',
-                'a' => 'Yes. Turn on Accept requests and artists can submit a night from your public page. Submissions land on your Requests tab, where you accept or decline before anything reaches your calendar. On Pro you can add your own questions to that form, so a DJ sends their genre and a link to their mixes with the request.',
-            ],
-            [
-                'q' => 'What happens when a night sells out?',
-                'a' => 'Turn on the waitlist for that event and people can join it once tickets are gone. If a ticket is released, the waitlist is notified automatically instead of you working through replies. On a ticketed night the waitlist is Pro; on a free registration night that is full it is free.',
-            ],
-            [
-                'q' => 'Can people ask to hear when tickets go on sale?',
-                'a' => 'Yes, on every plan. Switch on the "Notify me" card, put a night up before tickets are ready, and the event page offers "Tell me when tickets go on sale". People leave an email address, with no account, and hear when tickets go on sale, if the night is cancelled, and again shortly before it starts, plus any change notice you choose to send. Each date of a weekly night keeps its own list, you see how many are waiting on the event\'s Tickets panel, and none of it counts against your newsletter allowance. It is not the waitlist, which is for a night that has already sold out.',
-            ],
-            [
-                'q' => 'Can I refund a ticket if a night is cancelled?',
-                'a' => 'Yes, from the Sales page, on Pro. A Stripe, PayPal or Razorpay sale goes back through the provider, in full or in part, and the sale only changes once the money has moved. A full refund puts those tickets back on sale, and a partial one leaves the ticket valid. A sale taken another way, like cash on the door or a payment link, is marked as refunded and you hand the money back yourself.',
-            ],
-            [
                 'q' => 'How does a nightclub guest list work?',
                 'a' => 'A guest list is a free place on a named list, usually with a time to arrive by, kept for the promoter\'s crowd, friends of the DJs and regulars. Because it costs nothing to join, fewer people show than sign up, so clubs give out more names than the bodies they want: divide the bodies by the share of the list that turned up on recent nights. Here, a night that is all list is Free registration with a limit; a list beside paid tiers is a ticket type priced at zero with a per-order limit of 2 for a plus-one. Both work on every plan and come with a QR code to scan at the door.',
             ],
             [
                 'q' => 'Should a club sell tickets in advance or at the door?',
                 'a' => 'Both, for most nights. Advance tickets tell you the number before the night and reliably bring people in, so use them for headliners, holidays and anything that sells out. Door sales catch the walk-ups and the regulars who never book. Decide the split before you publish: take what you owe guests and keep for the door off the licensed capacity, and only promise the rest online. Charging for advance tickets here is Pro; a door price you take in person needs nothing from us.',
-            ],
-            [
-                'q' => 'How do I show DJ set times on the event page?',
-                'a' => 'Add one part per set on the event\'s Agenda tab, each with a start and an end time, in running order; it shows on the public event page and works on every plan. While times are still moving, publish the lineup with Show times switched off, and switch it on once they are fixed. Name the DJs on the Participants tab too, so each one links to their own page.',
-            ],
-            [
-                'q' => 'Can I mark a club night as 18+ or 21+?',
-                'a' => 'There is no separate age setting, and Event Schedule does not check ages. Say it where people read it: in the night\'s name or short description, which shows on the calendar and the event page, and in Ticket notes (Registration notes on a free night), which go into the confirmation email and onto the ticket. Then check ID at the door before you scan, so anyone refused is not counted as an arrival.',
             ],
         ];
 

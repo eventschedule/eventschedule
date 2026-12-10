@@ -525,10 +525,6 @@
                 'a' => 'A driver posts a ride offer on the event: the city they are setting off from, the direction (to the event, from the event, or a round trip), how many spots they have from 1 to 10, and optionally a departure time, a meeting point and a note. Other attendees see the list, filter it by direction (and by city once there are more than five offers), and ask for a spot with an optional message. The driver approves or declines each request, and an approved spot comes off the count straight away. There is no route matching, no map and no fare splitting: the offer is the whole record.',
             ],
             [
-                'q' => 'Who can offer or request rides?',
-                'a' => 'Anyone with an Event Schedule account, once they are signed in. They do not need a ticket or an RSVP for the event. The carpool list is not public: a visitor who is not signed in is asked to log in first. Before their first offer or request each person accepts a one-time carpool notice confirming they are 18 or older and that Event Schedule is not responsible for what happens on the ride.',
-            ],
-            [
                 'q' => 'When does anyone see my email address or phone number?',
                 'a' => 'Only once a driver has approved a rider. Until then an offer shows the driver\'s name, star rating, city, direction, departure time, meeting point and note, and nothing else. On approval the rider sees the driver\'s email address, and their phone number if they have added one to their profile, both on the carpool page and in the approval email. The driver sees the same details for riders they have approved. A rider who is declined, or who withdraws, never sees them. No email address is ever shown on the public event page, and follower and ticket-buyer email addresses are not part of carpool at all.',
             ],
@@ -537,28 +533,12 @@
                 'a' => 'It is on the Pro plan. There is one switch, on the schedule rather than on each event: Engagement, then Carpool, then Carpool matching. Turn it on and a Carpool link appears on the event pages for that schedule, with a count beside it once there are rides on offer.',
             ],
             [
-                'q' => 'Can drivers charge riders for fuel?',
-                'a' => 'Not through Event Schedule. A ride offer has no price and no payment step, so nothing is charged, collected or split in the app. Anything a driver and their riders agree between themselves happens outside it. As general advice, keep it to a share of fuel and tolls agreed before the trip: rules on charging for lifts differ from country to country, and a driver should check that their insurance covers passengers.',
-            ],
-            [
-                'q' => 'Does it work on a weekly or repeating event?',
-                'a' => 'Yes, and each date keeps its own rides. An offer on a repeating event is tied to one occurrence, so a full car on the 8th has nothing to do with the 15th. The Carpool link on the event page points at the date being viewed.',
-            ],
-            [
                 'q' => 'How does carpool handle safety?',
                 'a' => 'Four ways. Everyone accepts the carpool notice once before taking part. Once the event has finished, a driver and the riders they approved can rate each other from 1 to 5 stars with an optional comment, and the average shows next to that person\'s name on later rides. Those same people, and only those people, can report each other with a reason. And the schedule owner sees every active offer and every report on the event\'s Engagement tab, and can remove an offer, which cancels its requests and emails the riders. Nothing is emailed to the owner, so the tab is where to look.',
             ],
             [
                 'q' => 'How do I organize a carpool for my event?',
                 'a' => 'Give drivers and riders one place to find each other, then fill it. With Event Schedule on Pro you switch on Carpool matching once for the schedule, and every event page gets a Carpool link. Before you announce it, connect your schedule\'s own email settings (on eventschedule.com the carpool emails go out only through them), ask a few regulars who drive to post offers first, and name two or three public meeting points in the event description. Then mention it in the description, in a newsletter a week out and again two days before.',
-            ],
-            [
-                'q' => 'What happens if a driver cancels at the last minute?',
-                'a' => 'The driver pulls the offer, and every rider on it, waiting or approved, is emailed that it has been cancelled. They go back to the carpool page and ask for a spot on another offer, which works up until the event starts for a ride there, and until it ends for a ride home. A rider who drops out withdraws in the same way, the driver is emailed if that rider had been approved, and the spot opens again.',
-            ],
-            [
-                'q' => 'How do people get home from a late event with no public transport?',
-                'a' => 'Plan the ride home separately from the ride there. A from-the-event offer can be posted and asked for until the event ends, so you can mention it from the stage or at the interval, when people realise the last train has gone. Put a taxi number and the last bus time on the event page as a back-up, and remind drivers who are taking people home that they are the ones not drinking.',
             ],
         ];
 

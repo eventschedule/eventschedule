@@ -188,56 +188,16 @@
                 'a' => 'Give every date one home before you agree to it. Keep each room as a sub-schedule, check that room\'s day on the calendar before you say yes, save the date as a Draft the moment it is offered, and let one person turn drafts into confirmed dates. Event Schedule does not warn you about two events in the same room at the same time, so that routine is the check. Private hire is the exception: the booking page only offers times that nothing else on the schedule overlaps.',
             ],
             [
-                'q' => 'What is the difference between a hold and a confirmed booking?',
-                'a' => 'A hold, or pencil, keeps a date for someone while something is still open: a contract, a deposit, an agent\'s answer. A confirmed booking is one you are ready to announce. In Event Schedule a hold is a Draft event, which your team sees and nobody else does, and confirming it is pressing Publish, which puts it on your public calendar, your website embed and the calendar feed. A venue that takes a first and a second hold on one night can save both as drafts, name them that way, and delete the one that is released.',
-            ],
-            [
-                'q' => 'Do booking requests show on my public calendar before I accept them?',
-                'a' => 'Not while Require Approval is on, which is the default. A request waits on the Requests tab, with the sender\'s details when it came from the Booking Form, until you press Accept, which publishes it, or Decline, which removes it. Turn Require Approval off and requests go straight onto your public calendar, which only suits a venue that trusts everyone who has the link. Schedules you name under Approved Schedules skip the queue for events they add from their own schedule.',
-            ],
-            [
                 'q' => 'How do performers request to play at my venue?',
                 'a' => 'Enable the booking inbox on your schedule, and musicians, DJs, and other performers can submit requests to play at your venue. You review each request and approve or decline from your dashboard. Approved events are automatically added to your calendar.',
-            ],
-            [
-                'q' => 'What if an act I book is not on Event Schedule?',
-                'a' => 'List them by name anyway. The event page shows the whole lineup, and every act you name gets a page of its own that says who created it, credits the date to you and stays out of search engines until they claim it. On eventschedule.com you can tick a box to email them an invitation. They claim the page by signing in with the email address you entered for them, and from then on your dates keep appearing on it without waiting for their approval.',
             ],
             [
                 'q' => 'Can I embed the calendar on my venue\'s website?',
                 'a' => 'Yes. Copy a simple embed code and paste it into your website. The calendar updates automatically whenever you add or change events. It works with any website builder including WordPress, Squarespace, and Wix.',
             ],
             [
-                'q' => 'Can each room have its own calendar on our website?',
-                'a' => 'Yes. Every sub-schedule has its own address, such as yourvenue.eventschedule.com/back-room, and you can embed one room on its own by adding schedule= and the room\'s slug to the embed address. Put the main stage\'s calendar on its page of your website, the studio\'s on another, and the whole building on the home page. Each one updates itself when you change an event. Embedding is free on every plan.',
-            ],
-            [
-                'q' => 'Can multiple staff members manage the calendar?',
-                'a' => 'On the Free and Pro plans a schedule has one member: you. The Enterprise plan lets you add a team, up to five members in total on eventschedule.com. Each member is either an admin, who can add and edit events, answer booking requests and see the schedule\'s ticket sales, or a viewer, who can see the schedule without changing it or seeing its sales. Admins and viewers alike can scan tickets at the door from their own phone.',
-            ],
-            [
-                'q' => 'Can people book our function room or studio time?',
-                'a' => 'Yes. Create a bookable type for the space you rent out, set the hours it is available, and guests pick a time on your public booking page. The free plan carries one bookable type, free to book. Pro adds more types, a price paid through Stripe, PayPal, Payfast, Razorpay, a payment link or cash, per-date overrides for holidays, and approval before anything is confirmed.',
-            ],
-            [
-                'q' => 'Can we use our own domain and remove Event Schedule branding?',
-                'a' => 'Removing the Event Schedule branding is part of the Pro plan, along with custom CSS, sponsor logos, an announcement banner and your own favicon. Serving the schedule from your own address, like events.yourvenue.com, is an Enterprise feature and the SSL certificate is issued automatically.',
-            ],
-            [
                 'q' => 'What does it cost to sell tickets?',
                 'a' => 'Putting a price on a ticket needs Pro or Enterprise. Free RSVPs are unlimited at every tier. Event Schedule charges no platform fee on ticket sales at any tier, so the only deduction is your payment processor\'s standard fee. Connect your own Stripe or PayPal account and payouts go straight to you, or take cash at the door.',
-            ],
-            [
-                'q' => 'Can I refund a ticket?',
-                'a' => 'Yes, from the Sales page, on Pro. A Stripe, PayPal or Razorpay sale can be refunded in full or in part, and the money goes back through the provider before the sale changes status. A partial refund keeps the tickets valid, and a full refund frees the tickets and seats to sell again. A sale taken in cash, by payment link, through Payfast or through Invoice Ninja is marked as refunded instead, which records it without moving any money.',
-            ],
-            [
-                'q' => 'Can people ask to hear when tickets go on sale?',
-                'a' => 'Yes, on every plan. Switch on the "Notify me" card and, on the event page, a visitor can leave an email address, and nothing else, under Tell me when tickets go on sale. They get one email when tickets go on sale, one if you cancel, and a reminder shortly before the night, plus any change notice you choose to send. You see how many people are waiting on the event\'s Tickets panel, and the count is never shown publicly.',
-            ],
-            [
-                'q' => 'Can buyers pick their own seat?',
-                'a' => 'Yes, on the Enterprise plan. Draw your room once as a reusable seating plan - levels, sections, rows, tables, standing areas and wheelchair spaces - attach it to an event, and buyers choose their seats off the map. One plan covers every date of a run, and a single date can be changed on its own without touching the rest. Your box office gets the same map to hold seats back, take a booking over the phone, move somebody or release one seat.',
             ],
         ];
 
@@ -884,10 +844,6 @@
     <!-- ------------------------------------------------------------ -->
     <!-- Three steps, closing the dark act                            -->
     <!-- ------------------------------------------------------------ -->
-    <x-seo.howto-schema
-        name="Get your venue calendar online"
-        description="Create a schedule for your venue, add your events, and share the calendar with your audience."
-        :steps="$howToSteps" />
     <section id="steps" class="es-band-dark noise relative scroll-mt-24 overflow-hidden pb-16 pt-4 lg:pb-24 lg:pt-6">
         <div class="pointer-events-none absolute inset-0" aria-hidden="true">
             <div class="grid-overlay absolute inset-0 opacity-20"></div>

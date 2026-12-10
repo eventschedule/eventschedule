@@ -14,35 +14,6 @@
         description="Publish a weekly class timetable once as recurring classes, then sell visits off a pass instead of seats at a single night. Zero platform fees."
         audience="Fitness & Yoga Instructors"
         keywords="fitness class schedule, yoga class calendar, class pass, studio timetable, fitness studio scheduling, free fitness scheduling" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to put a studio timetable online with Event Schedule",
-        "description": "Set the week once, then sell visits rather than single nights.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Set the week",
-                "text": "Create each class once as a recurring event: the days of the week it runs, one start time, a length, and date exceptions for the days you are closed."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Price the visit",
-                "text": "Add a drop-in ticket and a pass. Choose how the pass is spent, how long it lasts, what it covers, and how many people it admits per class."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Share one link",
-                "text": "Put your schedule link in your bio, embed the timetable on your site, and print the follower QR code for the studio door."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -997,48 +968,16 @@
                 'a' => 'Yes, on the free plan. Pick the days of the week a class runs, give it one start time and a length, and add date exceptions for the days you are closed. One recurring event carries one start time, so a 6:30 AM flow and a 6:45 PM vinyasa are two events on the timetable rather than two entries on one row. That is a little more setup, and it keeps each class its own thing with its own tickets.',
             ],
             [
-                'q' => 'How do students find and follow my classes?',
-                'a' => 'You get one link for the whole timetable, so it works in a bio, on a flyer, and as a QR code you can print for the studio door. Students who leave an email address are yours: you see their name and address, and when you add classes they get one digest covering the batch, never one message per class and never more than one every few days. Anything else you want to say is a newsletter you write and send. A student who would rather not give an address can subscribe to your timetable as a live calendar from your schedule page: the next 90 days of classes appear in their own calendar app, and a class you move moves there too.',
-            ],
-            [
-                'q' => 'Can students be told when a workshop goes on sale?',
-                'a' => 'Yes, free on every plan. Switch on the "Notify me" card and, on the page for a class date that is not on sale yet, a student can press "Tell me when tickets go on sale" and leave just an email address, with no account. They get one email when tickets go on sale, one if you cancel it, and a reminder 48 hours before it starts, plus any change notice you choose to send. On a date that is already selling, the same list sits beside the buy button as "Tell me if anything changes". Each date of a recurring class keeps its own list, you see how many people are waiting on the event\'s Tickets panel, and it does not count against your newsletter allowance.',
-            ],
-            [
                 'q' => 'Can I sell class passes and drop-ins?',
                 'a' => 'Yes. Take the money through your own Stripe or PayPal account, or as cash at the desk, a payment link, Invoice Ninja, or Payfast if you charge in rand, or Razorpay if you charge in Indian rupees. Putting a price on a drop-in needs the Pro plan at '.plan_price($proMonthly).' a month, and so do passes: alongside a single drop-in you can sell a visit pass with a set number of visits, a membership that is unlimited until it expires, a festival pass good for each covered class once, or a season pass covering every occurrence of one recurring class. Set how long the pass lasts, whether it covers the whole schedule, one sub-schedule or named classes, and how many people it admits at each class. Event Schedule charges zero platform fees whatever the plan, so past the processor\'s own fee the money is yours.',
-            ],
-            [
-                'q' => 'What happens when somebody cancels at the last minute?',
-                'a' => 'You set a cancellation deadline on the pass, measured in hours before the class starts. Cancel before it and the visit goes back on the pass. After it, your choice applies: either the booking can still be cancelled but the visit stays spent, which releases the mat without giving a no-show a free credit, or cancelling is not allowed at all. You can also cap how many mats pass holders may reserve in advance per date, so a walk-up can still get in.',
-            ],
-            [
-                'q' => 'Can I refund a drop-in or a class pass?',
-                'a' => 'Yes, on Pro, from the Sales page, whether you called a class off or a student is moving away. A Stripe, PayPal or Razorpay payment goes back through the provider, in full or in part, and a partial refund leaves the booking or the pass valid. One paid in cash, through a payment link, Payfast or Invoice Ninja is marked as refunded instead, which records it without moving any money. Event Schedule does not email the student about a refund, so that message is yours to send.',
-            ],
-            [
-                'q' => 'Can students book a one-to-one with me?',
-                'a' => 'Yes, and one appointment type is free. Appointment types are separate from classes: give one a length, a start-time interval, the hours you are open each week, buffers before and after, how much notice you need and how far ahead people may book, then students pick a slot on your public booking page. Each type says whether it happens in the studio, online or by phone, can require your approval before it is confirmed, and can be free or paid by Stripe, PayPal, Payfast, Razorpay, a payment link or cash. Pro lifts the one-type limit, so a private session, an assessment and a beginners consultation can sit side by side. Your classes already count as busy time, so nobody books a session on top of one.',
-            ],
-            [
-                'q' => 'Can my other teachers log in?',
-                'a' => 'The free plan is one login. Multiple team members, capped at five, are an Enterprise feature at '.plan_price($entMonthly).' a month, as is the availability tab that tracks which team members are around on which days. If you only need the timetable to say who is teaching, put the instructor in the class itself and stay on the free plan.',
             ],
             [
                 'q' => 'How do I make a fitness class schedule?',
                 'a' => 'List the hours each room is free and the hours each teacher can teach, and place classes only where the two overlap. Put your most popular classes before work, at lunchtime, straight after work and on weekend mornings, leave ten to fifteen minutes between classes in the same room, and put the level in each class name. Then enter each class once as a recurring event with its days, start time and length, add the teacher on its Participants tab, and take holidays out with Exclude Dates. Share one link, embed the timetable on your website, and print the QR code for the door. All of that is free.',
             ],
             [
-                'q' => 'How many people should I let into a yoga or fitness class?',
-                'a' => 'Work it out from the floor. Give each student about 2 m by 1 m for a yoga mat, take off the teacher\'s space and the walkway, and divide: a 10 m by 6 m room holds about 22 mats. Then take off the pass holders who usually arrive without booking, because their scan is not checked against the room, and set what is left (18 here) as the per-date quantity of the drop-in ticket, or as the Registration Limit on a free class. Equipment classes are simpler: eight reformers means eight places.',
-            ],
-            [
                 'q' => 'Should a studio sell class packs or memberships?',
                 'a' => 'Usually both, plus a drop-in. The drop-in is for visitors and first-timers, a class pack suits the student who comes about once a week, and an unlimited membership suits anyone coming twice a week or more. Price the membership at roughly what five or six drop-ins would cost, so a regular can see it pays for itself. In Event Schedule these are a visit pass and a membership pass, both on Pro. Neither renews by itself: a monthly membership is a pass valid for 30 days that the student buys again each month.',
-            ],
-            [
-                'q' => 'What should I do when I have to cancel one class?',
-                'a' => 'Take that date out of the recurring class with Exclude Dates, so it disappears from your timetable. Excluding a date emails nobody, so find the people who booked it on the Sales page (each row links to the date that was bought), refund any paid drop-ins from there, and tell them yourself when the next class is. Cancel event in the Actions menu is for calling off the whole series, or a one-time event such as a workshop; it can notify everyone who booked, and on eventschedule.com that email reaches buyers once the schedule has its own email settings.',
             ],
         ];
 

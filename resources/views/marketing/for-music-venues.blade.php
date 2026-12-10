@@ -16,35 +16,6 @@
         description="Publish the whole show day on one link: set times for every band on the bill, tickets with zero platform fees, and QR check-in on the door."
         audience="Music Venues"
         keywords="music venue calendar, set times, concert listings, venue ticketing, QR check-in, band booking requests, live music schedule" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to publish a music venue's show day with Event Schedule",
-        "description": "Get the whole show day, not just the doors time, onto one link.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Add the show",
-                "text": "Create the event once, and use sub-schedules to keep the main room and the back room apart on the same link."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Add the running order",
-                "text": "Give the show its parts. Each act gets a name and a start time, and they appear in order on the public event page."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Open the door",
-                "text": "Add ticket types with their own sales windows, then scan QR codes on the night, free on every plan, and on Pro watch the check-in dashboard against your capacity."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -1237,14 +1208,6 @@
                 'a' => 'Yes, on every plan. Give a show its parts, and each act gets a name, an optional description and a start and end time. They appear in order on the public event page, so the bill answers the question instead of you answering it fourteen times on the day.',
             ],
             [
-                'q' => 'Do the bands on the bill need their own account?',
-                'a' => 'No. Name them on the show and the event page lists the whole lineup, with a link to each act that has a page. An act who is not on Event Schedule gets a page of its own, which says which schedule created it and that the act has not claimed it, and it stays out of search engines until they do. If you add their email address, they can claim it by signing in with that address, and the shows you listed stay on it.',
-            ],
-            [
-                'q' => 'Can photos and video be attached to the band that played?',
-                'a' => 'Yes. When a show has parts, fan photos, video and comments attach to the part rather than to the whole night, so a three-band bill ends up with three galleries instead of one pile. Everything waits in an approval queue before it appears.',
-            ],
-            [
                 'q' => 'Can I run more than one room from the same page?',
                 'a' => 'Yes, on every plan. Sub-schedules keep the main room and the back room apart on one link, so somebody looking for the small-room show is not scrolling through two months of everything else.',
             ],
@@ -1253,32 +1216,8 @@
                 'a' => 'Yes. Turn on Accept requests and artists can submit a show from your public page. Submissions collect on your Requests tab, where you accept or decline before anything reaches your calendar. On Pro you can add your own questions to that form, so the details you always end up chasing arrive with the request.',
             ],
             [
-                'q' => 'What do you charge on ticket sales?',
-                'a' => 'Nothing. Event Schedule takes zero platform fees. You connect your own Stripe or PayPal account, the money lands there, and the only deduction is the provider\'s own processing. A payment link or cash on the door works too. There is no per-ticket cut and no booking fee added on top of your price.',
-            ],
-            [
-                'q' => 'Can fans ask to hear when tickets go on sale?',
-                'a' => 'Yes, on every plan. Switch on the "Notify me" card, announce a show before tickets are ready, and the event page offers "Tell me when tickets go on sale". Fans leave an email address, with no account, and hear when tickets go on sale on Event Schedule (selling a priced ticket is Pro), if the show is cancelled, and again shortly before it starts, plus any change notice you choose to send. You see how many are waiting on the event\'s Tickets panel before you open sales, and it never counts against your newsletter allowance.',
-            ],
-            [
-                'q' => 'Can I refund tickets if a show is cancelled?',
-                'a' => 'Yes, from the Sales page, on Pro. A Stripe, PayPal or Razorpay sale goes back through the provider, in full or in part, and the sale only changes once the money has moved. A full refund puts those tickets back on sale, and a partial one leaves the ticket valid. A sale taken another way, like cash on the door or a payment link, is marked as refunded and you return the money yourself.',
-            ],
-            [
                 'q' => 'What should a music venue calendar show for each gig?',
                 'a' => 'The date, the doors time and the time the first act goes on, every act on the bill with the headliner first, the age policy, the advance and door price, whether it is sold out, and how to get tickets. Venue calendars that list only a doors time and a headliner leave fans messaging you for the rest. In Event Schedule each show is an event with its acts named on it, set times on its Agenda tab and a link to buy, and the calendar shows them all on one page that you can also embed on your own site.',
-            ],
-            [
-                'q' => 'How do I keep a hold off the public calendar?',
-                'a' => 'Save the show as a Draft. A draft is seen only by your schedule\'s team, and it is left out of the public page, the calendar feed and '.(outlook_sync_enabled() ? 'any Google or Outlook calendar' : 'any Google calendar').' you sync to. When the date is confirmed, press Publish. If your booker keeps holds in Google Calendar, a schedule that reads from that calendar brings new entries in as drafts unless you chose to publish them on arrival, so a hold does not go public by itself.',
-            ],
-            [
-                'q' => 'Can a promoter who hires the room list the show on my calendar?',
-                'a' => 'Yes. A promoter with a schedule of their own creates the show there and names your venue; it waits on your Requests tab until you accept it, or goes straight on if you added them to Approved Schedules. The tickets are sold under the promoter\'s plan and paid into their own account, you can edit the listing, and only their side can cancel or delete it. A promoter without a schedule can send the show through your request form instead.',
-            ],
-            [
-                'q' => 'Can a weekly night have a different act each week?',
-                'a' => 'Yes, as one event per night. The acts on an event belong to the whole event, so a guest added to a recurring night would appear on every date of it. Make the first night, then clone it from its Actions menu for each week and change the guest, which is free. A residency where the same act plays every week is the case for one recurring event.',
             ],
         ];
 

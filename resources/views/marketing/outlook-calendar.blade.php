@@ -649,44 +649,12 @@
                 'a' => 'Whichever you choose, per schedule. To Outlook pushes your events out. From Outlook pulls Outlook items in. Both ways does both, so a change in either place reaches the other. Off leaves the account connected but stops the sync.',
             ],
             [
-                'q' => 'How quickly do changes sync?',
-                'a' => 'Outbound, the Outlook item is written when you save the event. Inbound, usually within a minute or two: Event Schedule holds a Microsoft Graph change-notification subscription on your calendar, so Outlook reports a change as it happens and the change is read in the background. Behind that sits a poll every fifteen minutes, so a notification that goes missing does not cost you the change. The subscription itself lasts about sixty hours and is renewed nightly.',
-            ],
-            [
                 'q' => 'Does it work with personal Microsoft accounts and work accounts?',
                 'a' => 'Both. Personal Microsoft accounts such as Outlook.com, Hotmail and Live work, and so do Microsoft 365 work or school accounts. The one difference is Teams: personal accounts cannot host a Teams meeting, so the event is still created in Outlook, just without one attached.',
             ],
             [
-                'q' => 'Why does Microsoft say I need admin approval?',
-                'a' => 'Your organization has switched off the right for people to approve apps for themselves, which many Microsoft 365 tenants do. Nothing is wrong with your account. Ask your IT team to approve Event Schedule for the calendar permission it asks for, which is delegated: it acts as you and reaches only what your own account can. Then connect again. Personal Outlook.com accounts never see this screen.',
-            ],
-            [
-                'q' => 'Can I sync a calendar that only lives in Outlook on my computer?',
-                'a' => 'No. The sync talks to Microsoft\'s cloud through Microsoft Graph, so it reaches calendars stored in a Microsoft 365 or Outlook.com account. A calendar kept in a local data file, or under an IMAP mail account, never leaves your PC, so no online service can see it. A Google or iCloud calendar that Outlook merely displays is reached through Google Calendar sync or CalDAV sync instead.',
-            ],
-            [
-                'q' => 'What happens if I delete an event in Outlook?',
-                'a' => 'That is your call, set once per schedule: keep the event, mark it cancelled so the date leaves your public calendar, or delete it here too. Delete has one brake: an event with ticket sales on it is hidden instead, so its sales records survive. The same setting governs Google Calendar inbound sync. Event Schedule also checks why Graph reported the event as gone, and only applies the policy to a real deletion, so an event that merely moved out of the sync window is left alone.',
-            ],
-            [
-                'q' => 'Can I sync a single event rather than the whole schedule?',
-                'a' => 'Yes, once the schedule is set to send events out (To Outlook Calendar, or Bidirectional Sync). Each saved event then has a Calendar sync line at the end of its Listing tab, reading Synced or Not synced with the reason, and Sync Now copies just that event at once while Remove takes it off Outlook again. A draft, an Internal event or a cancelled one is not offered Sync Now. The schedule-level direction covers everything else.',
-            ],
-            [
-                'q' => 'Do recurring events send every date to Outlook?',
-                'a' => 'No. Outlook sync works at the event level, so a recurring event goes across as one Outlook item rather than one per date. If you want every date in a calendar, use the published iCal feed or the per-date iCal download, which do expand recurring events.',
-            ],
-            [
                 'q' => 'Why is my event not showing up in Outlook?',
                 'a' => 'Check, in order: the event is published, because Draft and Internal events are never sent; the schedule is set to To Outlook Calendar or Bidirectional Sync, because From only reads; you are looking at the calendar chosen for the schedule, which may not be your main one, so tick it in Outlook\'s calendar list; and the event was saved after you connected, or has been saved since. The Calendar sync line at the end of the event\'s Listing tab says Synced or Not synced, with the reason, and Sync Now sends it at once.',
-            ],
-            [
-                'q' => 'Can guests subscribe to my schedule in Outlook without an account?',
-                'a' => 'Yes, and that is a separate thing from sync, with nothing to connect on your side. Your pages offer Subscribe to all events from your schedule, in the Add to Calendar menu and beside the email sign-up. It is the schedule\'s live iCal feed, which Outlook adds as a calendar subscribed from the web and keeps re-reading, so a date you move moves for them too. It carries your public events, with each date of a recurring event for the next ninety days, and it asks for no email address and no account.',
-            ],
-            [
-                'q' => 'Does Outlook Calendar sync work with selfhosted Event Schedule?',
-                'a' => 'Yes. Register your own application in Microsoft Entra, then set the client ID, client secret, redirect URI, tenant and webhook secret in your environment file. The selfhost guide walks through the app registration, the permission scope and the webhook endpoint.',
             ],
         ];
 

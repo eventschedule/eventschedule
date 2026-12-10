@@ -670,18 +670,6 @@
                 'a' => 'Only what the read needs: the text you pasted, the image you added or the text of the page behind your link, with your schedule\'s category and custom field names so the answer fits your schedule. Never your password or payment details. A calendar feed or a page\'s own event data is read directly, so none of it goes to a provider. The import box says when what you add will be read by an AI service, and the privacy policy names the provider this service uses. On a selfhosted install it goes to whichever provider\'s API key you configured.',
             ],
             [
-                'q' => 'Can I undo an import?',
-                'a' => 'Yes, for 24 hours. When an import finishes, your schedule shows what it added with an Undo this import button, which removes those events and nothing else: events you created by hand and earlier imports stay. An imported event that somebody already holds a ticket or booking for is kept, and the page tells you how many were kept. Undo works in the browser you imported with, while you stay signed in.',
-            ],
-            [
-                'q' => 'How many events can I import a day?',
-                'a' => 'The allowance counts AI reads, not events. Each schedule gets 50 a day on Free and Pro and 100 on Enterprise, and one read of a pasted list or a flyer can return many events. A link to a calendar feed, or to a page that publishes its events as data, uses none of it and returns up to 100 events per read. Separately, a schedule on eventschedule.com can create only so many events in one day, and an import that reaches that limit stops and says so. A selfhosted install has no daily limit on AI reads.',
-            ],
-            [
-                'q' => 'Can one image become several events?',
-                'a' => 'Yes. The parser returns a list, not a single record, and it is told to split distinct performers into separate events. A month grid or a festival line-up comes back as one row per event, each with its own date, venue and performer, and you save them one at a time or all together.',
-            ],
-            [
                 // EventController::guestParse: the same EventParser::parseEvent call, on the
                 // public submission route, metered against the RECEIVING schedule's allowance.
                 'q' => 'Do the people submitting events to me get the parser too?',
@@ -690,36 +678,6 @@
             [
                 'q' => 'Which AI features are free and which are Enterprise?',
                 'a' => 'Event parsing and whole-schedule translation are on every plan, including the free one. Agenda scanning into event parts, description writing, flyer generation, schedule style generation, the AI pass over graphic email text and event creation over WhatsApp are Enterprise. Parsing is metered by a daily allowance rather than a plan gate, and a selfhosted install has no cap at all.',
-            ],
-            [
-                'q' => 'Does the AI ever save anything without me?',
-                'a' => 'Not from the import screen. Parsed events land in a preview where every field is an editable input, and nothing reaches your schedule until you save that row. The one exception is WhatsApp on Enterprise, which is designed to be hands free: it parses the message and creates the event, then messages you back a link so you can go and correct it.',
-            ],
-            [
-                'q' => 'Will it create a duplicate venue?',
-                'a' => 'It tries hard not to. Before making anything, it looks for a venue you already own with that name, then for a venue in the same city with the same name or street, then among the venues this schedule already shares an event with. When you press save the normalised name, city and country are looked up one more time, whatever screen the event came from. Only when all of that misses is a venue created, from the address you checked in the preview. Performers get a shorter version of the same treatment: the parsed name plus your country first, then the performers this schedule already works with.',
-            ],
-            [
-                // EventRepo::saveEvent creates the schedule, RoleController::viewGuestUnclaimed renders
-                // it noindex, AccountClaims::claimSchedule hands it over and claimNotMeSubmit takes it down.
-                'q' => 'What happens to a performer or venue that is not on Event Schedule?',
-                'a' => 'Saving the event creates a schedule for them, carrying the name and any contact details in the row you saved. Its page is public but kept out of search engines: it says which schedule created it and that it has not been claimed, and credits each date to the schedule that added it. On your event page, a performer\'s name links to it. Whoever signs in with the email address or phone number on it can claim the page and run it from then on, and the dates you already listed stay where they are. Somebody holding that address who says it is not them takes the page down at once; anyone else\'s request is recorded for review. If the address already belongs to an account, the page is theirs from the start.',
-            ],
-            [
-                'q' => 'What if the event is already on my schedule?',
-                'a' => 'The preview tells you. If an upcoming event on this schedule already has the same registration link, or the same start time plus the same venue address or the same performer, the row links to the event that exists instead of quietly making a second copy of it.',
-            ],
-            [
-                'q' => 'Can I teach it my agenda format?',
-                'a' => 'Yes, for agenda scanning. You can write instructions like "each line is a session, format is time then speaker then topic, ignore the lunch breaks" and either use them once or save them as the default for the whole schedule, with a per event override. Agenda scanning is an Enterprise feature.',
-            ],
-            [
-                'q' => 'Which languages does it work in?',
-                'a' => 'Parsing is not restricted to a list: fields are kept in the language they were written in, and where a translated twin exists the AI fills that too. The separate translation feature covers '.$langCount.' languages: '.$langList.'. Pick one target language for the schedule and visitors can switch between your language and it.',
-            ],
-            [
-                'q' => 'Which models are behind this, and what if I selfhost?',
-                'a' => 'Text parsing, writing and translation go to Google Gemini by default, or to OpenAI where that is the configured text provider; image generation goes to OpenAI by default. A selfhosted install brings its own API keys, which is why the daily allowances do not apply there: you are paying the model provider directly rather than us.',
             ],
         ];
 

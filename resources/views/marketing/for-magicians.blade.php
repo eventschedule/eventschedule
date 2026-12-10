@@ -17,35 +17,6 @@
         description="Every show and residency on one link, a booking form for corporate and private gigs, and private dates kept off your page. Free, with zero platform fees."
         audience="Magicians"
         keywords="magician schedule, magic show calendar, magician booking platform, magic event management, free magician scheduling, private event magician booking, close-up magic schedule, corporate magician calendar, mentalist show scheduling" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How magicians get their performance schedule online with Event Schedule",
-        "description": "Get your performance schedule online in three steps.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Add your shows",
-                "text": "Paste a booking email and AI parsing drafts the event for you, or import from Google Calendar. Set a weekly residency once as a recurring event."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Share one link",
-                "text": "Add your schedule link to your bio, EPK, and booking website, or embed the calendar on any page. Planners see your dates and send a booking request from the same link."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Fill the room",
-                "text": "Fans who sign up with their email get a digest automatically when you add shows, at most one every three days. The newsletters you write reach their inboxes directly."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -1476,13 +1447,8 @@
                             ['q' => 'Is Event Schedule free for magicians?', 'a' => 'Yes. Event Schedule is free forever for sharing your show schedule, building a following, and syncing with Google Calendar. Free registration is unlimited on it, and the QR on each place is scanned at the door on any plan. Putting a price on a ticket is the Pro half. Newsletters are free at 10 a month, counted per recipient rather than per send. Zero platform fees on ticket sales, on any plan.'],
                             ['q' => 'Can I keep private and corporate bookings off my public schedule?', 'a' => 'Yes. Save any booking as a draft and it stays off your public schedule until you publish it. Drafts are free and unlimited, so you can hold close-up gigs and corporate dates privately. On the Enterprise plan you can also make events internal or unlisted with an optional password for private and corporate clients.'],
                             ['q' => 'How do I take booking requests for corporate events and private parties?', 'a' => 'Switch on Accept requests in the Requests row of your schedule\'s Engagement settings. An event schedule always uses the Booking Form, so a planner fills in one plain form on your page with their name and email, needs no account, and the request waits on your Requests tab. Add Request Terms with your booking policy, make the date and location required, and on Pro ask questions of your own, such as the head count and the kind of event. The form itself is free on every plan. Accepting puts the event on your public schedule, so set a private booking to Draft once you have accepted it.'],
-                            ['q' => 'Should a magician publish their availability?', 'a' => 'Usually not as a calendar of free dates. Planners ask for a specific date, and the booking form lets them. With private gigs kept as Drafts, your public page shows only the shows people can attend, so an empty-looking Saturday may not be free: say "ask about your date" in your Request Terms. On Enterprise, availability lets you and your team mark the dates you cannot work on the shared calendar, and it is never shown to the public.'],
                             ['q' => 'What should a magic show listing include?', 'a' => 'The format (close-up, parlor, stage illusion or mentalism), the start and end time, who the show suits and any minimum age, whether volunteers are invited up, how many seats there are and what happens to latecomers, the ticket tiers, and a photograph rather than a logo. Leave the effects unexplained: the listing sells the evening, not the secret.'],
-                            ['q' => 'Can I sell gift cards or season passes for my shows?', 'a' => 'Yes. On the Pro plan, once your schedule has its own email settings on eventschedule.com, you can sell balance-tracked gift cards that buyers send to a recipient by email, redeemable toward tickets for any show on your schedule. You can also sell multi-use passes like a parlor-show season pass, with usage tracked automatically. Zero platform fees apply to both.'],
                             ['q' => 'Can I sell tickets to my magic shows?', 'a' => 'Yes, on the Pro plan, which is what a ticket carrying a price needs; free registration for a show you are not charging for is unlimited without it. Take payment through Stripe or PayPal straight to your own account, or through Payfast (rand only), Razorpay (Indian rupees only), Invoice Ninja, a payment link or cash. Create ticket types for general admission, VIP, and meet-and-greet packages, each with a QR code for check-in at the door. On Pro, a waitlist tells fans when a sold-out show frees a seat. If a show is called off, a Stripe, PayPal or Razorpay sale can be refunded in full or in part from the Sales page, and the money goes back through the provider. Zero platform fees, so the only deduction is your payment provider\'s own.'],
-                            ['q' => 'Can I run a weekly residency without re-entering the same show?', 'a' => 'Yes. Set up your show once as a recurring event with a day-of-week pattern, and add date exceptions for the weeks you are away. On the Pro plan you can also save any event as a template, so repeat corporate formats take two clicks instead of a blank form.'],
-                            ['q' => 'How do planners and fans find my shows?', 'a' => 'Share one schedule link in your bio, EPK, and booking website, or embed the calendar on any page, and planners send a booking request from the same link. Fans who sign up for email get a digest automatically when you add a show, and newsletters reach their inboxes directly. Fans who would rather not give an email can subscribe to your calendar feed instead. On a single show, once you switch on the "Notify me" card, anyone can leave just an email address to hear when its tickets go on sale, if it is cancelled, and shortly before it starts, plus any change notice you send. Two-way '.(outlook_sync_enabled() ? 'Google, Outlook, and CalDAV' : 'Google and CalDAV').' sync keeps your own calendar current.'],
-                            ['q' => 'A venue listed my show before I signed up. Is there a page for me already?', 'a' => 'There may be. When a venue or promoter names an act that is not on Event Schedule, its event page still shows that act on the bill by name, and the app creates a page for the act. That page says which schedule created it and that you have not claimed it, credits each date to the schedule that added it, and stays out of search engines until it is claimed. If it carries your email address, create an account or sign in with that address and press Claim this page: it becomes your schedule, and the venues that already listed you keep listing you without asking again, while anyone new sends a request you accept. If it is not you, This is not me takes it down.'],
                         ];
                     @endphp
                     @foreach ($faqs as ['q' => $q, 'a' => $a])

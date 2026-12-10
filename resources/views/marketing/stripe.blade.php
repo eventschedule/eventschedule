@@ -929,40 +929,8 @@
                 'a' => 'Yes, when your Stripe account offers them. Event Schedule sends buyers to Stripe\'s hosted Checkout without fixing the list of methods, so Stripe shows the ones you have turned on in your Dashboard that suit the buyer\'s device, currency and amount. Stripe\'s documentation says Apple Pay works on hosted Checkout with no extra setup. Buyers never type card details into an Event Schedule page.',
             ],
             [
-                'q' => 'Can I take Stripe payments for appointments?',
-                'a' => 'Yes. A booking type can take payment through the same connected Stripe account, a payment link or cash. Every plan includes one free booking type; putting a price on a booking type, or offering more than one, is Pro. A paid booking is refunded from the Sales page like a ticket.',
-            ],
-            [
                 'q' => 'When does the money reach my bank?',
                 'a' => 'When Stripe pays it out: the money is in your Stripe balance and never passes through an Event Schedule account. Stripe\'s documentation says a first payout typically arrives 7 to 14 days after your first live payment, depending on your industry, country and risk level, and after that follows the schedule you choose in the Stripe Dashboard (daily, weekly, monthly or manual, where your country allows it).',
-            ],
-            [
-                'q' => 'How do refunds work?',
-                'a' => 'From the Sales page, in full or in part, on Pro. The money goes back through Stripe first, and only then does the sale change here. A full refund invalidates the tickets, puts the seats back on sale and takes the sale out of your revenue figures. A partial refund leaves the sale paid and its tickets valid, and the Sales page shows how much has gone back so far. Stripe does not return its processing fee on a refund, and says a refund typically takes 5 to 10 business days to reach the buyer\'s statement. An installment plan is refunded payment by payment, and only in full.',
-            ],
-            [
-                'q' => 'Can I refund from the Stripe Dashboard instead?',
-                'a' => 'You can, but Event Schedule will not hear about it: no refund event comes back from Stripe, so the sale here would still read as paid and its tickets would still scan. Refunding from the Sales page keeps the two in step, and the refund still shows in your Stripe Dashboard. Outside installment plans, which remember the account that took each payment, it is issued on the Stripe account you are connected to now, so if you have switched accounts since the sale it fails rather than coming out of the wrong one.',
-            ],
-            [
-                'q' => 'Which countries and currencies does it work in?',
-                'a' => 'Anywhere you can open a Stripe account, which is Stripe\'s own list of countries. Each event is priced in one of '.count(\App\Utils\MoneyUtils::currencies()).' currencies, including USD, EUR, GBP, CAD, AUD, JPY, INR, BRL, ILS, ZAR and SGD. Stripe is charged in that currency, and zero-decimal currencies such as JPY and KRW are handled in whole units rather than cents.',
-            ],
-            [
-                'q' => 'Does it handle sales tax or VAT?',
-                'a' => 'No. Event Schedule does not calculate or collect sales tax or VAT, and does not switch on Stripe Tax for the charge. Price tickets to include what you owe, and on Pro export the sales as CSV when it is time to file.',
-            ],
-            [
-                'q' => 'What happens if Stripe setup is not finished?',
-                'a' => 'Until Stripe has what it needs, the Stripe row under Payment Methods reads Setup not finished and Stripe is not offered as a payment method on an event, so nothing can go on sale that cannot be paid for. If Stripe finishes its review after you leave its onboarding, press Connect Stripe again and the row picks it up. Disconnect removes the link to your Stripe account here without touching the account itself.',
-            ],
-            [
-                'q' => 'Can buyers pay in installments?',
-                'a' => 'Yes, on the Pro plan, and only through Stripe, because it is the one route that can charge a saved card again later. The buyer pays the first installment at checkout and the ticket is valid straight away; the rest are charged to the same card on schedule. If a payment is missed, the ticket is held at the door until the plan is settled.',
-            ],
-            [
-                'q' => 'Can a selfhosted install take Stripe payments?',
-                'a' => 'Yes. Instead of Stripe Connect you put your own Stripe keys and webhook signing secret in the environment file, and the install charges through that account directly. The setup, including which webhook events to send, is written up in the selfhosted Stripe guide.',
             ],
         ];
 

@@ -15,35 +15,6 @@
         description="Run open mic sign-ups, reading series, and workshops from one link. Free registration with a capacity limit, recurring dates, and zero platform fees on tickets."
         audience="Poets, Storytellers, and Open Mic Hosts"
         keywords="open mic schedule, poetry reading calendar, open mic sign up sheet, spoken word event management, poetry slam scheduling, storytelling event calendar, free open mic software" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to run an open mic sign-up list with Event Schedule",
-        "description": "Put your open mic list online in three steps.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Start the list",
-                "text": "Add the mic as a recurring event, turn on registration, and set how many spots there are. Skip a date when the room is closed for a holiday."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Share one link",
-                "text": "Put the link in your bio, on the venue's site, and on the back of your chapbook, or embed the calendar on a page you already have."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Let them sign up",
-                "text": "Poets take a spot themselves. You can see the list from anywhere, and the page stops taking names once every spot is gone."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -847,10 +818,6 @@
                 'a' => 'Yes. Turn on registration for the night and set how many spots there are; on a recurring mic the count is per date. Performers claim a spot from the event page, the page shows how many are left, and it stops taking names once they are gone. A poet who cannot make it cancels from the link in their confirmation email, which frees the spot, and once a night is full the next poet can join its waitlist and is emailed when a spot opens. Registration and its waitlist are free on every plan.',
             ],
             [
-                'q' => "Can I ask performers what they're reading?",
-                'a' => 'Yes, on the Pro plan. Custom fields let you add your own questions to the sign-up form, so a poet answers "what are you reading", "how long is it", or a content note when they take a spot, and each answer is stored with their registration. You can also let people submit a whole event for your schedule, on any plan, and it lands on your Requests tab. On Pro your own fields can appear on that form too, where a text answer can be checked against a pattern with a hint you write.',
-            ],
-            [
                 'q' => 'How do I run a mic that happens every second Tuesday?',
                 'a' => 'Set it up once as a recurring event with a day-of-week pattern, then add date exceptions for the weeks the room is closed or the holiday lands on your night. Recurring events and exceptions are free on every plan.',
             ],
@@ -859,32 +826,8 @@
                 'a' => 'Three minutes suits a poetry or slam-style mic, where most readers bring one piece. Five minutes, or two short poems, whichever comes first, suits a mixed room with first-timers and poets trying new work. Prose, memoir and storytelling nights need eight to ten minutes, because a story cut at minute five does not land. Whatever you choose, add about a minute per reader for the walk to the mic and the applause when you work out how many fit.',
             ],
             [
-                'q' => 'How many people should be on an open mic list?',
-                'a' => 'Work backwards from the time you have. Take the length of the night, subtract the welcome, the feature, any break and the close, then divide what is left by the slot length plus a minute for changeover. A two-hour night with a five-minute welcome, a 20-minute feature, a 10-minute break and a five-minute close leaves 80 minutes: twenty readers at three minutes, thirteen at five, or eight at eight. Set that number as the Registration Limit, which counts per date on a recurring mic.',
-            ],
-            [
-                'q' => 'Should open mic sign-ups be online or at the door?',
-                'a' => 'Online suits a small room that fills early or poets who travel to read; at the door suits a walk-in scene where the list rarely fills. Many busy mics split it: part of the list online, the rest on paper at the door from a set time. To split it, set the Registration Limit to the online share only and say in the description how many slots go up at the door and when. The form refuses a second sign-up from the same email address for the same date, so nobody books twice under one address.',
-            ],
-            [
                 'q' => 'How do I cut down on no-shows at an open mic?',
                 'a' => 'Make it easy to give a slot back. Everyone registered by then gets a reminder email before the night (on by default on Pro and Enterprise; on the free plan you switch it on), one day ahead by default, with a link to cancel that frees the spot, and when a full night has a waitlist the next person is emailed. Say in your house rules that a poet who misses their name goes to the end of the list, and if your no-shows are steady, keep a few slots for the door instead of putting the whole list online.',
-            ],
-            [
-                'q' => 'Can I keep the open mic, the feature series, and workshops on one page?',
-                'a' => 'Yes. Sub-schedules split one schedule into strands, so the weekly mic, the featured reading series, and your workshops each sit in their own section of the same link. Sub-schedules are free on every plan.',
-            ],
-            [
-                'q' => 'Can I sell tickets to a featured reading?',
-                'a' => 'Yes, on the Pro plan at '.plan_price($proMonthly).' a month, which is what lets a ticket carry a price. Take the money through your own Stripe or PayPal account, or by payment link or cash, with the QR code scanned at the door like any other. Pro adds the live check-in dashboard as well, and it is also what a season pass across the whole series needs. A night you run for nothing takes free registrations on any plan. Event Schedule takes zero platform fees on any of it, so the only deduction is your payment provider\'s own, and a Stripe, PayPal or Razorpay sale can be refunded in full or in part from the Sales page.',
-            ],
-            [
-                'q' => 'Can people ask to hear about a night before sign-up opens?',
-                'a' => 'Yes, once you switch on the "Notify me" card. Anyone can then leave just an email address on the night\'s page, with no account and no subscription to your schedule. They get a reminder shortly before it starts, word if it is cancelled, and any change notice you send, and if the night sells tickets, one email when they go on sale. Registration takes names from the moment you switch it on, so there is no opening email for it.',
-            ],
-            [
-                'q' => 'A bookstore listed me as its feature. Is there a page for me already?',
-                'a' => 'There may be. When a bookstore, venue or series names a reader who is not on Event Schedule, its event page still shows that reader by name, and the app creates a page for them. That page says which schedule created it and that you have not claimed it, credits each date to the schedule that added it, and stays out of search engines until it is claimed. If it carries your email address, create an account or sign in with that address and press Claim this page: it becomes your schedule, and the series that already listed you keep listing you without asking again, while anyone new sends a request you accept. If it is not you, This is not me takes it down.',
             ],
         ];
 

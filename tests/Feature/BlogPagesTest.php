@@ -355,6 +355,31 @@ class BlogPagesTest extends TestCase
         $this->assertSame(BlogReview::HIDE, $post->fresh()->review['action']);
     }
 
+    /**
+     * A post kept out of the index (2026-12-10: 206 of 257) still answers at its address, but the
+     * blog no longer offers it: not on the front page, a section, the audience directory, a search,
+     * the feed or a related strip, and no marketing page links it. Before, only the sitemap and
+     * the related strip left it out, so every list still sent readers and crawlers to it.
+     */
+    public function test_a_noindexed_post_leaves_every_list_and_every_link(): void
+    {
+        $kept = $this->makePost(['slug' => 'for-resident-djs', 'title' => 'Resident DJs: the kept post', 'category' => 'by-event', 'tags' => ['djs']]);
+        $hidden = $this->makePost(['slug' => 'for-touring-djs', 'title' => 'Touring DJs: the hidden post', 'category' => 'by-event', 'tags' => ['djs']]);
+        $hidden->forceFill(['noindex' => true])->save();
+
+        $this->assertStringContainsString('noindex, follow', $this->get('/blog/for-touring-djs')->assertOk()->getContent());
+
+        foreach (['/blog', route('blog.category', 'by-event'), '/blog?q=DJs', '/blog?tag=djs', '/blog/feed', '/blog/for-resident-djs'] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertStringNotContainsString('the hidden post', $html, $url.' still offers the noindexed post');
+        }
+        $this->assertStringContainsString('the kept post', $this->get('/blog')->getContent());
+
+        $djs = $this->get('/for-djs')->assertOk()->getContent();
+        $this->assertStringContainsString('href="'.blog_url('/for-resident-djs').'"', $djs);
+        $this->assertStringNotContainsString(blog_url('/for-touring-djs'), $djs, '/for-djs links a noindexed post');
+    }
+
     public function test_the_audience_posts_are_a_directory_by_kind_of_event(): void
     {
         $this->makePost(['slug' => 'for-solo-artists', 'title' => 'Solo artists: a title', 'category' => 'by-event']);

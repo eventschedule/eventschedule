@@ -1811,47 +1811,4 @@
     </section>
 
 
-    <x-slot:schema>
-        <script type="application/ld+json" {!! nonce_attr() !!}>
-        {
-            "@context": "https://schema.org",
-            "@type": "HowTo",
-            "name": "How to Sell Tickets with Event Schedule",
-            "description": "Set up ticketing for your events with payment processing, ticket types, and QR code check-ins.",
-            "totalTime": "PT10M",
-            "step": [
-                {
-                    "@type": "HowToStep",
-                    "name": "Connect Stripe",
-                    "text": "Go to Admin Panel, then Settings, then Payment Methods, and click Connect Stripe. Complete the Stripe onboarding process.",
-                    "url": "{{ url(route('marketing.docs.tickets')) }}#payment-setup"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Create Ticket Types",
-                    "text": "Edit your event, open the Tickets tab, press Sell tickets, and add a type with a price and quantity.",
-                    "url": "{{ url(route('marketing.docs.tickets')) }}#ticket-types"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Manage Sales",
-                    "text": "View all purchases, payment status, and check-in status from Admin Panel, then Sales.",
-                    "url": "{{ url(route('marketing.docs.tickets')) }}#managing-sales"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Track Check-ins",
-                    "text": "Use the real-time check-in dashboard at Admin Panel, then Sales, then Check-in, to monitor attendance with progress bars and a live activity feed.",
-                    "url": "{{ url(route('marketing.docs.tickets')) }}#checkin-dashboard"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Check In Attendees",
-                    "text": "Go to Admin Panel, then Sales on your phone, click Scan Ticket, and point your camera at the QR code.",
-                    "url": "{{ url(route('marketing.docs.tickets')) }}#check-in"
-                }
-            ]
-        }
-        </script>
-    </x-slot:schema>
 </x-docs-page>

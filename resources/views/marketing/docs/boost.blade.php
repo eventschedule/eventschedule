@@ -845,35 +845,4 @@
     </section>
 
 
-    <x-slot:schema>
-        <script type="application/ld+json" {!! nonce_attr() !!}>
-        {
-            "@context": "https://schema.org",
-            "@type": "HowTo",
-            "name": "How to Boost Events with Event Schedule",
-            "description": "Promote your events with Facebook and Instagram ad campaigns{{ $guidePromotions ? ', or promoted cards on other schedules,' : '' }} using Event Schedule's Boost feature.",
-            "totalTime": "PT5M",
-            "step": [
-                {
-                    "@type": "HowToStep",
-                    "name": "Select an Event",
-                    "text": "Open Boost, press Boost Event and choose an upcoming event, then pick a channel. Boost pulls in the name, date, venue and image automatically.",
-                    "url": "{{ url(route('marketing.docs.boost')) }}#quick-mode"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Set Your Budget",
-                    "text": "Drag the budget slider between the site minimum and your current spending limit. The cost breakdown updates as you drag.",
-                    "url": "{{ url(route('marketing.docs.boost')) }}#quick-mode"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Launch Your Campaign",
-                    "text": "Pay by card or from boost credit and the campaign goes live. Track impressions, reach, clicks and conversions from the campaign page.",
-                    "url": "{{ url(route('marketing.docs.boost')) }}#analytics"
-                }
-            ]
-        }
-        </script>
-    </x-slot:schema>
 </x-docs-page>

@@ -156,10 +156,9 @@ final class SitemapQueries
     {
         return BlogPost::query()
             ->select(['id', 'slug', 'published_at', 'updated_at', 'is_published'])
-            ->published()
             // A post an admin marked noindex renders `noindex, follow`; listing it here would
             // ask Google to crawl a URL the page itself refuses.
-            ->where('noindex', false);
+            ->listed();
     }
 
     /**

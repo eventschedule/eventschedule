@@ -1182,47 +1182,4 @@
     </section>
 
 
-    <x-slot:schema>
-        <script type="application/ld+json" {!! nonce_attr() !!}>
-        {
-            "@context": "https://schema.org",
-            "@type": "HowTo",
-            "name": "How to Create Events in Event Schedule",
-            "description": "Learn how to add events to your schedule and configure event settings like venue, participants, tickets, and more.",
-            "totalTime": "PT3M",
-            "step": [
-                {
-                    "@type": "HowToStep",
-                    "name": "Open the Schedule",
-                    "text": "Pick the schedule in the sidebar of the admin panel and open its Schedule tab.",
-                    "url": "{{ url(route('marketing.docs.creating_events')) }}#manual"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Click Add Event",
-                    "text": "Click the Add Event button above the calendar to open the event form.",
-                    "url": "{{ url(route('marketing.docs.creating_events')) }}#manual"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Fill in the Event Tab",
-                    "text": "Enter the event name and its date and time, add a flyer image, and open About for the description.",
-                    "url": "{{ url(route('marketing.docs.creating_events')) }}#details"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Set the Location",
-                    "text": "Pick one of your saved venues, enter a new one, or mark the event as online with a join link.",
-                    "url": "{{ url(route('marketing.docs.creating_events')) }}#venue"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Save the Event",
-                    "text": "Click Publish in the bar at the bottom of the form, or Save draft and then Publish when you are ready.",
-                    "url": "{{ url(route('marketing.docs.creating_events')) }}#manual"
-                }
-            ]
-        }
-        </script>
-    </x-slot:schema>
 </x-docs-page>

@@ -16,35 +16,6 @@
         description="Set a course up once as a term: the night it meets, the weeks you skip, and the session it ends on. Sell the whole term from one link with zero platform fees."
         audience="Online Instructors"
         keywords="online class scheduling, virtual class platform, sell online classes, online teaching, class registration software" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to put a term of online classes online with Event Schedule",
-        "description": "Set the term up once and take registrations for every session from one link.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Write the term",
-                "text": "Create the course as a recurring event, pick the night it meets, and end the recurrence after a set number of sessions or on a closing date."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Skip the weeks you are off",
-                "text": "Add date exceptions for the holiday weeks, and paste your class link on the course. Everyone who signs up finds it on their ticket page, and in the reminder (not sent to season pass holders)."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Open the register",
-                "text": "Set a seat cap counted per session date, then take free registrations or sell single sessions and multi-visit class cards."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -1242,38 +1213,6 @@
             [
                 'q' => 'How do students get the link to an online class?',
                 'a' => 'By signing up for a session. Your public schedule shows each class with its time and only the domain of the meeting link, such as zoom.us. A student who registers or buys a seat gets a confirmation email with a calendar invite and a button to their ticket page, and that page shows the full link. The reminder email before the session carries the link again; reminders are on by default on Pro and Enterprise (on the free plan you switch them on), 1 day before, and can be moved to 3 hours or to 2 or 3 days. Someone who holds a season pass for the term finds the link on their pass page, but is not sent the reminder.',
-            ],
-            [
-                'q' => 'Should I sell an online course as a whole term or class by class?',
-                'a' => 'Sell the whole term when the lessons build on each other and you want the same students every week: a season pass on the course covers every date in one purchase, on the Pro plan. Sell class by class when each session stands alone, such as fitness, a conversation hour or a weekly clinic: each registration or ticket is for one date and comes with that date\'s link and reminder. A visit card across several classes suits regulars at a studio, but its page carries only the link of the event it was sold on and names the other classes without theirs, so for classes held only online you would send those links to card holders yourself.',
-            ],
-            [
-                'q' => 'How many students should an online class have?',
-                'a' => 'As many as you can see and hear properly. As rough guides: 6 to 10 for conversation or language practice, 8 to 12 for coaching or critique, 10 to 16 for hands-on classes such as coding, cooking or drawing, 15 to 25 for yoga or fitness where you watch form on camera, and no cap for a lecture with questions in the chat. Keep the cap under any participant limit on your video plan. In Event Schedule the cap is counted per session date, and a full date turns its sign-up button into a free waitlist.',
-            ],
-            [
-                'q' => 'Can students book one-to-one time with me between classes?',
-                'a' => 'Yes. Set office hours up as an appointment type with the weekly hours you are free and Online as the location, with your meeting link. Students pick a slot on your booking page, shown in their own timezone, and the link reaches them with the booking confirmation. One free appointment type is included on the free plan; more types, a price on a session and rules such as buffers and minimum notice are Pro. On eventschedule.com booking emails are sent through your schedule\'s own email settings, so set those up first.',
-            ],
-            [
-                'q' => 'Can I sell a card that covers the whole term?',
-                'a' => 'Yes, on the Pro plan. A class card is a pass, and you choose how it counts: a fixed number of visits, like a ten-visit card, or a membership with unlimited visits until it expires. Set how many days it is valid for from purchase, how many people it admits at each session, whether holders reserve a date in advance or just turn up, and a cancellation deadline with a policy for late cancels. A pass can also be scoped to one sub-schedule, so a beginner card does not open the advanced track.',
-            ],
-            [
-                'q' => 'Can I charge for individual sessions?',
-                'a' => 'Yes, on the Pro plan, which is what lets a seat carry a price. Create as many named ticket types as the course needs, each with its own price and quantity: a drop-in seat, a concession rate, a free trial session that stays free on any plan. Payments run through your own Stripe or PayPal account, or through Invoice Ninja, a payment link or cash, so you keep everything except the provider\'s own processing fee. Event Schedule takes nothing.',
-            ],
-            [
-                'q' => 'Do my students get an email when I add a class?',
-                'a' => 'Some do. A student who left an email address in the sign-up panel on your schedule page and confirmed it gets a digest of the new classes you publish, at most one every 72 hours, outside your newsletter allowance. Pressing Follow on its own sends nothing to an account follower automatically, so a student who did only that hears about a new class through a newsletter you write and send yourself: ten emails a month on the free plan, a hundred on Pro, a thousand on Enterprise, each recipient counting as one. Changes are a separate email. Change the class link and saving asks whether to tell everyone holding a seat on an upcoming session, and cancelling the course tells them as part of cancelling; those reach anyone who left an address on a session\'s page to hear about it, and registered students too, on eventschedule.com when your schedule sends through its own email settings. A new start time on a term does not trigger that question, because a term is one recurring event, so say it in a newsletter.',
-            ],
-            [
-                'q' => 'Can students ask to hear when a course goes on sale?',
-                'a' => 'Yes, on every plan. Switch on the "Notify me" card, publish the course before you add its tickets, and its page offers "Tell me when tickets go on sale": a student leaves an email address, with no account and no name, and gets one email when seats for that session date go on sale, a reminder 48 hours before it, word if it is cancelled, and any change notice you choose to send. Each session date keeps its own list, unsubscribing deletes the address, and the Tickets panel on the course shows how many people are waiting. To hear about every new course instead, a student signs up in the panel on your schedule page and gets the digest.',
-            ],
-            [
-                'q' => 'Can I refund a student who drops out?',
-                'a' => 'Yes, from the Sales page, on Pro. A payment taken through Stripe, PayPal or Razorpay goes back through the provider, in full or in part. A partial refund leaves their seat or class card valid, and only a full refund cancels it and puts the seat back on sale. Payments taken by Invoice Ninja, a payment link or cash are marked as refunded instead, which records the refund without moving any money.',
             ],
         ];
 

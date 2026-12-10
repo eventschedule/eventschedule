@@ -14,7 +14,7 @@ use Tests\TestCase;
  * sequences END on. The script only lays the scenes on a desk of two windows, walks the plan dial up
  * to the selfhosted column once, and lets a visitor press what is there. So everything that can go
  * wrong here goes wrong quietly: a scene the script cannot find, a wall that starts dark for a
- * visitor with no script, a step beside the stage that the HowTo block does not carry, a figure
+ * visitor with no script, a step missing beside the stage, a figure
  * that no longer follows the plan table. Each test below holds one of those.
  */
 class SelfhostPageTest extends TestCase
@@ -96,20 +96,22 @@ class SelfhostPageTest extends TestCase
         }
     }
 
-    public function test_the_steps_beside_the_stage_are_the_howto_block_s_own(): void
+    /**
+     * The three install steps stand beside the stage, each with its name and its line, and the
+     * running install after them. The three were also a HowTo block until 2026-12-10, which Google
+     * no longer shows; the page carries none.
+     */
+    public function test_the_three_install_steps_stand_beside_the_stage(): void
     {
         $html = $this->html();
 
         preg_match_all('#<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>#s', $html, $blocks);
         $howTo = collect($blocks[1])->map(fn ($json) => json_decode($json, true))->first(fn ($node) => ($node['@type'] ?? null) === 'HowTo');
-        $this->assertNotNull($howTo, 'The HowTo block is missing');
-        $steps = $howTo['step'] ?? [];
-        $this->assertCount(3, $steps);
+        $this->assertNull($howTo, 'The page carries a HowTo block again');
 
-        foreach ($steps as $step) {
-            $this->assertStringContainsString('<span class="sh-beat-long">'.e($step['name']).'</span>', $html, 'A step of the HowTo block is not beside the stage: '.$step['name']);
-            $this->assertStringContainsString('<span class="sh-beat-text">'.e($step['text']).'</span>', $html);
-        }
+        preg_match_all('#<span class="sh-beat-long">(.*?)</span>#', $html, $names);
+        $this->assertSame(['Install the files', 'Run the setup wizard', 'Add the cron entry', 'It is running'], array_values(array_unique($names[1])));
+        $this->assertStringContainsString('<span class="sh-beat-text">'.e('Add "* * * * * php /path/to/eventschedule/artisan schedule:run" to your crontab').'', $html);
     }
 
     public function test_the_update_screen_shows_the_installed_version_and_the_app_s_own_words(): void

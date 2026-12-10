@@ -19,13 +19,13 @@ Key facts:
 - [Pricing](https://eventschedule.com/pricing): Free, Pro and Enterprise, and what each adds
 - [Ticketing](https://eventschedule.com/features/ticketing): Ticket types, QR check-in and payment into your own account
 - [Free registration and RSVP](https://eventschedule.com/features/registration): Free sign-ups with a capacity per date and a waitlist
-- [Calendar sync](https://eventschedule.com/features/calendar-sync): Two-way sync with Google Calendar, Outlook and CalDAV
+- [Two-way calendar sync](https://eventschedule.com/features/calendar-sync): Google Calendar and any CalDAV server (Outlook too, where it is set up), in both directions: events go out when you save and changes come back
 - [Newsletters](https://eventschedule.com/features/newsletters): Newsletters and automatic new-event digests for followers
 - [Appointments](https://eventschedule.com/features/appointments): Bookable appointment types on a public booking page
 - [Allocated seating](https://eventschedule.com/features/allocated-seating): Seating plans, a guest seat picker and a box office console
 - [Vendor map](https://eventschedule.com/features/vendor-map): A map of a market, fair or expo that vendors claim from one link and shoppers open with a QR code
 - [AI](https://eventschedule.com/features/ai): Event parsing from text and images, agenda scanning and translation
-- [Embed calendar](https://eventschedule.com/features/embed-calendar): The live calendar on any website with one iframe tag
+- [Embed an event calendar on your website](https://eventschedule.com/features/embed-calendar): One free iframe tag for WordPress, Squarespace, Wix or any page, updated live as you add events
 - [Integrations](https://eventschedule.com/features/integrations): Stripe, PayPal, Invoice Ninja, calendars and more
 
 ## Who it is for
@@ -37,7 +37,7 @@ Key facts:
 
 ## Compare
 
-- [Compare](https://eventschedule.com/compare): Event Schedule next to other event and ticketing platforms
+- [Compare event platforms](https://eventschedule.com/compare): Luma, Eventbrite, Meetup, DICE and others next to Event Schedule, with the fees per ticket side by side
 - [Eventbrite alternative](https://eventschedule.com/eventbrite-alternative): Zero platform fees instead of a per-ticket fee
 - [Luma alternative](https://eventschedule.com/luma-alternative): Open source code and zero platform fees on ticket sales
 

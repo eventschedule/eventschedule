@@ -507,7 +507,6 @@
     <!-- ============================================================ -->
     <!-- 9. Questions, the strip and the finale                       -->
     <!-- ============================================================ -->
-    <x-seo.faq-schema :items="$vmFaqs" />
     <x-marketing.hp-faq :items="$vmFaqs">Vendor map <span class="hp-ink-grad">questions</span></x-marketing.hp-faq>
 
     <x-marketing.related-pages />

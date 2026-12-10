@@ -14,40 +14,6 @@
         description="How to build and publish a virtual conference agenda: sessions with start and end times, tracks as sub-schedules, speakers, time zones, calendar links and the join link delivered with registration."
         audience="Virtual Conference Organizers"
         keywords="virtual conference agenda, virtual event agenda, virtual conference schedule, online conference agenda, conference agenda software" />
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to build and publish a virtual conference agenda with Event Schedule",
-        "description": "Each conference day is an event, and each session is a timed part of its agenda.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Create the day",
-                "text": "Create one event per conference day, tick Online and paste the link people join. Tick In-person as well for a hybrid day."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Add the sessions",
-                "text": "On the Agenda tab, add each session as a part with a name, a start time, an end time and an optional description, then put the parts in order."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "File the tracks",
-                "text": "For parallel tracks or rooms, make one event per track on the same date and file each under its own sub-schedule."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 4,
-                "name": "Open registration",
-                "text": "Turn on free registration with a capacity limit, or sell priced ticket types on Pro. Everyone who registers gets the full join link on their ticket page."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -1125,20 +1091,8 @@
                 'a' => 'Pick the two regions most of your attendees are in and find the four hours they share: 13:00 to 17:00 UTC suits the Americas and Europe, 08:00 to 12:00 UTC suits Europe and Asia-Pacific, and 22:00 to 02:00 UTC suits the Americas and Asia-Pacific. In Event Schedule, set the schedule\'s timezone before you add events: the event page names the zone beside the start, and calendar entries land at each attendee\'s own local hour.',
             ],
             [
-                'q' => 'How do attendees get the link to join?',
-                'a' => 'They register or buy a ticket. The public event page shows only the domain of the join link, such as zoom.us. Everyone who registers gets a ticket page with the full link, and the reminder email before the start carries it too when reminders are on. If the link changes, saving the event asks whether to email the people registered.',
-            ],
-            [
                 'q' => 'Can I run parallel tracks or rooms?',
                 'a' => 'Yes. Make each track its own event on the same date, with its own agenda, join link and registration limit, and file each track\'s events under a sub-schedule, which has a color and an address of its own and can filter the calendar. It sorts events; it does not hide them.',
-            ],
-            [
-                'q' => 'Does each session get its own join link?',
-                'a' => 'A link belongs to an event. If a day is one event with its sessions as agenda parts, the whole day shares one link, which suits a single stream. If sessions need separate links, separate registration or separate calendar entries, make each session an event of its own.',
-            ],
-            [
-                'q' => 'Can a hybrid conference use the same agenda?',
-                'a' => 'Yes. Tick both In-person and Online on the event: the page shows the venue and the online option together, and the agenda is the same for both audiences.',
             ],
             [
                 'q' => 'Is the agenda free?',

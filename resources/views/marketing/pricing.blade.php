@@ -1674,7 +1674,6 @@
     {{-- ============================================================
          FAQ
          ============================================================ --}}
-    <x-seo.faq-schema :items="$faqs" />
     <x-marketing.hp-faq id="faq" :items="$faqs" lead="Everything you need to know about pricing.">Frequently asked <span class="hp-ink-grad">questions</span></x-marketing.hp-faq>
 
     <x-marketing.related-pages />

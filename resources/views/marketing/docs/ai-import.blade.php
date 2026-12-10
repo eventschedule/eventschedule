@@ -574,35 +574,4 @@ Tickets: $20</code></pre>
     </section>
 
 
-    <x-slot:schema>
-        <script type="application/ld+json" {!! nonce_attr() !!}>
-        {
-            "@context": "https://schema.org",
-            "@type": "HowTo",
-            "name": "How to Import Events Using AI in Event Schedule",
-            "description": "Learn how to import events by pasting a link to an events page or calendar, pasting event text, or adding a flyer image.",
-            "totalTime": "PT3M",
-            "step": [
-                {
-                    "@type": "HowToStep",
-                    "name": "Open the Import Page",
-                    "text": "Open your schedule in the admin panel, click Actions, then Import Events.",
-                    "url": "{{ url(route('marketing.docs.ai_import')) }}#ai-import"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Paste a Link or Text, or Add an Image",
-                    "text": "Paste a link to your events page or calendar, type or paste the event text, or add a flyer image, then click the Read button at the end of the box.",
-                    "url": "{{ url(route('marketing.docs.ai_import')) }}#text-import"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Review and Add",
-                    "text": "Review what came back, correct anything that is wrong, tick the events you want and click Add events.",
-                    "url": "{{ url(route('marketing.docs.ai_import')) }}#choosing-events"
-                }
-            ]
-        }
-        </script>
-    </x-slot:schema>
 </x-docs-page>

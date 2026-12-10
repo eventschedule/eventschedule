@@ -5,8 +5,8 @@
     .doc-inline-code and <strong>.
 
     name="doc-faq" makes the group exclusive natively, with no JavaScript.
-    Ships closed: the FAQPage JSON-LD already on these pages carries the SEO,
-    and browsers auto-expand a <details> when find-in-page hits inside it.
+    Ships closed: browsers auto-expand a <details> when find-in-page hits
+    inside it.
 --}}
 @props(['question', 'group' => 'doc-faq', 'open' => false])
 

@@ -3,23 +3,6 @@
     <x-slot name="description">How to migrate from Eventbrite: what to export first, what the import brings across, when to switch, and how to move buyers and old links without losing a sale.</x-slot>
     <x-slot name="breadcrumbTitle">Switch from Eventbrite</x-slot>
 
-    <x-slot name="structuredData">
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "Move from Eventbrite to Event Schedule",
-        "description": "Import your existing Eventbrite events into Event Schedule with their venues, ticket types and images, then sell from your own page with no platform fee.",
-        "step": [
-            {"@type": "HowToStep", "name": "Create your schedule", "text": "Sign up and create a schedule. It gets its own address straight away, and nothing is charged for it."},
-            {"@type": "HowToStep", "name": "Paste an Eventbrite token", "text": "Open the import screen on your schedule and paste an Eventbrite private token. Event Schedule finds your organization and lists the events on it."},
-            {"@type": "HowToStep", "name": "Pick what comes across", "text": "Choose the events you want. Each one arrives with its date and duration, its description, its venue and address, its ticket types with their prices and quantities, and its image."},
-            {"@type": "HowToStep", "name": "Connect how you get paid", "text": "Connect your own Stripe or PayPal account so ticket money goes straight to you, with no platform fee taken by Event Schedule."}
-        ]
-    }
-    </script>
-    </x-slot>
-
     {{-- Motion gate: the hidden pre-reveal states below only apply when this class is present, so
          no-JS visitors, crawlers and reduced-motion users always see the whole page. --}}
     <script {!! nonce_attr() !!}>
@@ -607,20 +590,11 @@
         <!-- ============================================================ -->
         @php
             $moveFaqs = [
-                ['q' => 'Does the import keep running in the background?', 'a' => 'No, and that is deliberate. It runs when you press the button. A background sync would keep an account you are leaving as the source of truth, which is the opposite of what a move is for.'],
                 ['q' => 'What exactly comes across with an event?', 'a' => 'Its name and description, its start time and duration, its venue with the full address, its ticket types with their prices and quantities, its image, its currency and a mapped category. An online event also keeps a link back to its Eventbrite page. Discount codes, checkout questions and seat maps do not come across, and every event arrives as a one-time date.'],
-                ['q' => 'What about people who already bought a ticket?', 'a' => 'They do not come with the import. Export them from Eventbrite and use the bulk attendee import, a Pro feature that takes a CSV of up to 5,000 rows, so people who already paid end up with a ticket and a QR code here as well. Their payments stay with Eventbrite, so a refund on one of those orders is made there.'],
                 ['q' => 'How do I move my Eventbrite attendee list?', 'a' => 'Download the event\'s orders and attendee list from Eventbrite once its sales there have closed, and save them as a CSV file. Here, go to Sales, choose Import, pick the event and switch to Upload CSV. Email is the only column it needs; it also reads Name, Phone, Ticket Type (matched by name), Quantity, Amount and Status, and you map each column before anything is saved. Make it one row per buyer with a Quantity, because a second row with the same email in one import is skipped. Turn on Send Email and each paid row gets a confirmation with a QR code. The attendee import is a Pro feature and takes up to 5,000 rows at a time.'],
                 ['q' => 'Can I redirect my old Eventbrite event links?', 'a' => 'No. An Eventbrite page lives on Eventbrite\'s domain, so only Eventbrite can redirect it. Change every link you control instead (your website, social profiles, email signature, printed QR codes) and point them at your schedule\'s address rather than a single event, so they never need changing again. Where Eventbrite still lets you edit a page you leave behind, add a line to its description saying where future dates are sold.'],
-                ['q' => 'Can I sell the same event on Eventbrite and here at the same time?', 'a' => 'Not safely. Two places selling one event each count only their own sales, so both can sell the last seats. Either leave an event on Eventbrite until it is over, listed on your schedule with the free Tickets elsewhere option so the event page sends buyers there, or close sales on Eventbrite, import its buyers here and sell the rest from your own page. Different events can be on different platforms during the move without any problem.'],
-                ['q' => 'When is the best time to switch?', 'a' => 'Between events. Pick the first event that has nothing sold on Eventbrite and sell it here from its first ticket. Let events already on sale finish where they are, keep the Eventbrite account open until the last one has happened and paid out, and download your payout and fee records before you close it.'],
                 ['q' => 'Do I have to move everything at once?', 'a' => 'No. Pick the events you want, and run it again later for the ones you skipped. One way is to move the next season across and leave the current one where it is until it has finished.'],
-                ['q' => 'Where does the ticket money go?', 'a' => 'Into your own Stripe or PayPal account, which you connect once. Event Schedule adds no fee of its own on any plan, so what you receive is the ticket price minus your processor\'s charge.'],
-                ['q' => 'Can buyers pay with PayPal?', 'a' => 'Yes, on Pro, which is the plan that lets a ticket carry a price at all. Connect your own PayPal account in Settings under Payment Methods and choose PayPal for the event, and the money goes to that account. Stripe is there for cards, and PayPal also works when a buyer takes tickets to several of your events in one checkout. Installment plans, a Pro feature, run on Stripe only.'],
-                ['q' => 'How do refunds work once I have moved?', 'a' => 'From the Sales page. A Stripe, PayPal or Razorpay sale can be refunded in full or in part: the money goes back through that provider first, and only then does the sale change, and a partial refund leaves it paid with its tickets valid. A sale taken another way, such as cash or a payment link, is marked as refunded instead, which records it without moving money. Event Schedule does not email the buyer about a refund, so let them know yourself.'],
-                ['q' => 'Can people be told when tickets go on sale?', 'a' => 'Yes. Switch on the free "Notify me" card and, on an event with nothing on sale yet, a visitor can press "Tell me when tickets go on sale" and leave an email address, with no account. They get one email when tickets go on sale, one if you cancel the event and a reminder shortly before it starts, plus any notice you choose to send if the date or venue changes. It is free on every plan, it is not a subscription to your schedule, and the event\'s Tickets panel shows how many people are waiting.'],
                 ['q' => 'Do I need a paid plan to move?', 'a' => 'For the move itself, yes: the Eventbrite import and the bulk attendee import are Pro features, and so is any ticket that carries a price. Creating a schedule, publishing your events and taking free registrations are not, so you can rebuild the whole calendar and see it working before you decide about a plan. There is no platform fee on any plan.'],
-                ['q' => 'Can I take my data out again later?', 'a' => 'Yes. There is a backup and restore for everything you have created, the API and webhooks are there on Pro, and the whole application is open source and can be selfhosted at no cost. Being easy to leave is the point.'],
             ];
         @endphp
         <section id="faq" class="es-move-rule scroll-mt-24 py-20 lg:py-28">

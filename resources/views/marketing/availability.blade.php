@@ -7,34 +7,6 @@
     <x-seo.webpage
         name="Event Schedule Availability Management"
         description="Mark whole dates as unavailable on an event schedule. Each team member keeps their own dates, and the shared Schedule tab shows who is out on which day. Availability is never shown publicly." />
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to mark the dates you cannot be booked",
-        "description": "Cross out the days you are gone on an event schedule so the rest of your team can see them.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Open the Availability tab",
-                "text": "On an event schedule with the Enterprise plan, open the Availability tab. It is a month calendar, and every date on it starts available."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Click the days you are gone",
-                "text": "Click a date to mark it unavailable and click it again to clear it. To mark dates further ahead, save this month first, then move on with the month arrows."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Save",
-                "text": "Save writes your dates against your own membership of the schedule and returns you to the month you were on. Your crossed days then appear for your team on the Schedule tab."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -597,14 +569,6 @@
                 'a' => 'The Availability tab on an event schedule is a month calendar. Every date on it starts available. Click a date to mark it unavailable, click it again to clear it, then press Save. Your dates are stored against your own membership of that schedule, and they appear for the rest of your team on the Schedule tab.',
             ],
             [
-                'q' => 'Who can set availability?',
-                'a' => 'Every member of the schedule marks their own dates: the owner, each admin and each viewer. Nobody can mark or clear a date for someone else. Availability management is an Enterprise plan feature on eventschedule.com and is included on selfhosted deployments.',
-            ],
-            [
-                'q' => 'Can I set different availability for different days?',
-                'a' => 'You can mark any date you like, in any month, but a mark is a whole date rather than a set of hours. There are no half days, no time ranges and no reason field: a crossed day stores the date and nothing else. If you want guests to pick a time inside a day, that is appointment booking rather than availability.',
-            ],
-            [
                 'q' => 'What is the difference between availability and appointment booking?',
                 'a' => 'Availability is a private diary: whole dates your team reads on the shared calendar, never published, on event schedules with the Enterprise plan. Appointment booking is the public side: you publish open times on a booking page, and a guest picks one and books it. The free plan includes one appointment type on any schedule type, and Pro removes the limit. Plenty of performers use both.',
             ],
@@ -613,28 +577,8 @@
                 'a' => 'No. Availability is not published anywhere. Your public schedule page, the embedded calendar, and the iCal and RSS feeds guests can subscribe to show your events and say nothing about which dates you marked. Only members of the schedule who are signed in can see the marks.',
             ],
             [
-                'q' => 'Does marking a date stop somebody booking me on it?',
-                'a' => 'For events, no, and this is worth being straight about: a crossed date is a note to your team, not a lock. Nothing on your event calendar is checked against it, so a venue or a curator can still add you to an event on a day you marked. They never saw the mark either: the marks are only visible to signed-in members of your own schedule, so the tab is there for the person on your side who answers the email, not for the person sending it. The one exception is an appointment type with a host, on the Enterprise plan: the host\'s marked days close that type\'s times for the whole day.',
-            ],
-            [
-                'q' => 'Why are the dates on my calendar not clickable?',
-                'a' => 'The Availability calendar becomes clickable once the schedule email address has been verified, and the Save button appears at the same time. The tab itself is only offered on event schedules: curator schedules are sent back to the Schedule tab, and a venue schedule is never given the tab in its navigation.',
-            ],
-            [
                 'q' => 'Can my booking agent see my availability?',
                 'a' => 'Yes, once they are a member of your schedule. Add them as an admin if they accept and decline bookings for you, or as a viewer if they only need to read the month. Either way they see every member\'s marked days on the Schedule tab and can mark days of their own, but never yours. Team members and availability are both on the Enterprise plan, with up to five members per schedule on eventschedule.com.',
-            ],
-            [
-                'q' => 'Do my marked days block appointment bookings?',
-                'a' => 'Only for an appointment type you host. On the Enterprise plan an appointment type can name a host, who is an owner or admin of the schedule, and that host\'s marked days on the schedule close the type\'s bookable times for the whole day, alongside their bookings on any schedule. A type with no host does not read the marks, and neither does anything else: your events, requests from venues and curators, and your public calendar all ignore them.',
-            ],
-            [
-                'q' => 'Can I show bookers which dates I am free?',
-                'a' => 'Not from this tab. Availability is never published, and there is no public view of your open dates. What a booker can see is your public schedule, which lists the events you are booked for. If you want people to choose a time themselves, appointment booking publishes open times on a booking page. For gigs, the usual answer is a short list of open dates in your reply, checked against the Schedule tab first.',
-            ],
-            [
-                'q' => 'How far ahead can I mark dates?',
-                'a' => 'As far as you like. Mark the dates in one month, press Save, then move on with the calendar arrows: moving to another month loads a new page and drops marks you have not saved. Save returns you to the month you were working in, so a run of months takes a few passes rather than one long form.',
             ],
         ];
 

@@ -9,35 +9,6 @@
         description="A festival schedule where each stage is a sub-schedule with its own link, each act can be credited and offered its date, and a weekend pass covers every day on one QR code."
         audience="Music, Arts, Film and Food Festival Organizers"
         keywords="festival schedule, festival lineup, festival ticketing, weekend pass, stage schedule, festival app alternative" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to publish a festival schedule with Event Schedule",
-        "description": "Stages first, then the sets, then the pass that opens every gate.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Add the stages",
-                "text": "Create one sub-schedule for each stage, tent or screen. Each gets its own link and colour on the festival calendar."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Put the sets on",
-                "text": "Add each set as an event on its stage and name the act. An act on Event Schedule is offered the date; one that is not gets a page crediting the festival that it can claim."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Open the gates",
-                "text": "Take free registration with a capacity, or sell day tickets and a weekend pass on Pro, and scan every QR code at the gate from a phone."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -319,40 +290,8 @@
                 'a' => 'Give each set a start and end time. As separate events, the sets sit on their stage\'s sub-schedule, and the stage\'s own link shows only that stage. As agenda parts inside a stage-day event, each part has an optional start and end time and appears in running order on the event page. Typing them in is free; reading a running order off a photo of the printed lineup is Enterprise.',
             ],
             [
-                'q' => 'How do we update the festival schedule during the event?',
-                'a' => 'Edit the set, and the festival page, the stage links and the embed show the change at once. Fans who subscribed to the calendar feed get it when their calendar next reads the feed, which is cached for an hour and can take Google Calendar several hours, so a same-day change belongs on the announcement bar too, which is Pro and can appear on every event page. A set that is called off is cancelled from the Actions menu, and can be restored if it goes ahead after all.',
-            ],
-            [
-                'q' => 'Can each stage have its own link?',
-                'a' => 'Each stage is a sub-schedule, and every sub-schedule has its own link and colour. Share the main festival link and people see every stage together; share the tent\'s link and they see only the tent. Sub-schedules are on the free plan, with no limit on how many stages you add.',
-            ],
-            [
-                'q' => 'What happens when an act is not on Event Schedule?',
-                'a' => 'Add them by name anyway. They get a page of their own that lists the dates you gave them, says your festival listed them and that they have not claimed it yet, and stays out of search engines until they do. Add their email address and they can claim it by signing in with it. An act that already has a schedule is offered the date instead, and once they accept it shows on their own page too, which is free promotion for your lineup.',
-            ],
-            [
                 'q' => 'How much does Event Schedule take from ticket sales?',
                 'a' => 'Nothing. There is no platform fee on any plan. Once tickets carry a price, which is Pro, fans pay through your own Stripe or PayPal account, an Invoice Ninja invoice, a payment link or cash, and the only fee is your payment provider\'s own processing charge. Free-entry days with registration cost nothing at all.',
-            ],
-            [
-                'q' => 'Can volunteers scan tickets at several gates?',
-                'a' => 'Scanning works from any phone browser, so there is no scanner hardware to hire, and scanning a ticket is free on every plan. Each ticket admits once and a second scan warns. To give volunteers their own logins you need more than one team member, which is Enterprise; a viewer can scan tickets without seeing any sales. The live check-in dashboard, with a running count per ticket type, is part of Pro.',
-            ],
-            [
-                'q' => 'Can I run early-bird pricing?',
-                'a' => 'Yes. Each ticket type can have its own sales start and end dates, so an early-bird type closes on a date you choose and the standard price takes over. Group rates can be set as volume discounts on the same ticket. Promo codes for partners, add-ons such as parking or camping, and monthly installments on an expensive pass are also Pro features.',
-            ],
-            [
-                'q' => 'Our festival is free to enter. Can we still cap numbers?',
-                'a' => 'Yes, and for nothing. Make the event free and give it a capacity. People register instead of paying, each gets a QR code to show at the gate, the count is kept separately for each date, and registration closes when the places are gone. Free registration has no monthly ceiling on any plan.',
-            ],
-            [
-                'q' => 'Can visitors see where each food stand is?',
-                'a' => 'Yes, with a vendor map. Draw the field once, with the stands, the stages and the way in, and print the entrance sign: visitors scan its code and see who is serving today, searchable by name or by what they serve. Drawing the map, adding traders yourself and the visitors\' map are free; the link where traders claim their own stand, and a map drafted from your photos, are part of Pro.',
-            ],
-            [
-                'q' => 'How do acts and traders apply?',
-                'a' => 'Through the festival page. The default form takes a pasted pitch or an uploaded flyer and reads it into a request for you to review; switch to the booking form and every application arrives with a date, a time and a description. Nothing appears publicly until you accept it. On Pro you can add your own questions to either form, such as a pitch size, a power requirement or a link to a set.',
             ],
         ];
 

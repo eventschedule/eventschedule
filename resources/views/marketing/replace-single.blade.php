@@ -14,9 +14,6 @@
             ['title' => 'Share and sell', 'description' => 'Share your schedule URL and start selling tickets.'],
         ];
 
-        // The same steps as the HowTo schema reads them, so the visible steps and
-        // the structured data cannot say different things.
-        $switchHowTo = array_map(fn ($step) => ['name' => $step['title'], 'text' => $step['description']], $steps);
 
         // The visible FAQ and the FAQPage schema are rendered from one array, so
         // the two can no longer drift apart.
@@ -94,10 +91,6 @@
         :description="$description"
         :keywords="$keywords"
         :mentions="[$name]" />
-    {{-- Through the component, which encodes with SeoUtils::jsonLd(). The block this replaces
-         escaped quotes by hand inside {{ }}, which then HTML-escaped the quote it had just
-         escaped, so a name or step with a " in it produced invalid JSON. --}}
-    <x-seo.howto-schema :name="'How to switch from '.$name.' to Event Schedule'" :steps="$switchHowTo" />
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,

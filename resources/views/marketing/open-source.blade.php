@@ -1104,28 +1104,8 @@
                 'a' => 'All but one. Role::isPro() and Role::isEnterprise() both return true the moment config(\'app.hosted\') is false, so uncapped ticket sales, the REST API, webhooks, custom fields, unlimited team members and uncapped newsletter sends are simply on. The exception is a custom domain per schedule: ResolveCustomDomain only runs in hosted mode, and on a selfhost the whole install already sits on a domain you chose. Two things you supply yourself: an AI key if you want the parsing and translation features, and a Stripe or PayPal account for payouts.',
             ],
             [
-                'q' => 'Is the REST API free on eventschedule.com?',
-                'a' => 'No. API access is a Pro feature at '.plan_price($proMonthly).' a month, and the check runs on reads as well as writes: under app/Http/Controllers/Api a single-resource route answers 403 for a free schedule, and a list route filters non-Pro schedules out with the wherePro() scope. On a selfhosted install it is on by default, because a selfhost resolves to the top tier.',
-            ],
-            [
-                'q' => 'What are the API rate limits?',
-                'a' => 'Three hundred reads a minute and thirty writes a minute for each account, counted in ApiAuthentication; a write is a POST, PUT or DELETE and everything else is a read. Requests with no key or a wrong one are counted per IP, thirty a minute. Ten failed attempts with the same key value block that key for fifteen minutes, and a key expires a year after it is made. Creating an event has its own throttle of thirty a minute.',
-            ],
-            [
                 'q' => 'How do I install it on my own server?',
                 'a' => 'Three ways. Softaculous does a one-click install on a cPanel host, the eventschedule/dockerfiles repository has a Compose file that builds the app and runs it in four containers, or you install by hand: PHP 8.2 or newer, MySQL or MariaDB, Apache or Nginx with rewrites, HTTPS, and one cron entry running the scheduler every minute. The installation guide walks through all of it.',
-            ],
-            [
-                'q' => 'Can I take my data out again?',
-                'a' => 'Yes, on every plan. Backup and restore exports a schedule with its events, sub-schedules, ticket types, sales and appointment types, optionally with its images, and imports the same archive into another install. That is the honest test of no lock-in, and it is not behind a paywall.',
-            ],
-            [
-                'q' => 'Do you accept contributions?',
-                'a' => 'Issues and pull requests are open on GitHub: open an issue to report a bug or suggest a feature, or send a pull request. Read the code first: it is a fairly ordinary Laravel 12 application with Vue on the front end, and the parts most people want to change - views, translations, integrations - are where you would expect to find them. A translation fix needs no pull request at all: an admin of a selfhosted install can correct the wording in the translation manager and share it from there.',
-            ],
-            [
-                'q' => 'How are releases made, and how do I stay up to date?',
-                'a' => 'Each release is a numbered version tag on GitHub, with release notes and a ready-to-run eventschedule.zip: Composer dependencies installed and front-end assets built, so the server needs neither Composer nor Node. A selfhosted install asks GitHub for the latest release once a day and offers it on the App Update screen, or you run php artisan app:update. A Docker install builds from the main branch unless you pin APP_REF to a release tag.',
             ],
             [
                 'q' => 'Can I use Event Schedule in a commercial product?',

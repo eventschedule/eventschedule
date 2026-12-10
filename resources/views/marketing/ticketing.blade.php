@@ -15,34 +15,6 @@
     <x-seo.webpage
         name="Event Schedule Ticketing"
         description="Sell tickets from your own event page with named ticket types, promo codes, add-ons and passes, take payment through your own Stripe or PayPal account, then scan the QR code at the door. Zero platform fees on ticket sales." />
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to sell tickets with Event Schedule",
-        "description": "Three steps from a published event to a scanned ticket at the door.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Connect a payment method",
-                "text": "Connect your own Stripe or PayPal account, or Invoice Ninja, Payfast, Razorpay, or a payment URL, or take cash at the door. Money from card sales settles into your account, not ours."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Add your ticket types",
-                "text": "Give each ticket type a name, a price, a quantity and, if you want one, a sales start and end date. Add promo codes, add-ons and custom questions on their own tabs."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Scan at the door",
-                "text": "Every ticket goes out with a QR code. Open Sales on your phone, tap Scan Tickets, and each ticket admits once. The check-in dashboard keeps the count."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -654,20 +626,8 @@
                 'a' => 'Software that sells admission to an event and then checks it at the door: ticket types with prices and quantities, a checkout that takes payment, a ticket with a code the buyer receives by email, and a scanner that admits each code once. Better tools also handle refunds, waitlists, discount codes and a list of buyers you can export. Event Schedule does all of that, the paid parts on Pro, on your own event page, with payment going into your own Stripe or PayPal account.',
             ],
             [
-                'q' => 'Can I sell tickets online with Event Schedule?',
-                'a' => 'Yes. It is an online ticketing platform built around your own event page: the buyer picks a ticket type there, pays by card, Apple Pay or Google Pay through your own Stripe account or with PayPal, and gets the ticket by email with a QR code for the door. On Pro the checkout can also sit on your own website, through the ticket embed. Putting a price on a ticket is the Pro plan; free registration works on every plan, and no plan adds a platform fee.',
-            ],
-            [
                 'q' => 'What are the fees for selling tickets?',
                 'a' => 'Event Schedule charges zero platform fees on ticket sales. Card payments run through your own connected Stripe or PayPal account, so the provider charges you its standard processing rate directly and the rest of the ticket price is yours. Nothing is deducted by us, on any plan, at any volume.',
-            ],
-            [
-                'q' => 'Who pays the card processing fee?',
-                'a' => 'You do, out of the ticket price, the same as at a shop counter. There is no separate booking fee added at checkout, so the price on your event page is the price the buyer pays. If you want the processing covered, build it into the price: at Stripe\'s published US card rate of '.$feeRateLabel.' a charge, a $'.$feeMoney($feeLadder[2]['price']).' ticket costs $'.$feeMoney($feeLadder[2]['fee']).' to process, and you keep $'.$feeMoney($feeLadder[2]['keep']).'.',
-            ],
-            [
-                'q' => 'When do I get paid for the tickets I sell?',
-                'a' => 'As the processor pays you, not when we do, because we never hold the money. A card sale is charged on your own Stripe account and Stripe pays it out to your bank on the payout schedule of that account; a PayPal sale lands in your PayPal account. Cash at the door is in your hand on the night. Nothing waits until after the event.',
             ],
             [
                 'q' => 'Do I need a paid plan to sell tickets?',
@@ -677,46 +637,9 @@
                 'q' => 'How does QR code check-in work?',
                 'a' => 'Every ticket carries its own QR code, shown on the buyer\'s ticket page and sent with the confirmation email. At the door you open Sales on your phone, tap Scan Tickets and point the camera. Each ticket admits once: scan it again and you get a warning instead of an entry. The check-in dashboard refreshes every 10 seconds with the running count and a per-ticket-type breakdown.',
             ],
-            // Only where the install can issue a pass; see $walletLive.
-            ...($walletLive ? [[
-                'q' => 'Can buyers save their tickets to Google Wallet?',
-                'a' => 'Yes, on every plan. The ticket page, the order page and the confirmation email carry an Add to Google Wallet button'.(\App\Services\Wallet\AppleWalletService::isConfigured() ? ', with an Add to Apple Wallet button beside it,' : '').' and free registrations get one too. The pass holds the same QR code as the ticket page, so it scans with the same free scanner. It is a snapshot that is not updated afterwards, but the door checks the order live, so a cancelled or refunded ticket is still refused. On a selfhosted install the button appears once the operator adds Google Wallet credentials, and an Add to Apple Wallet button appears beside it once the operator adds Apple\'s pass credentials too.',
-            ]] : []),
-            [
-                'q' => 'Is there a seat map or assigned seating?',
-                'a' => 'Yes, on Enterprise. Draw your room once as a reusable seating plan - levels, sections, rows, tables, standing areas and wheelchair spaces - attach it to an event, and buyers pick their own seats off the map. Your box office gets the same map to hold seats back, take a booking over the phone, move somebody or release a single seat. On every other plan a ticket type is a name, a price and a quantity, and the buyer is not choosing a specific seat.',
-            ],
             [
                 'q' => 'What payment methods are supported?',
                 'a' => 'Stripe for credit cards, Apple Pay and Google Pay; PayPal, where buyers pay from a PayPal balance or a card; Payfast for South African rand; Razorpay for Indian rupees (INR), by UPI, card, netbanking or wallet; Invoice Ninja for invoice or payment-link billing; a custom payment URL to send buyers to any system you already use; or cash, where you add payment instructions to the confirmation email and mark the sale paid yourself.',
-            ],
-            [
-                'q' => 'How are refunds handled?',
-                'a' => 'From the Sales list, on Pro. For a Stripe, PayPal or Razorpay sale the money goes back through the provider, in full or in part, and the list shows how much has been refunded so far. A partial refund leaves the sale paid and its tickets valid; a full refund, like a cancellation, returns the tickets to the pool for that date, which can trigger the next waitlist notification. An installment plan is refunded in full only, one charge at a time. Every other method shows Mark as Refunded, which records the refund while you return the money yourself. Either way, the refund policy stays yours.',
-            ],
-            [
-                'q' => 'Can I offer promo codes or discounts?',
-                'a' => 'Yes. Promo codes take a percentage or a fixed amount off, and each one can have a maximum number of uses, an expiry date, an active toggle, and a target of either all ticket types or specific ones. Every code also generates a shareable link that pre-fills it at checkout. Separately, a volume discount can reward buying several of one ticket type at once.',
-            ],
-            [
-                'q' => 'What happens when tickets sell out?',
-                'a' => 'A Join Waitlist button appears on the event page for that date. Guests leave a name and email, and when tickets come back into the pool because a sale was cancelled, refunded or expired, the next person in line is emailed and gets a 24-hour head start before the next is told. The seat is not held for them: the date is back on sale, first come, first served. Only one person is notified at a time, so a single returned ticket is not blasted at the whole list; if they have not bought when the 24 hours are up and the date still has room, the next person is emailed. The waitlist is a Pro feature.',
-            ],
-            [
-                'q' => 'Can people sign up to hear when tickets go on sale?',
-                'a' => 'Yes, free on every plan. Switch on the "Notify me" card and, until an event sells, its page offers Tell me when tickets go on sale; once it sells, a quieter Tell me if anything changes sits beside the buy button. A visitor leaves only an email address, without an account, and gets one email when tickets go on sale, a reminder shortly before the event (48 hours by default), and any change or cancellation notice you send. Each date of a recurring event keeps its own list, every email has a one-click unsubscribe, and the event editor shows how many people are waiting. It is not the waitlist, which is for a date that has sold out.',
-            ],
-            [
-                'q' => 'How does inventory work on a recurring event?',
-                'a' => 'Per occurrence date. A ticket type with 220 available has 220 for each date the event runs, so a sold-out Saturday does not close the Sunday. A pass is the deliberate exception: one QR code covers the whole series, so a pass draws from a single pool rather than a fresh one per date.',
-            ],
-            [
-                'q' => 'Can I move my existing ticket buyers from another platform?',
-                'a' => 'Yes, on Pro. Export the attendee list from the old platform and load it with Import on the Sales page: up to 5,000 rows at a time, with the email address the only required column, and a Quantity column for buyers with several tickets. Turn on Send Email and each paid attendee receives a confirmation with their own QR code, so the whole room checks in with one scanner. Events themselves come across with Import Events, and Import from Eventbrite brings their ticket types and venues too, but not their orders.',
-            ],
-            [
-                'q' => 'Can I get notified when tickets sell, and export the data?',
-                'a' => 'Both. Turn on New ticket sale under Schedule, Settings, Notifications to get an email when a ticket sells, with the buyer, the ticket type, the amount, the payment status and any code applied: the first paid sale on each event on any plan, every sale on Pro. On eventschedule.com that email goes out once your schedule has its own email settings. And the Sales list exports to CSV with buyer details, amounts, promo codes, payment method, check-in status and every custom field answer, ready for a spreadsheet.',
             ],
         ];
 

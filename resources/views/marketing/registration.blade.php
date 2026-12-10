@@ -26,40 +26,6 @@
     <x-seo.webpage
         name="Event Schedule - Free Event Registration and RSVP"
         description="Free event registration with no payment step: a capacity for each date, a waitlist when it fills, a confirmation email with a QR code, self-cancellation, door scanning and an embeddable form, on every plan." />
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to set up free event registration",
-        "description": "Turn on registration for an event, set a capacity and share the page.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Open the Tickets tab",
-                "text": "Edit the event and open the Tickets tab of the event form."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Press Free registration",
-                "text": "Press the Free registration tile. There is no payment method to connect and nothing to price."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Set a limit if the room has one",
-                "text": "Enter a Registration Limit. On a recurring event it applies to each date separately. Leave it blank for no cap."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 4,
-                "name": "Save and share",
-                "text": "Save the event. Its page now shows a Register button, and every registration arrives in your Sales list with a QR code for the door."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: the hidden pre-reveal states below only apply when this class is present, so
@@ -647,17 +613,8 @@
             $registrationFaqs = [
                 ['q' => 'Is event registration really free?', 'a' => 'Yes. Free registration is unlimited on every plan, including Free, and it never counts against anything. There is no per-registration fee and no monthly ceiling. What costs money is putting a price on a ticket, which is the Pro plan.'],
                 ['q' => 'How do I turn on registration for an event?', 'a' => 'Edit the event, open the Tickets tab and press Free registration. Set a Registration Limit if the room has one, then save. The event page now shows a Register button, and each registration arrives in your Sales list.', 'link' => [marketing_url('/docs/tickets').'#registration', 'Read the registration guide']],
-                ['q' => 'What do guests have to fill in?', 'a' => 'A name and an email address. You can also ask for a phone number, as optional or required. On the hosted service a guest who is not signed in can create an account while registering, but they never have to.'],
-                ['q' => 'Can one person register several people?', 'a' => 'Yes, with individual registration switched on, which is free. A guest can then register up to 20 people at once, or however many places are left if that is fewer, with a name and email for each. Every person gets their own confirmation email and QR code. Without it, each sign-up takes one place.'],
                 ['q' => 'What happens when an event is full?', 'a' => 'The Register button becomes Join Waitlist. When someone cancels, the next person on the waitlist is emailed and has 24 hours to take the place before it passes to the next in line. The waitlist on a registration event is free on every plan.'],
-                ['q' => 'Can guests cancel their registration?', 'a' => 'Yes. The ticket page linked from their confirmation email lets them cancel, which returns the place to the count immediately and, on a full date, offers it to the waitlist.'],
-                ['q' => 'Does a recurring event share one limit across every date?', 'a' => 'No. The Registration Limit is per date. A weekly class with a limit of 12 takes 12 registrations on each date, and each date fills, and waitlists, on its own.'],
                 ['q' => 'Can I ask my own questions on the registration form?', 'a' => 'Yes, on the Pro plan. Custom fields add your own questions to the form, and the answers show beside each registration. The phone number question is free on every plan.'],
-                ['q' => 'Can I put the registration form on my own website?', 'a' => 'Yes, on every plan. Take the event page address, add ?rsvp=true&embed=true, and use it as the src of an iframe. The form works inside the frame. On Pro, the event editor has an Embed Registration link that writes the code for you.', 'link' => [marketing_url('/docs/tickets').'#embed-widget', 'How the embed works']],
-                ['q' => 'How many people who register for a free event actually come?', 'a' => 'It depends on the audience, but organizers of free talks, meetups and open days commonly find that a third to half of sign-ups do not arrive. Small sessions people asked to join lose fewer; big events announced weeks ahead lose more. Measure your own: count heads against your Sales list for a few events and divide the people who came by the people registered.'],
-                ['q' => 'Should I overbook a free event?', 'a' => 'A little, once you know your show-up rate. Divide the chairs by the share of sign-ups you expect to arrive and round down: 60 chairs at a 70% show-up rate is a Registration Limit of 85. Start cautiously, near 80%, because if everyone does come the extra people stand. Reminders and the waitlist recover many no-shows without any overbooking.'],
-                ['q' => 'Do registered guests get a reminder before the event?', 'a' => 'Yes. Registered guests get one reminder email before the event, on every plan, switched on by default on Pro and Enterprise (on the free plan you switch it on) and sent a day before unless you choose 3 hours, 2 days or 3 days. It carries their QR code and a Can\'t make it? link to their ticket page, where they can cancel and free the place. You change it in the Reminders row of the schedule\'s Tickets section.', 'link' => [marketing_url('/docs/creating-schedules').'#ticket-reminders', 'How reminders work']],
-                ['q' => 'Can someone register at the door on the day?', 'a' => 'Yes, while places remain. Registration stays open until the end of the event\'s day in the schedule\'s timezone, so a walk-in can register on their own phone from the event page, get their QR code by email.'],
                 ['q' => 'How is this different from selling tickets?', 'a' => 'Registration has no payment step and one kind of place. Tickets let you set several ticket types with prices, promo codes and add-ons, and take payment through Stripe, PayPal and other methods; a priced ticket needs the Pro plan. Both scan the same way at the door.'],
             ];
         @endphp

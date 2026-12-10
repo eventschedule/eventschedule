@@ -1629,7 +1629,6 @@
             ],
         ];
     @endphp
-    <x-seo.faq-schema :items="$faqs" />
     <x-marketing.hp-faq :items="$faqs" class="hp-alt">Common <span class="hp-ink-grad">questions</span></x-marketing.hp-faq>
 
     <x-marketing.related-pages />

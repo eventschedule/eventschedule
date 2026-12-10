@@ -592,40 +592,12 @@
                 'a' => 'Outbound, the entry is written when you save the event. Inbound, Google sends a push notification to Event Schedule and the change is read within seconds. An incremental sweep every fifteen minutes is the backstop, so a notification that never arrives costs you a quarter of an hour rather than the change itself.',
             ],
             [
-                'q' => 'Can I sync multiple schedules to different Google Calendars?',
-                'a' => 'Yes. Each schedule picks its own Google Calendar and its own direction, from the one Google account you connected. That lets you keep a band schedule, a venue diary and your own week in separate calendars.',
-            ],
-            [
-                'q' => 'What happens to a recurring event?',
-                'a' => 'A recurring event is written to Google Calendar as a single entry at the series start, not as a Google repeat rule. If you want every date of a run to land on a calendar, the schedule\'s iCal feed is the better road: it publishes one entry per date for the next ninety days, and a subscribed calendar re-reads it on its own.',
-            ],
-            [
-                'q' => 'If I delete an entry in Google Calendar, what happens here?',
-                'a' => 'Whatever you told it to do. Each schedule has a policy for events deleted in the connected calendar: keep the event here, mark it cancelled so guests stop seeing it, or delete it here as well. It defaults to keeping the event, because that is the choice you can undo. Delete has one brake: an event with ticket sales on it is hidden instead, so its sales records survive.',
-            ],
-            [
-                'q' => 'I connected after I had already added events. Do the old ones go across?',
-                'a' => 'Not on their own. Connecting starts the sync from that moment, so events you save afterwards are written out and the ones already on the schedule sit where they are. Resync to Google Calendar, in the Google Calendar row of the schedule\'s Integrations, is what backfills them: it walks every published event and puts it on the calendar the schedule points at now, skipping the ones already there. It is owner-only, it needs a direction that sends events to Google, and it runs in the background rather than making you wait. Save the form before you press it, because it uses the saved calendar.',
-            ],
-            [
-                'q' => 'What happens to the entries in Google if I disconnect?',
-                'a' => 'They stay. Disconnecting closes the notification channels, clears each schedule\'s direction and calendar choice, and drops the tokens, so nothing further is written or read. It deliberately does not go back through Google deleting what it wrote, because that is not a decision worth making on your behalf. It also forgets which entry belongs to which event, so if you reconnect later and send events to the same calendar, each one is written again beside its old entry. Delete the old entries first, or point the schedule at a fresh calendar.',
-            ],
-            [
                 'q' => 'Why is my event not showing up in Google Calendar?',
                 'a' => 'Usually one of five things. The event is a draft or Internal, and those are never sent. The schedule is set to From Google Calendar, which only reads. The entry went to the calendar chosen for the schedule rather than your main one, so tick that calendar in Google Calendar\'s list on the left. The event was saved before you connected, so it waits for its next save or for Resync to Google Calendar. Or the connection only reads, because it was made from the import page, and needs Allow at Google. The Calendar sync line at the end of the event\'s Listing tab says which.',
             ],
             [
-                'q' => 'Can I sync with a Google calendar somebody shared with me?',
-                'a' => 'Yes, if it shows in your own Google Calendar list, because that list is what the schedule offers. What you can do with it follows the permission you were given in Google: with Make changes to events you can send events to it and read from it, and with See all event details you can only read from it, so choose From Google Calendar. The sync runs on the schedule owner\'s Google account, so it is the owner who needs that access.',
-            ],
-            [
                 'q' => 'Can guests subscribe to my whole schedule in Google Calendar?',
                 'a' => 'Yes, and that is a separate thing from sync, with nothing to connect on your side. Your pages offer Subscribe to all events from your schedule, in the Add to Calendar menu and beside the email sign-up. It is the schedule\'s live iCal feed, so Google Calendar adds it as a calendar of its own and keeps re-reading it: a date you move moves for them too, though Google can take several hours to notice. It carries your public events, with each date of a recurring event for the next ninety days, and it asks for no email address and no account.',
-            ],
-            [
-                'q' => 'Does Google Calendar sync work with selfhosted Event Schedule?',
-                'a' => 'Yes. A selfhosted install uses its own Google OAuth credentials: create a client in the Google Cloud Console, add your callback URL as an authorized redirect URI, and set the client id, secret and redirect in your environment file. Push notifications also need your install to be reachable over HTTPS. Full setup instructions are in the selfhosted documentation.',
             ],
         ];
 

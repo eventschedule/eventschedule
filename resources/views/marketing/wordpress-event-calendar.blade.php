@@ -37,41 +37,6 @@
     <x-seo.webpage
         name="Event Schedule - Event Calendar for WordPress"
         description="A hosted event calendar you add to any WordPress page with a Custom HTML block: an embedded month calendar or list, an embeddable registration or ticket form, and no plugin to install or update." />
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to add an event calendar to a WordPress site",
-        "description": "Copy the embed code from Event Schedule and paste it into a Custom HTML block in WordPress.",
-        "totalTime": "PT10M",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Create your schedule",
-                "text": "Sign up for Event Schedule, create a schedule and add your events, by hand or by pasting an announcement or a flyer into the AI importer."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Copy the embed code",
-                "text": "In the admin panel, open the Actions menu and choose Embed Schedule. Pick a layout and copy the Iframe Code."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Add a Custom HTML block",
-                "text": "Edit the WordPress page where the calendar belongs, add a Custom HTML block and paste the code into it. In the classic editor, paste it on the Text tab."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 4,
-                "name": "Preview and publish",
-                "text": "Preview the page, adjust the height in the code if the frame needs more room, then publish or update the page."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -660,17 +625,8 @@
                 ['q' => 'Is there an Event Schedule WordPress plugin?', 'a' => 'No, and you do not need one. The calendar goes onto a WordPress page with the embed code from Event Schedule, pasted into a Custom HTML block. Because nothing is installed on your site, there is nothing to update or keep compatible.'],
                 ['q' => 'How do I add an event calendar to a WordPress page?', 'a' => 'In Event Schedule, open the Actions menu, choose Embed Schedule and copy the Iframe Code. In WordPress, edit the page, add a Custom HTML block, paste the code and publish. In the classic editor, paste it on the Text tab.', 'link' => [marketing_url('/docs/sharing').'#embed', 'Embedding in the guide']],
                 ['q' => 'Is a plugin or an embedded calendar better for WordPress?', 'a' => 'It depends on who looks after the site. A plugin stores events as WordPress content and uses your theme\'s templates, but it is more code on your server to update and keep secure. An embedded hosted calendar adds nothing to your server and never needs updating on your side, but it keeps its own look and its events are not in WordPress\'s site search. If nobody is paid to maintain the site, or people outside your admin add events, the embed is usually the safer choice.'],
-                ['q' => 'Does an embedded calendar slow down my WordPress site?', 'a' => 'It adds no work to your WordPress server: no plugin code runs and no database queries are made for the events. The visitor\'s browser loads the frame from Event Schedule as one extra page. WordPress 5.7 and later already adds loading="lazy" to a frame with a width and height in the page content, except near the top of the page, so the browser fetches it only when the visitor scrolls near it; in a page builder or template, add the attribute yourself.'],
                 ['q' => 'Is an iframe calendar bad for SEO?', 'a' => 'Search engines may not count what is inside a frame as part of your page, so write the introduction to your events page as normal text on the WordPress page itself. The embed address is marked noindex so it never competes with your page, and each event still has its own public page with structured event data that search engines can find.'],
-                ['q' => 'Can I move my events from a WordPress calendar plugin?', 'a' => 'Yes. Open Actions, Import Events and paste your plugin\'s iCal export address, or the address of your events page. A calendar feed, or a page with structured event data, is read directly for the next 12 months, up to 100 events a read, and anything else on the page is read by AI. Then replace the plugin\'s block or shortcode with the embed and deactivate the plugin.', 'link' => [marketing_url('/docs/ai-import').'#link-import', 'Importing from a link in the guide']],
                 ['q' => 'Is it free?', 'a' => 'Yes. Embedding the calendar is free on every plan, and so is embedding a registration form for a free event. On a Free schedule the copied code includes a small "Powered by Event Schedule" line under the frame. Selling priced tickets and the ticket widget are on the Pro plan.'],
-                ['q' => 'Will the calendar update on my site automatically?', 'a' => 'Yes. The frame loads your schedule live every time the page is viewed, so an event you add, move or cancel is right on your WordPress page at once. You never paste the code a second time.'],
-                ['q' => 'Why did my iframe disappear after I saved the page?', 'a' => 'WordPress removes iframe code for users who lack the unfiltered HTML permission, which on a single site means anyone below Editor, and on a multisite network anyone who is not a Super Admin. Have an Administrator paste it. On WordPress.com, iframe code needs a paid plan with hosting features active.'],
-                ['q' => 'Can I show a calendar in the sidebar or footer?', 'a' => 'Yes. Add a Custom HTML widget, or a Custom HTML block in the site editor, and paste the same code with a smaller height. Add layout=list to the address, since a narrow frame shows the list-style agenda anyway.'],
-                ['q' => 'Can people register or buy tickets without leaving my site?', 'a' => 'Registration, yes, on every plan: add ?rsvp=true&embed=true to an event\'s address and embed it. The ticket widget is Pro. Buyers choose tickets in the frame, and online payments open in the full window before returning them to their ticket.'],
-                ['q' => 'Does it work with Elementor, Divi or other page builders?', 'a' => 'Anything that accepts an HTML or code element can hold the embed, because it is a standard iframe tag. Add that element where the calendar should go and paste the code into it.'],
-                ['q' => 'Will it match my theme?', 'a' => 'The frame takes its colours, background and font from your schedule\'s style settings, which you can set to suit your site, and dark=true forces dark mode. Custom CSS on the Pro plan applies inside the frame too.'],
-                ['q' => 'How does this compare with The Events Calendar plugin?', 'a' => 'The Events Calendar runs inside WordPress and stores events as posts. Event Schedule runs outside it and is embedded, with registration, ticketing and two-way calendar sync built in. A side-by-side summary is on our comparison page.', 'link' => [marketing_url('/compare'), 'See the comparison']],
             ];
         @endphp
         <section id="faq" class="es-wp-rule scroll-mt-24 py-20 lg:py-28">

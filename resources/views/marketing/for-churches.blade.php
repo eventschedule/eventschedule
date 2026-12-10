@@ -9,35 +9,6 @@
         description="A church event calendar where services and weekly groups are set once as recurring events, each ministry has its own link, and special services take free sign-ups with a capacity."
         audience="Churches, Parishes, Ministries & Congregations"
         keywords="church event calendar, church calendar software, parish calendar, ministry schedule, church events sign up, church website calendar" />
-    <!-- HowTo Schema for Rich Snippets -->
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to put a church event calendar online with Event Schedule",
-        "description": "Set the weekly pattern once, split it into ministries, then add the special services on top.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Set the regular week",
-                "text": "Add each service and weekly group as a recurring event on the days it meets, with a date exception for any week it moves."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Give each ministry a link",
-                "text": "Put worship, groups, youth, music and community work into sub-schedules, so a parent can bookmark youth nights without the rest."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Add the big dates",
-                "text": "Christmas, Easter and the weekend away go on top as their own events, with a free sign-up and a capacity, or a ticket price on Pro."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -337,28 +308,8 @@
                 'a' => 'Two. A recurring event carries one start time, so the 9:30 and the 11:00 are each set once as their own weekly event. That is usually what you want anyway: they tend to have different styles, different leaders and a different crowd, and each can have its own description and its own link.',
             ],
             [
-                'q' => 'Can a parent see only the youth events?',
-                'a' => 'Yes. Put youth and children\'s work in its own sub-schedule and it gets its own link, which shows only those dates. Send that link to the youth parents, and send the music link to the choir. The full calendar still shows everything for anyone who wants the whole picture.',
-            ],
-            [
-                'q' => 'Some of our members do not use apps. Does this still work for them?',
-                'a' => 'There is nothing to install. The calendar is an ordinary web page, so it works in any browser and on the church website if you embed it. For the notice board, download the schedule\'s QR code and print it. Members who want the dates in their own phone can subscribe to the live calendar feed once, and anyone can leave an email address and confirm it to be sent a short digest of new dates, at most one every 72 hours.',
-            ],
-            [
                 'q' => 'Can the church office, the youth leader and the music director all edit the calendar?',
                 'a' => 'The free plan and Pro include one team member per schedule. Adding several, with an admin level for the people who run the calendar and a read-only viewer level that can still scan tickets at the door, is part of Enterprise. A multi-site church can also give each campus its own schedule, each with its own team.',
-            ],
-            [
-                'q' => 'Can we keep some events off the public calendar?',
-                'a' => 'Save an event as a Draft and only the people on the schedule\'s team can see it until you publish it, which is on every plan and suits a date that is not confirmed yet. There is no congregation login, so for an event that is for your members but not the public, such as the annual meeting, use Unlisted: it is left off the calendar and opened only by people with the link, and an optional password. Unlisted, and Internal for a leaders\' meeting that is never published, are Enterprise options.',
-            ],
-            [
-                'q' => 'How do people pay for the church weekend away?',
-                'a' => 'Put a price on the ticket, which needs Pro, and take payment into the church\'s own Stripe or PayPal account, by an Invoice Ninja invoice, a payment link or cash. On Stripe you can let families spread the cost over monthly installments. Event Schedule takes no platform fee, and if someone has to drop out you can refund them from the Sales page, in full or in part.',
-            ],
-            [
-                'q' => 'Our congregation speaks two languages. Can the calendar show both?',
-                'a' => 'Each schedule is written in one language, and you can nominate one other language to translate into. Event names and descriptions are then translated by AI, and visitors get a language switch on the public page. That is free. It is one target language at a time, so a church with services in three languages might run a second schedule for the third.',
             ],
             [
                 'q' => 'What should a church event calendar include?',
@@ -367,14 +318,6 @@
             [
                 'q' => 'How do I put our church calendar on the church website?',
                 'a' => 'In the admin panel, open the schedule\'s Actions menu and choose Embed Schedule. Pick a theme to suit the site and a layout (calendar or list), copy the Iframe Code and paste it into the page; in WordPress that is a Custom HTML block. The frame loads live, so you never paste it again when a date moves. To show one ministry only, embed that sub-schedule\'s own address with ?embed=true on the end. Give the month calendar a column of about 768 pixels or more, or it falls back to a day-by-day list. Embedding is free; on the Free plan a small Powered by Event Schedule line sits under the frame, and Pro removes it.',
-            ],
-            [
-                'q' => 'Can people give a donation when they book a church event?',
-                'a' => 'Yes, on Pro, for an event that uses tickets. Switch on Ask for a donation at checkout in the event\'s Checkout row and people can add one of up to three suggested amounts, or an amount of their own, to their order. With a free ticket type that makes the event pay what you want; with a priced ticket the gift is added on top. Donations are paid online through Stripe, PayPal, Payfast or Razorpay. Event Schedule adds no platform fee, though the payment provider charges its own. Donations do not work on free registration, and Event Schedule is not a giving platform: there is no standalone donate page and no regular giving.',
-            ],
-            [
-                'q' => 'Can we organize volunteers and rotas with it?',
-                'a' => 'No. Event Schedule has no rota, no shift slots and no volunteer reminders. A free sign-up with a limit can collect names for one job, such as six people to stack chairs after the harvest supper, but it sits on the public calendar like any other event unless you make it Unlisted, which is Enterprise. For the weekly rota of stewards, readers and the coffee team, keep the tool you use now, and let the calendar show the services that rota serves.',
             ],
         ];
 

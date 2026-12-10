@@ -149,6 +149,16 @@ class BlogPost extends Model
             ->whereNull('redirect_slug');
     }
 
+    /**
+     * Posts the blog offers a reader: published, and not kept out of the index. A post an admin
+     * marked noindex still answers at its own address, but it is on no list, feed, related strip
+     * or sitemap, and no marketing page links it (2026-12-10: 206 of 257 posts were marked).
+     */
+    public function scopeListed($query)
+    {
+        return $query->published()->where('noindex', false);
+    }
+
     /** Drafts the check held back (BlogWriter::store()), waiting for somebody to look. */
     public function scopeHeldForReview($query)
     {
@@ -419,8 +429,7 @@ class BlogPost extends Model
         $siblings = collect();
         $siblingSlugs = $this->audienceSiblingSlugs();
         if ($siblingSlugs !== []) {
-            $siblings = static::published()
-                ->where('noindex', false)
+            $siblings = static::listed()
                 ->whereIn('slug', $siblingSlugs)
                 ->orderByDesc('published_at')
                 ->limit($limit)
@@ -431,10 +440,9 @@ class BlogPost extends Model
             return $siblings->values();
         }
 
-        $rest = static::published()
+        $rest = static::listed()
             ->where('id', '!=', $this->id)
             ->whereNotIn('id', $siblings->pluck('id'))
-            ->where('noindex', false)
             ->where('category', $this->categoryKey())
             ->orderByDesc('published_at')
             ->limit(60)

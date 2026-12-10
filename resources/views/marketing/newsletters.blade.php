@@ -594,14 +594,6 @@
                 'a' => 'Mostly from your public pages. A signed-out visitor leaves a name and an email address in the sign-up form on your schedule page or any event page, and joins once they click the confirmation link, which also sets up an account for them that follows your schedule. A buyer can tick the box at checkout and joins straight away, because the ticket already goes to that address. People with an account can press Follow, and the follower QR code, free on every plan, opens the sign-up form from a poster or a flyer. You can also write to ticket buyers without them joining anything, and add addresses one at a time, pasted in bulk, or uploaded as a CSV. All subscribers can unsubscribe with one click.',
             ],
             [
-                'q' => 'Does adding an event email my followers?',
-                'a' => 'It depends which list you mean, and the two behave differently. Somebody who left an email address on your schedule and confirmed it, or ticked the box at checkout, is a SUBSCRIBER, and publishing new public events does send them a short digest on its own, batched and never more than one every three days per schedule, outside the allowance this page counts. It is never one email per event. Somebody signed in who pressed Follow is an ACCOUNT FOLLOWER, and nothing reaches them except a newsletter you compose and send. Confirming a sign-up also sets up an account that follows you, but it is the confirmed address that puts somebody on the digest, not the Follow.',
-            ],
-            [
-                'q' => 'What is the difference between subscribers, followers and the interest list?',
-                'a' => 'Three lists, and a newsletter can reach only two of them. Subscribers gave your schedule an email address and confirmed it, or ticked the box at checkout: they get the automatic digest of new events, at most one every three days, and any newsletter you send them. Account followers pressed Follow while signed in, and hear from you only through a newsletter. The interest list belongs to one event, one date at a time: an address left under "Tell me when tickets go on sale" gets an email when tickets go on sale and a reminder shortly before it starts, plus any change or cancellation notice you send. It is not a subscription to your schedule, it never counts against your allowance, and no newsletter segment can reach it.',
-            ],
-            [
                 'q' => 'What should an event newsletter include?',
                 'a' => 'A subject that names the event or the month, a preview line that adds the second reason to open, one short paragraph about the thing you most want people to do, a button for it, and then the events themselves with dates, prices and links. In the builder that is a Heading, a Text block, a Button and an Events block, with your social links at the foot. Leave out the welcome paragraph and the list of everything you did last month: the reader opened it to find out what is on and how to go.',
             ],
@@ -610,32 +602,12 @@
                 'a' => 'Once a month is the rhythm most event lists can keep, with an extra send only when something is worth it: tickets going on sale, a date close to selling out, an added date. Weekly suits a schedule whose programme changes every week. Whatever you pick, keep it regular, and remember that subscribers already get the automatic digest when you publish new public events, so a newsletter should add something the digest cannot.',
             ],
             [
-                'q' => 'Can a newsletter send itself every month?',
-                'a' => 'Yes, on every plan. In Review and send choose Schedule for later and then Repeat, every week or every month. Each copy works its events out when it goes, so pair it with a date range in the Events block, such as the rest of the month it is sent in, and write {month} in the subject to have each copy name its month. A send is skipped, and the owner told why, when there is nothing to list, nobody to send to or not enough allowance left. A repeat that could never fit your plan is refused when you set it up: a weekly one is checked as five sends a month.',
-            ],
-            [
-                'q' => 'Can I email only people who have not bought a ticket yet?',
-                'a' => 'No. Segments add people together and none of them takes buyers out, so a "last tickets" newsletter to everyone also reaches the people who already have one. Write a line for them ("Already booked? See you on Friday") rather than leaving them wondering whether their ticket counts. The reverse works: the Ticket Buyers segment, narrowed to one event, reaches the people who ordered for it, including orders that were never paid.',
-            ],
-            [
                 'q' => 'How many newsletters can I send?',
                 'a' => 'The limits count recipients rather than sends: a newsletter to 100 followers uses 100 of the monthly allowance, and your team members, who receive every newsletter, count too. The free plan includes 10 newsletter emails per month per schedule, the Pro plan increases this to 100, and Enterprise to 1,000. A selfhosted install has no limit, and neither does a schedule that sends through its own SMTP server.',
             ],
             [
                 'q' => 'Is the newsletter builder a paid feature?',
                 'a' => 'No. The builder is on the free plan, and so are segments, the five templates, scheduling a send, test sends, open and click tracking, and A/B tests. A paid plan buys you more newsletter emails a month, and Pro adds image file uploads inside a newsletter. An image URL works on any plan.',
-            ],
-            [
-                'q' => 'How does email deliverability work?',
-                'a' => 'Event Schedule handles email delivery infrastructure for you, and every message carries one-click unsubscribe headers, a bulk precedence header and a reply-to address pointing at your schedule\'s contact email when it has one. Any schedule can also configure its own SMTP server, which sends from your own From Name and From Address and removes the monthly recipient limit. If you do, set up SPF, DKIM and DMARC records for the sending domain, use an address on a domain you own rather than a free mailbox, and mail only people who asked to hear from you.',
-            ],
-            [
-                'q' => 'Can I see who opened it?',
-                'a' => 'Yes. Every recipient gets their own tracked record, so the stats page shows who was delivered to, who opened, who clicked and which links they clicked, along with the top ten links and when opens and clicks arrived. You can see your followers by name and email address on your own screens; your public page never lists them.',
-            ],
-            [
-                'q' => 'Can I test a newsletter before it goes out?',
-                'a' => 'Yes. Preview it in the browser at any point, and send a test to your schedule\'s own email address to check how it renders in a real inbox. A test does not come off your monthly allowance. When you are happy, send it now or pick a date and time and let it go out on its own.',
             ],
         ];
 

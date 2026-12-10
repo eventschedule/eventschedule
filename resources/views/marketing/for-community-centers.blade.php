@@ -905,32 +905,8 @@
                 'a' => 'Yes. Sub-schedules group and color-code the strands, so wellbeing, youth, learning and sport read apart at a glance, and each strand has its own shareable link, which means you can send a family a link that shows only the youth programs. Being straight about one thing: a sub-schedule has no visibility setting of its own and cannot hide anything. To keep a program off the public calendar until you are ready, save it as a Draft.',
             ],
             [
-                'q' => 'How do community members stay informed about programs?',
-                'a' => 'Through as many doors as you care to open. People who leave an email address and confirm it hear about the new dates you put up, on their own, as one digest rather than a message per program; the newsletter is the one you compose and press send on, for when there is something to say beyond the listing. The calendar embeds into the website you already have. Anyone can subscribe to the center\'s live calendar feed from the sign-up panel, or from the Add to Calendar menu of a program that is not taking sign-ups or selling places, and it carries the next ninety days of every weekly program, moving a date when you move it. Your own calendar syncs both ways with '.(outlook_sync_enabled() ? 'Google, Outlook and CalDAV' : 'Google and CalDAV').', one entry per event. And your schedule has a QR code you can download and print for the board in the lobby.',
-            ],
-            [
                 'q' => 'Can we handle event registration and payments?',
                 'a' => 'Yes. Free sign-up with an optional capacity is on the free plan, and the capacity is counted per date, so a full Monday session does not stop the following Monday filling up. For a paid class, take payment through your own Stripe or PayPal account, an Invoice Ninja invoice, a payment link or cash at the desk: the money goes to you, Event Schedule takes no cut, and every ticket carries a QR code you can scan at the door on any plan. Charging for a place is a Pro feature; free sign-up stays free however many people come. Pro adds the rest of the paid-class kit too: asking your own questions at checkout, and selling one pass that covers a whole term of a class.',
-            ],
-            [
-                'q' => 'What happens when a free class fills up?',
-                'a' => 'That date stops taking names and offers a waitlist instead, free on every plan. When someone cancels from the ticket page their confirmation email links to, the place opens and the first person on the waitlist is emailed, with 24 hours before the next in line is told. The place is not held for them: it goes to whoever signs up first. The limit is counted per date, so a full Wednesday does not affect the next one.',
-            ],
-            [
-                'q' => 'Can we refund a class?',
-                'a' => 'Yes, from the Sales page, on Pro. A Stripe, PayPal or Razorpay sale is refunded through the provider, in full or in part, and its status only changes once the money has gone back; a partial refund leaves the ticket valid. Every other method (cash, a payment link, Invoice Ninja or Payfast) shows Mark as Refunded instead, which records the refund without moving money, so you hand that one back yourself. Event Schedule does not email the buyer about a refund, so let them know.',
-            ],
-            [
-                'q' => 'Can people ask to hear when a class opens for booking?',
-                'a' => 'Yes. Switch on the free "Notify me" card, put the class or the summer camp up before it sells, and its event page offers "Tell me when tickets go on sale". A parent leaves only an email address, and hears once when booking opens, once if it is cancelled and again shortly before it starts, plus any change notice you choose to send. The booking-opens email goes out when the class starts selling tickets on Event Schedule, so a class that takes free sign-up rather than tickets never sends that one. It is free on every plan and it is not a sign-up to the center\'s emails, so it never touches the newsletter allowance. The Tickets panel in the event editor shows how many people are waiting.',
-            ],
-            [
-                'q' => 'Can the calendar be shown in more than one language?',
-                'a' => 'Yes, in two. Write the schedule in one of the thirteen languages Event Schedule supports and switch on Offer a second language to visitors under Details, Language and time. Every program is translated for you, in the background, so allow up to an hour, and visitors switch between the two languages with a button. An embed on your website can be pinned to the second language. It is free on every plan.',
-            ],
-            [
-                'q' => 'How should we show accessibility information for each program?',
-                'a' => 'Put what is true of the whole building, such as the step-free entrance, accessible toilets and parking, in the schedule\'s description once. Put what belongs to one session, such as a hearing loop in that room or an interpreter on that date, in the program\'s own description and, if it takes sign-ups, in its Registration notes, which go into the confirmation email. Switch on the accessibility widget and visitors can enlarge the text, raise the contrast and stop motion on your pages. On Pro, a dropdown custom field can be printed on each event page and used as a filter on the calendar.',
             ],
             [
                 'q' => 'Can outside groups request the hall?',

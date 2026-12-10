@@ -7,34 +7,6 @@
     <x-seo.webpage
         name="Event Schedule Embed Tickets"
         description="Show an event's tickets and prices, or its registration, on any website with one iframe tag, with a secure checkout one click away in a new tab. Every payment method, dark mode, and 13 languages." />
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to embed an event's tickets on your own website",
-        "description": "Turn on tickets or registration, copy the iframe tag out of the event, and paste it into your page.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Put something on sale",
-                "text": "Open the event in the admin portal, go to the Tickets section, and switch on tickets or registration. Add at least one ticket type."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Copy the tag",
-                "text": "Click Embed Tickets, or Embed Registration on an RSVP event. The panel gives you the embed URL, the ready-made iframe tag, and a live preview of the widget."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Paste it into your page",
-                "text": "Drop the tag into your website's HTML wherever the tickets belong. Any block that accepts raw HTML will take it. Nothing needs installing."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -655,40 +627,12 @@
                 'a' => 'All of them: Stripe, PayPal, Payfast, Razorpay, Invoice Ninja, a custom payment URL, and cash or at the door. The buyer pays on the event\'s page, which the widget opens in a new tab, exactly as they would if they had gone there directly. With Stripe, PayPal, Payfast and Razorpay the buyer is brought back to their ticket page afterwards.',
             ],
             [
-                'q' => 'Does the widget do everything my event page does?',
-                'a' => 'No, on purpose. The widget shows what is on sale and what it costs, and the event\'s page does the selling: its button opens that page in a new tab with the ticket form open, for the quantities, the seats, your questions, add-ons, codes and the payment. The multi-event cart, the "Notify me" card once you switch it on, and the tick-box that lets a buyer sign up to hear from your schedule are on that page too.',
-            ],
-            [
                 'q' => 'Can I use it for free events and registrations?',
                 'a' => 'Yes, and that part is free on every plan. If the event takes registrations rather than payments, the tag carries rsvp=true instead of tickets=true and the widget\'s button opens the registration form on the event\'s page, with the capacity per date and the waitlist on a full date. On a Pro schedule the Tickets tab hands you the tag through its Embed Registration link. On the Free plan that link is not shown, so build the address yourself: the event\'s own address followed by ?rsvp=true&embed=true, inside an iframe tag like the one at the top of this page.',
             ],
             [
-                'q' => 'Does it follow dark mode?',
-                'a' => 'Yes. The widget reads the visitor\'s own system setting, so it lands light on a light site and dark on a dark one. Add dark=true to the embed URL to force the dark finish whatever they have set.',
-            ],
-            [
                 'q' => 'What does it cost, and what do you take from a sale?',
                 'a' => 'The ticket widget is on the Pro plan. Event Schedule charges no platform fee on ticket sales at all: payment runs through your own Stripe, PayPal, Payfast, Razorpay or Invoice Ninja account, so what processing costs is between you and that provider. On a selfhosted install the widget is included at no extra cost.',
-            ],
-            [
-                'q' => 'Will the framed page compete with my own page in search?',
-                'a' => 'No. Every embed URL is served noindex, nofollow, so the framed page is never the one a search engine lists. There are no ads inside an embed either, on any plan, and framing is only permitted on the embed routes themselves.',
-            ],
-            [
-                'q' => 'My event repeats every week. Which date does the tag sell?',
-                'a' => 'The tag you copy points at the next occurrence that matches the event\'s days, worked out at the moment you copy it. Copy a fresh tag when you want the page to sell a later date.',
-            ],
-            [
-                'q' => 'Can I sell tickets to several events on one page?',
-                'a' => 'Yes, with one tag per event. Each widget sells only the event it was copied from and its button opens that event\'s own checkout, so a buyer who wants two events pays twice. If your visitors usually buy several, link them to your schedule page instead: its multi-event cart takes one payment for events that share an owner, a currency and a payment method (Stripe, PayPal, Razorpay or cash).',
-            ],
-            [
-                'q' => 'Why is the Buy Tickets button cut off on my phone?',
-                'a' => 'Because the frame is shorter than the widget. The small script in the code you copy fits the frame to the widget, so this happens when something stopped it: a site builder that strips scripts, or one that puts the code in a box of its own with a fixed height. Without the script the frame keeps the height written in the tag (420 pixels), and every ticket type adds a row, which a phone may wrap onto two lines. Raise the height in the tag, or the builder\'s own box, until the button sits inside the frame with nothing cut off.',
-            ],
-            [
-                'q' => 'Why does my embed say tickets are no longer available?',
-                'a' => 'The widget shows that sentence, with a link to the event page, whenever the event cannot sell for the date in the tag. The usual causes are a date that has already started (the tag on a repeating event names one date), sales that have ended (or not yet started) for every ticket type, a cancelled event, or a schedule that is not on Pro, which the ticket widget needs. Fix the cause, or copy a fresh tag for the next date.',
             ],
         ];
 

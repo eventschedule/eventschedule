@@ -32,40 +32,6 @@
         description="A shared community event calendar for a town, neighbourhood, local news site or tourism board: local organizers submit events, an editor approves them, and the calendar embeds on the site readers already visit. Free forever."
         audience="Towns, Neighbourhood Associations, Local News Sites, Tourism Boards"
         keywords="community event calendar, town event calendar, local events calendar, neighbourhood calendar, community calendar software, submit local events" />
-    <script type="application/ld+json" {!! nonce_attr() !!}>
-    {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": "How to start a community event calendar",
-        "description": "Create a curator schedule, open it to submissions, and publish it where your readers already are.",
-        "step": [
-            {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Create a curator schedule",
-                "text": "Sign up and create a schedule of the Curator type, named for the place it covers."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Add sub-schedules",
-                "text": "Split the calendar into sub-schedules such as neighbourhoods, family events or sport, so readers can filter it."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Open it to organizers",
-                "text": "Keep Accept requests on and share the submission link. Submissions wait for approval until you accept them, and while Require Account stays on, as it starts, schedules you trust can skip the queue."
-            },
-            {
-                "@type": "HowToStep",
-                "position": 4,
-                "name": "Publish it",
-                "text": "Embed the calendar on your website from Actions, Embed Schedule, and point readers to the sign-up panel and the live calendar feed."
-            }
-        ]
-    }
-    </script>
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -670,17 +636,8 @@
                 ['q' => 'Is a community event calendar on Event Schedule free?', 'a' => 'Yes. The calendar, public submissions, the approval queue, event sources, sub-schedules, embedding it on your website, the live calendar feed and email sign-up with an automatic digest are all free forever. Pro removes our branding and raises the newsletter allowance; Enterprise adds more team members and a custom domain.'],
                 ['q' => 'What should a community event calendar include?', 'a' => 'Every listing needs a title that says what it is, a date and start time, a place or an online link, who runs it, and the price or the word free. Around the listings, the calendar needs a way for organizers to submit, a written policy on what you list, filters by area or type of event, and ways to follow it without visiting: an email sign-up and a calendar feed people can subscribe to.'],
                 ['q' => 'How do I get local organizers to submit events?', 'a' => 'List their events yourself first, then ask each one personally whether you have them right and how they would like to keep them current. Make it easier than not posting: a form that reads the details off a poster, or their own free schedule listed as an event source, so they never submit anything at all. A general appeal on social media rarely brings in more than a few.'],
-                ['q' => 'How do I keep a community calendar up to date?', 'a' => 'Give the dates to the people who know them. An organizer with their own schedule, listed as an event source, updates your calendar every time they update theirs, and an event they cancel leaves your public calendar too. For everything else, clear the request queue once a week and read the next seven days as a reader would, chasing any listing with no time or place.', 'link' => [marketing_url('/docs/creating-schedules').'#event-sources', 'Event sources in the guide']],
-                ['q' => 'Who should be allowed to post on a community calendar?', 'a' => 'Anyone should be able to send an event, and someone should approve it before it appears. Ask submitters to sign in so every listing has a name behind it, keep the approval queue on, publish terms that say what you list, and let organizers with a good record skip the queue through your approved list.'],
-                ['q' => 'How do local organizers add their events?', 'a' => 'Through your public request link. On the AI Import form they paste the announcement or upload a photo of the flyer and check the details it reads out. On the Booking Form they fill in the fields you ask for. Organizers who keep their own schedule on Event Schedule can also be listed as event sources, so their events appear on yours without them submitting anything.', 'link' => [marketing_url('/docs/creating-schedules').'#engagement-requests', 'Request settings in the guide']],
                 ['q' => 'Can I approve events before they appear?', 'a' => 'Yes, and it is on by default. Submitted events wait on the Requests tab until you accept or decline them. Schedules you add to your approved list skip the queue while Require Account is on, as it is by default, and event sources you picked yourself are listed straight away.'],
-                ['q' => 'Do people need an account to submit an event?', 'a' => 'On a curator schedule Require Account starts on, so every request has a name behind it, and a first-time submitter creates their account on the same page as the event. You can turn it off to take requests from guests instead.'],
                 ['q' => 'Can I put the calendar on our existing website?', 'a' => 'Yes, on every plan. Choose Embed Schedule from the Actions menu, pick a month calendar or a list, and paste the iframe code into your page. The embedded calendar updates on its own whenever an event is added or approved.', 'link' => [marketing_url('/docs/sharing').'#embed', 'Embedding in the guide']],
-                ['q' => 'Can residents get the events without visiting the site?', 'a' => 'Yes. They can subscribe to the whole calendar as a live feed in Google Calendar, Apple Calendar or Outlook, or leave an email address in the sign-up panel. Confirmed subscribers get a digest of the events the calendar adds itself, at most one every 72 hours. Events pulled in from organizers\' own schedules are left out of that digest, so to send the whole week, set a newsletter to repeat weekly with its events block on the next 7 days.'],
-                ['q' => 'Can I split the calendar by neighbourhood or type of event?', 'a' => 'Yes, with sub-schedules. Each one has its own link and can be embedded on its own page, and visitors can filter the full calendar by them.'],
-                ['q' => 'What if the same event is submitted twice?', 'a' => 'When you import an event that is already on Event Schedule, you are offered the existing one, so a single click lists it on your calendar instead of creating a copy that would drift out of date.'],
-                ['q' => 'Can several people at the council or paper share the work?', 'a' => 'A free schedule has one team member. On Enterprise you can add more: admins who run the calendar day to day and viewers with read-only access. A selfhosted install includes it at no cost.'],
-                ['q' => 'How is this different from the page for curators?', 'a' => 'The curator page is written for someone building their own guide to a scene, such as the comedy in one city. This page is for an organization keeping the shared calendar for a place, where the work is taking submissions from many organizers and publishing on a site you already run. Both use the same curator schedule.'],
             ];
         @endphp
         <section id="faq" class="es-cc-rule scroll-mt-24 py-20 lg:py-28">

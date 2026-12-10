@@ -100,7 +100,7 @@ final class SitemapEntries
         // one of them (SitemapSections::pageRanges()). A section is a page of its own from SECTION_MIN_POSTS
         // posts; blog/index keeps a thinner one out of the index, so it is not listed here either.
         if ($range['min'] === null && Route::has('blog.category')) {
-            $perSection = BlogPost::published()->selectRaw('category, count(*) as posts')->groupBy('category')->pluck('posts', 'category');
+            $perSection = BlogPost::listed()->selectRaw('category, count(*) as posts')->groupBy('category')->pluck('posts', 'category');
 
             foreach (array_keys(BlogPost::CATEGORIES) as $section) {
                 if (($perSection[$section] ?? 0) >= BlogPost::SECTION_MIN_POSTS) {

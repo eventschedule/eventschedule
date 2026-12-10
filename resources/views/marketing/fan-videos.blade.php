@@ -629,10 +629,6 @@
                 'a' => 'YouTube. A fan pastes a YouTube link, Event Schedule keeps the canonical watch URL, and the clip plays on the event page through youtube-nocookie.com. Links from anywhere else are turned away with an error rather than stored, and nothing is ever fetched from a social platform on its own.',
             ],
             [
-                'q' => 'Where do approved photos, videos and comments appear?',
-                'a' => 'On the event page, inside the part of the night they were sent from. A three-band bill ends up with three galleries plus one for the event as a whole, and photos also get a page of their own at the event URL followed by /photos, with a lightbox that shows who sent each shot, under the name they gave, and when it arrived.',
-            ],
-            [
                 'q' => 'Do fans need an account?',
                 'a' => 'Not by default. A fan can post with a name, an email address and a bot check. Turn on the require-an-account switch for your schedule if you would rather they sign in first. Either way the queue shows you who sent it, including the address a guest typed in, and that address is never shown on a public page.',
             ],
@@ -641,24 +637,8 @@
                 'a' => 'Fan photos, videos and comments are on the free plan, approval queue and per-set galleries included. On eventschedule.com the free plan caps a schedule at 25 fan photos in total, and Pro removes the cap and adds a download of every approved photo on an event as a single zip. A selfhosted install has no photo cap at all.',
             ],
             [
-                'q' => 'Can I switch it off, or only part of it?',
-                'a' => 'Each of the three has its own switch on the schedule, so you can take photos and comments and leave video out. That is on the free plan; overriding the switches for one individual event is a Pro feature. Either way, a draft or internal event accepts nothing from the public, and an unlisted event only accepts submissions from your own team.',
-            ],
-            [
-                'q' => 'What happens to the people who post?',
-                'a' => 'Nothing they did not ask for. Posting a photo, a video or a comment does not make anybody a follower and puts nobody on a mailing list. Their name appears beside what they sent, and a guest\'s email address appears in your queue and nowhere else. To stay in touch, ask them to press Follow or leave their email address on your page: both are who your newsletters go to, and newsletters are free, with a monthly allowance counted in recipients: 10 on the free plan, 100 on Pro and 1,000 on Enterprise. People who left and confirmed an email address also get a digest of your newly published events, at most one every 72 hours.',
-            ],
-            [
                 'q' => 'How do I collect photos and videos from attendees after an event?',
                 'a' => 'Give them one place to send them, and ask at the moments they have their phones out. In Event Schedule that place is the event page: Add Photo, Add Video and Add Comment buttons sit under each part of the running order, on by default for a new schedule. Mention it in the event description, say it from the stage near the end of the night, and share the event page again the next morning. Photos are uploaded straight from a phone, videos arrive as YouTube links, and everything waits for your approval.',
-            ],
-            [
-                'q' => 'Do I need permission to post photos of people at my event?',
-                'a' => 'It depends on where you are, so check the rules that apply to you; this is general practice, not legal advice. Most organizers tell people in advance that photos will be taken and shared, with a line on the event page and a sign at the entrance, offer a wristband or sticker for anyone who would rather not appear, and are stricter where children are present. Approving a fan photo on your event page is also not permission to use it in an advert: ask the person who took it.',
-            ],
-            [
-                'q' => 'Someone asked me to remove a photo. How do I take it down?',
-                'a' => 'Open the event, go to the Fan content row of its Engagement tab, find the photo under Approved and press Reject. That deletes the photo and its stored file, not just hides it. If you had copied it into the event\'s gallery, that copy is a separate file: remove it from the Gallery row as well.',
             ],
         ];
 

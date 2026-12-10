@@ -202,32 +202,8 @@
                 'a' => 'It depends on the platform and on you. Eventbrite, Universe, AllEvents and Hi.Events add their fee to what the buyer pays by default, and each lets you absorb it instead; TicketLeap lets you choose either way. Passing a fee on moves it to the buyer rather than removing it, so the calculator shows every fee as if you absorbed it.',
             ],
             [
-                'q' => 'Why does the calculator assume one ticket per order?',
-                'a' => 'Because a card processor charges a fixed amount on every payment, '.$usd($feeRates['stripe']['fixed']).' at Stripe in the US, and one ticket per order is the case where that adds up the most. If your buyers usually take two or three tickets at a time, the fixed part falls for every platform that settles through Stripe.',
-            ],
-            [
-                'q' => 'Are these fees the same outside the United States?',
-                'a' => 'No. These are US rates in US dollars. Platforms publish different rates for other countries and currencies: Universe charges different service and processing fees in Canada, the UK and Europe, and Eventbrite publishes its fees country by country. Check the platform\'s pricing page for your country before you compare.',
-            ],
-            [
-                'q' => 'Where do these numbers come from?',
-                'a' => 'From each platform\'s own published pricing for the United States, read from its pricing page or help center, and each card above names its source. Ticket Tailor charges a range, depending on whether you prepay, so its card uses the middle of it. Platforms change their prices, so confirm the figure on the platform\'s own page before you decide.',
-            ],
-            [
                 'q' => 'What price should I charge to cover ticket fees?',
                 'a' => 'Divide what you want to keep plus every fixed fee per ticket by one minus every percentage fee. With Stripe alone, keeping '.$usd($exampleKeep).' takes ('.$usd($exampleKeep).' + '.$money($stripeLine['b']).') / (1 - '.rtrim(rtrim(number_format($stripeLine['a'], 4), '0'), '.').'), so a price of '.$money($grossUp('eventschedule', $exampleKeep)).'. On Eventbrite, with fees absorbed, the same '.$usd($exampleKeep).' takes '.$money($grossUp('eventbrite', $exampleKeep)).'. Round up to the cent. Adding the percentage to the price falls short, because the fee is charged on the higher price as well.',
-            ],
-            [
-                'q' => 'Should I pass ticket fees on to buyers or absorb them?',
-                'a' => 'Absorb them, or build them into the price, when buyers expect a round figure or are sensitive to price, and pass them on when the fee is small next to the ticket and your audience is used to seeing one. Passing a fee on does not remove it; it moves it to the last step of checkout, where some buyers leave. Some places also require the price to be shown with mandatory fees included from the start, so check the rules where you sell.',
-            ],
-            [
-                'q' => 'How much does Ticket Tailor charge per ticket?',
-                'a' => 'In the US, a flat fee on each paid ticket rather than a share of its price: $0.85 a ticket pay as you go, less with prepaid credits, which Ticket Tailor headlines as from $0.30 a ticket. Your payment processor charges its own fee on top, '.$feeRates['stripe']['label'].' with Stripe. At the middle of that range, as the calculator uses it, one '.$usd(\App\Services\Marketing\TicketFees::EXAMPLE_PRICE).' ticket costs you '.$money($perTicket('ticket-tailor', \App\Services\Marketing\TicketFees::EXAMPLE_PRICE)).' in fees.',
-            ],
-            [
-                'q' => 'How much does TicketLeap charge per ticket?',
-                'a' => 'In the US, '.$usd($feeRates['ticketleap']['fixed']).' + '.$pct($feeRates['ticketleap']['percent']).' of the price on each ticket, or a flat '.$usd($feeRates['ticketleap']['low_fixed']).' on a ticket of '.$usd($feeRates['ticketleap']['low_price']).' or less, with the per-ticket fee capped at '.$usd($feeRates['ticketleap']['cap']).'. On top of that comes a '.$pct($feeRates['ticketleap']['processing']).' online transaction fee on each order, which has no cap. With every fee absorbed, one '.$usd(\App\Services\Marketing\TicketFees::EXAMPLE_PRICE).' ticket costs you '.$money($perTicket('ticketleap', \App\Services\Marketing\TicketFees::EXAMPLE_PRICE)).'.',
             ],
         ];
     @endphp

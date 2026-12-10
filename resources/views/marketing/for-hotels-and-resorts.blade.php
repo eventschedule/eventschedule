@@ -1207,36 +1207,8 @@
                 'a' => 'Both. Reserving a place is free and has no ceiling; charging for one is where Pro starts. A free activity can take sign-ups with a capacity, and the count is kept for each date separately, so a full Tuesday does not close Thursday, and a full date offers a free waitlist instead. Paid experiences use ticketing: named ticket types with their own prices and quantities, QR scanning at the door, payment through your own Stripe or PayPal account, a payment link or cash at the desk, and no platform fee from us on any plan. A ticket type at no charge goes out on the free plan; the moment one carries a price the schedule needs Pro. Promo codes, which is how you would carry a resident rate for the people staying with you, are a Pro feature too.',
             ],
             [
-                'q' => 'Can I refund a guest who cancels a paid experience?',
-                'a' => 'Yes, on Pro, from the Sales page, in full or in part. A Stripe, PayPal or Razorpay payment goes back to the guest through that provider before the sale is marked refunded, and a partial refund leaves the booking valid. A full refund returns the place, so a seat at the cellar dinner can be sold again. A payment taken at the desk, by payment link or any other way shows Mark as Refunded, which records it without moving money. Event Schedule does not email the guest about a refund, so the desk should.',
-            ],
-            [
-                'q' => 'Can guests ask to hear when tickets for a special dinner go on sale?',
-                'a' => 'Yes, on every plan. Switch on the "Notify me" card, publish the New Year dinner before tickets are on sale, and its page offers "Tell me when tickets go on sale". A guest leaves just an email address and gets one email when tickets go on sale, one if you cancel the dinner, and a reminder shortly before it starts, plus a change notice if you choose to send one when you move it. It is not a subscription to your schedule, every email has a one-click unsubscribe, and how many people are waiting shows in the event editor, never on the public page.',
-            ],
-            [
-                'q' => 'Can I keep the pool, the spa, the kids club and the conference programme apart?',
-                'a' => 'Yes, with sub-schedules, free on every plan. Each one has a name, a colour and its own link, so the spa can point a sign at its own strand of the same calendar. Being straight about what they are: they organise and colour-code, they are not rooms with their own capacity, and nothing is checking whether two activities overlap. A conference day can carry its own agenda inside the event as parts, and anything you are not ready to show stays a Draft, which only your own team can see until you publish it.',
-            ],
-            [
-                'q' => 'Can more than one person keep the card up to date?',
-                'a' => 'The free plan is one team member, and multiple team members are an Enterprise feature capped at five. In between, calendar sync does a lot of the work: the schedule syncs two ways with '.(outlook_sync_enabled() ? 'Google, Outlook or CalDAV' : 'Google or CalDAV').', so whoever runs the programme can work in the calendar they already have and the public page follows. Booking requests are free as well, so an act or a planner can ask about a date and it waits for you to accept it before it appears anywhere. On Enterprise, a viewer login is read-only and sees no sales, but can scan tickets at the door. And before whoever set the schedule up moves on, they can hand it to a colleague, on any plan.',
-            ],
-            [
                 'q' => 'What should a hotel guest activity calendar include?',
                 'a' => 'Every activity with its day, start time, place and how to join: just turn up, sign up because places are limited, or buy a ticket. A line on who it suits (ages, fitness, swimmers only) and what to bring. The rain plan for anything outdoors. The things that run every day, like the kids club and the pool, alongside the special nights worth booking ahead. And it should be readable wherever guests are: on their phone from a QR code in the room, on the hotel website and on a screen in the lobby. Run anything you want every guest to try at least twice a week, three or four days apart, or most short-stay guests will miss it.',
-            ],
-            [
-                'q' => 'How do we show the activity programme on in-room TVs or a lobby screen?',
-                'a' => 'If the screen or your TV system can show a web page, point it at your schedule\'s address with ?embed=true&layout=list on the end, adding &dark=true for a dark screen. That shows the coming activities as a list starting from today, with no header'.(config('ads.enabled') ? ', footer or ads' : ' or footer').'. The page is current each time it loads, so set the player to reload it every few minutes. There is no app to install on the screen, and the same address can carry &lang= for a second language channel.',
-            ],
-            [
-                'q' => 'Can guests book spa treatments with it?',
-                'a' => 'Yes, as appointment types: each treatment has a length and weekly hours, and guests pick a free slot on a public booking page. One type is free; Pro adds more types, buffers between bookings, approval before confirming and a price. Give the spa a schedule of its own, because events on a schedule block its appointment times, and a busy activity card would leave the spa with no slots. Without hosts a schedule is one diary, so a spa with several therapists treating at the same time needs Enterprise, where each type is booked with a named member of the team, up to five on eventschedule.com.',
-            ],
-            [
-                'q' => 'Can guests charge an activity or a dinner to their room?',
-                'a' => 'Not automatically: Event Schedule does not connect to hotel property management systems. The workable way is the Cash payment method with Payment Instructions such as "Charged to your room at check-out". The order is created unpaid, the desk posts it to the folio and presses Mark Paid on the Sales page, and the guest is then sent their confirmation with the QR code. Mark it paid before the event, because the door scanner only admits paid orders. Putting a price on a ticket, however it is paid, needs Pro.',
             ],
         ];
 

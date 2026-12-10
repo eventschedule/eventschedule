@@ -734,34 +734,6 @@
                 'q' => 'What should an art gallery calendar include?',
                 'a' => 'For each exhibition: the artist and the title, the opening and closing dates, the days and hours you are open, admission, and one image. For each evening on top of it (the private view, an artist talk, the closing), its own date, time and whether people need to register. Add access details and the address and a visitor has everything needed to decide. In Event Schedule the exhibition is one recurring event that ends on the closing date and each evening is an event of its own, all on the free plan.',
             ],
-            [
-                'q' => 'How far ahead should a gallery announce an exhibition?',
-                'a' => 'Publish the dates as soon as they are fixed, often two months before the opening, because guides, calendar feeds and search engines can only list what is already out. Send print and monthly listings the event page about six weeks ahead, since their deadlines come early. The invitation to the private view usually goes about four weeks before, with a shorter note in the week of the opening, and Event Schedule emails everyone registered a reminder the day before unless you change it (on by default on Pro and Enterprise; on the free plan you switch it on).',
-            ],
-            [
-                'q' => 'How many RSVPs should I accept for a gallery opening?',
-                'a' => 'More than the room holds, because a free opening always loses names between registering and arriving, and guests come and go over the evening. Divide what the room holds at its busiest by the share of registrants who came to your last opening: 80 people at 60% gives a limit of about 130. Keep that busiest moment inside the room\'s legal capacity, and let the waitlist, which is free with registration, take anyone after the limit.',
-            ],
-            [
-                'q' => 'Can a private view be invitation only?',
-                'a' => 'Yes, on Enterprise. Set the event to Unlisted and it leaves your public calendar, your calendar feeds and your newsletters: only people holding the link you send can open it, and you can add an event password as well. On other plans, a public event with free registration and a limit is the closest thing, since anyone who finds it can register, but only up to the number you set.',
-            ],
-            [
-                'q' => 'How do artists propose a show?',
-                'a' => 'Through your page rather than your inbox. The default submission form takes a pasted proposal or an uploaded flyer and reads it into a request for you to review. That is free, and it reads up to 50 a day on the free plan and Pro alike (100 on Enterprise), from the same daily allowance as any events you import that way yourself. If you would rather have fixed fields, switch the setting to the booking form and every proposal arrives with a date, a time and a description. On Pro you can add custom fields to either form, so nothing reaches you without a portfolio link.',
-            ],
-            [
-                'q' => 'Will my collectors be told when a new show goes up?',
-                'a' => 'Anyone who leaves an email address on your gallery page and confirms it is sent a short digest when you put a new show up, at most one every few days, and it does not touch your newsletter allowance. Collectors who would rather not give an address can subscribe to the gallery\'s live calendar feed instead, and each new show appears in their own calendar. Anything with more in it than the dates is a newsletter you write: the free plan covers 10 emails a month and Pro raises it to 100, counted per recipient rather than per send, so one message to a hundred collectors uses a hundred of them.',
-            ],
-            [
-                'q' => 'What if an exhibiting artist is not on Event Schedule?',
-                'a' => 'Add them by name anyway. The show\'s page lists every artist, and one without an account gets a page of their own that shows the dates you added, says your gallery listed them and that they have not claimed it yet, and stays out of search engines until they do. Add their email address and they can claim the page by signing in with it; the dates you listed stay on it once it is theirs.',
-            ],
-            [
-                'q' => 'How do collectors pay for a ticketed dinner?',
-                'a' => 'Through your own Stripe or PayPal account, an Invoice Ninja invoice, a payment link or cash, chosen per event, and Event Schedule takes no platform fee on any of them. If a guest cannot come, refund them from the Sales page: a Stripe, PayPal or Razorpay sale goes back through the provider, in full or in part, and any other method is marked as refunded, which records it without moving money. Putting a price on the ticket is Pro, and the payment methods and refunds come with it; a private view with free registration and a capacity is not.',
-            ],
         ];
 
         $dotSections = [

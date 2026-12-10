@@ -533,14 +533,6 @@
                 'a' => 'No. Checkout asks for a name and an email, and the ticket and its QR code arrive by email. What signing in first changes is where the order lives afterwards: it appears on your Tickets page along with everything else you have bought, upcoming and past, rather than only in that one email. On eventschedule.com the checkout also has a Create Account box that sets a password as you buy, and an order bought without one is not lost: sign up later with the same email address and it moves onto your Tickets page.',
             ],
             [
-                'q' => 'Do I need an account to RSVP to a free event?',
-                'a' => 'No. Registering for a free event asks for a name and an email address, the same as buying a ticket. You get a confirmation email with a QR code for the door and a calendar invite, and the ticket page it links to lets you cancel your place yourself, which frees it for somebody else. If the date is full, you can join its waitlist with a name and an email too.',
-            ],
-            [
-                'q' => 'I bought tickets before I had an account. Can I see them all in one place?',
-                'a' => 'Yes. Orders made signed out are kept under the email address you used. Sign up with that same address, confirm it, and those orders move onto your Tickets page beside everything you buy afterwards. An order made with a different address stays with that address, so it pays to use one email for tickets.',
-            ],
-            [
                 'q' => 'What can I only do with an account?',
                 'a' => 'Vote in an event poll, offer or ask for a seat in a carpool, publish a schedule of your own and help run somebody else\'s. Two more depend on the schedule: sending it an event (Curator schedules ask for an account by default, Venue schedules do not, and an event schedule\'s Booking Form never does) and posting comments, photos or videos (allowed with a name and an email unless the schedule turns on Require an account). Buying, registering, joining a waitlist, booking an appointment and subscribing to a calendar never need one.',
             ],
@@ -549,32 +541,8 @@
                 'a' => 'No. The free plan has no end date and takes no card, and you can publish unlimited events on it. The only trial is the '.config('app.trial_days').'-day free trial when you first subscribe a schedule to Pro or Enterprise, one per account: a card is saved and not charged until it ends. You can start it from the schedule\'s plan page, or from the event editor when you first put a price on a ticket.',
             ],
             [
-                'q' => 'Do I need an account to hear when tickets go on sale?',
-                'a' => 'No. Where the organizer offers it on the event page, "Tell me when tickets go on sale" takes an email address and nothing else. You hear once when tickets go on sale, once if it is cancelled and once shortly before it starts, and you get any notice the organizer sends if the date or venue changes. It is about that one date, it creates no account and it is not a subscription to the schedule, and the unsubscribe link in any of those emails deletes the address.',
-            ],
-            [
                 'q' => 'Does an account cost anything?',
                 'a' => 'No. The account is free and asks for no card. What costs money is a schedule you run, once you want more than the free plan: the free plan takes unlimited free registrations and scans the QR code on every ticket at the door, Pro at '.plan_price($proMonthly).' a month is what lets a ticket carry a price and adds the live check-in dashboard, custom fields and a ticket waitlist, and Enterprise at '.plan_price($entMonthly).' a month adds multiple team members and custom domains. Event Schedule charges zero platform fees on ticket sales on every plan, the free one included, so past the payment processor the money is yours.',
-            ],
-            [
-                'q' => 'What actually changes when I submit an event signed in?',
-                'a' => 'Whose record it is. Signed out, the event is saved on the schedule you sent it to, so they own it and they are the only ones who can edit it. Signed in, it is saved on a schedule of your own and linked to theirs, so it appears on both pages once they accept, you can edit it yourself, and you get an email whether they accept it or decline it.',
-            ],
-            [
-                'q' => 'Will following a schedule fill my inbox?',
-                'a' => 'No, and it is worth knowing why, because the two ways to follow land you on different lists. Pressing Follow while signed in makes you an ACCOUNT FOLLOWER: it puts the schedule on your Following page and lets that schedule include you when somebody there writes a newsletter, capped at 10 emails a month on the free plan, 100 on Pro and 1,000 on Enterprise, each recipient counting as one. The sign-up panel on a schedule page, which is also what Follow opens when you are signed out, asks for a name and an email address, and confirming it does two things: it sets up an account that follows the schedule, and it adds a short digest when new events are published, at most one every three days. Nothing fires at an account follower who has not also confirmed an address there.',
-            ],
-            [
-                'q' => 'Can I have an account without creating a schedule?',
-                'a' => 'Yes. Following schedules and keeping your tickets in one place need nothing else. A schedule is what you add when you want a page of your own to publish from, and you can add it months later.',
-            ],
-            [
-                'q' => 'Somebody already made a page with my name on it. How do I claim it?',
-                'a' => 'Sign in with the email address on the page, or sign up with it, and press Claim this page. Pages like that are made when an organizer lists a performer or venue who is not on Event Schedule yet: the page says who created it and that you have not claimed it, and it stays out of search engines until you do. Claiming makes you the owner, and the schedules that already listed you keep listing you. If the page is not you, This is not me takes it down at once when you are signed in with that address, and is recorded for review from any other account.',
-            ],
-            [
-                'q' => 'Can one account run more than one schedule?',
-                'a' => 'Yes, and they share one login. A schedule somebody else runs can also add you to theirs as an admin, who can edit it, or as a viewer, who can only look, and that lands on the same account. Adding more than one team member is an Enterprise feature for the schedule doing the inviting, capped at five.',
             ],
             [
                 'q' => 'How do I get rid of it?',

@@ -1509,7 +1509,8 @@ if (! function_exists('get_sub_audience_blog')) {
             'sub_audience_blog_'.$slug,
             300,
             function () use ($slug) {
-                return BlogPost::published()
+                // A post kept out of the index is not linked from a marketing page.
+                return BlogPost::listed()
                     ->where('slug', $slug)
                     ->first();
             }

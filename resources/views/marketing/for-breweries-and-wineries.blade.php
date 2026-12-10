@@ -1240,10 +1240,6 @@
                 'a' => 'Almost all of what a taproom runs is free forever: the weekly nights as recurring events, date exceptions for the weeks you are shut, free registration with a capacity for a tour that is limited but not paid, sub-schedules with their own shareable links, booking requests from bands and food trucks, two-way calendar sync and an embeddable calendar. Free registration has no monthly ceiling on it, however many names come through. Putting a price on a tour or tasting is the one part that needs Pro, at '.plan_price($proMonthly).' a month, which a taproom charging for its tours pays and a taproom running a free week never does. Zero platform fees on sales either way.',
             ],
             [
-                'q' => 'Most of our events are free. Is that a problem?',
-                'a' => 'It is the normal case here, and nothing about it is second class. A free event still takes registrations up to a capacity, still appears on your public calendar, and still lands in the live calendar feed your regulars subscribe to on their phones. The events are how you fill the room on a Tuesday, not a revenue line in their own right.',
-            ],
-            [
                 'q' => 'How do I run a tour that is free but limited?',
                 'a' => 'Set the event as free and give it a capacity. People register rather than pay, the count is kept for each date separately, and it stops taking names when the places are gone. If you would rather charge, the same event becomes a ticket with a price, a quantity and QR check-in at the door.',
             ],
@@ -1252,32 +1248,12 @@
                 'a' => 'Turn on booking requests and they can ask for a date through your page rather than a direct message you lose. With Require Approval on, the default, every request waits for you to accept it, and you are emailed when new ones are pending. Once you accept, adding them to the event as a participant offers the date to their own schedule, where it appears when they accept it (or straight away if they have approved you), so you are not both keeping the same listing up to date.',
             ],
             [
-                'q' => 'Can we email people about a release?',
-                'a' => 'Two ways. Somebody who leaves an email address on your page and confirms it gets a short digest automatically when you publish new events your own schedule created, at most one every few days, and it costs nothing from the allowance. A date a band made on its own schedule and added you to is not in it. A release you want to write properly about is a newsletter you send yourself, and that is what the allowance counts: 10 emails a month free, 100 on Pro, counted per recipient rather than per send, so a single newsletter to a hundred followers uses a hundred of them.',
-            ],
-            [
-                'q' => 'Can people ask to hear when tour tickets go on sale?',
-                'a' => 'Yes, and it costs them only an email address. Switch on the "Notify me" card, put the tour or a release tasting up before it sells, and its page offers "Tell me when tickets go on sale". They hear once when you open sales, once if it is cancelled and again shortly before it starts, plus any change notice you choose to send. It is free on every plan, it is not a subscription to your schedule, and it does not touch the newsletter allowance. The Tickets panel in the event editor shows how many are waiting, which is a fair guide to whether a second tour would fill.',
-            ],
-            [
-                'q' => 'How do people pay for a tour, and can I refund one?',
-                'a' => 'Through your own Stripe or PayPal account, an Invoice Ninja invoice, a payment link or cash on the day, or Payfast if you sell in rand or Razorpay if you sell in Indian rupees, chosen per event. Event Schedule takes no platform fee on any of them. If a tour does not run, refund it from the Sales page: a Stripe, PayPal or Razorpay sale goes back through the provider, in full or in part, and a partial refund leaves the ticket valid. Every other method is marked as refunded instead, which records it without moving money, so you return that one yourself.',
-            ],
-            [
                 'q' => 'What events do breweries and wineries usually run?',
                 'a' => 'Weekly nights carry the calendar: trivia, live music, run clubs, yoga, games and a food truck in the yard. The big dates are seasonal: release days, pairing dinners, an anniversary party, summer concerts, harvest and crush tours, Oktoberfest, wine club pick-up parties and a holiday market. Most are free to attend and earn their keep at the bar. Charge for the ones limited by glasses, seats or staff, such as tours, tastings and dinners, and run those in seatings.',
             ],
             [
                 'q' => 'How do I put my brewery\'s event calendar on my website?',
                 'a' => 'Copy the embed code from your schedule and paste it into your site\'s events page as an iframe. It loads from your schedule on every visit, so changes show without pasting it again. Add layout=list for a narrow column, since the month grid needs about 768 pixels of width, schedule= with a sub-schedule\'s slug to show only one strand such as music, and dark=true or dark=false to match your site. Embedding is free on every plan.',
-            ],
-            [
-                'q' => 'How do we show a 21+ or no-children policy on an event?',
-                'a' => 'There is no age setting, and Event Schedule does not check ages, so say it where guests read it: in the event\'s short description, which shows on the calendar and the event page, and in Ticket notes (Registration notes on a free event), which go into the confirmation email and onto the ticket. Then check ID at the door before you scan. A designated-driver or non-drinking ticket type at a lower price makes the policy easy to follow for the people who are not tasting.',
-            ],
-            [
-                'q' => 'Should private event bookings go through our calendar?',
-                'a' => 'The calendar should know the room is taken, but the enquiry is better kept off the request form. The Booking Form (Accept requests) suits bands and food trucks: it takes an event name, a date and time, a description and the sender\'s name and email, with an optional phone number and your Request Terms, and with Require Approval on (the default) each one waits on your Requests tab until you accept or decline it. A request is an event on your schedule from the moment it is sent, though, so take private party enquiries by phone or email, and once one is agreed add it yourself as a Draft, which only you and your team see. Requests are free; your own extra questions on the form need Pro.',
             ],
         ];
         $dotSections = [

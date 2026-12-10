@@ -962,29 +962,13 @@
                 'q' => 'Are these real schedules?',
                 'a' => 'They are real published pages, and they are demos. Event Schedule built them to show different kinds of programming side by side, from fitness and music to community groups and workshops.' . (count($wall) ? ' Each picture in the wall is that schedule\'s own header image, with its logo.' . ($fitAll ? ' Press one to see its page as a phone shows it, and a button there opens the live page at its own address.' : ' Pressing one opens the live page at its own address.') : ' Each one is live at its own address.'),
             ],
-            ...($tryOn ? [[
-                'q' => 'What happens when I type a name?',
-                'a' => 'The name you type is set over every picture in the wall' . ($fitAll ? ', in that schedule\'s own typeface, and on its page when you press one' : '') . ', so you can see how yours would read. Nothing is saved and nothing is sent until you press the button, which takes the address made from the name with you to sign-up. A new schedule does not start with one of these looks: the header image, the colors and the typeface are settings you choose.',
-            ]] : []),
             [
                 'q' => 'How long does it take to set up?',
                 'a' => 'Signing up, naming the schedule and publishing a first event takes a few minutes, and none of it needs technical skill. Add events by hand, or paste the details and let AI pull out the date, time and venue: AI parsing is on the free plan too, with a daily cap. If your events are already in '.(outlook_sync_enabled() ? 'Google Calendar, Outlook or any CalDAV calendar' : 'Google Calendar or any CalDAV calendar').', connect it and they sync both ways instead of being retyped.',
             ],
             [
-                'q' => 'Can I see how one of these looks on a bigger screen?',
-                'a' => 'Open any of them on a laptop. These are the same public pages an audience gets, and the guest layout is responsive, so one schedule reflows to whatever screen it is opened on rather than being maintained twice.',
-            ],
-            [
-                'q' => 'Can I start my schedule from one of these examples?',
-                'a' => 'Not as a copy: a demo\'s settings, pictures and events stay its own, and a new schedule starts blank. Create a schedule of the same type, then borrow the shape the section above describes for the example closest to yours: how the events repeat, how they are split into sub-schedules and how people sign up. Inside your own schedule, Clone Event copies an event you already made, and saving events as reusable templates is a Pro feature.',
-            ],
-            [
                 'q' => 'Which schedule type should I choose: Event schedule, Venue or Curator?',
                 'a' => 'Pick by what the schedule is about, because the type cannot be changed afterwards. Event schedule is the standard kind, for your own events wherever they happen: a musician, a DJ or a speaker. Venue is for a place, such as a bar, a club, a theater or an event space, and adds the address. Curator is for someone who lists other people\'s events, such as a promoter, a blogger or a community guide, and adds Event Sources, which pull in what chosen event and venue schedules publish. In the model town, Springfield Events is a Curator schedule and Moe\'s Tavern is a Venue.',
-            ],
-            [
-                'q' => 'Should my schedule show a calendar or a list?',
-                'a' => 'Calendar lays events on a month grid and suits a place with something on most nights, where the shape of the month matters. List shows each event as a full-width card in date order and suits events that each deserve space, or ones spread thinly across the year. A new schedule starts on List, the setting is Default Layout in the Style section, visitors can switch between the two on your page, and on a phone the calendar becomes a compact month with that month\'s events listed under it.',
             ],
             [
                 'q' => 'Can I put a calendar like this on my own website?',

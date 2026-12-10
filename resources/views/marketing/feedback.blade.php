@@ -553,10 +553,6 @@
                 'a' => 'Once an event has finished, everyone who held a booking for that date is emailed a private link. It opens a card branded with your schedule: a rating from one to five, which is required, and a comment of up to 2,000 characters, which is not. They submit it, and you read it on the Feedback tab of your Sales page. Nothing is asked while the event is still on.',
             ],
             [
-                'q' => 'Who can leave feedback?',
-                'a' => 'Only somebody who holds a booking. The form sits behind a link tied to that one booking, and the link only travels in the request email, so it is not something a passer-by on your event page can fill in. Paid tickets and free RSVP registrations both count, because a registration is recorded as a booking with a zero total. Followers are not asked: following a schedule is not attending an event.',
-            ],
-            [
                 'q' => 'When does the request go out?',
                 'a' => 'After that occurrence has ended, plus a delay you choose from 1, 2, 6, 12, 24 or 48 hours. Twenty-four is the default. The end of the occurrence is worked out in the schedule\'s own timezone, so an evening event does not get asked about a day early. The queue is checked hourly, which makes the times approximate rather than exact, and no request goes out for an event that ended more than thirty days ago.',
             ],
@@ -565,40 +561,12 @@
                 'a' => 'Not unless you switch it on. "Show feedback publicly" starts off, and with it off every card is yours alone. Turn it on and the event page grows an Attendee Reviews block: an average, a count, and the twenty most recent cards, each showing the attendee\'s first name only. Attendees are told before they write, because the form carries a notice saying their words may appear on the event page.',
             ],
             [
-                'q' => 'Can I moderate or delete a card?',
-                'a' => 'No, and it is better to know that up front. There is no per-card approval queue and no way to remove one card from the public list: publishing is a single switch on the schedule, so it is all of them or none of them. That is exactly why it starts off. Fan photos, videos and comments are the feature that does have an approval queue, if per-item moderation is what you need.',
-            ],
-            [
-                'q' => 'How many cards does one booking get?',
-                'a' => 'One. Somebody who bought six tickets in a single booking is asked once, not six times, and the database holds a unique constraint on the booking so a second card cannot be created. Open the link again after submitting and you get a thank-you page instead of a blank card. Passes and subscriptions are skipped, because they are not tied to a single date. A checkout that covers several events is one booking per event, so each event asks once it is over.',
-            ],
-            [
-                'q' => 'What happens to feedback when I refund a booking?',
-                'a' => 'A refund in full takes the booking out of the asking: it is not sent a request, and a link already sent stops opening. If the attendee had already returned a card, it drops out of the public reviews, the Feedback tab\'s average and response rate, and GET /api/feedback, but it stays in the Feedback tab\'s list and the CSV export, so what they said is not lost. A partial refund leaves the booking paid, so its card stands.',
-            ],
-            [
                 'q' => 'Do I need the Pro plan?',
                 'a' => 'Yes. Post-event feedback is a Pro feature at '.plan_price($proMonthly).' a month, included on Enterprise, and selfhosted installations have it too. On the hosted platform it also needs your schedule\'s own email settings, because the request is sent from your address rather than ours. Once those are saved the toggle unlocks. It starts switched off, so nothing is sent until you turn it on, and there is a button to send yourself a test card before you turn it loose on real attendees.',
             ],
             [
-                'q' => 'When is the best time to send a post-event feedback request?',
-                'a' => 'While the event is still fresh, and at an hour people read email. For a daytime workshop or an online session that is an hour or two after it ends. For an evening show it is the next morning, which is a delay of about 12 hours, not 24: a day after an 11 PM finish lands at 11 PM the following night. Work it out as the event\'s end time plus the delay, in your own timezone. In Event Schedule the delay is one setting per schedule (1, 2, 6, 12, 24 or 48 hours), so choose it for the events you run most, and give each event a real end time, because one without counts as two hours long.',
-            ],
-            [
-                'q' => 'How do I get more people to fill in post-event feedback?',
-                'a' => 'Keep it short, send it soon, and send it from a name they know. Say at the end of the event that a short email is coming and what you most want to hear about. Make the form quick: a required rating and an optional comment is about as short as a form gets. Nudge once by hand rather than on a timer: Event Schedule sends one request per booking, and the Feedback tab\'s Resend sends it again to one attendee. Above all, show people what changed because of the last round, in the next event description or a newsletter. People answer when answering has visibly done something.',
-            ],
-            [
                 'q' => 'What questions should a post-event survey ask?',
                 'a' => 'As few as will tell you what to change. One overall rating gives you a number to compare night against night; one open question gives you the reason behind it. Every extra question costs you replies. Event Schedule asks exactly those two: a rating from one to five, which is required, and a comment, which is optional. If you need something specific, such as which session someone attended or how they heard about you, ask for it at checkout with your own questions, while they are still filling in a form anyway.',
-            ],
-            [
-                'q' => 'Does every guest on a group booking get a feedback request?',
-                'a' => 'No: one request per booking, to the person who booked. That holds even with Individual tickets turned on, where each guest has a ticket of their own: the guests named on the order are not asked separately. If you want every guest\'s view, tell the person who booked that the comment box is theirs to fill in for the group.',
-            ],
-            [
-                'q' => 'Can I get the feedback out of Event Schedule?',
-                'a' => 'Three ways. Export the lot to CSV from the Feedback tab. Subscribe a webhook to feedback.submitted and get the event, the date, the attendee\'s name and email, the rating and the comment posted to your endpoint as each card lands. Or read GET /api/feedback with an API key, filtering by event, subdomain, date, minimum rating and a date range. All three are on the same Pro plan.',
             ],
         ];
 

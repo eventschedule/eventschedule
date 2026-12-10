@@ -968,10 +968,6 @@
                 "answer": "Luma Plus is $59 a month, billed annually, which is $708 a year. It removes the 5% platform fee, raises calendar admins from three to five, and raises invites and newsletters from 500 a week to 5,000. Stripe's processing fee still applies. Event Schedule Pro is $5/mo with a 7-day free trial and no platform fee."
             },
             {
-                "question": "Luma or Eventbrite: which charges less per ticket?",
-                "answer": "On a $20 ticket, Luma's free plan takes $1.00 (5%) and Eventbrite takes $2.53 (3.7% + $1.79), before payment processing on either. Luma Plus takes nothing per ticket for $59 a month. Event Schedule takes nothing per ticket on any plan; the only deduction is your payment processor's own."
-            },
-            {
                 "question": "Is it easy to switch from Luma to Event Schedule?",
                 "answer": "Yes. Create a free schedule and add your events manually or via AI import. Your audience can sign up by email for an occasional digest of the new events you create, or subscribe to the schedule's live calendar feed, which needs no email address."
             },
@@ -982,10 +978,6 @@
             {
                 "question": "Does Event Schedule support virtual events like Luma?",
                 "answer": "Yes. Event Schedule supports online events with video links, descriptions, and ticketing. Luma creates Zoom and Google Meet meetings for you, while Event Schedule takes the link from any video platform you already use, and the Outlook sync can create a Teams meeting."
-            },
-            {
-                "question": "Can people be told when tickets go on sale?",
-                "answer": "Yes, free on every plan. Switch on the \"Notify me\" card and, on an event page, visitors leave an email address, with no account, and get one email when tickets go on sale, a reminder shortly before the event, and a notice if you cancel it; a change notice reaches them too when you choose to send one. Each date of a recurring event keeps its own list, and every email has a one-click unsubscribe. The event editor shows you how many people are waiting."
             }
         ]
     },
@@ -10583,14 +10575,6 @@
             {
                 "question": "Can I put my tour dates on my website?",
                 "answer": "Yes. The embeddable calendar shows your upcoming dates on any website, free, and each date links to its own event page. Fans can also subscribe to your schedule's live calendar feed, so a moved date updates in their own calendar."
-            },
-            {
-                "question": "Will my fans be told when I add a date?",
-                "answer": "The ones who signed up on your schedule will. People who leave their email address get a digest of the new dates you publish, at most one every 72 hours, and fans who subscribe to the calendar feed see new dates in their own calendar. Nobody who has never visited your page is alerted."
-            },
-            {
-                "question": "Can a promoter or festival list several artists?",
-                "answer": "Yes. A curator schedule lists events from other schedules, and can take event and venue schedules as sources so every date they publish appears on it automatically. It is free on every plan, which suits a promoter running a season or a festival line-up."
             }
         ]
     },

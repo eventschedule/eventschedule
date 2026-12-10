@@ -929,41 +929,4 @@ example.com/summer-concert</code></pre>
     </section>
 
 
-    <x-slot:schema>
-        <script type="application/ld+json" {!! nonce_attr() !!}>
-        {
-            "@context": "https://schema.org",
-            "@type": "HowTo",
-            "name": "How to Generate Event Graphics with Event Schedule",
-            "description": "Learn how to use the Event Graphics feature to generate shareable images and text for your upcoming events.",
-            "totalTime": "PT5M",
-            "step": [
-                {
-                    "@type": "HowToStep",
-                    "name": "Open Event Graphics",
-                    "text": "Open your schedule in the admin panel and choose Events graphic from the Actions menu.",
-                    "url": "{{ url(route('marketing.docs.event_graphics')) }}#overview"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Choose a layout and shape",
-                    "text": "Pick Grid, Rows or List, then fit the result to a square, portrait, story or wide shape.",
-                    "url": "{{ url(route('marketing.docs.event_graphics')) }}#overview"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Customize the caption",
-                    "text": "Edit how each event is written using variables like {event_name}, {date_dmy}, {time}, and {venue} to control how event details are formatted.",
-                    "url": "{{ url(route('marketing.docs.event_graphics')) }}#text-template"
-                },
-                {
-                    "@type": "HowToStep",
-                    "name": "Download and share",
-                    "text": "Download or copy the image and copy the caption to share on Instagram, Facebook, Twitter/X, WhatsApp, Telegram, or in a newsletter.",
-                    "url": "{{ url(route('marketing.docs.event_graphics')) }}#overview"
-                }
-            ]
-        }
-        </script>
-    </x-slot:schema>
 </x-docs-page>

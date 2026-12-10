@@ -676,52 +676,16 @@
                 'a' => 'Edit your schedule, open the Style section and then its Custom CSS row. Custom CSS is a plain text area there. It saves with the rest of your styling settings and applies from the next page load.',
             ],
             [
-                'q' => 'Where does my CSS land in the cascade?',
-                'a' => 'In the same style block as the rules your styling settings generate, immediately after them. Specificity is equal, so a tie goes to the later rule, and the later rule is yours. Three things need more than source order from you: the body colour and font family, which the guest layout declares with !important, the guest language switcher, whose rules are written just after your block, and the calendar panel frame, which is declared further down the page and also needs a more specific selector.',
-            ],
-            [
                 'q' => 'Can I hide a section of my page?',
                 'a' => 'Yes. Every panel on your schedule page and your event pages carries an id that begins with gp-, and one rule removes one panel: #gp-talent-list { display: none; }, which hides the compact list of performer names and is the rule most often asked for. Hiding a panel hides it and nothing more: the feature behind it still works, so where a real on/off setting exists, such as videos, fan photos, feedback, sponsors or the "notify me when tickets go on sale" card, use that instead. That card is off unless you switch it on in your schedule settings.',
-            ],
-            [
-                'q' => 'Which pages does Custom CSS reach?',
-                'a' => 'Every page the guest layout draws: your schedule page, each event page with its ticket form and, where you have switched it on, its "Notify me" card, both embeds, the event request form, and the booking, gift card, gallery and feedback pages. It does not reach the ticket and order pages a buyer lands on after paying, which use the app\'s own layout, or any email.',
             ],
             [
                 'q' => 'Is Custom CSS secure?',
                 'a' => 'Your CSS is sanitized on save, before it is stored. HTML tags are stripped first, then CSS escape sequences are decoded so an encoded blocked word cannot slip through, and then nine patterns are removed: expression(), javascript:, @import, behavior, binding and -moz-binding, url() pointing at http, https, a data URI or a protocol-relative //, image-set(), image(), @font-face blocks, and @charset. Everything else passes: there is no property allowlist.',
             ],
             [
-                'q' => 'Can I load a web font with Custom CSS?',
-                'a' => 'No. @font-face blocks and @import are both removed, and url() cannot reach another server, so a stylesheet cannot fetch a font file. Choose your typeface in the font setting, which loads it properly, then use Custom CSS for size, weight, spacing and line height.',
-            ],
-            [
-                'q' => 'Can I use Custom CSS with the built-in styling options?',
-                'a' => 'Yes, and that is the intended order. Set the accent colour, typeface, background and header style with the visual controls, all of which are free, and use Custom CSS for the details they do not reach: spacing, borders, shadows, transitions and animations. Your CSS is the last layer, not a replacement for the first one.',
-            ],
-            [
-                'q' => 'How much CSS can I save?',
-                'a' => '10,000 characters per schedule, which is roughly 300 lines of ordinary CSS. It is stored with the schedule and travels with your backup export, where it is sanitized again on import.',
-            ],
-            [
-                'q' => 'Does the live preview show my Custom CSS?',
-                'a' => 'No. The preview panel on the edit page redraws from the colour, typeface, background and header fields, and never reads the CSS box. Save, then open your schedule page to see your CSS applied, which is also how visitors will see it.',
-            ],
-            [
                 'q' => 'Why is my custom CSS not working?',
                 'a' => 'Work through five checks. Is the schedule on Pro? Below Pro a saved stylesheet is kept but not applied. Are you looking at the real page? The preview beside the Style settings never draws your CSS, so save and use View Schedule. Is something more specific winning? An id beats a class wherever it is written, so anchor your rule on the panel\'s gp- id. Does the rule you are overriding carry !important? The body text colour and font family do, so yours needs it too. Was part of it removed on save? @import, @font-face, @charset, external url() addresses, image-set() and a few legacy patterns are stripped, and the rest of the rule is kept.',
-            ],
-            [
-                'q' => 'How do I style my page differently in dark mode?',
-                'a' => 'Visitors get the light or dark version of your page from their own device, and dark mode puts a dark class on the page\'s html element. Write your normal rule, then a second one prefixed with .dark, for example #gp-about { background-color: #fff8ec; } followed by .dark #gp-about { background-color: #241d12; }. Do not skip the second rule: an id rule outranks the dark-mode colours the page puts on its panels, so a panel colour set once shows in both schemes.',
-            ],
-            [
-                'q' => 'Can I use media queries in custom CSS?',
-                'a' => 'Yes. There is no list of allowed properties or at-rules, so @media, @keyframes, @supports and custom properties all pass the sanitizer. The page itself changes layout at 640 pixels wide, where its panels stop running edge to edge and gain rounded corners, and again for larger screens, so those are good widths to test.',
-            ],
-            [
-                'q' => 'Will my custom CSS break when Event Schedule updates?',
-                'a' => 'Your CSS is stored as you saved it and no update rewrites it. Whether it still matches depends on what it targets. The ids that begin with gp- are the hooks the user guide documents for this purpose. Utility class names and older internal ids inside the calendar describe how a panel happens to be built, and may change, so a rule anchored on a gp- id is the one that lasts.',
             ],
             [
                 'q' => 'Which plan includes Custom CSS?',

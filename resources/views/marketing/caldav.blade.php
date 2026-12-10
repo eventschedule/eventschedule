@@ -743,44 +743,12 @@
                 'a' => 'Yes, and it is the combination the protocol was made for. Both Event Schedule and your calendar server can run on your own infrastructure, with nothing in between and no account with anyone. The usage metering that exists on the hosted service does not run on your own install either, so nothing about your calendar is counted or reported anywhere.',
             ],
             [
-                'q' => 'How often does CalDAV sync run?',
-                'a' => 'Outbound is immediate: saving, editing or deleting an event writes to your calendar as part of that save. Inbound runs every fifteen minutes, and starts by asking your calendar for its collection tag, so a calendar with nothing new costs one property request rather than a full read.',
-            ],
-            [
-                'q' => 'Is my CalDAV password stored securely?',
-                'a' => 'Yes. The server URL, username, password and calendar URL are stored as a single encrypted value and are excluded from anything the application serialises, so they are not exposed through an export or an error page. Use an app-specific password from your provider rather than your account password, and you can revoke the connection from their side at any time.',
-            ],
-            [
-                'q' => 'What happens if I delete an event in my calendar app?',
-                'a' => 'Nothing here. Reading from a calendar adds and updates events; it does not remove them. Deleting an event in Event Schedule does remove it from your calendar, and so does turning it back into a draft, but a deletion made in your calendar client leaves the event on your schedule for you to deal with. '.($outlookLive ? 'Google Calendar and Outlook sync do offer a policy for that' : 'Google Calendar sync does offer a policy for that').'; CalDAV does not.',
-            ],
-            [
-                'q' => 'Do recurring events send every date to my calendar?',
-                'a' => 'No. Sync works at the event level, so a recurring event crosses as one entry rather than one per date. If you want every individual date in a calendar, use the published iCal feed for your schedule, which expands recurring events into one entry per date for the next ninety days, or the per-date iCal download on the event itself.',
-            ],
-            [
-                'q' => 'Can people subscribe to my schedule without CalDAV?',
-                'a' => 'Yes. CalDAV is for your own calendar, the one you sync in both directions. Everybody else gets a read-only subscription: your pages offer Subscribe to all events from your schedule, in the Add to Calendar menu and beside the email sign-up. It is the schedule\'s live iCal feed, which Apple Calendar, Google Calendar, Outlook or any app that subscribes to a URL keeps re-reading, so a date you move moves for them too. It carries your public events, with each date of a recurring event for the next ninety days, and it asks for no email address, no account and no password.',
-            ],
-            [
-                'q' => 'Can I use CalDAV and Google Calendar at the same time?',
-                'a' => 'Yes. They are separate connections with separate directions on the same schedule, so you can push to one and read from the other, or run both ways on both. Each schedule you own is configured on its own, so two schedules can point at two entirely different calendars.',
-            ],
-            [
                 'q' => 'What is the CalDAV server address for iCloud?',
                 'a' => 'Type https://caldav.icloud.com as the Server URL, with the https:// in front. The username is your Apple Account email address, and the password is an app-specific password made at account.apple.com under Sign-In and Security, not the password you sign in to Apple with. Apple only offers app-specific passwords on accounts with two-factor authentication turned on.',
             ],
             [
                 'q' => 'What is the difference between CalDAV and an ICS subscription?',
                 'a' => 'An ICS subscription is a read-only address that a calendar app downloads again from time to time, on its own timetable. Nobody signs in and nobody can change anything through it, which makes it the right way to give your audience your dates. CalDAV is a two-way protocol: an app signs in to a server with a username and password, and can read, add, change and delete events there. Use CalDAV for your own calendar and the iCal feed for everybody else.',
-            ],
-            [
-                'q' => 'Can I use CalDAV with Google Calendar or Outlook?',
-                'a' => 'Not usefully. Google Calendar does have a CalDAV interface, but it signs in through Google\'s OAuth rather than a password, and Outlook and Microsoft 365 calendars are not CalDAV servers at all. '.($outlookLive ? 'Event Schedule connects to both through their own APIs instead, on the Google Calendar and Outlook Calendar rows under Integrations, and both are free on every plan.' : 'Event Schedule connects to Google Calendar through its own API instead, on the Google Calendar row under Integrations, free on every plan.'),
-            ],
-            [
-                'q' => 'How do I see CalDAV events on an Android phone?',
-                'a' => 'Android has no CalDAV support of its own. The usual answer is DAVx5, an app that signs in to a CalDAV server and copies its calendars into the phone\'s calendar, where any calendar app can show them. Connect Event Schedule and DAVx5 to the same server, such as Nextcloud or Fastmail, and the events you publish reach the phone through it.',
             ],
         ];
 

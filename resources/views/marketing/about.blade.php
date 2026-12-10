@@ -625,14 +625,6 @@
                 'a' => 'The Attribution Assurance License. The full text is the LICENSE file in the repository at github.com/eventschedule/eventschedule, which is public: you can read the code that runs the hosted service, fork it, or open an issue against it.',
             ],
             [
-                'q' => 'Can I run it on my own server?',
-                'a' => 'Yes. Selfhost it and the database sits on hardware you control. A selfhosted install resolves to the Enterprise tier, so selling tickets at a price, the API, custom CSS, multiple team members and every other paid-tier feature is included. The one exception is a custom domain per schedule, which a selfhosted install has no need of because the whole install already sits on a domain you chose. Two things exist only on a selfhosted install: one-click app updates and a daily automatic import from a list of web addresses.',
-            ],
-            [
-                'q' => 'Do you take a cut of ticket sales?',
-                'a' => 'No. Event Schedule charges zero platform fees, on every plan. Putting a price on a ticket is the Pro step on eventschedule.com (a selfhosted install has it already): you connect your own Stripe or PayPal account and the money settles into it directly, so past the processor\'s own charge nothing is taken. Payfast, Razorpay, an external payment link, cash at the door and Invoice Ninja are the other routes. A refund comes out of the same account: from the Sales page a Stripe, PayPal or Razorpay sale goes back in full or in part through the provider.',
-            ],
-            [
                 'q' => 'Who is behind it?',
                 'a' => 'Event Schedule is built by the team behind Invoice Ninja, a source-available invoicing platform. The attribution clause in the license names the author, which is an unusual thing to write into a license and the reason this page can be specific about who made it.',
             ],
@@ -647,18 +639,6 @@
             [
                 'q' => 'What does "open source event management platform" mean for Event Schedule?',
                 'a' => 'That the whole application, the same code that runs eventschedule.com, is public on GitHub under the Attribution Assurance License. You can read it, change it, run it on your own server with every paid feature but per-schedule custom domains switched on, and take your schedules out with the backup export on any plan. It does not mean everything on the hosted service costs nothing: there the free plan is permanent, and charging for a ticket is what Pro is for.',
-            ],
-            [
-                'q' => 'Can I modify Event Schedule, or use it for a business?',
-                'a' => 'Yes. The license permits use, modification and redistribution, as source code or as a built program, and it does not limit you to non-commercial use. Its conditions are about attribution: keep the license text with any copy you pass on, show the author\'s name, "Event Schedule" and the project address in a built version, and do not use the author\'s name to promote what you build without permission. An install can even run as a service for other organizers, with its own plans and billing, and on such a platform the Event Schedule credit stays on every schedule, whatever plan it is on.',
-            ],
-            [
-                'q' => 'Who maintains it, and how does a selfhosted install get updates?',
-                'a' => 'The team behind Invoice Ninja, in the public repository, which has carried every change since its first commit in July 2024. Releases are published on GitHub. A selfhosted install checks once a day for a new release number, and an instance admin updates it in one step from Settings, App Update, or by running php artisan app:update on the server, which installs the release, runs any new migrations and clears the caches. Take a backup of the database, the storage folder and the .env file first.',
-            ],
-            [
-                'q' => 'Does a selfhosted install report back to anyone?',
-                'a' => 'No usage reports and no license check. Left as installed, it makes two plain downloads on its own: GitHub once a day for the latest release number, and DB-IP once a month for the free country-level database behind the analytics country breakdown. Crash reports reach the developers only if you tick the box in the setup wizard, and every other service, from your mail server to Stripe or an AI provider, is contacted only once you add its credentials.',
             ],
         ];
 
