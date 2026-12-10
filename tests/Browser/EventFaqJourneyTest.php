@@ -169,4 +169,196 @@ class EventFaqJourneyTest extends DuskTestCase
 
         $this->assertSame(1, EventFaq::where('event_id', $event->id)->count());
     }
+
+    private function barText(Browser $browser): string
+    {
+        return trim(preg_replace('/\s+/', ' ', $browser->script('return document.querySelector(".event-save-status").innerText;')[0]));
+    }
+
+    /** What the form would send for names that start this way, in order. */
+    private function posted(Browser $browser, string $prefix): array
+    {
+        return $browser->script('
+            return Array.from(new FormData(document.getElementById("edit-form"))).filter(function (pair) {
+                return pair[0].indexOf('.json_encode($prefix).') === 0;
+            }).map(function (pair) { return pair[0] + "=" + pair[1]; });
+        ')[0];
+    }
+
+    private function press(Browser $browser, string $selector): void
+    {
+        $browser->script('document.querySelector('.json_encode($selector).').scrollIntoView({ block: "center" });');
+        $browser->pause(150)->click($selector)->pause(300);
+    }
+
+    private function questions(Browser $browser): array
+    {
+        return $browser->script('return Array.prototype.map.call(document.querySelectorAll(".faq-item input[id^=\'faq_q_\']"), function (el) { return el.value; });')[0];
+    }
+
+    private function row(int $n): string
+    {
+        return '.faq-item[data-faq-index="'.($n - 1).'"]';
+    }
+
+    /** A question dragged by its handle onto another (the drag events are sent by hand: WebDriver's mouse starts none). */
+    private function dragQuestion(Browser $browser, int $from, int $to): void
+    {
+        $browser->driver->manage()->timeouts()->setScriptTimeout(20);
+        $browser->driver->executeAsyncScript(<<<'JS'
+            var from = arguments[0] - 1, to = arguments[1] - 1, done = arguments[2];
+            var rows = Array.from(document.querySelectorAll('.faq-item')), data = new DataTransfer();
+            var fire = function (el, type) { el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data })); };
+            var handle = rows[from].querySelector('.faq-drag');
+            fire(handle, 'dragstart');
+            setTimeout(function () { fire(rows[to], 'dragover'); fire(rows[to], 'drop'); fire(handle, 'dragend'); setTimeout(done, 300); }, 200);
+        JS, [$from, $to]);
+    }
+
+    private function stored(Event $event): array
+    {
+        return EventFaq::where('event_id', $event->id)->orderBy('sort_order')->get()->map(fn ($faq) => [$faq->question, $faq->answer])->all();
+    }
+
+    /** Added, moved by button and by drag, removed and brought back, and saved: the order on the screen is the order stored. */
+    public function test_questions_are_added_moved_removed_and_saved_in_their_order(): void
+    {
+        $event = $this->makeEvent();
+        EventFaq::forceCreate(['event_id' => $event->id, 'question' => 'Is there parking?', 'answer' => 'Yes, on Pier Street.', 'anchor' => 'is-there-parking', 'sort_order' => 0]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openEvent($browser, $event);
+            $browser->waitUntil('window.vueApp.dirtyArmed', 10)->pause(300);
+            $this->openFaqRow($browser);
+            $this->assertSame('No unsaved changes', $this->barText($browser), 'opening it is not an edit');
+            $this->assertSame(['Is there parking?'], $this->questions($browser));
+
+            foreach ([['Can I bring a camera?', 'Phones only.'], ['Is it all ages?', 'Eighteen and over.']] as [$question, $answer]) {
+                $this->press($browser, '.faq-add');
+                $browser->waitFor('.faq-item.is-open input[id^="faq_q_"]', 5);
+                $this->type($browser, '.faq-item.is-open input[id^="faq_q_"]', $question);
+                $this->type($browser, '.faq-item.is-open textarea[id^="faq_a_"]', $answer);
+                $browser->script('document.querySelector(".faq-item.is-open .faq-fold").click();');
+                $browser->pause(200);
+            }
+            $this->assertStringContainsString('Event', $this->barText($browser));
+            $this->assertSame('Is there parking? · Can I bring a camera? · Is it all ages?', trim($browser->script('return document.querySelector("#event-faq .event-row-summary").innerText;')[0]));
+
+            $this->press($browser, $this->row(3).' .faq-acts .faq-ibtn:nth-child(1)');
+            $this->assertSame(['Is there parking?', 'Is it all ages?', 'Can I bring a camera?'], $this->questions($browser));
+            $this->press($browser, $this->row(1).' .faq-acts .faq-ibtn:nth-child(2)');
+            $this->assertSame(['Is it all ages?', 'Is there parking?', 'Can I bring a camera?'], $this->questions($browser));
+            $this->dragQuestion($browser, 2, 3);
+            $this->assertSame(['Is it all ages?', 'Can I bring a camera?', 'Is there parking?'], $this->questions($browser));
+
+            // A question not saved yet goes and comes back; the saved one, going, is said by the bar.
+            $this->press($browser, $this->row(2).' .faq-acts .is-remove');
+            $this->assertSame(['Is it all ages?', 'Is there parking?'], $this->questions($browser));
+            $this->assertStringNotContainsString(__('messages.faq_saving_removes'), $this->barText($browser));
+            $this->press($browser, '.faq-undo');
+            $this->assertSame(['Is it all ages?', 'Can I bring a camera?', 'Is there parking?'], $this->questions($browser));
+            $this->press($browser, $this->row(3).' .faq-acts .is-remove');
+            $this->assertStringContainsString(__('messages.faq_saving_removes'), $this->barText($browser));
+            $this->press($browser, '.faq-undo');
+            $this->assertStringNotContainsString(__('messages.faq_saving_removes'), $this->barText($browser));
+
+            $this->assertSame(['faqs_submitted=1'], $this->posted($browser, 'faqs_submitted'));
+            $this->assertSame([
+                'faqs[0][id]=', 'faqs[0][question]=Is it all ages?', 'faqs[0][answer]=Eighteen and over.',
+                'faqs[1][id]=', 'faqs[1][question]=Can I bring a camera?', 'faqs[1][answer]=Phones only.',
+            ], array_slice($this->posted($browser, 'faqs['), 0, 6));
+            $this->save($browser);
+        });
+
+        $this->assertSame([['Is it all ages?', 'Eighteen and over.'], ['Can I bring a camera?', 'Phones only.'], ['Is there parking?', 'Yes, on Pier Street.']], $this->stored($event));
+    }
+
+    /** An answer under no question: the browser's own check holds Save and the row says why. */
+    public function test_an_answer_with_no_question_holds_the_save_and_says_so(): void
+    {
+        $event = $this->makeEvent();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openEvent($browser, $event);
+            $this->openFaqRow($browser);
+            $this->press($browser, '.faq-add');
+            $browser->waitFor('.faq-item.is-open textarea[id^="faq_a_"]', 5);
+            $this->type($browser, '.faq-item.is-open textarea[id^="faq_a_"]', 'An answer to nothing.');
+            $browser->script('document.querySelector(".faq-item.is-open .faq-fold").click();');
+            $browser->pause(200);
+            $browser->script('document.getElementById("event-faq").click();');
+            $browser->pause(300);
+
+            $browser->script('document.getElementById("edit-form").requestSubmit();');
+            $browser->pause(800);
+            $this->assertStringContainsString('edit-event', $browser->driver->getCurrentURL(), 'the save was held');
+            $this->assertTrue($browser->script('return document.getElementById("event-faq-body").offsetParent !== null;')[0], 'the row opened');
+            $this->assertSame(__('messages.faq_question_needed'), trim($browser->script('return document.querySelector(".faq-item .faq-error").innerText;')[0]));
+
+            $this->type($browser, '.faq-item input[id^="faq_q_"]', 'What is this?');
+            $this->assertSame(0, $browser->script('return document.querySelectorAll(".faq-item .faq-error").length;')[0], 'typing a question clears it');
+            $this->save($browser);
+        });
+
+        $this->assertSame([['What is this?', 'An answer to nothing.']], $this->stored($event));
+    }
+
+    /** Copied from another event of the schedule: the ticked ones are added, an unticked one is not. */
+    public function test_questions_are_copied_from_another_event(): void
+    {
+        $source = $this->makeEvent();
+        $source->forceFill(['name' => 'Last Spring', 'slug' => 'last-spring'])->save();
+        EventFaq::forceCreate(['event_id' => $source->id, 'question' => 'Where is the entrance?', 'answer' => 'On the side street.', 'anchor' => 'where-is-the-entrance', 'sort_order' => 0]);
+        EventFaq::forceCreate(['event_id' => $source->id, 'question' => 'Is there a coat check?', 'answer' => 'Yes.', 'anchor' => 'is-there-a-coat-check', 'sort_order' => 1]);
+        $event = $this->makeEvent();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openEvent($browser, $event);
+            $this->openFaqRow($browser);
+            $this->press($browser, '.faq-copy-open');
+            $browser->waitFor('.faq-pick .faq-check', 10)->pause(300);
+            $this->assertSame(2, $browser->script('return document.querySelectorAll(".faq-pick .faq-check").length;')[0]);
+            $this->press($browser, '.faq-pick li:nth-child(2) .faq-check');
+            $this->press($browser, '.faq-pick-btns button:last-child');
+            $this->assertSame(['Where is the entrance?'], $this->questions($browser));
+            $this->assertSame(0, $browser->script('return document.querySelectorAll(".faq-pick").length;')[0]);
+            $this->save($browser);
+        });
+
+        $this->assertSame([['Where is the entrance?', 'On the side street.']], $this->stored($event));
+    }
+
+    /** After a refused save the questions are on screen as they were typed, in their order. */
+    public function test_questions_are_on_screen_as_they_were_left_after_a_refused_save(): void
+    {
+        $event = $this->makeEvent();
+        EventFaq::forceCreate(['event_id' => $event->id, 'question' => 'Stored?', 'answer' => 'Stored.', 'anchor' => 'stored', 'sort_order' => 0]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openEvent($browser, $event);
+            $this->openFaqRow($browser);
+            $this->press($browser, '.faq-add');
+            $browser->waitFor('.faq-item.is-open input[id^="faq_q_"]', 5);
+            $this->type($browser, '.faq-item.is-open input[id^="faq_q_"]', 'Typed?');
+            $this->type($browser, '.faq-item.is-open textarea[id^="faq_a_"]', 'Typed.');
+            $this->press($browser, $this->row(2).' .faq-acts .faq-ibtn:nth-child(1)');
+
+            $browser->script('
+                window.__beforeRefusal = true;
+                var name = document.getElementById("event_name");
+                name.value = "x".repeat(300);
+                name.dispatchEvent(new Event("input", { bubbles: true }));
+            ');
+            $browser->pause(200);
+            $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
+            $browser->waitUntil('window.__beforeRefusal === undefined && window.vueApp !== undefined && window.location.pathname.includes("edit-event")', 25);
+            $browser->pause(800);
+            $browser->script('var name = document.getElementById("event_name"); name.value = "Harbor Jazz Night"; name.dispatchEvent(new Event("input", { bubbles: true }));');
+
+            $this->assertSame(['Typed?', 'Stored?'], $this->questions($browser));
+            $this->save($browser);
+        });
+
+        $this->assertSame([['Typed?', 'Typed.'], ['Stored?', 'Stored.']], $this->stored($event));
+    }
 }
