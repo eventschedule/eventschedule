@@ -145,11 +145,11 @@ final class SalesExport
             CsvUtils::sanitizeCell($sale->giftCard ? $sale->giftCard->formattedCode() : ''),
             $sale->gift_card_amount ? number_format($sale->gift_card_amount, 2, '.', '') : '',
             $sale->donation_amount ? number_format($sale->donation_amount, 2, '.', '') : '',
-            CsvUtils::sanitizeCell($sale->promoterLink?->name ?? ''),
+            CsvUtils::sanitizeCell($sale->promoterLink->name ?? ''),
             CsvUtils::sanitizeCell($sale->transaction_reference),
             CsvUtils::sanitizeCell($sale->payment_method),
             $sale->status,
-            $sale->created_at->timezone($sale->event->creatorRole?->timezone ?? config('app.timezone'))->format('Y-m-d H:i'),
+            $sale->created_at->timezone($sale->event->creatorRole->timezone ?? config('app.timezone'))->format('Y-m-d H:i'),
             $sale->group_id ? UrlUtils::encodeId($sale->group_id) : '',
             $sale->order_id ? UrlUtils::encodeId($sale->order_id) : '',
         ];
@@ -184,7 +184,7 @@ final class SalesExport
         return [
             $checkinTimestamp !== null ? 'Yes' : 'No',
             $checkinTimestamp !== null
-                ? Carbon::createFromTimestamp($checkinTimestamp)->timezone($sale->event->creatorRole?->timezone ?? config('app.timezone'))->format('Y-m-d H:i')
+                ? Carbon::createFromTimestamp($checkinTimestamp)->timezone($sale->event->creatorRole->timezone ?? config('app.timezone'))->format('Y-m-d H:i')
                 : '',
         ];
     }

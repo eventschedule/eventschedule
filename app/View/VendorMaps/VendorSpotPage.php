@@ -250,7 +250,7 @@ final class VendorSpotPage
     private function weekdayOf(VendorMap $map): ?string
     {
         $event = $map->event;
-        $days = (string) ($event?->days_of_week ?? '');
+        $days = (string) ($event->days_of_week ?? '');
 
         if (! $event || substr_count($days, '1') !== 1) {
             return null;

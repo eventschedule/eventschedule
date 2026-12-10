@@ -863,7 +863,7 @@ class Sale extends Model
             $role = null;
         }
 
-        return $role ?? $event?->creatorRole ?? $event?->role();
+        return $role ?? $event->creatorRole ?? $event?->role();
     }
 
     public function toApiData($includeSecret = false)

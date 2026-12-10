@@ -195,7 +195,7 @@ class BoostCampaign extends Model
 
         return [
             'id' => $this->hashedId(),
-            'schedule' => $this->role?->subdomain ?? $this->schedule_subdomain,
+            'schedule' => $this->role->subdomain ?? $this->schedule_subdomain,
             'event' => [
                 'id' => $this->event ? UrlUtils::encodeId($this->event->id) : null,
                 'name' => $this->event?->translatedName() ?? $this->event_name,

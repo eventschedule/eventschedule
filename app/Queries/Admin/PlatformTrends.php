@@ -31,15 +31,15 @@ final class PlatformTrends
 
         [$allPeriods, $labels] = $this->labels($usersTrend, $schedulesTrend, $eventsTrend, $labelFormat, $groupFormat);
 
-        $usersData = $allPeriods->map(fn ($period) => $usersTrend->firstWhere('period', $period)?->count ?? 0)->toArray();
-        $schedulesData = $allPeriods->map(fn ($period) => $schedulesTrend->firstWhere('period', $period)?->count ?? 0)->toArray();
-        $eventsData = $allPeriods->map(fn ($period) => $eventsTrend->firstWhere('period', $period)?->count ?? 0)->toArray();
-        $emailUsersData = $allPeriods->map(fn ($period) => $emailUsersTrend->firstWhere('period', $period)?->count ?? 0)->toArray();
-        $googleUsersData = $allPeriods->map(fn ($period) => $googleUsersTrend->firstWhere('period', $period)?->count ?? 0)->toArray();
-        $hybridUsersData = $allPeriods->map(fn ($period) => $hybridUsersTrend->firstWhere('period', $period)?->count ?? 0)->toArray();
-        $organizers = fn ($trend) => $allPeriods->map(fn ($period) => (int) ($trend->firstWhere('period', $period)?->organizers ?? 0))->toArray();
+        $usersData = $allPeriods->map(fn ($period) => $usersTrend->firstWhere('period', $period)->count ?? 0)->toArray();
+        $schedulesData = $allPeriods->map(fn ($period) => $schedulesTrend->firstWhere('period', $period)->count ?? 0)->toArray();
+        $eventsData = $allPeriods->map(fn ($period) => $eventsTrend->firstWhere('period', $period)->count ?? 0)->toArray();
+        $emailUsersData = $allPeriods->map(fn ($period) => $emailUsersTrend->firstWhere('period', $period)->count ?? 0)->toArray();
+        $googleUsersData = $allPeriods->map(fn ($period) => $googleUsersTrend->firstWhere('period', $period)->count ?? 0)->toArray();
+        $hybridUsersData = $allPeriods->map(fn ($period) => $hybridUsersTrend->firstWhere('period', $period)->count ?? 0)->toArray();
+        $organizers = fn ($trend) => $allPeriods->map(fn ($period) => (int) ($trend->firstWhere('period', $period)->organizers ?? 0))->toArray();
 
-        $revenueData = $allPeriods->map(fn ($period) => (float) ($revenueTrend->firstWhere('period', $period)?->total ?? 0))->toArray();
+        $revenueData = $allPeriods->map(fn ($period) => (float) ($revenueTrend->firstWhere('period', $period)->total ?? 0))->toArray();
 
         return [
             'labels' => $labels,

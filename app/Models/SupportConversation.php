@@ -110,7 +110,7 @@ class SupportConversation extends Model
             return $this->guest_name ?: ($this->guest_email ?: 'Website visitor');
         }
 
-        return $this->user?->name ?: ($this->user?->email ?? '');
+        return $this->user?->name ?: ($this->user->email ?? '');
     }
 
     /**

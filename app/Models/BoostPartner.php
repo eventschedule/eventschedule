@@ -169,7 +169,7 @@ class BoostPartner extends Model
 
     public function displayName(): string
     {
-        return $this->page_name ?: ($this->user?->name ?? '');
+        return $this->page_name ?: ($this->user->name ?? '');
     }
 
     public function pendingRequestCount(): int

@@ -185,7 +185,7 @@ final class SeatingReport
             'state' => $state,
             // What they bought, which the sheet never carried - at the door "Stalls" and
             // "Circle" is the difference between letting someone through and not.
-            'ticket' => $state === 'sold' ? ($seat->saleTicket?->ticket?->type ?? '') : '',
+            'ticket' => $state === 'sold' ? ($seat->saleTicket?->ticket->type ?? '') : '',
             // A tick when they are already inside, and an empty BOX when they are not, so
             // the printed sheet can be marked by hand. It had no column for this at all.
             // Gated on sold like name and email above: a row released after its holder

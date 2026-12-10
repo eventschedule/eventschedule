@@ -256,7 +256,7 @@ final class UsagePage
 
             return [
                 'role_id' => $row->role_id,
-                'subdomain' => $role?->subdomain ?? 'unknown',
+                'subdomain' => $role->subdomain ?? 'unknown',
                 'total' => $row->total, // @phpstan-ignore property.notFound (an alias the query selects)
                 'has_smtp' => $role?->hasEmailSettings() ?? false,
                 'plan_tier' => ($role ? (new SchedulePlan($role))->actualPlanTier() : null) ?? 'free',

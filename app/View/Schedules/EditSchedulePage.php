@@ -42,7 +42,7 @@ final class EditSchedulePage
         $pivot = $role->users()->withPivot('microsoft_calendar_id')->where('user_id', $user->id)->first()?->pivot;
         $notificationSettings = array_merge(
             ['new_sale' => false, 'new_request' => true, 'new_fan_content' => false, 'new_feedback' => false, 'new_poll_option' => false, 'installment_due' => true, 'weekly_digest' => true, 'feed' => true],
-            json_decode($pivot?->notification_settings ?? '{}', true)
+            json_decode($pivot->notification_settings ?? '{}', true)
         );
 
         $eventCategoryCounts = $role->events()

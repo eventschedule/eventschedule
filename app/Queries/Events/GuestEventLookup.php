@@ -120,7 +120,7 @@ class GuestEventLookup
         // The date is a day in the schedule's own timezone. There used to be a second try on the
         // same day read in UTC after each dated rung; it could never run (both were parsed from one
         // Y-m-d string, so their days always matched) and went on 2026-11-30.
-        $roleTimezone = $subdomainRole?->timezone ?? config('app.timezone');
+        $roleTimezone = $subdomainRole->timezone ?? config('app.timezone');
         // A real calendar date, not just the shape of one: Carbon::parse() throws on 2026-13-45.
         $validDate = Event::isOccurrenceDate($date);
         $eventDateLocal = $validDate ? Carbon::parse($date, $roleTimezone) : null;

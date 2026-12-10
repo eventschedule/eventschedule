@@ -44,7 +44,7 @@ final class GiftCardsTab
                     'can_refund' => $giftCard->status === 'active',
                     'can_resend' => $giftCard->status === 'active',
                     'redemptions' => $giftCard->sales->sortByDesc('id')->values()->map(fn ($sale) => [
-                        'event' => $sale->event?->name ?? '-',
+                        'event' => $sale->event->name ?? '-',
                         'date' => $sale->created_at->format('M j, Y'),
                         'amount' => (float) $sale->gift_card_amount,
                         'status' => $sale->status,

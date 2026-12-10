@@ -341,7 +341,7 @@ class UpcomingEvents
         $today = Carbon::now($role->timezone ?: config('app.timezone'))->format('Y-m-d');
         // The horizon is part of the key: the page's 60 days must never be answered from a
         // newsletter's year, or the other way round.
-        $key = 'guest_upcoming_series:'.$role->id.':'.($group?->id ?? 0).':'.$today.':'.$horizonDays.':'.md5($fingerprint);
+        $key = 'guest_upcoming_series:'.$role->id.':'.($group->id ?? 0).':'.$today.':'.$horizonDays.':'.md5($fingerprint);
 
         return Cache::remember($key, self::UPCOMING_CACHE_SECONDS, fn () => $series
             ->mapWithKeys(fn (Event $event) => [$event->id => $this->nextOccurrenceOrNull($event, $horizonDays)])

@@ -44,7 +44,7 @@ class AppointmentRescheduleGate
         $type = $event->appointmentType;
 
         $unavailable = fn () => __('messages.appointments_reschedule_unavailable', [
-            'schedule' => $role?->name ?? '',
+            'schedule' => $role->name ?? '',
         ]);
 
         if ($sale->is_deleted || $event->is_cancelled
