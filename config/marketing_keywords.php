@@ -43,6 +43,7 @@ return [
     '/compare' => ['keyword' => 'compare event platforms'],
     '/ticket-fee-calculator' => ['keyword' => 'ticket fee calculator'],
     '/event-agenda-maker' => ['keyword' => 'event agenda maker'],
+    '/tools' => ['keyword' => 'free event planning tools'],
     '/replace' => ['keyword' => 'all-in-one event platform'],
 
     // Hosting and licensing

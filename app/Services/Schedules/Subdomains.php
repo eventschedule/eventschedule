@@ -272,6 +272,7 @@ final class Subdomains
         'tito-alternative',
         'tmp',
         'tockify-alternative',
+        'tools',
         'trello-alternative',
         'trello-replacement',
         'two-factor',

@@ -190,6 +190,7 @@ return [
     '/ticket-fee-calculator' => '2026-12-10',
     '/ticket-tailor-alternative' => '2026-12-10',
     '/tito-alternative' => '2026-12-10',
+    '/tools' => '2026-12-10',
     '/use-cases' => '2026-12-10',
     '/whova-alternative' => '2026-12-10',
     '/why-create-account' => '2026-12-10',
