@@ -182,7 +182,7 @@
                     Agenda, itinerary <span class="text-gradient-agenda">or run of show?</span>
                 </h2>
                 <p class="mt-4 text-lg text-gray-500 dark:text-gray-400" data-reveal style="--reveal-delay: 0.08s;">
-                    All three are a list of times, and people use the words loosely. The difference is who reads it, and so what it has to say. Many events need two of them: an agenda for the guests and a run of show for the team.
+                    All three are a list of times, and people use the words loosely. The difference is who reads it, and so what it has to say. Many events need two of them: an agenda for the guests and a run of show for the team. Each one can be set in any of ten styles, from a classic serif to a bold poster, in your own color and with your logo, and saved as a PDF or a picture to share.
                 </p>
             </div>
 

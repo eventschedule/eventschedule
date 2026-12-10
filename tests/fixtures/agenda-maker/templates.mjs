@@ -21,7 +21,7 @@ for (const t of TEMPLATES) {
     assert.equal(state.clock, '24');
     // The state is exactly what the editor stores: cleanState() keeps every row as it is.
     const clean = A.cleanState(state);
-    assert.deepEqual(clean.rows.map(({ id, ...r }) => r), state.rows.map(({ id, track, ...r }) => r), t.id);
+    assert.deepEqual(clean.rows.map(({ id, ...r }) => r), state.rows.map(({ id, ...r }) => ({ ...r, track: r.track || '' })), t.id);
     assert.equal(clean.days, t.days);
     assert.equal(clean.layout, t.layout);
     state.rows.forEach((r) => {
@@ -53,6 +53,6 @@ assert.equal(templateState('nope'), null);
 const empty = blank({ clock: '12' });
 assert.deepEqual({ ...empty, rows: empty.rows.map(({ id, ...r }) => r) }, {
     name: '', date: '', days: 1, layout: 'agenda', clock: '12',
-    rows: [{ day: 1, start: '', duration: '', title: '', who: '', where: '', note: '' }],
+    rows: [{ day: 1, start: '', duration: '', title: '', who: '', where: '', note: '', track: '' }],
 });
 console.log('ok');

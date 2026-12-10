@@ -1,0 +1,1879 @@
+/*
+ * The agenda maker's paper: its four layouts and its styles (resources/js/agenda-maker/styles.js).
+ *
+ * Plain CSS on purpose, and self-contained: the image download draws the paper inside an SVG with
+ * this stylesheet as its only CSS, so nothing here may lean on Tailwind or the page's own rules.
+ * Every colour that depends on the visitor's accent arrives as a custom property worked out (and
+ * contrast-checked) by lookVars(). Logical properties throughout, so a right-to-left agenda reads
+ * from the right.
+ */
+
+.amx {
+    --am-ink: #15171c;
+    --am-ink-2: #3c424d;
+    --am-ink-3: #555c69;
+    --am-rule: #dfe2e7;
+    --am-rule-mid: #c9ced6;
+    --am-zebra: #f3f5f7;
+    --am-fs: 15px;
+    --am-pad-x: 64px;
+    --am-pad-top: 56px;
+    --am-row: 13px;
+    --am-time-w: 112px;
+    --am-title: 46px;
+    --am-title-k: 1;
+    box-sizing: border-box;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--am-paper, #fff);
+    color: var(--am-ink);
+    font-family: var(--am-body);
+    font-size: var(--am-fs);
+    line-height: 1.45;
+    text-align: start;
+    overflow-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.amx *,
+.amx *::before,
+.amx *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+.amx ol,
+.amx ul {
+    list-style: none;
+}
+
+.amx img {
+    display: block;
+    max-width: 100%;
+}
+
+.amx bdi {
+    unicode-bidi: isolate;
+}
+
+.amx-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.amx-empty {
+    padding: 120px 40px;
+    text-align: center;
+    color: var(--am-ink-3);
+    font-size: 16px;
+}
+
+.amx-compact {
+    --am-fs: 13px;
+    --am-row: 7px;
+    --am-pad-x: 48px;
+    --am-pad-top: 40px;
+    --am-time-w: 96px;
+    --am-title-k: 0.82;
+}
+
+.amx-landscape {
+    --am-pad-x: 72px;
+}
+
+.amx-narrow {
+    --am-pad-x: 36px;
+    --am-pad-top: 40px;
+    --am-time-w: 88px;
+    --am-title-k: 0.72;
+}
+
+.amx-narrow.amx-compact {
+    --am-title-k: 0.62;
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Header                                                                                   */
+/* ---------------------------------------------------------------------------------------- */
+
+.amx-head {
+    position: relative;
+    padding: var(--am-pad-top) var(--am-pad-x) 26px;
+}
+
+.amx-head-in {
+    display: flex;
+    align-items: flex-start;
+    gap: 28px;
+}
+
+.amx-head-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.amx-logo {
+    order: 2;
+    flex: none;
+    width: auto;
+    height: auto;
+    max-width: 180px;
+    max-height: 64px;
+    object-fit: contain;
+}
+
+.amx-kicker {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--am-accent-ink);
+}
+
+.amx-title {
+    margin-top: 8px;
+    font-family: var(--am-display);
+    font-size: calc(var(--am-title) * var(--am-title-k));
+    font-weight: 700;
+    line-height: 1.06;
+    overflow-wrap: anywhere;
+}
+
+.amx-date {
+    margin-top: 10px;
+    font-size: 16px;
+    color: var(--am-ink-2);
+}
+
+.amx-rule {
+    display: none;
+}
+
+.amx-banner {
+    height: 220px;
+    margin: calc(-1 * var(--am-pad-top)) calc(-1 * var(--am-pad-x)) 34px;
+    overflow: hidden;
+    background: var(--am-zebra);
+}
+
+.amx-landscape .amx-banner {
+    height: 190px;
+}
+
+.amx-narrow .amx-banner {
+    height: 170px;
+}
+
+.amx-banner img {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+}
+
+/* A band of the accent: its text is whichever of near-black or white reads on it. */
+.amx-head-band {
+    padding-bottom: 40px;
+    background: var(--am-accent);
+    color: var(--am-on-accent);
+}
+
+.amx-head-band .amx-kicker,
+.amx-head-band .amx-title,
+.amx-head-band .amx-date {
+    color: inherit;
+}
+
+.amx-head-band .amx-logo {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #fff;
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Days                                                                                     */
+/* ---------------------------------------------------------------------------------------- */
+
+.amx-main {
+    flex: 1;
+    padding: 10px var(--am-pad-x) var(--am-pad-top);
+}
+
+.amx-day + .amx-day {
+    margin-top: 30px;
+}
+
+.amx-day-h {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    margin-bottom: 4px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--am-ink);
+    font-family: var(--am-display);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+    break-after: avoid;
+    page-break-after: avoid;
+}
+
+.amx-day-d {
+    font-family: var(--am-body);
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--am-ink-2);
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* The list (agenda, itinerary, a grid day with one track)                                  */
+/* ---------------------------------------------------------------------------------------- */
+
+.amx-item {
+    display: grid;
+    grid-template-columns: var(--am-time-w) minmax(0, 1fr);
+    column-gap: 24px;
+    padding: var(--am-row) 0;
+    border-bottom: 1px solid var(--am-rule);
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.amx-num,
+.amx-dot,
+.amx-pin {
+    display: none;
+}
+
+.amx-when {
+    padding-top: 1px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The times, kept left to right as a unit, placed where the line starts (on the right in a
+   right-to-left agenda). */
+.amx-when-in {
+    display: inline-block;
+    vertical-align: top;
+}
+
+.amx-start {
+    display: block;
+    font-weight: 700;
+    color: var(--am-accent-ink);
+    white-space: nowrap;
+}
+
+.amx-end {
+    display: block;
+    margin-top: 1px;
+    font-size: 0.84em;
+    color: var(--am-ink-3);
+    white-space: nowrap;
+}
+
+.amx-name {
+    font-size: 1.1em;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.amx-meta {
+    margin-top: 3px;
+    font-size: 0.93em;
+    color: var(--am-ink-2);
+}
+
+.amx-meta > span + span::before {
+    content: '\00B7';
+    margin: 0 0.5em;
+    color: var(--am-ink-3);
+}
+
+.amx-meta > .amx-track + span::before {
+    content: '';
+    margin: 0 0.2em;
+}
+
+.amx-track {
+    display: inline-block;
+    padding: 0 7px;
+    border: 1px solid var(--am-accent-line);
+    border-radius: 5px;
+    font-size: 0.86em;
+    font-weight: 600;
+    line-height: 1.6;
+    color: var(--am-accent-ink);
+}
+
+.amx-note {
+    margin-top: 4px;
+    font-size: 0.9em;
+    color: var(--am-ink-3);
+    white-space: pre-line;
+}
+
+/* Itinerary: a heading for every day, and where to be before who is there. */
+.amx-l-itinerary .amx-day-h {
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--am-accent-soft);
+    margin-bottom: 8px;
+}
+
+.amx-l-itinerary .amx-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.amx.amx-l-itinerary .amx-meta > span + span::before {
+    content: none;
+}
+
+.amx-l-itinerary .amx-where {
+    order: -1;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--am-ink);
+}
+
+.amx-l-itinerary .amx-pin {
+    display: block;
+    flex: none;
+    width: 1em;
+    height: 1em;
+    margin-top: 0.2em;
+    color: var(--am-accent-ink);
+}
+
+.amx-l-itinerary .amx-track {
+    align-self: flex-start;
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Run of show                                                                              */
+/* ---------------------------------------------------------------------------------------- */
+
+.amx-ros {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 0.93em;
+}
+
+.amx-col-num { width: 34px; }
+.amx-col-time { width: 92px; }
+.amx-col-len { width: 78px; }
+.amx-col-who { width: 20%; }
+.amx-col-note { width: 25%; }
+.amx-compact .amx-col-time { width: 80px; }
+
+.amx-ros thead {
+    display: table-header-group;
+}
+
+.amx-ros th {
+    overflow-wrap: normal;
+    padding: 8px 10px 8px 0;
+    padding-block: 8px;
+    padding-inline: 0 10px;
+    border-bottom: 2px solid var(--am-ink);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-align: start;
+    text-transform: uppercase;
+    color: var(--am-ink-3);
+}
+
+.amx-ros td {
+    padding-block: var(--am-row);
+    padding-inline: 0 10px;
+    border-bottom: 1px solid var(--am-rule);
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.amx-ros tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.amx-ros .amx-name {
+    font-size: 1em;
+}
+
+.amx-ros-num,
+.amx-ros-len {
+    color: var(--am-ink-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.amx-ros-time {
+    font-variant-numeric: tabular-nums;
+}
+
+.amx-ros-who p + p {
+    margin-top: 2px;
+}
+
+.amx-ros-where {
+    color: var(--am-ink-3);
+}
+
+.amx-ros .amx-track {
+    margin-bottom: 3px;
+}
+
+.amx-ros-note {
+    white-space: pre-line;
+    color: var(--am-ink-2);
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Conference grid                                                                          */
+/* ---------------------------------------------------------------------------------------- */
+
+.amx-gt {
+    width: calc(100% + 12px);
+    margin: 0 -6px;
+    border-collapse: separate;
+    border-spacing: 6px;
+    table-layout: fixed;
+}
+
+.amx-col-gtime { width: 92px; }
+.amx-compact .amx-col-gtime { width: 80px; }
+
+.amx-gt th,
+.amx-gt td {
+    text-align: start;
+    vertical-align: top;
+}
+
+.amx-gt thead {
+    display: table-header-group;
+}
+
+.amx-gt-track {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--c, var(--am-accent));
+    color: var(--c-ink, var(--am-on-accent));
+    font-family: var(--am-display);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.amx-gt tbody th {
+    padding-block: 10px 0;
+    padding-inline: 0 4px;
+    font-size: 0.92em;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+.amx-gt td {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--c-soft, var(--am-accent-soft));
+}
+
+.amx-gt td.amx-gt-empty {
+    background: none;
+    border: 1.5px dashed var(--am-rule);
+}
+
+.amx-gt td.amx-gt-all {
+    background: var(--am-zebra);
+}
+
+.amx-gt tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.amx-gt tbody th .amx-start {
+    font-weight: 700;
+}
+
+.amx-gt tbody th .amx-end {
+    margin-top: 1px;
+}
+
+.amx-gt .amx-name {
+    font-size: 1em;
+    font-weight: 700;
+}
+
+.amx-sess + .amx-sess {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(21, 23, 28, 0.12);
+}
+
+.amx-sess-time {
+    font-size: 0.84em;
+    font-weight: 600;
+    color: var(--am-ink-2);
+    text-align: start;
+}
+
+.amx-gt .amx-meta {
+    font-size: 0.88em;
+}
+
+.amx-gt .amx-note {
+    font-size: 0.85em;
+    color: var(--am-ink-2);
+}
+
+/* A colour per track or item, for the styles that use more than one (.amx-multi). */
+.amx-multi .amx-c0 { --c: var(--am-c0); --c-ink: var(--am-c0-ink); --c-soft: var(--am-c0-soft); --c-line: var(--am-c0-line); }
+.amx-multi .amx-c1 { --c: var(--am-c1); --c-ink: var(--am-c1-ink); --c-soft: var(--am-c1-soft); --c-line: var(--am-c1-line); }
+.amx-multi .amx-c2 { --c: var(--am-c2); --c-ink: var(--am-c2-ink); --c-soft: var(--am-c2-soft); --c-line: var(--am-c2-line); }
+.amx-multi .amx-c3 { --c: var(--am-c3); --c-ink: var(--am-c3-ink); --c-soft: var(--am-c3-soft); --c-line: var(--am-c3-line); }
+
+/* ========================================================================================== */
+/* Modern: clean sans, left aligned, a bold accent rule                                       */
+/* ========================================================================================== */
+
+.amx-t-modern {
+    --am-title: 52px;
+}
+
+.amx-t-modern .amx-title {
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+}
+
+.amx-t-modern .amx-rule {
+    display: block;
+    width: 72px;
+    height: 6px;
+    margin-top: 26px;
+    background: var(--am-accent-line);
+}
+
+.amx-t-modern .amx-head-band .amx-rule {
+    background: var(--am-on-accent);
+}
+
+.amx-t-modern .amx-day-h {
+    font-family: var(--am-body);
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.amx-t-modern .amx-day-d {
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    text-transform: none;
+}
+
+.amx-t-modern .amx-name {
+    font-family: var(--am-display);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.amx-t-modern.amx-l-itinerary .amx-day-h {
+    font-size: 13px;
+}
+
+/* ========================================================================================== */
+/* Classic: serif, centered, a fine rule with a diamond                                       */
+/* ========================================================================================== */
+
+.amx-t-classic {
+    --am-title: 48px;
+    --am-time-w: 120px;
+}
+
+.amx-t-classic .amx-head {
+    padding-top: calc(var(--am-pad-top) + 12px);
+    text-align: center;
+}
+
+.amx-t-classic .amx-head-in {
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+}
+
+.amx-t-classic .amx-logo {
+    order: -1;
+}
+
+.amx-t-classic .amx-kicker {
+    font-family: var(--am-body);
+    font-size: 15px;
+    font-weight: 600;
+    font-style: italic;
+    letter-spacing: 0.08em;
+    text-transform: none;
+}
+
+.amx-t-classic .amx-title {
+    margin-top: 10px;
+    font-weight: 700;
+    letter-spacing: -0.005em;
+}
+
+.amx-t-classic .amx-date {
+    font-style: italic;
+    font-size: 17px;
+}
+
+.amx-t-classic .amx-rule {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 260px;
+    max-width: 70%;
+    margin: 24px auto 4px;
+}
+
+.amx-t-classic .amx-rule::before,
+.amx-t-classic .amx-rule::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--am-accent-line);
+}
+
+.amx-t-classic .amx-rule span {
+    width: 7px;
+    height: 7px;
+    background: var(--am-accent-line);
+    transform: rotate(45deg);
+}
+
+.amx-t-classic .amx-head-band .amx-rule::before,
+.amx-t-classic .amx-head-band .amx-rule::after,
+.amx-t-classic .amx-head-band .amx-rule span {
+    background: var(--am-on-accent);
+}
+
+.amx-t-classic .amx-day-h {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin: 6px 0 10px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font-size: 19px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.amx-t-classic .amx-day-h::before,
+.amx-t-classic .amx-day-h::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--am-rule-mid);
+}
+
+.amx-t-classic .amx-day-d {
+    font-style: italic;
+    font-size: 15px;
+}
+
+.amx-t-classic .amx-item {
+    border: 0;
+    padding: 0;
+    column-gap: 0;
+}
+
+.amx-t-classic .amx-when,
+.amx-t-classic .amx-what {
+    padding-block: calc(var(--am-row) - 2px);
+}
+
+.amx-t-classic .amx-when {
+    padding-inline-end: 22px;
+    border-inline-end: 1px solid var(--am-accent-line);
+    text-align: end;
+}
+
+.amx-t-classic .amx-what {
+    padding-inline-start: 22px;
+}
+
+.amx-t-classic .amx-start {
+    font-family: var(--am-display);
+    font-weight: 700;
+}
+
+.amx-t-classic .amx-end {
+    font-style: italic;
+}
+
+.amx-t-classic .amx-name {
+    font-family: var(--am-display);
+    font-size: 1.18em;
+    font-weight: 700;
+}
+
+.amx-t-classic .amx-meta {
+    font-style: italic;
+}
+
+.amx-t-classic .amx-ros th {
+    border-bottom: 1px solid var(--am-ink);
+    border-top: 1px solid var(--am-ink);
+    font-family: var(--am-body);
+    letter-spacing: 0.1em;
+}
+
+.amx-t-classic .amx-ros .amx-name {
+    font-family: var(--am-display);
+}
+
+/* ========================================================================================== */
+/* Timeline: a line down the page with a dot for every item                                   */
+/* ========================================================================================== */
+
+.amx-t-timeline {
+    --am-title: 48px;
+}
+
+.amx-t-timeline .amx-kicker {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--am-accent-soft);
+    color: var(--am-accent-ink-soft);
+}
+
+.amx-t-timeline .amx-head-band .amx-kicker {
+    background: var(--am-paper);
+    color: var(--am-accent-ink);
+}
+
+.amx-t-timeline .amx-title {
+    margin-top: 16px;
+    letter-spacing: -0.025em;
+}
+
+.amx-t-timeline .amx-day-h {
+    display: inline-flex;
+    gap: 2px 10px;
+    margin: 4px 0 10px;
+    padding: 6px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--am-accent);
+    color: var(--am-on-accent);
+    font-size: 15px;
+}
+
+.amx-t-timeline .amx-day-d {
+    color: inherit;
+}
+
+.amx-t-timeline .amx-item {
+    grid-template-columns: var(--am-time-w) 28px minmax(0, 1fr);
+    column-gap: 14px;
+    padding: 0;
+    border: 0;
+}
+
+.amx-t-timeline .amx-when {
+    padding: var(--am-row) 0;
+    text-align: end;
+}
+
+.amx-t-timeline .amx-what {
+    padding: var(--am-row) 0;
+}
+
+.amx-t-timeline .amx-dot {
+    display: block;
+    position: relative;
+}
+
+.amx-t-timeline .amx-dot::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--am-rule-mid);
+}
+
+.amx-t-timeline .amx-item:first-child .amx-dot::before {
+    top: calc(var(--am-row) + 9px);
+}
+
+.amx-t-timeline .amx-item:last-child .amx-dot::before {
+    bottom: auto;
+    height: calc(var(--am-row) + 9px);
+}
+
+.amx-t-timeline .amx-item:only-child .amx-dot::before {
+    display: none;
+}
+
+.amx-t-timeline .amx-dot::after {
+    content: '';
+    position: absolute;
+    top: calc(var(--am-row) + 2px);
+    left: 50%;
+    width: 15px;
+    height: 15px;
+    margin-left: -7.5px;
+    border: 3.5px solid var(--am-accent-line);
+    border-radius: 50%;
+    background: var(--am-paper);
+}
+
+.amx-t-timeline .amx-name {
+    font-family: var(--am-display);
+    font-weight: 700;
+}
+
+.amx-t-timeline.amx-l-itinerary .amx-day-h {
+    border-radius: 999px;
+    background: var(--am-accent);
+}
+
+/* ========================================================================================== */
+/* Cards: every item on a card of its own                                                     */
+/* ========================================================================================== */
+
+.amx-t-cards {
+    --am-title: 48px;
+    --am-time-w: 96px;
+}
+
+.amx-t-cards .amx-kicker {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--am-accent);
+    color: var(--am-on-accent);
+}
+
+.amx-t-cards .amx-head-band .amx-kicker {
+    background: var(--am-paper);
+    color: var(--am-accent-ink);
+}
+
+.amx-t-cards .amx-title {
+    margin-top: 16px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.amx-t-cards .amx-list {
+    display: grid;
+    gap: 10px;
+}
+
+.amx-t-cards.amx-landscape .amx-list {
+    grid-template-columns: 1fr 1fr;
+}
+
+.amx-t-cards .amx-item {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 18px;
+    padding: 14px 16px;
+    border: 1.5px solid var(--am-rule);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(21, 23, 28, 0.06);
+}
+
+.amx-t-cards.amx-compact .amx-item {
+    padding: 9px 12px;
+    border-radius: 10px;
+}
+
+.amx-t-cards .amx-when {
+    min-width: var(--am-time-w);
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--am-accent-soft);
+    text-align: center;
+}
+
+.amx-t-cards .amx-start {
+    color: var(--am-accent-ink-soft);
+}
+
+.amx-t-cards .amx-end {
+    color: var(--am-ink-2);
+}
+
+.amx-t-cards .amx-name {
+    font-family: var(--am-display);
+    font-size: 1.14em;
+}
+
+.amx-t-cards .amx-day-h {
+    margin: 4px 0 12px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font-size: 22px;
+}
+
+.amx-t-cards .amx-gt td {
+    border: 1.5px solid var(--am-rule);
+    background: #fff;
+}
+
+.amx-t-cards .amx-gt td.amx-gt-all {
+    background: var(--am-accent-soft);
+    border-color: transparent;
+}
+
+/* ========================================================================================== */
+/* Bold poster: big condensed type on a block of colour                                       */
+/* ========================================================================================== */
+
+.amx-t-poster {
+    --am-title: 104px;
+    --am-time-w: 150px;
+}
+
+.amx-t-poster.amx-pair {
+    --am-title: 64px;
+}
+
+.amx-t-poster .amx-head {
+    padding-top: calc(var(--am-pad-top) + 8px);
+    padding-bottom: 44px;
+}
+
+.amx-t-poster .amx-kicker {
+    font-family: var(--am-display);
+    font-size: 26px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    line-height: 1;
+}
+
+.amx-t-poster .amx-title {
+    margin-top: 10px;
+    font-weight: 400;
+    line-height: 0.9;
+    letter-spacing: 0.005em;
+    text-transform: uppercase;
+}
+
+.amx-t-poster.amx-pair .amx-title {
+    font-weight: 800;
+    line-height: 1;
+}
+
+.amx-t-poster .amx-date {
+    margin-top: 18px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.amx-t-poster .amx-main {
+    padding-top: 26px;
+}
+
+.amx-t-poster .amx-item {
+    padding: 14px 0;
+    border-bottom: 3px solid var(--am-ink);
+}
+
+.amx-t-poster .amx-item:first-child {
+    border-top: 3px solid var(--am-ink);
+}
+
+.amx-t-poster .amx-start {
+    font-family: var(--am-display);
+    font-size: 34px;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--am-ink);
+}
+
+.amx-t-poster.amx-pair .amx-start {
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.amx-t-poster.amx-compact .amx-start {
+    font-size: 26px;
+}
+
+.amx-t-poster .amx-end {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.amx-t-poster .amx-name {
+    font-size: 1.2em;
+    font-weight: 800;
+    line-height: 1.2;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+}
+
+.amx-t-poster .amx-day-h {
+    display: inline-flex;
+    align-items: baseline;
+    margin: 0 0 14px;
+    padding: 6px 14px 4px;
+    border: 0;
+    border-radius: 0;
+    background: var(--am-ink);
+    color: #fff;
+    font-size: 34px;
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.amx-t-poster.amx-pair .amx-day-h {
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.amx-t-poster .amx-day-d {
+    color: inherit;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.amx-t-poster .amx-ros th {
+    padding-inline: 8px;
+    border: 0;
+    background: var(--am-ink);
+    color: #fff;
+}
+
+.amx-t-poster .amx-ros td {
+    padding-inline: 8px;
+    border-bottom: 2px solid var(--am-ink);
+}
+
+.amx-t-poster .amx-ros .amx-start {
+    font-size: 22px;
+}
+
+.amx-t-poster .amx-gt-track {
+    border-radius: 0;
+    background: var(--am-ink);
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.amx-t-poster .amx-gt td {
+    border-radius: 0;
+}
+
+.amx-t-poster .amx-gt .amx-start {
+    font-size: 24px;
+}
+
+/* ========================================================================================== */
+/* Minimal mono: a typewriter script for the people running the show                          */
+/* ========================================================================================== */
+
+.amx-t-mono {
+    --am-title: 36px;
+    --am-rule: #b9bec7;
+}
+
+.amx-t-mono .amx-kicker {
+    color: var(--am-ink);
+    letter-spacing: 0.2em;
+}
+
+.amx-t-mono .amx-kicker::before {
+    content: '// ';
+    color: var(--am-accent-ink);
+}
+
+.amx-t-mono .amx-head-band .amx-kicker::before {
+    color: inherit;
+}
+
+.amx-t-mono .amx-title {
+    margin-top: 12px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    line-height: 1.1;
+}
+
+.amx-t-mono .amx-date {
+    font-size: 15px;
+}
+
+.amx-t-mono .amx-rule {
+    display: block;
+    height: 5px;
+    margin-top: 22px;
+    border-top: 1px dashed var(--am-ink);
+    border-bottom: 1px dashed var(--am-ink);
+}
+
+.amx-t-mono .amx-head-band .amx-rule {
+    border-color: var(--am-on-accent);
+}
+
+.amx-t-mono .amx-day-h {
+    padding: 4px 0 6px;
+    border: 0;
+    border-top: 1px solid var(--am-ink);
+    border-bottom: 1px solid var(--am-ink);
+    border-radius: 0;
+    background: none;
+    font-size: 15px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.amx-t-mono .amx-day-n::before {
+    content: '[ ';
+}
+
+.amx-t-mono .amx-day-n::after {
+    content: ' ]';
+}
+
+.amx-t-mono .amx-day-d {
+    letter-spacing: 0.04em;
+}
+
+.amx-t-mono .amx-item {
+    border-bottom: 1px dashed var(--am-rule);
+}
+
+.amx-t-mono .amx-name {
+    font-size: 1.04em;
+    font-weight: 700;
+}
+
+.amx-t-mono .amx-meta > span + span::before {
+    content: '/';
+    margin: 0 0.6em;
+}
+
+.amx-t-mono .amx-meta > .amx-track + span::before {
+    content: '';
+    margin: 0 0.2em;
+}
+
+.amx-t-mono .amx-track {
+    border-style: dashed;
+    border-radius: 0;
+}
+
+.amx-t-mono .amx-ros th {
+    border-top: 1px solid var(--am-ink);
+    border-bottom: 1px solid var(--am-ink);
+    color: var(--am-ink);
+}
+
+.amx-t-mono .amx-ros td {
+    border-bottom: 1px dashed var(--am-rule);
+}
+
+.amx-t-mono .amx-gt-track {
+    border: 1px solid var(--am-ink);
+    border-radius: 0;
+    background: none;
+    color: var(--am-ink);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.amx-t-mono .amx-gt td {
+    border: 1px dashed var(--am-rule-mid);
+    border-radius: 0;
+    background: none;
+}
+
+.amx-t-mono .amx-gt td.amx-gt-all {
+    border-style: solid;
+    background: var(--am-zebra);
+}
+
+/* ========================================================================================== */
+/* Festival: playful, loud, a colour for every item                                           */
+/* ========================================================================================== */
+
+.amx-t-festival {
+    --am-title: 62px;
+    --am-time-w: 118px;
+}
+
+.amx-t-festival .amx-head-band {
+    padding-bottom: 62px;
+    background: var(--am-c0);
+    color: var(--am-c0-ink);
+}
+
+/* A zigzag edge between the band and the page. */
+.amx-t-festival .amx-head-band::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 16px;
+    background:
+        linear-gradient(135deg, var(--am-paper) 33%, transparent 33.5%) 0 0 / 22px 22px repeat-x,
+        linear-gradient(225deg, var(--am-paper) 33%, transparent 33.5%) 0 0 / 22px 22px repeat-x;
+}
+
+.amx-t-festival .amx-kicker {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--am-c1);
+    color: var(--am-c1-ink);
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    transform: rotate(-3deg);
+}
+
+.amx-t-festival .amx-head-band .amx-kicker {
+    color: var(--am-c1-ink);
+}
+
+.amx-t-festival .amx-title {
+    margin-top: 18px;
+    font-weight: 400;
+    line-height: 0.98;
+    letter-spacing: -0.01em;
+}
+
+.amx-t-festival.amx-pair .amx-title {
+    font-weight: 800;
+}
+
+.amx-t-festival .amx-date {
+    font-weight: 700;
+    font-size: 17px;
+}
+
+.amx-t-festival .amx-rule {
+    display: block;
+    width: 168px;
+    height: 10px;
+    margin-top: 22px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--am-c1) 0 33.3%, var(--am-c2) 33.3% 66.6%, var(--am-c3) 66.6% 100%);
+}
+
+.amx-t-festival .amx-main {
+    padding-top: 22px;
+}
+
+.amx-t-festival .amx-day-h {
+    padding: 0;
+    margin: 6px 0 12px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font-size: 28px;
+    font-weight: 400;
+}
+
+.amx-t-festival.amx-pair .amx-day-h {
+    font-weight: 800;
+}
+
+.amx-t-festival .amx-day-n {
+    text-decoration: underline;
+    text-decoration-color: var(--am-c2);
+    text-decoration-style: wavy;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 8px;
+}
+
+.amx-t-festival .amx-day-d {
+    font-weight: 700;
+}
+
+.amx-t-festival .amx-item {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 20px;
+    padding: 9px 0;
+    border: 0;
+}
+
+.amx-t-festival .amx-when {
+    min-width: var(--am-time-w);
+    padding: 9px 12px;
+    border-radius: 14px;
+    background: var(--c);
+    color: var(--c-ink);
+    text-align: center;
+    transform: rotate(-1.5deg);
+}
+
+.amx-t-festival .amx-c1 .amx-when,
+.amx-t-festival .amx-c3 .amx-when {
+    transform: rotate(1.5deg);
+}
+
+.amx-t-festival .amx-start,
+.amx-t-festival .amx-end {
+    color: inherit;
+}
+
+.amx-t-festival .amx-start {
+    font-family: var(--am-display);
+    font-size: 1.12em;
+    font-weight: 400;
+}
+
+.amx-t-festival.amx-pair .amx-start {
+    font-weight: 800;
+}
+
+.amx-t-festival .amx-what {
+    padding-top: 4px;
+}
+
+.amx-t-festival .amx-name {
+    font-family: var(--am-display);
+    font-size: 1.2em;
+    font-weight: 400;
+    line-height: 1.18;
+}
+
+.amx-t-festival.amx-pair .amx-name {
+    font-weight: 800;
+}
+
+.amx-t-festival .amx-track {
+    border-color: var(--c-line);
+    color: var(--am-ink);
+}
+
+.amx-t-festival .amx-ros th {
+    padding-inline: 8px;
+    border: 0;
+    background: var(--am-c0);
+    color: var(--am-c0-ink);
+}
+
+.amx-t-festival .amx-ros td {
+    padding-inline: 8px;
+}
+
+.amx-t-festival .amx-ros tr td:first-child {
+    border-inline-start: 6px solid var(--c);
+}
+
+.amx-t-festival .amx-gt-track {
+    border-radius: 14px;
+}
+
+.amx-t-festival .amx-gt td {
+    border-radius: 14px;
+}
+
+/* ========================================================================================== */
+/* Corporate: a logo bar, quiet neutrals, zebra rows                                          */
+/* ========================================================================================== */
+
+.amx-t-corporate {
+    --am-title: 38px;
+}
+
+.amx-t-corporate .amx-head {
+    padding-top: 30px;
+    border-top: 8px solid var(--am-accent);
+}
+
+.amx-t-corporate .amx-head-in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'logo kicker' 'title title' 'date date';
+    gap: 0;
+}
+
+.amx-t-corporate .amx-head-text {
+    display: contents;
+}
+
+.amx-t-corporate .amx-logo {
+    grid-area: logo;
+    justify-self: start;
+    max-height: 52px;
+}
+
+.amx-t-corporate .amx-kicker {
+    grid-area: kicker;
+    align-self: center;
+    color: var(--am-ink-3);
+    letter-spacing: 0.18em;
+}
+
+.amx-t-corporate.amx-no-logo .amx-kicker {
+    grid-column: 1 / -1;
+    justify-self: start;
+}
+
+.amx-t-corporate .amx-head-band .amx-kicker {
+    color: inherit;
+}
+
+.amx-t-corporate .amx-title {
+    grid-area: title;
+    margin-top: 22px;
+    padding-top: 22px;
+    border-top: 1px solid var(--am-rule);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.12;
+}
+
+.amx-t-corporate .amx-head-band .amx-title {
+    border-top-color: currentColor;
+}
+
+.amx-t-corporate.amx-no-logo .amx-title {
+    margin-top: 10px;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.amx-t-corporate .amx-date {
+    grid-area: date;
+}
+
+.amx-t-corporate .amx-day-h {
+    margin-bottom: 6px;
+    padding: 0 0 8px;
+    border: 0;
+    border-bottom: 2px solid var(--am-accent-line);
+    border-radius: 0;
+    background: none;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.amx-t-corporate .amx-item {
+    padding: 11px 14px;
+    border: 0;
+    border-radius: 4px;
+}
+
+.amx-t-corporate.amx-compact .amx-item {
+    padding: 6px 12px;
+}
+
+.amx-t-corporate .amx-item:nth-child(odd) {
+    background: var(--am-zebra);
+}
+
+.amx-t-corporate .amx-start {
+    color: var(--am-ink);
+    font-weight: 600;
+}
+
+.amx-t-corporate .amx-name {
+    font-family: var(--am-display);
+    font-weight: 600;
+}
+
+.amx-t-corporate .amx-ros th {
+    padding-inline: 10px;
+    border: 0;
+    background: var(--am-accent);
+    color: var(--am-on-accent);
+    font-weight: 600;
+}
+
+.amx-t-corporate .amx-ros td {
+    padding-inline: 10px;
+    border: 0;
+}
+
+.amx-t-corporate .amx-ros tbody tr:nth-child(even) {
+    background: var(--am-zebra);
+}
+
+.amx-t-corporate .amx-gt-track {
+    border-radius: 4px;
+    font-weight: 600;
+}
+
+.amx-t-corporate .amx-gt td {
+    border-radius: 4px;
+}
+
+/* ========================================================================================== */
+/* Wedding: a script name, soft colour, everything centered                                   */
+/* ========================================================================================== */
+
+.amx-t-wedding {
+    --am-fs: 17px;
+    --am-title: 78px;
+}
+
+.amx-t-wedding.amx-compact {
+    --am-fs: 14.5px;
+}
+
+.amx-t-wedding.amx-pair {
+    --am-title: 50px;
+}
+
+.amx-t-wedding .amx-head {
+    padding-top: calc(var(--am-pad-top) + 20px);
+    text-align: center;
+}
+
+.amx-t-wedding .amx-head-in {
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+}
+
+.amx-t-wedding .amx-logo {
+    order: -1;
+}
+
+.amx-t-wedding .amx-kicker {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.34em;
+}
+
+.amx-t-wedding .amx-title {
+    margin-top: 12px;
+    font-weight: 400;
+    line-height: 1.1;
+    color: var(--am-accent-ink);
+}
+
+.amx-t-wedding.amx-pair .amx-title {
+    font-weight: 700;
+}
+
+.amx-t-wedding .amx-head-band .amx-title {
+    color: inherit;
+}
+
+.amx-t-wedding .amx-date {
+    margin-top: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+}
+
+.amx-t-wedding .amx-rule {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 220px;
+    max-width: 70%;
+    margin: 26px auto 6px;
+}
+
+.amx-t-wedding .amx-rule::before,
+.amx-t-wedding .amx-rule::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--am-accent-line);
+}
+
+.amx-t-wedding .amx-rule span {
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--am-accent-line);
+    border-radius: 50%;
+}
+
+.amx-t-wedding .amx-head-band .amx-rule::before,
+.amx-t-wedding .amx-head-band .amx-rule::after {
+    background: var(--am-on-accent);
+}
+
+.amx-t-wedding .amx-head-band .amx-rule span {
+    border-color: var(--am-on-accent);
+}
+
+.amx-t-wedding .amx-day-h {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    margin: 6px 0 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font-size: 40px;
+    font-weight: 400;
+    color: var(--am-accent-ink);
+    text-align: center;
+}
+
+.amx-t-wedding.amx-pair .amx-day-h {
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.amx-t-wedding .amx-day-d {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
+
+.amx-t-wedding .amx-item {
+    display: block;
+    padding: var(--am-row) 0;
+    border: 0;
+    text-align: center;
+}
+
+.amx-t-wedding .amx-item + .amx-item::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 1px;
+    margin: 0 auto var(--am-row);
+    background: var(--am-accent-line);
+}
+
+.amx-t-wedding .amx-when {
+    margin-bottom: 2px;
+}
+
+.amx-t-wedding .amx-start,
+.amx-t-wedding .amx-end {
+    display: inline;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.amx-t-wedding .amx-end {
+    color: var(--am-ink-2);
+}
+
+.amx-t-wedding .amx-end {
+    margin-inline-start: 0.5em;
+}
+
+.amx-t-wedding .amx-name {
+    font-family: var(--am-body);
+    font-size: 1.42em;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.amx-t-wedding .amx-meta,
+.amx-t-wedding .amx-note {
+    font-style: italic;
+}
+
+.amx-t-wedding.amx-l-itinerary .amx-meta {
+    align-items: center;
+}
+
+.amx-t-wedding.amx-l-itinerary .amx-track {
+    align-self: center;
+}
+
+.amx-t-wedding .amx-ros th {
+    border-bottom: 1px solid var(--am-accent-line);
+    color: var(--am-accent-ink);
+    letter-spacing: 0.16em;
+}
+
+.amx-t-wedding .amx-ros .amx-start,
+.amx-t-wedding .amx-ros .amx-end {
+    display: block;
+    margin: 0;
+}
+
+.amx-t-wedding .amx-gt .amx-start,
+.amx-t-wedding .amx-gt .amx-end {
+    display: block;
+    margin: 0;
+}
+
+.amx-t-wedding .amx-gt-track {
+    font-family: var(--am-body);
+    font-size: 16px;
+}
+
+/* ========================================================================================== */
+/* Editorial: a masthead, big numbers, a serif with character                                 */
+/* ========================================================================================== */
+
+.amx-t-editorial {
+    --am-title: 68px;
+}
+
+.amx-t-editorial .amx-head {
+    padding-top: calc(var(--am-pad-top) - 8px);
+}
+
+.amx-t-editorial .amx-head-in {
+    padding: 12px 0 24px;
+    border-top: 4px solid currentColor;
+    border-bottom: 1px solid currentColor;
+}
+
+.amx-t-editorial .amx-kicker {
+    padding-bottom: 10px;
+    border-bottom: 1px solid currentColor;
+    color: inherit;
+    font-size: 11px;
+    letter-spacing: 0.22em;
+}
+
+.amx-t-editorial .amx-title {
+    margin-top: 20px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 0.98;
+}
+
+.amx-t-editorial .amx-date {
+    margin-top: 14px;
+    font-family: var(--am-display);
+    font-size: 21px;
+}
+
+.amx-t-editorial .amx-logo {
+    margin-top: 34px;
+}
+
+.amx-t-editorial .amx-day-h {
+    margin-bottom: 2px;
+    padding: 0 0 8px;
+    border: 0;
+    border-bottom: 3px solid var(--am-ink);
+    border-radius: 0;
+    background: none;
+    font-size: 26px;
+}
+
+.amx-t-editorial .amx-item {
+    grid-template-columns: 62px var(--am-time-w) minmax(0, 1fr);
+    column-gap: 16px;
+    padding: calc(var(--am-row) + 2px) 0;
+}
+
+.amx-t-editorial .amx-num {
+    display: block;
+    font-family: var(--am-display);
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    color: var(--am-accent-ink);
+    font-variant-numeric: lining-nums;
+}
+
+.amx-t-editorial.amx-compact .amx-num {
+    font-size: 28px;
+}
+
+.amx-t-editorial .amx-start {
+    color: var(--am-ink);
+}
+
+.amx-t-editorial .amx-name {
+    font-family: var(--am-display);
+    font-size: 1.32em;
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.012em;
+}
+
+.amx-t-editorial .amx-ros th {
+    border-top: 3px solid var(--am-ink);
+    border-bottom: 1px solid var(--am-ink);
+    color: var(--am-ink);
+}
+
+.amx-t-editorial .amx-ros-num {
+    font-family: var(--am-display);
+    font-size: 1.3em;
+    font-weight: 700;
+    color: var(--am-accent-ink);
+}
+
+.amx-t-editorial .amx-ros .amx-name {
+    font-family: var(--am-display);
+    font-size: 1.1em;
+}
+
+.amx-t-editorial .amx-gt-track {
+    border-radius: 0;
+    background: none;
+    color: var(--am-ink);
+    border-top: 3px solid var(--am-accent-line);
+    padding-inline: 0;
+    font-size: 16px;
+}
+
+.amx-t-editorial .amx-gt td {
+    border-radius: 0;
+}
+
+/* On paper the sheet is white: a warm white only tints the part of the page the text covers. */
+.amx-m-print {
+    background: #fff;
+}
+
+/* A square or a story picture: the items sit in the middle of what the header leaves. */
+.amx-social .amx-main {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* The gallery's thumbnails: the first items only, so the header carries the style.         */
+/* ---------------------------------------------------------------------------------------- */
+
+.amx-m-thumb .amx-main {
+    padding-bottom: 24px;
+}
