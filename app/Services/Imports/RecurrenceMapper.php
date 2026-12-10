@@ -3,6 +3,7 @@
 namespace App\Services\Imports;
 
 use Sabre\VObject\DateTimeParser;
+use Sabre\VObject\Property\ICalendar\Recur;
 use Sabre\VObject\Recur\RRuleIterator;
 
 /**
@@ -112,30 +113,9 @@ class RecurrenceMapper
                 break;
 
             case 'MONTHLY':
-                if ($interval !== 1 || $byMonth) {
+                $mapped = self::monthly($interval, $byMonth, $byDay, $byMonthDay, $bySetPos, $startWeekday, $startDay);
+                if ($mapped === null) {
                     return null;
-                }
-                if ($byDay) {
-                    // "2TU", or "TU" with BYSETPOS=2: the second Tuesday.
-                    if (count($byDay) !== 1 || $byMonthDay || ! preg_match('/^([+-]?\d)?(SU|MO|TU|WE|TH|FR|SA)$/', $byDay[0], $match)) {
-                        return null;
-                    }
-                    $ordinal = $match[1] !== '' ? (int) $match[1] : ($bySetPos[0] ?? null);
-                    if (($match[1] !== '' && $bySetPos) || count($bySetPos) > 1 || $ordinal === null) {
-                        return null;
-                    }
-                    // The app derives "the nth" from the start date, so the start has to be one.
-                    // That also rules out "the last" (-1): the start's own position is 1 to 5.
-                    if (array_search($match[2], self::DAYS, true) !== $startWeekday
-                        || (int) ceil($startDay / 7) !== $ordinal) {
-                        return null;
-                    }
-                    $mapped = 'monthly_weekday';
-                } else {
-                    if ($bySetPos || ($byMonthDay && $byMonthDay !== [$startDay])) {
-                        return null;
-                    }
-                    $mapped = 'monthly_date';
                 }
                 break;
 
@@ -188,6 +168,41 @@ class RecurrenceMapper
             'until' => $until,
             'fields' => $fields,
         ];
+    }
+
+    /**
+     * A MONTHLY rule as this app's frequency: on the start's nth weekday, or on the start's day
+     * of the month; null when the rule asks for anything else (fromRule()).
+     */
+    private static function monthly(int $interval, array $byMonth, array $byDay, array $byMonthDay, array $bySetPos, int $startWeekday, int $startDay): ?string
+    {
+        if ($interval !== 1 || $byMonth) {
+            return null;
+        }
+        if ($byDay) {
+            // "2TU", or "TU" with BYSETPOS=2: the second Tuesday.
+            if (count($byDay) !== 1 || $byMonthDay || ! preg_match('/^([+-]?\d)?(SU|MO|TU|WE|TH|FR|SA)$/', $byDay[0], $match)) {
+                return null;
+            }
+            $ordinal = $match[1] !== '' ? (int) $match[1] : ($bySetPos[0] ?? null);
+            if (($match[1] !== '' && $bySetPos) || count($bySetPos) > 1 || $ordinal === null) {
+                return null;
+            }
+            // The app derives "the nth" from the start date, so the start has to be one.
+            // That also rules out "the last" (-1): the start's own position is 1 to 5.
+            if (array_search($match[2], self::DAYS, true) !== $startWeekday
+                || (int) ceil($startDay / 7) !== $ordinal) {
+                return null;
+            }
+
+            return 'monthly_weekday';
+        } else {
+            if ($bySetPos || ($byMonthDay && $byMonthDay !== [$startDay])) {
+                return null;
+            }
+
+            return 'monthly_date';
+        }
     }
 
     /**
@@ -246,7 +261,7 @@ class RecurrenceMapper
     private static function parts(array|string $rule): array
     {
         if (is_string($rule)) {
-            $rule = \Sabre\VObject\Property\ICalendar\Recur::stringToArray(
+            $rule = Recur::stringToArray(
                 preg_replace('/^RRULE:/i', '', trim($rule))
             );
         }
