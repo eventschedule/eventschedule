@@ -407,12 +407,16 @@ class AgendaMakerPublishTest extends TestCase
         $this->get('/event-agenda-maker')
             ->assertOk()
             ->assertSee('data-publish-url="'.route('agenda_maker.publish').'"', false)
-            ->assertSee('unless you choose to publish it as a live event')
+            ->assertSee('unless you press Publish as a live event')
             ->assertDontSee('nothing you type leaves your browser.', false);
 
+        // A quiet line under the preview, the same action in More, and the nudge after a first PDF.
         $vue = file_get_contents(resource_path('js/components/AgendaPublish.vue'));
-        $this->assertStringContainsString('Publish as a live event', $vue);
-        $this->assertStringContainsString("Creates a free event page people can follow; we'll copy your agenda in.", $vue);
-        $this->assertStringContainsString('<AgendaPublish', file_get_contents(resource_path('js/components/AgendaMaker.vue')));
+        $this->assertStringContainsString('Publish it as a free event page', $vue);
+        $this->assertStringContainsString('defineExpose({ publish })', $vue);
+        $maker = file_get_contents(resource_path('js/components/AgendaMaker.vue'));
+        $this->assertStringContainsString('<AgendaPublish', $maker);
+        $this->assertStringContainsString("label: 'Publish as a live event'", $maker);
+        $this->assertStringContainsString('Saved in this browser. Nothing leaves it unless you publish.', $maker);
     }
 }

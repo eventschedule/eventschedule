@@ -5,10 +5,11 @@
  */
 import { reactive, watch } from 'vue';
 import themeCss from './themes.css?inline';
+import { browserLanguage } from './agenda.js';
 import { linkFonts } from './fonts.js';
 import {
     BANNER_KEY, BANNER_MAX_CHARS, LOGO_KEY, LOGO_MAX_CHARS, LOOK_KEY,
-    cleanLook, cleanPicture, lookFamilies, paperSize,
+    cleanLook, cleanPicture, defaultPaper, lookFamilies, paperSize,
 } from './styles.js';
 
 export { themeCss };
@@ -56,6 +57,10 @@ export function useLook() {
         saved = null;
     }
     const look = reactive(cleanLook(saved));
+    if (!saved) {
+        // A first visit: the paper people print on where they are (agenda.js picks the clock the same way).
+        look.paper = defaultPaper(browserLanguage());
+    }
     const pictures = reactive({
         logo: cleanPicture(read(LOGO_KEY), LOGO_MAX_CHARS),
         banner: cleanPicture(read(BANNER_KEY), BANNER_MAX_CHARS),

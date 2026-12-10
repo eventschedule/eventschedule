@@ -69,15 +69,21 @@ export function emptyState(previous) {
     };
 }
 
-/** 12 or 24, from the visitor's own locale. */
-export function defaultClock() {
+/** The browser's language tag ('en-US'), or '' where there is none (Node, an old browser). */
+export function browserLanguage() {
     try {
-        const cycle = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle;
-
-        return cycle === 'h11' || cycle === 'h12' ? '12' : '24';
+        return (typeof navigator !== 'undefined' && (navigator.language || '')) || '';
     } catch (e) {
-        return '12';
+        return '';
     }
+}
+
+/**
+ * 12 or 24 for a language tag: the 12-hour clock for American English, the 24-hour clock
+ * everywhere else (most of the world writes 14:30 on an agenda). The visitor can change it.
+ */
+export function defaultClock(lang = browserLanguage()) {
+    return /^en-US$/i.test(String(lang || '')) ? '12' : '24';
 }
 
 const clip = (value, length) => String(value ?? '').slice(0, length);

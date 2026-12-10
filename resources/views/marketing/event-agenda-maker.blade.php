@@ -59,11 +59,11 @@
             ],
             [
                 'q' => 'How do I save my agenda as a PDF?',
-                'a' => 'Press Print or save as PDF and choose Save as PDF as the printer in the print window (in Safari on a Mac, use the PDF button at the bottom of it). Only the agenda prints, on a white page, whichever layout you picked.',
+                'a' => 'Press Download PDF and choose Save as PDF as the printer in the print window (in Safari on a Mac, use the PDF button at the bottom of it). Only the agenda prints, on a white page, in the style you picked. More, beside it, also saves it as a picture for printing or sharing.',
             ],
             [
                 'q' => 'Can I add the agenda to Google Calendar, Outlook or Apple Calendar?',
-                'a' => 'Yes. Pick the date and give the first item a start time, then press Add to calendar (.ics) to download a calendar file with one entry for each item. Apple Calendar and Outlook open it directly; in Google Calendar, use Settings, then Import & export. Each entry keeps the time you typed, whatever time zone the calendar is in.',
+                'a' => 'Yes. Pick the date and give the first item a start time, then choose Add to calendar under More to download a calendar file with one entry for each item. Apple Calendar and Outlook open it directly; in Google Calendar, use Settings, then Import & export. Each entry keeps the time you typed, whatever time zone the calendar is in.',
             ],
             [
                 'q' => 'What is the difference between an agenda, an itinerary and a run of show?',
@@ -113,6 +113,14 @@
             #am-print-root h4 { break-after: avoid; }
         }
 
+        /* On a phone the maker has a bar of its own at the foot of the screen (Write, Style and
+           Download PDF), so the support chat's launcher stays out of its way on this page. */
+        @media (max-width: 1023.98px) {
+            #es-support-chat-host { display: none !important; }
+        }
+        /* The phone's full-screen preview: the page under it does not scroll. */
+        html.am-full-open, html.am-full-open body { overflow: hidden; }
+
         /* The date picker on a dark page. */
         .dark .flatpickr-calendar { background: #16161d; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08); }
         .dark .flatpickr-calendar.arrowTop:after { border-bottom-color: #16161d; }
@@ -132,7 +140,7 @@
     <!-- ============================================================ -->
     <!-- Hero                                                         -->
     <!-- ============================================================ -->
-    <section id="top" class="es-hero relative flex min-h-[calc(40svh-4rem)] items-center overflow-hidden bg-white py-14 dark:bg-[#0a0a0f] noise">
+    <section id="top" class="es-hero relative flex items-center overflow-hidden bg-white pb-5 pt-6 dark:bg-[#0a0a0f] noise sm:pb-8 sm:pt-10 lg:pb-6 lg:pt-8">
         <div class="pointer-events-none absolute inset-0" aria-hidden="true">
             <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 25% 70%, rgba(37, 99, 235, 0.24), rgba(37, 99, 235, 0) 65%);"></div>
             <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 75% 32%, rgba(14, 165, 233, 0.22), rgba(14, 165, 233, 0) 65%);"></div>
@@ -141,8 +149,8 @@
         </div>
 
         <div class="relative z-10 mx-auto w-full max-w-5xl px-4 text-center sm:px-6 lg:px-8">
-            <h1 class="es-balance mb-5 text-[2.5rem] font-black leading-[1.05] tracking-tight text-gray-900 dark:text-white sm:text-6xl lg:text-7xl">
-                <x-marketing.hero-eyebrow class="es-fade-up es-d-1 inline-flex items-center gap-3 rounded-full glass px-5 py-2.5 mb-6">
+            <h1 class="es-balance mb-3 text-[1.9rem] font-black leading-[1.08] tracking-tight text-gray-900 dark:text-white sm:text-5xl">
+                <x-marketing.hero-eyebrow class="es-fade-up es-d-1 mb-3 inline-flex items-center gap-2 rounded-full glass px-4 py-1.5 sm:mb-4">
                     <svg aria-hidden="true" class="h-5 w-5 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
                     </svg>
@@ -152,8 +160,8 @@
                 <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="text-gradient-agenda">print the agenda</span></span></span>
             </h1>
 
-            <p class="es-fade-up es-d-2 mx-auto max-w-3xl text-lg text-gray-500 dark:text-gray-400 sm:text-xl">
-                Make an agenda for your guests, a day-by-day itinerary or a run of show for your crew. Print it, save it as a PDF, copy it into a message or add it to a calendar. No account needed, and nothing you type leaves your browser unless you choose to publish it as a live event.
+            <p class="es-fade-up es-d-2 mx-auto max-w-3xl text-base text-gray-500 dark:text-gray-400 sm:text-lg">
+                Free, no account. Print it, save a PDF or share it.
             </p>
         </div>
     </section>
@@ -161,7 +169,7 @@
     <!-- ============================================================ -->
     <!-- The maker                                                    -->
     <!-- ============================================================ -->
-    <section id="maker" class="relative scroll-mt-24 bg-white pb-16 pt-4 dark:bg-[#0a0a0f] lg:pb-24">
+    <section id="maker" class="relative scroll-mt-16 bg-white pb-16 pt-0 dark:bg-[#0a0a0f] lg:pb-24">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {{-- The Vue mount. What is here is replaced when the maker starts, so it is only seen
                  with JavaScript off. --}}

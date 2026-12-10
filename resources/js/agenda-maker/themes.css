@@ -404,7 +404,10 @@
     padding-inline: 0 10px;
     border-bottom: 1px solid var(--am-rule);
     vertical-align: top;
-    overflow-wrap: anywhere;
+    /* A word breaks only when it cannot fit its column at all, and then with a hyphen where
+       the browser knows the language. */
+    overflow-wrap: break-word;
+    hyphens: auto;
 }
 
 .amx-ros tr {
@@ -1877,3 +1880,41 @@
 .amx-m-thumb .amx-main {
     padding-bottom: 24px;
 }
+
+/* ---------------------------------------------------------------------------------------- */
+/* Run of show on a narrow sheet (a thumbnail, a square or a story picture): every row is a  */
+/* small block, the number beside it, the time and length under each other, the item, who   */
+/* and the cue stacked beside them, so no column is squeezed into breaking words.            */
+/* ---------------------------------------------------------------------------------------- */
+
+.amx-narrow .amx-ros,
+.amx-narrow .amx-ros tbody {
+    display: block;
+}
+
+.amx-narrow .amx-ros colgroup,
+.amx-narrow .amx-ros thead {
+    display: none;
+}
+
+.amx-narrow .amx-ros tr {
+    display: grid;
+    grid-template-columns: 26px var(--am-time-w) minmax(0, 1fr);
+    column-gap: 10px;
+    padding-block: var(--am-row);
+    border-bottom: 1px solid var(--am-rule);
+}
+
+.amx-narrow .amx-ros td {
+    display: block;
+    padding: 0;
+    border: 0;
+}
+
+.amx-narrow .amx-ros .amx-ros-num { grid-column: 1; grid-row: 1 / span 3; }
+.amx-narrow .amx-ros .amx-ros-time { grid-column: 2; grid-row: 1; }
+.amx-narrow .amx-ros .amx-ros-len { grid-column: 2; grid-row: 2; font-size: 0.9em; }
+.amx-narrow .amx-ros .amx-ros-item { grid-column: 3; grid-row: 1; }
+.amx-narrow .amx-ros .amx-ros-who { grid-column: 3; grid-row: 2; }
+.amx-narrow .amx-ros .amx-ros-note { grid-column: 3; grid-row: 3; }
+

@@ -142,7 +142,7 @@ const rosColumns = computed(() => ({
 
 <template>
     <article :class="rootClass" :style="rootStyle" :dir="dir">
-        <p v-if="isEmpty" class="amx-empty">Add an item on the left and it appears here.</p>
+        <p v-if="isEmpty" class="amx-empty">Your agenda appears here as you type.</p>
 
         <template v-else>
             <header :class="['amx-head', `amx-head-${head}`]">
@@ -186,7 +186,7 @@ const rosColumns = computed(() => ({
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="(row, index) in group.rows" :key="row.id" :class="`amx-c${index % 4}`">
+                            <tr v-for="(row, index) in group.rows" :key="row.id" :data-row="row.id" :class="`amx-c${index % 4}`">
                                 <td class="amx-ros-num">{{ index + 1 }}</td>
                                 <td class="amx-ros-time"><span class="amx-when-in" dir="ltr"><span class="amx-start">{{ time(row.startMin) }}</span><span v-if="show.end && row.endMin !== null" class="amx-end">to {{ time(row.endMin) }}</span></span></td>
                                 <td class="amx-ros-len">{{ formatLength(row.length) }}</td>
@@ -219,7 +219,7 @@ const rosColumns = computed(() => ({
                                     <span class="amx-when-in" dir="ltr"><span class="amx-start">{{ time(slot.startMin) }}</span><span v-if="show.end && slot.endMin !== null" class="amx-end">to {{ time(slot.endMin) }}</span></span>
                                 </th>
                                 <td v-if="slot.plenary.length" :colspan="group.grid.tracks.length" class="amx-gt-all">
-                                    <div v-for="row in slot.plenary" :key="row.id" class="amx-sess">
+                                    <div v-for="row in slot.plenary" :key="row.id" :data-row="row.id" class="amx-sess">
                                         <p class="amx-name"><bdi>{{ row.title || 'Untitled' }}</bdi></p>
                                         <p v-if="ownTime(row, slot)" class="amx-sess-time"><bdi dir="ltr">{{ ownTime(row, slot) }}</bdi></p>
                                         <p v-if="hasMeta(row)" class="amx-meta">
@@ -231,7 +231,7 @@ const rosColumns = computed(() => ({
                                 </td>
                                 <template v-else>
                                     <td v-for="(cell, i) in slot.cells" :key="'s' + i" :class="[`amx-c${i % 4}`, cell.length ? '' : 'amx-gt-empty']">
-                                        <div v-for="row in cell" :key="row.id" class="amx-sess">
+                                        <div v-for="row in cell" :key="row.id" :data-row="row.id" class="amx-sess">
                                             <p class="amx-name"><bdi>{{ row.title || 'Untitled' }}</bdi></p>
                                             <p v-if="ownTime(row, slot)" class="amx-sess-time"><bdi dir="ltr">{{ ownTime(row, slot) }}</bdi></p>
                                             <p v-if="hasMeta(row)" class="amx-meta">
@@ -248,7 +248,7 @@ const rosColumns = computed(() => ({
 
                     <!-- Agenda and itinerary (and a grid day with one track): a list. -->
                     <ol v-else class="amx-list">
-                        <li v-for="(row, index) in group.rows" :key="row.id" :class="['amx-item', `amx-c${index % 4}`]">
+                        <li v-for="(row, index) in group.rows" :key="row.id" :data-row="row.id" :class="['amx-item', `amx-c${index % 4}`]">
                             <span class="amx-num" aria-hidden="true">{{ pad(index + 1) }}</span>
                             <!-- Times are English and left to right, also on a right-to-left agenda. -->
                             <p class="amx-when"><span class="amx-when-in" dir="ltr"><span class="amx-start">{{ time(row.startMin) }}</span><span v-if="show.end && row.endMin !== null" class="amx-end">to {{ time(row.endMin) }}</span></span></p>

@@ -208,7 +208,8 @@ class EventAgendaMakerPageTest extends TestCase
         foreach ($out['families'] as $dir) {
             $this->assertFileExists(public_path("vendor/fonts/{$dir}/font.css"));
         }
-        foreach (['styles.js', 'fonts.js', 'look.js', 'themes.css', 'export-image.js', 'pictures.js', 'StylePanel.vue', 'PaperSheet.vue', 'tracks.js'] as $name) {
+        foreach (['styles.js', 'fonts.js', 'look.js', 'themes.css', 'export-image.js', 'pictures.js', 'StylePanel.vue', 'PaperSheet.vue', 'tracks.js',
+            'entry.js', 'recent.js', 'clipboard.js', 'ActionBar.vue', 'EntryField.vue', 'ItemRows.vue', 'PasteImport.vue', 'StartChooser.vue'] as $name) {
             $file = resource_path('js/agenda-maker/'.$name);
             $this->assertDoesNotMatchRegularExpression('~https?://(?!www\.w3\.org/)~', file_get_contents($file), basename($file).' reaches outside the site');
         }
