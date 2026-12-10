@@ -12,7 +12,6 @@
 return [
     'App\\Services\\Ai\\EventParser::enrichParsedEvents' => 601, // Lane 18b: GeminiUtils::enrichParsedEvents() moved whole out of app/Utils (not budgeted there), not new code
     'App\\Services\\Ai\\GeminiClient::sendRequest' => 216, // Lane 18b: GeminiUtils::sendRequest() moved whole out of app/Utils (not budgeted there), not new code
-    'App\\Services\\Growth\\GrowthExportService::scheduleRows' => 319,
     'App\\Services\\Marketing\\ComparisonData::for' => 4749,
     'App\\Services\\Marketing\\DocSearchIndex::entries' => 854, // moved from MarketingController::getDocSearchIndex (S1.1); +1 for the vendor map's Saved layouts section, +2 for the selfhost Site address section and its troubleshooting entry, +1 for the event FAQ section, +6 for the Synology NAS guide (its route and five sections), +1 for the API's sale Emails section, +2 for updating a selfhost install and going back, +1 for the files an update keeps when their owner edited them, +1 for an update stopped part way: CLAUDE.md lists every doc section here, and the list is data, one row a section
     'App\\Services\\Marketing\\ReplacementData::for' => 1234,

@@ -77,6 +77,24 @@ class GrowthExportService
     /** Rows past the top N of an acquisition/segment rollup are folded into one "(rest)" row. */
     private const ROLLUP_TOP = 50;
 
+    /** The schedule rows' columns (scheduleRows()), in the order each row carries them. */
+    private const SCHEDULE_COLUMNS = ['sid', 'uid', 'created_month', 'type', 'plan', 'plan_source',
+        'billing', 'ever_subscribed',
+        'events_total', 'events_public', 'events_recent_90d', 'ticket_types',
+        'paid_ticket_types', 'paid_tickets_total', 'paid_tickets_90d',
+        'paid_tickets_recent', 'first_paid_sale_month', 'gmv_currency', 'gmv_recent',
+        'gmv_recent_by_currency',
+        'views_90d', 'followers', 'subscribers', 'interests_90d', 'interests_total',
+        'appointment_types',
+        'photos', 'newsletter_emails_this_month', 'features', 'days_to_upgrade',
+        'country', 'gateways', 'stripe_connected_month', 'dismissed_steps', 'events_by_source',
+        'external_tickets_90d',
+        'sub_status', 'trial_ends_in', 'cancel_pending', 'cancel_reason', 'period_ends_in',
+        'plan_ends_in', 'ticket_trial_ends_in',
+        'upcoming_ticketed_events', 'upcoming_paid_events', 'upcoming_paid_blocked', 'upcoming_orders',
+        'unpaid_orders_30d', 'last_event_created',
+        'gsync_direction', 'gsync_calendar', 'max_events_one_day_90d', 'max_day_source'];
+
     /**
      * What the payload's reader is told about it (meta.notes, build()), in the order they were added.
      */
@@ -1670,83 +1688,18 @@ class GrowthExportService
         // and therefore reported ~100% retention forever.
         $recentCutoff = now()->copy()->subDays(90)->toDateTimeString();
 
-        // LISTED events: ones the schedule created, or accepted onto its page - the same rule as
-        // claims below and SendActivationNudges::listedEvents(). A pending or declined request
-        // from another schedule is not this schedule's event, and counting it made a venue that
-        // ignores its inbox look busy.
-        //
-        // recent_total counts events CREATED in the window. It read updated_at, which system
-        // writes bump (Translate::markChecked() touches every event it checks, and calendar sync
-        // rewrites rows), so a schedule nobody had opened in a year could read as active.
-        // Imported events are credited to the schedule that imported them (the creator), one
-        // SUM per source. The names are Event's own constants, never input.
-        $importedSums = collect(Event::IMPORT_SOURCES)->map(fn (string $source) => "SUM(CASE WHEN events.import_source = '{$source}' "
-            ."AND events.creator_role_id = event_role.role_id THEN 1 ELSE 0 END) as src_imported_{$source}")->implode(', ');
-
-        $events = DB::table('event_role')
-            ->join('events', 'events.id', '=', 'event_role.event_id')
-            // The OWNER's link to a Google entry for this event. calendar_syncs is unique on
-            // (user, event, schedule), so this adds no rows. event_role.google_event_id, which this
-            // used to read, has had no writer since the ids moved here in April 2026.
-            ->leftJoin('roles as schedule', 'schedule.id', '=', 'event_role.role_id')
-            ->leftJoin('calendar_syncs', fn ($join) => $join->on('calendar_syncs.event_id', '=', 'events.id')
-                ->on('calendar_syncs.role_id', '=', 'event_role.role_id')
-                ->on('calendar_syncs.user_id', '=', 'schedule.user_id'))
-            ->where(fn ($q) => $q->where('event_role.is_accepted', true)
-                ->orWhereColumn('events.creator_role_id', 'event_role.role_id'))
-            ->selectRaw('event_role.role_id, COUNT(*) as total, '
-                .'SUM(CASE WHEN events.is_draft = 0 AND events.is_private = 0 AND events.is_internal = 0 THEN 1 ELSE 0 END) as public_total, '
-                .'SUM(CASE WHEN events.created_at >= ? THEN 1 ELSE 0 END) as recent_total, '
-                // Where the listed events came from - which features actually fill a calendar.
-                .'SUM(CASE WHEN events.creator_role_id = event_role.role_id THEN 1 ELSE 0 END) as src_created, '
-                .'SUM(CASE WHEN events.creator_role_id IS NOT NULL AND events.creator_role_id <> event_role.role_id THEN 1 ELSE 0 END) as src_other_schedules, '
-                .'SUM(CASE WHEN events.is_guest_submission = 1 THEN 1 ELSE 0 END) as src_guest, '
-                .'SUM(CASE WHEN calendar_syncs.google_event_id IS NOT NULL THEN 1 ELSE 0 END) as src_google, '
-                .'SUM(CASE WHEN event_role.caldav_event_uid IS NOT NULL THEN 1 ELSE 0 END) as src_caldav, '
-                .'SUM(CASE WHEN event_role.is_auto_sourced = 1 THEN 1 ELSE 0 END) as src_auto_sourced, '
-                .$importedSums, [$recentCutoff])
-            ->groupBy('event_role.role_id')
-            ->get()->keyBy('role_id');
+        $events = $this->eventCountsByRole($recentCutoff);
 
         $externalTickets = $this->externalTicketsByRole($recentCutoff);
 
-        // The owner's payment gateways. Selling needs one, so this is the step between "made a
-        // paid ticket type" and "sold" - which the payload could not see. Read off the owner's
-        // columns (gateways are per account); only Stripe Connect records when it completed.
-        $owners = DB::table('users')
-            ->where(fn ($q) => $q->whereNotNull('stripe_completed_at')->orWhereNotNull('paypal_client_id')
-                ->orWhereNotNull('payfast_merchant_id')->orWhereNotNull('razorpay_key_id')->orWhereNotNull('invoiceninja_api_key')
-                ->orWhereNotNull('payment_url')->orWhereNotNull('api_key_hash'))
-            ->get(['id', 'stripe_account_id', 'stripe_completed_at', 'paypal_client_id',
-                'payfast_merchant_id', 'razorpay_key_id', 'invoiceninja_api_key', 'payment_url', 'api_key_hash'])
-            ->keyBy('id');
+        $owners = self::gatewayOwners();
         $webhookOwners = DB::table('webhooks')->where('is_active', true)->distinct()->pluck('user_id')->flip();
 
-        $dismissed = DB::table('dismissed_next_steps')
-            ->select('role_id', 'step_type')->distinct()->get()
-            ->groupBy('role_id')
-            ->map(fn ($rows) => $rows->pluck('step_type')
-                ->map(fn ($type) => str_starts_with($type, 'next_step_') ? substr($type, 10) : $type)
-                ->sort()->values()->all());
+        $dismissed = self::dismissedStepsByRole();
 
         $adoption = $this->adoptionByRole();
 
-        // paid_c is the commercial signal. COUNT(*) alone counts free RSVP/registration types
-        // too, so it says nothing about whether a schedule takes money - which made it useless
-        // for sizing anything gated on paid ticketing.
-        //
-        // Credited to the selling schedule and shaped like Event::tickets() (no deleted types, no
-        // add-ons), so it means the same thing as the signup rows' saved_ticket and the funnel's
-        // ticket stages. It used to count add-ons and credit every schedule on the event.
-        $ticketTypes = $this->attributeToSeller(
-            DB::table('tickets')->join('events', 'events.id', '=', 'tickets.event_id')
-        )
-            ->where('tickets.is_deleted', false)
-            ->where('tickets.is_addon', false)
-            ->groupBy(DB::raw(self::SELLER))
-            ->selectRaw(self::SELLER.' as role_id, COUNT(*) as c, '
-                .'SUM(CASE WHEN tickets.price > 0 THEN 1 ELSE 0 END) as paid_c')
-            ->get()->keyBy('role_id');
+        $ticketTypes = $this->ticketTypesByRole();
 
         $paidByMonth = $this->paidTicketsByRoleMonth();
         $paid90d = $this->paidTickets90dByRole();
@@ -1760,71 +1713,13 @@ class GrowthExportService
         // in the relation's own order (newest first), so the tier logic is untouched.
         $subscriptionsByRole = $this->subscriptionsByRole();
 
-        $views = AnalyticsDaily::query()
-            ->where('date', '>=', now()->copy()->subDays(90)->toDateString())
-            ->selectRaw('role_id, SUM(desktop_views + mobile_views + tablet_views + unknown_views) as v')
-            ->groupBy('role_id')
-            ->get()->keyBy('role_id');
+        $views = self::viewsByRole();
 
-        $followers = DB::table('role_user')->where('level', 'follower')
-            ->selectRaw('role_id, COUNT(*) as c')->groupBy('role_id')
-            ->get()->keyBy('role_id');
+        [$followers, $interestRecent, $interestTotal, $subscribers] = self::audienceByRole();
 
-        // Per-event interest capture, WINDOWED to 90 days so it divides cleanly by views_90d.
-        //
-        // `followers` above is deliberately left as it is - all-time, and the only capture number
-        // the export has ever carried - but that is exactly why it cannot measure this feature.
-        // Dividing an all-time count by a 90-day view count is a stock over a flow: it rises with
-        // platform age whatever ships. Worse, it would not move at all here: checkout capture
-        // writes role_subscribers and never calls ConfirmSubscription, so no role_user pivot appears.
-        //
-        // Two columns, because they answer different questions: how many addresses arrived in the
-        // window (the rate, against views_90d), and how many the schedule holds now (the asset).
-        $interestRecent = DB::table('event_interests')
-            ->join('event_role', 'event_role.event_id', '=', 'event_interests.event_id')
-            ->whereNotNull('event_interests.confirmed_at')
-            ->where('event_interests.created_at', '>=', now()->copy()->subDays(90))
-            ->selectRaw('event_role.role_id as role_id, COUNT(DISTINCT event_interests.email) as c')
-            ->groupBy('event_role.role_id')
-            ->get()->keyBy('role_id');
+        $firstSub = self::firstSubscriptionByRole();
 
-        $interestTotal = DB::table('event_interests')
-            ->join('event_role', 'event_role.event_id', '=', 'event_interests.event_id')
-            ->whereNotNull('event_interests.confirmed_at')
-            ->selectRaw('event_role.role_id as role_id, COUNT(DISTINCT event_interests.email) as c')
-            ->groupBy('event_role.role_id')
-            ->get()->keyBy('role_id');
-
-        // Account-less audience rows, which the export has never carried either - so a fully
-        // successful checkout-capture change would have shown up as a flat line.
-        $subscribers = DB::table('role_subscribers')
-            ->whereNotNull('confirmed_at')
-            ->selectRaw('role_id, COUNT(*) as c')->groupBy('role_id')
-            ->get()->keyBy('role_id');
-
-        // A declined first checkout leaves an `incomplete` row: that is not an upgrade, and dating
-        // days_to_upgrade from it made people look faster to pay than they were. The same
-        // exclusion as the funnel's subscribed stage, which is also what ever_subscribed means.
-        $firstSub = DB::table('subscriptions')
-            ->whereNotIn('stripe_status', ['incomplete', 'incomplete_expired'])
-            ->selectRaw('role_id, MIN(created_at) as first_at')->groupBy('role_id')
-            ->get()->keyBy('role_id');
-
-        $apptTypes = DB::table('appointment_types')->where('is_deleted', false)
-            ->selectRaw('role_id, COUNT(*) as c')->groupBy('role_id')
-            ->get()->keyBy('role_id');
-
-        $photos = DB::table('event_photos')
-            ->join('event_role', 'event_role.event_id', '=', 'event_photos.event_id')
-            ->selectRaw('event_role.role_id, COUNT(*) as c')
-            ->groupBy('event_role.role_id')
-            ->get()->keyBy('role_id');
-
-        $newsletterEmails = DB::table('usage_daily')
-            ->where('operation', 'email_newsletter')
-            ->where('date', '>=', now()->copy()->startOfMonth()->toDateString())
-            ->selectRaw('role_id, SUM(count) as c')->groupBy('role_id')
-            ->get()->keyBy('role_id');
+        [$apptTypes, $photos, $newsletterEmails] = self::contentCountsByRole();
 
         // Schema 21: where each schedule stands NOW, so a review can tell a seller between events
         // from one that is stuck, and tie a cancellation or a trial to the schedule it belongs to.
@@ -1839,42 +1734,9 @@ class GrowthExportService
         foreach ((clone $base)->orderByDesc('id')->limit($this->rowCap())->cursor() as $r) {
             $r->setRelation('subscriptions', $subscriptionsByRole[$r->id] ?? new EloquentCollection);
 
-            $perMonth = [];
-            foreach ($months as $m) {
-                $perMonth[] = (int) ($paidByMonth[$r->id][$m] ?? 0);
-            }
+            [$perMonth, $firstPaidMonth] = self::paidColumns($paidByMonth[$r->id] ?? [], $months);
 
-            // The month a schedule first took money. The single best predictor in this export
-            // of whether it will ever pay for a plan, and nothing recorded it before.
-            $paidMonths = array_keys($paidByMonth[$r->id] ?? []);
-            $firstPaidMonth = $paidMonths ? min($paidMonths) : null;
-
-            // One currency or none. Summing across currencies would produce a number that is
-            // not an amount of anything, so a mixed-currency schedule reports null and is
-            // counted through paid_tickets_recent instead.
-            $currencies = array_keys($gmvByMonth[$r->id] ?? []);
-            $gmvCurrency = count($currencies) === 1 ? $currencies[0] : null;
-            $gmvPerMonth = null;
-            if ($gmvCurrency !== null) {
-                $gmvPerMonth = [];
-                foreach ($months as $m) {
-                    $gmvPerMonth[] = (float) ($gmvByMonth[$r->id][$gmvCurrency][$m] ?? 0);
-                }
-            }
-
-            // Every currency separately, so a mixed-currency seller can still be sized. The
-            // null above hid one of the four paying sellers entirely. gmv_currency/gmv_recent
-            // keep their shape for anything already reading them.
-            $gmvByCurrencyRecent = null;
-            if ($currencies) {
-                $gmvByCurrencyRecent = [];
-                foreach ($currencies as $currency) {
-                    $gmvByCurrencyRecent[($currency === null || $currency === '') ? 'unknown' : $currency] = array_map(
-                        fn ($m) => (float) ($gmvByMonth[$r->id][$currency][$m] ?? 0),
-                        $months
-                    );
-                }
-            }
+            [$gmvCurrency, $gmvPerMonth, $gmvByCurrencyRecent] = self::gmvColumns($gmvByMonth[$r->id] ?? [], $months);
 
             $subAt = $firstSub[$r->id]->first_at ?? null;
             $subscription = $this->subscriptionStateOf($r, $cancellations[$r->id] ?? null);
@@ -1950,22 +1812,7 @@ class GrowthExportService
             ];
         }
 
-        $columns = ['sid', 'uid', 'created_month', 'type', 'plan', 'plan_source',
-            'billing', 'ever_subscribed',
-            'events_total', 'events_public', 'events_recent_90d', 'ticket_types',
-            'paid_ticket_types', 'paid_tickets_total', 'paid_tickets_90d',
-            'paid_tickets_recent', 'first_paid_sale_month', 'gmv_currency', 'gmv_recent',
-            'gmv_recent_by_currency',
-            'views_90d', 'followers', 'subscribers', 'interests_90d', 'interests_total',
-            'appointment_types',
-            'photos', 'newsletter_emails_this_month', 'features', 'days_to_upgrade',
-            'country', 'gateways', 'stripe_connected_month', 'dismissed_steps', 'events_by_source',
-            'external_tickets_90d',
-            'sub_status', 'trial_ends_in', 'cancel_pending', 'cancel_reason', 'period_ends_in',
-            'plan_ends_in', 'ticket_trial_ends_in',
-            'upcoming_ticketed_events', 'upcoming_paid_events', 'upcoming_paid_blocked', 'upcoming_orders',
-            'unpaid_orders_30d', 'last_event_created',
-            'gsync_direction', 'gsync_calendar', 'max_events_one_day_90d', 'max_day_source'];
+        $columns = self::SCHEDULE_COLUMNS;
 
         $rows = $this->suppressRarePlatforms($rows, array_search('external_tickets_90d', $columns, true));
 
@@ -1975,6 +1822,254 @@ class GrowthExportService
             'total' => $total,
             'truncated' => $total > $this->rowCap(),
         ];
+    }
+
+    /**
+     * The events each schedule lists, by role_id (scheduleRows()): created by it or accepted onto
+     * its page, in total, public, created in the last 90 days, and by where they came from.
+     */
+    private function eventCountsByRole(string $recentCutoff): Collection
+    {
+        // LISTED events: ones the schedule created, or accepted onto its page - the same rule as
+        // claims below and SendActivationNudges::listedEvents(). A pending or declined request
+        // from another schedule is not this schedule's event, and counting it made a venue that
+        // ignores its inbox look busy.
+        //
+        // recent_total counts events CREATED in the window. It read updated_at, which system
+        // writes bump (Translate::markChecked() touches every event it checks, and calendar sync
+        // rewrites rows), so a schedule nobody had opened in a year could read as active.
+        // Imported events are credited to the schedule that imported them (the creator), one
+        // SUM per source. The names are Event's own constants, never input.
+        $importedSums = collect(Event::IMPORT_SOURCES)->map(fn (string $source) => "SUM(CASE WHEN events.import_source = '{$source}' "
+            ."AND events.creator_role_id = event_role.role_id THEN 1 ELSE 0 END) as src_imported_{$source}")->implode(', ');
+
+        return DB::table('event_role')
+            ->join('events', 'events.id', '=', 'event_role.event_id')
+            // The OWNER's link to a Google entry for this event. calendar_syncs is unique on
+            // (user, event, schedule), so this adds no rows. event_role.google_event_id, which this
+            // used to read, has had no writer since the ids moved here in April 2026.
+            ->leftJoin('roles as schedule', 'schedule.id', '=', 'event_role.role_id')
+            ->leftJoin('calendar_syncs', fn ($join) => $join->on('calendar_syncs.event_id', '=', 'events.id')
+                ->on('calendar_syncs.role_id', '=', 'event_role.role_id')
+                ->on('calendar_syncs.user_id', '=', 'schedule.user_id'))
+            ->where(fn ($q) => $q->where('event_role.is_accepted', true)
+                ->orWhereColumn('events.creator_role_id', 'event_role.role_id'))
+            ->selectRaw('event_role.role_id, COUNT(*) as total, '
+                .'SUM(CASE WHEN events.is_draft = 0 AND events.is_private = 0 AND events.is_internal = 0 THEN 1 ELSE 0 END) as public_total, '
+                .'SUM(CASE WHEN events.created_at >= ? THEN 1 ELSE 0 END) as recent_total, '
+                // Where the listed events came from - which features actually fill a calendar.
+                .'SUM(CASE WHEN events.creator_role_id = event_role.role_id THEN 1 ELSE 0 END) as src_created, '
+                .'SUM(CASE WHEN events.creator_role_id IS NOT NULL AND events.creator_role_id <> event_role.role_id THEN 1 ELSE 0 END) as src_other_schedules, '
+                .'SUM(CASE WHEN events.is_guest_submission = 1 THEN 1 ELSE 0 END) as src_guest, '
+                .'SUM(CASE WHEN calendar_syncs.google_event_id IS NOT NULL THEN 1 ELSE 0 END) as src_google, '
+                .'SUM(CASE WHEN event_role.caldav_event_uid IS NOT NULL THEN 1 ELSE 0 END) as src_caldav, '
+                .'SUM(CASE WHEN event_role.is_auto_sourced = 1 THEN 1 ELSE 0 END) as src_auto_sourced, '
+                .$importedSums, [$recentCutoff])
+            ->groupBy('event_role.role_id')
+            ->get()->keyBy('role_id');
+    }
+
+    /** The owners with a payment gateway or an API key, by user id (scheduleRows()). */
+    private static function gatewayOwners(): Collection
+    {
+        // The owner's payment gateways. Selling needs one, so this is the step between "made a
+        // paid ticket type" and "sold" - which the payload could not see. Read off the owner's
+        // columns (gateways are per account); only Stripe Connect records when it completed.
+        return DB::table('users')
+            ->where(fn ($q) => $q->whereNotNull('stripe_completed_at')->orWhereNotNull('paypal_client_id')
+                ->orWhereNotNull('payfast_merchant_id')->orWhereNotNull('razorpay_key_id')->orWhereNotNull('invoiceninja_api_key')
+                ->orWhereNotNull('payment_url')->orWhereNotNull('api_key_hash'))
+            ->get(['id', 'stripe_account_id', 'stripe_completed_at', 'paypal_client_id',
+                'payfast_merchant_id', 'razorpay_key_id', 'invoiceninja_api_key', 'payment_url', 'api_key_hash'])
+            ->keyBy('id');
+    }
+
+    /** Each selling schedule's ticket types and its paid ones, by role_id (scheduleRows()). */
+    private function ticketTypesByRole(): Collection
+    {
+        // paid_c is the commercial signal. COUNT(*) alone counts free RSVP/registration types
+        // too, so it says nothing about whether a schedule takes money - which made it useless
+        // for sizing anything gated on paid ticketing.
+        //
+        // Credited to the selling schedule and shaped like Event::tickets() (no deleted types, no
+        // add-ons), so it means the same thing as the signup rows' saved_ticket and the funnel's
+        // ticket stages. It used to count add-ons and credit every schedule on the event.
+        return $this->attributeToSeller(
+            DB::table('tickets')->join('events', 'events.id', '=', 'tickets.event_id')
+        )
+            ->where('tickets.is_deleted', false)
+            ->where('tickets.is_addon', false)
+            ->groupBy(DB::raw(self::SELLER))
+            ->selectRaw(self::SELLER.' as role_id, COUNT(*) as c, '
+                .'SUM(CASE WHEN tickets.price > 0 THEN 1 ELSE 0 END) as paid_c')
+            ->get()->keyBy('role_id');
+    }
+
+    /**
+     * Each schedule's audience, by role_id (scheduleRows()): followers, the event interest
+     * addresses of the last 90 days and of all time, and confirmed subscribers.
+     *
+     * @return array{0: Collection, 1: Collection, 2: Collection, 3: Collection}
+     */
+    private static function audienceByRole(): array
+    {
+        $followers = DB::table('role_user')->where('level', 'follower')
+            ->selectRaw('role_id, COUNT(*) as c')->groupBy('role_id')
+            ->get()->keyBy('role_id');
+
+        // Per-event interest capture, WINDOWED to 90 days so it divides cleanly by views_90d.
+        //
+        // `followers` above is deliberately left as it is - all-time, and the only capture number
+        // the export has ever carried - but that is exactly why it cannot measure this feature.
+        // Dividing an all-time count by a 90-day view count is a stock over a flow: it rises with
+        // platform age whatever ships. Worse, it would not move at all here: checkout capture
+        // writes role_subscribers and never calls ConfirmSubscription, so no role_user pivot appears.
+        //
+        // Two columns, because they answer different questions: how many addresses arrived in the
+        // window (the rate, against views_90d), and how many the schedule holds now (the asset).
+        $interestRecent = DB::table('event_interests')
+            ->join('event_role', 'event_role.event_id', '=', 'event_interests.event_id')
+            ->whereNotNull('event_interests.confirmed_at')
+            ->where('event_interests.created_at', '>=', now()->copy()->subDays(90))
+            ->selectRaw('event_role.role_id as role_id, COUNT(DISTINCT event_interests.email) as c')
+            ->groupBy('event_role.role_id')
+            ->get()->keyBy('role_id');
+
+        $interestTotal = DB::table('event_interests')
+            ->join('event_role', 'event_role.event_id', '=', 'event_interests.event_id')
+            ->whereNotNull('event_interests.confirmed_at')
+            ->selectRaw('event_role.role_id as role_id, COUNT(DISTINCT event_interests.email) as c')
+            ->groupBy('event_role.role_id')
+            ->get()->keyBy('role_id');
+
+        // Account-less audience rows, which the export has never carried either - so a fully
+        // successful checkout-capture change would have shown up as a flat line.
+        $subscribers = DB::table('role_subscribers')
+            ->whereNotNull('confirmed_at')
+            ->selectRaw('role_id, COUNT(*) as c')->groupBy('role_id')
+            ->get()->keyBy('role_id');
+
+        return [$followers, $interestRecent, $interestTotal, $subscribers];
+    }
+
+    /**
+     * Each schedule's appointment types, event photos and newsletter mail this month, by role_id
+     * (scheduleRows()).
+     *
+     * @return array{0: Collection, 1: Collection, 2: Collection}
+     */
+    private static function contentCountsByRole(): array
+    {
+        $apptTypes = DB::table('appointment_types')->where('is_deleted', false)
+            ->selectRaw('role_id, COUNT(*) as c')->groupBy('role_id')
+            ->get()->keyBy('role_id');
+
+        $photos = DB::table('event_photos')
+            ->join('event_role', 'event_role.event_id', '=', 'event_photos.event_id')
+            ->selectRaw('event_role.role_id, COUNT(*) as c')
+            ->groupBy('event_role.role_id')
+            ->get()->keyBy('role_id');
+
+        $newsletterEmails = DB::table('usage_daily')
+            ->where('operation', 'email_newsletter')
+            ->where('date', '>=', now()->copy()->startOfMonth()->toDateString())
+            ->selectRaw('role_id, SUM(count) as c')->groupBy('role_id')
+            ->get()->keyBy('role_id');
+
+        return [$apptTypes, $photos, $newsletterEmails];
+    }
+
+    /**
+     * A schedule's revenue columns (scheduleRows()) from its sales by currency and month: the one
+     * currency it sold in and that currency month by month, or null for both, and every currency
+     * month by month.
+     *
+     * @param  array<string, array<string, float>>  $gmv
+     */
+    private static function gmvColumns(array $gmv, array $months): array
+    {
+        // One currency or none. Summing across currencies would produce a number that is
+        // not an amount of anything, so a mixed-currency schedule reports null and is
+        // counted through paid_tickets_recent instead.
+        $currencies = array_keys($gmv);
+        $gmvCurrency = count($currencies) === 1 ? $currencies[0] : null;
+        $gmvPerMonth = null;
+        if ($gmvCurrency !== null) {
+            $gmvPerMonth = [];
+            foreach ($months as $m) {
+                $gmvPerMonth[] = (float) ($gmv[$gmvCurrency][$m] ?? 0);
+            }
+        }
+
+        // Every currency separately, so a mixed-currency seller can still be sized. The
+        // null above hid one of the four paying sellers entirely. gmv_currency/gmv_recent
+        // keep their shape for anything already reading them.
+        $gmvByCurrencyRecent = null;
+        if ($currencies) {
+            $gmvByCurrencyRecent = [];
+            foreach ($currencies as $currency) {
+                $gmvByCurrencyRecent[($currency === null || $currency === '') ? 'unknown' : $currency] = array_map(
+                    fn ($m) => (float) ($gmv[$currency][$m] ?? 0),
+                    $months
+                );
+            }
+        }
+
+        return [$gmvCurrency, $gmvPerMonth, $gmvByCurrencyRecent];
+    }
+
+    /** The next steps each schedule's owner said no to, by role_id (scheduleRows()). */
+    private static function dismissedStepsByRole(): Collection
+    {
+        return DB::table('dismissed_next_steps')
+            ->select('role_id', 'step_type')->distinct()->get()
+            ->groupBy('role_id')
+            ->map(fn ($rows) => $rows->pluck('step_type')
+                ->map(fn ($type) => str_starts_with($type, 'next_step_') ? substr($type, 10) : $type)
+                ->sort()->values()->all());
+    }
+
+    /** Each schedule's page views over the last 90 days, by role_id (scheduleRows()). */
+    private static function viewsByRole(): Collection
+    {
+        return AnalyticsDaily::query()
+            ->where('date', '>=', now()->copy()->subDays(90)->toDateString())
+            ->selectRaw('role_id, SUM(desktop_views + mobile_views + tablet_views + unknown_views) as v')
+            ->groupBy('role_id')
+            ->get()->keyBy('role_id');
+    }
+
+    /** When each schedule first subscribed, an incomplete checkout left out, by role_id (scheduleRows()). */
+    private static function firstSubscriptionByRole(): Collection
+    {
+        // A declined first checkout leaves an `incomplete` row: that is not an upgrade, and dating
+        // days_to_upgrade from it made people look faster to pay than they were. The same
+        // exclusion as the funnel's subscribed stage, which is also what ever_subscribed means.
+        return DB::table('subscriptions')
+            ->whereNotIn('stripe_status', ['incomplete', 'incomplete_expired'])
+            ->selectRaw('role_id, MIN(created_at) as first_at')->groupBy('role_id')
+            ->get()->keyBy('role_id');
+    }
+
+    /**
+     * A schedule's paid ticket columns (scheduleRows()) from its paid tickets by month: month by
+     * month, and the month it first took money.
+     *
+     * @param  array<string, int>  $paid
+     */
+    private static function paidColumns(array $paid, array $months): array
+    {
+        $perMonth = [];
+        foreach ($months as $m) {
+            $perMonth[] = (int) ($paid[$m] ?? 0);
+        }
+
+        // The month a schedule first took money. The single best predictor in this export
+        // of whether it will ever pay for a plan, and nothing recorded it before.
+        $paidMonths = array_keys($paid);
+        $firstPaidMonth = $paidMonths ? min($paidMonths) : null;
+
+        return [$perMonth, $firstPaidMonth];
     }
 
     /** @return array<int, true> */
