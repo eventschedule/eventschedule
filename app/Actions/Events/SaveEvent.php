@@ -711,7 +711,7 @@ final class SaveEvent
         // current schedule's OR the event's own (as for sponsors below), and a request that does not
         // carry the field changes nothing: a Free save leaves stored questions as they are.
         if ($fields->has('custom_fields')) {
-            $orderFieldsOwnRole = $event?->exists ? (new EventSelling($event))->ticketingRole() : null;
+            $orderFieldsOwnRole = $event->exists ? (new EventSelling($event))->ticketingRole() : null;
             $orderFieldsOnPlan = ($currentRole && $currentRole->isPro())
                 || ($orderFieldsOwnRole && $orderFieldsOwnRole->isPro());
 
@@ -738,7 +738,7 @@ final class SaveEvent
 
             // Handle name_en for event-level custom fields
             if (! empty($customFields) && $currentRole && $currentRole->offersTranslation()) {
-                $existingCustomFields = $event && $event->custom_fields ? $event->custom_fields : [];
+                $existingCustomFields = $event->custom_fields ? $event->custom_fields : [];
                 $fieldsNeedingTranslation = [];
 
                 foreach ($customFields as $fieldKey => $fieldData) {

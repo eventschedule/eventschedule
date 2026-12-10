@@ -43,7 +43,7 @@ class CheckInController extends Controller
 
         $selectedEventId = $events->first(
             fn (Event $e) => in_array($e->scheduleToday(), $salesDatesByEvent[$e->id] ?? [], true)
-        )?->id ?? $events->first()?->id;
+        )->id ?? $events->first()?->id;
 
         // A link that names an event (the Realtime tab's door card) opens on it, when it is one
         // of the events listed here. Anything else is ignored, not refused: the page is the same

@@ -355,7 +355,7 @@ class GenerateSitemapLastmod extends Command
 
             $depth += substr_count($line, '[') - substr_count($line, ']');
 
-            if ($start !== null && $depth <= 0) {
+            if ($depth <= 0) {
                 return ['file' => $file, 'lines' => [$start, $i + 1]];
             }
         }
@@ -541,9 +541,9 @@ class GenerateSitemapLastmod extends Command
 
             $changes[$file][] = [
                 'oldStart' => (int) $hunk[1],
-                'oldCount' => ! isset($hunk[2]) || $hunk[2] === '' ? 1 : (int) $hunk[2],
+                'oldCount' => $hunk[2] === '' ? 1 : (int) $hunk[2],
                 'newStart' => (int) $hunk[3],
-                'newCount' => ! isset($hunk[4]) || $hunk[4] === '' ? 1 : (int) $hunk[4],
+                'newCount' => ! isset($hunk[4]) ? 1 : (int) $hunk[4],
             ];
         }
 

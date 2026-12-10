@@ -1339,7 +1339,7 @@ class Role extends Model implements MustVerifyEmail
         if ($name !== null && $name === trim((string) $this->address1) && ! $staleTranslation) {
             $translated = trim((string) $this->address1_en);
 
-            if ($translated !== '' && trim((string) $this->name_en) === '') {
+            if ($translated !== '') {
                 $this->name_en = mb_substr($translated, 0, 255);
             }
         }

@@ -144,8 +144,8 @@ final class SaveEventFormExtras
                         'question' => mb_substr($question, 0, self::QUESTION_LENGTH),
                         'options' => array_slice($options, 0, 10),
                         'sort_order' => $sortOrder++,
-                        'allow_user_options' => ! empty($pollData['allow_user_options']) && $pollData['allow_user_options'] !== '0',
-                        'require_option_approval' => ! empty($pollData['require_option_approval']) && $pollData['require_option_approval'] !== '0',
+                        'allow_user_options' => ! empty($pollData['allow_user_options']),
+                        'require_option_approval' => ! empty($pollData['require_option_approval']),
                     ]);
                 }
             }
@@ -174,8 +174,8 @@ final class SaveEventFormExtras
                     continue;
                 }
 
-                $allowUserOptions = ! empty($pollData['allow_user_options']) && $pollData['allow_user_options'] !== '0';
-                $requireOptionApproval = ! empty($pollData['require_option_approval']) && $pollData['require_option_approval'] !== '0';
+                $allowUserOptions = ! empty($pollData['allow_user_options']);
+                $requireOptionApproval = ! empty($pollData['require_option_approval']);
 
                 if ($hash) {
                     $poll = EventPoll::where('event_id', $event->id)

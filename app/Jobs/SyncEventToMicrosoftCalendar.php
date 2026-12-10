@@ -99,7 +99,7 @@ class SyncEventToMicrosoftCalendar implements ShouldQueue
         } catch (\Exception $e) {
             Log::error('Failed to sync event to Microsoft Calendar', [
                 'event_id' => $this->event->id,
-                'user_id' => $this->getSyncUser()?->id,
+                'user_id' => $this->getSyncUser()->id,
                 'action' => $this->action,
                 'error' => $e->getMessage(),
             ]);

@@ -37,6 +37,11 @@ class EnsureAccountNotBlocked
         return $response;
     }
 
+    /**
+     * Asked before and after the request, which may sign somebody in.
+     *
+     * @phpstan-impure
+     */
     private function blocked(): bool
     {
         $user = Auth::guard('web')->user();

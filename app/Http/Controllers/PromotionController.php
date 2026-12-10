@@ -551,6 +551,6 @@ class PromotionController extends Controller
         }
 
         AnalyticsPromotionsDaily::recordClick($campaign->id, $hostRole->id);
-        PromotionLocationsDaily::record($campaign->id, $ip ? app(GeoIpService::class)->lookup($ip) : null, 'click');
+        PromotionLocationsDaily::record($campaign->id, app(GeoIpService::class)->lookup($ip), 'click');
     }
 }

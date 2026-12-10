@@ -48,7 +48,7 @@ final class SyncListings
         // reappeared on the curator's public page against their explicit removal, for good.
         $tickedCurators = $selectedCurators;
 
-        $existingAttachedIds = ($event && $event->exists)
+        $existingAttachedIds = $event->exists
             ? $event->roles()->pluck('roles.id')->toArray()
             : [];
 
@@ -171,7 +171,7 @@ final class SyncListings
         // venue/talent on the event), but the dedicated venue field and members
         // section may have been changed by the user without touching the tab.
         // Treat those stale pre-checks as overridden by the dedicated sections.
-        if ($event && $event->exists) {
+        if ($event->exists) {
             $previousVenueIds = $event->roles()
                 ->where('roles.type', 'venue')
                 ->pluck('roles.id')

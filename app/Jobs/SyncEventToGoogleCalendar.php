@@ -131,7 +131,7 @@ class SyncEventToGoogleCalendar implements ShouldQueue
         } catch (\Exception $e) {
             Log::error('Failed to sync event to Google Calendar', [
                 'event_id' => $this->event->id,
-                'user_id' => $this->getSyncUser()?->id,
+                'user_id' => $this->getSyncUser()->id,
                 'action' => $this->action,
                 'error' => $e->getMessage(),
             ]);
@@ -150,14 +150,6 @@ class SyncEventToGoogleCalendar implements ShouldQueue
             ->where('event_id', $this->event->id)
             ->where('role_id', $this->role->id)
             ->first();
-    }
-
-    /**
-     * Get the stored Google event ID for this sync
-     */
-    private function getGoogleEventId(): ?string
-    {
-        return $this->getCalendarSync()?->google_event_id;
     }
 
     /**

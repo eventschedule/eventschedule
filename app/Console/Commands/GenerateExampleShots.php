@@ -253,7 +253,7 @@ class GenerateExampleShots extends Command
     }
 
     /** Say why, and write nothing (the pictures saved so far are thrown away by pages()). */
-    private function abandon(string $why): ?array
+    private function abandon(string $why): null
     {
         $this->error($why.' Nothing was written.');
 
