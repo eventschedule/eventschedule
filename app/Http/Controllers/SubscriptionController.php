@@ -221,42 +221,7 @@ class SubscriptionController extends Controller
 
         // If upgrading from Pro to Enterprise with existing subscription, use swap
         if ($tier === 'enterprise' && $role->hasActiveSubscription() && ! $role->hasActiveEnterpriseSubscription()) {
-            // A new or swapped subscription is always created at what we sell today.
-            $priceId = PlanPriceUtils::current('enterprise', $request->plan);
-
-            // The card given for the upgrade is fingerprinted like a checkout's (AudienceMailGuard).
-            // It is charged, so a card seen on another account flags the account, never pauses it.
-            AudienceMailGuard::recordCardFingerprint(auth()->user(), $role, $this->paymentMethod($request->payment_method)?->card?->fingerprint ?? null, startsTrial: false);
-
-            try {
-                $subscription = $role->subscription('default');
-                $role->createOrGetStripeCustomer();
-                $role->updateDefaultPaymentMethod($request->payment_method);
-                $subscription->swap($priceId);
-
-                // Update plan info with lock to prevent race with webhook
-                \DB::transaction(function () use ($role, $request) {
-                    $role = Role::lockForUpdate()->find($role->id);
-                    $role->plan_type = 'enterprise';
-                    $role->plan_term = $request->plan === 'yearly' ? 'year' : 'month';
-                    $role->plan_source = null;
-                    $role->save();
-                });
-
-                return redirect()
-                    ->route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'plan'])
-                    ->with('message', __('messages.subscription_updated'));
-            } catch (IncompletePayment $exception) {
-                return redirect()->route(
-                    'cashier.payment',
-                    [$exception->payment->id, 'redirect' => route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'plan'])]
-                );
-            } catch (\Exception $e) {
-                UsageTrackingService::track(UsageTrackingService::STRIPE_SUBSCRIPTION_FAILED, $role->id);
-                \Log::error('Subscription upgrade failed', ['error' => $e->getMessage(), 'role' => $role->id]);
-
-                return redirect()->back()->with('error', __('messages.subscription_error'));
-            }
+            return $this->upgradeToEnterprise($request, $role, $subdomain);
         }
 
         if ($role->hasActiveSubscription()) {
@@ -366,6 +331,51 @@ class SubscriptionController extends Controller
         } catch (\Exception $e) {
             UsageTrackingService::track(UsageTrackingService::STRIPE_SUBSCRIPTION_FAILED, $role->id);
             \Log::error('Subscription creation failed', ['error' => $e->getMessage(), 'role' => $role->id]);
+
+            return redirect()->back()->with('error', __('messages.subscription_error'));
+        }
+    }
+
+    /**
+     * A Pro schedule's checkout for Enterprise (store()): the subscription it has is swapped to the
+     * Enterprise price for the term asked for, and the plan written at once, under the lock the
+     * webhook takes too.
+     */
+    private function upgradeToEnterprise(SubscriptionStoreRequest $request, Role $role, $subdomain)
+    {
+        // A new or swapped subscription is always created at what we sell today.
+        $priceId = PlanPriceUtils::current('enterprise', $request->plan);
+
+        // The card given for the upgrade is fingerprinted like a checkout's (AudienceMailGuard).
+        // It is charged, so a card seen on another account flags the account, never pauses it.
+        AudienceMailGuard::recordCardFingerprint(auth()->user(), $role, $this->paymentMethod($request->payment_method)?->card?->fingerprint ?? null, startsTrial: false);
+
+        try {
+            $subscription = $role->subscription('default');
+            $role->createOrGetStripeCustomer();
+            $role->updateDefaultPaymentMethod($request->payment_method);
+            $subscription->swap($priceId);
+
+            // Update plan info with lock to prevent race with webhook
+            \DB::transaction(function () use ($role, $request) {
+                $role = Role::lockForUpdate()->find($role->id);
+                $role->plan_type = 'enterprise';
+                $role->plan_term = $request->plan === 'yearly' ? 'year' : 'month';
+                $role->plan_source = null;
+                $role->save();
+            });
+
+            return redirect()
+                ->route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'plan'])
+                ->with('message', __('messages.subscription_updated'));
+        } catch (IncompletePayment $exception) {
+            return redirect()->route(
+                'cashier.payment',
+                [$exception->payment->id, 'redirect' => route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'plan'])]
+            );
+        } catch (\Exception $e) {
+            UsageTrackingService::track(UsageTrackingService::STRIPE_SUBSCRIPTION_FAILED, $role->id);
+            \Log::error('Subscription upgrade failed', ['error' => $e->getMessage(), 'role' => $role->id]);
 
             return redirect()->back()->with('error', __('messages.subscription_error'));
         }
