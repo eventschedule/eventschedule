@@ -24,7 +24,7 @@
             ],
             [
                 'title' => 'Nothing leaves your browser',
-                'body' => 'Every tool does its work on your own device. What you type is not sent to us or to anyone else, and where a tool keeps your work for next time, it keeps it in this browser only.',
+                'body' => 'Every tool does its work on your own device. What you type is not sent to us or to anyone else unless you choose to publish it as an event, and where a tool keeps your work for next time, it keeps it in this browser only.',
                 'icon' => 'M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z',
             ],
             [
@@ -222,7 +222,7 @@
             </h1>
 
             <p class="es-fade-up es-d-2 hp-sub">
-                Free tools for the planning that comes before the doors open. No account, nothing to install, and nothing you type leaves your browser.
+                Free tools for the planning that comes before the doors open. No account, nothing to install, and nothing you type leaves your browser unless you choose to publish it.
             </p>
         </div>
     </section>
@@ -266,7 +266,7 @@
             <div class="hp-head" data-reveal>
                 <span class="hp-kicker">Why they are free</span>
                 <h2 class="hp-h2">Useful on their own, <span class="hp-ink-grad">private by design.</span></h2>
-                <p class="hp-lead">Each tool does one job well enough that you would use it even if you never heard of Event Schedule. There is no catch to find and no data to collect, because nothing you type is ever sent anywhere.</p>
+                <p class="hp-lead">Each tool does one job well enough that you would use it even if you never heard of Event Schedule. There is no catch to find and no data to collect, because nothing you type is sent anywhere unless you choose to publish it.</p>
             </div>
 
             <div class="tl-promises" data-reveal-group="70">
