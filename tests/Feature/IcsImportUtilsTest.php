@@ -471,6 +471,20 @@ class IcsImportUtilsTest extends TestCase
         }
     }
 
+    /** Entries that share an id and have no moved or cancelled date are each read as they are. */
+    public function test_entries_that_share_an_id_with_no_changes_are_each_read(): void
+    {
+        $oneOff = "UID:jam@example.com\nSUMMARY:Quiz\nDTSTART;TZID=America/New_York:20261015T190000";
+        $series = "UID:jam@example.com\nSUMMARY:Jam night\nDTSTART;TZID=America/New_York:20261005T190000\nRRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=4";
+
+        foreach ([[$oneOff, $series], [$series, $oneOff]] as $order) {
+            $this->assertSame(
+                ['2026-10-05 19:00 Jam night weekly', '2026-10-15 19:00 Quiz one'],
+                array_map(fn ($row) => $row['event_date_time'].' '.$row['event_name'].' '.($row['recurrence']['frequency'] ?? 'one'), $this->rows($this->feed(...$order)))
+            );
+        }
+    }
+
     public function test_a_zone_nobody_knows_is_read_as_the_schedules_own_clock(): void
     {
         // Exchange writes "Customized Time Zone" and the like. Reading it as the server's zone
