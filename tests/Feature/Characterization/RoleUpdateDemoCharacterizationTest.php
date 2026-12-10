@@ -90,6 +90,17 @@ class RoleUpdateDemoCharacterizationTest extends TestCase
         $this->assertSame('.posted { color: blue; }', $role->custom_css);
     }
 
+    public function test_the_demo_curator_adds_no_source(): void
+    {
+        $demo = User::factory()->create(['email' => DemoService::DEMO_EMAIL]);
+        $curator = $this->createCurator($demo);
+        $venue = $this->createRole($demo, 'venue');
+
+        $this->save($demo, $curator, ['source_schedules_submitted' => 1, 'source_schedules' => [$venue->subdomain], 'source_groups' => ['']]);
+
+        $this->assertDatabaseMissing('role_sources', ['role_id' => $curator->id]);
+    }
+
     public function test_the_calendar_put_back_is_the_owners_own(): void
     {
         [$demo, $role] = $this->demoSchedule();

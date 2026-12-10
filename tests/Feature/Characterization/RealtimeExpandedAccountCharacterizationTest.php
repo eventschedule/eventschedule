@@ -63,13 +63,13 @@ class RealtimeExpandedAccountCharacterizationTest extends TestCase
     public function test_the_live_schedules_the_person_owns_oldest_first_and_ten_at_most(): void
     {
         config(['app.hosted' => false]);
+        $this->createRole($this->createOwner(), 'venue', ['name' => 'Somebody else']);
         $user = $this->createOwner();
         $mine = [];
         foreach (range(1, 11) as $i) {
             $mine[] = $this->createRole($user, 'venue', ['name' => "Venue {$i}"]);
         }
         Role::where('id', $mine[1]->id)->update(['is_deleted' => true]);
-        $this->createRole($this->createOwner(), 'venue', ['name' => 'Somebody else']);
 
         $schedules = $this->expanded($user)['schedules'];
 
