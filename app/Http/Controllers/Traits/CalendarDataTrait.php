@@ -50,34 +50,7 @@ trait CalendarDataTrait
         $dirLang = $event->creatorRole?->language_code ?: $displayLang;
 
         $user = auth()->user();
-        $canEdit = false;
-        if ($user && $userAdminRoleIds !== null && $event->creator_role_id) {
-            // User::canEditEvent() worked out in memory, because the edit page asks that and
-            // nothing looser: a curator that only LISTS somebody else's event, a schedule that
-            // declined it, and a team on a plan without team access were offered Edit Event, and
-            // the page sent them back to the calendar with nothing said.
-            $owning = (int) $event->creator_role_id;
-            $runsOwning = in_array($owning, $userAdminRoleIds);
-            $madeIt = $user->id == $event->user_id && $runsOwning;
-            $onOwnSchedule = $event->roles->contains(function ($r) use ($userAdminRoleIds, $owning) {
-                if (! in_array($r->id, $userAdminRoleIds)) {
-                    return false;
-                }
-                if ((int) $r->id === $owning) {
-                    return true;
-                }
-                $answer = $r->pivot->is_accepted ?? null;
-
-                return ! $r->isCurator() && ($answer === null || $answer);
-            });
-            // With no schedule in hand (the dashboard) the link is event.edit_admin, which looks
-            // for a schedule the event is on that this person edits: "I made it" alone opens
-            // nothing there. An event sent to somebody else's schedule was offered Edit Event,
-            // on the card's main button, and the page answered 403.
-            $canEdit = $role ? ($madeIt || $onOwnSchedule) : $onOwnSchedule;
-        } elseif ($user) {
-            $canEdit = $user->canEditEvent($event);
-        }
+        $canEdit = $this->cardCanEdit($event, $role, $user, $userAdminRoleIds);
 
         // One definition of every image field (EventImages::cardImageFields()), so the nulling below for
         // a password-protected event covers each of them by construction.
@@ -172,15 +145,7 @@ trait CalendarDataTrait
             'submit_video_url' => isset($role) ? route('event.submit_video', ['subdomain' => $role->subdomain, 'event_hash' => UrlUtils::encodeId($event->id)]) : null,
             'submit_comment_url' => isset($role) ? route('event.submit_comment', ['subdomain' => $role->subdomain, 'event_hash' => UrlUtils::encodeId($event->id)]) : null,
             'submit_photo_url' => isset($role) ? route('event.submit_photo', ['subdomain' => $role->subdomain, 'event_hash' => UrlUtils::encodeId($event->id)]) : null,
-            'polls' => (isset($role) && $role->isPro() && $event->relationLoaded('polls')) ? $event->polls->map(fn ($poll) => [
-                'id' => UrlUtils::encodeId($poll->id),
-                'question' => $poll->question,
-                'options' => $poll->options,
-                'total_votes' => $poll->votes_count ?? $poll->votes()->count(),
-                'results' => $poll->getResults(),
-                'user_vote' => $user ? $poll->getUserVote($user->id) : null,
-                'is_active' => $poll->is_active,
-            ])->values()->toArray() : [],
+            'polls' => (isset($role) && $role->isPro() && $event->relationLoaded('polls')) ? $this->cardPolls($event, $user) : [],
             'poll_count' => (isset($role) && $role->isPro()) ? ($event->polls_count ?? 0) : 0,
             'vote_poll_url' => (isset($role) && $role->isPro()) ? route('event.vote_poll', ['subdomain' => $role->subdomain, 'event_hash' => UrlUtils::encodeId($event->id), 'poll_hash' => 'POLL_HASH']) : null,
             // Read only against the schedule being viewed - see publicCustomFieldValuesFor().
@@ -198,24 +163,87 @@ trait CalendarDataTrait
         ];
 
         if ($event->isPasswordProtected()) {
-            $data = array_merge($data, array_fill_keys(array_keys($imageFields), null));
-            $data['short_description'] = null;
-            $data['venue_name'] = null;
-            $data['venue_dir'] = null;
-            $data['venue_guest_url'] = null;
-            $data['ticket_price'] = null;
-            $data['registration_url'] = null;
-            $data['coupon_code'] = null;
-            $data['coupon_discount_label'] = null;
-            $data['talent'] = [];
-            $data['videos'] = [];
-            $data['recent_comments'] = [];
-            $data['photos'] = [];
-            $data['polls'] = [];
-            $data['parts'] = [];
-            $data['custom_field_values'] = [];
-            $data['wording'] = null;
+            $data = self::withoutLockedContent($data, $imageFields);
         }
+
+        return $data;
+    }
+
+    /**
+     * Whether the person may edit the event from its card: User::canEditEvent() worked out in
+     * memory from the schedules they run, or asked of the user where those are not known.
+     */
+    private function cardCanEdit(Event $event, ?Role $role, $user, ?array $userAdminRoleIds): bool
+    {
+        $canEdit = false;
+        if ($user && $userAdminRoleIds !== null && $event->creator_role_id) {
+            // User::canEditEvent() worked out in memory, because the edit page asks that and
+            // nothing looser: a curator that only LISTS somebody else's event, a schedule that
+            // declined it, and a team on a plan without team access were offered Edit Event, and
+            // the page sent them back to the calendar with nothing said.
+            $owning = (int) $event->creator_role_id;
+            $runsOwning = in_array($owning, $userAdminRoleIds);
+            $madeIt = $user->id == $event->user_id && $runsOwning;
+            $onOwnSchedule = $event->roles->contains(function ($r) use ($userAdminRoleIds, $owning) {
+                if (! in_array($r->id, $userAdminRoleIds)) {
+                    return false;
+                }
+                if ((int) $r->id === $owning) {
+                    return true;
+                }
+                $answer = $r->pivot->is_accepted ?? null;
+
+                return ! $r->isCurator() && ($answer === null || $answer);
+            });
+            // With no schedule in hand (the dashboard) the link is event.edit_admin, which looks
+            // for a schedule the event is on that this person edits: "I made it" alone opens
+            // nothing there. An event sent to somebody else's schedule was offered Edit Event,
+            // on the card's main button, and the page answered 403.
+            $canEdit = $role ? ($madeIt || $onOwnSchedule) : $onOwnSchedule;
+        } elseif ($user) {
+            $canEdit = $user->canEditEvent($event);
+        }
+
+        return $canEdit;
+    }
+
+    /** The card's polls, each with its results and the person's own vote. */
+    private function cardPolls(Event $event, $user): array
+    {
+        return $event->polls->map(fn ($poll) => [
+            'id' => UrlUtils::encodeId($poll->id),
+            'question' => $poll->question,
+            'options' => $poll->options,
+            'total_votes' => $poll->votes_count ?? $poll->votes()->count(),
+            'results' => $poll->getResults(),
+            'user_vote' => $user ? $poll->getUserVote($user->id) : null,
+            'is_active' => $poll->is_active,
+        ])->values()->toArray();
+    }
+
+    /**
+     * A password-protected event's card: its pictures, words, prices, people and fan content
+     * left out, so a list reveals no more than the event page does before the password.
+     */
+    private static function withoutLockedContent(array $data, array $imageFields): array
+    {
+        $data = array_merge($data, array_fill_keys(array_keys($imageFields), null));
+        $data['short_description'] = null;
+        $data['venue_name'] = null;
+        $data['venue_dir'] = null;
+        $data['venue_guest_url'] = null;
+        $data['ticket_price'] = null;
+        $data['registration_url'] = null;
+        $data['coupon_code'] = null;
+        $data['coupon_discount_label'] = null;
+        $data['talent'] = [];
+        $data['videos'] = [];
+        $data['recent_comments'] = [];
+        $data['photos'] = [];
+        $data['polls'] = [];
+        $data['parts'] = [];
+        $data['custom_field_values'] = [];
+        $data['wording'] = null;
 
         return $data;
     }
