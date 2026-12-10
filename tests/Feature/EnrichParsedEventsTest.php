@@ -192,6 +192,38 @@ class EnrichParsedEventsTest extends TestCase
         $this->assertArrayNotHasKey('event_id', $inOwnerZone);
     }
 
+    /**
+     * A list field's answer was matched with a local variable named like the method's own
+     * options, so the first row that answered one left every later row comparing in the owner's
+     * zone: a page read for a schedule in another zone than its owner's missed the event it
+     * already had at that time.
+     */
+    public function test_a_list_field_answer_keeps_the_zone_the_rows_are_in(): void
+    {
+        $role = $this->createRole($this->owner, 'curator', [
+            'timezone' => 'America/Los_Angeles',
+            'event_custom_fields' => [
+                'room' => ['name' => 'Room', 'type' => 'dropdown', 'options' => 'Small, Large'],
+                'tags' => ['name' => 'Tags', 'type' => 'multiselect', 'options' => 'Jazz, Rock'],
+            ],
+        ]);
+        $venue = $this->placeholderVenue(['name' => 'Corner Hall', 'address1' => '5 Elm St']);
+        // 20:00 in Los Angeles on the 20th.
+        $existing = $this->createEvent($role, ['creator_role_id' => $role->id, 'starts_at' => '2026-10-21 03:00:00']);
+        $existing->roles()->attach($venue->id, ['is_accepted' => true]);
+
+        foreach (['custom_field_room' => 'large', 'custom_field_tags' => 'rock'] as $field => $answer) {
+            [$event] = EventParser::enrichParsedEvents(
+                $role,
+                [$this->row(['event_address' => '5 Elm St', $field => $answer])],
+                ['timezone' => 'America/Los_Angeles']
+            );
+
+            $this->assertSame(UrlUtils::encodeId($existing->id), $event['event_id'] ?? null, $field);
+            $this->assertSame([substr($field, 13) => ucfirst($answer)], $event['custom_field_values'], $field);
+        }
+    }
+
     public function test_parse_event_can_be_given_another_footer(): void
     {
         $role = $this->createRole($this->owner, 'curator');

@@ -433,8 +433,8 @@ final class EventParser
 
                         // Fuzzy match dropdown values against allowed options
                         if (($fieldConfig['type'] ?? '') === 'dropdown' && ! empty($fieldConfig['options'])) {
-                            $options = array_map('trim', explode(',', $fieldConfig['options']));
-                            $matchOptions = $options;
+                            $choices = array_map('trim', explode(',', $fieldConfig['options']));
+                            $matchOptions = $choices;
                             if (! empty($fieldConfig['options_en'])) {
                                 $matchOptions = array_map('trim', explode(',', $fieldConfig['options_en']));
                             }
@@ -478,15 +478,15 @@ final class EventParser
                             }
 
                             // Map back to original language option
-                            $value = $matchedIndex !== null && isset($options[$matchedIndex])
-                                ? $options[$matchedIndex]
+                            $value = $matchedIndex !== null && isset($choices[$matchedIndex])
+                                ? $choices[$matchedIndex]
                                 : null;
                         }
 
                         // Fuzzy match multiselect values against allowed options
                         if (($fieldConfig['type'] ?? '') === 'multiselect' && ! empty($fieldConfig['options'])) {
-                            $options = array_map('trim', explode(',', $fieldConfig['options']));
-                            $matchOptions = $options;
+                            $choices = array_map('trim', explode(',', $fieldConfig['options']));
+                            $matchOptions = $choices;
                             if (! empty($fieldConfig['options_en'])) {
                                 $matchOptions = array_map('trim', explode(',', $fieldConfig['options_en']));
                             }
@@ -537,8 +537,8 @@ final class EventParser
                                     }
                                 }
 
-                                if ($matchedIndex !== null && isset($options[$matchedIndex])) {
-                                    $matchedValues[] = $options[$matchedIndex];
+                                if ($matchedIndex !== null && isset($choices[$matchedIndex])) {
+                                    $matchedValues[] = $choices[$matchedIndex];
                                 }
                             }
 
