@@ -6,22 +6,46 @@
  * ../flyer-maker/publish.js), which is the one request the tool makes: it sends the flyer's
  * details and the flyer as a picture. Until then nothing typed or chosen leaves the browser, the
  * photo and the logo are read from the visitor's own disk, and the work is kept in this browser's
- * localStorage. The
- * drawing is resources/js/flyer-maker/render.js (one drawing for the preview, the thumbnails, the
- * PNG and the printed page), the state and its arithmetic ./flyer.js, the type ./fonts.js (this
- * site's own copies of the faces), the pictures and the files ./images.js.
+ * localStorage, with the last few flyers put aside kept beside it (../flyer-maker/recent.js).
+ *
+ * The whole flyer is always in view, as in the agenda maker. From a laptop up: a panel of two tabs,
+ * "1 Details" and "2 Design", beside a sticky stage that fills the window's height, the flyer fitted
+ * into it whole (../flyer-maker/FlyerStage.vue), with the sizes, Download, Share and More above it.
+ * On a phone: the flyer is pinned small at the top (a strip while the keyboard is open; a tap opens
+ * it full screen) and a bar at the foot switches the tabs and downloads.
+ *
+ * A first visit opens on "Start your flyer" (../tools/StartChooser.vue) while the stage shows an
+ * example; afterwards Details opens on the visitor's own flyer, with New flyer to start again (with
+ * an Undo, never a confirm()).
+ *
+ * The drawing is ../flyer-maker/render.js (one drawing for the stage, the thumbnails, the PNG and
+ * the printed page), the state and its arithmetic ../flyer-maker/flyer.js, the type ./fonts.js
+ * (this site's own copies of the faces), the pictures and the files ../flyer-maker/images.js.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import flatpickr from 'flatpickr';
 import {
-    IMAGE_KEY, STORAGE_KEY, SWATCHES, cleanState, emptyState, qrTarget, sampleState,
+    IMAGE_KEY, STORAGE_KEY, caption, cleanState, coverCrop, emptyState, hasContent, isPrint, qrTarget, sampleState, sizeOf,
 } from '../flyer-maker/flyer.js';
-import { DESIGNS, SIZES, describeFlyer, renderFlyer, resetMeasurements } from '../flyer-maker/render.js';
-import { DESIGN_PAIRING, PAIRINGS, loadPairing, pairingFor } from '../flyer-maker/fonts.js';
+import { DESIGNS, SIZES, describeFlyer, resetMeasurements } from '../flyer-maker/render.js';
+import { loadPairing, pairingFor } from '../flyer-maker/fonts.js';
 import {
-    LIMITS, downloadPng, loadPicture, logoAsset, photoAsset, printFlyer, storedCopy,
+    LIMITS, canShareFiles, downloadPng, flyerFile, loadPicture, logoAsset, photoAsset, printFlyer, storedCopy,
 } from '../flyer-maker/images.js';
+import { TEMPLATES, findTemplate, templateState } from '../flyer-maker/templates.js';
+import { keep, readRecent, recentLabel, without, writeRecent } from '../flyer-maker/recent.js';
+import { flyerFromAgenda, readAgenda } from '../flyer-maker/from-agenda.js';
 import { canPublish, publishFlyer } from '../flyer-maker/publish.js';
+import { copyText } from '../agenda-maker/clipboard.js';
+import { useToast } from '../tools/toast.js';
+import { useToolPhone } from '../tools/phone.js';
+import ActionBar from '../tools/ActionBar.vue';
+import StartChooser from '../tools/StartChooser.vue';
+import ToastMessage from '../tools/ToastMessage.vue';
+import FlyerStage from '../flyer-maker/FlyerStage.vue';
+import DesignPanel from '../flyer-maker/DesignPanel.vue';
+import PhotoAdjust from '../flyer-maker/PhotoAdjust.vue';
+import SizeChips from '../flyer-maker/SizeChips.vue';
 import PublishLiveEvent from './PublishLiveEvent.vue';
 
 const props = defineProps({
@@ -30,46 +54,56 @@ const props = defineProps({
 });
 
 const pageLang = document.documentElement.lang || 'en';
+const NUDGE_KEY = 'es-flyer-maker:nudged';
+
+function store() {
+    try {
+        return window.localStorage;
+    } catch (e) {
+        return null;
+    }
+}
 
 function load() {
     try {
-        const saved = cleanState(JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'));
+        const saved = cleanState(JSON.parse(store()?.getItem(STORAGE_KEY) || 'null'));
         if (saved) {
-            return saved;
+            return { state: saved, saved: true };
         }
     } catch (e) {
         // Private mode or a broken entry: start from the example.
     }
 
-    return sampleState();
+    return { state: sampleState(), saved: false };
 }
 
-const state = reactive(load());
+const first = load();
+const state = reactive(first.state);
+// Until a start is picked, the stage shows an example and nothing is saved.
+const isExample = ref(!first.saved);
+const choosing = ref(!first.saved);
+const recent = ref(store() ? readRecent(store()) : []);
+const agenda = ref(store() ? readAgenda(store()) : null);
+const tab = ref('details');
+
 const assets = shallowRef({ photo: null, logo: null });
 const photoPreview = ref('');
 const logoPreview = ref('');
-const status = ref('');
+// A flyer reopened from Recent had a photo, which is not kept with it.
+const photoMissing = ref(false);
+const adjusting = ref(false);
 const busy = ref(false);
-const previewCanvas = ref(null);
-const previewBox = ref(null);
+const moreOpen = ref(false);
 const dateInput = ref(null);
 const photoInput = ref(null);
 const logoInput = ref(null);
-const thumbs = {};
+const publisher = ref(null);
 const fontsReady = ref(0);
-const previewSize = ref({ w: 400, h: 400 });
+const shareable = ref(false);
 let picker = null;
 let saveTimer = null;
-let statusTimer = null;
 let fontTimer = null;
-let thumbTimer = null;
-let frame = 0;
-let resizeObserver = null;
 
-const sizeList = Object.entries(SIZES).map(([id, s]) => ({ id, ...s }));
-const pairingList = Object.entries(PAIRINGS).map(([id, p]) => ({ id, label: p.label }));
-const designLabel = (id) => DESIGNS.find((d) => d.id === id)?.label || '';
-const autoFontsLabel = computed(() => `Automatic (${PAIRINGS[DESIGN_PAIRING[state.design]].label.split(':')[0]}, this design's own)`);
 const languageOptions = computed(() => {
     let names = null;
     try {
@@ -80,19 +114,51 @@ const languageOptions = computed(() => {
 
     return props.languages.map((code) => ({ code, label: names ? names.of(code) : code }));
 });
-const current = computed(() => SIZES[state.size]);
-const description = computed(() => describeFlyer(state, pageLang));
-const qrWanted = computed(() => Boolean(state.link.trim()));
+const current = computed(() => SIZES[state.size] || SIZES.square);
+const printing = computed(() => isPrint(state.size));
+const primaryLabel = computed(() => (printing.value ? 'Download PDF' : 'Download PNG'));
 const qrPossible = computed(() => Boolean(qrTarget(state.link)));
 const allText = computed(() => [state.title, state.tagline, state.when, state.venue, state.address, state.online, state.price, state.line, state.host, state.link].join(' '));
+const moreFilled = computed(() => [state.line, state.host, state.when].filter((v) => String(v || '').trim()).length + (state.lang !== 'auto' ? 1 : 0));
+
+/* What the stage shows: a template or a design being pointed at, or the flyer. */
+const hoverTemplate = ref(null);
+const hoverDesign = ref(null);
+const hoverCache = {};
+const previewState = computed(() => {
+    if (hoverTemplate.value) {
+        const key = `${hoverTemplate.value}|${state.size}|${state.lang}`;
+        hoverCache[key] ||= templateState(hoverTemplate.value, state);
+
+        return hoverCache[key] || state;
+    }
+    if (hoverDesign.value && hoverDesign.value !== state.design) {
+        return { ...state, design: hoverDesign.value };
+    }
+
+    return state;
+});
+const previewAssets = computed(() => (hoverTemplate.value ? { photo: null, logo: assets.value.logo } : assets.value));
+const previewBadge = computed(() => {
+    if (hoverTemplate.value) {
+        return `Template: ${findTemplate(hoverTemplate.value)?.name || ''}`;
+    }
+
+    return isExample.value ? 'Example' : '';
+});
+const description = computed(() => describeFlyer(previewState.value, pageLang));
+const panning = computed(() => adjusting.value && Boolean(assets.value.photo) && !hoverTemplate.value);
 
 /* Saving ------------------------------------------------------------ */
 
 watch(state, () => {
+    if (isExample.value) {
+        return;
+    }
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            store()?.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
             // Storage full or turned off: the tool still works, it just will not survive a refresh.
         }
@@ -101,7 +167,7 @@ watch(state, () => {
 
 function saveImages() {
     try {
-        localStorage.setItem(IMAGE_KEY, JSON.stringify({ photo: photoPreview.value || '', logo: logoPreview.value || '' }));
+        store()?.setItem(IMAGE_KEY, JSON.stringify({ photo: photoPreview.value || '', logo: logoPreview.value || '' }));
 
         return true;
     } catch (e) {
@@ -109,93 +175,28 @@ function saveImages() {
     }
 }
 
+function saveRecent(list) {
+    recent.value = list;
+    if (store()) {
+        writeRecent(store(), list);
+    }
+}
+
 /* Messages ---------------------------------------------------------- */
 
-function say(message) {
-    status.value = '';
-    clearTimeout(statusTimer);
-    // A fresh write each time, so a screen reader announces the same message twice in a row.
-    nextTick(() => {
-        status.value = message;
-        statusTimer = setTimeout(() => { status.value = ''; }, 7000);
-    });
+const { toast, say, runToastAction, dismiss: dismissToast } = useToast();
+
+function focusById(id) {
+    nextTick(() => document.getElementById(id)?.focus());
 }
 
-/* Drawing ----------------------------------------------------------- */
-
-function fitPreview() {
-    const box = previewBox.value;
-    if (!box) {
-        return;
-    }
-    const maxW = box.clientWidth;
-    // Small enough that the sticky card (sizes, picture, buttons) fits the window beside the form.
-    const maxH = Math.max(260, Math.min(window.innerHeight - 400, 620));
-    const ratio = current.value.w / current.value.h;
-    let w = maxW;
-    let h = w / ratio;
-    if (h > maxH) {
-        h = maxH;
-        w = h * ratio;
-    }
-    const next = { w: Math.round(w), h: Math.round(h) };
-    // Only a real change: a new object every frame would wake the watcher that called this.
-    if (next.w !== previewSize.value.w || next.h !== previewSize.value.h) {
-        previewSize.value = next;
-    }
-}
-
-function drawPreview() {
-    const canvas = previewCanvas.value;
-    if (!canvas) {
-        return;
-    }
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const { w, h } = previewSize.value;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    renderFlyer(canvas.getContext('2d'), {
-        state, size: state.size, design: state.design, scale: canvas.width / current.value.w, assets: assets.value, pageLang,
-    });
-}
-
-function drawThumbs() {
-    DESIGNS.forEach((d) => {
-        const canvas = thumbs[d.id];
-        if (!canvas) {
-            return;
-        }
-        const ratio = current.value.w / current.value.h;
-        const w = 220;
-        canvas.width = w;
-        canvas.height = Math.round(w / ratio);
-        renderFlyer(canvas.getContext('2d'), {
-            state, size: state.size, design: d.id, scale: w / current.value.w, assets: assets.value, pageLang,
-        });
-    });
-}
-
-function schedule() {
-    window.cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-        fitPreview();
-        drawPreview();
-    });
-    clearTimeout(thumbTimer);
-    thumbTimer = setTimeout(drawThumbs, 220);
-}
-
-function setThumb(id, el) {
-    if (el) {
-        thumbs[id] = el;
-    }
-}
+/* Fonts ------------------------------------------------------------- */
 
 /** Loads the faces the chosen design needs first, then every other design's, for the thumbnails. */
 async function ensureFonts() {
     const text = allText.value;
-    const first = await loadPairing(props.fontBase, pairingFor(state.design, state.fonts), text);
-    if (first) {
+    const firstFaces = await loadPairing(props.fontBase, pairingFor(state.design, state.fonts), text);
+    if (firstFaces) {
         resetMeasurements();
         fontsReady.value++;
     }
@@ -206,8 +207,6 @@ async function ensureFonts() {
     }
 }
 
-watch([state, assets, fontsReady], schedule, { deep: true });
-watch(previewSize, () => nextTick(drawPreview));
 watch(() => [allText.value, state.design, state.fonts], () => {
     clearTimeout(fontTimer);
     fontTimer = setTimeout(ensureFonts, 250);
@@ -232,6 +231,7 @@ async function choosePicture(event, kind) {
         if (kind === 'photo') {
             assets.value = { ...assets.value, photo: photoAsset(canvas) };
             photoPreview.value = storedCopy(canvas, 'photo');
+            photoMissing.value = false;
             state.focusX = 0.5;
             state.focusY = 0.5;
             state.zoom = 1;
@@ -240,9 +240,8 @@ async function choosePicture(event, kind) {
             logoPreview.value = storedCopy(canvas, 'logo');
         }
         const kept = saveImages();
-        say(kind === 'photo'
-            ? `Photo added.${kept ? '' : ' It is too large to keep in this browser, so it will be gone after a reload.'} Click the photo below to choose what stays in view.`
-            : `Logo added.${kept ? '' : ' It is too large to keep in this browser, so it will be gone after a reload.'}`);
+        const lost = kept ? '' : ' It is too large to keep in this browser, so it will be gone after a reload.';
+        say(kind === 'photo' ? `Photo added.${lost} Press Adjust to choose what stays in view.` : `Logo added.${lost}`);
     } catch (e) {
         say('That picture could not be opened. Try a JPG or PNG file.');
     } finally {
@@ -254,6 +253,7 @@ function removePicture(kind) {
     if (kind === 'photo') {
         assets.value = { ...assets.value, photo: null };
         photoPreview.value = '';
+        adjusting.value = false;
     } else {
         assets.value = { ...assets.value, logo: null };
         logoPreview.value = '';
@@ -262,20 +262,14 @@ function removePicture(kind) {
     say(kind === 'photo' ? 'Photo removed.' : 'Logo removed.');
 }
 
-function setFocus(event) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    state.focusX = Math.round(Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)) * 100) / 100;
-    state.focusY = Math.round(Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height)) * 100) / 100;
-}
-
 async function restoreImages() {
     let saved = null;
     try {
-        saved = JSON.parse(localStorage.getItem(IMAGE_KEY) || 'null');
+        saved = JSON.parse(store()?.getItem(IMAGE_KEY) || 'null');
     } catch (e) {
         saved = null;
     }
-    if (!saved) {
+    if (!saved || isExample.value) {
         return;
     }
     const next = { ...assets.value };
@@ -298,56 +292,270 @@ async function restoreImages() {
     assets.value = next;
 }
 
-/* Actions ----------------------------------------------------------- */
-
-function markFree() {
-    state.price = 'Free';
-}
-
-function clearAll() {
-    if (!window.confirm('Clear this flyer and start a new one? This cannot be undone.')) {
+/** Dragging the big flyer while Adjust is open moves the photo under it. */
+function panPhoto({ dx, dy }) {
+    const p = assets.value.photo;
+    const S = current.value;
+    if (!p) {
         return;
     }
-    Object.assign(state, emptyState(state));
-    picker?.clear();
-    removePictureSilently();
-    say('Cleared. Start with the event name.');
-    nextTick(() => document.getElementById('fm-title')?.focus());
+    const crop = coverCrop(p.width, p.height, S.w, S.h, state.focusX, state.focusY, state.zoom);
+    const fx = crop.sw / p.width;
+    const fy = crop.sh / p.height;
+    const move = (v, d, f) => (f >= 1 ? v : Math.round(Math.min(1 - f / 2, Math.max(f / 2, v - d * f)) * 1000) / 1000);
+    // The point in view only moves the crop between half the visible share and the far edge.
+    state.focusX = move(Math.min(1 - fx / 2, Math.max(fx / 2, state.focusX)), dx, fx);
+    state.focusY = move(Math.min(1 - fy / 2, Math.max(fy / 2, state.focusY)), dy, fy);
 }
 
-function removePictureSilently() {
-    assets.value = { photo: null, logo: null };
-    photoPreview.value = '';
-    logoPreview.value = '';
+/* Starting a flyer -------------------------------------------------- */
+
+function syncPicker() {
+    picker?.setDate(state.date || null, false);
+}
+
+function snapshot() {
+    return {
+        state: JSON.parse(JSON.stringify(state)),
+        recent: recent.value.slice(),
+        example: isExample.value,
+        assets: assets.value,
+        photo: photoPreview.value,
+        missing: photoMissing.value,
+    };
+}
+
+function restore(before) {
+    Object.assign(state, cleanState(before.state));
+    saveRecent(before.recent);
+    isExample.value = before.example;
+    choosing.value = before.example;
+    assets.value = { ...assets.value, photo: before.assets.photo };
+    photoPreview.value = before.photo;
+    photoMissing.value = before.missing;
     saveImages();
+    syncPicker();
 }
 
-function loadExample() {
-    Object.assign(state, { ...sampleState(), design: state.design, size: state.size, accent: state.accent, fonts: state.fonts });
-    picker?.setDate(state.date, false);
-    say('The example flyer is back.');
+/**
+ * Replaces the flyer being edited. The one it replaces is put aside in Recent, and when it had
+ * anything in it the visitor gets an Undo. The photo belonged to that flyer and goes with it; the
+ * logo is usually the organizer's own, so it stays for the next one.
+ */
+function startWith(next, message, base = recent.value) {
+    const before = snapshot();
+    const lose = !isExample.value && hasContent(state);
+    saveRecent(lose ? keep(base, state, Date.now(), { photo: Boolean(photoPreview.value) }) : base);
+    Object.assign(state, cleanState(next));
+    if (photoPreview.value) {
+        assets.value = { ...assets.value, photo: null };
+        photoPreview.value = '';
+        saveImages();
+    }
+    photoMissing.value = false;
+    adjusting.value = false;
+    isExample.value = false;
+    choosing.value = false;
+    hoverTemplate.value = null;
+    tab.value = 'details';
+    syncPicker();
+    if (lose) {
+        say(message, () => restore(before));
+    } else {
+        say(message);
+    }
 }
 
-async function download() {
+function startBlank() {
+    startWith(emptyState(state), 'Started a new flyer.');
+    focusById('fm-title');
+}
+
+function startTemplate(id) {
+    const next = templateState(id, state);
+    if (!next) {
+        return;
+    }
+    startWith(next, `Started from the ${findTemplate(id).name} template. Change anything you like.`);
+    focusById('fm-title');
+}
+
+function startFromAgenda() {
+    const saved = readAgenda(store());
+    if (!saved) {
+        agenda.value = null;
+
+        return;
+    }
+    startWith(flyerFromAgenda(saved, state), 'Started from your agenda. Check the details, then make it yours.');
+    focusById('fm-title');
+}
+
+function onStart(id) {
+    if (id === 'agenda') {
+        startFromAgenda();
+    } else {
+        startBlank();
+    }
+}
+
+function continueRecent(id) {
+    const item = recent.value.find((r) => r.id === id);
+    if (!item) {
+        return;
+    }
+    startWith(item.state, `Opened ${recentLabel(item)}.`, without(recent.value, id));
+    photoMissing.value = Boolean(item.meta?.photo);
+}
+
+const starts = computed(() => [
+    { id: 'blank', title: 'Blank flyer', sub: 'Start from scratch', icon: 'plus' },
+    ...(agenda.value ? [{ id: 'agenda', title: 'From your agenda', sub: agenda.value.name.trim(), icon: 'agenda' }] : []),
+]);
+const recentItems = computed(() => recent.value.map((item) => ({ id: item.id, label: recentLabel(item), at: item.at })));
+
+function newFlyer() {
+    hoverTemplate.value = null;
+    agenda.value = store() ? readAgenda(store()) : null;
+    choosing.value = true;
+    tab.value = 'details';
+    nextTick(() => document.querySelector('#fm-details [data-start="blank"]')?.focus());
+}
+
+function backToFlyer() {
+    choosing.value = false;
+    hoverTemplate.value = null;
+    focusById('fm-new');
+}
+
+/* The size ---------------------------------------------------------- */
+
+function pickSize(chip) {
+    state.size = sizeOf(chip, state.paper);
+}
+
+function setPaper(paper) {
+    state.paper = paper;
+    if (isPrint(state.size)) {
+        state.size = paper;
+    }
+}
+
+/* What to do with it ------------------------------------------------ */
+
+const moreItems = computed(() => [
+    printing.value
+        ? { id: 'png', label: 'PNG of this page', hint: `A picture, ${current.value.w} × ${current.value.h} pixels` }
+        : { id: 'print', label: 'Print or PDF', hint: 'This size, on a sheet of paper' },
+    { id: 'caption', label: 'Copy caption', hint: 'Name, date, place, price and link, for a post' },
+    { id: 'publish', label: 'Publish as a live event', hint: 'A free event page people can follow' },
+]);
+
+function exampleNote(what) {
+    if (isExample.value) {
+        say(`This is the example. Pick how to start, then ${what} your own.`);
+
+        return true;
+    }
+
+    return false;
+}
+
+/** The nudge after a first download, once per browser. Answers whether it was shown. */
+function nudge() {
+    if (isExample.value || store()?.getItem(NUDGE_KEY)) {
+        return false;
+    }
+    try {
+        store()?.setItem(NUDGE_KEY, '1');
+    } catch (e) {
+        // Without storage the nudge may come again; that is all.
+    }
+    say('Done. Next: publish it as a free event page, and its link can be your QR code.', () => publisher.value?.publish(), 'Publish');
+
+    return true;
+}
+
+async function downloadImage(size = state.size) {
     busy.value = true;
     try {
         await ensureFonts();
-        const ok = await downloadPng(state, assets.value, pageLang);
-        say(ok
-            ? `Downloaded the ${designLabel(state.design)} flyer as a PNG, ${current.value.w} by ${current.value.h} pixels.`
-            : 'Your browser could not make the PNG. Try Print or save as PDF instead.');
+        const ok = await downloadPng(state, assets.value, pageLang, size);
+        const S = SIZES[size];
+        if (!ok) {
+            say('Your browser could not make the PNG. Try Print or PDF from More instead.');
+        } else if (isExample.value) {
+            say('Downloaded the example. Pick how to start, then download your own.');
+        } else if (!nudge()) {
+            say(`Downloaded the flyer as a PNG, ${S.w} by ${S.h} pixels.`);
+        }
     } finally {
         busy.value = false;
     }
 }
 
-async function print() {
+async function printPage() {
     busy.value = true;
+    say(isExample.value ? 'This is the example. Pick how to start, then print your own.' : 'In the print window, choose Save as PDF as the printer.');
     try {
         await ensureFonts();
         await printFlyer(state, assets.value, pageLang, document.getElementById('fm-print-root'));
+        if (printing.value) {
+            nudge();
+        }
     } finally {
         busy.value = false;
+    }
+}
+
+function primary() {
+    if (printing.value) {
+        printPage();
+    } else {
+        downloadImage();
+    }
+}
+
+async function share() {
+    if (exampleNote('share')) {
+        return;
+    }
+    busy.value = true;
+    try {
+        await ensureFonts();
+        const file = await flyerFile(state, assets.value, pageLang, printing.value ? 'square' : state.size);
+        if (!file) {
+            say('Your browser could not make the picture. Download it instead.');
+
+            return;
+        }
+        await navigator.share({ files: [file], title: state.title.trim() || 'Event flyer' });
+    } catch (e) {
+        if (e?.name !== 'AbortError') {
+            say('Your browser did not share the flyer. Download it instead.');
+        }
+    } finally {
+        busy.value = false;
+    }
+}
+
+async function copyCaption() {
+    const done = await copyText(caption(state, pageLang));
+    say(done ? 'Copied the caption. Paste it under your post or into a message.' : 'Your browser did not allow copying.');
+}
+
+function onMore(id) {
+    fullPreview.value = false;
+    if (id === 'png') {
+        downloadImage();
+    } else if (id === 'print') {
+        printPage();
+    } else if (id === 'caption') {
+        copyCaption();
+    } else if (id === 'publish') {
+        if (!exampleNote('publish')) {
+            publisher.value?.publish();
+        }
     }
 }
 
@@ -372,9 +580,95 @@ async function publish(honeypot) {
     }
 }
 
+/* The phone --------------------------------------------------------- */
+
+const maker = ref(null);
+const bar = ref(null);
+const { narrow, keyboard, fullPreview, barShown } = useToolPhone({ maker, bar, fullClass: 'fm-full-open', closeId: 'fm-full-close' });
+
+function showTab(name) {
+    tab.value = name;
+    fullPreview.value = false;
+}
+
+/* The stage's height, from a laptop up ------------------------------ */
+
+/**
+ * The column beside the panel is sticky, under the header. It is as tall as the part of the window
+ * it can have: from where it starts (or the header, once it sticks) to the foot of the window, so
+ * the flyer fitted into it is whole at the top of the page as well as while it sticks. Near the end
+ * of a long panel it shortens with the panel (down to COLUMN_MIN), so it stays stuck, and whole,
+ * while the last fields are filled in. The panel's height does not depend on the column's, so this
+ * cannot feed back on itself.
+ */
+const STICK_TOP = 80;
+const COLUMN_MIN = 440;
+const panel = ref(null);
+const columnHeight = ref(0);
+let columnFrame = 0;
+
+function measureColumn() {
+    window.cancelAnimationFrame(columnFrame);
+    columnFrame = window.requestAnimationFrame(() => {
+        if (narrow.value || !maker.value) {
+            columnHeight.value = 0;
+
+            return;
+        }
+        const top = Math.max(maker.value.getBoundingClientRect().top, STICK_TOP);
+        const panelBottom = panel.value ? panel.value.getBoundingClientRect().bottom : window.innerHeight;
+        const room = window.innerHeight - 16 - top;
+        columnHeight.value = Math.round(Math.max(240, Math.min(room, Math.max(panelBottom - top, COLUMN_MIN))));
+    });
+}
+
+watch(narrow, measureColumn);
+
+let panelObserver = null;
+
+onMounted(() => {
+    window.addEventListener('scroll', measureColumn, { passive: true });
+    window.addEventListener('resize', measureColumn);
+    if (typeof ResizeObserver !== 'undefined' && panel.value) {
+        // A tab, the chooser or More details changes how long the panel is.
+        panelObserver = new ResizeObserver(() => measureColumn());
+        panelObserver.observe(panel.value);
+    }
+    measureColumn();
+});
+
+onBeforeUnmount(() => {
+    panelObserver?.disconnect();
+    window.removeEventListener('scroll', measureColumn);
+    window.removeEventListener('resize', measureColumn);
+    window.cancelAnimationFrame(columnFrame);
+});
+
+/* The tabs ---------------------------------------------------------- */
+
+// A tab opens at its top: a short Design tab must not leave the page scrolled past it.
+watch(tab, () => {
+    hoverDesign.value = null;
+    nextTick(() => {
+        const top = maker.value?.getBoundingClientRect().top;
+        if (top !== undefined && top < 64) {
+            window.scrollTo({ top: window.scrollY + top - 72 });
+        }
+    });
+});
+
+function onTabKey(event) {
+    if (['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {
+        event.preventDefault();
+        tab.value = tab.value === 'details' ? 'design' : 'details';
+        focusById(`fm-tab-${tab.value}`);
+    }
+}
+
 /* Start ------------------------------------------------------------- */
 
 onMounted(async () => {
+    shareable.value = canShareFiles();
     if (dateInput.value) {
         picker = flatpickr(dateInput.value, {
             dateFormat: 'Y-m-d',
@@ -386,284 +680,292 @@ onMounted(async () => {
                 // The label names the box people type in, which is flatpickr's alt input.
                 instance.input.removeAttribute('id');
                 instance.altInput.id = 'fm-date';
-                instance.altInput.setAttribute('aria-describedby', 'fm-date-hint');
             },
             onChange: (selected, str) => {
                 state.date = str;
             },
         });
     }
-    if (typeof ResizeObserver !== 'undefined' && previewBox.value) {
-        resizeObserver = new ResizeObserver(() => schedule());
-        resizeObserver.observe(previewBox.value);
-    }
-    schedule();
     await restoreImages();
     await ensureFonts();
-    schedule();
 });
 
 onBeforeUnmount(() => {
     picker?.destroy();
-    resizeObserver?.disconnect();
-    window.cancelAnimationFrame(frame);
 });
 
 const field = 'block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-[#4E81FA] focus:outline-none focus:ring-2 focus:ring-[#4E81FA]/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:placeholder:text-gray-500 dark:[color-scheme:dark]';
 const label = 'mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300';
-const hint = 'mt-1 text-xs text-gray-500 dark:text-gray-400';
 const optional = 'font-normal text-gray-500 dark:text-gray-400';
-const card = 'rounded-3xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/[0.04] sm:p-6';
-const toolButton = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 transition-all duration-200 hover:border-[#4E81FA] hover:text-[#2f5fd0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA] disabled:cursor-wait disabled:opacity-60 dark:border-white/15 dark:bg-white/[0.06] dark:text-gray-100 dark:hover:text-white';
-const primaryButton = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#2f5fd0] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#244bb0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:focus-visible:ring-offset-[#0a0a0f]';
-const pillBase = 'inline-flex min-h-[44px] cursor-pointer items-center rounded-full border px-3.5 text-sm font-semibold transition-all duration-200 focus-within:ring-2 focus-within:ring-[#4E81FA]';
-const pillOn = 'border-[#4E81FA] bg-blue-50 text-[#1f47a8] dark:border-[#4E81FA] dark:bg-blue-500/15 dark:text-white';
-const pillOff = 'border-gray-200 text-gray-700 hover:border-gray-300 dark:border-white/10 dark:text-gray-300 dark:hover:border-white/25';
+const quietButton = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm font-semibold text-gray-800 transition-all duration-200 hover:border-[#4E81FA] hover:text-[#2f5fd0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA] disabled:cursor-wait disabled:opacity-60 dark:border-white/15 dark:bg-white/[0.06] dark:text-gray-100 dark:hover:text-white';
+const textButton = 'inline-flex min-h-[44px] items-center px-1.5 text-sm font-semibold text-[#2f5fd0] underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA] disabled:cursor-wait disabled:opacity-60 dark:text-[#9bb8ff]';
+const inlineLink = '-my-3 inline-flex items-center py-3 text-xs font-semibold text-[#2f5fd0] underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA] dark:text-[#9bb8ff]';
+const card = 'rounded-3xl border border-gray-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/[0.04] sm:p-6 lg:p-5 min-[1440px]:p-6';
+const tabClass = (on) => ['flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA]', on ? 'bg-white text-gray-900 shadow-sm dark:bg-white/15 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white'];
+const stepClass = (on) => ['inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold', on ? 'bg-[#2f5fd0] text-white' : 'bg-gray-300 text-gray-700 dark:bg-white/20 dark:text-gray-200'];
+const thumb = 'h-11 w-11 shrink-0 rounded-lg object-cover ring-1 ring-black/10 dark:ring-white/15';
 </script>
 
 <template>
     <div>
-        <!-- The look: design, color, fonts -->
-        <section aria-labelledby="fm-look-title" :class="card">
-            <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="fm-look-title" class="text-xl font-bold text-gray-900 dark:text-white">Pick a design</h2>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Each one updates as you type. Switch any time.</p>
-            </div>
-            <fieldset class="mt-4">
-                <legend class="sr-only">Design</legend>
-                <!-- One scrolling row on a phone, a grid from a tablet up. -->
-                <div class="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-8">
-                    <label v-for="d in DESIGNS" :key="d.id"
-                        :class="['group flex w-36 shrink-0 cursor-pointer snap-start flex-col rounded-2xl sm:w-auto border-2 p-1.5 transition-all duration-200 focus-within:ring-2 focus-within:ring-[#4E81FA] focus-within:ring-offset-2 dark:focus-within:ring-offset-[#0a0a0f]', state.design === d.id ? 'border-[#4E81FA] bg-blue-50 dark:bg-blue-500/10' : 'border-transparent hover:border-gray-300 dark:hover:border-white/20']">
-                        <input v-model="state.design" type="radio" name="fm-design" :value="d.id" class="sr-only">
-                        <span class="flex items-center justify-center overflow-hidden rounded-xl bg-gray-100 dark:bg-white/[0.06]" :style="{ aspectRatio: `${current.w} / ${current.h}`, maxHeight: '15rem' }">
-                            <canvas :ref="(el) => setThumb(d.id, el)" class="block h-full max-h-[15rem] w-auto max-w-full" aria-hidden="true"></canvas>
-                        </span>
-                        <span class="px-1 pb-1 pt-2 text-sm font-semibold text-gray-900 dark:text-white">{{ d.label }}</span>
-                        <span class="px-1 pb-1 text-xs leading-snug text-gray-600 dark:text-gray-400">{{ d.hint }}</span>
-                    </label>
+    <div ref="maker" :class="['grid grid-cols-1 gap-4 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-6 min-[1440px]:grid-cols-[480px_minmax(0,1fr)]', barShown ? 'pb-20' : '']">
+        <!-- The flyer: beside the panel from a laptop up, pinned small at the top on a phone -->
+        <section id="fm-preview" aria-labelledby="fm-preview-title"
+            class="min-w-0 max-lg:sticky max-lg:top-16 max-lg:z-30 max-lg:-mx-4 max-lg:border-b max-lg:border-gray-200 max-lg:bg-gray-100 max-lg:dark:border-white/10 max-lg:dark:bg-[#101016] sm:max-lg:-mx-6 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:flex lg:h-[calc(100vh-96px)] lg:flex-col"
+            :style="columnHeight ? { height: `${columnHeight}px` } : null">
+            <h2 id="fm-preview-title" class="sr-only">Your flyer</h2>
+            <div class="max-lg:hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <SizeChips :size="state.size" :paper="state.paper" name="fm-size" @pick="pickSize" />
+                    <ActionBar :more="moreItems" :primary-label="primaryLabel" :share="shareable && !isExample" :busy="busy" :busy-share="busy"
+                        menu-id="fm-more-menu" menu-label="More ways to use the flyer" @primary="primary" @share="share" @more="onMore" />
                 </div>
-            </fieldset>
-            <div class="mt-5 grid grid-cols-1 gap-4 border-t border-gray-200 pt-5 dark:border-white/10 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-end">
-                <fieldset>
-                    <legend :class="label">Color</legend>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <label v-for="sw in SWATCHES" :key="sw.value" class="relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full focus-within:ring-2 focus-within:ring-[#4E81FA] focus-within:ring-offset-2 dark:focus-within:ring-offset-[#16161d]" :title="sw.label">
-                            <input v-model="state.accent" type="radio" name="fm-accent" :value="sw.value" class="sr-only">
-                            <span class="sr-only">{{ sw.label }}</span>
-                            <span :class="['block h-8 w-8 rounded-full ring-1 ring-black/15 dark:ring-white/20', state.accent === sw.value ? 'outline outline-[3px] outline-offset-2 outline-[#2f5fd0] dark:outline-white' : '']" :style="{ backgroundColor: sw.value }" aria-hidden="true"></span>
-                        </label>
-                        <label for="fm-accent-custom" class="ms-1 inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
-                            <input id="fm-accent-custom" v-model="state.accent" type="color" class="h-9 w-11 cursor-pointer rounded border border-gray-300 bg-white p-0.5 dark:border-white/15 dark:bg-white/[0.06]">
-                            Any color
-                        </label>
-                    </div>
-                </fieldset>
-                <div>
-                    <label for="fm-fonts" :class="label">Fonts</label>
-                    <select id="fm-fonts" v-model="state.fonts" :class="field">
-                        <option value="auto">{{ autoFontsLabel }}</option>
-                        <option v-for="p in pairingList" :key="p.id" :value="p.id">{{ p.label }}</option>
-                    </select>
-                </div>
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Saved in this browser. Nothing leaves it unless you publish.</p>
             </div>
+            <div class="relative min-h-0 bg-gray-100 dark:bg-black/40 lg:mt-2 lg:flex-1 lg:rounded-2xl lg:ring-1 lg:ring-black/[0.04] lg:dark:ring-white/[0.06]"
+                :style="narrow ? { height: keyboard ? '120px' : '36vh' } : null">
+                <FlyerStage :state="previewState" :assets="previewAssets" :page-lang="pageLang" :tick="fontsReady" :label="description" :gap="narrow ? 10 : 16"
+                    :pan="panning" @pan="panPhoto" />
+                <span v-if="previewBadge" class="pointer-events-none absolute end-3 top-3 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 shadow-sm dark:bg-amber-400/90 dark:text-amber-950">{{ previewBadge }}</span>
+                <span v-if="panning" class="pointer-events-none absolute bottom-2 start-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gray-900/80 px-3 py-1 text-xs font-semibold text-white shadow rtl:translate-x-1/2 dark:bg-white/90 dark:text-gray-900">Drag to move the photo</span>
+                <button v-if="narrow && !panning" type="button" class="absolute inset-0 flex items-end justify-center pb-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4E81FA]" aria-label="See the flyer full screen" @click="fullPreview = true">
+                    <span class="absolute bottom-2 end-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-gray-900/75 text-white shadow dark:bg-white/90 dark:text-gray-900" aria-hidden="true">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" /></svg>
+                    </span>
+                </button>
+            </div>
+            <PublishLiveEvent v-if="!isExample && !narrow" ref="publisher" class="mt-0.5"
+                lead="Creates a free event page people can follow; we'll bring your flyer and details in."
+                note="This sends your flyer, as a picture, and its details to Event Schedule, where you sign up or log in to finish (free). Nothing else you type or choose here is sent to us."
+                :check="publishCheck" :publish="publish" @say="say" />
         </section>
 
-        <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
-            <!-- The editor -->
-            <section aria-labelledby="fm-edit-title" :class="card">
-                <div class="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 id="fm-edit-title" class="text-xl font-bold text-gray-900 dark:text-white">Your event</h2>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">
-                        Saved in this browser only
-                        <a href="#fm-preview" class="ms-2 font-semibold text-[#2f5fd0] underline-offset-4 hover:underline dark:text-[#7aa2ff] lg:hidden">See the preview</a>
-                    </p>
+        <!-- The panel: Details and Design -->
+        <div ref="panel" class="min-w-0 lg:col-start-1 lg:row-start-1 lg:min-h-[calc(100vh-96px)]">
+            <div class="max-lg:hidden lg:sticky lg:top-16 lg:z-20 lg:-mt-4 lg:bg-white lg:pb-3 lg:pt-4 lg:dark:bg-[#0a0a0f]">
+                <div role="tablist" aria-label="Make your flyer" class="flex gap-1 rounded-2xl bg-gray-100 p-1 dark:bg-white/[0.06]" @keydown="onTabKey">
+                    <button id="fm-tab-details" type="button" role="tab" :aria-selected="tab === 'details' ? 'true' : 'false'" aria-controls="fm-details" :tabindex="tab === 'details' ? 0 : -1" :class="tabClass(tab === 'details')" @click="tab = 'details'">
+                        <span :class="stepClass(tab === 'details')" aria-hidden="true">1</span> Details
+                    </button>
+                    <button id="fm-tab-design" type="button" role="tab" :aria-selected="tab === 'design' ? 'true' : 'false'" aria-controls="fm-design" :tabindex="tab === 'design' ? 0 : -1" :class="tabClass(tab === 'design')" @click="tab = 'design'">
+                        <span :class="stepClass(tab === 'design')" aria-hidden="true">2</span> Design
+                    </button>
                 </div>
+            </div>
 
-                <div class="mt-4 space-y-4">
-                    <div>
-                        <label for="fm-title" :class="label">Event name</label>
-                        <input id="fm-title" v-model="state.title" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="Midnight Jazz Session" :class="field">
-                    </div>
-                    <div>
-                        <label for="fm-tagline" :class="label">Tagline <span :class="optional">(optional)</span></label>
-                        <input id="fm-tagline" v-model="state.tagline" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="One line on what it is" :class="field">
-                    </div>
-                </div>
+            <!-- 1 Details -->
+            <section v-show="tab === 'details'" id="fm-details" role="tabpanel" aria-labelledby="fm-tab-details" :class="card">
+                <StartChooser v-if="choosing" title="Start your flyer" heading-id="fm-start-title" :starts="starts" :templates="TEMPLATES" :recent="recentItems"
+                    recent-title="Your recent flyers" :current="isExample ? '' : (state.title.trim() || 'your flyer')"
+                    @start="onStart" @template="startTemplate" @continue="continueRecent" @hover="hoverTemplate = $event" @cancel="backToFlyer" />
 
-                <h3 class="mt-6 text-base font-bold text-gray-900 dark:text-white">When</h3>
-                <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
-                    <div class="col-span-2 sm:col-span-1">
-                        <label for="fm-date" :class="label">Date</label>
-                        <input ref="dateInput" id="fm-date" type="text" placeholder="Pick a date" :class="field">
-                        <p id="fm-date-hint" :class="hint">Written out in full on the flyer.</p>
-                    </div>
-                    <div>
-                        <label for="fm-start" :class="label">Starts</label>
-                        <input id="fm-start" v-model="state.start" type="time" step="300" :class="field">
-                    </div>
-                    <div>
-                        <label for="fm-end" :class="label">Ends <span :class="optional">(optional)</span></label>
-                        <input id="fm-end" v-model="state.end" type="time" step="300" :class="field">
-                    </div>
-                </div>
-                <div class="mt-3">
-                    <label for="fm-when" :class="label">Or write the date yourself <span :class="optional">(optional)</span></label>
-                    <input id="fm-when" v-model="state.when" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="Every Friday in June, 8 PM" aria-describedby="fm-when-hint" :class="field">
-                    <p id="fm-when-hint" :class="hint">For a series or a festival. When filled in, it replaces the date and times above.</p>
-                </div>
-                <div class="mt-3 sm:w-1/2">
-                    <label for="fm-lang" :class="label">Language of the date</label>
-                    <select id="fm-lang" v-model="state.lang" :class="field">
-                        <option value="auto">Automatic</option>
-                        <option v-for="l in languageOptions" :key="l.code" :value="l.code">{{ l.label }}</option>
-                    </select>
-                </div>
-
-                <h3 class="mt-6 text-base font-bold text-gray-900 dark:text-white">Where</h3>
-                <fieldset class="mt-2">
-                    <legend class="sr-only">In person or online</legend>
-                    <div class="flex flex-wrap gap-2">
-                        <label :class="[pillBase, state.mode === 'venue' ? pillOn : pillOff]">
-                            <input v-model="state.mode" type="radio" name="fm-mode" value="venue" class="sr-only">In person
-                        </label>
-                        <label :class="[pillBase, state.mode === 'online' ? pillOn : pillOff]">
-                            <input v-model="state.mode" type="radio" name="fm-mode" value="online" class="sr-only">Online
-                        </label>
-                    </div>
-                </fieldset>
-                <div v-show="state.mode === 'venue'" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                        <label for="fm-venue" :class="label">Venue</label>
-                        <input id="fm-venue" v-model="state.venue" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="The Blue Room" :class="field">
-                    </div>
-                    <div>
-                        <label for="fm-address" :class="label">Address <span :class="optional">(optional)</span></label>
-                        <input id="fm-address" v-model="state.address" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="214 Harbor Street" :class="field">
-                    </div>
-                </div>
-                <div v-show="state.mode === 'online'" class="mt-3">
-                    <label for="fm-online" :class="label">Where to watch</label>
-                    <input id="fm-online" v-model="state.online" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="Online, on Zoom" :class="field">
-                </div>
-
-                <h3 class="mt-6 text-base font-bold text-gray-900 dark:text-white">Details</h3>
-                <div class="mt-3 space-y-4">
-                    <div>
-                        <label for="fm-price" :class="label">Price <span :class="optional">(optional)</span></label>
-                        <div class="flex gap-2">
-                            <input id="fm-price" v-model="state.price" type="text" maxlength="80" dir="auto" autocomplete="off" placeholder="$15, or Free" :class="field">
-                            <button type="button" :class="[toolButton, 'shrink-0']" @click="markFree">Free</button>
-                        </div>
-                    </div>
-                    <div>
-                        <label for="fm-line" :class="label">A short line <span :class="optional">(optional)</span></label>
-                        <input id="fm-line" v-model="state.line" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="Doors 7:30 PM. All ages." :class="field">
-                    </div>
-                    <div>
-                        <label for="fm-host" :class="label">Host or organizer <span :class="optional">(optional)</span></label>
-                        <input id="fm-host" v-model="state.host" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="Harbor Arts Collective" :class="field">
-                    </div>
-                    <div>
-                        <label for="fm-link" :class="label">Link for tickets or details <span :class="optional">(optional)</span></label>
-                        <input id="fm-link" v-model="state.link" type="text" maxlength="300" dir="ltr" autocomplete="off" inputmode="url" placeholder="yourname.eventschedule.com" aria-describedby="fm-link-hint" :class="field">
-                        <p id="fm-link-hint" :class="hint">Printed on the flyer. A web address can also be a QR code that phones open.</p>
-                        <label v-if="qrWanted" class="mt-2 inline-flex min-h-[44px] cursor-pointer items-center gap-3 text-sm text-gray-800 dark:text-gray-200">
-                            <input v-model="state.qr" type="checkbox" :disabled="!qrPossible" class="h-5 w-5 rounded border-gray-300 text-[#2f5fd0] focus:ring-[#4E81FA] disabled:opacity-50">
-                            <span>{{ qrPossible ? 'Add a QR code for this link' : 'A QR code needs a web address, like example.com/tickets' }}</span>
-                        </label>
-                    </div>
-                </div>
-
-                <h3 class="mt-6 text-base font-bold text-gray-900 dark:text-white">Pictures</h3>
-                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">They stay on your computer: nothing is uploaded unless you publish the flyer as a live event.</p>
-                <div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                        <p :class="label" id="fm-photo-label">Photo <span :class="optional">(optional)</span></p>
-                        <input ref="photoInput" id="fm-photo" type="file" accept="image/*" class="sr-only" aria-labelledby="fm-photo-label" @change="choosePicture($event, 'photo')">
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" :class="toolButton" :disabled="busy" @click="photoInput.click()">{{ photoPreview ? 'Change photo' : 'Choose a photo' }}</button>
-                            <button v-if="photoPreview" type="button" :class="toolButton" @click="removePicture('photo')">Remove</button>
-                        </div>
-                    </div>
-                    <div>
-                        <p :class="label" id="fm-logo-label">Logo <span :class="optional">(optional)</span></p>
-                        <input ref="logoInput" id="fm-logo" type="file" accept="image/*" class="sr-only" aria-labelledby="fm-logo-label" @change="choosePicture($event, 'logo')">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <img v-if="logoPreview" :src="logoPreview" alt="Your logo" class="h-11 w-auto max-w-[6rem] rounded-lg border border-gray-200 bg-[repeating-conic-gradient(#e5e7eb_0_25%,#fff_0_50%)] bg-[length:12px_12px] object-contain p-1 dark:border-white/10">
-                            <button type="button" :class="toolButton" :disabled="busy" @click="logoInput.click()">{{ logoPreview ? 'Change' : 'Choose a logo' }}</button>
-                            <button v-if="logoPreview" type="button" :class="toolButton" @click="removePicture('logo')">Remove</button>
-                        </div>
-                    </div>
-                </div>
-                <div v-if="photoPreview" class="mt-4 rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/[0.03]">
-                    <p id="fm-focus-label" class="text-sm font-semibold text-gray-900 dark:text-white">What stays in view</p>
-                    <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">Click the part of the photo that matters, like a face. Each design crops around it.</p>
-                    <div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-start">
-                        <button type="button" class="relative block w-full cursor-crosshair overflow-hidden rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA]" aria-describedby="fm-focus-label" @click="setFocus">
-                            <img :src="photoPreview" alt="Your photo" class="block w-full">
-                            <span class="pointer-events-none absolute h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow-[0_0_0_2px_rgba(0,0,0,0.55)]" :style="{ left: `${state.focusX * 100}%`, top: `${state.focusY * 100}%` }" aria-hidden="true"></span>
+                <div v-show="!choosing">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-xl font-bold text-gray-900 dark:text-white">Your flyer</h2>
+                        <button id="fm-new" type="button" :class="quietButton" @click="newFlyer">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                            New flyer
                         </button>
-                        <div class="space-y-3">
-                            <div>
-                                <label for="fm-focus-x" :class="label">Left to right</label>
-                                <input id="fm-focus-x" v-model.number="state.focusX" type="range" min="0" max="1" step="0.01" class="w-full accent-[#2f5fd0]">
+                    </div>
+
+                    <div class="mt-4 space-y-3">
+                        <div>
+                            <label for="fm-title" :class="label">Event name</label>
+                            <input id="fm-title" v-model="state.title" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="Midnight Jazz Session" :class="field">
+                        </div>
+                        <div>
+                            <label for="fm-tagline" :class="label">Tagline <span :class="optional">(optional)</span></label>
+                            <input id="fm-tagline" v-model="state.tagline" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="One line on what it is" :class="field">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-x-2 gap-y-3 sm:grid-cols-3 lg:grid-cols-2 min-[1440px]:grid-cols-3">
+                            <div class="col-span-2 sm:col-span-1 lg:col-span-2 min-[1440px]:col-span-1">
+                                <label for="fm-date" :class="label">Date</label>
+                                <input ref="dateInput" id="fm-date" type="text" placeholder="Pick a date" :class="field">
                             </div>
                             <div>
-                                <label for="fm-focus-y" :class="label">Top to bottom</label>
-                                <input id="fm-focus-y" v-model.number="state.focusY" type="range" min="0" max="1" step="0.01" class="w-full accent-[#2f5fd0]">
+                                <label for="fm-start" :class="label">Starts</label>
+                                <input id="fm-start" v-model="state.start" type="time" step="300" :class="field.replace('px-3', 'px-2')">
                             </div>
                             <div>
-                                <label for="fm-zoom" :class="label">Zoom</label>
-                                <input id="fm-zoom" v-model.number="state.zoom" type="range" min="1" max="3" step="0.05" class="w-full accent-[#2f5fd0]">
+                                <label for="fm-end" :class="label">Ends <span :class="optional">(optional)</span></label>
+                                <input id="fm-end" v-model="state.end" type="time" step="300" :class="field.replace('px-3', 'px-2')">
+                            </div>
+                        </div>
+
+                        <div v-if="state.mode === 'online'">
+                            <div class="mb-1 flex items-baseline justify-between gap-2">
+                                <label for="fm-online" class="text-sm font-medium text-gray-700 dark:text-gray-300">Where to watch</label>
+                                <button type="button" :class="inlineLink" data-mode="venue" @click="state.mode = 'venue'; focusById('fm-venue')">In person?</button>
+                            </div>
+                            <input id="fm-online" v-model="state.online" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="Online, on Zoom" :class="field">
+                        </div>
+                        <div v-else class="grid grid-cols-1 gap-x-2 gap-y-3 sm:grid-cols-2">
+                            <div>
+                                <div class="mb-1 flex items-baseline justify-between gap-2">
+                                    <label for="fm-venue" class="text-sm font-medium text-gray-700 dark:text-gray-300">Venue</label>
+                                    <button type="button" :class="inlineLink" data-mode="online" @click="state.mode = 'online'; focusById('fm-online')">Online event?</button>
+                                </div>
+                                <input id="fm-venue" v-model="state.venue" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="The Blue Room" :class="field">
+                            </div>
+                            <div>
+                                <label for="fm-address" :class="label">Address <span :class="optional">(optional)</span></label>
+                                <input id="fm-address" v-model="state.address" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="214 Harbor Street" :class="field">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="fm-price" :class="label">Price <span :class="optional">(optional)</span></label>
+                            <div class="relative">
+                                <input id="fm-price" v-model="state.price" type="text" maxlength="80" dir="auto" autocomplete="off" placeholder="$15, or Free" :class="[field, 'pe-20']">
+                                <button type="button" data-free
+                                    :class="['absolute end-1.5 top-1/2 inline-flex h-9 -translate-y-1/2 items-center rounded-lg border px-3 text-xs font-semibold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA]', state.price.trim().toLowerCase() === 'free' ? 'border-[#4E81FA] bg-blue-50 text-[#1f47a8] dark:bg-blue-500/15 dark:text-white' : 'border-gray-200 bg-gray-50 text-gray-700 hover:border-[#4E81FA] hover:text-[#2f5fd0] dark:border-white/15 dark:bg-white/[0.06] dark:text-gray-200']"
+                                    :aria-pressed="state.price.trim().toLowerCase() === 'free' ? 'true' : 'false'" @click="state.price = 'Free'">Free</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="fm-link" :class="label">Link for tickets <span :class="optional">(optional)</span></label>
+                            <input id="fm-link" v-model="state.link" type="text" maxlength="300" dir="ltr" autocomplete="off" inputmode="url" placeholder="yourname.eventschedule.com" :class="field">
+                            <div v-if="qrPossible" class="mt-1.5 flex min-h-[44px] items-center gap-3">
+                                <button id="fm-qr" type="button" role="switch" :aria-checked="state.qr ? 'true' : 'false'"
+                                    :class="['relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0a0a0f]', state.qr ? 'bg-[#2f5fd0]' : 'bg-gray-300 dark:bg-white/20']"
+                                    @click="state.qr = !state.qr">
+                                    <span :class="['pointer-events-none inline-block h-5 w-5 translate-y-0.5 rounded-full bg-white shadow transition-transform duration-200', state.qr ? 'translate-x-[1.375rem] rtl:-translate-x-[1.375rem]' : 'translate-x-0.5 rtl:-translate-x-0.5']" aria-hidden="true"></span>
+                                </button>
+                                <label for="fm-qr" class="cursor-pointer text-sm font-medium text-gray-800 dark:text-gray-200">Add a QR code</label>
+                            </div>
+                        </div>
+
+                        <!-- Pictures -->
+                        <div>
+                            <p :class="label">Pictures <span :class="optional">(optional)</span></p>
+                            <input ref="photoInput" id="fm-photo" type="file" accept="image/*" class="sr-only" tabindex="-1" aria-hidden="true" @change="choosePicture($event, 'photo')">
+                            <input ref="logoInput" id="fm-logo" type="file" accept="image/*" class="sr-only" tabindex="-1" aria-hidden="true" @change="choosePicture($event, 'logo')">
+                            <div class="space-y-2">
+                                <div v-if="photoPreview" class="flex items-center gap-2 rounded-xl border border-gray-200 p-1.5 pe-1 dark:border-white/10" data-picture="photo">
+                                    <img :src="photoPreview" alt="" :class="thumb">
+                                    <span class="min-w-0 flex-1 truncate text-sm font-medium text-gray-900 dark:text-white">Photo</span>
+                                    <button type="button" :class="textButton" :aria-expanded="adjusting ? 'true' : 'false'" aria-controls="fm-adjust" @click="adjusting = !adjusting">{{ adjusting ? 'Done' : 'Adjust' }}</button>
+                                    <button type="button" :class="textButton" :disabled="busy" aria-label="Change the photo" @click="photoInput.click()">Change</button>
+                                    <button type="button" :class="textButton" aria-label="Remove the photo" @click="removePicture('photo')">Remove</button>
+                                </div>
+                                <PhotoAdjust v-if="photoPreview && adjusting" id="fm-adjust" :src="photoPreview" :state="state" />
+                                <div v-if="logoPreview" class="flex items-center gap-2 rounded-xl border border-gray-200 p-1.5 pe-1 dark:border-white/10" data-picture="logo">
+                                    <img :src="logoPreview" alt="" :class="[thumb, 'bg-[repeating-conic-gradient(#e5e7eb_0_25%,#fff_0_50%)] bg-[length:10px_10px] object-contain p-0.5']">
+                                    <span class="min-w-0 flex-1 truncate text-sm font-medium text-gray-900 dark:text-white">Logo</span>
+                                    <button type="button" :class="textButton" :disabled="busy" aria-label="Change the logo" @click="logoInput.click()">Change</button>
+                                    <button type="button" :class="textButton" aria-label="Remove the logo" @click="removePicture('logo')">Remove</button>
+                                </div>
+                                <div v-if="!photoPreview || !logoPreview" class="flex flex-wrap gap-2">
+                                    <button v-if="!photoPreview" type="button" :class="quietButton" :disabled="busy" data-add="photo" @click="photoInput.click()">
+                                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" /></svg>
+                                        {{ photoMissing ? 'Add the photo again' : 'Add photo' }}
+                                    </button>
+                                    <button v-if="!logoPreview" type="button" :class="quietButton" :disabled="busy" data-add="logo" @click="logoInput.click()">
+                                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6Z" /></svg>
+                                        Add logo
+                                    </button>
+                                </div>
+                                <p v-if="photoMissing && !photoPreview" class="text-xs text-gray-600 dark:text-gray-400">This flyer had a photo. Pictures are kept for the flyer you are working on only.</p>
+                            </div>
+                        </div>
+
+                        <!-- More details -->
+                        <div class="rounded-2xl border border-gray-200 dark:border-white/10">
+                            <button id="fm-more-details" type="button" :aria-expanded="moreOpen ? 'true' : 'false'" aria-controls="fm-more-details-body"
+                                class="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl px-4 py-2 text-start transition-colors duration-200 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4E81FA] dark:hover:bg-white/[0.04]"
+                                @click="moreOpen = !moreOpen">
+                                <span class="min-w-0">
+                                    <span class="block text-sm font-semibold text-gray-900 dark:text-white">More details</span>
+                                    <span v-if="!moreOpen" class="block truncate text-xs text-gray-600 dark:text-gray-400">{{ moreFilled ? `${moreFilled} filled in` : 'A short line, the host, the date in your own words' }}</span>
+                                </span>
+                                <svg :class="['h-5 w-5 shrink-0 text-gray-500 transition-transform duration-200', moreOpen ? 'rotate-180' : '']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                            </button>
+                            <div v-show="moreOpen" id="fm-more-details-body" role="region" aria-labelledby="fm-more-details" class="space-y-3 px-4 pb-4 pt-1">
+                                <div>
+                                    <label for="fm-line" :class="label">A short line</label>
+                                    <input id="fm-line" v-model="state.line" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="Doors 7:30 PM. All ages." :class="field">
+                                </div>
+                                <div>
+                                    <label for="fm-host" :class="label">Host or organizer</label>
+                                    <input id="fm-host" v-model="state.host" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="Harbor Arts Collective" :class="field">
+                                </div>
+                                <div>
+                                    <label for="fm-when" :class="label">Write the date yourself</label>
+                                    <input id="fm-when" v-model="state.when" type="text" maxlength="160" dir="auto" autocomplete="off" placeholder="Every Friday in June, 8 PM" aria-describedby="fm-when-hint" :class="field">
+                                    <p id="fm-when-hint" class="mt-1 text-xs text-gray-500 dark:text-gray-400">Replaces the date and times.</p>
+                                </div>
+                                <div>
+                                    <label for="fm-lang" :class="label">Language of the date</label>
+                                    <select id="fm-lang" v-model="state.lang" :class="field">
+                                        <option value="auto">Default</option>
+                                        <option v-for="l in languageOptions" :key="l.code" :value="l.code">{{ l.label }}</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-gray-200 pt-4 text-sm dark:border-white/10">
-                    <button type="button" class="min-h-[44px] font-semibold text-gray-600 underline-offset-4 hover:text-gray-900 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA] dark:text-gray-300 dark:hover:text-white" @click="clearAll">Clear and start over</button>
-                    <button type="button" class="min-h-[44px] font-semibold text-gray-600 underline-offset-4 hover:text-gray-900 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA] dark:text-gray-300 dark:hover:text-white" @click="loadExample">Show the example</button>
+                    <PublishLiveEvent v-if="!isExample && narrow" ref="publisher" class="mt-4 border-t border-gray-200 pt-2 dark:border-white/10"
+                        lead="Creates a free event page people can follow; we'll bring your flyer and details in."
+                        note="This sends your flyer, as a picture, and its details to Event Schedule, where you sign up or log in to finish (free). Nothing else you type or choose here is sent to us."
+                        :check="publishCheck" :publish="publish" @say="say" />
                 </div>
             </section>
 
-            <!-- The preview and what to do with it -->
-            <section id="fm-preview" aria-labelledby="fm-preview-title" :class="[card, 'scroll-mt-24 lg:sticky lg:top-24']">
-                <h2 id="fm-preview-title" class="text-xl font-bold text-gray-900 dark:text-white">Preview</h2>
-                <fieldset class="mt-3">
-                    <legend class="sr-only">Size</legend>
-                    <div class="flex flex-wrap gap-2">
-                        <label v-for="s in sizeList" :key="s.id" :class="[pillBase, state.size === s.id ? pillOn : pillOff]" :title="s.detail">
-                            <input v-model="state.size" type="radio" name="fm-size" :value="s.id" class="sr-only">{{ s.label }}
-                        </label>
-                    </div>
-                    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ current.detail }}</p>
-                </fieldset>
-
-                <div ref="previewBox" class="mt-3 flex w-full justify-center">
-                    <canvas ref="previewCanvas" role="img" :aria-label="description" class="block rounded-lg shadow-lg ring-1 ring-black/5 dark:ring-white/10" :style="{ width: `${previewSize.w}px`, height: `${previewSize.h}px` }"></canvas>
+            <!-- 2 Design -->
+            <section v-show="tab === 'design'" id="fm-design" role="tabpanel" aria-labelledby="fm-tab-design" :class="card">
+                <div class="mb-5 lg:hidden">
+                    <p :class="label">Size</p>
+                    <SizeChips :size="state.size" :paper="state.paper" name="fm-size-phone" @pick="pickSize" />
                 </div>
-
-                <div class="mt-4 flex flex-wrap gap-2">
-                    <button type="button" :class="primaryButton" :disabled="busy" @click="download">
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
-                        Download PNG
-                    </button>
-                    <button type="button" :class="toolButton" :disabled="busy" @click="print">
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z" /></svg>
-                        Print or save as PDF
-                    </button>
-                </div>
-                <p role="status" aria-live="polite" class="mt-2 min-h-[1.25rem] text-sm font-medium text-emerald-700 dark:text-emerald-400">{{ status }}</p>
-
-                <PublishLiveEvent class="mt-3" title-id="fm-publish-title"
-                    lead="Creates a free event page people can follow; we'll bring your flyer and details in."
-                    note="This button sends your flyer, as a picture, and its details to Event Schedule, where you sign up or log in to finish (free). Nothing else you type or choose here is sent to us: it stays in this browser, so you can close the tab and come back to it."
-                    :check="publishCheck" :publish="publish" />
+                <DesignPanel :state="state" :assets="assets" :page-lang="pageLang" :tick="fontsReady" :font-base="fontBase" :active="tab === 'design'"
+                    @hover-design="hoverDesign = $event" @paper="setPaper" />
             </section>
         </div>
+    </div>
 
         <Teleport to="body">
+            <!-- The phone's whole flyer, with what to do with it -->
+            <div v-if="fullPreview" class="fixed inset-0 z-[70] flex flex-col bg-gray-100 dark:bg-[#0b0b10]" role="dialog" aria-modal="true" aria-labelledby="fm-full-title" :style="{ height: '100dvh' }">
+                <div class="flex items-center justify-between gap-2 border-b border-gray-200 bg-white px-3 py-1.5 dark:border-white/10 dark:bg-[#121219]">
+                    <h2 id="fm-full-title" class="ps-1 text-base font-bold text-gray-900 dark:text-white">Your flyer</h2>
+                    <button id="fm-full-close" type="button" class="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 text-sm font-semibold text-gray-800 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA] dark:text-gray-100 dark:hover:bg-white/10" @click="fullPreview = false">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+                        Close
+                    </button>
+                </div>
+                <div class="relative min-h-0 flex-1">
+                    <FlyerStage :state="state" :assets="assets" :page-lang="pageLang" :tick="fontsReady" :label="description" :gap="12" />
+                    <span v-if="isExample" class="pointer-events-none absolute end-3 top-3 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 shadow-sm dark:bg-amber-400/90 dark:text-amber-950">Example</span>
+                </div>
+                <div class="space-y-2 border-t border-gray-200 bg-white px-3 pt-2 dark:border-white/10 dark:bg-[#121219]" :style="{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }">
+                    <SizeChips :size="state.size" :paper="state.paper" name="fm-size-full" @pick="pickSize" />
+                    <ActionBar up :more="moreItems" :primary-label="primaryLabel" :share="shareable && !isExample" :busy="busy" :busy-share="busy"
+                        menu-id="fm-more-menu-full" menu-label="More ways to use the flyer" @primary="primary" @share="share" @more="onMore" />
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Saved in this browser. Nothing leaves it unless you publish.</p>
+                </div>
+            </div>
+
+            <!-- The phone's bar: Details, Design and the download -->
+            <div v-if="barShown && !fullPreview" ref="bar" class="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 px-3 pt-2 backdrop-blur dark:border-white/10 dark:bg-[#0f0f15]/95 lg:hidden"
+                :style="{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }">
+                <div class="mx-auto flex max-w-xl items-center gap-2">
+                    <div class="flex flex-1 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-white/[0.06]" role="group" aria-label="Show">
+                        <button type="button" :aria-pressed="tab === 'details' ? 'true' : 'false'" :class="tabClass(tab === 'details')" @click="showTab('details')">Details</button>
+                        <button type="button" :aria-pressed="tab === 'design' ? 'true' : 'false'" :class="tabClass(tab === 'design')" @click="showTab('design')">Design</button>
+                    </div>
+                    <button type="button" data-bar-download :disabled="busy" class="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-[#2f5fd0] px-4 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA] focus-visible:ring-offset-2 disabled:opacity-70" @click="primary">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                        {{ primaryLabel }}
+                    </button>
+                </div>
+            </div>
+
+            <!-- Messages, with Undo where something was replaced -->
+            <ToastMessage :toast="toast" :bottom="fullPreview ? '10.5rem' : (barShown ? '5.25rem' : '1.25rem')" @action="runToastAction" @dismiss="dismissToast" />
+
             <div id="fm-print-root" aria-hidden="true"></div>
         </Teleport>
     </div>

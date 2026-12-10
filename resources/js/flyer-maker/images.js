@@ -144,6 +144,26 @@ function toBlob(canvas, type = 'image/png', quality) {
     return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
+/** The flyer as a PNG file at its full size, for the system's share sheet, or null. */
+export async function flyerFile(state, assets, pageLang, size = state.size) {
+    const blob = await toBlob(flyerCanvas(state, assets, pageLang, size));
+    if (!blob || typeof File === 'undefined') {
+        return null;
+    }
+
+    return new File([blob], fileName(state.title, state.design, size, 'png'), { type: 'image/png' });
+}
+
+/** Whether this browser's share sheet takes a picture (most phones; few desktop browsers). */
+export function canShareFiles() {
+    try {
+        return typeof navigator !== 'undefined' && typeof navigator.canShare === 'function'
+            && navigator.canShare({ files: [new File([new Uint8Array(8)], 'flyer.png', { type: 'image/png' })] });
+    } catch (e) {
+        return false;
+    }
+}
+
 /** Downloads the flyer as a PNG at its full size. Answers false when the browser could not make one. */
 export async function downloadPng(state, assets, pageLang, size = state.size) {
     const blob = await toBlob(flyerCanvas(state, assets, pageLang, size));
@@ -169,9 +189,9 @@ let pageSheet = null;
  * which the page's print rules hide) and the page is sized to it. A4 and US Letter fill their own
  * sheet edge to edge; the screen sizes are centred on whatever paper the printer has.
  */
-export async function printFlyer(state, assets, pageLang, root) {
-    const S = SIZES[state.size];
-    const blob = await toBlob(flyerCanvas(state, assets, pageLang));
+export async function printFlyer(state, assets, pageLang, root, size = state.size) {
+    const S = SIZES[size];
+    const blob = await toBlob(flyerCanvas(state, assets, pageLang, size));
     if (!blob || !root) {
         return false;
     }

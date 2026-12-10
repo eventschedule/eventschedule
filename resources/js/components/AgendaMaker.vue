@@ -21,11 +21,14 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import flatpickr from 'flatpickr';
 import AgendaPreview from './AgendaPreview.vue';
 import AgendaPublish from './AgendaPublish.vue';
-import ActionBar from '../agenda-maker/ActionBar.vue';
+import ActionBar from '../tools/ActionBar.vue';
 import ItemRows from '../agenda-maker/ItemRows.vue';
 import PaperSheet from '../agenda-maker/PaperSheet.vue';
 import PasteImport from '../agenda-maker/PasteImport.vue';
-import StartChooser from '../agenda-maker/StartChooser.vue';
+import StartChooser from '../tools/StartChooser.vue';
+import ToastMessage from '../tools/ToastMessage.vue';
+import { useToast } from '../tools/toast.js';
+import { useToolPhone } from '../tools/phone.js';
 import StylePanel from '../agenda-maker/StylePanel.vue';
 import NowNext from '../agenda-maker/NowNext.vue';
 import ShareDialog from '../agenda-maker/ShareDialog.vue';
@@ -35,7 +38,7 @@ import { toHtml } from '../agenda-maker/embed.js';
 import { decodeShare, readShareHash } from '../agenda-maker/share.js';
 import { inYourTime, isValidZone, viewerZone, wallToInstant } from '../agenda-maker/timezone.js';
 import { copyText, download } from '../agenda-maker/clipboard.js';
-import { findTemplate, templateState } from '../agenda-maker/templates.js';
+import { TEMPLATES, findTemplate, templateState } from '../agenda-maker/templates.js';
 import { keep, readRecent, recentLabel, without, worthKeeping, writeRecent } from '../agenda-maker/recent.js';
 import {
     MAX_DAYS, MAX_ROWS, STORAGE_KEY, blankRow, cleanState, fileName, formatTime, hasContent,
@@ -144,32 +147,9 @@ function saveRecent(list) {
 
 /* ---------- messages ---------- */
 
-const toast = ref(null);
-let toastTimer = null;
-
-/**
- * A message for everyone (the toast is the page's one live region), with one action when given
- * one: Undo after something was replaced or removed, or the next step.
- */
-function say(message, undo = null, actionLabel = 'Undo') {
-    clearTimeout(toastTimer);
-    toast.value = null;
-    nextTick(() => {
-        toast.value = { message, action: undo ? { label: actionLabel, run: undo } : null, undo: actionLabel === 'Undo' };
-        toastTimer = setTimeout(() => { toast.value = null; }, undo ? 10000 : 6000);
-    });
-}
-
-function runToastAction() {
-    const current = toast.value;
-    toast.value = null;
-    if (current?.action) {
-        current.action.run();
-        if (current.undo) {
-            say('Undone.');
-        }
-    }
-}
+// A message for everyone (the toast is the page's one live region), with one action when given
+// one: Undo after something was replaced or removed, or the next step (../tools/toast.js).
+const { toast, say, runToastAction, dismiss: dismissToast } = useToast();
 
 function focusById(id) {
     nextTick(() => document.getElementById(id)?.focus());
@@ -245,6 +225,12 @@ function continueRecent(id) {
     }
     startWith(item.state, `Opened ${recentLabel(item)}.`, without(recent.value, id));
 }
+
+const starts = [
+    { id: 'blank', title: 'Blank agenda', sub: 'Start from scratch', icon: 'plus' },
+    { id: 'paste', title: 'Paste a schedule', sub: 'From an email, a doc or a chat', icon: 'paste' },
+];
+const recentItems = computed(() => recent.value.map((item) => ({ id: item.id, label: recentLabel(item), at: item.at })));
 
 function newAgenda() {
     hoverTemplate.value = null;
@@ -571,75 +557,19 @@ function followRow(id) {
 
 /* ---------- the phone ---------- */
 
-const narrow = ref(false);
-const keyboard = ref(false);
-const fullPreview = ref(false);
-const makerInView = ref(false);
-const barShown = computed(() => Boolean(narrow.value && makerInView.value && !shared.value && !sharedError.value));
 const bar = ref(null);
 const maker = ref(null);
-let makerObserver = null;
-let narrowQuery = null;
+// Pinned preview, keyboard strip, full screen and the bar at the foot (../tools/phone.js).
+const { narrow, keyboard, fullPreview, barShown } = useToolPhone({
+    maker, bar, fullClass: 'am-full-open', closeId: 'am-full-close', blocked: computed(() => Boolean(shared.value || sharedError.value)),
+});
 
 function showTab(name) {
     tab.value = name;
     fullPreview.value = false;
 }
 
-// The accessibility button stands on a bar fixed to the foot of the screen when <html> says so
-// (the event page's buy bar and the homepage's phone dock do the same). The support chat's
-// launcher is hidden on phones on this page (the page's own stylesheet), so the bar is clear.
-function liftLaunchers(height) {
-    const root = document.documentElement;
-    if (height) {
-        root.style.setProperty('--es-a11y-cta-clearance', `${height}px`);
-        root.classList.add('es-a11y-cta-offset');
-    } else {
-        root.classList.remove('es-a11y-cta-offset');
-    }
-}
-
-watch(barShown, (shown) => {
-    nextTick(() => liftLaunchers(shown ? (bar.value?.offsetHeight || 72) : 0));
-});
-
-watch(fullPreview, (open) => {
-    document.documentElement.classList.toggle('am-full-open', open);
-    if (open) {
-        nextTick(() => document.getElementById('am-full-close')?.focus());
-    }
-});
-
-function onViewport() {
-    keyboard.value = Boolean(narrow.value && window.visualViewport && window.visualViewport.height < 600
-        && document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
-}
-
-function onKey(event) {
-    if (event.key === 'Escape' && fullPreview.value) {
-        fullPreview.value = false;
-    }
-}
-
 onMounted(() => {
-    narrowQuery = window.matchMedia('(max-width: 1023.98px)');
-    const update = () => {
-        narrow.value = narrowQuery.matches;
-        onViewport();
-    };
-    makerObserver = new IntersectionObserver((entries) => {
-        makerInView.value = entries[0].isIntersecting;
-    }, { rootMargin: '0px 0px -15% 0px' });
-    if (maker.value) {
-        makerObserver.observe(maker.value);
-    }
-    narrowQuery.addEventListener?.('change', update);
-    update();
-    window.visualViewport?.addEventListener('resize', onViewport);
-    document.addEventListener('focusin', onViewport);
-    document.addEventListener('focusout', onViewport);
-    document.addEventListener('keydown', onKey);
-
     if (dateInput.value) {
         picker = flatpickr(dateInput.value, {
             dateFormat: 'Y-m-d',
@@ -661,12 +591,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     picker?.destroy();
-    makerObserver?.disconnect();
-    window.visualViewport?.removeEventListener('resize', onViewport);
-    document.removeEventListener('focusin', onViewport);
-    document.removeEventListener('focusout', onViewport);
-    document.removeEventListener('keydown', onKey);
-    liftLaunchers(0);
 });
 
 /* ---------- the tabs ---------- */
@@ -760,7 +684,7 @@ const stepClass = (on) => ['inline-flex h-5 w-5 items-center justify-center roun
             class="min-w-0 max-lg:sticky max-lg:top-16 max-lg:z-30 max-lg:-mx-4 max-lg:border-b max-lg:border-gray-200 max-lg:bg-gray-100 max-lg:dark:border-white/10 max-lg:dark:bg-[#101016] sm:max-lg:-mx-6 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:flex lg:h-[calc(100vh-96px)] lg:flex-col">
             <h2 id="am-preview-title" class="sr-only">Your agenda</h2>
             <div class="max-lg:hidden">
-                <ActionBar :more="moreItems" @pdf="printAgenda" @share="share" @more="onMore" />
+                <ActionBar :more="moreItems" @primary="printAgenda" @share="share" @more="onMore" />
                 <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Saved in this browser. Nothing leaves it unless you publish.</p>
             </div>
             <div class="relative min-h-0 lg:mt-3 lg:flex-1">
@@ -796,8 +720,9 @@ const stepClass = (on) => ['inline-flex h-5 w-5 items-center justify-center roun
 
             <!-- 1 Write -->
             <section v-show="tab === 'write'" id="am-write" role="tabpanel" aria-labelledby="am-tab-write" :class="card">
-                <StartChooser v-if="choosing" :recent="recent" :current="isExample ? '' : (state.name.trim() || 'your agenda')"
-                    @blank="startBlank" @paste="openPaste(true)" @template="startTemplate" @continue="continueRecent"
+                <StartChooser v-if="choosing" title="Start your agenda" heading-id="am-edit-title" :starts="starts" :templates="TEMPLATES" :recent="recentItems"
+                    recent-title="Your recent agendas" :current="isExample ? '' : (state.name.trim() || 'your agenda')"
+                    @start="$event === 'paste' ? openPaste(true) : startBlank()" @template="startTemplate" @continue="continueRecent"
                     @hover="hoverTemplate = $event" @cancel="backToAgenda" />
 
                 <div v-show="!choosing">
@@ -897,7 +822,7 @@ const stepClass = (on) => ['inline-flex h-5 w-5 items-center justify-center roun
                     </PaperSheet>
                 </div>
                 <div class="border-t border-gray-200 bg-white px-3 pt-2 dark:border-white/10 dark:bg-[#121219]" :style="{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }">
-                    <ActionBar up :more="moreItems" @pdf="printAgenda" @share="share" @more="onMore" />
+                    <ActionBar up :more="moreItems" @primary="printAgenda" @share="share" @more="onMore" />
                     <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Saved in this browser. Nothing leaves it unless you publish.</p>
                 </div>
             </div>
@@ -918,17 +843,7 @@ const stepClass = (on) => ['inline-flex h-5 w-5 items-center justify-center roun
             </div>
 
             <!-- Messages, with Undo where something was replaced or removed -->
-            <div class="pointer-events-none fixed inset-x-0 z-[80] flex justify-center px-3" :style="{ bottom: fullPreview ? '8rem' : (barShown ? '5.25rem' : '1.25rem') }">
-                <div role="status" aria-live="polite" aria-atomic="true">
-                    <div v-if="toast" class="pointer-events-auto flex max-w-xl items-center gap-2 rounded-2xl bg-gray-900 py-1.5 pe-1.5 ps-4 text-sm text-white shadow-2xl dark:bg-white dark:text-gray-900">
-                        <span class="py-1.5">{{ toast.message }}</span>
-                        <button v-if="toast.action" type="button" class="min-h-[40px] shrink-0 rounded-xl px-3 font-semibold text-[#9bb8ff] hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9bb8ff] dark:text-[#2f5fd0] dark:hover:bg-black/5" @click="runToastAction">{{ toast.action.label }}</button>
-                        <button type="button" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9bb8ff] dark:text-gray-500 dark:hover:bg-black/5 dark:hover:text-gray-900" aria-label="Dismiss" @click="toast = null">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-                        </button>
-                    </div>
-                </div>
-            </div>
+            <ToastMessage :toast="toast" :bottom="fullPreview ? '8rem' : (barShown ? '5.25rem' : '1.25rem')" @action="runToastAction" @dismiss="dismissToast" />
 
             <NowNext v-if="screenFor" :state="screenFor" @close="screenFor = null" />
 

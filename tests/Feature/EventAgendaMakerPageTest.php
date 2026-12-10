@@ -209,9 +209,13 @@ class EventAgendaMakerPageTest extends TestCase
             $this->assertFileExists(public_path("vendor/fonts/{$dir}/font.css"));
         }
         foreach (['styles.js', 'fonts.js', 'look.js', 'themes.css', 'export-image.js', 'pictures.js', 'StylePanel.vue', 'PaperSheet.vue', 'tracks.js',
-            'entry.js', 'recent.js', 'clipboard.js', 'ActionBar.vue', 'EntryField.vue', 'ItemRows.vue', 'PasteImport.vue', 'StartChooser.vue',
+            'entry.js', 'recent.js', 'clipboard.js', 'EntryField.vue', 'ItemRows.vue', 'PasteImport.vue',
             'embed.js', 'ShareDialog.vue', 'NowNext.vue'] as $name) {
             $file = resource_path('js/agenda-maker/'.$name);
+            $this->assertDoesNotMatchRegularExpression('~https?://(?!www\.w3\.org/)~', file_get_contents($file), basename($file).' reaches outside the site');
+        }
+        // The pieces the free tools share (the action bar, the start chooser, recent work, the phone layout).
+        foreach (glob(resource_path('js/tools/*.{js,vue}'), GLOB_BRACE) as $file) {
             $this->assertDoesNotMatchRegularExpression('~https?://(?!www\.w3\.org/)~', file_get_contents($file), basename($file).' reaches outside the site');
         }
 
