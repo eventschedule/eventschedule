@@ -234,61 +234,7 @@ class SeatingStructureService
                     );
                     $keptSections[] = $section->id;
 
-                    $tableIds = [];
-                    foreach (array_values($sectionData['tables'] ?? []) as $tableData) {
-                        $table = $this->upsert(
-                            $existingTables, $tableData['id'] ?? null,
-                            fn () => new SeatingTable,
-                            [
-                                'seating_section_id' => $section->id,
-                                'label' => $this->str($tableData['label'] ?? '', 50) ?: '?',
-                                'shape' => ($tableData['shape'] ?? 'round') === 'rect' ? 'rect' : 'round',
-                                'seat_count' => $this->int($tableData['seat_count'] ?? 0, 0, 64),
-                                'booking_mode' => in_array($tableData['booking_mode'] ?? '', ['seat', 'whole', 'either'], true)
-                                    ? $tableData['booking_mode'] : 'seat',
-                                'x' => $this->int($tableData['x'] ?? 0, -20000, 20000),
-                                'y' => $this->int($tableData['y'] ?? 0, -20000, 20000),
-                                'rotation' => $this->int($tableData['rotation'] ?? 0, -360, 360),
-                                'width' => $this->int($tableData['width'] ?? 120, 10, 5000),
-                                'height' => $this->int($tableData['height'] ?? 120, 10, 5000),
-                            ]
-                        );
-                        $keptTables[] = $table->id;
-                        // The client references a table by whatever id it sent, which for a new
-                        // table is a temporary one - map it to the real row for the seats below.
-                        $tableIds[(string) ($tableData['id'] ?? '')] = $table->id;
-                    }
-
-                    foreach (array_values($sectionData['seats'] ?? []) as $seatIndex => $seatData) {
-                        $rawTableId = (string) ($seatData['table_id'] ?? '');
-
-                        $seat = $this->upsert(
-                            $existingSeats, $seatData['id'] ?? null,
-                            fn () => new SeatingSeat($ownerAttrs),
-                            [
-                                'seating_section_id' => $section->id,
-                                'seating_table_id' => $tableIds[$rawTableId] ?? null,
-                                'row_label' => $this->str($seatData['row_label'] ?? null, 10),
-                                'row_position' => $this->int($seatData['row_position'] ?? 0, 0, 65535),
-                                'seat_label' => $this->str($seatData['seat_label'] ?? null, 10),
-                                'x' => $this->int($seatData['x'] ?? 0, -20000, 20000),
-                                'y' => $this->int($seatData['y'] ?? 0, -20000, 20000),
-                                'kind' => in_array($seatData['kind'] ?? '', ['standard', 'wheelchair', 'companion', 'restricted_view'], true)
-                                    ? $seatData['kind'] : 'standard',
-                                'aisle_after' => (bool) ($seatData['aisle_after'] ?? false),
-                                // The client's own number when it sent one: generateRows() sets the
-                                // seat's index WITHIN its row and generateTables() the chair's index
-                                // at its table. Overwriting both with the flat array index left a
-                                // table's chairs numbered 40, 41, 42 - ordering still worked, but
-                                // the orphan rule's notion of adjacency within a row, and any
-                                // "seat 3 at table 4" reference, lose the only value that means it.
-                                'position' => isset($seatData['position'])
-                                    ? $this->int($seatData['position'], 0, 65535)
-                                    : $seatIndex,
-                            ]
-                        );
-                        $keptSeats[] = $seat->id;
-                    }
+                    $this->saveSectionRows($section, $sectionData, $existingTables, $existingSeats, $ownerAttrs, $keptTables, $keptSeats);
                 }
             }
 
@@ -296,6 +242,70 @@ class SeatingStructureService
                 $keptSeats, $keptSections, $keptTables, $keptLevels,
                 $decorationsDeclared ? $existingDecorations : null, $keptDecorations);
         });
+    }
+
+    /**
+     * One section's tables and seats, as save() writes them: a table first, so a seat can name the
+     * table by the id the client sent it under, then each seat. The ids kept are added to the
+     * lists save() hands removeMissing().
+     */
+    private function saveSectionRows(SeatingSection $section, array $sectionData, $existingTables, $existingSeats, array $ownerAttrs, array &$keptTables, array &$keptSeats): void
+    {
+        $tableIds = [];
+        foreach (array_values($sectionData['tables'] ?? []) as $tableData) {
+            $table = $this->upsert(
+                $existingTables, $tableData['id'] ?? null,
+                fn () => new SeatingTable,
+                [
+                    'seating_section_id' => $section->id,
+                    'label' => $this->str($tableData['label'] ?? '', 50) ?: '?',
+                    'shape' => ($tableData['shape'] ?? 'round') === 'rect' ? 'rect' : 'round',
+                    'seat_count' => $this->int($tableData['seat_count'] ?? 0, 0, 64),
+                    'booking_mode' => in_array($tableData['booking_mode'] ?? '', ['seat', 'whole', 'either'], true)
+                        ? $tableData['booking_mode'] : 'seat',
+                    'x' => $this->int($tableData['x'] ?? 0, -20000, 20000),
+                    'y' => $this->int($tableData['y'] ?? 0, -20000, 20000),
+                    'rotation' => $this->int($tableData['rotation'] ?? 0, -360, 360),
+                    'width' => $this->int($tableData['width'] ?? 120, 10, 5000),
+                    'height' => $this->int($tableData['height'] ?? 120, 10, 5000),
+                ]
+            );
+            $keptTables[] = $table->id;
+            // The client references a table by whatever id it sent, which for a new
+            // table is a temporary one - map it to the real row for the seats below.
+            $tableIds[(string) ($tableData['id'] ?? '')] = $table->id;
+        }
+
+        foreach (array_values($sectionData['seats'] ?? []) as $seatIndex => $seatData) {
+            $rawTableId = (string) ($seatData['table_id'] ?? '');
+
+            $seat = $this->upsert(
+                $existingSeats, $seatData['id'] ?? null,
+                fn () => new SeatingSeat($ownerAttrs),
+                [
+                    'seating_section_id' => $section->id,
+                    'seating_table_id' => $tableIds[$rawTableId] ?? null,
+                    'row_label' => $this->str($seatData['row_label'] ?? null, 10),
+                    'row_position' => $this->int($seatData['row_position'] ?? 0, 0, 65535),
+                    'seat_label' => $this->str($seatData['seat_label'] ?? null, 10),
+                    'x' => $this->int($seatData['x'] ?? 0, -20000, 20000),
+                    'y' => $this->int($seatData['y'] ?? 0, -20000, 20000),
+                    'kind' => in_array($seatData['kind'] ?? '', ['standard', 'wheelchair', 'companion', 'restricted_view'], true)
+                        ? $seatData['kind'] : 'standard',
+                    'aisle_after' => (bool) ($seatData['aisle_after'] ?? false),
+                    // The client's own number when it sent one: generateRows() sets the
+                    // seat's index WITHIN its row and generateTables() the chair's index
+                    // at its table. Overwriting both with the flat array index left a
+                    // table's chairs numbered 40, 41, 42 - ordering still worked, but
+                    // the orphan rule's notion of adjacency within a row, and any
+                    // "seat 3 at table 4" reference, lose the only value that means it.
+                    'position' => isset($seatData['position'])
+                        ? $this->int($seatData['position'], 0, 65535)
+                        : $seatIndex,
+                ]
+            );
+            $keptSeats[] = $seat->id;
+        }
     }
 
     /**
