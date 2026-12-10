@@ -169,6 +169,62 @@ final class GeminiClient
         $apiKey = config('services.google.gemini_key');
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key=".$apiKey;
 
+        $data = self::requestBody($model, $prompt, $imageData, $purpose, $options);
+
+        [$response, $curlErrno, $httpCode] = self::post($url, $data, $options['timeout'] ?? 55);
+
+        if ($curlErrno === CURLE_OPERATION_TIMEDOUT) {
+            $exception = new \Exception('Gemini API request timed out');
+
+            \Sentry\withScope(function (Scope $scope) use ($exception, $prompt): void {
+                $scope->setLevel(Severity::warning());
+                $scope->setTag('service', 'gemini');
+                $scope->setTag('error_type', 'timeout');
+                $scope->setContext('gemini_api', [
+                    'prompt_length' => strlen($prompt),
+                ]);
+                \Sentry\captureException($exception);
+            });
+
+            return null;
+        }
+
+        if ($httpCode !== 200) {
+            return self::failure($response, $httpCode, $prompt);
+        }
+
+        $data = json_decode($response, true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            \Log::error('Failed to parse Gemini API response: '.$response);
+            throw new \Exception('Invalid JSON response from Gemini API');
+        }
+
+        if (! isset($data['candidates'][0]['content']['parts'][0]['text'])) {
+            \Log::error('Unexpected Gemini API response structure: '.json_encode($data));
+            throw new \Exception('Unexpected response structure from Gemini API');
+        }
+
+        $text = $data['candidates'][0]['content']['parts'][0]['text'];
+        $parsed = json_decode($text, true);
+
+        // Handle both array and object response formats
+        if (is_array($parsed) && isset($parsed[0])) {
+            $data = $parsed;
+        } else {
+            $data = [$parsed];
+        }
+
+        // \Log::info("Parsed data: " . json_encode($data));
+
+        return $data;
+    }
+
+    /**
+     * What sendRequest() posts: the prompt, the pictures and a system instruction, with the
+     * generation config fitted to the model and always asking for JSON.
+     */
+    private static function requestBody(string $model, $prompt, $imageData, $purpose, array $options): array
+    {
         $data = [
             'contents' => [
                 [
@@ -221,107 +277,71 @@ final class GeminiClient
             $data['contents'][0]['parts'][] = ['text' => $prompt];
         }
 
-        [$response, $curlErrno, $httpCode] = self::post($url, $data, $options['timeout'] ?? 55);
+        return $data;
+    }
 
-        if ($curlErrno === CURLE_OPERATION_TIMEDOUT) {
-            $exception = new \Exception('Gemini API request timed out');
+    /**
+     * An answer that is not a 200: null for a spent quota or an overloaded model (reported to
+     * Sentry, never shown), and an exception with Gemini's own message, or the status, otherwise.
+     */
+    private static function failure($response, int $httpCode, $prompt)
+    {
+        \Log::error('Gemini API error response: '.$response);
 
-            \Sentry\withScope(function (Scope $scope) use ($exception, $prompt): void {
-                $scope->setLevel(Severity::warning());
-                $scope->setTag('service', 'gemini');
-                $scope->setTag('error_type', 'timeout');
-                $scope->setContext('gemini_api', [
-                    'prompt_length' => strlen($prompt),
-                ]);
-                \Sentry\captureException($exception);
-            });
+        // Try to extract the specific error message from the response
+        $errorData = json_decode($response, true);
+        if (json_last_error() === JSON_ERROR_NONE && isset($errorData['error']['message'])) {
+            $errorMessage = $errorData['error']['message'];
+            $errorStatus = $errorData['error']['status'] ?? null;
 
-            return null;
-        }
+            // Check if this is a quota exceeded error
+            if (str_contains($errorMessage, 'quota') || str_contains($errorMessage, 'Quota exceeded')) {
+                // Log to Sentry but don't throw - return null so user doesn't see error
+                $exception = new \Exception('Gemini API quota exceeded: '.$errorMessage);
 
-        if ($httpCode !== 200) {
-            \Log::error('Gemini API error response: '.$response);
+                \Sentry\withScope(function (Scope $scope) use ($exception, $httpCode, $response, $prompt): void {
+                    $scope->setLevel(Severity::error());
+                    $scope->setTag('service', 'gemini');
+                    $scope->setTag('error_type', 'quota_exceeded');
+                    $scope->setContext('gemini_api', [
+                        'http_code' => $httpCode,
+                        'response' => $response,
+                        'prompt_length' => strlen($prompt),
+                    ]);
+                    \Sentry\captureException($exception);
+                });
 
-            // Try to extract the specific error message from the response
-            $errorData = json_decode($response, true);
-            if (json_last_error() === JSON_ERROR_NONE && isset($errorData['error']['message'])) {
-                $errorMessage = $errorData['error']['message'];
-                $errorStatus = $errorData['error']['status'] ?? null;
-
-                // Check if this is a quota exceeded error
-                if (str_contains($errorMessage, 'quota') || str_contains($errorMessage, 'Quota exceeded')) {
-                    // Log to Sentry but don't throw - return null so user doesn't see error
-                    $exception = new \Exception('Gemini API quota exceeded: '.$errorMessage);
-
-                    \Sentry\withScope(function (Scope $scope) use ($exception, $httpCode, $response, $prompt): void {
-                        $scope->setLevel(Severity::error());
-                        $scope->setTag('service', 'gemini');
-                        $scope->setTag('error_type', 'quota_exceeded');
-                        $scope->setContext('gemini_api', [
-                            'http_code' => $httpCode,
-                            'response' => $response,
-                            'prompt_length' => strlen($prompt),
-                        ]);
-                        \Sentry\captureException($exception);
-                    });
-
-                    return null;
-                }
-
-                // Check if this is a model overloaded/unavailable error (503 or UNAVAILABLE status)
-                if ($httpCode === 503 ||
-                    $errorStatus === 'UNAVAILABLE' ||
-                    str_contains(strtolower($errorMessage), 'overloaded') ||
-                    str_contains(strtolower($errorMessage), 'overload')) {
-                    // Log to Sentry but don't throw - return null so user doesn't see error
-                    $exception = new \Exception('Gemini API model overloaded: '.$errorMessage);
-
-                    \Sentry\withScope(function (Scope $scope) use ($exception, $httpCode, $response, $prompt, $errorStatus): void {
-                        $scope->setLevel(Severity::warning());
-                        $scope->setTag('service', 'gemini');
-                        $scope->setTag('error_type', 'model_overloaded');
-                        $scope->setContext('gemini_api', [
-                            'http_code' => $httpCode,
-                            'status' => $errorStatus,
-                            'response' => $response,
-                            'prompt_length' => strlen($prompt),
-                        ]);
-                        \Sentry\captureException($exception);
-                    });
-
-                    return null;
-                }
-
-                throw new \Exception($errorMessage);
+                return null;
             }
 
-            throw new \Exception('Gemini API request failed with status code: '.$httpCode);
+            // Check if this is a model overloaded/unavailable error (503 or UNAVAILABLE status)
+            if ($httpCode === 503 ||
+                $errorStatus === 'UNAVAILABLE' ||
+                str_contains(strtolower($errorMessage), 'overloaded') ||
+                str_contains(strtolower($errorMessage), 'overload')) {
+                // Log to Sentry but don't throw - return null so user doesn't see error
+                $exception = new \Exception('Gemini API model overloaded: '.$errorMessage);
+
+                \Sentry\withScope(function (Scope $scope) use ($exception, $httpCode, $response, $prompt, $errorStatus): void {
+                    $scope->setLevel(Severity::warning());
+                    $scope->setTag('service', 'gemini');
+                    $scope->setTag('error_type', 'model_overloaded');
+                    $scope->setContext('gemini_api', [
+                        'http_code' => $httpCode,
+                        'status' => $errorStatus,
+                        'response' => $response,
+                        'prompt_length' => strlen($prompt),
+                    ]);
+                    \Sentry\captureException($exception);
+                });
+
+                return null;
+            }
+
+            throw new \Exception($errorMessage);
         }
 
-        $data = json_decode($response, true);
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            \Log::error('Failed to parse Gemini API response: '.$response);
-            throw new \Exception('Invalid JSON response from Gemini API');
-        }
-
-        if (! isset($data['candidates'][0]['content']['parts'][0]['text'])) {
-            \Log::error('Unexpected Gemini API response structure: '.json_encode($data));
-            throw new \Exception('Unexpected response structure from Gemini API');
-        }
-
-        $text = $data['candidates'][0]['content']['parts'][0]['text'];
-        $parsed = json_decode($text, true);
-
-        // Handle both array and object response formats
-        if (is_array($parsed) && isset($parsed[0])) {
-            $data = $parsed;
-        } else {
-            $data = [$parsed];
-        }
-
-        // \Log::info("Parsed data: " . json_encode($data));
-
-        return $data;
+        throw new \Exception('Gemini API request failed with status code: '.$httpCode);
     }
 
     /**
