@@ -6,10 +6,14 @@ use App\Models\AnalyticsDaily;
 use App\Models\AnalyticsReferrersDaily;
 use App\Models\Role;
 use App\Models\Setting;
+use App\Models\TranslationOverride;
+use App\Models\TranslationSuggestion;
 use App\Models\User;
+use App\Services\Translation\TranslationOverrideService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
@@ -221,6 +225,99 @@ class PageScriptsJourneyTest extends DuskTestCase
             $browser->waitUsing(10, 100, fn () => str_contains($browser->driver->getCurrentURL(), 'cards=7d'), 'The range never reached the address.');
 
             $this->assertNoErrors($browser, 'admin dashboard');
+        });
+    }
+
+    private function platformAdmin(): User
+    {
+        $admin = $this->person('Marge Simpson', 'marge@gmail.com');
+        $admin->is_admin = true;
+        $admin->save();
+        $this->role($admin, 'talent', 'margesimpson', 'Marge Simpson Band');
+
+        return $admin;
+    }
+
+    /** A platform admin's page asks for the password again first. */
+    private function visitAsAdmin(Browser $browser, User $admin, string $path): void
+    {
+        $browser->loginAs($admin)->visit($path);
+        if (str_contains($browser->driver->getCurrentURL(), '/admin/confirm-password')) {
+            $browser->type('#password', 'password')
+                ->press(__('messages.confirm'))
+                ->waitForLocation(parse_url($path, PHP_URL_PATH));
+        }
+    }
+
+    /**
+     * /admin/translations (its Vue app): the strings arrive from their own address, a search
+     * narrows them, a typed translation is marked unsaved, and Save stores it and marks it so.
+     */
+    public function test_the_translation_manager_loads_searches_and_saves(): void
+    {
+        $admin = $this->platformAdmin();
+        Cache::flush();
+
+        // Saving publishes the override as a file the server reads (TranslationOverrideService::publish()),
+        // which outlives the database's truncation: it is taken back however the journey ends.
+        try {
+            $this->browse(function (Browser $browser) use ($admin) {
+                $this->watchErrors($browser);
+                $this->visitAsAdmin($browser, $admin, '/admin/translations');
+                $browser->waitFor('#translations-app tbody tr', 20);
+
+                $browser->type('#tr-search', 'realtime_cards_range')
+                    ->waitUsing(10, 100, fn () => count($browser->elements('#translations-app tbody tr')) === 1, 'The search never narrowed the list to one string.')
+                    ->assertSeeIn('#translations-app tbody tr', 'realtime_cards_range');
+
+                $browser->type('#translations-app tbody tr textarea', 'Span of time')
+                    ->waitForTextIn('#translations-app tbody tr', __('messages.unsaved'));
+                $browser->script('Array.prototype.find.call(document.querySelectorAll("#translations-app button"), function (b) { return b.textContent.trim() === '.json_encode(__('messages.save')).'; }).click();');
+                $browser->waitForTextIn('#translations-app tbody tr', __('messages.customized'), 15);
+
+                $this->assertNoErrors($browser, 'translation manager');
+            });
+
+            $this->assertSame('Span of time', TranslationOverride::query()->where('key', 'realtime_cards_range')->value('value'));
+        } finally {
+            app(TranslationOverrideService::class)->revert('en', 'messages', ['realtime_cards_range']);
+        }
+    }
+
+    /**
+     * /admin/translations/suggestions (its Vue app): what other installs suggested arrives from
+     * its own address, a filter asks again, and approving a row takes it off the pending list.
+     */
+    public function test_the_suggestions_page_lists_filters_and_approves(): void
+    {
+        $admin = $this->platformAdmin();
+        TranslationSuggestion::create([
+            'instance_id' => (string) Str::uuid(),
+            'locale' => 'fr',
+            'group' => 'messages',
+            'key' => 'home',
+            'suggested_value' => 'Maison',
+            'shipped_value' => 'Accueil',
+            'app_version' => 'v1.0.118',
+            'status' => 'pending',
+        ]);
+        Cache::flush();
+
+        $this->browse(function (Browser $browser) use ($admin) {
+            $this->watchErrors($browser);
+            $this->visitAsAdmin($browser, $admin, '/admin/translations/suggestions');
+            $browser->waitForTextIn('#suggestions-app tbody', 'Maison', 20);
+
+            // A filter asks again: a language with nothing suggested is the empty state.
+            $browser->script('var s = document.getElementById("sg-locale"); s.value = "de"; s.dispatchEvent(new Event("change"));');
+            $browser->waitFor('#suggestions-app .page-empty', 15);
+            $browser->script('var s = document.getElementById("sg-locale"); s.value = "fr"; s.dispatchEvent(new Event("change"));');
+            $browser->waitForTextIn('#suggestions-app tbody', 'Maison', 15);
+
+            $browser->script('Array.prototype.find.call(document.querySelectorAll("#suggestions-app tbody button"), function (b) { return b.textContent.trim() === '.json_encode(__('messages.approve')).'; }).click();');
+            $browser->waitUsing(15, 200, fn () => TranslationSuggestion::query()->where('status', 'approved')->exists(), 'Approving never reached the server.');
+
+            $this->assertNoErrors($browser, 'translation suggestions');
         });
     }
 }
