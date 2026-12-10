@@ -1054,6 +1054,14 @@ class MarketingController extends Controller
     }
 
     /**
+     * Event Flyer Maker page: a free tool that runs in the browser alone
+     */
+    public function eventFlyerMaker()
+    {
+        return view('marketing.event-flyer-maker');
+    }
+
+    /**
      * Free tools hub: every free tool whose page exists (config/marketing_tools.php)
      */
     public function tools()

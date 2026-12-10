@@ -69,6 +69,10 @@ echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
         {!! $lastmodTag('/seating-chart-maker') !!}
     </url>
     <url>
+        <loc>{{ url('/event-flyer-maker') }}</loc>
+        {!! $lastmodTag('/event-flyer-maker') !!}
+    </url>
+    <url>
         <loc>{{ url('/eventbrite-alternative') }}</loc>
         {!! $lastmodTag('/eventbrite-alternative') !!}
     </url>

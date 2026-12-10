@@ -139,6 +139,15 @@ return [
 
     // A free tool. The pages an agenda leads to: where a timed agenda is the event (a conference,
     // in a room or online), the page an agenda is published on, and the hub of the free tools.
+    // A free tool. The pages a flyer leads to: the event page its link or QR code opens, free
+    // sign-ups on it, the graphics the app makes once the events are listed, and the other tools.
+    'event-flyer-maker' => [
+        ['title' => 'Event Landing Page', 'path' => '/event-landing-page', 'blurb' => 'Every event gets a free page: the flyer, the date, a map and a ticket button.'],
+        ['title' => 'Free Registration & RSVP', 'path' => '/features/registration', 'blurb' => 'Free sign-ups with a cap per date, a waitlist and a QR code, on every plan.'],
+        ['title' => 'Event Graphics', 'path' => '/features/event-graphics', 'blurb' => 'Once your events are listed, the app makes the week\'s post from them.'],
+        ['title' => 'Free Event Planning Tools', 'path' => '/tools', 'blurb' => 'An agenda maker, a ticket fee calculator and the rest of our free tools, all running in your browser with no account.'],
+    ],
+
     'event-agenda-maker' => [
         ['title' => 'For Conferences & Expos', 'path' => '/for-conferences-and-expos', 'blurb' => 'A booth map exhibitors find themselves on, and visitors search by company.'],
         ['title' => 'For Virtual Conferences', 'path' => '/for-virtual-conferences', 'blurb' => 'One event per day with a timed agenda inside it and one join link.'],
@@ -491,7 +500,7 @@ return [
         ['title' => 'AI Features', 'path' => '/features/ai', 'blurb' => 'Parse events from text, generate flyers, and translate content with AI.'],
         ['title' => 'Newsletters', 'path' => '/features/newsletters', 'blurb' => 'Send branded newsletters to your followers and ticket buyers.'],
         ['title' => 'All Features', 'path' => '/features', 'blurb' => 'Every feature on one page, with the plan each one needs.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
+        ['title' => 'Event Flyer Maker', 'path' => '/event-flyer-maker', 'blurb' => 'One flyer by hand, in eight designs and five sizes, for social media and print. Free, no account.'],
     ],
 
     'features/feedback' => [

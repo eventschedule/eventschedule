@@ -144,6 +144,7 @@ class GenerateSocialImages extends Command
         'ticket-fee-calculator' => '/ticket-fee-calculator',
         'event-agenda-maker' => '/event-agenda-maker',
         'seating-chart-maker' => '/seating-chart-maker',
+        'event-flyer-maker' => '/event-flyer-maker',
         'tools' => '/tools',
         'add-to-calendar-generator' => '/add-to-calendar-generator',
         'eventbrite-alternative' => '/eventbrite-alternative',

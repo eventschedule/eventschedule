@@ -39,6 +39,7 @@ export default defineConfig({
                 'resources/js/agenda-maker.js',
                 'resources/js/add-to-calendar.js',
                 'resources/js/seating-chart-maker.js',
+                'resources/js/flyer-maker.js',
                 //'resources/js/leaflet.js',
                 'resources/css/app.css',
                 'resources/css/marketing-app.css',
