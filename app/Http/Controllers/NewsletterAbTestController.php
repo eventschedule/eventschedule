@@ -3,17 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\EvaluateAbTestWinner;
-use App\Jobs\SendNewsletterBatch;
 use App\Models\Newsletter;
 use App\Models\NewsletterAbTest;
-use App\Models\NewsletterRecipient;
 use App\Services\Audience\AudienceMailGuard;
 use App\Services\Newsletters\NewsletterService;
 use App\Services\Schedules\ScheduleLimits;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * A schedule newsletter's A/B test: making the second variant, and sending the test.
@@ -195,93 +191,9 @@ class NewsletterAbTestController extends Controller
             }
         }
 
-        $sampleSize = (int) ceil($allRecipients->count() * ($abTest->sample_percentage / 100));
-        $sample = $allRecipients->random(min($sampleSize, $allRecipients->count()));
-
-        // Split sample between variants
-        $halfSize = (int) ceil($sample->count() / 2);
-        $sampleA = $sample->slice(0, $halfSize)->values();
-        $sampleB = $sample->slice($halfSize)->values();
-
-        // Send each variant to its sample
-        $variantData = [
-            ['newsletter' => $variants->where('ab_variant', 'A')->first(), 'recipients' => $sampleA],
-            ['newsletter' => $variants->where('ab_variant', 'B')->first(), 'recipients' => $sampleB],
-        ];
-
-        // One instant for both variants, which the remainder inherits (replicate()): an Events
-        // block with a date range lists the same events to every reader of the test.
-        $eventsAsOf = now()->format('Y-m-d H:i:s');
-
-        DB::beginTransaction();
-        try {
-            foreach ($variantData as $variant) {
-                $vn = $variant['newsletter'];
-
-                // Atomic status update to prevent double-send on double-click
-                $updated = Newsletter::where('id', $vn->id)
-                    ->whereIn('status', ['draft', 'scheduled'])
-                    ->whereNull('repeat')
-                    ->update(['status' => 'sending', 'send_token' => Str::random(64), 'events_as_of' => $eventsAsOf]);
-
-                if ($updated === 0) {
-                    continue;
-                }
-
-                $vn->refresh();
-
-                $chunk = [];
-                foreach ($variant['recipients'] as $recipient) {
-                    $chunk[] = [
-                        'newsletter_id' => $vn->id,
-                        'user_id' => $recipient->user_id,
-                        'email' => $recipient->email,
-                        'name' => $recipient->name,
-                        'token' => Str::random(64),
-                        'status' => 'pending',
-                    ];
-                    if (count($chunk) >= 500) {
-                        NewsletterRecipient::insert($chunk);
-                        $chunk = [];
-                    }
-                }
-                if (! empty($chunk)) {
-                    NewsletterRecipient::insert($chunk);
-                }
-            }
-            DB::commit();
-        } catch (\Exception $e) {
-            DB::rollBack();
-            // Reset variant statuses
-            foreach ($variantData as $variant) {
-                $variant['newsletter']?->update(['status' => 'draft', 'send_token' => null]);
-            }
-            $abTest->update(['status' => 'pending']);
-            report($e);
-
+        if (! $service->sendAbTestSample($abTest, $variants, $allRecipients)) {
             return back()->with('error', __('messages.newsletter_send_failed'));
         }
-
-        // Dispatch batch jobs outside the transaction
-        foreach ($variantData as $variant) {
-            $vn = $variant['newsletter'];
-            if ($vn->status !== 'sending') {
-                continue;
-            }
-
-            $batchIndex = 0;
-            NewsletterRecipient::where('newsletter_id', $vn->id)
-                ->where('status', 'pending')
-                ->chunkById(50, function ($recipientChunk) use ($vn, &$batchIndex) {
-                    SendNewsletterBatch::dispatch($vn->id, $recipientChunk->pluck('id')->toArray())
-                        ->delay(now()->addSeconds($batchIndex * 15));
-                    $batchIndex++;
-                });
-        }
-
-        // Schedule winner evaluation
-        EvaluateAbTestWinner::dispatch($abTest->id)
-            ->delay(now()->addHours($abTest->winner_wait_hours));
 
         return redirect()->route('newsletter.index', $this->roleIdParam($role))
             ->with('status', __('messages.ab_test_sending'));
