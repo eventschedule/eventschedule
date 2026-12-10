@@ -135,27 +135,7 @@ class IcsImportUtils
 
         $stable = self::stableIds($families, $signatures, $nameless);
 
-        // A moved or cancelled date names the id it was written with, which several entries
-        // may share. It belongs to one that repeats: left with whichever came first, a one-off,
-        // the series kept the date as it was and lost the change. With two series under one id
-        // there is no telling whose it is, and the first of them gets it. (An id made of digits
-        // comes back from an array key as an integer, so the two are compared as text.)
-        foreach ($families as $shared => $ids) {
-            if (count($ids) < 2 || empty($entries[$shared]['overrides'])) {
-                continue;
-            }
-            foreach ($ids as $id) {
-                $master = $entries[$id]['masters'][0];
-                if (isset($master->RRULE) || isset($master->RDATE)) {
-                    if ((string) $id !== (string) $shared) {
-                        $entries[$id]['overrides'] = $entries[$shared]['overrides'];
-                        unset($entries[$shared]['overrides']);
-                    }
-
-                    break;
-                }
-            }
-        }
+        self::giveOverridesToSeries($families, $entries);
 
         $rows = [];
         $seen = [];
@@ -227,6 +207,37 @@ class IcsImportUtils
         usort($rows, fn ($a, $b) => [$a['sort_at'], $a['event_name']] <=> [$b['sort_at'], $b['event_name']]);
 
         return ['rows' => $rows, 'skipped' => $skipped, 'seen' => $seen, 'complete' => $complete];
+    }
+
+    /**
+     * The moved and cancelled dates of an id several entries share, handed to the one of them that
+     * repeats (read()).
+     *
+     * @param  array<string, list<string>>  $families  The ids used in this read, by the UID they share.
+     */
+    private static function giveOverridesToSeries(array $families, array &$entries): void
+    {
+        // A moved or cancelled date names the id it was written with, which several entries
+        // may share. It belongs to one that repeats: left with whichever came first, a one-off,
+        // the series kept the date as it was and lost the change. With two series under one id
+        // there is no telling whose it is, and the first of them gets it. (An id made of digits
+        // comes back from an array key as an integer, so the two are compared as text.)
+        foreach ($families as $shared => $ids) {
+            if (count($ids) < 2 || empty($entries[$shared]['overrides'])) {
+                continue;
+            }
+            foreach ($ids as $id) {
+                $master = $entries[$id]['masters'][0];
+                if (isset($master->RRULE) || isset($master->RDATE)) {
+                    if ((string) $id !== (string) $shared) {
+                        $entries[$id]['overrides'] = $entries[$shared]['overrides'];
+                        unset($entries[$shared]['overrides']);
+                    }
+
+                    break;
+                }
+            }
+        }
     }
 
     /**
