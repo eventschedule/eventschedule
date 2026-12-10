@@ -563,6 +563,25 @@ class NewsletterDesignTest extends TestCase
         $this->assertTrue($rows['Ticketed Night']['buy']);
     }
 
+    /** Tickets sold elsewhere print the price their owner typed, as the event page does: one, or a range. */
+    public function test_a_price_typed_under_tickets_elsewhere_is_printed_as_typed(): void
+    {
+        $role = $this->venue();
+        $elsewhere = ['registration_url' => 'https://tickets.example.org/e/1', 'ticket_currency_code' => 'USD'];
+        $this->event($role, 'Range Night', 4, 20, $elsewhere + ['ticket_price' => 60, 'ticket_price_max' => 80]);
+        $this->event($role, 'One Price Night', 5, 20, $elsewhere + ['ticket_price' => 25]);
+        $this->event($role, 'Free To Night', 6, 20, $elsewhere + ['ticket_price' => 0, 'ticket_price_max' => 30]);
+        $this->event($role, 'No Link Night', 7, 20, ['ticket_price' => 25, 'ticket_currency_code' => 'USD']);
+
+        $rows = $this->rows($role);
+
+        $this->assertSame('$60 - $80', $rows['Range Night']['price']);
+        $this->assertSame('$25', $rows['One Price Night']['price']);
+        $this->assertSame('Free - $30', $rows['Free To Night']['price']);
+        $this->assertNull($rows['No Link Night']['price'], 'the event page shows no price without a link to buy at');
+        $this->assertFalse($rows['Range Night']['buy'], 'the button opens the event page, which links out');
+    }
+
     public function test_a_series_announced_months_ahead_is_listed_and_the_schedule_page_keeps_its_own_horizon(): void
     {
         $role = $this->venue();

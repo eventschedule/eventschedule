@@ -78,6 +78,8 @@
       'required' => __('messages.field_required'),
       'valid_email' => __('messages.please_enter_valid_email'),
       'valid_url' => __('messages.invalid_url'),
+      'price_max_needs_min' => __('messages.ticket_price_max_needs_min'),
+      'price_max_below_min' => __('messages.ticket_price_max_below_min'),
       'password_min' => __('messages.password_min_chars'),
       'optional' => __('messages.optional'),
       'free' => __('messages.free'),
@@ -109,6 +111,7 @@
       'short_description' => __('messages.short_description'),
       'description' => __('messages.description'),
       'ticket_price' => __('messages.price'),
+      'ticket_price_max' => __('messages.ticket_price_max'),
       'registration_url' => __('messages.registration_url'),
       'coupon_code' => __('messages.coupon_code'),
       'category_id' => __('messages.category'),
@@ -424,12 +427,17 @@
                         <div class="gs-in-row">
                           <input id="submit_ticket_price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" v-model="event.ticket_price" autocomplete="off" :class="bad('ticket_price')"
                             class="gs-in">
+                          {{-- The top of a range ("60 - 80"), optional. --}}
+                          <span class="gs-in-dash" aria-hidden="true">&ndash;</span>
+                          <input id="submit_ticket_price_max" type="number" min="0" step="0.01" inputmode="decimal" placeholder="{{ __('messages.ticket_price_max_placeholder') }}" aria-label="{{ __('messages.ticket_price_max') }}"
+                            v-model="event.ticket_price_max" autocomplete="off" :class="bad('ticket_price_max')" class="gs-in">
                           <select v-model="event.ticket_currency_code" aria-label="{{ __('messages.currency') }}" style="min-width: 5.75rem"
                             class="gs-in gs-in-unit">
                             <option v-for="c in currencies" :key="c.value" :value="c.value">@{{ c.value }}</option>
                           </select>
                         </div>
                         <p v-if="msg('ticket_price')" class="gs-err">@{{ msg('ticket_price') }}</p>
+                        <p v-if="msg('ticket_price_max')" class="gs-err">@{{ msg('ticket_price_max') }}</p>
                       </div>
                       <div>
                         <label for="submit_registration_url" class="{{ $lb }}">{{ __('messages.registration_url') }}<span v-if="requiredFields.registration_url" class="gs-star" aria-hidden="true"> *</span></label>

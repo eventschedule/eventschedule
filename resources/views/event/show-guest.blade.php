@@ -1001,11 +1001,15 @@
             </svg>
           </div>
           <div class="flex flex-col">
+            {{-- One price, or the range typed ("₪60 - ₪80"), worded as tickets sold here are. --}}
+            @php
+                $elsewhereSays = (new \App\View\Events\EventPrices($event))->elsewherePriceText(true);
+            @endphp
             <span class="gk-fact-main">
-              @if ($event->ticket_price == 0)
+              @if ($elsewhereSays === null)
                 {{ __('messages.free_entry') }}
               @else
-                {{ \App\Utils\MoneyUtils::format($event->ticket_price, $event->ticket_currency_code) }}
+                {{ $elsewhereSays }}
               @endif
             </span>
             @php

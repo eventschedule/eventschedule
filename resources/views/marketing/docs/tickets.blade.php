@@ -507,7 +507,7 @@
                     </tr>
                     <tr>
                         <td>Price</td>
-                        <td>A display-only price, with its currency beside it. Leave it blank if you do not know it; enter <code class="doc-inline-code">0</code> and the event page reads "Free entry". It only shows once a Registration URL is set.</td>
+                        <td>A display-only price, with its currency beside it. Leave it blank if you do not know it; enter <code class="doc-inline-code">0</code> and the event page reads "Free entry". It only shows once a Registration URL is set. For a range (a presale and a door price, or several ticket types on the other site), fill the second box, <strong class="text-gray-900 dark:text-white">Up to</strong>, with the highest price: the event page and your newsletters then read <code class="doc-inline-code">$60 - $80</code>, the cards of your schedule's list <code class="doc-inline-code">From $60</code>, and a range that starts at <code class="doc-inline-code">0</code> reads <code class="doc-inline-code">Free - $80</code>. The highest price cannot be lower than the price, and is left out when it is the same.</td>
                     </tr>
                     <tr>
                         <td>Coupon Code</td>

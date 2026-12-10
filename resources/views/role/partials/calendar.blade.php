@@ -175,7 +175,7 @@
                 'start_date' => $event->starts_at ? $event->getStartDateTime(null, true)->format('Y-m-d') : null,
                 'is_online' => !empty($event->event_url),
                 'registration_url' => $event->registrationHref(),
-                'ticket_price' => $event->ticket_price,
+                ...(new \App\View\Events\EventPrices($event))->elsewhereCardFields(), // ticket_price, and a range's words
                 'ticket_currency_code' => $event->ticket_currency_code,
                 'coupon_code' => $event->coupon_code,
                 'coupon_discount_label' => (new \App\View\Events\EventPrices($event))->couponDiscountLabel(),
@@ -1193,8 +1193,8 @@
                                             </div>
                                             <div class="flex flex-col">
                                                 <span class="text-lg font-semibold text-gray-900 dark:text-white">
-                                                    <span v-if="event.ticket_price == 0">{{ $label('free_entry') }}</span>
-                                                    <span v-else v-text="formatPrice(event.ticket_price, event.ticket_currency_code)"></span>
+                                                    <span v-if="event.ticket_price == 0 && !event.ticket_price_label">{{ $label('free_entry') }}</span>
+                                                    <span v-else v-text="event.ticket_price_label || formatPrice(event.ticket_price, event.ticket_currency_code)"></span>
                                                 </span>
                                                 <span v-if="event.coupon_code || event.coupon_discount_label" class="text-sm text-gray-500 dark:text-gray-400"><span v-if="event.coupon_code">{{ __('messages.coupon_code') }}: <bdi v-text="event.coupon_code"></bdi></span><span v-if="event.coupon_code && event.coupon_discount_label"> &bull; </span><bdi v-if="event.coupon_discount_label" v-text="event.coupon_discount_label"></bdi></span>
                                             </div>
@@ -1565,8 +1565,8 @@
                                         </div>
                                         <div class="flex flex-col">
                                             <span class="text-lg font-semibold text-gray-900 dark:text-white">
-                                                <span v-if="event.ticket_price == 0">{{ $label('free_entry') }}</span>
-                                                <span v-else v-text="formatPrice(event.ticket_price, event.ticket_currency_code)"></span>
+                                                <span v-if="event.ticket_price == 0 && !event.ticket_price_label">{{ $label('free_entry') }}</span>
+                                                <span v-else v-text="event.ticket_price_label || formatPrice(event.ticket_price, event.ticket_currency_code)"></span>
                                             </span>
                                             <span v-if="event.coupon_code || event.coupon_discount_label" class="text-sm text-gray-500 dark:text-gray-400"><span v-if="event.coupon_code">{{ __('messages.coupon_code') }}: <bdi v-text="event.coupon_code"></bdi></span><span v-if="event.coupon_code && event.coupon_discount_label"> &bull; </span><bdi v-if="event.coupon_discount_label" v-text="event.coupon_discount_label"></bdi></span>
                                         </div>

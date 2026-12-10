@@ -29,10 +29,14 @@
   @if ($chipGone)
     <span class="gk-chip gk-chip-out">{{ __('messages.sold_out') }}</span>
   @elseif ($chipElsewhere)
-    @if ((float) $chipEvent->ticket_price == 0.0)
+    {{-- One price, or a range typed as one: "From ₪60" on a chip (EventPrices::elsewherePriceText()). --}}
+    @php
+        $chipElsewhereSays = (new \App\View\Events\EventPrices($chipEvent))->elsewherePriceText(false);
+    @endphp
+    @if ($chipElsewhereSays === null)
       <span class="gk-chip gk-chip-free">{{ $chipRole->customLabel('free_entry') }}</span>
     @else
-      <span class="gk-chip"><bdi>{{ \App\Utils\MoneyUtils::format($chipEvent->ticket_price, $chipEvent->ticket_currency_code) }}</bdi></span>
+      <span class="gk-chip"><bdi>{{ $chipElsewhereSays }}</bdi></span>
       @if ($chipEvent->coupon_code)
         <span class="gk-chip gk-chip-accent">{{ __('messages.coupon_code') }}: <bdi>{{ $chipEvent->coupon_code }}</bdi>@if ((new \App\View\Events\EventPrices($chipEvent))->couponDiscountLabel()) (<bdi>{{ (new \App\View\Events\EventPrices($chipEvent))->couponDiscountLabel() }}</bdi>)@endif</span>
       @endif

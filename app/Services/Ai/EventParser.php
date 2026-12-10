@@ -241,7 +241,8 @@ final class EventParser
             'event_postal_code' => '',
             'event_country_code' => '2-letter ISO 3166-1 alpha-2 country code, lowercase (e.g. "il", "us")',
             'registration_url' => '',
-            'ticket_price' => 'Price of admission (numeric value only, no currency symbol)',
+            'ticket_price' => 'Price of admission (numeric value only, no currency symbol); the lowest price when several are given',
+            'ticket_price_max' => 'Highest price, only when admission is a range or several prices (e.g. 80 for "60-80"); numeric value only, otherwise empty',
             'ticket_currency' => 'Currency code (e.g., USD, EUR, ILS) if price is mentioned',
             'venue_name' => '',
             'venue_name_en' => 'English translation, only if the venue name is not English',
@@ -380,17 +381,8 @@ final class EventParser
                 unset($data[$key]['category_name']);
             }
 
-            // Process ticket price - extract numeric value and clean up
-            if (! empty($item['ticket_price'])) {
-                $priceValue = $item['ticket_price'];
-                // Extract numeric value (handles strings like "$20", "20.00", "20 USD", etc.)
-                if (preg_match('/[\d,.]+/', $priceValue, $matches)) {
-                    $numericPrice = str_replace(',', '', $matches[0]);
-                    $data[$key]['ticket_price'] = (float) $numericPrice;
-                } else {
-                    unset($data[$key]['ticket_price']);
-                }
-            }
+            // Process ticket price - extract numeric values, a range ("60-80") into both ends
+            $data[$key] = self::readTicketPrice($data[$key], $item);
 
             // Process ticket currency - normalize to uppercase code
             if (! empty($item['ticket_currency'])) {
@@ -908,6 +900,39 @@ final class EventParser
         }
 
         return $data;
+    }
+
+    /**
+     * The admission price of a parsed row as numbers. "$20", "20.00" and "20 USD" are 20; a range
+     * ("60-80", "₪60 - ₪80", "60 to 80"), or a ticket_price_max the model answered, fills
+     * ticket_price_max too, which is kept only above the price (App\Services\Ticketing\ElsewherePrice).
+     */
+    private static function readTicketPrice(array $row, array $item): array
+    {
+        unset($row['ticket_price_max']);
+        if (empty($item['ticket_price'])) {
+            return $row;
+        }
+
+        $priceValue = (string) $item['ticket_price'];
+        if (! preg_match('/[\d,.]+/', $priceValue, $matches)) {
+            unset($row['ticket_price']);
+
+            return $row;
+        }
+        $row['ticket_price'] = (float) str_replace(',', '', $matches[0]);
+
+        $top = null;
+        if (preg_match('/^\D*?[\d,.]+\s*\D{0,4}?\s*(?:-|\x{2013}|\x{2014}|~|to)\s*\D{0,4}?\s*([\d,.]+)/iu', $priceValue, $range)) {
+            $top = (float) str_replace(',', '', $range[1]);
+        } elseif (! empty($item['ticket_price_max']) && preg_match('/[\d,.]+/', (string) $item['ticket_price_max'], $topMatch)) {
+            $top = (float) str_replace(',', '', $topMatch[0]);
+        }
+        if ($top !== null && $top > $row['ticket_price']) {
+            $row['ticket_price_max'] = $top;
+        }
+
+        return $row;
     }
 
     public static function parseEventParts($imageData = null, $textDescription = null, $aiPrompt = null, int $roleId = 0)

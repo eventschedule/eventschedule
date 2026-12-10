@@ -1955,6 +1955,7 @@ const EventImportConfig = window.EventImportConfig;
                             social_image: parsed.social_image,
                             registration_url: parsed.registration_url,
                             ticket_price: parsed.ticket_price,
+                            ticket_price_max: parsed.ticket_price_max,
                             coupon_code: parsed.coupon_code,
                             coupon_discount: parsed.coupon_discount,
                             coupon_discount_type: parsed.coupon_discount_type,

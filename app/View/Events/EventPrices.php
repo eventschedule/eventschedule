@@ -139,6 +139,67 @@ final class EventPrices
     }
 
     /**
+     * The price an owner typed under "Tickets elsewhere", worded by the same rule as tickets sold
+     * here (priceWording()): one price, or a range when a top above it was typed
+     * (App\Services\Ticketing\ElsewherePrice). Null where no price was typed. WHERE it is
+     * shown (a link to the other site, not sign-up, not beside tickets sold here) is each
+     * caller's own gate, as it always was: a list falls back on it for an event whose plan
+     * cannot sell the tickets it has.
+     *
+     * @return array{says: string, min: float, max: float, currency: ?string, range: bool}|null
+     */
+    public function elsewherePrice(): ?array
+    {
+        if ($this->event->ticket_price === null) {
+            return null;
+        }
+
+        $min = (float) $this->event->ticket_price;
+        $top = $this->event->ticket_price_max;
+        $max = $top !== null && (float) $top > $min ? (float) $top : $min;
+
+        return [
+            'says' => self::priceWording($min, $max),
+            'min' => $min,
+            'max' => $max,
+            'currency' => $this->event->ticket_currency_code,
+            'range' => $max > $min,
+        ];
+    }
+
+    /**
+     * elsewherePrice() in words, or null for none and for 'free', which each place says in its
+     * own words. $range as in priceText(): "₪60 - ₪80" where there is room, "From ₪60" on a chip.
+     */
+    public function elsewherePriceText(bool $range): ?string
+    {
+        $price = $this->elsewherePrice();
+
+        return $price ? self::priceText($price['says'], $price['min'], $price['max'], $price['currency'], $range) : null;
+    }
+
+    /**
+     * The "Tickets elsewhere" price as a list's card, row and month read it: `ticket_price`, the
+     * lowest (which decides Free entry and the row's button, as it always has), and
+     * `ticket_price_label`, the words of a RANGE in the chip's narrow style ("From ₪60",
+     * "Free - ₪80"), null for one price, which the list's script formats itself. The same two
+     * fields in every builder of a card (CalendarDataTrait and role/partials/calendar).
+     *
+     * @return array{ticket_price: mixed, ticket_price_label: ?string}
+     */
+    public function elsewhereCardFields(): array
+    {
+        $price = $this->elsewherePrice();
+
+        return [
+            'ticket_price' => $this->event->ticket_price,
+            'ticket_price_label' => $price && $price['range']
+                ? self::priceText($price['says'], $price['min'], $price['max'], $price['currency'], false)
+                : null,
+        ];
+    }
+
+    /**
      * What a schedule's list may say about this event's tickets, on a card (from a tablet up)
      * or a row (a phone): that they are free, what they cost, and the days with nothing or
      * little left. Never a count.
@@ -330,11 +391,12 @@ final class EventPrices
             return null;
         }
 
-        // getPrice() is the source {price} renders from, so a was/now line can never
-        // contradict it. It returns '' for the free cases it catches, but still returns 0.0
-        // when a free ticket sits beside a paid one and min() picks the zero - so test the
-        // number, not the empty string, or a free event with a stale discount renders '0'.
-        $base = (float) EventTextGenerator::getPrice($this->event);
+        // getLowestPrice() is the number {price} renders (a range typed under Tickets elsewhere
+        // starts from it), so a was/now line can never contradict it. It returns '' for the free
+        // cases it catches, but still returns 0.0 when a free ticket sits beside a paid one and
+        // min() picks the zero - so test the number, not the empty string, or a free event with
+        // a stale discount renders '0'.
+        $base = (float) EventTextGenerator::getLowestPrice($this->event);
 
         return $base > 0 ? $base : null;
     }

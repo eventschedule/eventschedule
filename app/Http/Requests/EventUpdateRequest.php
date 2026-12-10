@@ -11,6 +11,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Services\Events\EventTranslationEdits;
 use App\Services\Events\EventUrls;
+use App\Services\Ticketing\ElsewherePrice;
 use App\Utils\MoneyUtils;
 use App\Utils\SlugUtils;
 use App\Utils\UrlUtils;
@@ -101,7 +102,7 @@ class EventUpdateRequest extends FormRequest
         ], $this->couponDiscountRules($this->input('coupon_discount_type'), $this->storedCouponDiscountType()),
             $this->venueFieldRules(), $this->eventCustomFieldRules(),
             // A correction to the automatic translation (the Translation row under About).
-            EventTranslationEdits::rules(), FaqRows::rules());
+            EventTranslationEdits::rules(), FaqRows::rules(), ElsewherePrice::rules());
     }
 
     public function messages(): array
@@ -135,6 +136,11 @@ class EventUpdateRequest extends FormRequest
      */
     public function withValidator($validator): void
     {
+        // A price range under "Tickets elsewhere": a top needs a price, and is not below it. The
+        // form always posts the price beside it; a request that does not is held to the stored one.
+        $validator->after(fn ($validator) => ElsewherePrice::check($validator, $this->all(),
+            fn () => Event::whereKey((int) UrlUtils::decodeId($this->route('hash')))->value('ticket_price')));
+
         $validator->after(function ($validator) {
             $typed = SlugUtils::slugOrRomanize((string) $this->input('slug'));
 
@@ -181,7 +187,7 @@ class EventUpdateRequest extends FormRequest
 
     public function attributes(): array
     {
-        return $this->eventCustomFieldAttributes();
+        return $this->eventCustomFieldAttributes() + ['ticket_price_max' => __('messages.ticket_price_max')];
     }
 
     /**

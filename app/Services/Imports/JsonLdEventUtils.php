@@ -290,7 +290,7 @@ class JsonLdEventUtils
 
         // A whole day is a date as written: it is on no clock, so it is not moved to one.
         [$placed, $otherZone] = $start['all_day']
-            ? [\Carbon\CarbonImmutable::instance($start['at']), null]
+            ? [CarbonImmutable::instance($start['at']), null]
             : ImportedTime::place($start['at'], $start['states_zone'], $timezone, $keepLocalClock);
 
         $end = self::moment(self::text($node['endDate'] ?? ''), $timezone);
@@ -363,6 +363,7 @@ class JsonLdEventUtils
             'event_country_code' => $location['event_country_code'],
             'registration_url' => $registration,
             'ticket_price' => $offer['price'],
+            'ticket_price_max' => $offer['price_max'],
             'ticket_currency' => $offer['currency'],
             'category_name' => $category,
             'image_url' => self::absolute(self::image($node['image'] ?? null), $pageUrl) ?: null,
@@ -469,10 +470,15 @@ class JsonLdEventUtils
         return $result;
     }
 
-    /** @return array{url: string, price: string, currency: string} */
+    /**
+     * The first priced offer, and the top of its range where it is an AggregateOffer with a
+     * highPrice above its price (the event form's "60 - 80" under Tickets elsewhere).
+     *
+     * @return array{url: string, price: string, price_max: string, currency: string}
+     */
     private static function offer(mixed $offers): array
     {
-        $result = ['url' => '', 'price' => '', 'currency' => ''];
+        $result = ['url' => '', 'price' => '', 'price_max' => '', 'currency' => ''];
 
         foreach (self::listOf($offers) as $offer) {
             if (! is_array($offer)) {
@@ -485,6 +491,8 @@ class JsonLdEventUtils
             if ($result['price'] === '' && is_numeric($price) && (float) $price > 0) {
                 $result['price'] = $price;
                 $result['currency'] = self::text($offer['priceCurrency'] ?? '');
+                $high = self::text($offer['highPrice'] ?? '');
+                $result['price_max'] = is_numeric($high) && (float) $high > (float) $price ? $high : '';
             }
         }
 

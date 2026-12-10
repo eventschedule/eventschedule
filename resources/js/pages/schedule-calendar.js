@@ -203,7 +203,8 @@ return {
             if (f.low) return ['warn', L.few_left];
             if (f.free) return ['ok', L.free];
             if (f.price) return ['', f.price, true];
-            if (f.elsewhere) return e.ticket_price == 0 ? ['ok', L.free] : ['', this.formatPrice(e.ticket_price, e.ticket_currency_code), true];
+            // A range typed under Tickets elsewhere comes worded ("From ₪60", EventPrices::elsewhereCardFields()).
+            if (f.elsewhere) return e.ticket_price == 0 && !e.ticket_price_label ? ['ok', L.free] : ['', e.ticket_price_label || this.formatPrice(e.ticket_price, e.ticket_currency_code), true];
             return null;
         },
 
@@ -640,8 +641,9 @@ return {
             if (CAN.guest && go.plain && !f.past && !f.cancelled && !f.soldOut) {
                 // The button does not sell here, so the price is said on its own.
                 if (f.elsewhere) {
-                    chips.push(e.ticket_price == 0 ? free : { text: this.formatPrice(e.ticket_price, e.ticket_currency_code), cls: '' });
-                    if (e.ticket_price != 0 && e.coupon_code) chips.push({ text: L.coupon + ': ' + e.coupon_code, cls: 'gk-peek-chip-accent' });
+                    const elsewhereFree = e.ticket_price == 0 && !e.ticket_price_label;
+                    chips.push(elsewhereFree ? free : { text: e.ticket_price_label || this.formatPrice(e.ticket_price, e.ticket_currency_code), cls: '' });
+                    if (!elsewhereFree && e.coupon_code) chips.push({ text: L.coupon + ': ' + e.coupon_code, cls: 'gk-peek-chip-accent' });
                 } else if (f.price) chips.push({ text: f.price, cls: '' });
                 else if (f.free) chips.push(free);
             }
@@ -3513,7 +3515,7 @@ const calendarApp = createApp({
         rowAction(event) {
             if (event.rsvp_enabled) return 'register';
             if (this.cardHasTickets(event)) return this.rowFree(event) ? 'get_tickets' : 'tickets';
-            if (this.rowSoldElsewhere(event) && Number(event.ticket_price) > 0) return 'tickets';
+            if (this.rowSoldElsewhere(event) && (Number(event.ticket_price) > 0 || event.ticket_price_label)) return 'tickets';
             return 'details';
         },
         // Edit, carrying the month on screen so the save comes back to it

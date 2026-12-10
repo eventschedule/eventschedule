@@ -569,7 +569,8 @@ final class EventSelling
             return $this->areTicketsFree();
         }
 
-        return $this->event->ticket_price !== null && $this->event->ticket_price == 0;
+        // Free only where nothing costs anything: "Free - ₪80" typed under Tickets elsewhere is not.
+        return $this->event->ticket_price !== null && $this->event->ticket_price == 0 && ! ($this->event->ticket_price_max > 0);
     }
 
     public function canAcceptRsvp($date = null)

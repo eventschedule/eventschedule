@@ -529,7 +529,8 @@ class GuestListRowsTest extends TestCase
         $this->assertSame(1, preg_match('/rowAction\(event\) \{(.*?)\n        \},/s', $script, $rule));
         $this->assertStringContainsString("if (event.rsvp_enabled) return 'register';", $rule[1]);
         $this->assertStringContainsString("return this.rowFree(event) ? 'get_tickets' : 'tickets';", $rule[1]);
-        $this->assertStringContainsString("if (this.rowSoldElsewhere(event) && Number(event.ticket_price) > 0) return 'tickets';", $rule[1]);
+        // A range typed as "Free - $80" (ticket_price_label) has a price to get too.
+        $this->assertStringContainsString("if (this.rowSoldElsewhere(event) && (Number(event.ticket_price) > 0 || event.ticket_price_label)) return 'tickets';", $rule[1]);
         $this->assertStringContainsString("return 'details';", $rule[1]);
 
         $this->role->forceFill(['custom_labels' => [

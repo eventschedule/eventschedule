@@ -68,13 +68,13 @@
                     </template>
                     {{-- An event sold somewhere else: the owner's own price, and the code that takes something off it. --}}
                     <template v-if="rowSoldElsewhere(event)">
-                        <span v-if="event.ticket_price == 0" class="gk-chip gk-chip-free">{{ $label('free_entry') }}</span>
-                        <span v-else class="gk-chip"><bdi v-text="formatPrice(event.ticket_price, event.ticket_currency_code)"></bdi></span>
+                        <span v-if="event.ticket_price == 0 && !event.ticket_price_label" class="gk-chip gk-chip-free">{{ $label('free_entry') }}</span>
+                        <span v-else class="gk-chip"><bdi v-text="event.ticket_price_label || formatPrice(event.ticket_price, event.ticket_currency_code)"></bdi></span>
                         {{-- The code is what a visitor types, so it stands apart from its label (a
                              customer, 2026-12): a dashed inset in a typewriter face. What it takes
                              off is a chip of its own, so it moves to the next line, not the code. --}}
-                        <span v-if="event.ticket_price != 0 && event.coupon_code" class="gk-chip gk-chip-accent gk-chip-coupon"><span class="whitespace-nowrap">{{ __('messages.coupon_code') }}</span> <bdi class="gk-coupon-code" dir="ltr" v-text="event.coupon_code"></bdi></span>
-                        <span v-if="event.ticket_price != 0 && event.coupon_code && event.coupon_discount_label" class="gk-chip gk-chip-accent"><bdi v-text="event.coupon_discount_label"></bdi></span>
+                        <span v-if="(event.ticket_price != 0 || event.ticket_price_label) && event.coupon_code" class="gk-chip gk-chip-accent gk-chip-coupon"><span class="whitespace-nowrap">{{ __('messages.coupon_code') }}</span> <bdi class="gk-coupon-code" dir="ltr" v-text="event.coupon_code"></bdi></span>
+                        <span v-if="(event.ticket_price != 0 || event.ticket_price_label) && event.coupon_code && event.coupon_discount_label" class="gk-chip gk-chip-accent"><bdi v-text="event.coupon_discount_label"></bdi></span>
                     </template>
                 </template>
                 <span v-if="event.is_internal" class="gk-chip gk-chip-few">{{ __('messages.internal') }}</span>

@@ -227,6 +227,7 @@ class TicketPreset extends Model
             'rsvp_limit' => $kind === 'rsvp' ? $this->rsvpLimit() : null,
             'registration_url' => null,
             'ticket_price' => null,
+            'ticket_price_max' => null,
             'coupon_code' => null,
             'coupon_discount_type' => 'fixed',
             'coupon_discount' => null,

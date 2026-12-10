@@ -22,6 +22,7 @@ use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
+use App\Services\Ticketing\ElsewherePrice;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
@@ -387,6 +388,9 @@ class EventSubmissionController extends Controller
             'venue_state' => __('messages.state_province'),
             'venue_postal_code' => __('messages.postal_code'),
         ]);
+
+        // The top of a price range: a number, beside a price, and not below it.
+        ElsewherePrice::validate($request->all());
     }
 
     private function dropVisibility(Request $request): void

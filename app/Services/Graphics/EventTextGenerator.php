@@ -5,6 +5,7 @@ namespace App\Services\Graphics;
 use App\Models\Role;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleUrls;
+use App\View\Events\EventPrices;
 use Carbon\Carbon;
 
 class EventTextGenerator
@@ -383,9 +384,26 @@ class EventTextGenerator
     }
 
     /**
-     * Get the formatted price for an event
+     * What {price} says: getLowestPrice(), or a range typed under "Tickets elsewhere" as two bare
+     * figures ("60 - 80", "0 - 80" from free), since the template writes the currency itself.
      */
     public static function getPrice($event)
+    {
+        if (! $event->tickets_enabled && $event->ticket_price !== null) {
+            $elsewhere = (new EventPrices($event))->elsewherePrice();
+            if ($elsewhere && $elsewhere['range']) {
+                return floatval($elsewhere['min']).' - '.floatval($elsewhere['max']);
+            }
+        }
+
+        return self::getLowestPrice($event);
+    }
+
+    /**
+     * The lowest price as a bare number, or '' when the event is free or has none: the one number
+     * a coupon comes off (EventPrices) and that the tickets sold here start from.
+     */
+    public static function getLowestPrice($event)
     {
         // First check for internal tickets
         if ($event->tickets && ! $event->tickets->isEmpty()) {

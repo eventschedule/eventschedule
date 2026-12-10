@@ -560,7 +560,7 @@
                     <tr>
                         <td><span class="font-semibold text-gray-900 dark:text-white">Tickets elsewhere</span></td>
                         <td>Links out to wherever you already sell. See <a href="{{ route('marketing.docs.tickets') }}#external" class="doc-link">Tickets elsewhere</a>.</td>
-                        <td><strong>Registration URL</strong> (where guests are sent), a <strong>Price</strong> with a currency selector, an optional <strong>Coupon Code</strong>, and a <strong>Discount</strong> saying what that code is worth. The price and coupon feed <a href="{{ route('marketing.docs.event_graphics') }}#text-template" class="doc-link">event graphics text templates</a>.</td>
+                        <td><strong>Registration URL</strong> (where guests are sent), a <strong>Price</strong> with a currency selector (one price, or a range when you fill <strong>Up to</strong> beside it), an optional <strong>Coupon Code</strong>, and a <strong>Discount</strong> saying what that code is worth. The price and coupon feed <a href="{{ route('marketing.docs.event_graphics') }}#text-template" class="doc-link">event graphics text templates</a>.</td>
                         <td>Every plan</td>
                     </tr>
                 </tbody>

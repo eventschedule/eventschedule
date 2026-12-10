@@ -84,7 +84,8 @@
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-blue) 24%, transparent);
     }
     #gs-page .gs-in-row { display: flex; gap: 0.5rem; margin-top: 0.375rem; }
-    #gs-page .gs-in-row .gs-in { margin-top: 0; }
+    #gs-page .gs-in-row .gs-in { margin-top: 0; min-width: 0; }
+    #gs-page .gs-in-row .gs-in-dash { align-self: center; color: var(--gk-ink-3); }
     .gs-lb {
       display: block;
       font-size: 0.875rem;

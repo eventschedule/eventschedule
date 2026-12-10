@@ -101,7 +101,7 @@ trait CalendarDataTrait
             'is_online' => ! empty($event->event_url),
             'registration_url' => $event->registrationHref(),
             'rsvp_enabled' => (bool) $event->rsvp_enabled,
-            'ticket_price' => $event->ticket_price,
+            ...(new EventPrices($event))->elsewhereCardFields(), // ticket_price, and a range's words
             'ticket_currency_code' => $event->ticket_currency_code,
             'coupon_code' => $event->coupon_code,
             'coupon_discount_label' => (new EventPrices($event))->couponDiscountLabel(),
@@ -232,7 +232,7 @@ trait CalendarDataTrait
         $data['venue_name'] = null;
         $data['venue_dir'] = null;
         $data['venue_guest_url'] = null;
-        $data['ticket_price'] = null;
+        $data['ticket_price'] = $data['ticket_price_label'] = null;
         $data['registration_url'] = null;
         $data['coupon_code'] = null;
         $data['coupon_discount_label'] = null;

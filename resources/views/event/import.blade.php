@@ -951,9 +951,16 @@
                                     @endforeach
                                 </select>
                                 <x-text-input type="number" step="0.01" min="0"
-                                    class="flex-1"
+                                    class="flex-1 min-w-0"
                                     v-model="preview.parsed[idx].ticket_price"
-                                    v-bind:readonly="savedEvents[idx]" />
+                                    v-bind:readonly="savedEvents[idx]" :aria-label="__('messages.price')" />
+                                {{-- The top of a range ("60 - 80"), read off the flyer or typed. --}}
+                                <span class="self-center text-gray-500 dark:text-gray-400" aria-hidden="true">&ndash;</span>
+                                <x-text-input type="number" step="0.01" min="0"
+                                    class="flex-1 min-w-0"
+                                    v-model="preview.parsed[idx].ticket_price_max"
+                                    v-bind:readonly="savedEvents[idx]"
+                                    :placeholder="__('messages.ticket_price_max_placeholder')" :aria-label="__('messages.ticket_price_max')" />
                             </div>
                             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.external_price_help') }}</p>
                         </div>

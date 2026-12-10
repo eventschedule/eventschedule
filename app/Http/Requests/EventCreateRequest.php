@@ -9,6 +9,7 @@ use App\Http\Requests\Concerns\ValidatesEventCustomFields;
 use App\Http\Requests\Concerns\ValidatesVenueFields;
 use App\Models\Role;
 use App\Services\Events\EventTranslationEdits;
+use App\Services\Ticketing\ElsewherePrice;
 use App\Utils\MoneyUtils;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -76,7 +77,7 @@ class EventCreateRequest extends FormRequest
         ], $this->couponDiscountRules($this->input('coupon_discount_type')),
             $this->venueFieldRules(), $this->eventCustomFieldRules(),
             // A correction to the automatic translation (the Translation row under About).
-            EventTranslationEdits::rules(), FaqRows::rules());
+            EventTranslationEdits::rules(), FaqRows::rules(), ElsewherePrice::rules());
     }
 
     public function messages(): array
@@ -84,9 +85,15 @@ class EventCreateRequest extends FormRequest
         return FaqRows::messages();
     }
 
+    /** A price range under "Tickets elsewhere": a top needs a price, and is not below it. */
+    public function withValidator($validator): void
+    {
+        $validator->after(fn ($validator) => ElsewherePrice::check($validator, $this->all()));
+    }
+
     public function attributes(): array
     {
-        return $this->eventCustomFieldAttributes();
+        return $this->eventCustomFieldAttributes() + ['ticket_price_max' => __('messages.ticket_price_max')];
     }
 
     /**

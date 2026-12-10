@@ -365,19 +365,29 @@ final class EventSchema
         $registrationHref = $this->event->registrationHref();
 
         if ($registrationHref && $this->event->ticket_price !== null && ! $this->event->tickets_enabled) {
-            $price = round((float) $this->event->ticket_price, 2);
+            $elsewhere = (new EventPrices($this->event))->elsewherePrice();
+            $price = round($elsewhere['min'], 2);
 
             if ($closed || $this->schemaOccurrenceOver($occurrence)) {
                 return [[], $price <= 0];
             }
 
-            return [[self::schemaOffer([
+            $offer = self::schemaOffer([
                 'price' => $price,
                 'priceCurrency' => $currency,
                 'url' => self::isHttpUrl($registrationHref) ? $registrationHref : $url,
                 'availability' => self::SCHEMA_IN_STOCK,
                 'validFrom' => $this->schemaPublishedAt(),
-            ])], $price <= 0];
+            ]);
+
+            // A range typed as one ("60 - 80"): one AggregateOffer from the lowest to the highest,
+            // since the page does not say what each price is for.
+            if ($elsewhere['range']) {
+                unset($offer['price']);
+                $offer = ['@type' => 'AggregateOffer', 'lowPrice' => $price, 'highPrice' => round($elsewhere['max'], 2)] + $offer;
+            }
+
+            return [[$offer], $price <= 0];
         }
 
         return [[], null];

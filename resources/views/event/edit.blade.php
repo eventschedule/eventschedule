@@ -529,9 +529,9 @@
   if ($ticketPanelPosted) {
       $postedNow = (array) session()->getOldInput();
       $choiceCameBack = old('tickets_enabled') ? 'tickets' : (old('rsvp_enabled') ? 'rsvp' : 'external');
-      $elsewhereFields = ['registration_url', 'ticket_price', 'coupon_code', 'coupon_discount_type', 'coupon_discount'];
+      $elsewhereFields = ['registration_url', 'ticket_price', 'ticket_price_max', 'coupon_code', 'coupon_discount_type', 'coupon_discount'];
       $typedKinds = [
-          'rsvp_limit' => 'number', 'registration_url' => 'text', 'ticket_price' => 'number',
+          'rsvp_limit' => 'number', 'registration_url' => 'text', 'ticket_price' => 'number', 'ticket_price_max' => 'number',
           'coupon_code' => 'text', 'coupon_discount_type' => 'choice', 'coupon_discount' => 'number',
           'ticket_currency_code' => 'choice', 'payment_method' => 'choice', 'payment_instructions' => 'text',
           'total_tickets_mode' => 'choice', 'seating_plan_id' => 'text',
@@ -580,6 +580,7 @@
   $savedExternalNow = $canSeeTicketData ? [
       'registration_url' => (string) $event->registration_url,
       'ticket_price' => $event->ticket_price,
+      'ticket_price_max' => $event->ticket_price_max,
       'coupon_code' => (string) $event->coupon_code,
       'coupon_discount' => $event->coupon_discount,
   ] : new \stdClass;
@@ -3087,6 +3088,7 @@
                             <template v-if="ticketChoice !== 'external'">
                                 <input type="hidden" name="registration_url" :value="event.registration_url || ''">
                                 <input type="hidden" name="ticket_price" :value="event.ticket_price === null || event.ticket_price === undefined ? '' : event.ticket_price">
+                                <input type="hidden" name="ticket_price_max" :value="event.ticket_price_max === null || event.ticket_price_max === undefined ? '' : event.ticket_price_max">
                                 <input type="hidden" name="coupon_code" :value="event.coupon_code || ''">
                                 <input type="hidden" name="coupon_discount_type" :value="event.coupon_discount_type || 'fixed'">
                                 <input type="hidden" name="coupon_discount" :value="event.coupon_discount === null || event.coupon_discount === undefined ? '' : event.coupon_discount">
@@ -3116,9 +3118,21 @@
                                         <option value="{{ $currency->value }}">{{ $currency->value }}</option>
                                         @endforeach
                                     </select>
-                                    <x-text-input type="number" name="ticket_price" step="0.01" min="0"
-                                        class="flex-1" v-model="event.ticket_price" />
+                                    {{-- A range is the price and an optional top ("60 - 80": presale and door, or several
+                                         types on the other site). The browser holds the same two rules as the server
+                                         (ElsewherePrice::check()): a top needs a price, and is not below it. --}}
+                                    <div class="flex flex-1 items-center gap-2">
+                                        <x-text-input type="number" name="ticket_price" step="0.01" min="0"
+                                            class="flex-1 min-w-0" v-model="event.ticket_price" :aria-label="__('messages.price')"
+                                            v-bind:required="event.ticket_price_max !== '' && event.ticket_price_max !== null && event.ticket_price_max !== undefined" />
+                                        <span class="text-gray-500 dark:text-gray-400" aria-hidden="true">&ndash;</span>
+                                        <x-text-input id="ticket_price_max" type="number" name="ticket_price_max" step="0.01"
+                                            class="flex-1 min-w-0" v-model="event.ticket_price_max"
+                                            v-bind:min="event.ticket_price !== '' && event.ticket_price !== null && event.ticket_price !== undefined ? event.ticket_price : 0"
+                                            :placeholder="__('messages.ticket_price_max_placeholder')" :aria-label="__('messages.ticket_price_max')" />
+                                    </div>
                                 </div>
+                                <x-input-error class="mt-2" :messages="$errors->get('ticket_price_max')" />
                                 {{-- Locked once the event has taken money (EventFormPage::forOpen()). A disabled select
                                      posts nothing, so the save keeps the stored currency. --}}
                                 @if (($currencyLocked ?? false) && ! $errors->has('ticket_currency_code'))

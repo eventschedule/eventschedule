@@ -1699,8 +1699,9 @@ class NewsletterService
         }
 
         $venue = $event->venue;
-        // The event page's own gate for its price line (event/show-guest): sign-up events and
-        // tickets sold elsewhere print none, and neither does a date that can no longer be bought.
+        // The event page's own gate for its price line (event/show-guest): sign-up events print
+        // none, and neither does a date that can no longer be bought. Tickets sold elsewhere print
+        // the price their owner typed, as the page does (elsewherePriceLine()).
         $selling = ! $event->rsvp_enabled && $event->canSellTickets($date);
         $summary = $selling ? (new EventPrices($event))->ticketPriceSummary($date) : null;
         $state = $selling ? (new EventSelling($event))->ticketSaleState($date) : null;
@@ -1732,7 +1733,7 @@ class NewsletterService
             'venue' => $venue && $venue->id !== $role->id ? trim((string) $venue->name) : null,
             'price' => match (true) {
                 $state === 'sold_out' => __('messages.sold_out'),
-                ! $summary => null,
+                ! $summary => $this->elsewherePriceLine($event),
                 // EventPrices::priceWording(): Free only where every type is; beside paid ones it is
                 // "Free - $20", and paid prices that differ are the range, as on the event page.
                 $summary['says'] === 'free' => __('messages.free'),
@@ -1745,6 +1746,20 @@ class NewsletterService
             'cta' => $buy ? __('messages.get_tickets') : __('messages.view_event'),
             'blurb' => $this->eventBlurb($event, $role, $detail),
         ];
+    }
+
+    /**
+     * The price an owner typed under "Tickets elsewhere", as the event page's price line says it
+     * and behind the same gate (event/show-guest): a link to the other site, no tickets sold here,
+     * no sign-up. One price, a range ("₪60 - ₪80", EventPrices::elsewherePriceText()) or Free.
+     */
+    private function elsewherePriceLine(Event $event): ?string
+    {
+        if (! $event->registrationHref() || $event->ticket_price === null || $event->tickets_enabled || $event->rsvp_enabled) {
+            return null;
+        }
+
+        return (new EventPrices($event))->elsewherePriceText(true) ?? __('messages.free');
     }
 
     /**

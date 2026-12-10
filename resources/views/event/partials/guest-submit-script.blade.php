@@ -31,6 +31,7 @@
                     description: '',
                     social_image: null,
                     ticket_price: '',
+                    ticket_price_max: '',
                     ticket_currency_code: @json($defaultCurrency),
                     registration_url: '',
                     short_description: '',
@@ -341,6 +342,11 @@
                 if (r.description && !(e.description || '').trim()) add('description', 'submit_description', w.required, 'description');
                 // A free event answers a required price: zero is a price.
                 if (r.ticket_price && (e.ticket_price === '' || e.ticket_price === null || e.ticket_price === undefined)) add('ticket_price', 'submit_ticket_price', w.required, 'price');
+                // A top of a range needs a price under it, and is not below it (ElsewherePrice::check()).
+                if (e.ticket_price_max !== '' && e.ticket_price_max !== null && e.ticket_price_max !== undefined) {
+                    if (e.ticket_price === '' || e.ticket_price === null || e.ticket_price === undefined) add('ticket_price_max', 'submit_ticket_price_max', w.price_max_needs_min, 'price');
+                    else if (Number(e.ticket_price_max) < Number(e.ticket_price)) add('ticket_price_max', 'submit_ticket_price_max', w.price_max_below_min, 'price');
+                }
                 if ((e.registration_url || '').trim()) {
                     if (!this.cleanUrl(e.registration_url)) add('registration_url', 'submit_registration_url', w.valid_url, 'price');
                 } else if (r.registration_url) {
@@ -396,7 +402,8 @@
                 const plain = (e.description || '').replace(/[#*_>`~\[\]()]/g, ' ').replace(/\s+/g, ' ').trim();
                 const price = [];
                 if (e.ticket_price !== '' && e.ticket_price !== null && e.ticket_price !== undefined) {
-                    price.push(Number(e.ticket_price) === 0 ? this.words.free : (e.ticket_price + ' ' + e.ticket_currency_code));
+                    const top = e.ticket_price_max !== '' && e.ticket_price_max !== null && e.ticket_price_max !== undefined && Number(e.ticket_price_max) > Number(e.ticket_price) ? e.ticket_price_max : null;
+                    price.push(Number(e.ticket_price) === 0 && top === null ? this.words.free : (e.ticket_price + (top !== null ? ' - ' + top : '') + ' ' + e.ticket_currency_code));
                 }
                 const link = this.cleanUrl(e.registration_url);
                 if (link) {
@@ -428,14 +435,14 @@
                 const ids = {
                     name: 'submit_event_name', event_date: 'submit_event_date', event_start_time: 'submit_event_time',
                     event_end_time: 'submit_event_end_time', event_url: 'submit_event_url', venue_name: 'submit_venue_name', description: 'submit_description',
-                    ticket_price: 'submit_ticket_price', registration_url: 'submit_registration_url',
+                    ticket_price: 'submit_ticket_price', ticket_price_max: 'submit_ticket_price_max', registration_url: 'submit_registration_url',
                     coupon_code: 'submit_coupon_code', short_description: 'submit_short_description',
                     category_id: 'submit_category_id', group_id: 'submit_group_id', account_email: 'account_email',
                     account_name: 'account_name', account_password: this.accountMode === 'login' ? 'login_password' : 'account_password',
                     terms: 'account_terms',
                 };
                 const rowsByKey = {
-                    description: 'description', ticket_price: 'price', registration_url: 'price', coupon_code: 'price',
+                    description: 'description', ticket_price: 'price', ticket_price_max: 'price', registration_url: 'price', coupon_code: 'price',
                     short_description: 'listing', category_id: 'listing', group_id: 'listing',
                 };
                 if (key.indexOf('cf_') === 0) {
@@ -709,7 +716,7 @@
                 const before = JSON.parse(JSON.stringify(e));
                 const empty = (v) => v === '' || v === null || v === undefined;
                 // The model sometimes answers a postal code as a number; the form's text is text.
-                const fill = (key, value) => { if (!empty(value) && empty(e[key])) e[key] = key === 'ticket_price' ? value : String(value); };
+                const fill = (key, value) => { if (!empty(value) && empty(e[key])) e[key] = key === 'ticket_price' || key === 'ticket_price_max' ? value : String(value); };
 
                 fill('name', p.event_name);
                 if (p.event_name && e.name === p.event_name) fill('name_en', p.event_name_en);
@@ -744,6 +751,8 @@
                 if (p.event_country_code && e.venue_name === p.venue_name) e.venue_country_code = p.event_country_code;
                 if (p.event_details && empty(e.description)) this.setDescription(p.event_details);
                 fill('ticket_price', p.ticket_price);
+                // A range read off the flyer ("60-80") fills the top too, only beside its own price.
+                if (e.ticket_price === p.ticket_price) fill('ticket_price_max', p.ticket_price_max);
                 if (p.ticket_currency_code && e.ticket_price === p.ticket_price && this.currencies.some((c) => c.value === p.ticket_currency_code)) {
                     e.ticket_currency_code = p.ticket_currency_code;
                 }
@@ -866,6 +875,7 @@
                     social_image: e.social_image,
                     registration_url: this.cleanUrl(e.registration_url) || '',
                     ticket_price: e.ticket_price,
+                    ticket_price_max: e.ticket_price_max,
                     ticket_currency_code: e.ticket_currency_code,
                     short_description: e.short_description,
                     // The English the flyer reader wrote goes with the words it was written for,
@@ -967,7 +977,7 @@
             refused(status, data) {
                 const keys = {
                     name: 'name', starts_at: 'event_start_time', event_url: 'event_url', venue_name: 'venue_name',
-                    description: 'description', ticket_price: 'ticket_price', registration_url: 'registration_url',
+                    description: 'description', ticket_price: 'ticket_price', ticket_price_max: 'ticket_price_max', registration_url: 'registration_url',
                     coupon_code: 'coupon_code', coupon_discount: 'coupon_code', short_description: 'short_description',
                     category_id: 'category_id', curator_group_id: 'group_id', account_email: 'account_email',
                     account_name: 'account_name', account_password: 'account_password', terms: 'terms',
@@ -1048,7 +1058,7 @@
                 this.flyerNote = null;
                 this.flyerPreviewUrl = null;
                 const e = this.event;
-                ['name', 'name_en', 'event_url', 'ticket_price', 'registration_url', 'short_description',
+                ['name', 'name_en', 'event_url', 'ticket_price', 'ticket_price_max', 'registration_url', 'short_description',
                     'short_description_en', 'coupon_code', 'coupon_discount', 'category_id', 'group_id'].forEach((k) => { e[k] = ''; });
                 if (!keepPlace) {
                     ['venue_name', 'venue_name_en', 'venue_address1', 'venue_city', 'venue_state', 'venue_postal_code'].forEach((k) => { e[k] = ''; });
@@ -1190,7 +1200,7 @@
                     const e = draft.event;
                     const fields = ['name', 'is_online', 'venue_name',
                         'venue_address1', 'venue_city', 'venue_state', 'venue_postal_code', 'venue_country_code',
-                        'event_url', 'ticket_price', 'ticket_currency_code', 'registration_url',
+                        'event_url', 'ticket_price', 'ticket_price_max', 'ticket_currency_code', 'registration_url',
                         'short_description', 'coupon_code', 'coupon_discount', 'coupon_discount_type'];
                     fields.forEach((f) => {
                         if (e[f] !== undefined && e[f] !== null && e[f] !== '') this.event[f] = e[f];

@@ -27,6 +27,7 @@ use App\Services\Media\ImageUtils;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Storage\StoredFiles;
+use App\Services\Ticketing\ElsewherePrice;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
@@ -439,6 +440,8 @@ class EventImportController extends Controller
             ['name' => ['required', 'string', 'max:255']],
             $this->couponDiscountRules($request->input('coupon_discount_type'))
         ));
+        // The top of a price range ("60 - 80"): a number, beside a price, and not below it.
+        ElsewherePrice::validate($request->all());
 
         // Attach newly created / safety-net-matched venues to the importing user as
         // follower so they appear in the venue dropdowns on future visits, matching

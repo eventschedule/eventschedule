@@ -448,7 +448,7 @@ example.com/summer-concert</code></pre>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-3">Tickets</h4>
                 <div class="space-y-2 text-sm">
-                    <div class="flex justify-between gap-3"><code class="doc-inline-code">{price}</code> <span class="text-gray-600 dark:text-gray-400">10, or blank if free</span></div>
+                    <div class="flex justify-between gap-3"><code class="doc-inline-code">{price}</code> <span class="text-gray-600 dark:text-gray-400">10, 60 - 80, or blank if free</span></div>
                     <div class="flex justify-between gap-3"><code class="doc-inline-code">{currency}</code> <span class="text-gray-600 dark:text-gray-400">USD</span></div>
                     <div class="flex justify-between gap-3"><code class="doc-inline-code">{coupon_code}</code> <span class="text-gray-600 dark:text-gray-400">SAVE20</span></div>
                     <div class="flex justify-between gap-3"><code class="doc-inline-code">{coupon_discount}</code> <span class="text-gray-600 dark:text-gray-400">15%</span></div>
@@ -672,8 +672,8 @@ example.com/summer-concert</code></pre>
                     </tr>
                     <tr>
                         <td><code class="doc-inline-code">{price}</code></td>
-                        <td>Lowest ticket price. Blank when every ticket is free, when the event has no price, and when the event has no tickets at all, so a free event drops the line rather than printing a zero.</td>
-                        <td>10</td>
+                        <td>Lowest ticket price. Blank when every ticket is free, when the event has no price, and when the event has no tickets at all, so a free event drops the line rather than printing a zero. A price range typed under <a href="{{ route('marketing.docs.tickets') }}#external" class="doc-link">Tickets elsewhere</a> gives both ends, lowest first.</td>
+                        <td>10 or 60 - 80</td>
                     </tr>
                     <tr>
                         <td><code class="doc-inline-code">{coupon_code}</code></td>
