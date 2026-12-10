@@ -312,12 +312,27 @@ final class EventParser
     public static function enrichParsedEvents($role, array $data, array $options = []): array
     {
         $schema = $options['schema'] ?? self::parseSchema($role);
+        $uploadedImage = $options['uploaded_image'] ?? null;
+        $fromModel = ($options['source'] ?? 'ai') === 'ai';
+
+        $data = self::cleanRows($data, $schema, $fromModel);
+        $data = self::combineRows($data, $fromModel);
+        $data = self::clampRows($data);
+        $data = self::followTicketLinks($data, $fromModel);
+
+        return self::matchRows($role, $data, $options, $uploadedImage, $fromModel);
+    }
+
+    /**
+     * Each row's own clean-up: every field present, the model's stars and shouting undone, the
+     * category, price, currency and performer read, and the answers to the custom fields.
+     */
+    private static function cleanRows(array $data, array $schema, bool $fromModel): array
+    {
         $fields = $schema['fields'];
         $categories = $schema['categories'];
         $customFieldKeys = $schema['custom_field_keys'];
         $eventCustomFields = $schema['event_custom_fields'];
-        $uploadedImage = $options['uploaded_image'] ?? null;
-        $fromModel = ($options['source'] ?? 'ai') === 'ai';
 
         foreach ($data as $key => $item) {
 
@@ -338,46 +353,7 @@ final class EventParser
             // Convert category name to category ID
             if (! empty($item['category_name'])) {
                 $categoryName = trim($item['category_name']);
-                $categoryId = null;
-
-                // Try exact match first
-                foreach ($categories as $id => $name) {
-                    if (strcasecmp($name, $categoryName) === 0) {
-                        $categoryId = $id;
-                        break;
-                    }
-                }
-
-                // If no exact match, try partial match
-                if (! $categoryId) {
-                    foreach ($categories as $id => $name) {
-                        if (stripos($name, $categoryName) !== false || stripos($categoryName, $name) !== false) {
-                            $categoryId = $id;
-                            break;
-                        }
-                    }
-                }
-
-                // If still no match, try fuzzy matching
-                if (! $categoryId) {
-                    $bestMatch = null;
-                    $bestScore = 0;
-
-                    foreach ($categories as $id => $name) {
-                        $score = similar_text(strtolower($name), strtolower($categoryName), $percent);
-                        if ($percent > $bestScore) {
-                            $bestScore = $percent;
-                            $bestMatch = $id;
-                        }
-                    }
-
-                    // Only use fuzzy match if similarity is above 70%
-                    if ($bestScore > 70) {
-                        $categoryId = $bestMatch;
-                    }
-                }
-
-                $data[$key]['category_id'] = $categoryId;
+                $data[$key]['category_id'] = self::categoryId($categories, $categoryName);
                 unset($data[$key]['category_name']);
             }
 
@@ -418,125 +394,7 @@ final class EventParser
                         $value = $item[$customFieldKey];
                         $fieldConfig = $eventCustomFields[$originalKey] ?? [];
 
-                        // Normalize switch values to 1/0
-                        if (($fieldConfig['type'] ?? '') === 'switch') {
-                            $value = in_array(strtolower($value), ['yes', 'true', '1', 'on']) ? '1' : '0';
-                        }
-
-                        // Fuzzy match dropdown values against allowed options
-                        if (($fieldConfig['type'] ?? '') === 'dropdown' && ! empty($fieldConfig['options'])) {
-                            $choices = array_map('trim', explode(',', $fieldConfig['options']));
-                            $matchOptions = $choices;
-                            if (! empty($fieldConfig['options_en'])) {
-                                $matchOptions = array_map('trim', explode(',', $fieldConfig['options_en']));
-                            }
-                            $matchedIndex = null;
-
-                            // Try exact match first (case-insensitive)
-                            foreach ($matchOptions as $i => $option) {
-                                if (strcasecmp($option, $value) === 0) {
-                                    $matchedIndex = $i;
-                                    break;
-                                }
-                            }
-
-                            // If no exact match, try partial match
-                            if ($matchedIndex === null) {
-                                foreach ($matchOptions as $i => $option) {
-                                    if (stripos($option, $value) !== false || stripos($value, $option) !== false) {
-                                        $matchedIndex = $i;
-                                        break;
-                                    }
-                                }
-                            }
-
-                            // If still no match, try fuzzy matching
-                            if ($matchedIndex === null) {
-                                $bestIndex = null;
-                                $bestScore = 0;
-
-                                foreach ($matchOptions as $i => $option) {
-                                    similar_text(strtolower($option), strtolower($value), $percent);
-                                    if ($percent > $bestScore) {
-                                        $bestScore = $percent;
-                                        $bestIndex = $i;
-                                    }
-                                }
-
-                                // Only use fuzzy match if similarity is above 70%
-                                if ($bestScore > 70) {
-                                    $matchedIndex = $bestIndex;
-                                }
-                            }
-
-                            // Map back to original language option
-                            $value = $matchedIndex !== null && isset($choices[$matchedIndex])
-                                ? $choices[$matchedIndex]
-                                : null;
-                        }
-
-                        // Fuzzy match multiselect values against allowed options
-                        if (($fieldConfig['type'] ?? '') === 'multiselect' && ! empty($fieldConfig['options'])) {
-                            $choices = array_map('trim', explode(',', $fieldConfig['options']));
-                            $matchOptions = $choices;
-                            if (! empty($fieldConfig['options_en'])) {
-                                $matchOptions = array_map('trim', explode(',', $fieldConfig['options_en']));
-                            }
-
-                            $inputValues = array_map('trim', explode(',', $value));
-                            $matchedValues = [];
-
-                            foreach ($inputValues as $inputVal) {
-                                if (empty($inputVal)) {
-                                    continue;
-                                }
-
-                                $matchedIndex = null;
-
-                                // Try exact match first (case-insensitive)
-                                foreach ($matchOptions as $i => $option) {
-                                    if (strcasecmp($option, $inputVal) === 0) {
-                                        $matchedIndex = $i;
-                                        break;
-                                    }
-                                }
-
-                                // If no exact match, try partial match
-                                if ($matchedIndex === null) {
-                                    foreach ($matchOptions as $i => $option) {
-                                        if (stripos($option, $inputVal) !== false || stripos($inputVal, $option) !== false) {
-                                            $matchedIndex = $i;
-                                            break;
-                                        }
-                                    }
-                                }
-
-                                // If still no match, try fuzzy matching
-                                if ($matchedIndex === null) {
-                                    $bestIndex = null;
-                                    $bestScore = 0;
-
-                                    foreach ($matchOptions as $i => $option) {
-                                        similar_text(strtolower($option), strtolower($inputVal), $percent);
-                                        if ($percent > $bestScore) {
-                                            $bestScore = $percent;
-                                            $bestIndex = $i;
-                                        }
-                                    }
-
-                                    if ($bestScore > 70) {
-                                        $matchedIndex = $bestIndex;
-                                    }
-                                }
-
-                                if ($matchedIndex !== null && isset($choices[$matchedIndex])) {
-                                    $matchedValues[] = $choices[$matchedIndex];
-                                }
-                            }
-
-                            $matchedValues = array_unique($matchedValues);
-                            $value = ! empty($matchedValues) ? implode(', ', $matchedValues) : null;
-                        }
+                        $value = self::customFieldValue($value, $fieldConfig);
 
                         if ($value !== null) {
                             $customFieldValues[$originalKey] = $value;
@@ -552,6 +410,190 @@ final class EventParser
             }
         }
 
+        return $data;
+    }
+
+    /**
+     * The category a name is: the one it is, then one that holds it or it holds, then the closest
+     * spelling past 70%. Null when none is.
+     */
+    private static function categoryId(array $categories, string $categoryName)
+    {
+        $categoryId = null;
+
+        // Try exact match first
+        foreach ($categories as $id => $name) {
+            if (strcasecmp($name, $categoryName) === 0) {
+                $categoryId = $id;
+                break;
+            }
+        }
+
+        // If no exact match, try partial match
+        if (! $categoryId) {
+            foreach ($categories as $id => $name) {
+                if (stripos($name, $categoryName) !== false || stripos($categoryName, $name) !== false) {
+                    $categoryId = $id;
+                    break;
+                }
+            }
+        }
+
+        // If still no match, try fuzzy matching
+        if (! $categoryId) {
+            $bestMatch = null;
+            $bestScore = 0;
+
+            foreach ($categories as $id => $name) {
+                $score = similar_text(strtolower($name), strtolower($categoryName), $percent);
+                if ($percent > $bestScore) {
+                    $bestScore = $percent;
+                    $bestMatch = $id;
+                }
+            }
+
+            // Only use fuzzy match if similarity is above 70%
+            if ($bestScore > 70) {
+                $categoryId = $bestMatch;
+            }
+        }
+
+        return $categoryId;
+    }
+
+    /**
+     * A custom field's answer as it is stored: a switch as 1 or 0, and a list answer as the
+     * choices it matches (as a category is matched), in the language the field was written in.
+     * Null when a list answer matches none.
+     */
+    private static function customFieldValue($value, array $fieldConfig)
+    {
+        // Normalize switch values to 1/0
+        if (($fieldConfig['type'] ?? '') === 'switch') {
+            $value = in_array(strtolower($value), ['yes', 'true', '1', 'on']) ? '1' : '0';
+        }
+
+        // Fuzzy match dropdown values against allowed options
+        if (($fieldConfig['type'] ?? '') === 'dropdown' && ! empty($fieldConfig['options'])) {
+            $choices = array_map('trim', explode(',', $fieldConfig['options']));
+            $matchOptions = $choices;
+            if (! empty($fieldConfig['options_en'])) {
+                $matchOptions = array_map('trim', explode(',', $fieldConfig['options_en']));
+            }
+            $matchedIndex = null;
+
+            // Try exact match first (case-insensitive)
+            foreach ($matchOptions as $i => $option) {
+                if (strcasecmp($option, $value) === 0) {
+                    $matchedIndex = $i;
+                    break;
+                }
+            }
+
+            // If no exact match, try partial match
+            if ($matchedIndex === null) {
+                foreach ($matchOptions as $i => $option) {
+                    if (stripos($option, $value) !== false || stripos($value, $option) !== false) {
+                        $matchedIndex = $i;
+                        break;
+                    }
+                }
+            }
+
+            // If still no match, try fuzzy matching
+            if ($matchedIndex === null) {
+                $bestIndex = null;
+                $bestScore = 0;
+
+                foreach ($matchOptions as $i => $option) {
+                    similar_text(strtolower($option), strtolower($value), $percent);
+                    if ($percent > $bestScore) {
+                        $bestScore = $percent;
+                        $bestIndex = $i;
+                    }
+                }
+
+                // Only use fuzzy match if similarity is above 70%
+                if ($bestScore > 70) {
+                    $matchedIndex = $bestIndex;
+                }
+            }
+
+            // Map back to original language option
+            $value = $matchedIndex !== null && isset($choices[$matchedIndex])
+                ? $choices[$matchedIndex]
+                : null;
+        }
+
+        // Fuzzy match multiselect values against allowed options
+        if (($fieldConfig['type'] ?? '') === 'multiselect' && ! empty($fieldConfig['options'])) {
+            $choices = array_map('trim', explode(',', $fieldConfig['options']));
+            $matchOptions = $choices;
+            if (! empty($fieldConfig['options_en'])) {
+                $matchOptions = array_map('trim', explode(',', $fieldConfig['options_en']));
+            }
+
+            $inputValues = array_map('trim', explode(',', $value));
+            $matchedValues = [];
+
+            foreach ($inputValues as $inputVal) {
+                if (empty($inputVal)) {
+                    continue;
+                }
+
+                $matchedIndex = null;
+
+                // Try exact match first (case-insensitive)
+                foreach ($matchOptions as $i => $option) {
+                    if (strcasecmp($option, $inputVal) === 0) {
+                        $matchedIndex = $i;
+                        break;
+                    }
+                }
+
+                // If no exact match, try partial match
+                if ($matchedIndex === null) {
+                    foreach ($matchOptions as $i => $option) {
+                        if (stripos($option, $inputVal) !== false || stripos($inputVal, $option) !== false) {
+                            $matchedIndex = $i;
+                            break;
+                        }
+                    }
+                }
+
+                // If still no match, try fuzzy matching
+                if ($matchedIndex === null) {
+                    $bestIndex = null;
+                    $bestScore = 0;
+
+                    foreach ($matchOptions as $i => $option) {
+                        similar_text(strtolower($option), strtolower($inputVal), $percent);
+                        if ($percent > $bestScore) {
+                            $bestScore = $percent;
+                            $bestIndex = $i;
+                        }
+                    }
+
+                    if ($bestScore > 70) {
+                        $matchedIndex = $bestIndex;
+                    }
+                }
+
+                if ($matchedIndex !== null && isset($choices[$matchedIndex])) {
+                    $matchedValues[] = $choices[$matchedIndex];
+                }
+            }
+
+            $matchedValues = array_unique($matchedValues);
+            $value = ! empty($matchedValues) ? implode(', ', $matchedValues) : null;
+        }
+
+        return $value;
+    }
+
+    /** The model's rows at one time and place as one event, with every performer they name. */
+    private static function combineRows(array $data, bool $fromModel): array
+    {
         // Combine events with same time and address
         $combinedData = [];
         foreach ($data as $index => $event) {
@@ -586,6 +628,12 @@ final class EventParser
 
         $data = array_values($combinedData);
 
+        return $data;
+    }
+
+    /** Every value cut to the column it is stored in. */
+    private static function clampRows(array $data): array
+    {
         // Nothing constrains how long a parsed value comes back, and most of these land in
         // varchar columns under a strict connection, where an over-long value is a QueryException
         // rather than a truncation - a 500 on the WhatsApp webhook, a dropped event in the curator
@@ -611,6 +659,12 @@ final class EventParser
             }
         }
 
+        return $data;
+    }
+
+    /** Each row's ticket link unwrapped, and for the model's rows followed to where it lands. */
+    private static function followTicketLinks(array $data, bool $fromModel): array
+    {
         // Each ticket link is opened for where it leads and for its picture. One link is opened
         // once however many rows share it, and only so many links for so long: every one is a
         // page fetched while the person waits, one after another.
@@ -642,6 +696,15 @@ final class EventParser
             }
         }
 
+        return $data;
+    }
+
+    /**
+     * The flyer, the venue, the country and address the schedule gives, the performers, the date
+     * window and what is already on the schedule, row by row.
+     */
+    private static function matchRows($role, array $data, array $options, $uploadedImage, bool $fromModel): array
+    {
         foreach ($data as $key => $item) {
             if ($uploadedImage && empty($data[$key]['social_image'])) {
                 $data[$key]['social_image'] = $uploadedImage['path'];
@@ -651,99 +714,7 @@ final class EventParser
                 $data[$key]['venue_id'] = UrlUtils::encodeId($role->id);
                 $data[$key]['event_address'] = $role->address1;
             } elseif (! empty($item['venue_name']) || ! empty($item['venue_name_en']) || ! empty($item['event_address'])) {
-                $venue = null;
-
-                $normName = NameMatch::normalizeForMatch($item['venue_name'] ?? null);
-                $normNameEn = NameMatch::normalizeForMatch($item['venue_name_en'] ?? null);
-                $normCity = NameMatch::normalizeForMatch($item['event_city'] ?? null);
-                $normAddress = NameMatch::normalizeForMatch($item['event_address'] ?? null);
-                $normAddressEn = NameMatch::normalizeForMatch($item['event_address_en'] ?? null);
-                // Normalize to lowercase ISO alpha-2 ("ISR" -> "il") so venue matching compares
-                // against the alpha-2 values stored on existing venues and doesn't create duplicates.
-                $countryCode = ! empty($item['event_country_code'])
-                    ? CountryUtils::normalizeCountryCode($item['event_country_code'])
-                    : ($role->country_code ? CountryUtils::normalizeCountryCode($role->country_code) : null);
-
-                // First: if the importing user owns a venue with this name, that's the match.
-                // No city/country needed - owner identity is the strongest signal.
-                $authUser = auth()->user();
-                if ($authUser && ($normName !== '' || $normNameEn !== '')) {
-                    $venue = $authUser->owner()
-                        ->where('roles.type', 'venue')
-                        ->where('roles.is_deleted', false)
-                        ->where(function ($q) use ($normName, $normNameEn) {
-                            $q->when($normName !== '', function ($q2) use ($normName) {
-                                $q2->where('roles.name_normalized', $normName);
-                            })->when($normNameEn !== '', function ($q2) use ($normNameEn) {
-                                $q2->orWhere('roles.name_en_normalized', $normNameEn);
-                            });
-                        })
-                        ->withCount('events')
-                        ->orderBy('events_count', 'desc')
-                        ->orderBy('roles.id', 'asc')
-                        ->first();
-                }
-
-                // Next: Try stricter matching (requires city + name/address; country if available)
-                if (! $venue && $normCity !== '') {
-                    $venue = Role::where('is_deleted', false)
-                        ->where('type', 'venue')
-                        ->when($countryCode, function ($q) use ($countryCode) {
-                            $q->where('country_code', $countryCode);
-                        })
-                        ->where('city_normalized', $normCity)
-                        ->where(function ($query) use ($normName, $normNameEn, $normAddress, $normAddressEn) {
-                            $query->where(function ($q) use ($normName, $normNameEn) {
-                                $q->when($normName !== '', function ($q2) use ($normName) {
-                                    $q2->where('name_normalized', $normName);
-                                })
-                                    ->when($normNameEn !== '', function ($q2) use ($normNameEn) {
-                                        $q2->orWhere('name_en_normalized', $normNameEn);
-                                    });
-                            })
-                                ->orWhere(function ($q) use ($normAddress, $normAddressEn) {
-                                    $q->when($normAddress !== '', function ($q2) use ($normAddress) {
-                                        $q2->where('address1_normalized', $normAddress);
-                                    })
-                                        ->when($normAddressEn !== '', function ($q2) use ($normAddressEn) {
-                                            $q2->orWhere('address1_en_normalized', $normAddressEn);
-                                        });
-                                });
-                        })
-                        ->withCount('events')
-                        ->orderByRaw('CASE WHEN email IS NOT NULL THEN 0 ELSE 1 END')
-                        ->orderBy('events_count', 'desc')
-                        ->orderBy('id', 'asc')
-                        ->first();
-                }
-
-                // Fallback: Try connected venues (normalized name or address match)
-                if (! $venue && ($normName !== '' || $normNameEn !== '' || $normAddress !== '' || $normAddressEn !== '')) {
-                    $connectedVenueIds = (new ScheduleConnections($role))->connectedRoleIds('venue');
-
-                    if ($connectedVenueIds->isNotEmpty()) {
-                        $venue = Role::whereIn('id', $connectedVenueIds)
-                            ->where(function ($query) use ($normName, $normNameEn, $normAddress, $normAddressEn) {
-                                $query->when($normName !== '', function ($q) use ($normName) {
-                                    $q->where('name_normalized', $normName);
-                                })
-                                    ->when($normNameEn !== '', function ($q) use ($normNameEn) {
-                                        $q->orWhere('name_en_normalized', $normNameEn);
-                                    })
-                                    ->when($normAddress !== '', function ($q) use ($normAddress) {
-                                        $q->orWhere('address1_normalized', $normAddress);
-                                    })
-                                    ->when($normAddressEn !== '', function ($q) use ($normAddressEn) {
-                                        $q->orWhere('address1_en_normalized', $normAddressEn);
-                                    });
-                            })
-                            ->withCount('events')
-                            ->orderByRaw('CASE WHEN email IS NOT NULL THEN 0 ELSE 1 END')
-                            ->orderBy('events_count', 'desc')
-                            ->orderBy('id', 'asc')
-                            ->first();
-                    }
-                }
+                $venue = self::matchVenue($role, $item);
 
                 if ($venue) {
                     $data[$key]['venue_id'] = UrlUtils::encodeId($venue->id);
@@ -786,34 +757,7 @@ final class EventParser
                 $connectedTalentIds = (new ScheduleConnections($role))->connectedRoleIds('talent');
 
                 foreach ($item['performers'] as $index => $performer) {
-                    $talent = null;
-
-                    // First: Try stricter matching (name + country, prefer with email)
-                    $talent = Role::where('is_deleted', false)
-                        ->where(function ($query) use ($performer) {
-                            $query->where('name', $performer['name'])
-                                ->when(! empty($performer['name_en']), function ($q) use ($performer) {
-                                    $q->orWhere('name_en', $performer['name_en']);
-                                });
-                        })
-                        ->where('type', 'talent')
-                        ->where('country_code', $role->country_code)
-                        ->orderByRaw('CASE WHEN email IS NOT NULL THEN 0 ELSE 1 END')
-                        ->orderBy('id', 'desc')
-                        ->first();
-
-                    // Fallback: Try connected talents (name match only)
-                    if (! $talent && $connectedTalentIds->isNotEmpty()) {
-                        $talent = Role::whereIn('id', $connectedTalentIds)
-                            ->where(function ($query) use ($performer) {
-                                $query->where('name', $performer['name'])
-                                    ->when(! empty($performer['name_en']), function ($q) use ($performer) {
-                                        $q->orWhere('name_en', $performer['name_en']);
-                                    });
-                            })
-                            ->orderBy('id', 'desc')
-                            ->first();
-                    }
+                    $talent = self::matchTalent($role, $performer, $connectedTalentIds);
 
                     if ($talent) {
                         $data[$key]['performers'][$index]['talent_id'] = UrlUtils::encodeId($talent->id);
@@ -834,67 +778,219 @@ final class EventParser
                 }
             }
 
-            // Check if the event is already imported
-            $eventUrl = null;
-            $event = null;
-            if ($fromModel) {
-                $event = Event::where('registration_url', $item['registration_url'])
-                    ->upcomingOrOngoing()
-                    ->where('creator_role_id', $role->id)
-                    ->first();
-            } elseif (! empty($item['registration_url']) && ! empty($item['event_date_time'])) {
-                // Every date of a series in a feed carries the same link, so the link alone
-                // would point each of them at the first.
-                $event = Event::where('registration_url', $item['registration_url'])
-                    ->where('starts_at', Carbon::parse($item['event_date_time'], $options['timezone'] ?? $role->user->timezone)->setTimezone('UTC'))
-                    ->where('creator_role_id', $role->id)
-                    ->first();
-            }
-            if ($event) {
-                $data[$key]['event_url'] = $event->getGuestUrl();
-                $data[$key]['event_id'] = UrlUtils::encodeId($event->id);
-                $data[$key]['is_curated'] = $role->isCurator() && $event->roles->contains($role->id);
-            }
+            $data = self::withExistingEvent($data, $key, $item, $role, $options, $fromModel);
+        }
 
-            // Check for similar events at the same time
-            if (! $event && ! empty($item['event_date_time'])) {
-                $timezone = $options['timezone'] ?? $role->user->timezone;
-                $eventDate = Carbon::parse($item['event_date_time'], $timezone)->setTimezone('UTC');
-                $query = Event::where('starts_at', $eventDate)
-                    ->upcomingOrOngoing()
-                    ->where('creator_role_id', $role->id);
+        return $data;
+    }
 
-                // Check for same venue address
-                if (! empty($item['event_address'])) {
-                    $similarByAddress = (clone $query)
-                        ->whereHas('roles', function ($q) use ($item) {
-                            $q->where('type', 'venue')
-                                ->where('address1', $item['event_address']);
+    /**
+     * The venue a row names: one the person importing owns by that name, then one in its city
+     * (and country) by name or address, then one the schedule is already connected to.
+     */
+    private static function matchVenue($role, array $item): ?Role
+    {
+        $venue = null;
+
+        $normName = NameMatch::normalizeForMatch($item['venue_name'] ?? null);
+        $normNameEn = NameMatch::normalizeForMatch($item['venue_name_en'] ?? null);
+        $normCity = NameMatch::normalizeForMatch($item['event_city'] ?? null);
+        $normAddress = NameMatch::normalizeForMatch($item['event_address'] ?? null);
+        $normAddressEn = NameMatch::normalizeForMatch($item['event_address_en'] ?? null);
+        // Normalize to lowercase ISO alpha-2 ("ISR" -> "il") so venue matching compares
+        // against the alpha-2 values stored on existing venues and doesn't create duplicates.
+        $countryCode = ! empty($item['event_country_code'])
+            ? CountryUtils::normalizeCountryCode($item['event_country_code'])
+            : ($role->country_code ? CountryUtils::normalizeCountryCode($role->country_code) : null);
+
+        // First: if the importing user owns a venue with this name, that's the match.
+        // No city/country needed - owner identity is the strongest signal.
+        $authUser = auth()->user();
+        if ($authUser && ($normName !== '' || $normNameEn !== '')) {
+            $venue = $authUser->owner()
+                ->where('roles.type', 'venue')
+                ->where('roles.is_deleted', false)
+                ->where(function ($q) use ($normName, $normNameEn) {
+                    $q->when($normName !== '', function ($q2) use ($normName) {
+                        $q2->where('roles.name_normalized', $normName);
+                    })->when($normNameEn !== '', function ($q2) use ($normNameEn) {
+                        $q2->orWhere('roles.name_en_normalized', $normNameEn);
+                    });
+                })
+                ->withCount('events')
+                ->orderBy('events_count', 'desc')
+                ->orderBy('roles.id', 'asc')
+                ->first();
+        }
+
+        // Next: Try stricter matching (requires city + name/address; country if available)
+        if (! $venue && $normCity !== '') {
+            $venue = Role::where('is_deleted', false)
+                ->where('type', 'venue')
+                ->when($countryCode, function ($q) use ($countryCode) {
+                    $q->where('country_code', $countryCode);
+                })
+                ->where('city_normalized', $normCity)
+                ->where(function ($query) use ($normName, $normNameEn, $normAddress, $normAddressEn) {
+                    $query->where(function ($q) use ($normName, $normNameEn) {
+                        $q->when($normName !== '', function ($q2) use ($normName) {
+                            $q2->where('name_normalized', $normName);
                         })
-                        ->first();
-
-                    if ($similarByAddress) {
-                        $data[$key]['event_url'] = $similarByAddress->getGuestUrl();
-                        $data[$key]['event_id'] = UrlUtils::encodeId($similarByAddress->id);
-                    }
-                }
-
-                // Check for same performer name
-                if ((! empty($item['performers'][0]['name']) ?? null) && empty($data[$key]['event_url'])) {
-                    $similarByPerformer = (clone $query)
-                        ->whereHas('roles', function ($q) use ($item) {
-                            $q->where('type', 'talent')
-                                ->where('name', 'like', '%'.$item['performers'][0]['name'].'%')
-                                ->when(! empty($item['performers'][0]['name_en']), function ($q) use ($item) {
-                                    $q->orWhere('name', 'like', '%'.$item['performers'][0]['name_en'].'%');
+                            ->when($normNameEn !== '', function ($q2) use ($normNameEn) {
+                                $q2->orWhere('name_en_normalized', $normNameEn);
+                            });
+                    })
+                        ->orWhere(function ($q) use ($normAddress, $normAddressEn) {
+                            $q->when($normAddress !== '', function ($q2) use ($normAddress) {
+                                $q2->where('address1_normalized', $normAddress);
+                            })
+                                ->when($normAddressEn !== '', function ($q2) use ($normAddressEn) {
+                                    $q2->orWhere('address1_en_normalized', $normAddressEn);
                                 });
-                        })
-                        ->first();
+                        });
+                })
+                ->withCount('events')
+                ->orderByRaw('CASE WHEN email IS NOT NULL THEN 0 ELSE 1 END')
+                ->orderBy('events_count', 'desc')
+                ->orderBy('id', 'asc')
+                ->first();
+        }
 
-                    if ($similarByPerformer) {
-                        $data[$key]['event_url'] = $similarByPerformer->getGuestUrl();
-                        $data[$key]['event_id'] = UrlUtils::encodeId($similarByPerformer->id);
-                    }
+        // Fallback: Try connected venues (normalized name or address match)
+        if (! $venue && ($normName !== '' || $normNameEn !== '' || $normAddress !== '' || $normAddressEn !== '')) {
+            $connectedVenueIds = (new ScheduleConnections($role))->connectedRoleIds('venue');
+
+            if ($connectedVenueIds->isNotEmpty()) {
+                $venue = Role::whereIn('id', $connectedVenueIds)
+                    ->where(function ($query) use ($normName, $normNameEn, $normAddress, $normAddressEn) {
+                        $query->when($normName !== '', function ($q) use ($normName) {
+                            $q->where('name_normalized', $normName);
+                        })
+                            ->when($normNameEn !== '', function ($q) use ($normNameEn) {
+                                $q->orWhere('name_en_normalized', $normNameEn);
+                            })
+                            ->when($normAddress !== '', function ($q) use ($normAddress) {
+                                $q->orWhere('address1_normalized', $normAddress);
+                            })
+                            ->when($normAddressEn !== '', function ($q) use ($normAddressEn) {
+                                $q->orWhere('address1_en_normalized', $normAddressEn);
+                            });
+                    })
+                    ->withCount('events')
+                    ->orderByRaw('CASE WHEN email IS NOT NULL THEN 0 ELSE 1 END')
+                    ->orderBy('events_count', 'desc')
+                    ->orderBy('id', 'asc')
+                    ->first();
+            }
+        }
+
+        return $venue;
+    }
+
+    /**
+     * The performer schedule a name is: one by that name in the schedule's country (one with an
+     * email first), then one the schedule is already connected to.
+     */
+    private static function matchTalent($role, array $performer, $connectedTalentIds): ?Role
+    {
+        $talent = null;
+
+        // First: Try stricter matching (name + country, prefer with email)
+        $talent = Role::where('is_deleted', false)
+            ->where(function ($query) use ($performer) {
+                $query->where('name', $performer['name'])
+                    ->when(! empty($performer['name_en']), function ($q) use ($performer) {
+                        $q->orWhere('name_en', $performer['name_en']);
+                    });
+            })
+            ->where('type', 'talent')
+            ->where('country_code', $role->country_code)
+            ->orderByRaw('CASE WHEN email IS NOT NULL THEN 0 ELSE 1 END')
+            ->orderBy('id', 'desc')
+            ->first();
+
+        // Fallback: Try connected talents (name match only)
+        if (! $talent && $connectedTalentIds->isNotEmpty()) {
+            $talent = Role::whereIn('id', $connectedTalentIds)
+                ->where(function ($query) use ($performer) {
+                    $query->where('name', $performer['name'])
+                        ->when(! empty($performer['name_en']), function ($q) use ($performer) {
+                            $q->orWhere('name_en', $performer['name_en']);
+                        });
+                })
+                ->orderBy('id', 'desc')
+                ->first();
+        }
+
+        return $talent;
+    }
+
+    /**
+     * The event already on the schedule that a row is: the same link (and, for a feed, the same
+     * start), or failing that one at the same start at the same address or with that performer.
+     */
+    private static function withExistingEvent(array $data, $key, array $item, $role, array $options, bool $fromModel): array
+    {
+        // Check if the event is already imported
+        $eventUrl = null;
+        $event = null;
+        if ($fromModel) {
+            $event = Event::where('registration_url', $item['registration_url'])
+                ->upcomingOrOngoing()
+                ->where('creator_role_id', $role->id)
+                ->first();
+        } elseif (! empty($item['registration_url']) && ! empty($item['event_date_time'])) {
+            // Every date of a series in a feed carries the same link, so the link alone
+            // would point each of them at the first.
+            $event = Event::where('registration_url', $item['registration_url'])
+                ->where('starts_at', Carbon::parse($item['event_date_time'], $options['timezone'] ?? $role->user->timezone)->setTimezone('UTC'))
+                ->where('creator_role_id', $role->id)
+                ->first();
+        }
+        if ($event) {
+            $data[$key]['event_url'] = $event->getGuestUrl();
+            $data[$key]['event_id'] = UrlUtils::encodeId($event->id);
+            $data[$key]['is_curated'] = $role->isCurator() && $event->roles->contains($role->id);
+        }
+
+        // Check for similar events at the same time
+        if (! $event && ! empty($item['event_date_time'])) {
+            $timezone = $options['timezone'] ?? $role->user->timezone;
+            $eventDate = Carbon::parse($item['event_date_time'], $timezone)->setTimezone('UTC');
+            $query = Event::where('starts_at', $eventDate)
+                ->upcomingOrOngoing()
+                ->where('creator_role_id', $role->id);
+
+            // Check for same venue address
+            if (! empty($item['event_address'])) {
+                $similarByAddress = (clone $query)
+                    ->whereHas('roles', function ($q) use ($item) {
+                        $q->where('type', 'venue')
+                            ->where('address1', $item['event_address']);
+                    })
+                    ->first();
+
+                if ($similarByAddress) {
+                    $data[$key]['event_url'] = $similarByAddress->getGuestUrl();
+                    $data[$key]['event_id'] = UrlUtils::encodeId($similarByAddress->id);
+                }
+            }
+
+            // Check for same performer name
+            if ((! empty($item['performers'][0]['name']) ?? null) && empty($data[$key]['event_url'])) {
+                $similarByPerformer = (clone $query)
+                    ->whereHas('roles', function ($q) use ($item) {
+                        $q->where('type', 'talent')
+                            ->where('name', 'like', '%'.$item['performers'][0]['name'].'%')
+                            ->when(! empty($item['performers'][0]['name_en']), function ($q) use ($item) {
+                                $q->orWhere('name', 'like', '%'.$item['performers'][0]['name_en'].'%');
+                            });
+                    })
+                    ->first();
+
+                if ($similarByPerformer) {
+                    $data[$key]['event_url'] = $similarByPerformer->getGuestUrl();
+                    $data[$key]['event_id'] = UrlUtils::encodeId($similarByPerformer->id);
                 }
             }
         }
