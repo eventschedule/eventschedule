@@ -145,6 +145,9 @@ class EventbriteController extends Controller
             'venue_id' => 'nullable|string|max:20',
         ]);
 
+        // Set before the try: the catch blocks tidy the image up, and the description is fetched first.
+        $imageFilename = null;
+
         try {
             $service = new EventbriteService($request->token);
 
@@ -153,7 +156,6 @@ class EventbriteController extends Controller
             $description = MarkdownUtils::convertHtmlToMarkdown($htmlDescription);
 
             // Download image if provided
-            $imageFilename = null;
             if ($request->image_url) {
                 $imageFilename = $service->downloadImage($request->image_url);
             }

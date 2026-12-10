@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Http;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -79,5 +80,32 @@ class EventbriteImportSaveTest extends TestCase
             ->assertJson(['success' => true]);
 
         $this->assertSame('USD', Event::where('name', 'Free Night')->sole()->ticket_currency_code);
+    }
+
+    /**
+     * When Eventbrite refuses the description (an expired token, say), the import answers with its
+     * own message. `$imageFilename` was first set after that fetch, so the catch block that tidies
+     * the image up read a variable that did not exist, and the person got a bare server error.
+     */
+    public function test_a_refused_description_is_answered_with_the_import_message(): void
+    {
+        Http::swap(new HttpFactory);
+        Http::preventStrayRequests();
+        Http::fake(['www.eventbriteapi.com/*' => Http::response(['error' => 'INVALID_AUTH'], 401)]);
+
+        $owner = $this->createOwner();
+        $schedule = $this->createRole($owner, 'talent');
+
+        $this->actingAs($owner)
+            ->postJson(route('event.eventbrite_import', ['subdomain' => $schedule->subdomain]), [
+                'token' => 'expired-token',
+                'eventbrite_id' => '13579',
+                'name' => 'Refused Night',
+                'start_local' => '2026-09-12 20:00:00',
+            ])
+            ->assertStatus(500)
+            ->assertExactJson(['error' => __('messages.eventbrite_import_failed')]);
+
+        $this->assertFalse(Event::where('name', 'Refused Night')->exists());
     }
 }
