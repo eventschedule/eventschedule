@@ -4,7 +4,9 @@ namespace Tests\Browser;
 
 use App\Models\AnalyticsDaily;
 use App\Models\AnalyticsReferrersDaily;
+use App\Models\AppointmentType;
 use App\Models\Role;
+use App\Models\Sale;
 use App\Models\Setting;
 use App\Models\TranslationOverride;
 use App\Models\TranslationSuggestion;
@@ -360,5 +362,44 @@ class PageScriptsJourneyTest extends DuskTestCase
 
             $this->assertNoErrors($browser, 'admin users');
         });
+    }
+
+    /**
+     * A guest books an appointment (appointments/book-type, its Vue app): the open times of the
+     * first day with any are listed, a time is armed and confirmed, the form asks for a name and
+     * an address, and the booking is made and opens the guest's own page.
+     */
+    public function test_a_guest_books_an_appointment(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $role = $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+        $type = new AppointmentType;
+        $type->role_id = $role->id;
+        $type->name = 'Saxophone lesson';
+        $type->slug = 'saxophone-lesson';
+        $type->duration_minutes = 30;
+        $type->weekly_windows = array_fill_keys(['0', '1', '2', '3', '4', '5', '6'], [['start' => '09:00', 'end' => '17:00']]);
+        $type->price = 0;
+        $type->payment_method = 'cash';
+        $type->is_active = true;
+        $type->save();
+        Cache::flush();
+
+        $this->browse(function (Browser $browser) {
+            $this->watchErrors($browser);
+            $browser->visit('/lisasimpson/book/saxophone-lesson')
+                ->waitFor('#booking-app .gk-p-slot-row button', 20)
+                ->click('#booking-app .gk-p-slot-row button')
+                ->waitFor('#booking-app .gk-p-next')
+                ->click('#booking-app .gk-p-next')
+                ->waitFor('#booking-name')
+                ->type('#booking-name', 'Milhouse Van Houten')
+                ->type('#booking-email', 'milhouse@gmail.com');
+            $this->assertNoErrors($browser, 'appointment booking');
+            $browser->script('document.querySelector("#booking-app form button[type=submit]").click();');
+            $browser->waitUsing(20, 200, fn () => str_contains($browser->driver->getCurrentURL(), '/appointment/view/'), 'The booking never opened the guest\'s page.');
+        });
+
+        $this->assertSame(1, Sale::query()->where('email', 'milhouse@gmail.com')->count());
     }
 }
