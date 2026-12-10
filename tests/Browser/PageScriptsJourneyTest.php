@@ -320,4 +320,45 @@ class PageScriptsJourneyTest extends DuskTestCase
             $this->assertNoErrors($browser, 'translation suggestions');
         });
     }
+
+    /**
+     * /admin/users: its charts are drawn (the sign-up methods both ways, the sources a sign-up
+     * named, the onboarding funnel), and the Organizers / All switch redraws the trend and
+     * rewrites the figures under it.
+     */
+    public function test_the_users_page_draws_its_charts_and_answers_its_switch(): void
+    {
+        $admin = $this->platformAdmin();
+        foreach (['Bart' => 'newsletter', 'Lisa' => 'reddit'] as $name => $source) {
+            $user = $this->person($name.' Simpson', strtolower($name).'@gmail.com');
+            $user->utm_source = $source;
+            $user->save();
+        }
+        Cache::flush();
+
+        $this->browse(function (Browser $browser) use ($admin) {
+            $this->watchErrors($browser);
+            $this->visitAsAdmin($browser, $admin, '/admin/users');
+
+            $drawn = fn (string $id) => $browser->script('var c = document.getElementById('.json_encode($id).'); var ch = c && window.Chart ? Chart.getChart(c) : null; return !! (ch && ch.chartArea);')[0];
+            foreach (['signupMethodChart', 'signupMethodTrendChart', 'utmSourcesChart', 'utmTopSourcesChart'] as $id) {
+                $browser->waitUsing(10, 100, fn () => $drawn($id), "The chart {$id} was never drawn.");
+            }
+            if ($browser->script('return !! document.getElementById("onboardingFunnelChart");')[0]) {
+                $this->assertTrue($drawn('onboardingFunnelChart'), 'The funnel chart was never drawn.');
+            }
+
+            // All: the switch says so, and the figures under the chart are the "all" ones.
+            $browser->script('document.querySelector("#signup-segments [data-segment=\"all\"]").click();');
+            $browser->assertAttribute('#signup-segments [data-segment="all"]', 'aria-pressed', 'true')
+                ->assertAttribute('#signup-segments [data-segment="organizers"]', 'aria-pressed', 'false');
+            $figures = $browser->script('return Array.prototype.map.call(document.querySelectorAll(".page-stat-value[data-organizers]"), function (f) { return [f.textContent.trim(), f.dataset.all]; });')[0];
+            $this->assertNotEmpty($figures);
+            foreach ($figures as [$shown, $all]) {
+                $this->assertSame(number_format((int) $all), $shown);
+            }
+
+            $this->assertNoErrors($browser, 'admin users');
+        });
+    }
 }
