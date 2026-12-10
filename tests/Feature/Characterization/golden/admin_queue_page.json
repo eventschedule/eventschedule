@@ -686,6 +686,15 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "app-prune-tool-handoffs",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "not_yet_run",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "app-generate-daily-blog-post",
                         "expression": "0 0 * * *",
                         "interval": 86400,
@@ -1520,6 +1529,15 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "app-prune-tool-handoffs",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "app-generate-daily-blog-post",
                         "expression": "0 0 * * *",
                         "interval": 86400,
@@ -2301,6 +2319,15 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "app-prune-tool-handoffs",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "app-generate-daily-blog-post",
                         "expression": "0 0 * * *",
                         "interval": 86400,
@@ -3056,6 +3083,15 @@
                     {
                         "@object": "stdClass",
                         "name": "app-prune-vendor-map-drafts",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-prune-tool-handoffs",
                         "expression": "0 * * * *",
                         "interval": 3600,
                         "row": null,
