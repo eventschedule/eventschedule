@@ -13,19 +13,66 @@ export const IMAGE_KEY = 'es-flyer-maker:images:v1';
 export const DESIGN_IDS = ['spotlight', 'bold', 'minimal', 'retro', 'gig', 'elegant', 'festival', 'corporate'];
 export const SIZE_IDS = ['square', 'story', 'landscape', 'a4', 'letter'];
 export const PAIRING_IDS = ['auto', 'poster', 'grotesk', 'geometric', 'slab', 'condensed', 'classic', 'serif', 'rounded', 'marker', 'clean'];
+export const PAPERS = ['a4', 'letter'];
 
-/** The swatches offered beside the colour picker. Any other colour can be typed or picked. */
+/**
+ * The four sizes the maker offers, as chips above the flyer: three for screens and Print, which is
+ * drawn on the paper chosen under Design (A4 or US Letter). The state keeps the size itself
+ * (SIZE_IDS), so a flyer saved before the chips opens as it was.
+ */
+export const CHIPS = [
+    { id: 'post', label: 'Post' },
+    { id: 'story', label: 'Story' },
+    { id: 'wide', label: 'Wide' },
+    { id: 'print', label: 'Print' },
+];
+
+/** The chip a size belongs to. */
+export function chipOf(size) {
+    return { square: 'post', story: 'story', landscape: 'wide', a4: 'print', letter: 'print' }[size] || 'post';
+}
+
+/** The size a chip draws: Print is the paper. */
+export function sizeOf(chip, paper = 'a4') {
+    return { post: 'square', story: 'story', wide: 'landscape', print: PAPERS.includes(paper) ? paper : 'a4' }[chip] || 'square';
+}
+
+/** Whether a size is the printed page (downloaded as a PDF) or a picture for a screen (a PNG). */
+export function isPrint(size) {
+    return size === 'a4' || size === 'letter';
+}
+
+/** The browser's language tag ('en-US'), or '' where there is none (Node, an old browser). */
+export function browserLanguage() {
+    try {
+        return (typeof navigator !== 'undefined' && (navigator.language || '')) || '';
+    } catch (e) {
+        return '';
+    }
+}
+
+/** US Letter where it is the paper in the shops (the United States, Canada, Mexico), A4 everywhere else. */
+export function defaultPaper(lang = browserLanguage()) {
+    return /^(en-US|en-CA|es-MX)$/i.test(String(lang || '')) ? 'letter' : 'a4';
+}
+
+/** The colour every flyer starts on, offered as "Default" before the swatches. */
+export const DEFAULT_ACCENT = '#f05a28';
+
+/**
+ * The swatches offered after Default: five in view, the rest (`more`) behind More with Any color.
+ * Any other colour can be picked.
+ */
 export const SWATCHES = [
-    { value: '#f05a28', label: 'Tangerine' },
     { value: '#d7263d', label: 'Red' },
-    { value: '#e84393', label: 'Pink' },
     { value: '#f2b705', label: 'Sunflower' },
     { value: '#2bb673', label: 'Green' },
-    { value: '#0fa3b1', label: 'Teal' },
     { value: '#2e6be6', label: 'Blue' },
-    { value: '#7b4ae2', label: 'Violet' },
     { value: '#111111', label: 'Black' },
-    { value: '#efe2c6', label: 'Cream' },
+    { value: '#e84393', label: 'Pink', more: true },
+    { value: '#0fa3b1', label: 'Teal', more: true },
+    { value: '#7b4ae2', label: 'Violet', more: true },
+    { value: '#efe2c6', label: 'Cream', more: true },
 ];
 
 const MAX_TEXT = 160;
@@ -51,7 +98,8 @@ export function sampleState() {
         qr: true,
         design: 'spotlight',
         size: 'square',
-        accent: '#f05a28',
+        paper: defaultPaper(),
+        accent: DEFAULT_ACCENT,
         fonts: 'auto',
         lang: 'auto',
         focusX: 0.5,
@@ -71,18 +119,28 @@ export function emptyState(previous) {
         date: '',
         start: '',
         end: '',
+        when: '',
+        mode: 'venue',
         venue: '',
         address: '',
+        online: '',
         price: '',
         line: '',
         host: '',
         link: '',
         design: previous?.design || base.design,
         size: previous?.size || base.size,
+        paper: previous?.paper || base.paper,
         accent: previous?.accent || base.accent,
         fonts: previous?.fonts || base.fonts,
         lang: previous?.lang || base.lang,
     };
+}
+
+/** Whether a flyer has anything of the visitor's in it (worth putting aside in Recent). */
+export function hasContent(state) {
+    return Boolean(state && ['title', 'tagline', 'date', 'when', 'venue', 'address', 'online', 'price', 'line', 'host', 'link']
+        .some((k) => String(state[k] || '').trim()));
 }
 
 function nextFriday() {
@@ -122,6 +180,8 @@ export function cleanState(raw) {
         qr: raw.qr !== false,
         design: oneOf(raw.design, DESIGN_IDS, base.design),
         size: oneOf(raw.size, SIZE_IDS, base.size),
+        // The paper Print draws on: the printed size itself when that is what was saved.
+        paper: PAPERS.includes(raw.size) ? raw.size : oneOf(raw.paper, PAPERS, base.paper),
         accent: isHex(raw.accent) ? raw.accent.toLowerCase() : base.accent,
         fonts: oneOf(raw.fonts, PAIRING_IDS, 'auto'),
         lang: typeof raw.lang === 'string' && /^(auto|[a-z]{2}(-[A-Z]{2})?)$/.test(raw.lang) ? raw.lang : 'auto',
@@ -483,4 +543,17 @@ export function fileName(title, design, size, ext) {
         .replace(/-+$/, '');
 
     return `${slug || 'event'}-flyer-${design}-${size}.${ext}`;
+}
+
+/**
+ * A caption to paste beside the flyer in a post or a message: the name, when, where, the price and
+ * the link (written in full, so a feed makes it a link), one to a line, in the flyer's language.
+ */
+export function caption(state, pageLang = 'en') {
+    const C = buildContentParts({ ...state, qr: true }, pageLang);
+    const when = [C.when.long, C.when.time].filter(Boolean).join(', ');
+    const where = C.online ? C.place : [C.place, C.address].filter(Boolean).join(', ');
+    const link = qrTarget(state.link) || String(state.link || '').trim();
+
+    return [C.title, when, where, C.price, link].filter(Boolean).join('\n');
 }
