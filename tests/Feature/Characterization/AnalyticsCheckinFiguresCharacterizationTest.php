@@ -76,6 +76,12 @@ class AnalyticsCheckinFiguresCharacterizationTest extends TestCase
         $hours[12] = 1;
         $hours[0] = 1;
 
+        // An event's row carries the date of whichever of its sale tickets the read returned first,
+        // and the read has no order: MySQL gave the 5th locally and the 20th on CI. Any of the
+        // dates it sold for in the range is what it does today.
+        $this->assertContains($stats['events_breakdown'][0]['event_date'] ?? null, ['2026-06-05', '2026-06-20', '2026-06-25']);
+        $stats['events_breakdown'][0]['event_date'] = '2026-06-05';
+
         $this->assertSame([
             'has_data' => true,
             'total_sold' => 10,
