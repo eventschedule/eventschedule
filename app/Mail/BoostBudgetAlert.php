@@ -23,7 +23,7 @@ class BoostBudgetAlert extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: __('messages.boost_email_budget_alert_subject').' - '.($this->campaign->event?->name ?? __('messages.deleted_event')),
+            subject: __('messages.boost_email_budget_alert_subject').' - '.($this->campaign->event->name ?? __('messages.deleted_event')),
         );
     }
 

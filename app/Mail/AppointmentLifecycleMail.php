@@ -71,7 +71,7 @@ abstract class AppointmentLifecycleMail extends Mailable
         }
 
         return new Envelope(
-            subject: __('messages.'.$this->subjectKey(), ['name' => $this->type?->name ?? $this->event->name]),
+            subject: __('messages.'.$this->subjectKey(), ['name' => $this->type->name ?? $this->event->name]),
             from: new Address($fromAddress, $fromName),
         );
     }
@@ -96,7 +96,7 @@ abstract class AppointmentLifecycleMail extends Mailable
                 'role' => $this->role,
                 'type' => $this->type,
                 'heading' => __('messages.'.$this->headingKey()),
-                'intro' => __('messages.'.$this->introKey(), ['schedule' => $this->role?->name ?? '']),
+                'intro' => __('messages.'.$this->introKey(), ['schedule' => $this->role->name ?? '']),
                 'manageUrl' => $manageUrl,
                 'rebookUrl' => $rebookUrl,
                 'tone' => $this->tone(),

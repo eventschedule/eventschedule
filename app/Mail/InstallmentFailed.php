@@ -14,7 +14,7 @@ class InstallmentFailed extends InstallmentMailable
     protected function subjectLine(): string
     {
         return __('messages.installment_failed_subject', [
-            'event' => $this->plan->sale?->event?->name ?? '',
+            'event' => $this->plan->sale?->event->name ?? '',
         ]);
     }
 }

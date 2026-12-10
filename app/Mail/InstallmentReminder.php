@@ -16,7 +16,7 @@ class InstallmentReminder extends InstallmentMailable
     protected function subjectLine(): string
     {
         return __('messages.installment_reminder_subject', [
-            'event' => $this->plan->sale?->event?->name ?? '',
+            'event' => $this->plan->sale?->event->name ?? '',
             'date' => $this->installment?->due_at?->format('j M Y') ?? '',
         ]);
     }

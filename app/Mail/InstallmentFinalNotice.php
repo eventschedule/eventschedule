@@ -13,7 +13,7 @@ class InstallmentFinalNotice extends InstallmentMailable
     protected function subjectLine(): string
     {
         return __('messages.installment_final_notice_subject', [
-            'event' => $this->plan->sale?->event?->name ?? '',
+            'event' => $this->plan->sale?->event->name ?? '',
             'days' => $this->daysUntilEvent(),
         ]);
     }

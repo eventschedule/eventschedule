@@ -14,7 +14,7 @@ class InstallmentAuthenticationRequired extends InstallmentMailable
     protected function subjectLine(): string
     {
         return __('messages.installment_authentication_subject', [
-            'event' => $this->plan->sale?->event?->name ?? '',
+            'event' => $this->plan->sale?->event->name ?? '',
         ]);
     }
 }

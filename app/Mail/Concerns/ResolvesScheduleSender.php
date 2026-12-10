@@ -58,7 +58,7 @@ trait ResolvesScheduleSender
         $fallbackAddress = config('mail.from.address');
         $fallbackName = config('mail.from.name');
 
-        if (empty($role?->email)) {
+        if (empty($role->email)) {
             return [new Address($fallbackAddress, $fallbackName)];
         }
 

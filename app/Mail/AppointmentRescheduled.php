@@ -61,7 +61,7 @@ class AppointmentRescheduled extends Mailable
         }
 
         return new Envelope(
-            subject: __('messages.appointment_rescheduled_subject', ['name' => $this->type?->name ?? $this->event->name]),
+            subject: __('messages.appointment_rescheduled_subject', ['name' => $this->type->name ?? $this->event->name]),
             from: new Address($fromAddress, $fromName),
         );
     }
@@ -86,8 +86,8 @@ class AppointmentRescheduled extends Mailable
                 'pending' => $this->pending,
                 'note' => $this->note,
                 'intro' => $this->pending
-                    ? __('messages.appointment_rescheduled_pending_intro', ['schedule' => $this->role?->name ?? ''])
-                    : __('messages.appointment_rescheduled_intro', ['schedule' => $this->role?->name ?? '']),
+                    ? __('messages.appointment_rescheduled_pending_intro', ['schedule' => $this->role->name ?? ''])
+                    : __('messages.appointment_rescheduled_intro', ['schedule' => $this->role->name ?? '']),
             ],
         );
     }

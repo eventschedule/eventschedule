@@ -48,8 +48,8 @@ class NewsletterEmail extends Mailable
             }
         }
 
-        $replyToAddress = ! empty($role?->email) ? $role->email : $fromAddress;
-        $replyToName = ! empty($role?->email) ? ($role->name ?: $fromName) : $fromName;
+        $replyToAddress = ! empty($role->email) ? $role->email : $fromAddress;
+        $replyToName = ! empty($role->email) ? ($role->name ?: $fromName) : $fromName;
 
         return new Envelope(
             subject: app(\App\Services\Newsletters\NewsletterService::class)->subjectFor($this->newsletter),
@@ -108,7 +108,7 @@ class NewsletterEmail extends Mailable
                 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
                 'Precedence' => 'bulk',
                 'X-Entity-Ref-ID' => $this->recipient->id.'.'.uniqid(),
-                'Content-Language' => $role?->language_code ?? 'en',
+                'Content-Language' => $role->language_code ?? 'en',
             ],
         );
     }

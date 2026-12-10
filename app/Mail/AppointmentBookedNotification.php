@@ -108,7 +108,7 @@ class AppointmentBookedNotification extends Mailable
         };
 
         return new Envelope(
-            subject: __('messages.'.$subjectKey, ['name' => $this->type?->name ?? $this->event->name]),
+            subject: __('messages.'.$subjectKey, ['name' => $this->type->name ?? $this->event->name]),
             from: new Address($fromAddress, $fromName),
         );
     }
@@ -136,7 +136,7 @@ class AppointmentBookedNotification extends Mailable
                 $shownTz = \App\Services\Appointments\AppointmentTimeUtils::scheduleTimezone($this->event);
                 $shortNotice = __('messages.appointment_owner_moved_short_notice', [
                     'time' => $old->setTimezone($shownTz)->translatedFormat('l, F j, Y').' '
-                        .$old->copy()->setTimezone($shownTz)->format(($this->role?->use_24_hour_time ?? false) ? 'H:i' : 'g:i A'),
+                        .$old->copy()->setTimezone($shownTz)->format(($this->role->use_24_hour_time ?? false) ? 'H:i' : 'g:i A'),
                 ]);
             } catch (\Throwable $e) {
                 // A malformed stored value must not stop the notification going out.

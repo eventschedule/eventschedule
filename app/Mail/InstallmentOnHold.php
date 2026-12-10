@@ -14,7 +14,7 @@ class InstallmentOnHold extends InstallmentMailable
     protected function subjectLine(): string
     {
         return __('messages.installment_on_hold_subject', [
-            'event' => $this->plan->sale?->event?->name ?? '',
+            'event' => $this->plan->sale?->event->name ?? '',
         ]);
     }
 }

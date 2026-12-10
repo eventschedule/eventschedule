@@ -52,7 +52,7 @@ class AppointmentConfirmed extends Mailable
         }
 
         return new Envelope(
-            subject: __('messages.appointment_confirmed_subject', ['name' => $this->type?->name ?? $this->event->name]),
+            subject: __('messages.appointment_confirmed_subject', ['name' => $this->type->name ?? $this->event->name]),
             from: new Address($fromAddress, $fromName),
         );
     }

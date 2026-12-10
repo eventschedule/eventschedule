@@ -35,7 +35,7 @@ class PromotionDecision extends Mailable
             : 'messages.promotion_email_rejected_subject';
 
         return new Envelope(
-            subject: __($key).' - '.($this->campaign->event?->name ?? __('messages.deleted_event')),
+            subject: __($key).' - '.($this->campaign->event->name ?? __('messages.deleted_event')),
         );
     }
 

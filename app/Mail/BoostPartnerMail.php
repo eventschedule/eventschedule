@@ -67,7 +67,7 @@ class BoostPartnerMail extends Mailable
             'event' => ! $this->campaign ? ''
                 : ($this->campaign->event?->translatedName() ?? (string) ($this->campaign->event_name ?: __('messages.deleted_event'))),
             'page' => $this->partner?->displayName() ?? '',
-            'name' => $this->campaign?->user?->name ?? '',
+            'name' => $this->campaign?->user->name ?? '',
         ];
     }
 
