@@ -1235,6 +1235,23 @@ class RealtimeDashboard
             $timeline = $timeline->sort(fn ($a, $b) => ($b['at_ago'] <=> $a['at_ago']) ?: (($a['marker'] ? 0 : 1) <=> ($b['marker'] ? 0 : 1)))->values();
         }
 
+        [$schedules, $chatUrl] = $this->accountLinks($user);
+
+        return [
+            'person_id' => $person['id'] ?? $this->expand,
+            'timeline' => $timeline->all(),
+            'schedules' => $schedules,
+            'email' => $user?->email,
+            'chat_url' => $chatUrl,
+        ];
+    }
+
+    /**
+     * The expanded visitor's account (expanded()): up to ten of the schedules it owns, each with its
+     * plan, its admin page and its guest page, and its latest support conversation.
+     */
+    private function accountLinks(?User $user): array
+    {
         $schedules = [];
         $chatUrl = null;
         if ($user) {
@@ -1252,12 +1269,6 @@ class RealtimeDashboard
             }
         }
 
-        return [
-            'person_id' => $person['id'] ?? $this->expand,
-            'timeline' => $timeline->all(),
-            'schedules' => $schedules,
-            'email' => $user?->email,
-            'chat_url' => $chatUrl,
-        ];
+        return [$schedules, $chatUrl];
     }
 }

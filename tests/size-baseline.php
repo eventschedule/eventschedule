@@ -28,6 +28,5 @@ return [
     'App\\Services\\Newsletters\\NewsletterService::send' => 178,
     'App\\Services\\Payments\\Gateways\\PayfastGateway::handleWebhook' => 178,
     'App\\Services\\Payments\\Gateways\\PayfastGateway::startCheckout' => 153,
-    'App\\Services\\Realtime\\RealtimeDashboard::expanded' => 153,
     'App\\Services\\Seating\\SeatingStructureService::save' => 170,
 ];
