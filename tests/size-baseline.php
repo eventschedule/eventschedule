@@ -17,8 +17,6 @@ return [
     'App\\Observers\\RoleObserver::normalizeAndGeocode' => 156, // P-B (P16): Role::boot()'s first saving closure, moved whole into its own observer method as rule 5(f) requires (never split one closure across methods), not new code
     'App\\Actions\\Schedules\\UpdateSchedule\\SaveCustomFields::handle' => 158, // S2.3(a): a section of update(), moved out verbatim; S2.3(b) made it a step, +4 for the notices it returns instead of appending
     'App\\Services\\Schedules\\ScheduleSaveGuard::apply' => 165, // S2.2: the prelude of RoleController::update() (1431), moved verbatim, not new code
-    'App\\Http\\Controllers\\EventbriteController::connect' => 152,
-    'App\\Http\\Controllers\\EventbriteController::import' => 155,
     'App\\Http\\Controllers\\InstallmentController::pay' => 155,
     'App\\Http\\Controllers\\InvoiceNinjaController::eventPurchaseWebhook' => 198,
     'App\\Http\\Controllers\\NewsletterAbTestController::sendAbTest' => 205,
