@@ -138,9 +138,10 @@ class PageScriptsJourneyTest extends DuskTestCase
                 ->assertAttribute($more, 'aria-expanded', 'true');
             $this->assertSame(0, $browser->script('return document.querySelectorAll("#an-src-sites [data-an-extra][hidden]").length;')[0]);
 
-            // The event picker is Vue's: pressing the box opens its list with a search field.
+            // The event picker is Vue's: pressing the box opens its list, which starts with
+            // "every event" (and has no search field here: the schedule has no event to search).
             $browser->script('document.querySelector("#event-selector-dropdown select").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));');
-            $browser->waitFor('#event-selector-dropdown input[type="text"]');
+            $browser->waitFor('#event-selector-dropdown [data-event-idx="-1"]');
 
             $this->assertNoErrors($browser, 'analytics, Web tab');
 
@@ -203,9 +204,14 @@ class PageScriptsJourneyTest extends DuskTestCase
             $browser->waitUsing(15, 100, fn () => $browser->script('return window.adminDashboardLiveDrawn === true;')[0], 'The live part never said it was drawn.');
             $browser->assertMissing('#realtime-app[v-cloak]');
 
-            // The cards are fetched once the live part is drawn and they near the screen.
-            $browser->script('document.getElementById("admin-dashboard").scrollIntoView();');
-            $browser->waitUsing(20, 200, fn () => $browser->script('return document.querySelectorAll("#admin-dashboard [data-dash-panel][aria-busy=\"true\"]").length === 0;')[0], 'A card never arrived.');
+            // The cards are fetched once the live part is drawn, each as it nears the screen: the
+            // page is scrolled down until none is waiting, and each holds what the server sent,
+            // not the box that says it failed.
+            $browser->waitUsing(30, 300, fn () => $browser->script('var waiting = document.querySelector("#admin-dashboard [data-dash-panel][aria-busy=\"true\"]");'
+                .' if (waiting) waiting.scrollIntoView(); return ! waiting;')[0], 'A card never arrived.');
+            $this->assertSame(0, $browser->script('return document.querySelectorAll("#admin-dashboard [data-dash-panel] > :not([data-dash-fragment])").length;')[0], 'A card failed to arrive.');
+            $this->assertGreaterThan(0, $browser->script('return document.querySelectorAll("#admin-dashboard [data-dash-fragment]").length;')[0]);
+            $browser->script('document.getElementById("realtime-app").scrollIntoView();');
 
             // The range switch of the live cards writes itself into the address.
             $group = '#realtime-app [role="group"][aria-label="'.e(__('messages.realtime_cards_range')).'"]';
