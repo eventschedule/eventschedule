@@ -54,6 +54,15 @@ class GenerateSubAudienceBlog extends Command
 
         $isDryRun = $this->option('dry-run');
         $generateAll = $this->option('all');
+
+        // Off unless the operator turned it on (config/blog.php explains why). A dry run and a
+        // preview save nothing, so they still answer.
+        if (! config('blog.autopublish') && ! $isDryRun && ! $this->option('preview')) {
+            $this->info('Blog posts are not written on a schedule (BLOG_AUTOPUBLISH is off).');
+
+            return 0;
+        }
+
         $targetAudience = $this->option('audience');
         $targetSubAudience = $this->option('sub-audience');
 

@@ -38,6 +38,16 @@ class SitemapCoverageTest extends TestCase
     ];
 
     /**
+     * marketing.* pages that name another page as their canonical, with that page. They are
+     * pages, so they are not NOT_A_PAGE (which must say noindex), and they are not listed either,
+     * because a listed page must be its own canonical (test_no_listed_page_canonicals_somewhere_else).
+     */
+    private const CANONICAL_ELSEWHERE = [
+        // Both render docs/partials/federation-content.
+        'marketing.docs.saas.federation' => '/docs/selfhost/federation',
+    ];
+
+    /**
      * Nothing is shipped for /cookie-policy, so it is listed only where an operator has written
      * one. Writing one here is what puts that branch of the view under all three checks below.
      */
@@ -85,7 +95,7 @@ class SitemapCoverageTest extends TestCase
                 continue;
             }
 
-            if (array_key_exists($name, self::NOT_A_PAGE)) {
+            if (array_key_exists($name, self::NOT_A_PAGE) || array_key_exists($name, self::CANONICAL_ELSEWHERE)) {
                 continue;
             }
 
@@ -134,6 +144,19 @@ class SitemapCoverageTest extends TestCase
      * The manifest is keyed by the same path strings the view passes to $lastmodTag(), so a typo in
      * either one silently costs that page its date rather than failing anything.
      */
+    public function test_a_page_left_out_for_its_canonical_names_a_listed_page(): void
+    {
+        $listed = $this->sitemapPaths();
+
+        foreach (self::CANONICAL_ELSEWHERE as $name => $target) {
+            $html = $this->get(route($name))->assertOk()->getContent();
+
+            $this->assertMatchesRegularExpression('~<link[^>]+rel="canonical"[^>]+href="[^"]*'.preg_quote($target, '~').'"~i', $html, "{$name} does not name {$target}");
+            $this->assertDoesNotMatchRegularExpression('~<meta name="robots" content="[^"]*\bnoindex\b~', $html, "{$name} is a page, and says noindex");
+            $this->assertContains($target, $listed, "{$name} names {$target}, which the sitemap does not list");
+        }
+    }
+
     /**
      * A submitted URL must not tell Google to index a different one.
      *
@@ -260,7 +283,8 @@ class SitemapCoverageTest extends TestCase
 
         // The manifest may cover pages the sitemap does not list (a noindex page still resolves to
         // a view), but a key that matches no page at all is a typo or a page that has been removed.
-        $orphans = array_values(array_diff($manifest, $listed, ['/search']));
+        $canonicalElsewhere = array_map(fn ($name) => parse_url(route($name), PHP_URL_PATH), array_keys(self::CANONICAL_ELSEWHERE));
+        $orphans = array_values(array_diff($manifest, $listed, ['/search'], $canonicalElsewhere));
 
         $this->assertSame([], $orphans, 'these manifest keys match nothing in the sitemap');
 

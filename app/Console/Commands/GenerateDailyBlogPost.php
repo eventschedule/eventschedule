@@ -43,6 +43,13 @@ class GenerateDailyBlogPost extends Command
             return $this->preview($writer->write());
         }
 
+        // Off unless the operator turned it on (config/blog.php explains why).
+        if (! config('blog.autopublish')) {
+            $this->info('Blog posts are not written on a schedule (BLOG_AUTOPUBLISH is off).');
+
+            return 0;
+        }
+
         // One post a day across BOTH generators (and the admin), not one per generator: up to two
         // formulaic AI posts a day is the pattern Google's scaled-content policy targets.
         //
@@ -63,13 +70,6 @@ class GenerateDailyBlogPost extends Command
 
         if ($recentlyPublished) {
             $this->info('A blog post was already published in the last day.');
-
-            return 0;
-        }
-
-        // Only create posts ~70% of days for more natural posting pattern
-        if (rand(1, 100) > 70) {
-            $this->info('Skipping generation this run (random cooldown for natural posting pattern).');
 
             return 0;
         }

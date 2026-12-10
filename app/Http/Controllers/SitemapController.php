@@ -201,8 +201,10 @@ class SitemapController extends Controller
         // Unknown or not indexable - or canonical somewhere other than the host being asked, which
         // is what a schedule with an active custom domain looks like when its subdomain is asked
         // instead. A 404 rather than an empty document: a crawler retries a 404, and an empty
-        // urlset would read as "this schedule has nothing".
-        if (! $url || ! $this->isListable($url) || ! $this->isTenantUrl($url)) {
+        // urlset would read as "this schedule has nothing". A schedule with no accepted event
+        // and no description answers noindex on its own page (Role::hasNothingToIndex()), so
+        // it has nothing to offer either.
+        if (! $url || ! $this->isListable($url) || ! $this->isTenantUrl($url) || $role->hasNothingToIndex()) {
             abort(404);
         }
 

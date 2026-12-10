@@ -118,6 +118,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Detect trailing slash in URL before Laravel normalizes it
         $middleware->prepend(DetectTrailingSlash::class);
 
+        // An address on the www host goes to the page that replaced it in one 301, ahead of
+        // DetectTrailingSlash, whose own hop for a trailing slash was a second one there.
+        $middleware->prepend(\App\Http\Middleware\RedirectWwwHost::class);
+
         $middleware->append(SecurityHeaders::class);
 
         $middleware->authenticateSessions();

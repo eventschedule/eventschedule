@@ -149,7 +149,14 @@ class RoleIndexabilityPredicateTest extends TestCase
      */
     public function test_the_page_robots_meta_follows_the_rule(): void
     {
-        foreach ($this->matrix() as $label => [$role, $expected]) {
+        $matrix = $this->matrix();
+
+        // A schedule with no event and no description is noindex for that alone
+        // (EmptySchedulePageNoindexTest), so every row here has something to say.
+        DB::table('roles')->whereIn('id', collect($matrix)->map(fn ($row) => $row[0]->id)->all())
+            ->update(['description' => 'Readings, talks and the odd quiz night.']);
+
+        foreach ($matrix as $label => [$role, $expected]) {
             if ($role->is_deleted || ! $role->isClaimed()) {
                 // Not served at all (a 404, or a claim page): nothing to read a robots meta off.
                 continue;

@@ -629,7 +629,8 @@ Route::post('/feedback/{event_id}/{secret}', [FeedbackController::class, 'store'
 // tickets, permanently, since browsers cache a 301 indefinitely. Queued mail is exposed too:
 // jobs generate URLs from APP_URL (the bare marketing host), which is why ProcessBackupExport
 // forces the root to app_url(), so any future route('tickets') in a mailable would silently
-// become a marketing redirect. Not worth it for a page averaging position 23.
+// become a marketing redirect. Not worth it for a page averaging position 23. Its www address,
+// where nobody's tickets ever lived, is sent to /features/ticketing by RedirectWwwHost.
 Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(function () {
     Route::get('/event', [EventController::class, 'createDefault'])->name('event.create_default');
     Route::get('/dashboard', [HomeController::class, 'home'])->name('home');
@@ -2213,7 +2214,7 @@ if (config('app.is_nexus')) {
             Route::get('/docs/newsletters', fn () => redirect('https://'._base_domain().'/docs/newsletters', 301));
             Route::get('/docs/analytics', fn () => redirect('https://'._base_domain().'/docs/analytics', 301));
             Route::get('/docs/account-settings', fn () => redirect('https://'._base_domain().'/docs/account-settings', 301));
-            Route::get('/docs/availability', fn () => redirect('https://'._base_domain().'/docs/availability', 301));
+            Route::get('/docs/availability', fn () => redirect('https://'._base_domain().'/docs/managing-schedules#availability', 301));
             Route::get('/docs/boost', fn () => redirect('https://'._base_domain().'/docs/boost', 301));
             Route::get('/docs/ai-import', fn () => redirect('https://'._base_domain().'/docs/ai-import', 301));
             Route::get('/docs/scan-agenda', fn () => redirect('https://'._base_domain().'/docs/scan-agenda', 301));

@@ -2,6 +2,8 @@
 
 namespace App\Utils;
 
+use App\Models\BlogPost;
+
 /**
  * Single-segment marketing URLs from the old WordPress site that still rank but no longer resolve.
  *
@@ -23,7 +25,8 @@ class LegacyRedirects
         'who-we-help' => '/use-cases',
         'help-center' => '/docs',
         // NOTE: '/tickets' is a legacy URL too, but it is intentionally absent - it collides with
-        // the authenticated "my tickets" route, which is registered first and wins. See the note
+        // the authenticated "my tickets" route, which is registered first and wins. Its www
+        // address is sent on by WWW_ONLY below, on the www host alone. See the note
         // above that route group in routes/web.php.
     ];
 
@@ -35,5 +38,47 @@ class LegacyRedirects
         }
 
         return self::MAP[trim($slug, '/')] ?? null;
+    }
+
+    /**
+     * www-era addresses whose path the bare domain answers with something else, so the www host
+     * sends them on itself (App\Http\Middleware\RedirectWwwHost). /tickets was the WordPress
+     * page "Event Ticketing"; on the bare domain the same path is a signed-in person's tickets.
+     */
+    private const WWW_ONLY = [
+        '/tickets' => '/features/ticketing',
+    ];
+
+    /** The marketing path a www address should 301 to, when it is not the same path. */
+    public static function wwwTargetFor(string $path): ?string
+    {
+        return self::WWW_ONLY['/'.trim($path, '/')] ?? null;
+    }
+
+    /**
+     * Where the bare domain's catch-all sends a single-segment path that names no schedule: a
+     * published blog post or the blog itself to the blog host, an old WordPress page to the page
+     * that replaced it. Null when it sends it nowhere (a 404). The nexus's alone: the caller
+     * asks config('app.is_nexus') first.
+     */
+    public static function urlFor(?string $slug): ?string
+    {
+        if ($slug === null || $slug === '') {
+            return null;
+        }
+
+        // Matched against the same published() scope the sitemap uses, so the set that
+        // redirects is exactly the set that is advertised.
+        if (BlogPost::published()->where('slug', $slug)->exists()) {
+            return blog_url('/'.$slug);
+        }
+
+        if (trim($slug, '/') === 'blog') {
+            return blog_url();
+        }
+
+        $target = self::targetFor($slug);
+
+        return $target !== null ? marketing_url($target) : null;
     }
 }

@@ -62,7 +62,7 @@ class PageQueryScalingTest extends TestCase
         'guest event page' => 44, // 40
         'guest calendar events api' => 20, // 17
         'guest past events api' => 7, // 4
-        'guest curator page' => 24, // 21
+        'guest curator page' => 25, // 21; one more since 2026-12-10: the robots meta asks whether a schedule with no description has an accepted event
         'guest rss feed' => 10, // 7
         'guest ical feed' => 10, // 7
         'guest schedule sitemap' => 11, // 8

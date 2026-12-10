@@ -6,8 +6,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Federation is available to every non-nexus install, so per the repo convention the
- * docs are mirrored across both trees rather than living under one of them.
+ * Federation is available to every non-nexus install, so the docs are reachable from both
+ * trees. The two pages render one partial, so the SaaS one names the selfhost one as its
+ * canonical and only the selfhost one is submitted in the sitemap.
  */
 class FederationDocsTest extends TestCase
 {
@@ -38,12 +39,20 @@ class FederationDocsTest extends TestCase
      * The sitemap response is cached and host-dependent, so assert on the source the
      * repo convention actually asks you to update.
      */
-    public function test_both_pages_are_in_the_sitemap_source(): void
+    public function test_only_the_selfhost_page_is_in_the_sitemap_source(): void
     {
         $sitemap = file_get_contents(resource_path('views/sitemap.blade.php'));
 
         $this->assertStringContainsString('/docs/selfhost/federation', $sitemap);
-        $this->assertStringContainsString('/docs/saas/federation', $sitemap);
+        $this->assertStringNotContainsString('/docs/saas/federation', $sitemap);
+    }
+
+    public function test_the_saas_page_names_the_selfhost_page_as_its_canonical(): void
+    {
+        $canonical = fn (string $html) => preg_match('~<link[^>]+rel="canonical"[^>]+href="([^"]+)"~i', $html, $m) ? parse_url($m[1], PHP_URL_PATH) : null;
+
+        $this->assertSame('/docs/selfhost/federation', $canonical($this->get('/docs/saas/federation')->assertOk()->getContent()));
+        $this->assertSame('/docs/selfhost/federation', $canonical($this->get('/docs/selfhost/federation')->assertOk()->getContent()));
     }
 
     public function test_the_saas_page_no_longer_promises_federation_as_coming_soon(): void
