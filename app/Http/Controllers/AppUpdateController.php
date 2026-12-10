@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\AppUpdateService;
+use App\Services\Updates\AutomaticUpdates;
 use App\Services\Updates\UpdateMail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -125,6 +126,17 @@ class AppUpdateController extends Controller
         abort_unless($request->user()->isAdmin(), 404);
 
         $mail->want($request->user(), $request->boolean('email_updates'));
+
+        return $this->back($request)->with(self::SAID, __('messages.settings_saved'));
+    }
+
+    /** Install updates automatically, switched on or off: the install's, set by one of its admins. */
+    public function automatic(Request $request, AutomaticUpdates $automatic): RedirectResponse
+    {
+        $this->assertMayUpdate();
+        abort_unless($request->user()->isAdmin() && AutomaticUpdates::possible(), 404);
+
+        $automatic->set($request->boolean('automatic_updates'));
 
         return $this->back($request)->with(self::SAID, __('messages.settings_saved'));
     }

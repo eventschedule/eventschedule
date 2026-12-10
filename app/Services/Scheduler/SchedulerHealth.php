@@ -63,6 +63,8 @@ class SchedulerHealth
         'app-import-curator-events' => 'not_hosted',
         // Support chat for selfhost admins: there is no Event Schedule to ask on hosted.
         'support-chat-sync' => 'not_hosted',
+        // Automatic updates (App\Services\Updates\AutomaticUpdates): never on hosted.
+        'app-auto-update' => 'not_hosted',
         // Gated inside the command.
         'app-check-github-stars' => 'nexus',
         'federation-maintain' => 'nexus',

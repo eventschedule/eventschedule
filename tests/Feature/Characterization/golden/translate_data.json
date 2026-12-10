@@ -86,6 +86,10 @@
                     300,
                     true
                 ],
+                "td_auto_update": [
+                    3600,
+                    true
+                ],
                 "td_daily": [
                     39600,
                     true
@@ -157,7 +161,8 @@
                 "app:notify-request-changes [] | translate_data_lock 900",
                 "app:notify-fan-content-changes [] | translate_data_lock 900",
                 "app:notify-poll-option-changes [] | translate_data_lock 900",
-                "app:update-geoip [] | translate_data_lock 900"
+                "app:update-geoip [] | translate_data_lock 900",
+                "app:auto-update [] | translate_data_lock 900"
             ],
             "cache": {
                 "app_update.php_seen.http_cron": [
@@ -186,6 +191,10 @@
                 ],
                 "td_5min": [
                     300,
+                    true
+                ],
+                "td_auto_update": [
+                    3600,
                     true
                 ],
                 "td_daily": [
@@ -250,6 +259,10 @@
                 ],
                 "td_5min": [
                     240,
+                    true
+                ],
+                "td_auto_update": [
+                    3540,
                     true
                 ],
                 "td_daily": [
@@ -320,6 +333,10 @@
                     300,
                     true
                 ],
+                "td_auto_update": [
+                    3210,
+                    true
+                ],
                 "td_daily": [
                     39210,
                     true
@@ -377,7 +394,8 @@
                 "app:prune-cache [] | translate_data_lock 900",
                 "app:prune-vendor-map-drafts [] | translate_data_lock 900",
                 "federation:maintain [] | translate_data_lock 900",
-                "app:translate {\"--max-seconds\":240} | app_translate_lock 600, translate_data_lock 900"
+                "app:translate {\"--max-seconds\":240} | app_translate_lock 600, translate_data_lock 900",
+                "app:auto-update [] | translate_data_lock 900"
             ],
             "cache": {
                 "app_update.php_seen.http_cron": [
@@ -406,6 +424,10 @@
                 ],
                 "td_5min": [
                     300,
+                    true
+                ],
+                "td_auto_update": [
+                    3600,
                     true
                 ],
                 "td_daily": [
@@ -475,7 +497,8 @@
                 "app:prune-gallery-drafts [] | translate_data_lock 900",
                 "app:prune-personal-data [] | translate_data_lock 900",
                 "app:recheck-video-embeds [] | translate_data_lock 900",
-                "app:import-curator-events [] | translate_data_lock 900"
+                "app:import-curator-events [] | translate_data_lock 900",
+                "app:auto-update [] | translate_data_lock 900"
             ],
             "cache": {
                 "app_update.php_seen.http_cron": [
@@ -504,6 +527,10 @@
                 ],
                 "td_5min": [
                     300,
+                    true
+                ],
+                "td_auto_update": [
+                    3600,
                     true
                 ],
                 "td_daily": [
@@ -564,7 +591,8 @@
                 "app:translate {\"--max-seconds\":240} | app_translate_lock 600, translate_data_lock 900",
                 "app:notify-request-changes [] | translate_data_lock 900",
                 "app:notify-fan-content-changes [] | translate_data_lock 900",
-                "app:notify-poll-option-changes [] | translate_data_lock 900"
+                "app:notify-poll-option-changes [] | translate_data_lock 900",
+                "app:auto-update [] | translate_data_lock 900"
             ],
             "cache": {
                 "app_update.php_seen.http_cron": [
@@ -593,6 +621,10 @@
                 ],
                 "td_5min": [
                     300,
+                    true
+                ],
+                "td_auto_update": [
+                    3600,
                     true
                 ],
                 "td_daily": [
@@ -740,6 +772,10 @@
                     300,
                     true
                 ],
+                "td_auto_update": [
+                    3600,
+                    true
+                ],
                 "td_daily": [
                     39600,
                     true
@@ -856,6 +892,10 @@
                     240,
                     true
                 ],
+                "td_auto_update": [
+                    3540,
+                    true
+                ],
                 "td_daily": [
                     39540,
                     true
@@ -936,7 +976,8 @@
                 "app:notify-request-changes [] | translate_data_lock 900",
                 "app:notify-fan-content-changes [] | translate_data_lock 900",
                 "app:notify-poll-option-changes [] | translate_data_lock 900",
-                "app:update-geoip [] | translate_data_lock 900"
+                "app:update-geoip [] | translate_data_lock 900",
+                "app:auto-update [] | translate_data_lock 900"
             ],
             "cache": {
                 "app_update.php_seen.http_cron": [
@@ -965,6 +1006,10 @@
                 ],
                 "td_5min": [
                     300,
+                    true
+                ],
+                "td_auto_update": [
+                    3600,
                     true
                 ],
                 "td_daily": [
@@ -1083,6 +1128,10 @@
                     300,
                     true
                 ],
+                "td_auto_update": [
+                    3600,
+                    true
+                ],
                 "td_daily": [
                     39600,
                     true
@@ -1153,7 +1202,8 @@
                 "app:notify-request-changes [] | translate_data_lock 900",
                 "app:notify-fan-content-changes [] | translate_data_lock 900",
                 "app:notify-poll-option-changes [] | translate_data_lock 900",
-                "app:update-geoip [] | translate_data_lock 900"
+                "app:update-geoip [] | translate_data_lock 900",
+                "app:auto-update [] | translate_data_lock 900"
             ],
             "cache": {
                 "app_update.php_seen.http_cron": [
@@ -1182,6 +1232,10 @@
                 ],
                 "td_5min": [
                     300,
+                    true
+                ],
+                "td_auto_update": [
+                    3600,
                     true
                 ],
                 "td_daily": [
@@ -1246,6 +1300,10 @@
                 ],
                 "td_5min": [
                     240,
+                    true
+                ],
+                "td_auto_update": [
+                    3540,
                     true
                 ],
                 "td_daily": [
@@ -1316,6 +1374,10 @@
                 ],
                 "td_5min": [
                     300,
+                    true
+                ],
+                "td_auto_update": [
+                    3210,
                     true
                 ],
                 "td_daily": [
@@ -1407,7 +1469,8 @@
                 "app:notify-request-changes [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
                 "app:notify-fan-content-changes [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
                 "app:notify-poll-option-changes [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
-                "app:update-geoip [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900"
+                "app:update-geoip [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:auto-update [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900"
             ],
             "cache": {
                 "app_update.php_seen.http_cron": [
@@ -1436,6 +1499,10 @@
                 ],
                 "td_5min": [
                     300,
+                    true
+                ],
+                "td_auto_update": [
+                    3600,
                     true
                 ],
                 "td_daily": [
@@ -1516,6 +1583,10 @@
                 ],
                 "td_5min": [
                     300,
+                    true
+                ],
+                "td_auto_update": [
+                    3240,
                     true
                 ],
                 "td_daily": [

@@ -41,7 +41,7 @@ return [
     'App\\Http\\Controllers\\Api\\ApiScheduleController::update' => 63,
     'App\\Http\\Controllers\\Api\\ApiTranslationSuggestionController::store' => 97,
     'App\\Http\\Controllers\\Api\\SelfhostSupportController::send' => 119,
-    'App\\Http\\Controllers\\AppController::translateData' => 107,
+    'App\\Http\\Controllers\\AppController::translateData' => 96,
     'App\\Http\\Controllers\\AppointmentController::book' => 72,
     'App\\Http\\Controllers\\Auth\\NewPasswordController::store' => 123,
     'App\\Http\\Controllers\\Auth\\PhoneVerificationController::verifyCode' => 66,
