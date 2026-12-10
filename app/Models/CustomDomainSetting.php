@@ -26,7 +26,7 @@ class CustomDomainSetting extends Model
 
     protected $guarded = [];
 
-    /** @var array<int, true>|null */
+    /** @var array<int, bool>|null */
     private static ?array $subdomainFirst = null;
 
     /** @return BelongsTo<Role, $this> */
@@ -35,7 +35,7 @@ class CustomDomainSetting extends Model
         return $this->belongsTo(Role::class);
     }
 
-    /** @return array<int, true> the schedules whose main address is the subdomain, by id */
+    /** @return array<int, bool> the schedules whose main address is the subdomain, by id */
     public static function subdomainFirstIds(): array
     {
         return self::$subdomainFirst ??= self::query()

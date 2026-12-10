@@ -265,7 +265,7 @@ class Role extends Model implements MustVerifyEmail
     /**
      * The attributes that should be hidden for serialization.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $hidden = [
         'email_settings',
@@ -297,7 +297,7 @@ class Role extends Model implements MustVerifyEmail
     /**
      * The model's default values for attributes.
      *
-     * @var array
+     * @var array<string, mixed>
      */
     protected $attributes = [
         'header_image' => 'none',

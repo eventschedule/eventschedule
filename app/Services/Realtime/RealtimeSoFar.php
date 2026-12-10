@@ -456,7 +456,7 @@ class RealtimeSoFar
         return $days;
     }
 
-    /** @param  array<string, list<int>>  $days */
+    /** @param  array<string, array<int, int>>  $days */
     private function add(array &$days, CarbonImmutable $hour, int $count): void
     {
         $local = $hour->setTimezone($this->zone);

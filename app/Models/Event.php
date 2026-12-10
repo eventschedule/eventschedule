@@ -1282,7 +1282,7 @@ class Event extends Model
     /**
      * The corrections, by field: `source` is the hash of the original each was made against.
      *
-     * @return array<string, array{source: ?string, at: ?string}>
+     * @return array<string, array{source: ?string, at: ?string, lang: ?string}>
      */
     public function translationOverrides(): array
     {

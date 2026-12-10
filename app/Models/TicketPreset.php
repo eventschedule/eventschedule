@@ -107,7 +107,7 @@ class TicketPreset extends Model
      * another event it would become a ticket that admits once. It stays in the settings, and the
      * owner's form still opens with it (TicketPresets::applyToModel()), as the old default did.
      *
-     * @return array<int, array{src: int, type: ?string, price: float, quantity: ?int, description: ?string}>
+     * @return array<int, array{src: int, type: ?string, price: float, quantity: ?int, description: ?string, custom_fields: ?array, volume_discount: ?array, max_per_order: ?int}>
      */
     public function ticketRows(): array
     {

@@ -298,7 +298,7 @@ class RecurringRevenue
      * that: it returns pro for admin grants, referral credits, legacy plan_expires rows and trials,
      * which made the old "paid vs free" comparisons mostly comped-vs-free.
      *
-     * @return array<int, true> role_id => true
+     * @return array<int, bool> role_id => true
      */
     public static function billingRoleIds(): array
     {

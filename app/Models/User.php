@@ -42,7 +42,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'name',
@@ -114,7 +114,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * The attributes that are guarded from mass assignment.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $guarded = [
         'is_admin', // Prevent privilege escalation via mass assignment
@@ -127,7 +127,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * The attributes that should be hidden for serialization.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $hidden = [
         'password',

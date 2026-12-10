@@ -71,6 +71,6 @@ final class StopMemberSync
             $expiresAt = Carbon::parse($expiresAt);
         }
 
-        return now()->diffInSeconds($expiresAt);
+        return (int) now()->diffInSeconds($expiresAt);
     }
 }

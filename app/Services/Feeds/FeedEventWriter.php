@@ -162,9 +162,10 @@ class FeedEventWriter
     /**
      * Bring an event the feed made up to what the source says now.
      *
-     * @return array{written: list<string>, kept: list<string>, held: list<string>} The fields
-     *                                                                              written, the ones left because the owner changed them, and the ones held for
-     *                                                                              the owner to decide.
+     * The fields written, the ones left because the owner changed them, the ones held for the
+     * owner to decide, and whether that is a new question for the owner.
+     *
+     * @return array{written: list<string>, kept: list<string>, held: list<string>, raised: bool}
      */
     public function update(EventFeed $feed, Role $role, EventFeedItem $item, Event $event, array $wanted): array
     {

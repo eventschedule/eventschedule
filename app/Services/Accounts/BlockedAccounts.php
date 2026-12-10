@@ -72,7 +72,7 @@ class BlockedAccounts
      * The events among $eventIds that are a blocked account's.
      *
      * @param  iterable<int|string|null>  $eventIds
-     * @return array<int, true>
+     * @return array<int, bool>
      */
     public function eventsAmong(iterable $eventIds): array
     {
@@ -174,7 +174,7 @@ class BlockedAccounts
      * account's browsing from before it signed in would be handed to an honest person who shares
      * its network and browser.
      *
-     * @return array<string, true>
+     * @return array<string, bool>
      */
     public function visitorKeys(string $since): array
     {

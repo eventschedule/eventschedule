@@ -130,7 +130,7 @@ class VenueMap
      * it out; a pin placed by hand is where the venue is, whatever the search said or did not say
      * (`by_hand`).
      *
-     * @return Collection<int, array{venue: Role, upcoming: bool, state: string, why: ?string, lat: ?float, lon: ?float, hash: ?string, street: bool, hidden: bool, by_hand: bool}>
+     * @return Collection<int, array{venue: Role, upcoming: bool, state: string, why: ?string, lat: ?float, lon: ?float, hash: ?string, street: bool, hidden: bool, by_hand: bool, found: ?array}>
      */
     public static function venues(Role $role, ?Group $group = null, bool $register = true): Collection
     {
@@ -161,7 +161,7 @@ class VenueMap
             PlaceLookupService::stillNeeded($rows->filter(fn (PlaceLookup $row) => $wantedHashes->has($row->address_hash)));
         }
 
-        return $venues->map(function (Role $venue) use ($addresses, $rows, $upcoming, $register, $marks) {
+        return $venues->map(function (Role $venue) use ($addresses, $rows, $upcoming, $register, $marks) { // @phpstan-ignore return.type (PHPStan does not follow the row's shape through map())
             $address = $addresses[$venue->id];
             $row = $address['hash'] !== null ? $rows->get($address['hash']) : null;
 
