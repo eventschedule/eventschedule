@@ -402,4 +402,43 @@ class PageScriptsJourneyTest extends DuskTestCase
 
         $this->assertSame(1, Sale::query()->where('email', 'milhouse@gmail.com')->count());
     }
+
+    /**
+     * /following (role/index): the filter asks for the list again and narrows it, Clear brings it
+     * back, a press on a row ticks it and the bulk button says what it will do, and Select all
+     * ticks every row.
+     */
+    public function test_the_following_page_filters_and_ticks(): void
+    {
+        $other = $this->person('Homer Simpson', 'homer@gmail.com');
+        // A schedule of his own, or the portal sends him to the first-run steps instead.
+        $fan = $this->person('Bart Simpson', 'bart@gmail.com');
+        $this->role($fan, 'talent', 'bartsimpson', 'El Barto');
+        foreach ([['venue', 'springfieldhall', 'Springfield Hall'], ['talent', 'shelbyvilleband', 'Shelbyville Band']] as [$type, $subdomain, $name]) {
+            $this->role($other, $type, $subdomain, $name)->users()->attach($fan->id, ['level' => 'follower']);
+        }
+        Cache::flush();
+
+        $this->browse(function (Browser $browser) use ($fan) {
+            $this->watchErrors($browser);
+            $rows = fn () => count($browser->elements('#following-table tbody tr'));
+            $browser->loginAs($fan)->visit('/following')->waitFor('#following-table tbody tr');
+            $this->assertSame(2, $rows());
+
+            $browser->type('#filter', 'Springfield')
+                ->waitUsing(10, 100, fn () => $rows() === 1, 'The filter never narrowed the list.')
+                ->assertSeeIn('#following-table tbody', 'Springfield Hall')
+                ->click('#clear-filter')
+                ->waitUsing(10, 100, fn () => $rows() === 2, 'Clear never brought the list back.');
+
+            $browser->script('document.querySelector("#following-table tbody tr").dispatchEvent(new MouseEvent("click", { bubbles: true }));');
+            $browser->waitUsing(5, 100, fn () => ! $browser->script('return document.getElementById("bulk-action-btn").hidden;')[0], 'Ticking a row never showed the bulk button.');
+            $this->assertStringContainsString('(1)', $browser->text('#bulk-action-btn'));
+
+            $browser->script('var a = document.getElementById("select-all"); a.checked = true; a.dispatchEvent(new Event("change", { bubbles: true }));');
+            $this->assertStringContainsString('(2)', $browser->text('#bulk-action-btn'));
+
+            $this->assertNoErrors($browser, 'following');
+        });
+    }
 }
