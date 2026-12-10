@@ -14,14 +14,10 @@
  */
 
 return [
-    'resources/views/admin/dashboard/_cards-script.blade.php' => 352,
-    'resources/views/admin/realtime/_script.blade.php' => 1315,
     'resources/views/admin/support.blade.php' => 337,
     'resources/views/admin/translations/index.blade.php' => 442,
     'resources/views/admin/translations/suggestions.blade.php' => 315,
     'resources/views/admin/users.blade.php' => 330,
-    'resources/views/analytics/_realtime-script.blade.php' => 671,
-    'resources/views/analytics/_script.blade.php' => 541,
     'resources/views/appointments/book-type.blade.php' => 469,
     'resources/views/auth/register.blade.php' => 1730,
     'resources/views/boost/create-advanced.blade.php' => 346,

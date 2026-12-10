@@ -53,6 +53,8 @@ class AdminJsFetchHeadersTest extends TestCase
             glob($root.'/resources/views/admin/*.blade.php') ?: [],
             glob($root.'/resources/views/admin/*/*.blade.php') ?: [],
             [$root.'/resources/js/components/NewsletterBuilder.vue'],
+            // An admin page's script that moved into the Vite build (lane I).
+            glob($root.'/resources/js/pages/admin-*.js') ?: [],
         );
 
         $cases = [];

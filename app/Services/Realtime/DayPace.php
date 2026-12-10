@@ -9,7 +9,7 @@ namespace App\Services\Realtime;
  *
  * Every comparison on that card is like with like: today until now against yesterday until the
  * same clock time, and against the same weekday of the four weeks before, each until that time.
- * Whether a gap is bigger than chance is said in the page (fairVerdict in admin/realtime/_script),
+ * Whether a gap is bigger than chance is said in the page (fairVerdict in resources/js/pages/admin-dashboard.js),
  * from the numbers this and RealtimeSoFar give it.
  */
 class DayPace

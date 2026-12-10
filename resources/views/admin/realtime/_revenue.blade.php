@@ -4,7 +4,7 @@
      /admin/revenue (the boost markup, subscription health). It stands beside the Now card's head only
      (the board runs under both), so it keeps to that height: the two figures side by side.
 
-     Asked once the page is up (fetchRevenue in _script) and again with Trends every five minutes,
+     Asked once the page is up (fetchRevenue in resources/js/pages/admin-dashboard.js) and again with Trends every five minutes,
      never with the ten-second poll: billing does not move by the second. The amounts arrive
      formatted (plan_price(), AdminDashboardController::revenue()). --}}
 <section id="dash-revenue" class="realtime-corner ap-card rounded-xl flex flex-col" aria-labelledby="dash-revenue-heading" :aria-busy="revenue ? 'false' : 'true'">

@@ -105,6 +105,18 @@ class AdminDashboardPageTest extends TestCase
      * as data-confirm, every click in the cards (Show more first of all) opened that dialog.
      * Mutation: rename the attribute back.
      */
+    /**
+     * The page's script is a Vite module (lane I): the page names it on the request, so layouts/app
+     * loads it ahead of app.js, and prints what the server tells it as one island.
+     */
+    public function test_the_page_names_its_script_and_prints_its_island(): void
+    {
+        $html = $this->page()->getContent();
+        $this->assertContains('resources/js/pages/admin-dashboard.js', app('request')->attributes->get('page_vite_entries', []));
+        $this->assertSame(1, substr_count($html, 'window.AdminDashboardConfig = {"msg":'));
+        $this->assertStringNotContainsString("mount('#realtime-app')", $html);
+    }
+
     public function test_the_cards_wrapper_asks_nothing_of_a_click_inside_it(): void
     {
         config(['app.hosted' => true, 'app.is_nexus' => true]);
@@ -121,7 +133,7 @@ class AdminDashboardPageTest extends TestCase
      */
     public function test_a_lapsed_password_confirmation_answers_a_panel_with_423(): void
     {
-        $script = file_get_contents(resource_path('views/admin/dashboard/_cards-script.blade.php'));
+        $script = file_get_contents(resource_path('js/pages/admin-dashboard.js'));
         $this->assertStringContainsString("'Accept': '*/*'", $script);
 
         $this->actingAs($this->admin)

@@ -163,7 +163,7 @@
                 'estimate' => __('messages.admin_dash_estimate'),
                 'exact' => __('messages.admin_dash_exact'),
                 // The "So far today, against before" card (_so-far) and the verdict every comparison
-                // on the page is said with (fairVerdict in _script).
+                // on the page is said with (fairVerdict in resources/js/pages/admin-dashboard.js).
                 'soFar' => collect([
                     'title', 'clock', 'yesterday', 'usual', 'projected_legend', 'projected', 'at_now', 'now',
                     'before_had', 'hidden_early', 'hidden_too_few', 'hidden_no_history', 'show_table',
@@ -317,5 +317,4 @@
     <script src="{{ asset('js/chart.min.js') }}" {!! nonce_attr() !!}></script>
     <script {!! nonce_attr() !!}>window.Vue || document.write('<script src="{{ asset('js/vue.global.prod.js') }}"{!! nonce_attr() !!}><\/script>')</script>
     @include('admin.realtime._script')
-    @include('admin.dashboard._cards-script')
 </x-app-admin-layout>

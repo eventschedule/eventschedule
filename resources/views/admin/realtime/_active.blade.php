@@ -1,7 +1,7 @@
 {{-- Hosted only: active users, the panel under Revenue and beside Sign-ups at the top of the
      dashboard (it was the foot of the Revenue card until 2026-11). People active in the seven days
      up to each date (App\Services\Growth\ActiveDays), the chart the growth panel shows on a selfhosted
-     install. Its numbers arrive with Revenue's (fetchRevenue in _script). --}}
+     install. Its numbers arrive with Revenue's (fetchRevenue in resources/js/pages/admin-dashboard.js). --}}
 <section class="realtime-panel-active ap-card rounded-xl flex flex-col" aria-labelledby="realtime-active-heading" :aria-busy="revenue ? 'false' : 'true'">
     <div v-if="!revenue" class="p-4 sm:p-5" aria-hidden="true">
         <div class="rounded-xl realtime-skeleton" style="height: 9rem"></div>

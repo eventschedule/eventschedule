@@ -131,6 +131,26 @@ class AnalyticsPageRedesignTest extends TestCase
         $this->assertEquals(25, array_sum($chart['previous']));
     }
 
+    /**
+     * The page's script is a Vite module (lane I), named on the request so layouts/app loads it
+     * ahead of app.js. Its island carries the event picker's list only where the picker is drawn.
+     */
+    public function test_the_page_names_its_script_and_prints_its_island(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue');
+        // Two schedules, so the page opens on all of them and draws no event picker.
+        $this->createRole($owner, 'talent');
+
+        $html = $this->actingAs($owner)->get(route('analytics'))->assertOk()->getContent();
+        $this->assertContains('resources/js/pages/analytics.js', app('request')->attributes->get('page_vite_entries', []));
+        $this->assertStringContainsString('window.AnalyticsPageConfig = {"eventPicker":false};', $html);
+
+        $html = $this->actingAs($owner)->get(route('analytics', ['role_id' => UrlUtils::encodeId($role->id)]))->assertOk()->getContent();
+        $this->assertStringContainsString('window.AnalyticsPageConfig = {"eventPicker":true,"events":[', $html);
+        $this->assertStringNotContainsString("mount('#event-picker-app')", $html);
+    }
+
     public function test_schedule_numbers_are_not_laid_over_one_event(): void
     {
         $owner = $this->createOwner();

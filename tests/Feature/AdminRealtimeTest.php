@@ -272,8 +272,9 @@ class AdminRealtimeTest extends TestCase
             ->get('/admin/dashboard?surface=gp&who=signed_in&admins=1&feed=signup&country=nope')
             ->assertOk()->getContent();
 
-        preg_match('/var INITIAL = (\{.*?\});/', $html, $initial);
-        $state = json_decode($initial[1] ?? 'null', true);
+        // The first answer rides in the page's island (resources/js/pages/admin-dashboard.js reads it).
+        preg_match('/window\.AdminDashboardConfig = (\{.*\});/', $html, $island);
+        $state = json_decode($island[1] ?? 'null', true)['payload'] ?? null;
 
         $this->assertSame('loading', $state['state']);
         $this->assertSame(['surface' => 'gp'], $state['filters'], 'checked as the poll checks it: the bad country is dropped');

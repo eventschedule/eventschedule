@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  * counting began after its midnight, and each usual weekday likewise, so the usual band needs two
  * whole weekdays of counts and the projection a week.
  *
- * The page decides how each gap is said (fairVerdict in admin/realtime/_script) from what this
+ * The page decides how each gap is said (fairVerdict in resources/js/pages/admin-dashboard.js) from what this
  * gives it: today's count, the count by the same time yesterday, and the usual day's mean by then
  * with how many days it is the mean of. Nothing here names anybody, so it is cached for a minute.
  */

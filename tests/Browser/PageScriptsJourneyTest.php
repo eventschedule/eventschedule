@@ -92,7 +92,7 @@ class PageScriptsJourneyTest extends DuskTestCase
     }
 
     /**
-     * The Web tab of /analytics (analytics/_script): the chart drawn from what the tab pushed onto
+     * The Web tab of /analytics (resources/js/pages/analytics.js): the chart drawn from what the tab pushed onto
      * window.anCharts, a date the server wrote in one order written again in the reader's, a
      * card's switch and its "Show more", the event picker (a Vue app of its own) and the two
      * filters that reload the page with a new selection.
@@ -159,7 +159,7 @@ class PageScriptsJourneyTest extends DuskTestCase
         });
     }
 
-    /** The Realtime tab of /analytics (analytics/_realtime-script) starts and draws its chart. */
+    /** The Realtime tab of /analytics (resources/js/pages/analytics-realtime.js) starts and draws its chart. */
     public function test_the_analytics_realtime_tab_starts_without_an_error(): void
     {
         $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
@@ -179,10 +179,10 @@ class PageScriptsJourneyTest extends DuskTestCase
     }
 
     /**
-     * /admin/dashboard: the live part (admin/realtime/_script) is a Vue app that draws from its
-     * first poll and then tells the cards under it (admin/dashboard/_cards-script) to start; the
-     * cards fetch each panel as it nears the screen; the range of the live cards is a switch that
-     * writes itself into the address.
+     * /admin/dashboard (resources/js/pages/admin-dashboard.js): the live part is a Vue app that
+     * draws from its first poll and then tells the cards under it to start; the cards fetch each
+     * panel as it nears the screen; the range of the live cards is a switch that writes itself into
+     * the address.
      */
     public function test_the_admin_dashboard_draws_its_live_part_and_its_cards(): void
     {

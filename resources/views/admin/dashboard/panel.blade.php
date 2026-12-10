@@ -1,5 +1,5 @@
 {{-- One panel of the dashboard's cards (AdminDashboardController::panel()), fetched once the page
-     is up and put in place by the cards' script (admin/dashboard/_cards-script). Not a page: no
+     is up and put in place by the cards' script (resources/js/pages/admin-dashboard.js). Not a page: no
      layout, no script that runs (scripts set with innerHTML never do), and the charts' numbers
      ride in a JSON block that the script reads.
 

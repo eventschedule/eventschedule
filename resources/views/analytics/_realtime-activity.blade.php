@@ -55,7 +55,7 @@
          under a pointer that is about to press it. A mouse only (a tap on a phone is an "enter"
          with no "leave" after it), keyboard focus only (not the focus a mouse click leaves on a
          link), and never for longer than a minute of stillness: see hold in
-         analytics/_realtime-script. --}}
+         resources/js/pages/analytics-realtime.js. --}}
     <ul v-else class="rt-rail-list mt-2 -mx-2" @pointerenter="onPointer(true, $event)" @pointerleave="onPointer(false, $event)" @pointermove="onPointerMove" @focusin="onFocusIn" @focusout="onFocusOut" @keydown="onHoldKey">
         <li v-for="(item, index) in feedItems" :key="item.key" :data-kind="item.kind"
             :class="[index >= 5 && !activityAll ? 'hidden xl:block' : '', freshRows[item.key] ? 'schedule-realtime-fresh' : '']"

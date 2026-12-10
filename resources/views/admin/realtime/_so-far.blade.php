@@ -2,7 +2,7 @@
      2026-11-12): visits and sign-ups as running totals through the day, today against yesterday
      and a usual day of the same weekday, each cut at the same clock time, with the day projected
      from what is in so far. Two small multiples, each its own y-axis from 0. The chart itself is
-     the so-far-chart component (_so-far-script); this is its frame. Asked with the page and once a
+     the so-far-chart component (resources/js/pages/admin-dashboard.js); this is its frame. Asked with the page and once a
      minute after. The period switch (Stackapella's too) picks today by the hour, or the last 7
      days, the last 4 weeks or this month day by day (so-far-columns), each against the period
      before cut at the same clock time; the choice is remembered in this browser. --}}

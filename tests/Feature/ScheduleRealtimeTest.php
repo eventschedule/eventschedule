@@ -87,6 +87,9 @@ class ScheduleRealtimeTest extends TestCase
             ->assertSee('analytics\/realtime\/data', false)
             ->assertSee('id="analytics-tabs"', false);
         $this->assertSame('realtime', $tab->viewData('tab'));
+        // Its script is a Vite module (lane I), named ahead of the page's own; its values one island.
+        $this->assertSame(['resources/js/pages/analytics-realtime.js', 'resources/js/pages/analytics.js'], app('request')->attributes->get('page_vite_entries'));
+        $this->assertSame(1, substr_count($tab->getContent(), 'window.AnalyticsRealtimeConfig = {"msg":'));
         $this->assertSame(1, $tab->viewData('realtime')['payload']['overview']['views_30m']);
         // The filters that mean nothing for the last half hour are not on this tab.
         $tab->assertDontSee('id="date-range"', false)->assertDontSee('id="event-picker-app"', false);
