@@ -179,7 +179,7 @@ class WebsiteUrlNormalizeTest extends TestCase
      */
     public function test_gemini_unwraps_the_registration_url_without_stripping_it(): void
     {
-        $method = new \ReflectionMethod(EventParser::class, 'enrichParsedEvents');
+        $method = new \ReflectionMethod(EventParser::class, 'followTicketLinks');
         $source = implode('', array_slice(
             file($method->getFileName()),
             $method->getStartLine() - 1,
@@ -203,7 +203,7 @@ class WebsiteUrlNormalizeTest extends TestCase
         $this->assertStringContainsString(
             'WebAddresses::unwrapRedirect(',
             $code,
-            'enrichParsedEvents() must unwrap link shims on registration_url'
+            'followTicketLinks(), the link step of enrichParsedEvents(), must unwrap link shims on registration_url'
         );
 
         $this->assertStringNotContainsString(
