@@ -316,7 +316,7 @@ final class Translator
             UsageTrackingService::track(UsageTrackingService::GEMINI_TRANSLATE_GROUPS);
 
             // sendRequest returns an array, get the first item
-            if (! empty($response) && is_array($response)) {
+            if (is_array($response)) {
                 $translations = $response[0];
 
                 if (is_array($translations)) {
@@ -366,7 +366,7 @@ final class Translator
             UsageTrackingService::track(UsageTrackingService::GEMINI_TRANSLATE_FIELDS);
 
             // sendRequest returns an array, get the first item
-            if (! empty($response) && is_array($response)) {
+            if (is_array($response)) {
                 $translations = $response[0];
 
                 if (is_array($translations)) {
@@ -403,7 +403,7 @@ final class Translator
 
             UsageTrackingService::track(UsageTrackingService::GEMINI_TRANSLATE_FIELD_OPTIONS);
 
-            if (! empty($response) && is_array($response)) {
+            if (is_array($response)) {
                 $translations = $response[0];
 
                 if (is_array($translations)) {

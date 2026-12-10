@@ -302,6 +302,7 @@ class RoleAdminController extends Controller
         $appointmentBookingCounts = [];
         $appointmentHosts = null;
         $currencies = [];
+        $followerSortBy = $followerSortDir = null;
 
         ['requests' => $requests, 'pendingBookingCount' => $pendingBookingCount] = (new RequestsTab)->load($role);
 

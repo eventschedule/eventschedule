@@ -72,7 +72,7 @@ final class SeatingReport
             ->orderBy('row_position')->orderBy('position')
             ->get();
 
-        $levelNames = $this->map->levels()->get()->pluck('name', 'id');
+        $levelNames = $this->map->levels()->pluck('name', 'id');
         $decorationsByLevel = SeatingDecoration::where('event_seating_map_id', $this->map->id)
             ->orderBy('position')->get()->groupBy('seating_level_id');
 
@@ -97,8 +97,8 @@ final class SeatingReport
     private function walkSection(SeatingSection $section, Collection $mine): void
     {
         $levelKey = $section->seating_level_id ?? 0;
+        $this->drawnByLevel[$levelKey] ??= [];
         $drawn = &$this->drawnByLevel[$levelKey];
-        $drawn = $drawn ?? [];
 
         $degenerate = $mine->count() > 1
             && $mine->pluck('x')->unique()->count() === 1
