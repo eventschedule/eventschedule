@@ -1,0 +1,220 @@
+<?php
+
+namespace Tests\Browser;
+
+use App\Models\AnalyticsDaily;
+use App\Models\AnalyticsReferrersDaily;
+use App\Models\Role;
+use App\Models\Setting;
+use App\Models\User;
+use App\Utils\UrlUtils;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Support\Facades\Cache;
+use Laravel\Dusk\Browser;
+use Tests\DuskTestCase;
+
+/**
+ * What the long scripts of the portal's pages do, pinned from the outside before each moves from
+ * the page into a Vite module (lane I, the inline script budget: tests/Unit/InlineScriptBudgetTest).
+ * A moved script is strict, runs once the page is parsed and names nothing on window, so the
+ * mistakes a move can make are a script that never starts, one that stops on its first error, and
+ * one that starts before or after something it depended on. Each journey ends at something the
+ * script DID on its page, and every page is held to no error at all: an error thrown, a promise
+ * refused with nobody listening, or one Vue reported (it catches what is thrown while it mounts
+ * and only says so in the console).
+ */
+class PageScriptsJourneyTest extends DuskTestCase
+{
+    use DatabaseTruncation;
+
+    private function person(string $name, string $email): User
+    {
+        return User::factory()->create(['name' => $name, 'email' => $email, 'email_verified_at' => now()]);
+    }
+
+    private function role(User $user, string $type, string $subdomain, string $name): Role
+    {
+        $role = new Role;
+        $role->subdomain = $subdomain;
+        $role->user_id = $user->id;
+        $role->type = $type;
+        $role->name = $name;
+        $role->email = $subdomain.'@gmail.com';
+        $role->timezone = 'America/New_York';
+        $role->email_verified_at = now();
+        $role->plan_type = 'enterprise';
+        $role->plan_expires = now()->addYear()->format('Y-m-d');
+        $role->save();
+        $role->users()->attach($user->id, ['level' => 'owner']);
+
+        return $role->fresh();
+    }
+
+    /**
+     * From the next page on, every error the page meets is written down before any of its own
+     * scripts runs (Chrome's own hook for a new document, so a script at the top of the head is
+     * covered too). Read with errors().
+     */
+    private function watchErrors(Browser $browser): void
+    {
+        $browser->driver->executeCustomCommand('/session/:sessionId/goog/cdp/execute', 'POST', [
+            'cmd' => 'Page.addScriptToEvaluateOnNewDocument',
+            'params' => ['source' => <<<'JS'
+                (function () {
+                    var seen = window.__laneIErrors = [];
+                    window.addEventListener('error', function (e) {
+                        // A picture or a script that failed to load is an error on its element, not a thrown one.
+                        if (e.target && e.target !== window) return;
+                        seen.push('error: ' + (e.message || e.error) + ' at ' + e.filename + ':' + e.lineno);
+                    }, true);
+                    window.addEventListener('unhandledrejection', function (e) {
+                        var r = e.reason;
+                        // A fetch the page refused or that the server answered with an error is the
+                        // page's own business; what is held here is code that threw.
+                        if (r && typeof r === 'object' && 'status' in r && 'ok' in r) return;
+                        seen.push('unhandled rejection: ' + (r && r.stack ? r.stack : r));
+                    });
+                    var original = console.error;
+                    console.error = function () {
+                        var text = Array.prototype.map.call(arguments, function (a) { return a && a.stack ? a.stack : String(a); }).join(' ');
+                        seen.push('console.error: ' + text);
+                        return original.apply(console, arguments);
+                    };
+                })();
+            JS],
+        ]);
+    }
+
+    private function assertNoErrors(Browser $browser, string $where): void
+    {
+        $errors = $browser->script('return window.__laneIErrors || ["the error watch was not installed"];')[0];
+        $this->assertSame([], $errors, $where.': the page met errors');
+    }
+
+    /**
+     * The Web tab of /analytics (analytics/_script): the chart drawn from what the tab pushed onto
+     * window.anCharts, a date the server wrote in one order written again in the reader's, a
+     * card's switch and its "Show more", the event picker (a Vue app of its own) and the two
+     * filters that reload the page with a new selection.
+     */
+    public function test_the_analytics_page_draws_its_chart_and_answers_its_controls(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $role = $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+        $this->role($owner, 'venue', 'springfieldhall', 'Springfield Hall');
+
+        foreach ([1, 2, 3, 4] as $daysAgo) {
+            AnalyticsDaily::create(['role_id' => $role->id, 'date' => now()->subDays($daysAgo)->toDateString(), 'desktop_views' => $daysAgo * 3, 'mobile_views' => 1, 'tablet_views' => 0, 'unknown_views' => 0]);
+        }
+        foreach (range(1, 8) as $i) {
+            AnalyticsReferrersDaily::create(['role_id' => $role->id, 'date' => now()->subDays(2)->toDateString(), 'source' => 'search', 'domain' => 'site'.$i.'.example.com', 'views' => 10 + $i]);
+        }
+        Cache::flush();
+
+        $encoded = UrlUtils::encodeId($role->id);
+
+        $this->browse(function (Browser $browser) use ($owner, $encoded) {
+            $this->watchErrors($browser);
+            $browser->loginAs($owner)->visit('/analytics?role_id='.$encoded.'&range=last_30_days')
+                ->waitFor('#viewsChart');
+
+            // The chart was drawn, not only registered: it has an area and a point per day.
+            $browser->waitUsing(10, 100, fn () => $browser->script('var c = document.getElementById("viewsChart"); var ch = c && window.Chart ? Chart.getChart(c) : null; return !! (ch && ch.chartArea);')[0], 'The views chart was never drawn.');
+            $this->assertGreaterThan(0, $browser->script('return Chart.getChart(document.getElementById("viewsChart")).getDatasetMeta(0).data.length;')[0]);
+
+            // The busiest day, printed as "Oct 6, 2026", is written again with its weekday.
+            $this->assertMatchesRegularExpression('/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), /', trim($browser->text('[data-an-date]')));
+
+            // The sources card's switch: the second panel shows, the first hides.
+            $browser->click('#an-src-tab-sites')
+                ->assertAttribute('#an-src-tab-sites', 'aria-selected', 'true')
+                ->assertAttribute('#an-src-tab-channels', 'aria-selected', 'false');
+            $this->assertSame([true, false], $browser->script('return [document.getElementById("an-src-channels").hidden, document.getElementById("an-src-sites").hidden];')[0]);
+
+            // "Show more" opens the rest of the sites list and says so.
+            $more = '#an-src-sites [data-an-more]';
+            $browser->assertAttribute($more, 'aria-expanded', 'false')
+                ->click($more)
+                ->assertAttribute($more, 'aria-expanded', 'true');
+            $this->assertSame(0, $browser->script('return document.querySelectorAll("#an-src-sites [data-an-extra][hidden]").length;')[0]);
+
+            // The event picker is Vue's: pressing the box opens its list with a search field.
+            $browser->script('document.querySelector("#event-selector-dropdown select").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));');
+            $browser->waitFor('#event-selector-dropdown input[type="text"]');
+
+            $this->assertNoErrors($browser, 'analytics, Web tab');
+
+            // The date range reloads the page with the new range.
+            $browser->script('var s = document.getElementById("date-range"); s.value = "last_7_days"; s.dispatchEvent(new Event("change"));');
+            $browser->waitUsing(10, 100, fn () => str_contains($browser->driver->getCurrentURL(), 'range=last_7_days'), 'The range never reached the address.');
+            $browser->waitFor('#viewsChart');
+            $this->assertNoErrors($browser, 'analytics, Web tab after a new range');
+
+            // The schedule filter does the same with the schedule.
+            $browser->script('var s = document.getElementById("role-filter"); s.selectedIndex = s.selectedIndex === 0 ? 1 : 0; s.dispatchEvent(new Event("change"));');
+            $browser->waitUsing(10, 100, fn () => ! str_contains($browser->driver->getCurrentURL(), 'role_id='.$encoded), 'The schedule never reached the address.');
+            $browser->waitFor('#date-range');
+            $this->assertNoErrors($browser, 'analytics after a new schedule');
+        });
+    }
+
+    /** The Realtime tab of /analytics (analytics/_realtime-script) starts and draws its chart. */
+    public function test_the_analytics_realtime_tab_starts_without_an_error(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+        Setting::set('realtime_enabled', '1');
+        Setting::set('realtime_owner_view', '1');
+        Cache::flush();
+
+        $this->browse(function (Browser $browser) use ($owner) {
+            $this->watchErrors($browser);
+            $browser->loginAs($owner)->visit('/analytics?tab=realtime')
+                ->waitFor('#schedule-realtime section')
+                ->assertSeeIn('#schedule-realtime', __('messages.realtime_live'));
+            $browser->waitUsing(10, 100, fn () => $browser->script('var c = document.querySelector("#schedule-realtime canvas"); var ch = c && window.Chart ? Chart.getChart(c) : null; return !! (ch && ch.chartArea);')[0], 'The chart was never drawn.');
+            $this->assertNoErrors($browser, 'analytics, Realtime tab');
+        });
+    }
+
+    /**
+     * /admin/dashboard: the live part (admin/realtime/_script) is a Vue app that draws from its
+     * first poll and then tells the cards under it (admin/dashboard/_cards-script) to start; the
+     * cards fetch each panel as it nears the screen; the range of the live cards is a switch that
+     * writes itself into the address.
+     */
+    public function test_the_admin_dashboard_draws_its_live_part_and_its_cards(): void
+    {
+        $admin = $this->person('Marge Simpson', 'marge@gmail.com');
+        $admin->is_admin = true;
+        $admin->save();
+        $this->role($admin, 'talent', 'margesimpson', 'Marge Simpson Band');
+        Setting::set('realtime_enabled', '1');
+        Cache::flush();
+
+        $this->browse(function (Browser $browser) use ($admin) {
+            $this->watchErrors($browser);
+            $browser->loginAs($admin)->visit('/admin/dashboard')
+                ->waitFor('#password')
+                ->type('#password', 'password')
+                ->press(__('messages.confirm'))
+                ->waitForLocation('/admin/dashboard');
+
+            $browser->waitUsing(15, 100, fn () => $browser->script('return window.adminDashboardLiveDrawn === true;')[0], 'The live part never said it was drawn.');
+            $browser->assertMissing('#realtime-app[v-cloak]');
+
+            // The cards are fetched once the live part is drawn and they near the screen.
+            $browser->script('document.getElementById("admin-dashboard").scrollIntoView();');
+            $browser->waitUsing(20, 200, fn () => $browser->script('return document.querySelectorAll("#admin-dashboard [data-dash-panel][aria-busy=\"true\"]").length === 0;')[0], 'A card never arrived.');
+
+            // The range switch of the live cards writes itself into the address.
+            $group = '#realtime-app [role="group"][aria-label="'.e(__('messages.realtime_cards_range')).'"]';
+            $browser->waitFor($group);
+            $browser->script('var g = document.querySelector('.json_encode($group).'); g.scrollIntoView();'
+                .' Array.prototype.find.call(g.querySelectorAll("button"), function (b) { return b.textContent.trim() === '.json_encode(__('messages.realtime_range_7d')).'; }).click();');
+            $browser->waitUsing(10, 100, fn () => str_contains($browser->driver->getCurrentURL(), 'cards=7d'), 'The range never reached the address.');
+
+            $this->assertNoErrors($browser, 'admin dashboard');
+        });
+    }
+}
