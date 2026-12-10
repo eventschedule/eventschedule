@@ -13,8 +13,8 @@ return [
     'about_title' => 'Open source platform voor evenementenbeheer | Over Event Schedule',
     'about_description' => 'Wie Event Schedule bouwt, onder welke licentie het verschijnt, waar de broncode staat en een lijst van wat het niet doet. Open source, zonder platformkosten.',
 
-    'selfhost_title' => 'Zelf gehoste evenementenkalender | Alle functies gratis op je eigen server',
-    'selfhost_description' => 'Host Event Schedule op je eigen server en alle Pro- en Enterprise-functies zijn gratis inbegrepen. Open source, installatie in één klik, geen platformkosten, en je gegevens verlaten nooit je eigen infrastructuur.',
+    'selfhost_title' => 'Zelf gehoste evenementenkalender en ticketverkoop | Open source',
+    'selfhost_description' => 'Installeer Event Schedule op je eigen server met Docker of de PHP-zip: een open source evenementenkalender met ticketverkoop, alle betaalde functies gratis en zonder platformkosten.',
 
     'ticketing_title' => 'Ticketsoftware voor evenementen, zonder platformkosten - Event Schedule',
     'ticketing_description' => 'Verkoop tickets vanaf je evenementpagina zonder platformkosten. Betalen met Stripe of PayPal, volledige of gedeeltelijke terugbetaling en QR-check-in per telefoon.',

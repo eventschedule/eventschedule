@@ -1,6 +1,6 @@
 <x-marketing-layout :hp="true">
     <x-slot name="title">White-Label Ticketing Platform - Launch Your Own for Free</x-slot>
-    <x-slot name="description">Launch a white-label ticketing platform for free. Open source, multi-tenant, Stripe billing built in. Set your prices; only Stripe's fee comes off. See the demo.</x-slot>
+    <x-slot name="description">Launch a white-label ticketing platform for free: open source ticketing software, multi-tenant, with Stripe billing built in and only Stripe's fee taken.</x-slot>
     <x-slot name="breadcrumbTitle">White-Label SaaS</x-slot>
 
     <x-slot name="structuredData">

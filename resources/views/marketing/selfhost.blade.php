@@ -298,6 +298,16 @@
                 radial-gradient(36rem 26rem at 92% 22rem, rgba(5, 150, 105, 0.16), transparent 70%);
         }
         #hp .sh-hero { padding-bottom: clamp(2.5rem, 5vh, 3.75rem); }
+        #hp .sh-hero-links a { color: var(--hp-ink-2); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+        #hp .sh-hero-links a:hover { color: var(--hp-blue); }
+        .sh-alt { overflow-x: auto; border: 1px solid var(--hp-line); border-radius: 1.25rem; background: var(--hp-bg-2); box-shadow: var(--hp-card-shadow); }
+        .sh-alt table { width: 100%; min-width: 46rem; border-collapse: collapse; font-size: 0.92rem; line-height: 1.5; }
+        .sh-alt th, .sh-alt td { padding: 0.8rem 1rem; border-bottom: 1px solid var(--hp-line); text-align: start; vertical-align: top; color: var(--hp-ink-2); }
+        .sh-alt thead th { font-family: var(--hp-mono); font-size: 0.72rem; font-weight: 700; font-variation-settings: normal; letter-spacing: 0.1em; text-transform: uppercase; color: var(--hp-ink-3); }
+        .sh-alt tbody th { font-weight: 700; font-variation-settings: 'wght' 700; color: var(--hp-ink); white-space: nowrap; }
+        .sh-alt tbody th a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+        .sh-alt tbody tr:last-child > * { border-bottom: 0; }
+        .sh-alt tr.is-ours > * { background: var(--hp-bg-3); }
         .sh-domain { max-width: 34rem; margin: clamp(1.5rem, 3.2vh, 2.1rem) auto 0; }
         .sh-domain-label {
             display: block;
@@ -1354,14 +1364,17 @@
             <h1 class="hp-h1">
                 <x-marketing.hero-eyebrow class="es-fade-up es-d-1 hp-eyebrow">
                     <span class="hp-live" aria-hidden="true"><i></i></span>
-                    Selfhosted event calendar
+                    Selfhosted event calendar and ticketing
                 </x-marketing.hero-eyebrow>
                 <span class="es-mask"><span class="es-mask-line">Selfhost the whole thing.</span></span>
                 <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="text-gradient-selfhost">Nothing is held back</span></span></span>
             </h1>
 
+            {{-- The answer to the search that lands here: what it is, how it goes on a server,
+                 what that server needs and under what licence. The PHP floor is composer.json's
+                 (CLAUDE.md: raising it changes this line too). --}}
             <p class="es-fade-up es-d-2 hp-sub">
-                Run Event Schedule on your own infrastructure and every Pro and Enterprise feature is included, free. No platform fees, no seat counts, no data leaving your server.
+                Event Schedule is an open source event calendar and ticketing platform that runs on your own server. Install it with Docker Compose, upload the release zip to any host with PHP 8.2 or newer and MySQL or MariaDB, or use the one-click Softaculous installer. Every Pro and Enterprise feature is included free, with no platform fees and no data leaving your server.
             </p>
 
             {{-- hp-demo is a hook, not a style: the link-preview card leaves out whatever carries it. --}}
@@ -1385,6 +1398,15 @@
                     <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
                 </a>
             </div>
+
+            {{-- The pages a selfhoster reads next, named where the search lands. --}}
+            <p class="es-fade-up es-d-4 hp-hero-foot sh-hero-links">
+                <a href="{{ route('marketing.docs.selfhost.installation') }}">Installation guide</a>
+                <a href="{{ route('marketing.docs.selfhost.docker') }}">Docker guide</a>
+                <a href="{{ route('marketing.docs.selfhost.installation') }}#updating">Updating</a>
+                <a href="{{ marketing_url('/open-source') }}">Open source licence</a>
+                <a href="#alternatives">Compared with others</a>
+            </p>
         </div>
     </section>
 
@@ -2431,6 +2453,64 @@
         </div>
     </section>
 
+    {{-- ============================================================
+         Other selfhosted event software, from config/open_source_alternatives.php, which
+         /open-source reads too. Each line was read from the project's own site and repository.
+         ============================================================ --}}
+    @php
+        $alternatives = config('open_source_alternatives.projects');
+        $alternativesChecked = \Carbon\Carbon::parse(config('open_source_alternatives.checked'))->format('F Y');
+    @endphp
+    <section id="alternatives" class="hp-sec">
+        <div class="hp-wrap">
+            <div class="hp-head" data-reveal>
+                <div class="sh-prompt" aria-hidden="true"><span>~/eventschedule</span> $ ls ../</div>
+                <h2 class="hp-h2">Other selfhosted event software, <span class="text-gradient-selfhost">side by side</span></h2>
+                <p class="hp-lead">Event Schedule is not the only open source event app you can run yourself. The real differences are the licence, what the server needs, and whether it sells tickets at all.</p>
+            </div>
+
+            <div class="sh-alt" data-reveal>
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Project</th>
+                            <th scope="col">Licence</th>
+                            <th scope="col">Runs on</th>
+                            <th scope="col">Paid tickets</th>
+                            <th scope="col">Pick it when</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="is-ours">
+                            <th scope="row">Event Schedule</th>
+                            <td>AAL</td>
+                            <td>PHP 8.2+, MySQL or MariaDB, or Docker</td>
+                            <td>Yes, every feature included</td>
+                            <td>you want a public calendar and ticketing in one app on ordinary PHP hosting.</td>
+                        </tr>
+                        @foreach ($alternatives as $alt)
+                            <tr>
+                                <th scope="row">
+                                    @if ($alt['path'] && $alt['path'] !== '/compare')
+                                        <a href="{{ marketing_url($alt['path']) }}">{{ $alt['name'] }}</a>
+                                    @else
+                                        <a href="{{ $alt['url'] }}" target="_blank" rel="noopener noreferrer">{{ $alt['name'] }}</a>
+                                    @endif
+                                </th>
+                                <td>{{ $alt['short'][0] }}</td>
+                                <td>{{ $alt['short'][1] }}</td>
+                                <td>{{ $alt['short'][2] }}</td>
+                                <td>{{ $alt['pick'] }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="sh-wide-note" data-reveal>Read from each project's own website and repository in {{ $alternativesChecked }}. <a href="{{ marketing_url('/open-source') }}#compared" class="hp-inline">The longer comparison, with hosting and credits</a></p>
+        </div>
+    </section>
+
     <!-- ============================================================ -->
     <!-- White-label SaaS: the same install, one switch on           -->
     <!-- ============================================================ -->
@@ -2506,6 +2586,8 @@
                 'heading' => 'Setup',
                 'links' => [
                     ['Installation guide', 'marketing.docs.selfhost.installation'],
+                    ['Docker', 'marketing.docs.selfhost.docker'],
+                    ['Updating', 'marketing.docs.selfhost.installation', 'updating'],
                     ['Email and SMTP', 'marketing.docs.selfhost.email'],
                     ['AI keys', 'marketing.docs.selfhost.ai'],
                     ['Overview', 'marketing.docs.selfhost'],
@@ -2543,9 +2625,12 @@
                             <div>
                                 <h3>{{ $docGroup['heading'] }}</h3>
                                 <ul>
-                                    @foreach ($docGroup['links'] as [$docLabel, $docRoute])
+                                    @foreach ($docGroup['links'] as $docLink)
+                                        @php
+                                            [$docLabel, $docRoute] = $docLink;
+                                        @endphp
                                         <li>
-                                            <a href="{{ route($docRoute) }}">
+                                            <a href="{{ route($docRoute) }}{{ isset($docLink[2]) ? '#'.$docLink[2] : '' }}">
                                                 {{ $docLabel }}
                                                 <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $arrowPath }}" /></svg>
                                             </a>
@@ -2560,7 +2645,7 @@
                 <div id="source" class="sh-src" data-reveal="panel">
                     <svg class="sh-src-mark" aria-hidden="true" fill="currentColor" viewBox="0 0 24 24"><path d="{{ $ghPath }}"/></svg>
                     <h2 class="hp-h3"><span class="sh-nw">Read it,</span> <span class="sh-nw">change it,</span> <span class="sh-nw text-gradient-selfhost">fork it</span></h2>
-                    <p>Event Schedule is open source under the Attribution Assurance License. Inspect the code, send a pull request, or take it in your own direction. The AAL asks only that the original attribution stays in place.</p>
+                    <p>Event Schedule is open source under the Attribution Assurance License, an OSI-approved licence adapted from BSD. Inspect the code, send a pull request, or take it in your own direction. The AAL asks only that the original attribution stays in place. <a href="{{ marketing_url('/open-source') }}#license" class="hp-inline">The licence, case by case</a></p>
                     <div class="sh-src-star">
                         @include('marketing.partials.github-star-badge')
                     </div>

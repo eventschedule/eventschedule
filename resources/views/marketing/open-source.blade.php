@@ -1,6 +1,6 @@
 <x-marketing-layout :hp="true">
-    <x-slot name="title">Open Source Event Calendar - Licence and Selfhosting</x-slot>
-    <x-slot name="description">Event Schedule is open source under the Attribution Assurance License: what it lets you do, how to selfhost it, and how it compares with Pretix and Mobilizon.</x-slot>
+    <x-slot name="title">Open Source Event Calendar and Ticketing Software (PHP, API)</x-slot>
+    <x-slot name="description">Open source event management software: an event calendar, ticketing and a REST API under the AAL licence. Selfhost it with Docker or PHP, or use it hosted.</x-slot>
     <x-slot name="breadcrumbTitle">Open Source</x-slot>
 
     <x-slot name="structuredData">
@@ -805,6 +805,14 @@
         .os-needs { padding: 0.75rem clamp(1.25rem, 2.4vw, 1.9rem) 0; }
         .os-needs-top { font-family: var(--hp-mono); font-size: 0.72rem; font-weight: 700; font-variation-settings: normal; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hp-ink-3); }
         .os-needs-line { margin-top: 0.5rem; font-family: var(--hp-mono); font-size: 0.86rem; font-variation-settings: normal; line-height: 1.7; color: var(--hp-ink); }
+        .os-also { margin-top: clamp(1.5rem, 3vw, 2.25rem); padding: clamp(1.1rem, 2.4vw, 1.6rem); border: 1px solid var(--hp-line); border-radius: 1.25rem; background: var(--hp-bg-2); }
+        .os-also-h { font-family: var(--hp-mono); font-size: 0.72rem; font-weight: 700; font-variation-settings: normal; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hp-ink-3); }
+        .os-also ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 2rem; margin-top: 0.9rem; }
+        @media (min-width: 768px) { .os-also ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .os-also li b { font-size: 1.02rem; color: var(--hp-ink); }
+        .os-also li b a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+        .os-also-meta { display: block; margin-top: 0.15rem; font-family: var(--hp-mono); font-size: 0.78rem; font-variation-settings: normal; color: var(--hp-ink-3); }
+        .os-also p { margin-top: 0.35rem; font-size: 0.92rem; line-height: 1.55; color: var(--hp-ink-2); }
         .os-needs-note { margin-top: 0.6rem; font-size: 0.92rem; line-height: 1.55; color: var(--hp-ink-3); }
         .os-door { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem 4rem; margin-top: clamp(3rem, 7vw, 6rem); padding-top: clamp(2.5rem, 5vw, 4.5rem); border-top: 2px solid var(--hp-ink); }
         @media (min-width: 1024px) { .os-door { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
@@ -1113,7 +1121,7 @@
             ],
             [
                 'q' => 'Which open source event calendar should I use?',
-                'a' => 'It depends on what the events need. Event Schedule suits ticketing and a public calendar on ordinary PHP hosting or hosted with no server. Pretix is built around ticket sales, with an offline-capable scanner and a point of sale, and wants PostgreSQL and Redis. Hi.Events is ticketing with a per-ticket fee on its Cloud and a paid licence to remove its credit. Mobilizon is federated community events with no ticketing. The Events Calendar is a WordPress plugin, for a site that already runs WordPress.',
+                'a' => 'It depends on what the events need. Event Schedule suits ticketing and a public calendar on ordinary PHP hosting, with every feature on a selfhosted install, or hosted with no server. Pretix is built around ticket sales, with an offline-capable scanner, wants PostgreSQL and Redis, and sells its seating and point of sale as paid plugins. Hi.Events is ticketing with a per-ticket fee on its Cloud and a paid licence for its credit, seating and box office. Mobilizon and Gancio are federated community calendars with no ticketing, Indico is CERN\'s system for meetings and conferences, and Attendize has had no release since January 2023. The Events Calendar is a WordPress plugin, for a site that already runs WordPress.',
             ],
         ];
     @endphp
@@ -1129,7 +1137,7 @@
                 <div class="os-flip-front">
                     {{-- source:headline --}}
                     <h1 class="hp-h1">
-                        <x-marketing.hero-eyebrow class="es-fade-up es-d-1 hp-eyebrow">Open source event calendar</x-marketing.hero-eyebrow>
+                        <x-marketing.hero-eyebrow class="es-fade-up es-d-1 hp-eyebrow">Open source event calendar and ticketing</x-marketing.hero-eyebrow>
                         <span class="es-mask">
                             <span class="es-mask-line">Open source. Every claim here</span>
                         </span>
@@ -1160,8 +1168,11 @@
                 </div>
             @endif
 
+            {{-- The answer to the search that lands here: what it is, the licence, and the two
+                 ways to run it. The PHP floor is composer.json's (CLAUDE.md: raising it changes
+                 this line too). --}}
             <p class="es-fade-up es-d-2 hp-sub">
-                Event Schedule is open source under the Attribution Assurance License. Selfhost the whole thing on your own server, or drive the hosted version through the REST API. Either way, the code you are trusting is code you can read.
+                Event Schedule is open source event management software: a public event calendar, ticket sales with check-in, newsletters and a REST API, under the OSI-approved Attribution Assurance License. Selfhost it with Docker Compose or the release zip on PHP 8.2 or newer with MySQL or MariaDB, where every feature is included free, or use the hosted version. <a href="{{ marketing_url('/selfhost') }}" class="hp-inline">How to selfhost it</a>
             </p>
 
             <div class="es-fade-up es-d-3 hp-hero-actions">
@@ -1176,7 +1187,7 @@
             </div>
 
             <nav class="es-fade-up es-d-4 hp-toc" aria-label="On this page">
-                @foreach ([['switch', 'The switch'], ['proof', 'Check our work'], ['license', 'The licence'], ['api', 'The API'], ['install', 'Ways in']] as $tocIndex => [$tocId, $tocLabel])
+                @foreach ([['switch', 'The switch'], ['proof', 'Check our work'], ['license', 'The licence'], ['api', 'The API'], ['install', 'Ways in'], ['compared', 'Alternatives']] as $tocIndex => [$tocId, $tocLabel])
                     <a href="#{{ $tocId }}"><b>{{ sprintf('%02d', $tocIndex + 1) }}</b>{{ $tocLabel }}</a>
                 @endforeach
             </nav>
@@ -1655,6 +1666,9 @@
                         The PHP version and the extension list are not a recommendation, they are the requirements block of the package manifest.
                         <a href="{{ $blob }}composer.json" target="_blank" rel="noopener noreferrer" class="os-path">composer.json</a>
                     </p>
+                    <p class="os-needs-note">
+                        Read next: <a href="{{ marketing_url('/selfhost') }}" class="hp-inline">the selfhost page</a>, which plays each install through and says which server suits it, <a href="{{ route('marketing.docs.selfhost.docker') }}" class="hp-inline">the Docker guide</a>, and <a href="{{ route('marketing.docs.selfhost.installation') }}#updating" class="hp-inline">updating an install</a>.
+                    </p>
                 </div>
             </div>
 
@@ -1690,12 +1704,13 @@
          7. Other open source event calendars
          ============================================================ --}}
     @php
-        // Every line about another project is taken from its comparison page
-        // (ComparisonData: pretix, hi-events, mobilizon, the-events-calendar), so this card and that page say the same thing.
+        // Every line about another project is in config/open_source_alternatives.php, read from
+        // each project's own site and repository, so this section and /selfhost's table say the
+        // same thing.
         $ourCard = [
             'name' => 'Event Schedule',
             'rows' => [
-                ['Licence', 'Attribution Assurance License'],
+                ['Licence', 'Attribution Assurance License, OSI-approved'],
                 ['Selfhost on', 'PHP 8.2 or newer with MySQL or MariaDB: ordinary PHP hosting, a VPS or Docker'],
                 ['Tickets', 'Paid tickets, free registration, check-in and refunds; every feature on a selfhosted install'],
                 ['Calendar sync', 'Two-way with Google Calendar and Outlook, plus CalDAV'],
@@ -1703,56 +1718,20 @@
                 ['Credit on a selfhost', 'A small credit on public pages, which no setting removes'],
             ],
         ];
-        $otherCards = [
-            [
-                'name' => 'Pretix',
-                'path' => '/pretix-alternative',
-                'rows' => [
-                    ['Licence', 'AGPLv3'],
-                    ['Selfhost on', 'PostgreSQL and Redis, with Docker as the documented route'],
-                    ['Tickets', 'Its focus: conferences, festivals and exhibitions, with a seating plan editor'],
-                    ['Calendar sync', 'None'],
-                    ['Hosted option', 'A paid hosted service with per-ticket pricing'],
-                ],
-                'pick' => 'the door needs a scanner that works offline, or a till at the counter.',
-            ],
-            [
-                'name' => 'Hi.Events',
-                'path' => '/hi-events-alternative',
-                'rows' => [
-                    ['Licence', 'AGPL-3.0 with additional terms'],
-                    ['Selfhost on', 'An all-in-one Docker image, PostgreSQL and Redis'],
-                    ['Tickets', 'Waitlists, browser check-in lists, add-ons, affiliate tracking, reserved seating'],
-                    ['Hosted option', 'Cloud with no monthly fee and a per-ticket fee'],
-                    ['Credit on a selfhost', 'A "Powered by Hi.Events" link, removed by a paid licence'],
-                ],
-                'pick' => 'you sell a few paid tickets a year and would rather pay per ticket than per month.',
-            ],
-            [
-                'name' => 'Mobilizon',
-                'path' => '/compare',
-                'rows' => [
-                    ['Licence', 'AGPLv3'],
-                    ['Selfhost on', 'Elixir and PostgreSQL, or join an existing instance'],
-                    ['Tickets', 'None: participation and place limits only'],
-                    ['Calendar sync', 'ICS and RSS feeds, one way'],
-                    ['Hosted option', 'Instances run by others, federated over ActivityPub'],
-                ],
-                'pick' => 'your community lives on the fediverse and nobody pays to come.',
-            ],
-            [
-                'name' => 'The Events Calendar',
-                'path' => '/compare',
-                'rows' => [
-                    ['Licence', 'GPLv2 or later'],
-                    ['Selfhost on', 'A plugin inside your own WordPress site'],
-                    ['Tickets', 'Through the Event Tickets plugin'],
-                    ['Calendar sync', 'Calendar export and one-way imports'],
-                    ['Hosted option', 'None: you run the WordPress site'],
-                ],
-                'pick' => 'your website is WordPress and events should wear its theme.',
-            ],
-        ];
+        $alternatives = collect(config('open_source_alternatives.projects'));
+        $otherCards = $alternatives->where('card', true)->map(fn ($project) => [
+            'name' => $project['name'],
+            'path' => $project['path'],
+            'rows' => array_merge([
+                ['Licence', $project['licence']],
+                ['Selfhost on', $project['stack']],
+                ['Tickets', $project['tickets']],
+                ['Hosted option', $project['hosted']],
+            ], $project['rows'] ?? []),
+            'pick' => $project['pick'],
+        ])->values()->all();
+        $alsoProjects = $alternatives->where('card', false)->values()->all();
+        $alternativesChecked = \Carbon\Carbon::parse(config('open_source_alternatives.checked'))->format('F Y');
     @endphp
     <section id="compared" class="hp-sec os-sec">
         <div class="hp-wrap">
@@ -1762,7 +1741,7 @@
                     Open source event calendars, <span class="hp-ink-grad">side by side.</span>
                 </h2>
                 <p class="hp-lead" data-reveal style="--reveal-delay: 0.14s;">
-                    Event Schedule is one of several projects you can read and run yourself. They differ most in three places: what the licence asks of you, what the server needs, and whether they sell tickets at all. Here is each on those lines, with the one reason to pick it over us.
+                    Event Schedule is one of several open source event management projects you can read and run yourself. They differ most in three places: what the licence asks of you, what the server needs, and whether they sell tickets at all. Here is each on those lines, with the one reason to pick it over us.
                 </p>
             </div>
 
@@ -1797,8 +1776,20 @@
                     </article>
                 @endforeach
             </div>
+            <div class="os-also" data-reveal>
+                <h3 class="os-also-h">Also searched for</h3>
+                <ul>
+                    @foreach ($alsoProjects as $also)
+                        <li>
+                            <b><a href="{{ $also['url'] }}" target="_blank" rel="noopener noreferrer">{{ $also['name'] }}</a></b>
+                            <span class="os-also-meta">{{ $also['short'][0] }} · {{ $also['short'][1] }}</span>
+                            <p>{{ $also['focus'] }}. {{ $also['licence'] === $also['short'][0] ? '' : $also['licence'].'. ' }}Tickets: {{ lcfirst($also['tickets']) }}. <strong>Pick it when</strong> {{ $also['pick'] }}</p>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
             <p class="os-cmp-foot" data-reveal>
-                Each line is a summary of the full comparison behind its link, where both projects are set out feature by feature. The other projects change too: check their own documentation before you commit to a server.
+                Read from each project's own website and repository in {{ $alternativesChecked }}. The cards with a link summarise a full comparison, set out feature by feature. The other projects change too: check their own documentation before you commit to a server.
             </p>
         </div>
     </section>
