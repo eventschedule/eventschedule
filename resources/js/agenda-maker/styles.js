@@ -128,6 +128,11 @@ export function styleById(id) {
     return STYLES.find((s) => s.id === id) || STYLES[0];
 }
 
+/** US Letter for American English, A4 everywhere else. */
+export function defaultPaper(lang = '') {
+    return /^en-US$/i.test(String(lang || '')) ? 'letter' : 'a4';
+}
+
 export function defaultLook() {
     return {
         v: LOOK_VERSION,
