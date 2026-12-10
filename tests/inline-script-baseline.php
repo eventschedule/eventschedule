@@ -35,7 +35,6 @@ return [
     'resources/views/marketing/saas.blade.php' => 301,
     'resources/views/marketing/selfhost.blade.php' => 479,
     'resources/views/marketing/use-cases.blade.php' => 777,
-    'resources/views/newsletter/import.blade.php' => 314,
     'resources/views/partials/embed-frame.blade.php' => 244,
     'resources/views/partials/follow-consent-modal.blade.php' => 439,
     'resources/views/partials/form-kit-script.blade.php' => 290,

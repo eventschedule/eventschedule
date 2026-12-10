@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -40,7 +41,7 @@ class ApNewsletterPagesTest extends TestCase
         // No page here may reach the network: the suite loads the developer's .env, where real
         // tokens live, and a page that asks an outside service (the Domains page asked
         // DigitalOcean) would do it for real on every run. A request nothing faked throws.
-        \Illuminate\Support\Facades\Http::preventStrayRequests();
+        Http::preventStrayRequests();
     }
 
     /** The four places of the section, by the route that opens each. */
@@ -204,7 +205,9 @@ class ApNewsletterPagesTest extends TestCase
         $html = $this->page($owner, route('newsletter.import', ['role_id' => UrlUtils::encodeId($role->id)]));
 
         $this->assertSame(1, substr_count($html, 'id="import-emails-app"'));
-        $mount = substr($html, strpos($html, 'id="import-emails-app"'), strpos($html, 'Vue.createApp') - strpos($html, 'id="import-emails-app"'));
+        // The mount runs up to the page's island: its script is resources/js/pages/newsletter-import.js (lane I).
+        $this->assertContains('resources/js/pages/newsletter-import.js', app('request')->attributes->get('page_vite_entries', []));
+        $mount = substr($html, strpos($html, 'id="import-emails-app"'), strpos($html, 'window.NewsletterImportConfig') - strpos($html, 'id="import-emails-app"'));
 
         // The shell around the page still has Alpine of its own; the page's island has none.
         $this->assertSame(0, preg_match('/\sx-(data|show|model|text|cloak|ref|if|for)[=\s>]/', $mount), 'no Alpine directive in the island');
