@@ -6,13 +6,12 @@ use App\Models\Event;
 use App\Models\GiftCard;
 use App\Models\Sale;
 use App\Models\User;
-use App\Queries\Events\EventStock;
 use App\Services\Admin\AuditService;
 use App\Services\Mail\EmailService;
+use App\Services\Payments\Gateways\InvoiceNinjaGateway;
 use App\Services\Payments\InvoiceNinja;
 use App\Services\Ticketing\SaleSettlementService;
 use App\Support\SiteAddress;
-use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 
@@ -263,141 +262,7 @@ class InvoiceNinjaController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Sale not found'], 400);
         }
 
-        $readyToSettle = false;
-
-        // Mark sale as paid with row locking
-        \DB::transaction(function () use ($sale, $event, $payload, &$readyToSettle) {
-            $sale = Sale::lockForUpdate()->find($sale->id);
-            if ($sale->status !== 'unpaid') {
-                return;
-            }
-
-            // Create SaleTickets from webhook line items (payment link mode)
-            if ($sale->saleTickets()->count() === 0) {
-                $lineItems = $payload['line_items'] ?? [];
-
-                // Lock ticket rows to prevent overselling (same pattern as LegStock::assertLegTicketsAvailable())
-                $lockedTickets = $event->tickets()->lockForUpdate()->get()
-                    ->merge($event->addons()->lockForUpdate()->get());
-
-                foreach ($lineItems as $lineItem) {
-                    $productId = $lineItem['product_id'] ?? null;
-                    $quantity = (int) ($lineItem['quantity'] ?? 0);
-                    if (! $productId || $quantity <= 0) {
-                        continue;
-                    }
-
-                    $ticket = $lockedTickets->where('invoiceninja_product_id', $productId)->first();
-                    if (! $ticket) {
-                        continue;
-                    }
-
-                    // Check availability - cap quantity to what's remaining (customer already paid)
-                    if ($ticket->quantity > 0) {
-                        if (! $ticket->is_addon && $event->total_tickets_mode === 'combined' && (new EventStock($event))->hasSameTicketQuantities()) {
-                            $totalSold = $lockedTickets->filter(fn ($t) => ! $t->is_addon && ! $t->is_pass)->sum(function ($t) use ($sale) {
-                                $ticketSold = $t->sold ? (json_decode($t->sold, true) ?? []) : [];
-
-                                return $ticketSold[$sale->event_date] ?? 0;
-                            });
-                            // Pass holders who booked this occurrence in advance occupy shared seats too.
-                            $totalSold += $sale->event_date ? (new EventStock($event))->passReservedSeats($sale->event_date) : 0;
-                            $totalQuantity = (new EventStock($event))->getSameTicketQuantity();
-                            $remaining = $totalQuantity - $totalSold;
-                        } else {
-                            $sold = $ticket->sold ? json_decode($ticket->sold, true) : [];
-                            $soldCount = $sold[$sale->event_date] ?? 0;
-                            $remaining = $ticket->quantity - $soldCount;
-                            // Honor pass advance-bookings against the shared per-occurrence
-                            // house for regular seat tickets (combined+equal handled above).
-                            if (! $ticket->is_addon && ! $ticket->is_pass && $sale->event_date) {
-                                $event->setRelation('tickets', $lockedTickets->reject(fn ($t) => $t->is_addon)->values());
-                                $houseRemaining = (new EventStock($event))->occurrenceSeatsRemaining($sale->event_date);
-                                if ($houseRemaining !== null) {
-                                    $remaining = min($remaining, $houseRemaining);
-                                }
-                            }
-                        }
-                        if ($quantity > $remaining) {
-                            \Log::warning('Invoice Ninja payment link oversell prevented', [
-                                'event_id' => $event->id,
-                                'ticket_id' => $ticket->id,
-                                'requested' => $quantity,
-                                'remaining' => $remaining,
-                                'sale_id' => $sale->id,
-                            ]);
-                            $quantity = max(0, $remaining);
-                            if ($quantity <= 0) {
-                                continue;
-                            }
-                        }
-                    }
-
-                    $sale->saleTickets()->create([
-                        'ticket_id' => $ticket->id,
-                        'quantity' => $quantity,
-                        'seats' => json_encode(array_fill(1, $quantity, null)),
-                    ]);
-                }
-
-                $sale->payment_amount = $sale->calculateTotal();
-
-                // Check if a discount was applied on the IN purchase page.
-                // The payload doesn't include the promo code string, so we can't
-                // reliably match to a specific PromoCode row - record the discount
-                // amount for reporting but leave promo_code_id null.
-                $invoiceDiscount = (float) ($payload['discount'] ?? 0);
-                if ($invoiceDiscount > 0) {
-                    $isAmountDiscount = $payload['is_amount_discount'] ?? true;
-                    if ($isAmountDiscount) {
-                        $discountAmount = $invoiceDiscount;
-                    } else {
-                        $decimals = MoneyUtils::decimalsFor($event->ticket_currency_code);
-                        $discountAmount = round($sale->payment_amount * ($invoiceDiscount / 100), $decimals);
-                    }
-
-                    if ($discountAmount > 0) {
-                        $sale->discount_amount = $discountAmount;
-                        $sale->payment_amount = max(0, $sale->payment_amount - $discountAmount);
-                    }
-                }
-            }
-
-            // Reconcile the server-computed payment_amount against the invoice
-            // total from the webhook payload. This defends against a tampered
-            // payload (e.g. inflated discount or dropped line items) that would
-            // otherwise mark the sale paid for less than we charged.
-            $invoiceTotal = null;
-            foreach (['amount', 'total', 'balance'] as $field) {
-                if (isset($payload[$field]) && is_numeric($payload[$field])) {
-                    $invoiceTotal = (float) $payload[$field];
-                    break;
-                }
-            }
-
-            if ($invoiceTotal !== null && abs($invoiceTotal - (float) $sale->payment_amount) > 0.01) {
-                \Log::warning('Invoice Ninja event purchase webhook amount mismatch', [
-                    'sale_id' => $sale->id,
-                    'event_id' => $event->id,
-                    'expected_amount' => $sale->payment_amount,
-                    'invoice_total' => $invoiceTotal,
-                ]);
-
-                $sale->status = 'amount_mismatch';
-                $sale->save();
-
-                AuditService::log(AuditService::SALE_PAID, $sale->user_id, 'Sale', $sale->id,
-                    ['status' => 'unpaid'], ['status' => 'amount_mismatch'], 'invoiceninja_event_purchase_amount_mismatch:event_id:'.$sale->event_id);
-
-                return;
-            }
-
-            // Persist the figures derived above, still unpaid. This has to be its own save: the
-            // settlement below re-reads the row under its own lock, so anything left only in memory
-            // here would be silently discarded and the sale would settle against a stale total.
-            $sale->save();
-            $readyToSettle = true;
-        });
+        $readyToSettle = app(InvoiceNinjaGateway::class)->preparePaymentLinkSale($sale, $event, $payload);
 
         if ($readyToSettle) {
             // receivedAmount is null on purpose - the reconciliation above has already run, against
