@@ -353,7 +353,7 @@ final class EventParser
             // Convert category name to category ID
             if (! empty($item['category_name'])) {
                 $categoryName = trim($item['category_name']);
-                $data[$key]['category_id'] = self::categoryId($categories, $categoryName);
+                $data[$key]['category_id'] = self::bestMatch($categories, $categoryName);
                 unset($data[$key]['category_name']);
             }
 
@@ -414,56 +414,41 @@ final class EventParser
     }
 
     /**
-     * The category a name is: the one it is, then one that holds it or it holds, then the closest
-     * spelling past 70%. Null when none is.
+     * The key of the choice a value names, as a category and a list answer are matched: the one it
+     * is (ignoring case), then the first that holds it or that it holds, then the closest spelling
+     * past 70%. Null when none is.
      */
-    private static function categoryId(array $categories, string $categoryName)
+    private static function bestMatch(array $choices, string $value)
     {
-        $categoryId = null;
-
-        // Try exact match first
-        foreach ($categories as $id => $name) {
-            if (strcasecmp($name, $categoryName) === 0) {
-                $categoryId = $id;
-                break;
+        foreach ($choices as $key => $choice) {
+            if (strcasecmp($choice, $value) === 0) {
+                return $key;
             }
         }
 
-        // If no exact match, try partial match
-        if (! $categoryId) {
-            foreach ($categories as $id => $name) {
-                if (stripos($name, $categoryName) !== false || stripos($categoryName, $name) !== false) {
-                    $categoryId = $id;
-                    break;
-                }
+        foreach ($choices as $key => $choice) {
+            if (stripos($choice, $value) !== false || stripos($value, $choice) !== false) {
+                return $key;
             }
         }
 
-        // If still no match, try fuzzy matching
-        if (! $categoryId) {
-            $bestMatch = null;
-            $bestScore = 0;
+        $bestKey = null;
+        $bestScore = 0;
 
-            foreach ($categories as $id => $name) {
-                $score = similar_text(strtolower($name), strtolower($categoryName), $percent);
-                if ($percent > $bestScore) {
-                    $bestScore = $percent;
-                    $bestMatch = $id;
-                }
-            }
-
-            // Only use fuzzy match if similarity is above 70%
-            if ($bestScore > 70) {
-                $categoryId = $bestMatch;
+        foreach ($choices as $key => $choice) {
+            similar_text(strtolower($choice), strtolower($value), $percent);
+            if ($percent > $bestScore) {
+                $bestScore = $percent;
+                $bestKey = $key;
             }
         }
 
-        return $categoryId;
+        return $bestScore > 70 ? $bestKey : null;
     }
 
     /**
      * A custom field's answer as it is stored: a switch as 1 or 0, and a list answer as the
-     * choices it matches (as a category is matched), in the language the field was written in.
+     * choices it matches (bestMatch()), in the language the field was written in.
      * Null when a list answer matches none.
      */
     private static function customFieldValue($value, array $fieldConfig)
@@ -480,44 +465,7 @@ final class EventParser
             if (! empty($fieldConfig['options_en'])) {
                 $matchOptions = array_map('trim', explode(',', $fieldConfig['options_en']));
             }
-            $matchedIndex = null;
-
-            // Try exact match first (case-insensitive)
-            foreach ($matchOptions as $i => $option) {
-                if (strcasecmp($option, $value) === 0) {
-                    $matchedIndex = $i;
-                    break;
-                }
-            }
-
-            // If no exact match, try partial match
-            if ($matchedIndex === null) {
-                foreach ($matchOptions as $i => $option) {
-                    if (stripos($option, $value) !== false || stripos($value, $option) !== false) {
-                        $matchedIndex = $i;
-                        break;
-                    }
-                }
-            }
-
-            // If still no match, try fuzzy matching
-            if ($matchedIndex === null) {
-                $bestIndex = null;
-                $bestScore = 0;
-
-                foreach ($matchOptions as $i => $option) {
-                    similar_text(strtolower($option), strtolower($value), $percent);
-                    if ($percent > $bestScore) {
-                        $bestScore = $percent;
-                        $bestIndex = $i;
-                    }
-                }
-
-                // Only use fuzzy match if similarity is above 70%
-                if ($bestScore > 70) {
-                    $matchedIndex = $bestIndex;
-                }
-            }
+            $matchedIndex = self::bestMatch($matchOptions, $value);
 
             // Map back to original language option
             $value = $matchedIndex !== null && isset($choices[$matchedIndex])
@@ -541,43 +489,7 @@ final class EventParser
                     continue;
                 }
 
-                $matchedIndex = null;
-
-                // Try exact match first (case-insensitive)
-                foreach ($matchOptions as $i => $option) {
-                    if (strcasecmp($option, $inputVal) === 0) {
-                        $matchedIndex = $i;
-                        break;
-                    }
-                }
-
-                // If no exact match, try partial match
-                if ($matchedIndex === null) {
-                    foreach ($matchOptions as $i => $option) {
-                        if (stripos($option, $inputVal) !== false || stripos($inputVal, $option) !== false) {
-                            $matchedIndex = $i;
-                            break;
-                        }
-                    }
-                }
-
-                // If still no match, try fuzzy matching
-                if ($matchedIndex === null) {
-                    $bestIndex = null;
-                    $bestScore = 0;
-
-                    foreach ($matchOptions as $i => $option) {
-                        similar_text(strtolower($option), strtolower($inputVal), $percent);
-                        if ($percent > $bestScore) {
-                            $bestScore = $percent;
-                            $bestIndex = $i;
-                        }
-                    }
-
-                    if ($bestScore > 70) {
-                        $matchedIndex = $bestIndex;
-                    }
-                }
+                $matchedIndex = self::bestMatch($matchOptions, $inputVal);
 
                 if ($matchedIndex !== null && isset($choices[$matchedIndex])) {
                     $matchedValues[] = $choices[$matchedIndex];
