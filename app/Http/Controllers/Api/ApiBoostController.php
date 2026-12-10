@@ -224,7 +224,7 @@ class ApiBoostController extends Controller
                 'currency' => $statement->currency,
                 'lines' => $statement->lines->map(fn ($line) => [
                     'boost' => $line->campaign?->hashedId(),
-                    'schedule' => $line->campaign?->role?->subdomain ?? $line->campaign?->schedule_subdomain,
+                    'schedule' => $line->campaign?->role->subdomain ?? $line->campaign?->schedule_subdomain,
                     'event' => $line->campaign?->event?->translatedName() ?? $line->campaign?->event_name,
                     'payment_reference' => $line->campaign?->payment_reference,
                     'budget' => $line->campaign ? $money($line->campaign->user_budget) : null,

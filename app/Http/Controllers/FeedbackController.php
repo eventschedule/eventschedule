@@ -204,10 +204,10 @@ class FeedbackController extends Controller
 
             foreach ($query->lazy() as $feedback) {
                 fputcsv($file, [
-                    CsvUtils::sanitizeCell($feedback->event?->name ?? ''),
+                    CsvUtils::sanitizeCell($feedback->event->name ?? ''),
                     $feedback->event_date ?? '',
-                    CsvUtils::sanitizeCell($feedback->sale?->name ?? ''),
-                    CsvUtils::sanitizeCell($feedback->sale?->email ?? ''),
+                    CsvUtils::sanitizeCell($feedback->sale->name ?? ''),
+                    CsvUtils::sanitizeCell($feedback->sale->email ?? ''),
                     $feedback->rating,
                     CsvUtils::sanitizeCell($feedback->comment ?? ''),
                     $feedback->created_at->format('Y-m-d H:i'),

@@ -167,7 +167,7 @@ class SubscriptionController extends Controller
      */
     private function securityCodeMatched(?object $method): bool
     {
-        return ($method?->card?->checks?->cvc_check ?? null) === 'pass';
+        return ($method?->card?->checks->cvc_check ?? null) === 'pass';
     }
 
     /**
@@ -254,7 +254,7 @@ class SubscriptionController extends Controller
             // flags it for an operator when the card is charged today (AudienceMailGuard).
             // Recorded for every checkout that reaches the card, refused or not; the checkout
             // itself goes on.
-            AudienceMailGuard::recordCardFingerprint(auth()->user(), $role, $method?->card?->fingerprint ?? null, startsTrial: (bool) $trialEnd);
+            AudienceMailGuard::recordCardFingerprint(auth()->user(), $role, $method?->card->fingerprint ?? null, startsTrial: (bool) $trialEnd);
 
             if ($trialEnd && ! $this->securityCodeMatched($method)) {
                 return redirect()->back()->with('error', __('messages.subscription_card_code_unverified'));
@@ -348,7 +348,7 @@ class SubscriptionController extends Controller
 
         // The card given for the upgrade is fingerprinted like a checkout's (AudienceMailGuard).
         // It is charged, so a card seen on another account flags the account, never pauses it.
-        AudienceMailGuard::recordCardFingerprint(auth()->user(), $role, $this->paymentMethod($request->payment_method)?->card?->fingerprint ?? null, startsTrial: false);
+        AudienceMailGuard::recordCardFingerprint(auth()->user(), $role, $this->paymentMethod($request->payment_method)?->card->fingerprint ?? null, startsTrial: false);
 
         try {
             $subscription = $role->subscription('default');

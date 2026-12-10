@@ -482,7 +482,7 @@ class ChargeInstallments extends Command
         AuditService::log(
             AuditService::SALE_INSTALLMENT_FAILED, null, 'Sale', $plan->sale_id,
             null, ['code' => $code, 'attempt' => $attempts],
-            'installment:event_id:'.($plan->sale?->event_id ?? 0)
+            'installment:event_id:'.($plan->sale->event_id ?? 0)
         );
 
         if ($isFinal) {
@@ -650,7 +650,7 @@ class ChargeInstallments extends Command
             'name' => $plan->sale?->name,
             'email' => $plan->sale?->email,
             'event' => $plan->sale?->event?->name,
-            'amount' => (float) ($installment?->amount ?? 0),
+            'amount' => (float) ($installment->amount ?? 0),
             'currency' => $plan->currency,
             // A date, not a label: the digest renders in the organizer's language, so the views
             // format it (translatedFormat) at send time. Formatting here used the CLI's locale.

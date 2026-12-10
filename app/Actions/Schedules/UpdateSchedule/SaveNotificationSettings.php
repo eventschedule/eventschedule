@@ -66,7 +66,7 @@ final class SaveNotificationSettings
         }
 
         $notificationPivot = $role->users()->where('user_id', $input->user->id)->first()?->pivot;
-        $notificationSettings = json_decode($notificationPivot?->notification_settings ?? '{}', true);
+        $notificationSettings = json_decode($notificationPivot->notification_settings ?? '{}', true);
         if (! is_array($notificationSettings)) {
             $notificationSettings = [];
         }

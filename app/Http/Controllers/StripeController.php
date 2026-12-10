@@ -231,7 +231,7 @@ class StripeController extends Controller
 
             // The amount arrives in Stripe's smallest unit; the settlement service reconciles
             // in major units.
-            $currencyCode = $sale->event?->ticket_currency_code ?? 'USD';
+            $currencyCode = $sale->event->ticket_currency_code ?? 'USD';
 
             app(SaleSettlementService::class)->settle(
                 $sale,
@@ -313,7 +313,7 @@ class StripeController extends Controller
                     return;
                 }
 
-                $currencyCode = $sale->event?->ticket_currency_code ?? 'USD';
+                $currencyCode = $sale->event->ticket_currency_code ?? 'USD';
 
                 // payment_intent can be null on a session, and the hand-written version wrote
                 // it through unconditionally - nulling out a reference the success redirect had

@@ -31,8 +31,8 @@ final class ImportAttendees
     {
         $event = $input->event;
 
-        $subdomain = $event->creatorRole?->subdomain
-            ?? $event->roles->first()?->subdomain
+        $subdomain = $event->creatorRole->subdomain
+            ?? $event->roles->first()->subdomain
             ?? '';
 
         $emailSettingsRole = $event->getRoleWithEmailSettings();

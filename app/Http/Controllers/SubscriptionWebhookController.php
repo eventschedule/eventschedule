@@ -265,7 +265,7 @@ class SubscriptionWebhookController extends WebhookController
         };
 
         SubscriptionCancellation::record([
-            'role_id' => $role?->id ?? $roleId,
+            'role_id' => $role->id ?? $roleId,
             'user_id' => $role?->user_id,
             'stripe_subscription_id' => $subscription['id'] ?? null,
             'source' => $source,

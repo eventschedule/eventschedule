@@ -493,7 +493,7 @@ class AppointmentController extends Controller
             // when that account is not connected, which on hosted would take the guest's money into
             // Event Schedule's.
             if (! $role?->user?->canAcceptStripePayments()) {
-                return redirect($this->manageUrl($sale))->with('error', __('messages.appointments_payment_unavailable', ['schedule' => $role?->name ?? '']));
+                return redirect($this->manageUrl($sale))->with('error', __('messages.appointments_payment_unavailable', ['schedule' => $role->name ?? '']));
             }
 
             return redirect($this->flow()->stripeCheckoutUrl($sale, $event, $role));
@@ -511,7 +511,7 @@ class AppointmentController extends Controller
         $available = $gateways->availableFor($event->user, $event->ticket_currency_code, (float) $sale->payment_amount);
 
         if (! isset($available[$sale->payment_method])) {
-            return redirect($this->manageUrl($sale))->with('error', __('messages.appointments_payment_unavailable', ['schedule' => $role?->name ?? '']));
+            return redirect($this->manageUrl($sale))->with('error', __('messages.appointments_payment_unavailable', ['schedule' => $role->name ?? '']));
         }
 
         return $available[$sale->payment_method]

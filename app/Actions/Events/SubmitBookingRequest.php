@@ -144,7 +144,7 @@ final class SubmitBookingRequest
         $startsAt = null;
         $startsAtTimezone = null;
         if ($input->date && $input->startTime) {
-            $startsAtTimezone = $role->timezone ?? $user?->timezone ?? config('app.timezone');
+            $startsAtTimezone = $role->timezone ?? $user->timezone ?? config('app.timezone');
             $startsAt = Carbon::createFromFormat('Y-m-d H:i', $input->date.' '.$input->startTime, $startsAtTimezone)
                 ->setTimezone('UTC')
                 ->format('Y-m-d H:i:s');

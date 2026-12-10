@@ -572,7 +572,7 @@ class EventImportController extends Controller
             'subdomain' => $subdomain,
             'selectedEventId' => $selectedEvent ? UrlUtils::encodeId($selectedEvent->id) : null,
             'eventsData' => $eventsData,
-            'aiPrompt' => $selectedEvent?->agenda_ai_prompt ?? $role->agenda_ai_prompt ?? '',
+            'aiPrompt' => $selectedEvent->agenda_ai_prompt ?? $role->agenda_ai_prompt ?? '',
         ]);
     }
 

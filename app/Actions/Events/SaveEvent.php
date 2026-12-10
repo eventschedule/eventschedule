@@ -1019,7 +1019,7 @@ final class SaveEvent
         // schedule's must not silently shift the saved time. Record the timezone used so the stored
         // UTC instant is self-describing and off-timezone events are detectable later.
         if ($event->starts_at) {
-            $timezone = $captureTimezone ?? $venue?->timezone ?? $user?->timezone ?? config('app.timezone');
+            $timezone = $captureTimezone ?? $venue->timezone ?? $user->timezone ?? config('app.timezone');
             $event->starts_at = Carbon::createFromFormat('Y-m-d H:i:s', $event->starts_at, $timezone)
                 ->setTimezone('UTC')
                 ->format('Y-m-d H:i:s');

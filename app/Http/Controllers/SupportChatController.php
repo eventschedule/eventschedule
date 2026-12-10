@@ -295,7 +295,7 @@ class SupportChatController extends Controller
                     'status' => $conv->status,
                     'last_message_at' => $conv->last_message_at?->toIso8601String(),
                     'last_message_preview' => Str::limit(
-                        $conv->latestMessage?->body ?? '', 80
+                        $conv->latestMessage->body ?? '', 80
                     ),
                     'unread_count' => $conv->unread_count, // @phpstan-ignore property.notFound (an alias the query selects)
                 ];
@@ -321,8 +321,8 @@ class SupportChatController extends Controller
                 'body' => $msg->body,
                 'is_from_admin' => $msg->is_from_admin,
                 'sender_name' => $msg->is_from_admin
-                    ? ($msg->user?->name ?? 'Admin')
-                    : ($msg->user?->name ?? $conversation->displayName()),
+                    ? ($msg->user->name ?? 'Admin')
+                    : ($msg->user->name ?? $conversation->displayName()),
                 'read' => $msg->read_at !== null,
                 // What a selfhost admin chose to attach: shown as text, never as markup.
                 'logs' => $msg->is_from_admin ? null : $msg->logs,

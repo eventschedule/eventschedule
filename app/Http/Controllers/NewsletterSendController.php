@@ -219,7 +219,7 @@ class NewsletterSendController extends Controller
         $abTest = $newsletter && $this->isPendingAbVariant($newsletter) ? $newsletter->abTest : null;
         if ($abTest && $newsletter->ab_variant !== 'A') {
             $variantA = $abTest->newsletters->firstWhere('ab_variant', 'A');
-            $segments = NewsletterSegment::where('role_id', $role->id)->whereIn('id', $variantA?->segment_ids ?? [])->get();
+            $segments = NewsletterSegment::where('role_id', $role->id)->whereIn('id', $variantA->segment_ids ?? [])->get();
         }
 
         $count = $service->resolveRecipients($role, $segments->pluck('id')->all())->count();
