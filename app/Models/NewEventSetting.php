@@ -13,6 +13,9 @@ use Illuminate\Database\QueryException;
  *
  * add_performers: when off, the events this schedule owns are given no new performers
  * (App\Services\Events\PerformerAdding, which SaveEvent asks).
+ *
+ * @property int $role_id
+ * @property bool $add_performers
  */
 class NewEventSetting extends Model
 {
