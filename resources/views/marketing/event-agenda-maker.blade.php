@@ -7,9 +7,11 @@
          event schedule template want to MAKE one, which a search answer cannot do for them.
 
          The tool is resources/js/components/AgendaMaker.vue (entry resources/js/agenda-maker.js).
-         It runs in the visitor's browser alone: there is no form, no request, and the work is kept
-         in localStorage, which the page says. Nothing typed is ever server-rendered, so there is
-         no user text inside the Vue mount to guard.
+         It runs in the visitor's browser alone and keeps the work in localStorage, which the page
+         says. The one request it makes is "Publish as a live event" when pressed
+         (AgendaPublish.vue, posting to the address in data-publish-url), which hands the agenda to
+         the app's event form (App\Services\Events\AgendaHandoff); the page says that too. Nothing
+         typed is ever server-rendered here, so there is no user text inside the Vue mount to guard.
 
          Printing: the maker teleports a second, light-only copy of the preview to <body> as
          #am-print-root, and the print rules below hide everything else, so Print (or Ctrl+P)
@@ -53,7 +55,7 @@
         $faqs = [
             [
                 'q' => 'Is the agenda maker free, and do I need an account?',
-                'a' => 'It is free and needs no account. It runs in your browser: nothing you type is sent to us or anyone else. Your work is kept in this browser, so you can close the tab and come back to it; clearing your browser data, or using another device, starts you afresh.',
+                'a' => 'It is free and needs no account. It runs in your browser: nothing you type is sent to us or anyone else unless you press Publish as a live event, which sends that agenda to Event Schedule to copy into your new event. Your work is kept in this browser, so you can close the tab and come back to it; clearing your browser data, or using another device, starts you afresh.',
             ],
             [
                 'q' => 'How do I save my agenda as a PDF?',
@@ -151,7 +153,7 @@
             </h1>
 
             <p class="es-fade-up es-d-2 mx-auto max-w-3xl text-lg text-gray-500 dark:text-gray-400 sm:text-xl">
-                Make an agenda for your guests, a day-by-day itinerary or a run of show for your crew. Print it, save it as a PDF, copy it into a message or add it to a calendar. No account, and nothing you type leaves your browser.
+                Make an agenda for your guests, a day-by-day itinerary or a run of show for your crew. Print it, save it as a PDF, copy it into a message or add it to a calendar. No account needed, and nothing you type leaves your browser unless you choose to publish it as a live event.
             </p>
         </div>
     </section>
@@ -163,7 +165,7 @@
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {{-- The Vue mount. What is here is replaced when the maker starts, so it is only seen
                  with JavaScript off. --}}
-            <div id="event-agenda-maker" data-vue-root>
+            <div id="event-agenda-maker" data-vue-root data-publish-url="{{ route('agenda_maker.publish') }}">
                 <div class="rounded-3xl border border-gray-200 bg-gray-50 p-6 text-center text-gray-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-300">
                     <p class="font-semibold text-gray-900 dark:text-white">The agenda maker is loading.</p>
                     <p class="mt-2 text-sm">It needs JavaScript. If it does not appear, turn JavaScript on for this site, or use the guide below to write your agenda by hand.</p>
@@ -257,7 +259,7 @@
                         Publish this as a live schedule <span class="text-gradient-agenda">people can follow</span>
                     </h2>
                     <p class="mx-auto mb-10 max-w-2xl text-lg text-gray-300 sm:text-xl">
-                        A printed agenda is out of date the moment a time moves. On Event Schedule your event gets a page of its own with the agenda on it, which guests open on their phones, add to their calendars and follow for what comes next. When plans change, you change it in one place.
+                        A printed agenda is out of date the moment a time moves. On Event Schedule your event gets a page of its own with the agenda on it, which guests open on their phones, add to their calendars and follow for what comes next. When plans change, you change it in one place. Press Publish as a live event beside your agenda, and it is copied in for you.
                     </p>
 
                     <div class="mx-auto flex max-w-2xl flex-col items-stretch justify-center gap-3 sm:flex-row">

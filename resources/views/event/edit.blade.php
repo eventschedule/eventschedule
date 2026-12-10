@@ -756,7 +756,9 @@
   $eventDate = '';
   $eventStartTime = '';
   $eventEndTime = '';
-  $isMultiDay = $event->exists && $event->duration >= 24;
+  // A new event is multi-day only when the agenda maker filled in one whose times are on two of
+  // its days (AgendaHandoff), however few hours apart.
+  $isMultiDay = $event->exists ? $event->duration >= 24 : ! empty($agendaGuide['multi_day']);
   $eventEndDate = '';
   if ($oldStartsAt) {
       $localDt = \Carbon\Carbon::parse($oldStartsAt);
@@ -2845,6 +2847,11 @@
        refused save, which is somebody already filling the form in. --}}
   @if (! empty($showImportBand) && ! $errors->any())
   <x-import-options :role="$role" />
+  @endif
+
+  {{-- The agenda maker filled this form in (EventController::create(), App\Services\AgendaHandoff). --}}
+  @if (! empty($agendaGuide) && ! $errors->any())
+  @include('event.partials.agenda-guide', ['guide' => $agendaGuide, 'stacked' => $stackedForm])
   @endif
 
   <form method="POST"
@@ -7865,6 +7872,10 @@
         // An agenda that has times opens showing them: starting from the schedule's last choice
         // opened such an event already set to remove them, which nobody had asked for.
         agendaShowTimes: @json($agendaShowTimesNow),
+        // The agenda maker's guide above a form it filled (event/partials/agenda-guide), and the
+        // steps already pressed.
+        agendaGuideOpen: @json(! empty($agendaGuide) && ! $errors->any()),
+        agendaGuideDone: [],
         agendaShowDescription: true,
         saveAgendaImage: @json($role->agenda_save_image ?? false),
         agendaImageUrl: @json($event->getAttributes()['agenda_image_url'] ?? ''),
@@ -8146,6 +8157,43 @@
         // of the page would leave the tab below the fold on a phone.
         const band = document.querySelector('.import-options');
         window.scrollTo({ top: band ? band.getBoundingClientRect().bottom + window.scrollY : 0 });
+      },
+      // A step of the agenda maker's guide (event/partials/agenda-guide): to the place it names,
+      // opening its section (a first event folds the agenda behind "More options").
+      agendaGuideStep(step) {
+        if (! this.agendaGuideDone.includes(step)) {
+          this.agendaGuideDone.push(step);
+        }
+        var sections = { agenda: 'section-agenda', where: 'section-details', tickets: 'section-tickets' };
+        if (sections[step]) {
+          window.showEventSection(sections[step]);
+        }
+        this.$nextTick(() => {
+          // A first event's sections are rows with a header above each: the header, so its name
+          // shows above what opened.
+          var header = sections[step] && document.querySelector('.mobile-section-header[data-section="' + sections[step] + '"]');
+          var target = step === 'where' ? document.getElementById('event-location')
+            : step === 'publish' ? document.querySelector('.event-save-bar .event-bar-save')
+            : (header && header.offsetParent !== null ? header : document.getElementById(sections[step]));
+          if (! target) {
+            return;
+          }
+          if (step === 'publish') {
+            target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          } else {
+            // Clear of the bar at the top of the page.
+            window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - 88, behavior: 'smooth' });
+          }
+          // The caret goes where something is to be typed or pressed: the first field of the
+          // place, or the save button.
+          var focus = step === 'publish' ? target : step !== 'where' ? null : Array.prototype.find.call(
+            target.querySelectorAll('input:not([type=hidden]):not([disabled]), textarea'),
+            function (el) { return el.offsetParent !== null && ! el.classList.contains('sr-only'); }
+          );
+          if (focus) {
+            focus.focus({ preventScroll: true });
+          }
+        });
       },
       // Put the caret on one of the Event tab's fields.
       focusBasics(field) {
@@ -11646,8 +11694,9 @@
         this.eventName = this.refusedEventName;
       } else if (this.event.id) {
         this.eventName = this.event.name;
-      } else if (isCloned && this.event.name) {
-        // Cloned event - preserve the cloned event name
+      } else if (this.event.name) {
+        // A new event the server already named: a copy keeps its source's name, and an agenda
+        // from the agenda maker its own (AgendaHandoff), over the performer's.
         this.eventName = this.event.name;
       } else if (this.selectedMembers.length === 1) {
         // New event with single member - use member name

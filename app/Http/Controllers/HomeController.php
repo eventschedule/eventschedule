@@ -15,6 +15,7 @@ use App\Models\RoleTransfer;
 use App\Models\Sale;
 use App\Models\SaleInstallmentPlan;
 use App\Models\User;
+use App\Services\AgendaHandoff;
 use App\Services\AnalyticsService;
 use App\Services\CalendarArrival;
 use App\Services\FederationService;
@@ -147,6 +148,13 @@ class HomeController extends Controller
         // above for the same reason: their only tie to the app may be the page made for them.
         if (session()->has('pending_vendor_claim')) {
             return app(VendorSpotController::class)->completePending($request);
+        }
+
+        // An agenda from the agenda maker's "Publish as a live event", for somebody who signed in on
+        // the way rather than signing up: on to the event form of one of their schedules. Somebody
+        // who runs none keeps it for the schedule they make first (RoleController::store()).
+        if (session()->has(AgendaHandoff::SESSION_KEY) && ($agendaSchedule = AgendaHandoff::scheduleFor($request->user()))) {
+            return redirect()->route('event.create', ['subdomain' => $agendaSchedule->subdomain, 'agenda' => session()->pull(AgendaHandoff::SESSION_KEY)]);
         }
 
         $subdomain = session('pending_follow');

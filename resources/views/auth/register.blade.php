@@ -1875,6 +1875,13 @@
         <p id="signup-subheading" class="mt-2 text-[0.9375rem] leading-normal text-gray-600 dark:text-gray-400">
             {{ __('messages.signup_subheading') }}
         </p>
+        {{-- Sent here by the agenda maker's "Publish as a live event" (App\Services\AgendaHandoff):
+             what happens to the agenda they just made. --}}
+        @if (\App\Services\AgendaHandoff::isToken(session(\App\Services\AgendaHandoff::SESSION_KEY)))
+        <p class="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm leading-normal text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-100" data-agenda-signup-note>
+            {{ __('messages.agenda_signup_note') }}
+        </p>
+        @endif
 
         {{-- Step two's subheading: where the code went, and a way to fix the address, in one
              sentence. The address may break anywhere, so a long one wraps at the card's edge

@@ -45,6 +45,7 @@ use App\Repos\EventRepo;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
 use App\Rules\ValidTurnstile;
+use App\Services\AgendaHandoff;
 use App\Services\AppointmentService;
 use App\Services\AuditService;
 use App\Services\Blocklist;
@@ -708,6 +709,18 @@ class EventController extends Controller
         // Get cloned parts if available
         $clonedParts = ($clonedData && isset($clonedData['parts'])) ? $clonedData['parts'] : [];
 
+        // An agenda from the agenda maker's "Publish as a live event" (AgendaHandoff): read from the
+        // address, never stored, so a refresh or a refused save opens it again. A copy comes first.
+        // It fills the name, when the event starts and ends, and the agenda's parts, with a short
+        // guide above the form (event/partials/agenda-guide).
+        $agendaGuide = null;
+        $agenda = $clonedData ? null : AgendaHandoff::find($request->query('agenda'));
+        if ($agenda) {
+            $filled = AgendaHandoff::fillNewEvent($event, $agenda, $role);
+            $clonedParts = $filled['parts'];
+            $agendaGuide = $filled['guide'];
+        }
+
         return view('event/edit', [
             'role' => $role,
             'effectiveRole' => $role,
@@ -719,7 +732,8 @@ class EventController extends Controller
             'isFirstEventRun' => $isFirstEventRun,
             // The places events can be brought in from, above the form (<x-import-options>): on
             // someone's first event, on a schedule that has none, and not over a copy.
-            'showImportBand' => $isFirstEventRun && ! $clonedData && ImportOptions::scheduleIsEmpty($role),
+            'showImportBand' => $isFirstEventRun && ! $clonedData && ! $agendaGuide && ImportOptions::scheduleIsEmpty($role),
+            'agendaGuide' => $agendaGuide,
             'presetState' => TicketPresets::formState($role, $event, $user, $presetCopiedFrom ?? null),
             'selectedVenue' => $venue,
             'venues' => $venues,

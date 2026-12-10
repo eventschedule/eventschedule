@@ -1276,6 +1276,12 @@ if (! function_exists('post_signup_redirect_url')) {
 
         $type = session()->pull('signup_role_type');
 
+        // An agenda from the agenda maker becomes an event, which needs a schedule: an event
+        // schedule unless they picked a type, without the chooser in between.
+        if (! $type && session()->has(\App\Services\AgendaHandoff::SESSION_KEY)) {
+            $type = 'talent';
+        }
+
         $vendorMap = session()->pull('signup_vendor_map');
 
         if ($type && in_array($type, ['talent', 'venue', 'curator'], true)) {

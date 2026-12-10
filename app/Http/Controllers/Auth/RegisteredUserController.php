@@ -12,6 +12,7 @@ use App\Notifications\SignupVerificationCode;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
 use App\Rules\ValidTurnstile;
+use App\Services\AgendaHandoff;
 use App\Services\AuditService;
 use App\Services\Blocklist;
 use App\Services\VendorMaps\VendorMapKinds;
@@ -97,6 +98,13 @@ class RegisteredUserController extends Controller
         }
         if (in_array($requestedIntent, User::ARRIVAL_INTENTS, true)) {
             session(['signup_arrival_intent' => $requestedIntent]);
+        }
+
+        // An agenda handed over by the agenda maker's "Publish as a live event"
+        // (App\Services\AgendaHandoff): its token, kept like the type through Google too, and read
+        // when the first schedule is made, which sends it on to the event form.
+        if (AgendaHandoff::isToken(request('agenda'))) {
+            session([AgendaHandoff::SESSION_KEY => request('agenda')]);
         }
 
         if (! public_registration_enabled() && config('app.url') && ! config('app.is_testing') && ! selfhost_needs_setup() && User::exists()) {
