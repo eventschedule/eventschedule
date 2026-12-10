@@ -22,6 +22,6 @@ return [
     'ai_title' => 'Importazione eventi con l\'AI: dalla locandina all\'evento | Event Schedule',
     'ai_description' => 'Incolla il testo o trascina una locandina e l\'AI compila i dati dell\'evento: data, luogo, artisti e prezzo. Gratis in tutti i piani, con traduzione in 13 lingue.',
 
-    'calendar_sync_title' => 'Sincronizzazione bidirezionale del calendario con Google, Outlook e CalDAV',
-    'calendar_sync_description' => 'Sincronizzazione bidirezionale con Google Calendar, Outlook e qualsiasi server CalDAV, gratis in tutti i piani. I partecipanti aggiungono un evento o si iscrivono al feed del tuo calendario in tempo reale.',
+    'calendar_sync_title' => 'Sincronizzazione bidirezionale con Google Calendar, Outlook e CalDAV',
+    'calendar_sync_description' => 'Sincronizzazione bidirezionale con Google Calendar, più Outlook e CalDAV: gli eventi partono al salvataggio, quelli nuovi o modificati vengono importati da soli. Gratis in tutti i piani.',
 ];

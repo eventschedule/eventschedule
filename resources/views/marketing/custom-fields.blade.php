@@ -1,6 +1,6 @@
 <x-marketing-layout :hp="true">
-    <x-slot name="title">Custom Fields | Ask Your Own Questions on Every Form</x-slot>
-    <x-slot name="description">Add your own questions to ticket, registration and event request forms: which kind of custom field to use, six field types, and what to ask or leave out.</x-slot>
+    <x-slot name="title">Custom Fields for Event Registration and Ticket Checkout</x-slot>
+    <x-slot name="description">Add custom fields to event registration and ticket checkout: text, long text, yes/no, date, dropdown and multi-select questions, with answers on every order.</x-slot>
     <x-slot name="breadcrumbTitle">Custom Fields</x-slot>
 
     <x-slot name="structuredData">
@@ -566,7 +566,7 @@
             [
                 'Once per event',
                 'Defined on the schedule: Customize, then Custom Fields',
-                'Ten per schedule, answered once for each event. They appear on your own event form, and each one can also be asked of visitors on your public event request form. This is the set that carries the extra switches.',
+                'Ten per schedule, answered once for each event: on your own event form, and on your public event request form if you like. These carry the extra settings.',
                 'All six switches',
                 'You, or a visitor submitting an event to you',
                 'Pro',
@@ -574,7 +574,7 @@
             [
                 'Once per order',
                 'Defined on the event, with tickets or registration',
-                'Ten per event, asked once for the whole order. The same set appears on your ticket form and on your registration form, so the question does not change with the way you are taking sign-ups.',
+                'Ten per event, asked once for the whole order, on the ticket checkout and on the free registration form alike.',
                 'Required only',
                 'Whoever is buying or registering, once',
                 'Pro',
@@ -582,7 +582,7 @@
             [
                 'Once per ticket',
                 'Defined on each ticket type',
-                'Ten per ticket type, shown only while that ticket is in the basket, on every plan. On Pro, turn on per guest fields and everyone in the party answers for themselves instead of one person answering for six.',
+                'Ten per ticket type, asked only while that ticket is in the basket, on every plan. On Pro, each guest in a party can answer for themselves.',
                 'Required only',
                 'The buyer, or each guest in the party',
                 'Free',
@@ -591,86 +591,55 @@
 
         // The six per-field switches on a schedule field.
         $flags = [
-            ['Required', 'on', 'The form will not submit without an answer. Checked in the browser and checked again on the server, so an empty answer cannot slip past either one.'],
-            ['On request form', 'on', 'Ask the question of visitors submitting an event to you. On by default. Uncheck it to keep the field for your own use inside the admin portal.'],
-            ['Private', 'off', 'Keep the answer to you and your team. It still shows in the admin portal, on the Requests tab and in your request emails, but never anywhere other people see: its {custom_N} comes out empty in graphics and URL patterns, and it is never a filter or shown on the event page.'],
-            ['Show as filter', 'on', 'Offer the field as a filter on your schedule page, so a visitor can pick Room A and see only what is on there. On by default for dropdowns and multi-selects, one click away for a text field, and the filtered view is a link you can share.'],
-            ['On event page', 'off', 'Print the answer on the public event page, in a row of its own under the venue: the room, the floor, a dress code. Off until you tick it, so nothing you already collect is published by accident, and a private field is never shown.'],
-            ['Validation pattern', 'on', 'Text fields can require a format. Pick email address, phone number, web address, numbers only or letters and numbers, or write your own, and test a sample value before you save it.'],
+            ['Required', 'on', 'The form will not submit without an answer, checked in the browser and again on the server.'],
+            ['On request form', 'on', 'Ask the question of visitors submitting an event to you. Uncheck it to keep the field for your own use.'],
+            ['Private', 'off', 'The answer stays with you and your team: never on the event page, never a filter, and empty in graphics and URL patterns.'],
+            ['Show as filter', 'on', 'A filter on your schedule page, so a visitor can pick Room A and see only what is on there. On by default for dropdowns and multi-selects.'],
+            ['On event page', 'off', 'Print the answer on the public event page, under the venue. Off until you tick it, so nothing is published by accident.'],
+            ['Validation pattern', 'on', 'Text fields can require a format: email address, phone number, web address, numbers only, letters and numbers, or your own.'],
         ];
 
         // Where the answer to one field turns up. Every row is a real surface.
         $landings = [
-            ['On the request card', 'A visitor answers on your event request form and the answer sits on the request in the admin portal, then travels with the event once you accept it.'],
-            ['In the request email', 'The email that tells you a request has arrived spells it out: the event, who asked, when, and what they answered. Search your mailbox for the event and there it is.'],
-            ['On the event page', 'Tick On event page and the answer is printed for every visitor, under the venue. Which room, which floor, what to bring.'],
+            ['On the request', 'A visitor\'s answers sit on the request in the admin portal and in the email that announces it, and stay with the event once you accept it.'],
+            ['On the event page', 'Tick On event page and the answer is printed for every visitor, under the venue: the room, the floor, a dress code.'],
             ['On the order', 'Checkout answers appear beside the sale in your sales table, per order and per ticket.'],
-            ['On the ticket', 'The answers a buyer gave are listed on their own ticket page, under Details, so they can check what they told you.'],
-            ['In the export', 'On Pro, the sales CSV gains one column per field name, so a spreadsheet of dietary counts is a download rather than an afternoon.'],
+            ['On the ticket', 'The answers a buyer gave are listed on their own ticket page, so they can check what they told you.'],
+            ['In the export', 'On Pro, the sales CSV gains one column per field, so a dietary count is a download, not an afternoon.'],
+            ['As a filter', 'A dropdown or multi-select on your schedule is a filter on your schedule page, and the filtered view is a link you can share.'],
         ];
 
         $faqs = [
             [
-                'q' => 'What are custom fields?',
-                'a' => 'Questions of your own, added to the forms an event already has, so you collect more than a name and an email. In Event Schedule a custom field can belong to a schedule (asked on your own event form and on your public event request form, and able to be shown on the event page or offered as a filter), to an event (asked once per order at checkout or registration) or to a single ticket type (asked when that ticket is bought, or of each guest). Each answer is filed where you can read it: on the request, on the order, on the buyer\'s ticket page and, on Pro, in the sales export.',
-            ],
-            [
-                'q' => 'What types of custom field can I create?',
-                'a' => 'Six. Text, long text, Yes or No, date, dropdown and multi-select. Dropdown and multi-select take a comma separated list of choices that you type, and text fields can also require a format such as an email address or a reference code.',
-            ],
-            [
-                'q' => 'Where do custom fields appear?',
-                'a' => 'It depends on where you define them. Fields defined on the schedule appear on your own event form and, unless you turn it off, on your public event request form. Fields defined on an event are asked once per order on the ticket form and the free registration form. Fields defined on a ticket type are asked only when that ticket is being bought, and can be asked of each guest in the party.',
+                'q' => 'What types of custom fields can I add?',
+                'a' => 'Six: text, long text, Yes / No, date, dropdown and multi-select. Dropdown and multi-select take a comma separated list of choices that you type, and a text field can also require a format, such as an email address, a phone number or your own reference code.',
             ],
             [
                 'q' => 'Are custom fields free?',
-                'a' => 'The registration list itself is free forever, including a capacity limit and the count of places left on each date. The custom questions on that form, and the fields on your schedule, are part of the Pro plan at '.plan_price($proMonthly).' a month, which comes with a '.config('app.trial_days').'-day free trial. A question attached to a single ticket type is the exception: that works on every plan. Event Schedule charges zero platform fees on ticket sales.',
-            ],
-            [
-                'q' => 'How many fields can I have?',
-                'a' => 'Ten on the schedule, ten on an event and ten on each ticket type. Drag them to change the order they are asked in.',
+                'a' => 'Registration itself is free forever, with a capacity limit and the places left on each date. Questions attached to a single ticket type work on every plan. Questions on the event (asked once per order), asking each guest separately, and fields on your schedule are part of the Pro plan at '.plan_price($proMonthly).' a month, which comes with a '.config('app.trial_days').'-day free trial. Event Schedule charges zero platform fees on ticket sales.',
             ],
             [
                 'q' => 'Can every guest in a group answer for themselves?',
-                'a' => 'Yes, on Pro, for the questions you define on a ticket type. Turn on Individual tickets for the event and then Collect ticket fields per guest, and each person in the party gets their own confirmation, their own QR code and their own answers, instead of the buyer answering once for six. Each guest needs their own email address. Questions defined on the event are still asked once per order.',
+                'a' => 'Yes, on Pro, for the questions you define on a ticket type. Turn on Individual tickets for the event and then Collect ticket fields per guest, and each person in the party gets their own confirmation, QR code and answers. Each guest needs their own email address. Questions defined on the event are still asked once per order.',
             ],
             [
                 'q' => 'Can I export the answers?',
-                'a' => 'Yes, on Pro. The sales CSV export, from the Export button on the Sales page, adds one column for every custom field name it finds, filled with what each buyer answered, and on an order with individual tickets each guest has a row of their own. On every plan the answers also appear when you open an order on the Sales page, and on the buyer\'s own ticket page.',
-            ],
-            [
-                'q' => 'Can I collect an answer without publishing it?',
-                'a' => 'Yes. Mark the field private and the value stays with you and your team: it shows in the admin portal, on the Requests tab and in your request emails, and nowhere public. That includes the places a variable could carry it, so a private field\'s {custom_N} comes out empty in an event graphic, an event URL pattern and a calendar description, and it is never offered as a filter.',
-            ],
-            [
-                'q' => 'Who can see the answers?',
-                'a' => 'The owners and admins of the event\'s schedule, and of a venue schedule or event schedule that has accepted the event, see every order and what was answered on it, and so does the person who created the event. A viewer on the team sees no sales. Each buyer sees their own answers on their ticket page. Nothing a buyer answers at checkout is published. Schedule fields are different: one ticked On event page is printed on the public event page, one offered as a filter shows its values to visitors, and every schedule field that is not Private is also matched by the search on your schedule page. A field marked Private is never shown outside the admin portal, the Requests tab and your request emails, so mark a field Private when it is for your team only.',
-            ],
-            [
-                'q' => 'Can I add a custom field after tickets are on sale?',
-                'a' => 'Yes, and the new question is asked from the next order on. Orders placed before it have no answer to it, and nobody is asked again, so if you need the answer from everyone, contact the earlier buyers yourself. It is far easier to settle the questions before the first sale.',
+                'a' => 'Yes, on Pro. The sales CSV export adds one column for every custom field, filled with what each buyer answered, and with individual tickets each guest has a row of their own. On every plan the answers also show when you open an order on the Sales page, and on the buyer\'s own ticket page.',
             ],
             [
                 'q' => 'Can a custom field work as a waiver or consent checkbox?',
-                'a' => 'Not on its own. At checkout a Yes / No field is a menu with Yes and No in it, so making it required means the buyer must answer, not that they must say Yes, and an order can go through with No. If you need agreement, write the question so a No is something you will act on, and read the answers before the event. For your own terms, the Checkout row has a Terms URL, printed on every ticket, though buyers are not asked to accept it at checkout; put what matters in the event\'s description as well, where people read it before they buy.',
-            ],
-            [
-                'q' => 'What if my schedule is not in English?',
-                'a' => 'Each field can carry a second name for your schedule\'s other language. Leave it blank and it is filled in for you, along with your dropdown choices, so a visitor reads the question in the language they came for.',
+                'a' => 'Not on its own. At checkout a Yes / No field is a menu with Yes and No in it, so a required one means the buyer must answer, not that they must say Yes. If you need agreement, write the question so a No is something you will act on, and read the answers before the event.',
             ],
         ];
 
         $dotSections = [
-            ['top', 'The form'],
-            ['places', 'Three places'],
-            ['types', 'Six types'],
-            ['switches', 'Six switches'],
-            ['free', 'Free list, Pro questions'],
-            ['column', 'Question and column'],
+            ['top', 'Custom fields'],
+            ['places', 'Where a field is asked'],
+            ['types', 'Field types'],
+            ['switches', 'Field settings'],
+            ['free', 'What it costs'],
+            ['column', 'Where answers go'],
             ['requests', 'On the request form'],
-            ['well', 'Doing it well'],
-            ['slots', 'Ten slots'],
-            ['rest', 'Everything else'],
             ['faq', 'Questions'],
             ['claim', 'Start asking'],
         ];
@@ -697,14 +666,14 @@
                             <svg aria-hidden="true" class="h-5 w-5 es-form-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h13" />
                             </svg>
-                            <span class="es-form-muted text-sm font-medium tracking-wide">Custom fields, for more than a name and an email</span>
+                            <span class="es-form-muted text-sm font-medium tracking-wide">Custom fields for registration and checkout</span>
                         </x-marketing.hero-eyebrow>
-                        <span class="es-mask"><span class="es-mask-line">Ask the question.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">Keep the <span class="es-form-fill">answer.</span></span></span>
+                        <span class="es-mask"><span class="es-mask-line">Ask your own questions</span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">on every <span class="es-form-fill">event form.</span></span></span>
                     </h1>
 
                     <p class="es-fade-up es-d-2 es-form-muted mb-10 max-w-xl text-lg sm:text-xl">
-                        A custom field is one definition. Event Schedule renders it as a question on the forms it belongs on, and files the answer as a column you can read, print and export.
+                        Custom fields add your own questions to an event's forms: at ticket checkout, on the free registration form and on your public event request form. Choose from six field types (text, long text, Yes / No, date, dropdown and multi-select), and each answer is filed on the order, the ticket and the sales export.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col items-start gap-4 sm:flex-row">
@@ -799,10 +768,10 @@
                 <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_1}</span></div>
                 <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Three places</p>
                 <h2 class="es-balance es-form-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    A field belongs to a schedule, an event, or <span class="es-form-fill">a ticket.</span>
+                    Event fields, order fields and <span class="es-form-fill">ticket fields.</span>
                 </h2>
                 <p class="es-form-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    Which one you pick decides who is asked and when. Schedule and event fields are on the Pro plan, questions on a ticket type work on every plan, and each takes up to ten fields.
+                    Where you define a field decides who is asked and when. Each place takes up to ten fields.
                 </p>
             </div>
 
@@ -833,7 +802,7 @@
             </div>
 
             <p class="es-form-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
-                Worth being precise about: the extra switches live on schedule fields, along with an instruction for the AI importer. A checkout field carries a name, a type, its choices and whether it is required.
+                A checkout field carries a name, a type, its choices and whether it is required. The extra settings below are on schedule fields.
             </p>
         </div>
     </section>
@@ -847,10 +816,10 @@
                 <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_2}</span></div>
                 <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Six types</p>
                 <h2 class="es-balance es-form-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Six types. <span class="es-form-fill">No more, no fewer.</span>
+                    Six custom field <span class="es-form-fill">types.</span>
                 </h2>
                 <p class="es-form-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    Here is the whole list, what the person filling the form actually gets, and where the choices come from.
+                    The whole list, what the person filling in the form gets, and where the choices come from.
                 </p>
             </div>
 
@@ -882,7 +851,7 @@
                     </table>
                 </div>
                 <p class="es-form-muted mt-5 text-xs">
-                    A long text field is checked against its pattern on the server only, because a multi-line box has nowhere to hang a browser pattern. Everything else that can be pattern checked is checked in both places.
+                    A long text field is checked against its pattern on the server only; a text field is checked in the browser too.
                 </p>
             </div>
 
@@ -901,7 +870,7 @@
                             <svg aria-hidden="true" class="h-4 w-4 self-center" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </div>
                     </div>
-                    <p class="es-form-muted mt-auto pt-4 text-sm">You type <span class="es-form-key">Small, Medium, Large, XL</span> once and every buyer picks from exactly those. A required one will not let the form through unanswered.</p>
+                    <p class="es-form-muted mt-auto pt-4 text-sm">You type <span class="es-form-key">Small, Medium, Large, XL</span> once and every buyer picks from exactly those.</p>
                 </div>
                 <div class="es-form-card flex h-full flex-col p-6" data-reveal="panel">
                     <p class="es-form-tag mb-3">A multi-select</p>
@@ -914,7 +883,7 @@
                             <span class="es-form-switch">Piano</span>
                         </div>
                     </div>
-                    <p class="es-form-muted mt-auto pt-4 text-sm">The same comma separated list, ticked any number of times. This is how a request form becomes a checklist.</p>
+                    <p class="es-form-muted mt-auto pt-4 text-sm">The same comma separated list, ticked any number of times.</p>
                 </div>
             </div>
         </div>
@@ -928,12 +897,12 @@
             <div class="grid items-start gap-12 lg:grid-cols-2">
                 <div>
                     <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_3}</span></div>
-                    <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Six switches</p>
+                    <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Field settings</p>
                     <h2 class="es-balance es-form-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                        A question is not just <span class="es-form-fill">its wording.</span>
+                        Required, private, a filter, <span class="es-form-fill">or on the event page.</span>
                     </h2>
                     <p class="es-form-muted mb-8 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
-                        Each field on your schedule carries six switches. They are what turn a box on a form into something you can rely on when the answers come back.
+                        Each field on your schedule carries six settings that decide who sees the question and where the answer is shown.
                     </p>
 
                     <div class="space-y-4" data-reveal-group="80">
@@ -1015,12 +984,12 @@
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
                     <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_4}</span></div>
-                    <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The honest line</p>
+                    <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What it costs</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                         The list is free. <span class="es-form-fill">The questions are Pro.</span>
                     </h2>
                     <p class="es-form-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                        We would rather you read that here than find it in the product. Here is exactly where the line falls.
+                        Questions on a single ticket type are the exception: those work on every plan.
                     </p>
                 </div>
 
@@ -1044,12 +1013,11 @@
                             <h3 class="es-form-ink text-lg font-bold">Taking money</h3>
                             <span class="es-form-plan es-form-plan-pro">Pro</span>
                         </div>
-                        <p class="es-form-muted text-sm leading-relaxed">A ticket with a price on it is Pro, taken through your own Stripe or <a href="{{ route('marketing.paypal') }}" class="es-form-link font-medium hover:underline">PayPal</a> account, though scanning any ticket at the door is free. Pro brings the live check-in dashboard with it. Event Schedule charges zero platform fees on every plan, so past the processor's own fee the money is yours.</p>
+                        <p class="es-form-muted text-sm leading-relaxed">A ticket with a price on it is Pro, taken through your own Stripe or <a href="{{ route('marketing.paypal') }}" class="es-form-link font-medium hover:underline">PayPal</a> account. Event Schedule charges zero platform fees on every plan.</p>
                     </div>
                 </div>
 
                 <p class="es-form-muted mt-10 text-center" data-reveal>
-                    Nothing here needs a plugin, an integration or a second form tool.
                     <a href="{{ marketing_url('/pricing') }}" class="es-form-link inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
                         See the plans
                         <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
@@ -1068,10 +1036,10 @@
                 <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_5}</span></div>
                 <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Question and column</p>
                 <h2 class="es-balance es-form-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    One side asks. <span class="es-form-fill">The other side files.</span>
+                    Where the answers <span class="es-form-fill">turn up.</span>
                 </h2>
                 <p class="es-form-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    A field is only worth defining if the answer turns up somewhere useful. Answers turn up in four places, and one of them is a spreadsheet.
+                    A field is only worth defining if the answer turns up somewhere useful.
                 </p>
             </div>
 
@@ -1092,7 +1060,7 @@
                             <div class="es-form-ctl es-form-ctl-on"><span>Step-free access</span></div>
                         </div>
                         <p class="es-form-muted mt-5 text-sm">
-                            Two extra questions on a form somebody was already filling in. Required ones will not let the order through empty.
+                            Two extra questions on a form somebody was already filling in.
                         </p>
                     </div>
                 </div>
@@ -1136,7 +1104,7 @@
                             </table>
                         </div>
                         <p class="es-form-muted mt-5 text-sm">
-                            The sales export grows one column per field name. That is the whole trick: the caterer gets a count instead of a conversation.
+                            The sales export grows one column per field, so the caterer gets a count instead of a conversation.
                         </p>
                     </div>
                 </div>
@@ -1163,10 +1131,10 @@
                     <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_6}</span></div>
                     <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">On the request form</p>
                     <h2 class="es-balance es-form-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Ask before you <span class="es-form-fill">say yes.</span>
+                        Custom questions on your <span class="es-form-fill">event request form.</span>
                     </h2>
                     <p class="es-form-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
-                        If you take event requests from other people, every schedule field is also a question on that public form, on by default. So the things you always end up emailing about are answered before the request reaches you.
+                        If you take event requests from other people, every schedule field is also a question on that public form, so what you would email about is answered before the request reaches you.
                     </p>
                     <ul class="space-y-3" data-reveal-group="70">
                         <li class="es-form-muted flex gap-3" data-reveal>
@@ -1212,7 +1180,7 @@
                             <p class="es-form-muted text-xs">Two letters, a hyphen and four digits.</p>
                         </div>
                         <p class="es-form-muted mt-5 text-xs">
-                            The hint under the last field is yours to write. It is what stops the same correction happening twenty times.
+                            The hint under the last field is yours to write.
                         </p>
                     </div>
                 </div>
@@ -1221,291 +1189,7 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- 7b. Doing it well: which field, good questions, what not to ask -->
-    <!-- ============================================================ -->
-    @php
-        // Real jobs, each answered with the place, the type and the plan. Plans
-        // follow docs/FEATURES.md and the tickets guide: a question on a ticket
-        // type is free, a question on the event (once per order) is Pro, per guest is Pro on any event with
-        // tickets, and schedule fields are Pro.
-        $jobs = [
-            ['A meal choice for every guest at a dinner', 'The dinner ticket type, with Individual tickets and Collect ticket fields per guest on', 'Dropdown', 'Pro'],
-            ['A T-shirt size for each runner', 'The race ticket type, asked per guest', 'Dropdown', 'Pro'],
-            ['A note on the one ticket type that needs it, such as a wheelchair space', 'That ticket type, once per order', 'Text, optional', 'Free'],
-            ['A company name for the invoice', 'The event, once per order', 'Text', 'Pro'],
-            ['How people heard about you', 'The event, once per order', 'Dropdown, never free text', 'Pro'],
-            ['Whether a buyer is 18 or over', 'The event, or the ticket type per guest', 'Yes / No, not a date of birth', 'Pro'],
-            ['The room each event is in, shown and filterable', 'The schedule, with On event page and Show as filter', 'Dropdown', 'Pro'],
-            ['The kit a visiting act needs, before you accept them', 'The schedule, with On request form', 'Multi-select', 'Pro'],
-        ];
-    @endphp
-    <section id="well" class="scroll-mt-24 py-20 lg:py-28">
-        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-14 max-w-3xl text-center">
-                <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Doing it well</p>
-                <h2 class="es-balance es-form-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Ask less, and ask it <span class="es-form-fill">in the right place.</span>
-                </h2>
-                <p class="es-form-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    Every question is a little more work for the person buying, and every answer is something you now hold and have to look after. The best forms ask few questions, each in the one place where it is answered exactly once by the right person.
-                </p>
-            </div>
-
-            <div class="es-form-card p-6 sm:p-8" data-reveal="panel">
-                <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 class="es-form-ink text-lg font-bold">Which custom field for which job</h3>
-                    <span class="es-form-key">8 real jobs</span>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="es-form-table">
-                        <caption class="sr-only">Common jobs for a custom field, where to define each one, which type to use and which plan it needs</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">You need</th>
-                                <th scope="col">Define it on</th>
-                                <th scope="col">Type</th>
-                                <th scope="col">Plan</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($jobs as [$jobNeed, $jobWhere, $jobType, $jobPlan])
-                                <tr>
-                                    <th scope="row">{{ $jobNeed }}</th>
-                                    <td>{{ $jobWhere }}</td>
-                                    <td>{{ $jobType }}</td>
-                                    <td><span class="es-form-plan @if ($jobPlan === 'Pro') es-form-plan-pro @endif">{{ $jobPlan }}</span></td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-                <p class="es-form-muted mt-5 text-xs">
-                    The rule behind the Plan column: a question on a ticket type is free on every plan, a question on the event, asked once per order, is Pro, and asking a ticket type's questions of each guest is Pro on any event with tickets, free ones included. Schedule fields are Pro. A selfhosted install includes all of it.
-                </p>
-            </div>
-
-            <div class="mt-8 grid gap-6 md:grid-cols-2" data-reveal-group="100">
-                <div class="es-form-card flex h-full flex-col p-7" data-reveal="panel">
-                    <p class="es-form-tag mb-3">Writing the question</p>
-                    <h3 class="es-form-ink mb-4 text-lg font-bold">Questions people answer well</h3>
-                    <ul class="space-y-3">
-                        @foreach ([
-                            'Ask only what somebody will act on before or during the event. If nobody will read the answer, cut the question.',
-                            'Use a dropdown whenever you will count the answers. Typed answers to "Dietary requirements" come back as veggie, vegetarian, veg and V, and the caterer needs one number.',
-                            'One thing per field. "Dietary needs and allergies" returns one muddled answer; two fields return two you can use.',
-                            'Name the field the way you would say it aloud, with its purpose in it: "Name for your badge" gets a better answer than "Name 2".',
-                            'Make a field required only when the event cannot run without it. Everything else can be optional, and the people who have something to tell you will.',
-                            'Choices are typed separated by commas, so a choice cannot contain one. Write "Gluten free" and "Nut allergy" as two choices, not "Gluten, nuts".',
-                        ] as $goodLine)
-                            <li class="es-form-muted flex gap-3 text-sm">
-                                <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none es-form-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span>{{ $goodLine }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-
-                <div class="es-form-card flex h-full flex-col p-7" data-reveal="panel">
-                    <p class="es-form-tag mb-3">Data you do not need</p>
-                    <h3 class="es-form-ink mb-4 text-lg font-bold">What not to ask</h3>
-                    <ul class="space-y-3">
-                        @foreach ([
-                            'Card numbers, passwords or identity numbers. Payment happens with the payment provider, never in a form field.',
-                            'A date of birth when "Are you 18 or over?" settles it. Collect the fact you need, not the record that proves it.',
-                            'Health details beyond what the event must plan for. "Any access needs we should plan for?" is enough. Allergy and access answers are sensitive, and in many places health information carries stricter rules.',
-                            'Anything you would not want published. On a schedule field, On event page prints the answer for every visitor, Show as filter lists its values, and every schedule field that is not Private is matched by the search on your schedule page, so keep those for facts about the event and mark a field Private when it is for your team only.',
-                            'Questions "just in case". Every answer is data you are responsible for keeping safe, and the one you never collected cannot leak.',
-                        ] as $notLine)
-                            <li class="es-form-muted flex gap-3 text-sm">
-                                <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none es-form-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                                <span>{{ $notLine }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
-                    <p class="es-form-muted mt-auto pt-5 text-xs">
-                        Who reads the answers: the owners and admins of the event's schedule, and of a venue schedule or event schedule that has accepted the event, see orders and what was answered on them, a viewer sees no sales, and each buyer sees their own answers on their ticket page.
-                    </p>
-                </div>
-            </div>
-
-            <div class="es-form-card mt-8 p-6 sm:p-8" data-reveal="panel">
-                <h3 class="es-form-ink mb-5 text-lg font-bold">Four mistakes that only show up on the day</h3>
-                <div class="grid gap-4 sm:grid-cols-2">
-                    @foreach ([
-                        ['A required Yes / No used as a waiver', 'At checkout a Yes / No field is a menu of Yes and No, so required means answered, not agreed. A buyer can choose No and still check out, so read the No answers before the event.'],
-                        ['Once per order when you needed every guest', 'One buyer answers for a party of six and you get one meal choice. Turn on Individual tickets and Collect ticket fields per guest before sales open.'],
-                        ['A question added after sales open', 'Orders placed before it have no answer to it. Settle the questions before the first sale, or plan to contact the early buyers.'],
-                        ['Free text for something you will count', 'Fifty slightly different spellings of five answers. If the answer has a short list of possibilities, make it a dropdown.'],
-                    ] as [$mistakeTitle, $mistakeBody])
-                        <div class="es-form-well flex h-full flex-col p-5">
-                            <h4 class="es-form-ink mb-2 text-base font-bold">{{ $mistakeTitle }}</h4>
-                            <p class="es-form-muted text-sm leading-relaxed">{{ $mistakeBody }}</p>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 8. Ten slots                                                 -->
-    <!-- ============================================================ -->
-    <section id="slots" class="scroll-mt-24 es-form-hr py-20 lg:py-28">
-        <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_7}</span></div>
-                <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Ten slots</p>
-                <h2 class="es-balance es-form-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Every field keeps a <span class="es-form-fill">numbered slot.</span>
-                </h2>
-                <p class="es-form-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    A schedule field holds a stable slot from one to ten, and the slot is a variable you can use. The number in the margin of each section on this page is one of them.
-                </p>
-            </div>
-
-            <div class="es-form-card p-6 sm:p-8" data-reveal="panel">
-                <div class="es-form-reg" aria-hidden="true">
-                    @foreach ([['Speaker', true], ['Topic', true], ['Dietary', true], ['Level', true], ['Kit list', true], ['Reference', true], ['Head count', true], ['', false], ['', false], ['', false]] as $slotIndex => [$slotLabel, $slotOn])
-                        <span class="es-form-reg-slot @if ($slotOn) es-form-reg-slot-on @endif">
-                            <span>{custom_{{ $slotIndex + 1 }}}</span>
-                            <span class="text-[0.7rem] font-semibold">{{ $slotLabel !== '' ? $slotLabel : 'empty' }}</span>
-                        </span>
-                    @endforeach
-                </div>
-                <p class="es-form-muted mt-5 text-sm">Seven of ten slots in use on this schedule. The numbers do not shuffle when you reorder the fields.</p>
-
-                <div class="mt-8 grid gap-4 sm:grid-cols-3" data-reveal-group="90">
-                    <div class="es-form-well p-5" data-reveal>
-                        <h3 class="es-form-ink mb-2 text-base font-bold">In a graphic</h3>
-                        <p class="es-form-muted text-sm leading-relaxed">Drop <span class="es-form-key">{custom_1}</span> into an event graphic template and the value prints on the artwork with the title and the date.</p>
-                    </div>
-                    <div class="es-form-well p-5" data-reveal>
-                        <h3 class="es-form-ink mb-2 text-base font-bold">In a URL</h3>
-                        <p class="es-form-muted text-sm leading-relaxed">The same variable works in your event URL pattern, so a value you already collect can shape the address.</p>
-                    </div>
-                    <div class="es-form-well p-5" data-reveal>
-                        <h3 class="es-form-ink mb-2 text-base font-bold">As a filter</h3>
-                        <p class="es-form-muted text-sm leading-relaxed">A dropdown or multi-select is a filter on your schedule page by default, and a text field such as Room joins them with one switch. Pick a value and the address bar holds a link to just that view. Mark a field private and it is never a filter.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 9. Everything else: bento                                    -->
-    <!-- ============================================================ -->
-    <section id="rest" class="scroll-mt-24 es-form-hr py-20 lg:py-28">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_8}</span></div>
-                <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Everything else</p>
-                <h2 class="es-balance es-form-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    The rest of the paperwork.
-                </h2>
-            </div>
-
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="110">
-                <!-- 1 -->
-                <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-form-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="relative z-10 flex flex-1 flex-col">
-                            <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-form-ink text-xl font-bold">Let the import fill it in</h3>
-                                <span class="es-form-plan es-form-plan-pro">Pro</span>
-                            </div>
-                            <p class="es-form-muted mb-4">Every schedule field can carry an instruction for the importer: what this field means and where to look for it. Paste a flyer or a listing and the value arrives already in the box.</p>
-                            <p class="es-form-muted mt-auto text-sm">Event import runs on every plan, with a daily allowance on eventschedule.com and none on a selfhosted install. The custom fields it fills are Pro.</p>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 2 -->
-                <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-form-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="relative z-10">
-                            <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-form-ink text-xl font-bold">In two languages</h3>
-                                <span class="es-form-plan es-form-plan-pro">Pro</span>
-                            </div>
-                            <p class="es-form-muted">A field can hold a second name for your schedule's other language. Leave it blank and it is filled in for you, dropdown choices included.</p>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 3 -->
-                <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-form-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="relative z-10">
-                            <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-form-ink text-xl font-bold">On the ticket</h3>
-                                <span class="es-form-plan">Free</span>
-                            </div>
-                            <p class="es-form-muted">The answers a buyer gave are listed on their ticket page, under Details, so a guest can show the door the course choice or access note they gave you. The door scanner itself shows the order, not the answers.</p>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 4 -->
-                <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-form-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="relative z-10 flex flex-1 flex-col">
-                            <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-form-ink text-xl font-bold">One person, or all six</h3>
-                                <span class="es-form-plan es-form-plan-pro">Pro</span>
-                            </div>
-                            <p class="es-form-muted mb-4">By default one buyer answers once for the whole order. Turn on individual tickets and then per guest fields, and each person in the party gets their own name, their own QR code and their own answers, which is the difference between a dietary count you can cook to and a note saying "two of us are vegetarian".</p>
-                            <p class="es-form-muted mt-auto text-sm">
-                                Ticket types, sales windows and QR check-in all sit alongside this.
-                                <a href="{{ marketing_url('/features/ticketing') }}" class="es-form-link font-medium hover:underline">How ticketing works</a>
-                            </p>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 5 -->
-                <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-form-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="relative z-10">
-                            <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-form-ink text-xl font-bold">Bring a list with you</h3>
-                                <span class="es-form-plan es-form-plan-pro">Pro</span>
-                            </div>
-                            <p class="es-form-muted">Importing attendees you already sold elsewhere? The importer accepts their answers to your ticket fields too, so the spreadsheet you have lands complete.</p>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 6 -->
-                <div class="es-bento group relative lg:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-form-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="relative z-10">
-                            <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-form-ink text-xl font-bold">What custom fields are not</h3>
-                            </div>
-                            <p class="es-form-muted mb-4">They are questions and answers, not a workflow engine. A field cannot branch to another field, cannot price an order differently, and cannot hold a file upload. What it can do is ask a clear question everywhere it belongs and hand you the answer in a column.</p>
-                            <p class="es-form-muted text-sm">If that is what you needed a separate form tool for, this replaces it. If you needed conditional logic, it does not.</p>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 10. Related features                                         -->
+    <!-- 8. Related features                                         -->
     <!-- ============================================================ -->
     <section class="scroll-mt-24 py-20 lg:py-24">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
@@ -1558,19 +1242,19 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- 11. FAQ                                                      -->
+    <!-- 9. FAQ                                                       -->
     <!-- ============================================================ -->
     <x-seo.faq-schema :items="$faqs" />
 
     <section id="faq" class="scroll-mt-24 es-form-hr py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_9}</span></div>
+                <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_7}</span></div>
                 <h2 class="es-balance es-form-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
                 <p class="es-form-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
-                    Everything worth knowing before you start writing fields.
+                    What people ask before they add their first field.
                 </p>
             </div>
 
@@ -1590,7 +1274,7 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- 12. Finale                                                   -->
+    <!-- 10. Finale                                                   -->
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
@@ -1604,7 +1288,7 @@
                     </div>
                 </div>
                 <div class="relative z-10">
-                    <div class="es-form-slot mb-6" aria-hidden="true"><span>{custom_10}</span></div>
+                    <div class="es-form-slot mb-6" aria-hidden="true"><span>{custom_8}</span></div>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
                         Stop chasing answers. <span class="es-form-fill">Ask on the form.</span>
                     </h2>

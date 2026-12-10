@@ -1,12 +1,12 @@
 <x-marketing-layout :hp="true">
-    <x-slot name="title">White Label | Remove Event Schedule Branding on Pro</x-slot>
-    <x-slot name="description">How to remove Event Schedule branding: Pro takes it off seven surfaces at once, from your page to both embeds and newsletters. What stays, and a full checklist.</x-slot>
+    <x-slot name="title">White Label: Remove Branding From Event Pages and Tickets</x-slot>
+    <x-slot name="description">Remove Event Schedule branding from your event pages, ticket widget, embeds and newsletters on Pro. Ticket emails carry your brand on every plan, free included.</x-slot>
     <x-slot name="breadcrumbTitle">White Label</x-slot>
 
     <x-slot name="structuredData">
     <x-seo.webpage
         name="Event Schedule - White Label"
-        description="On Pro, Event Schedule branding comes off seven surfaces at once, from the foot of your page to both embeds and your newsletters, with nothing to switch on." />
+        description="On Pro, Event Schedule branding comes off seven surfaces at once, from the corner of your page to both embeds and your newsletters, with nothing to switch on." />
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -566,41 +566,41 @@
                 'surface' => 'The corner of your public schedule',
                 'free'    => 'A small "Event Schedule" chip in the bottom corner of your public pages, linking to eventschedule.com.',
                 'pill'    => 'Removed',
-                'after'   => 'The chip goes, and the page ends where your last event ends. Only a plan an admin granted by hand keeps it; see What stays.',
+                'after'   => 'The chip goes, and the page ends where your last event ends.',
             ],
             [
-                'surface' => 'The card on your public event pages',
-                'free'    => 'A panel headed "Create your own event schedule!" with a Create Schedule button, in the column beside your event details.',
+                'surface' => 'The card on your event pages',
+                'free'    => 'A "Create your own event schedule!" panel with a Create Schedule button, beside your event details.',
                 'pill'    => 'Removed',
-                'after'   => 'The panel is not rendered and your own details take the space.',
+                'after'   => 'Not rendered, and nothing takes its place.',
             ],
             [
-                'surface' => 'The calendar embed you paste on your own site',
-                'free'    => 'The snippet ships with a small "Powered by Event Schedule" line under the iframe.',
+                'surface' => 'The calendar embed on your site',
+                'free'    => 'A "Powered by Event Schedule" line under the iframe.',
                 'pill'    => 'Not in the snippet',
-                'after'   => 'Copy the snippet again and that line is simply not in it.',
+                'after'   => 'Copy the snippet again and the line is not in it.',
             ],
             [
-                'surface' => 'The ticket widget on your own site',
-                'free'    => 'Twice over: a "Powered by Event Schedule" line under the purchase form inside the widget, and another under the iframe in the snippet you paste.',
+                'surface' => 'The ticket widget on your site',
+                'free'    => 'A "Powered by" line under the form inside the widget, and another under the iframe.',
                 'pill'    => 'Both removed',
-                'after'   => 'The one inside the widget goes on its own. The one in the snippet needs the snippet copied again.',
+                'after'   => 'The inner one goes on its own; the outer one with a fresh snippet.',
             ],
             [
-                'surface' => 'The newsletters you send',
-                'free'    => 'A "Powered by Event Schedule" line in the email footer, under your own footer text.',
+                'surface' => 'Your newsletters',
+                'free'    => 'A "Powered by Event Schedule" line in the email footer.',
                 'pill'    => 'Removed',
-                'after'   => 'Your footer text and unsubscribe link stay. Ours goes.',
+                'after'   => 'Your footer text and unsubscribe link stay.',
             ],
             [
-                'surface' => 'The browser tab icon on your pages',
-                'free'    => 'The Event Schedule mark in the tab. A plain calendar glyph, never our logo, if a visitor saves the page to their home screen.',
+                'surface' => 'The browser tab icon',
+                'free'    => 'The Event Schedule mark.',
                 'pill'    => 'Becomes yours',
                 'after'   => 'Your uploaded logo becomes the tab and home-screen icon.',
             ],
             [
-                'surface' => 'Ads and promotions on your public pages',
-                'free'    => 'A free schedule can carry one, but only on an install whose operator has switched ads on.',
+                'surface' => 'Ads and promotions',
+                'free'    => 'Only on an install whose operator has switched ads on.',
                 'pill'    => 'Never',
                 'after'   => 'Nothing above the free tier is monetized, on any install.',
             ],
@@ -608,64 +608,34 @@
 
         $faqs = [
             [
-                'q' => 'How do I remove Event Schedule branding?',
-                'a' => 'Upgrade the schedule to Pro or Enterprise. There is no switch to find afterwards: the check reads the plan itself, so the chip in the corner of your page is gone as soon as the plan is active, on every surface at once.',
+                'q' => 'Can I remove Event Schedule branding on the free plan?',
+                'a' => 'Not on eventschedule.com. A free schedule carries a small "Event Schedule" chip in the corner of its pages and a "Powered by" line under its embeds and in its newsletters. Pro, at '.plan_price($proMonthly).' a month, removes all of them at once, and so does Enterprise. The free route is to selfhost the open source software, where only the credit at the foot stays.',
             ],
             [
-                'q' => 'Is there a free way to remove the branding?',
-                'a' => 'Not on eventschedule.com: the branding follows the plan, and the free plan carries it. The free route is to selfhost. Event Schedule is open source, and every schedule on an install of your own behaves like a paid one, with no card beside your events, no line under your embeds or in your newsletters, and no ads. The small credit chip in the corner of the public pages stays even there, because the licence asks for it in return for the software.',
+                'q' => 'Do my tickets and ticket emails mention Event Schedule?',
+                'a' => 'Not in the body, on any plan. Ticket confirmations and the ticket page carry your schedule\'s name, logo and accent colour, free plan included. Until you add your own email settings, which any plan can do, the From line is the platform\'s sending address. The ticket widget you embed on your own site carries a "Powered by" line on the free plan, which Pro removes.',
             ],
             [
-                'q' => 'If I run two schedules, do I upgrade both?',
-                'a' => 'Yes. A plan belongs to a schedule, not to your account, and every surface in the register reads the plan of the schedule it is showing. Upgrade the one your audience sees, or both if both are public. A curator schedule that lists other schedules\' events answers for itself too, whatever plan those schedules are on.',
-            ],
-            [
-                'q' => 'What exactly is removed?',
-                'a' => 'Seven surfaces: the small "Event Schedule" chip in the corner of your public schedule; the "Create your own event schedule!" card beside your event details; the "Powered by Event Schedule" line in the calendar embed snippet; the same line on the embedded ticket widget, which carries it twice, once inside the widget and once in the snippet; the line in the footer of the newsletters you send; the Event Schedule tab icon, which your own logo replaces; and ads or promotions, which never appear above the free tier.',
-            ],
-            [
-                'q' => 'Is anything left?',
-                'a' => 'On a schedule hosted here, one line in the page head, and on one kind of plan the chip in the corner. First, the head: the breadcrumb data still names eventschedule.com as the site root. The title in the browser tab and the site name in a shared link preview both read your schedule\'s name on every plan, free included, the picture on that preview is one uploaded for the page - the event\'s flyer, a photo of its act or venue, or your own header, logo or background - or, failing that, whatever your page already shows, never one of ours, and the tab icon becomes your logo on Pro. Point a custom domain at the schedule and the breadcrumb roots at your own domain too, which leaves the head with nothing of ours in it. Second, if an admin granted your Enterprise plan by hand rather than you buying it, the small Event Schedule chip a free schedule carries stays in the corner of your public pages; customers who pay through Stripe lose it, and so do plans earned through the referral programme. '.($walletLive ? 'Two more things are not on your page at all: every event graphic made here carries a small eventschedule.com credit in its corner, whatever the plan, and a Google Wallet pass shows our logo if you have not uploaded one of your own.' : 'One more thing is not on your page at all: every event graphic made here carries a small eventschedule.com credit in its corner, whatever the plan.').' On any install that is not eventschedule.com the chip is the normal case rather than an exception, on every plan - see the two selfhost questions further down.',
-            ],
-            [
-                'q' => 'Do I need to change my embed after upgrading?',
-                'a' => 'Yes, if you had already pasted one. Both snippets, calendar and tickets, bake the "Powered by" line into the HTML you copy, so that copy sits on your site rather than on ours and we cannot reach it. Copy each snippet again from the schedule and paste over the old one. The ticket widget also has a footer inside the frame itself, and that one is rendered by us, so it disappears without you touching anything.',
-            ],
-            [
-                'q' => 'Do my ticket emails mention Event Schedule?',
-                'a' => 'Not in the body. Ticket confirmations and the other mail your guests get carry your schedule\'s name, your logo and your accent colour, on every plan, free included. The one place the platform can show is the From line: until you add your own email settings, that mail is sent from the platform\'s address. Add your SMTP server under Integrations, on any plan, and the From Address and From Name are yours. Newsletters are the exception on the free plan: their footer carries a "Powered by Event Schedule" line until you upgrade.',
-            ],
-            [
-                'q' => 'What is a white-label event platform?',
-                'a' => 'It is event software you run under your own brand and sell to other organizers: your sign-up page, your prices, your billing, many customers. That is a different and much bigger thing than removing a vendor\'s name from your own schedule. If it is what you are after, Event Schedule can run that way on your own servers, and the white-label ticketing platform page explains how. If the events are your own, Pro, or Enterprise for your own domain, is all you need.',
+                'q' => 'Is anything left after I upgrade?',
+                'a' => 'Very little: the breadcrumb data in the page head names eventschedule.com until you add a custom domain, and an Enterprise plan granted by hand keeps the chip in the corner. '.($walletLive ? 'Off the page, event graphics made here carry a small credit, and a Google Wallet pass shows our logo if you have not uploaded one.' : 'Off the page, event graphics made here carry a small credit.'),
             ],
             [
                 'q' => 'Is white labeling available on selfhosted installations?',
-                'a' => 'Yes, with one exception, and it is a small one. Every schedule on a selfhosted install behaves like a paid one, so there is nothing to buy: no card beside your events, no line in either embed snippet or in your newsletters, and no ads. What stays is the small "Event Schedule" chip in the corner of your public pages, the same one a free schedule carries here. Event Schedule is given away under the Attribution Assurance License, which asks for the credit in return, so that one is not a plan you can upgrade past.',
+                'a' => 'Yes, with one small exception. Every schedule on a selfhosted install behaves like a paid one: no card on your event pages, no line in the embeds or newsletters, and no ads. The small "Event Schedule" chip in the corner of the public pages stays, because the Attribution Assurance License the software is given away under asks for it.',
             ],
             [
-                'q' => 'I run my own platform on this software. Are my customers white-labeled?',
-                'a' => 'Nearly. Your paid tiers lose everything a paid schedule here loses except one thing: the small corner credit, which stays on every tier, the ones you charge for included. The licence asks for the attribution from whoever redistributes the software, and your customer\'s subscription is an arrangement between the two of you, so upgrading them is not ours to be paid by. Your free tier carries the same chip, as a free schedule here does. The chip itself is small, it links to us rather than to anything of yours, and it is the whole of what running the platform for free costs you.',
-            ],
-            [
-                'q' => 'Can I put my own branding in the space?',
-                'a' => 'Yes, and most of it is free: a profile image, a header image, an accent colour, a font, and an Aurora, solid, gradient or image background. On Pro you can also rename the words on the page with custom labels, add your own banner, and write Custom CSS. AI style generation, which produces a matching set of images, colour and font, is on Enterprise.',
-            ],
-            [
-                'q' => 'Is a custom domain part of white label?',
-                'a' => 'No, they are separate. Removing our branding is on Pro. Serving your schedule from your own domain is an Enterprise feature, and you can have either one without the other.',
+                'q' => 'What is a white-label event platform?',
+                'a' => 'Event management and ticketing software you run under your own brand and sell to other organizers, with your own sign-up page, prices and billing. Event Schedule can run that way on your own servers; the white-label ticketing platform page explains how. If the events are your own, Pro is all you need, or Enterprise for your own domain as well.',
             ],
         ];
 
         $dotSections = [
-            ['top', 'The plate'],
-            ['register', 'The register'],
-            ['switch', 'No switch'],
+            ['top', 'Remove branding'],
+            ['register', 'What comes off'],
+            ['switch', 'How to remove it'],
+            ['tickets', 'Tickets'],
             ['stays', 'What stays'],
-            ['yours', 'Your space'],
-            ['which', 'Which one'],
-            ['selfhost', 'Selfhost'],
-            ['checklist', 'Checklist'],
+            ['yours', 'Your brand'],
             ['faq', 'Questions'],
             ['claim', 'Get started'],
         ];
@@ -689,14 +659,15 @@
             <div class="mx-auto max-w-3xl text-center">
                 <h1 class="es-balance mb-7 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                     <x-marketing.hero-eyebrow class="block es-slate2-tag es-fade-up es-d-1 mb-5">Remove Event Schedule branding</x-marketing.hero-eyebrow>
-                    <span class="es-mask"><span class="es-mask-line">White label takes off</span></span>
-                    <span class="es-mask es-mask-2"><span class="es-mask-line">the <span class="es-slate2-grad">one chip</span> in the corner.</span></span>
+                    <span class="es-mask"><span class="es-mask-line">White label your event pages</span></span>
+                    <span class="es-mask es-mask-2"><span class="es-mask-line">and <span class="es-slate2-grad">tickets</span>.</span></span>
                 </h1>
 
                 <p class="es-slate2-muted es-fade-up es-d-2 mx-auto mb-9 max-w-2xl text-lg sm:text-xl">
-                    On the free plan, a small "Event Schedule" chip sits in the corner of your public
-                    pages. White-label takes it off, along with the six other surfaces in the register
-                    below, the moment the plan is active. There is nothing to switch on.
+                    Can you remove branding on the free plan? No: a free schedule carries a small
+                    "Event Schedule" chip in the corner of its pages. Pro removes it, with every
+                    other mention of us on your pages, embeds, ticket widget and newsletters, the moment
+                    the plan is active. Ticket emails carry your name, logo and colour on every plan.
                 </p>
 
                 <div class="es-fade-up es-d-3 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -773,13 +744,13 @@
                 <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>01</span></div>
                 <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The register</p>
                 <h2 class="es-balance es-slate2-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Seven surfaces, <span class="es-slate2-grad">one decision</span>.
+                    What Pro removes: <span class="es-slate2-grad">seven places</span> our name appears.
                 </h2>
                 <p class="es-slate2-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    Every place the Event Schedule name comes off your pages, your embeds and your
-                    newsletters: what it says while you are on the free plan, and what happens to it
-                    after that. All seven read the same fact, your plan. What white-label does
-                    not remove, on your pages and off them, is two sections down.
+                    Every place the Event Schedule name appears on a free schedule, and what happens to
+                    it on Pro or Enterprise. All seven read one fact, the schedule's plan, so they change
+                    together. A plan belongs to a schedule, not to your account, so a second public
+                    schedule is upgraded on its own.
                 </p>
             </div>
 
@@ -814,26 +785,12 @@
                 <p class="es-slate2-muted mt-4 text-xs sm:hidden">Scroll the table sideways to see the third column.</p>
             </div>
 
-            <div class="mt-6 grid gap-4 md:grid-cols-2" data-reveal-group="90">
-                <p class="es-slate2-muted text-sm" data-reveal>
-                    <span class="es-slate2-ink font-semibold">On the last row:</span> eventschedule.com
-                    does not run ads on any schedule at all, so nothing there carries them on any
-                    plan. That row matters if you are looking at a selfhosted install, or at an
-                    operator who runs their own free tier and has switched ads on.
-                </p>
-                <p class="es-slate2-muted text-sm" data-reveal>
-                    <span class="es-slate2-ink font-semibold">One decision, seven rows:</span> all
-                    seven key off one fact, whether this schedule's plan tier is free. The one
-                    refinement is on the first row: a plan an admin granted by hand keeps the chip.
-                    No row reads a second schedule - a curator
-                    page answers for itself, whoever else is on the bill. So does the page the app
-                    makes for an act or venue you list who is not on Event Schedule yet: it is a free
-                    schedule of its own, so it carries the chip until the person it names claims it
-                    and upgrades. Event Schedule is
-                    <a href="{{ marketing_url('/open-source') }}" class="es-slate2-accent font-medium underline">open source</a>,
-                    so you can go and read the checks rather than take our word for them.
-                </p>
-            </div>
+            <p class="es-slate2-muted mt-6 text-sm" data-reveal>
+                eventschedule.com runs no ads on any schedule, so the last row matters only on a
+                selfhosted install or an operator's own platform with ads switched on. Event Schedule is
+                <a href="{{ marketing_url('/open-source') }}" class="es-slate2-accent font-medium underline">open source</a>,
+                so you can read the checks rather than take our word for them.
+            </p>
         </div>
     </section>
 
@@ -847,19 +804,19 @@
                     <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>02</span></div>
                     <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">No switch</p>
                     <h2 class="es-balance es-slate2-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        There is <span class="es-slate2-grad">nothing to turn on</span>.
+                        How to remove <span class="es-slate2-grad">the branding</span>.
                     </h2>
                     <p class="es-slate2-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
-                        White-label is not a setting on a styling tab that you can forget to save.
-                        The check reads your plan, so the answer changes the moment the plan does,
-                        everywhere at once.
+                        Upgrade the schedule to Pro or Enterprise. There is no setting to find
+                        afterwards: the check reads your plan, so the branding is gone on the next page
+                        load, everywhere at once. The only thing left to do is on your own site.
                     </p>
 
                     <ul class="space-y-4" data-reveal-group="90">
                         @foreach ([
-                            ['It is the plan, not a checkbox', 'Nothing to find, nothing to save, nothing to get wrong on one page and right on another.'],
-                            ['The surfaces move together', 'The corner chip, the event-page card, both embeds, the newsletter, the tab icon and the ad slot all read the plan rather than a saved preference.'],
-                            ['It follows the plan both ways', 'Let a plan lapse and the chip comes back. Renew and it goes again. We would rather say so than have you find out.'],
+                            ['Upgrade the schedule', 'Pro or Enterprise, from the schedule\'s plan page. Each schedule has its own plan.'],
+                            ['Copy your embed snippets again', 'Only if you pasted one on the free plan, because that copy lives on your site.'],
+                            ['It follows the plan both ways', 'Let a plan lapse and the chip comes back. Renew and it goes again.'],
                         ] as [$t, $d])
                             <li class="flex items-start gap-3" data-reveal>
                                 <svg aria-hidden="true" class="es-slate2-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
@@ -883,9 +840,8 @@
                             <span class="es-slate2-pill es-slate2-pill-keep">Your side</span>
                         </div>
                         <p class="es-slate2-muted mb-5 text-sm">
-                            Both embed snippets, calendar and tickets, bake the "Powered by" line into
-                            the HTML you copy. That copy lives on your site, not on ours, so we cannot
-                            reach it. Copy each snippet again and paste over the old one.
+                            Both embed snippets put the "Powered by" line in the HTML you copy, which
+                            lives on your site, so we cannot reach it. Copy each one again.
                         </p>
 
                         <div class="es-slate2-code overflow-x-auto p-4 text-xs leading-relaxed" aria-hidden="true">
@@ -928,6 +884,44 @@
     </section>
 
     <!-- ============================================================ -->
+    <!-- 3b. Tickets (03)                                             -->
+    <!-- ============================================================ -->
+    <section id="tickets" class="es-slate2-rule scroll-mt-24 border-t py-20 lg:py-28">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div class="mx-auto mb-12 max-w-3xl text-center">
+                <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>03</span></div>
+                <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Tickets</p>
+                <h2 class="es-balance es-slate2-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Removing branding <span class="es-slate2-grad">from your tickets</span>.
+                </h2>
+                <p class="es-slate2-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    Most of what a ticket buyer sees is already yours on the free plan. The one ticketing
+                    surface that names us is the widget you embed on your own site.
+                </p>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-3" data-reveal-group="90">
+                @foreach ([
+                    ['Ticket emails and the ticket page', 'Every plan', 'es-slate2-plan es-slate2-plan-free', 'The confirmation, the ticket a buyer opens and the reminders carry your schedule\'s name, logo and accent colour, and never our name, free plan included.'],
+                    ['The From line', 'Any plan', 'es-slate2-plan es-slate2-plan-free', 'Guest mail goes out from the platform\'s sending address until you add your own SMTP settings under Integrations. Then the From Address and From Name are yours too.'],
+                    ['The embedded ticket widget', 'Pro', 'es-slate2-plan es-slate2-plan-pro', 'On the free plan a "Powered by Event Schedule" line sits under the form and another under the frame. Pro removes both; copy the snippet again for the second.'],
+                ] as [$t, $plan, $planClass, $d])
+                    <div class="es-slate2-card flex flex-col p-6 sm:p-7" data-reveal>
+                        <div class="mb-4"><span class="{{ $planClass }}">{{ $plan }}</span></div>
+                        <h3 class="es-slate2-ink mb-2 text-lg font-bold">{{ $t }}</h3>
+                        <p class="es-slate2-muted text-sm">{{ $d }}</p>
+                    </div>
+                @endforeach
+            </div>
+
+            <p class="es-slate2-muted mt-8 text-center text-sm" data-reveal>
+                More on selling: <a href="{{ marketing_url('/features/ticketing') }}" class="es-slate2-accent font-medium underline">event ticketing</a>
+                and <a href="{{ marketing_url('/features/embed-tickets') }}" class="es-slate2-accent font-medium underline">embedded tickets</a>.
+            </p>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
     <!-- 4. What stays (03, fixed dark band)                          -->
     <!-- ============================================================ -->
     <section id="stays" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
@@ -938,17 +932,15 @@
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-14 max-w-3xl text-center">
-                    <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>03</span></div>
+                    <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>04</span></div>
                     <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What stays</p>
                     <h2 class="es-balance mb-5 text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                         What we <span class="es-slate2-grad">do not take off</span>.
                     </h2>
                     <p class="es-slate2-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                        A page selling white-label that promises "no trace anywhere" gets found out on
-                        the first afternoon. On a schedule you run here, one line of metadata stays in
-                        the page head, and one kind of plan keeps the chip in the corner. {{ $walletLive ? 'Two more are' : 'One more is' }} not on your page at all.
-                        Here are all {{ $walletLive ? 'four' : 'three' }}, and then what changes if you run the software yourself
-                        instead, or point a domain of your own at it.
+                        On a schedule you run here, one line of metadata stays in the page head, and
+                        one kind of plan keeps the chip in the corner. {{ $walletLive ? 'Two more are' : 'One more is' }} not on your page at all.
+                        Here are all {{ $walletLive ? 'four' : 'three' }}.
                     </p>
                 </div>
 
@@ -969,17 +961,10 @@
                         </div>
 
                         <p class="es-slate2-muted mt-auto text-sm">
-                            The tab reads your schedule's name, with the event and its date or a note
-                            of your upcoming events where they fit, and nothing of ours; the site name
-                            on a shared link preview is your schedule's name alone - on every plan,
-                            free included. The picture on that preview is one uploaded for the
-                            page - the event's flyer, a photo of its act or venue, or your own
-                            header, logo or background - and if there is none, the card falls back
-                            to whatever is already on your page, never to a picture of ours. The
-                            icon beside it becomes your uploaded logo on Pro. One string is left, and
-                            you will only ever meet it in the page source: the breadcrumb data names
-                            <span class="es-slate2-lit">eventschedule.com</span> as the site root. Point
-                            a domain of your own at the schedule and that roots at your domain too.
+                            The tab title and a shared link's preview carry your schedule's name and
+                            your pictures on every plan. One string is left, in the page source: the
+                            breadcrumb data names <span class="es-slate2-lit">eventschedule.com</span>
+                            as the site root, until you point a custom domain at the schedule.
                         </p>
                     </div>
 
@@ -998,11 +983,9 @@
                         </div>
 
                         <p class="es-slate2-muted mt-auto text-sm">
-                            If an admin granted your Enterprise plan by hand rather than you buying it,
-                            the chip from the first row of the register stays in the corner of your
-                            public pages. Above the free plan that is the only way to keep it here:
-                            customers paying through Stripe lose it, and so do plans earned through the
-                            referral programme. A gift keeps its label.
+                            An Enterprise plan an admin granted by hand keeps the chip in the corner of your public pages.
+                            Plans paid through Stripe lose it, and so do plans earned through the
+                            referral programme.
                         </p>
                     </div>
 
@@ -1027,9 +1010,8 @@
 
                         <p class="es-slate2-muted mt-auto text-sm">
                             <a href="{{ marketing_url('/features/event-graphics') }}" class="es-slate2-lit font-medium underline">Event graphics</a>
-                            made on this service carry a small eventschedule.com credit in the bottom
-                            right corner, whatever the plan. White-label takes our name off your pages,
-                            not off that image. A selfhosted install draws no credit on its graphics.
+                            made here carry a small eventschedule.com credit in the corner, whatever
+                            the plan. A selfhosted install draws none.
                         </p>
                     </div>
 
@@ -1047,23 +1029,16 @@
                         </div>
 
                         <p class="es-slate2-muted mt-auto text-sm">
-                            A pass a buyer adds to Google Wallet is issued in your schedule's name, with
-                            your uploaded logo on it, on every plan. If you have not uploaded a logo it
-                            falls back to ours, so upload one before you sell.
+                            A Google Wallet pass carries your schedule's name and logo on every plan,
+                            and falls back to ours only if you have not uploaded a logo.
                         </p>
                     </div>
                     @endif
                 </div>
 
                 <p class="es-slate2-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
-                    That is the end of the list for a schedule hosted here. Run the software somewhere
-                    else and the chip above stops being an exception: on any install that is not
-                    eventschedule.com, whether you selfhost for yourself or run a platform of your own
-                    for other people, it sits in the corner of the public pages. On a selfhost or a
-                    platform of your own, that is every page, whatever the schedule's plan. The licence puts the chip there rather than the plan, so there is
-                    nothing to upgrade past - section 06 has the detail. One thing beside all of it: mail leaves our server
-                    unless you point the schedule at your own SMTP settings, which any plan can do.
-                    If any of it matters for your case,
+                    That is the whole list for a schedule hosted here. On a selfhosted install the chip
+                    in the corner stays on every page, because the licence asks for it. If any of it matters for your case,
                     <a href="{{ marketing_url('/contact') }}" class="es-slate2-lit font-medium underline">ask us</a>
                     before you pay rather than after.
                 </p>
@@ -1075,424 +1050,49 @@
     <!-- 5. Your space (04) - bento                                   -->
     <!-- ============================================================ -->
     <section id="yours" class="es-slate2-rule scroll-mt-24 border-t py-20 lg:py-28">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Your space</p>
-                <h2 class="es-balance es-slate2-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    A blank slate is only <span class="es-slate2-grad">half the job</span>.
-                </h2>
-                <p class="es-slate2-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    Taking our name off is the subtraction. This is what you can cut into the space
-                    afterwards, and most of it costs nothing.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="80">
-
-                <!-- 1: the free styling controls (md 2, lg 2) -->
-                <div class="es-bento group relative md:col-span-2" data-tilt="4" data-reveal="panel">
-                    <div class="es-tilt-inner es-slate2-card relative flex h-full flex-col overflow-hidden p-7 lg:p-9">
-                        <div class="mb-4 flex flex-wrap items-center gap-3">
-                            <span class="es-slate2-plan es-slate2-plan-free">Free</span>
-                            <p class="es-slate2-tag">The mark is yours</p>
-                        </div>
-                        <h3 class="es-slate2-ink mb-3 text-2xl font-bold lg:text-3xl">Your logo, your colour, your type</h3>
-                        <p class="es-slate2-muted mb-6 lg:text-lg">
-                            A profile image, a header image, an accent colour, a font, and a background
-                            that can be a solid colour, a gradient or an image of your own. None of
-                            that waits for an upgrade.
-                        </p>
-
-                        <div class="mt-auto flex flex-wrap items-center gap-3" aria-hidden="true">
-                            @foreach (['#b45309', '#0f766e', '#7f1d1d', '#1e3a5f', '#4d7c0f', '#3f3f46'] as $sw)
-                                <span class="es-slate2-swatch" style="background-color: {{ $sw }};"></span>
-                            @endforeach
-                            <span class="es-slate2-muted es-slate2-num text-xs">your accent colour</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 2: custom labels -->
-                <div class="es-bento group relative" data-tilt="5" data-reveal="panel">
-                    <div class="es-tilt-inner es-slate2-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="mb-4 flex flex-wrap items-center gap-3">
-                            <span class="es-slate2-plan es-slate2-plan-pro">Pro</span>
-                            <p class="es-slate2-tag">Vocabulary</p>
-                        </div>
-                        <h3 class="es-slate2-ink mb-3 text-xl font-bold">Rename the words</h3>
-                        <p class="es-slate2-muted mb-5 text-sm">
-                            "Events" can read Classes, Services, Openings or Sessions. A white-labeled
-                            page that still speaks our vocabulary is only half white-labeled.
-                        </p>
-                        <a href="{{ marketing_url('/features/custom-labels') }}" class="es-slate2-accent mt-auto inline-flex items-center gap-1.5 text-sm font-medium hover:underline">
-                            Custom labels
-                            <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
-                        </a>
-                    </div>
-                </div>
-
-                <!-- 3: banner -->
-                <div id="banner" class="es-bento group relative scroll-mt-24" data-tilt="5" data-reveal="panel">
-                    <div class="es-tilt-inner es-slate2-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="mb-4 flex flex-wrap items-center gap-3">
-                            <span class="es-slate2-plan es-slate2-plan-pro">Pro</span>
-                            <p class="es-slate2-tag">Top of page</p>
-                        </div>
-                        <h3 class="es-slate2-ink mb-3 text-xl font-bold">A banner of your own</h3>
-                        <p class="es-slate2-muted mb-3 text-sm">
-                            Put your own announcement across the top of your guest pages. The top of
-                            the page becomes yours in the same way the corner stops being ours.
-                        </p>
-                        <p class="es-slate2-muted mb-5 text-sm">
-                            Up to 500 characters, with Markdown for a link, on your schedule page and,
-                            with one more switch, on every event page as well.
-                        </p>
-                        <div class="es-slate2-sub mt-auto p-3">
-                            <p class="es-slate2-ink text-xs font-semibold">Doors at 7. Bar cash only tonight.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 4: custom CSS (md 2) -->
-                <div class="es-bento group relative md:col-span-2" data-tilt="4" data-reveal="panel">
-                    <div class="es-tilt-inner es-slate2-card relative flex h-full flex-col overflow-hidden p-7 lg:p-9">
-                        <div class="flex flex-col gap-7 lg:flex-row lg:items-center">
-                            <div class="flex-1">
-                                <div class="mb-4 flex flex-wrap items-center gap-3">
-                                    <span class="es-slate2-plan es-slate2-plan-pro">Pro</span>
-                                    <p class="es-slate2-tag">Down to the pixel</p>
-                                </div>
-                                <h3 class="es-slate2-ink mb-3 text-2xl font-bold lg:text-3xl">Write the stylesheet yourself</h3>
-                                <p class="es-slate2-muted mb-5 lg:text-lg">
-                                    When the colour picker runs out, Custom CSS takes over. It loads on
-                                    your public schedule pages, so a page with our name gone and your
-                                    own stylesheet over the top does not look like ours at all.
-                                </p>
-                                <a href="{{ marketing_url('/features/custom-css') }}" class="es-slate2-accent inline-flex items-center gap-1.5 font-medium hover:underline">
-                                    Custom CSS
-                                    <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
-                                </a>
-                            </div>
-                            <div class="es-slate2-code w-full overflow-x-auto p-5 text-xs leading-relaxed lg:w-72" aria-hidden="true">
-                                <p class="es-slate2-etch mb-2 text-[0.65rem] uppercase tracking-widest">custom.css</p>
-                                <p class="es-slate2-lit">h1, h2 {</p>
-                                <p class="es-slate2-engraved ps-4">letter-spacing: .06em;</p>
-                                <p class="es-slate2-engraved ps-4">text-transform: uppercase;</p>
-                                <p class="es-slate2-lit">}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 5: AI style generation -->
-                <div class="es-bento group relative" data-tilt="5" data-reveal="panel">
-                    <div class="es-tilt-inner es-slate2-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="mb-4 flex flex-wrap items-center gap-3">
-                            <span class="es-slate2-plan es-slate2-plan-enterprise">Enterprise</span>
-                            <p class="es-slate2-tag">One pass</p>
-                        </div>
-                        <h3 class="es-slate2-ink mb-3 text-xl font-bold">Generate a matching set</h3>
-                        <p class="es-slate2-muted text-sm">
-                            AI style generation produces a profile image, header image, background,
-                            accent colour and font that go together, from a description of the place.
-                            Useful if you are starting from genuinely nothing.
-                        </p>
-                    </div>
-                </div>
-
-                <!-- 6: the domain is a different thing (lg 2) -->
-                <div class="es-bento group relative lg:col-span-2" data-tilt="4" data-reveal="panel">
-                    <div class="es-tilt-inner es-slate2-card relative flex h-full flex-col overflow-hidden p-7 lg:p-9">
-                        <div class="mb-4 flex flex-wrap items-center gap-3">
-                            <span class="es-slate2-plan es-slate2-plan-enterprise">Enterprise</span>
-                            <p class="es-slate2-tag">Not the same feature</p>
-                        </div>
-                        <h3 class="es-slate2-ink mb-3 text-2xl font-bold lg:text-3xl">The address is a separate question</h3>
-                        <p class="es-slate2-muted mb-6 lg:text-lg">
-                            Taking our name off the page is Pro. Serving the page from your own domain
-                            is Enterprise, and the two are independent: a white-labeled schedule can
-                            still sit on a subdomain, and a custom domain on its own would not remove
-                            the chip in the corner.
-                        </p>
-
-                        <div class="mt-auto grid gap-3 sm:grid-cols-2">
-                            <div class="es-slate2-sub p-4">
-                                <p class="es-slate2-tag mb-1.5">Pro</p>
-                                <p class="es-slate2-num es-slate2-ink break-all text-sm">northgate.eventschedule.com</p>
-                                <p class="es-slate2-muted mt-1 text-xs">Our name off the page, on a subdomain.</p>
-                            </div>
-                            <div class="es-slate2-sub p-4">
-                                <p class="es-slate2-tag mb-1.5">Enterprise</p>
-                                <p class="es-slate2-num es-slate2-ink break-all text-sm">whatson.northgatehall.com</p>
-                                <p class="es-slate2-muted mt-1 text-xs">
-                                    Your own address as well.
-                                    <a href="{{ marketing_url('/features/custom-domain') }}" class="es-slate2-accent font-medium underline">Custom domain</a>
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 5b. Which white label (05)                                   -->
-    <!-- ============================================================ -->
-    {{-- Three products answer the word "white label". This page sells the first, the custom
-         domain page the second and /saas the third, so the cards say which need each one meets
-         and send the reader on, rather than compete with those pages. --}}
-    <section id="which" class="es-slate2-rule scroll-mt-24 border-t py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Which one</p>
+                <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Your brand</p>
                 <h2 class="es-balance es-slate2-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Three things people call <span class="es-slate2-grad">white label</span>.
+                    Then put <span class="es-slate2-grad">your own brand</span> in.
                 </h2>
                 <p class="es-slate2-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    Search for white label and you meet three different products under one name.
-                    They solve different problems and cost very different amounts, so decide which
-                    one you need before you pay for any of them.
+                    Taking our name off is half the job. Most of the other half costs nothing.
                 </p>
             </div>
-
-            @php
-                $whiteLabelKinds = [
-                    [
-                        'plan' => 'Pro',
-                        'planClass' => 'es-slate2-plan es-slate2-plan-pro',
-                        'title' => 'Your page, without our name',
-                        'body' => 'Our name comes off the pages, both embeds and the newsletters. The address stays a subdomain of the service, which is fine for most organizers, because people reach the page from your own links anyway.',
-                        'pick' => 'Pick it when you run your own events and want the page, the widget on your site and your mail to read as yours.',
-                        'href' => '#register',
-                        'link' => 'The seven surfaces',
-                    ],
-                    [
-                        'plan' => 'Enterprise',
-                        'planClass' => 'es-slate2-plan es-slate2-plan-enterprise',
-                        'title' => 'Your page, at your own address',
-                        'body' => 'A custom domain serves the schedule from an address you own, such as whatson.northgatehall.com. Enterprise also includes everything Pro removes, so with your own email settings this is the fullest own-brand setup for one organization (section 03 lists the little that stays).',
-                        'pick' => 'Pick it when the address is printed on posters and tickets, or a client wants nothing on the page to point anywhere else.',
-                        'href' => marketing_url('/features/custom-domain'),
-                        'link' => 'Custom domain',
-                    ],
-                    [
-                        'plan' => 'Selfhost',
-                        'planClass' => 'es-slate2-plan es-slate2-plan-free',
-                        'title' => 'A platform of your own to sell',
-                        'body' => 'This one is the software itself, run under your brand for other organizers: your sign-up page, your prices, your Stripe account, many schedules. Event Schedule is open source and runs that way on your own servers. The corner credit stays on every page of it, as section 06 explains.',
-                        'pick' => 'Pick it when you are an agency, a network or a ticketing business that will charge other people for schedules.',
-                        'href' => marketing_url('/saas'),
-                        'link' => 'White-label ticketing platform',
-                    ],
-                ];
-            @endphp
 
             <div class="grid gap-4 md:grid-cols-3" data-reveal-group="90">
-                @foreach ($whiteLabelKinds as $kind)
-                    <div class="es-slate2-card es-slate2-hover flex flex-col p-6 sm:p-7" data-reveal>
-                        <div class="mb-4">
-                            <span class="{{ $kind['planClass'] }}">{{ $kind['plan'] }}</span>
-                        </div>
-                        <h3 class="es-slate2-ink mb-3 text-lg font-bold">{{ $kind['title'] }}</h3>
-                        <p class="es-slate2-muted mb-4 text-sm">{{ $kind['body'] }}</p>
-                        <p class="es-slate2-sub es-slate2-ink mb-5 p-3 text-sm">{{ $kind['pick'] }}</p>
-                        <a href="{{ $kind['href'] }}" class="es-slate2-accent mt-auto inline-flex items-center gap-1.5 text-sm font-medium hover:underline">
-                            {{ $kind['link'] }}
-                            <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
-                        </a>
-                    </div>
-                @endforeach
-            </div>
-
-            <p class="es-slate2-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
-                A rule of thumb: if the events on the page are your own, you want one of the first two.
-                The third is a business in its own right, with servers to keep up, customers to
-                support and billing to run, and it only pays when other organizers are paying you.
-            </p>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 6. Selfhost (06)                                             -->
-    <!-- ============================================================ -->
-    <section id="selfhost" class="es-slate2-rule scroll-mt-24 border-t py-20 lg:py-28">
-        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Selfhost</p>
-                <h2 class="es-balance es-slate2-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Run it yourself and it arrives <span class="es-slate2-grad">near enough blank</span>.
-                </h2>
-                <p class="es-slate2-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    A selfhosted installation is white-labeled by default. There is no plan to buy,
-                    and every schedule on it behaves like a paid one, bar one thing: the corner chip
-                    a free schedule carries here stays, because the licence asks for it. Turn the
-                    install into a platform for other people and it stays on every schedule there,
-                    free and paid alike.
-                </p>
-            </div>
-
-            {{-- Five cards on a 2-up grid, so the last one spans the row and no cell is left
-                 empty. Third element is that span class. --}}
-            <div class="grid gap-4 md:grid-cols-2" data-reveal-group="100">
-                @foreach ([
-                    ['Six of the seven, gone','The branding check answers no on a single-tenant install, so the event-page card, both embed lines, the newsletter line and ads are never rendered in the first place, and an uploaded logo takes over the tab icon.', ''],
-                    ['The seventh: one credit, one corner', 'The first row of the register is the one that stays: the same small "Event Schedule" chip a free schedule carries here sits in the corner of your public pages. It is the Attribution Assurance License credit - the licence gives you the whole application and asks for the mention in return - so it is not gated on a plan and there is no setting that removes it. Nothing else on the page, and nothing in your email or your embeds, carries our name.', ''],
-                    ['Running it for other people, one credit a page', 'Switch the same install into multi-tenant mode and every schedule on it carries that one corner chip, on your free tier and on every tier you charge for. The credit is owed by whoever redistributes the software, and what your customers pay you is between you and them.', ''],
-                    ['Every feature, not just this one', 'A selfhosted install resolves to the Enterprise tier throughout, so Custom CSS, custom labels and the banner come with it. The AI style generator is there too, but it calls an AI provider, so it stays hidden until you put your own API key in the environment file.', ''],
-                    ['Your servers, your data', 'Run it on your own hardware for a client, a festival or a chain of rooms. The source is open, so the branding check and everything around it is there to read.', 'md:col-span-2'],
-                ] as [$t, $d, $span])
-                    <div class="es-slate2-card es-slate2-hover p-6 {{ $span }}" data-reveal>
-                        <h3 class="es-slate2-ink mb-2 text-lg font-bold">{{ $t }}</h3>
-                        <p class="es-slate2-muted text-sm">{{ $d }}</p>
-                    </div>
-                @endforeach
-            </div>
-
-            <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row" data-reveal>
-                <a href="{{ marketing_url('/selfhost') }}" class="es-slate2-ghost inline-flex items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold">
-                    How selfhosting works
-                    <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
-                </a>
-                <a href="{{ route('marketing.docs.schedule_styling') }}#remove-branding" class="es-slate2-ghost inline-flex items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold">
-                    Read the styling guide
-                    <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 7. Three steps (07)                                          -->
-    <!-- ============================================================ -->
-    <section class="es-slate2-rule scroll-mt-24 border-t py-20 lg:py-28">
-        <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Start to finish</p>
-                <h2 class="es-balance es-slate2-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Three steps, <span class="es-slate2-grad">none of them a setting</span>.
-                </h2>
-            </div>
-
-            <div class="grid gap-5 md:grid-cols-3" data-reveal-group="110">
-                @foreach ([
-                    ['01', 'Upgrade the schedule', 'Pro at '.plan_price($proMonthly).' a month, or Enterprise. The chip is gone on the next page load, with nothing else to do.'],
-                    ['02', 'Re-copy your embed snippets', 'Only if you had already pasted one. Both snippets carry that line in your HTML, not ours. The widget footer inside the frame goes on its own.'],
-                    ['03', 'Fill the space', 'Logo, colour, font and background are free. Custom labels, a banner and Custom CSS come with the same plan.'],
-                ] as [$n, $t, $d])
-                    <div class="es-slate2-card es-slate2-hover p-7" data-reveal="panel">
-                        <p class="es-slate2-accent es-slate2-num mb-3 text-sm font-bold">{{ $n }}</p>
-                        <h3 class="es-slate2-ink mb-2 text-lg font-bold">{{ $t }}</h3>
-                        <p class="es-slate2-muted text-sm">{{ $d }}</p>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 7b. The own-brand checklist (08)                             -->
-    <!-- ============================================================ -->
-    {{-- Every row is checked: the Schedule URL's Edit button (docs/creating-schedules, Settings);
-         the guest mail's sender name, logo and button colour (App\Utils\EmailTheme::guest, built
-         from the schedule's name, profile image and accent colour); the tab icon
-         (app-guest.blade.php, isPro() and a profile image); the wallet passes' fallback
-         (GoogleWalletService::classPayload(), AppleWalletService::drawImages()); the From line
-         (every guest Mailable uses config('mail.from') unless the schedule has email settings,
-         which are on every hosted plan); Direct mode's Main address (docs/creating-schedules
-         #custom-domain-main-address); the graphic credit (AbstractEventDesign::renderBranding()). --}}
-    <section id="checklist" class="es-slate2-rule scroll-mt-24 border-t py-20 lg:py-28">
-        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>08</span></div>
-                <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The full checklist</p>
-                <h2 class="es-balance es-slate2-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Every place a guest <span class="es-slate2-grad">meets your brand</span>.
-                </h2>
-                <p class="es-slate2-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    Taking our name off is one line of this list. A schedule reads as yours when every
-                    place a guest meets it carries your name: the page, the link they forward, the
-                    email in their inbox and the ticket on their phone. Work down it once, in this
-                    order, and settle the address before anything goes to print.
-                </p>
-            </div>
-
-            @php
-                $brandChecklist = [
-                    ['Choose the address', 'Free', 'es-slate2-plan es-slate2-plan-free', 'Pick a subdomain that is your name, not an abbreviation of it, with Edit beside the Schedule URL in Settings. Do it before you print a poster or a QR code, because those carry the address for as long as they hang on a wall.'],
-                    ['Upload your logo', 'Free', 'es-slate2-plan es-slate2-plan-free', 'The profile image heads every email your guests receive and stands in for you on the page. On Pro it also becomes the browser tab icon.'.($walletLive || \App\Services\Wallet\AppleWalletService::isConfigured() ? ' Where buyers can save a ticket to a phone wallet, the pass carries it too, and shows the platform\'s own icon if you have none, so use a PNG or JPG rather than an SVG.' : '')],
-                    ['Set colour, font and background', 'Free', 'es-slate2-plan es-slate2-plan-free', 'The accent colour reaches further than the page: it is also the colour of the buttons in the confirmation and reminder emails your guests get.'],
-                    ['Upgrade the schedule', 'Pro', 'es-slate2-plan es-slate2-plan-pro', 'Our name comes off the seven surfaces in the register. Each schedule has its own plan, so a second schedule you run is upgraded on its own.'],
-                    ['Copy both embed snippets again', 'Your side', 'es-slate2-plan es-slate2-plan-free', 'Only if you pasted one while on the free plan. The old copy on your site still prints the line underneath until you replace it.'],
-                    ['Add your own email settings', 'Any plan', 'es-slate2-plan es-slate2-plan-free', 'Without them, guest email goes out from the platform\'s sending address, with your name, logo and colour inside. With your SMTP server under Integrations, the From Address and From Name are yours as well. On eventschedule.com they are also what lets change and cancellation emails reach your buyers.'],
-                    ['Rename the words', 'Pro', 'es-slate2-plan es-slate2-plan-pro', 'Custom labels turn "Events" into Classes or Sessions, so the page speaks your vocabulary, not a generic one.'],
-                    ['Point your domain at it', 'Enterprise', 'es-slate2-plan es-slate2-plan-enterprise', 'In Direct mode the schedule is served at your address with SSL. Leave your domain as the Main address and emails, shared links and the QR code all use it.'],
-                    ['Write Custom CSS', 'Pro', 'es-slate2-plan es-slate2-plan-pro', 'Last rather than first: it is for the details the settings cannot reach, and is easier to write once everything above is in place.'],
-                    ['Decide about graphics', 'Any plan', 'es-slate2-plan es-slate2-plan-free', 'An event graphic made on eventschedule.com carries a small eventschedule.com credit on every plan. Where a post must carry nothing of ours, post your own flyer instead.'],
-                ];
-            @endphp
-
-            <div class="es-slate2-card overflow-hidden p-5 sm:p-7" data-reveal="panel">
-                <div class="overflow-x-auto">
-                    <table class="es-slate2-reg w-full border-collapse text-left">
-                        <caption class="sr-only">Ten steps to a fully own-brand schedule, the plan each one needs, and what it changes</caption>
-                        <thead>
-                            <tr class="es-slate2-tag">
-                                <th scope="col" class="pb-3 pe-4 font-bold">Step</th>
-                                <th scope="col" class="pb-3 pe-4 font-bold">Plan</th>
-                                <th scope="col" class="pb-3 font-bold">What it changes</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($brandChecklist as $i => [$step, $plan, $planClass, $why])
-                                <tr class="es-slate2-rule border-t">
-                                    <th scope="row" class="es-slate2-ink w-1/4 py-4 pe-4 align-top text-sm font-bold">
-                                        <span class="es-slate2-accent es-slate2-num me-1.5">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                                        {{ $step }}
-                                    </th>
-                                    <td class="py-4 pe-4 align-top"><span class="{{ $planClass }}">{{ $plan }}</span></td>
-                                    <td class="es-slate2-muted py-4 align-top text-sm">{{ $why }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                <div class="es-slate2-card flex flex-col p-6 sm:p-7" data-reveal>
+                    <div class="mb-4"><span class="es-slate2-plan es-slate2-plan-free">Free</span></div>
+                    <h3 class="es-slate2-ink mb-2 text-lg font-bold">Your logo, colour and type</h3>
+                    <p class="es-slate2-muted text-sm">A profile image, a header image, an accent colour, a font, and an Aurora, solid, gradient or image background. Your logo heads every email your guests receive.</p>
                 </div>
-                <p class="es-slate2-muted mt-4 text-xs sm:hidden">Scroll the table sideways to see the third column.</p>
-            </div>
-
-            <h3 class="es-slate2-ink mb-2 mt-14 text-center text-2xl font-black tracking-tight" data-reveal>Then check it the way a guest meets it</h3>
-            <p class="es-slate2-muted mx-auto mb-8 max-w-2xl text-center text-sm" data-reveal>
-                Ten minutes on these four checks shows you what your guests get, outside the editor
-                and away from your own account.
-            </p>
-
-            <div class="grid gap-4 md:grid-cols-2" data-reveal-group="90">
-                @foreach ([
-                    ['Open it on a phone, signed out', 'Use a private window. Look at the corner of the schedule page, the column beside an event\'s details, and the icon in the tab. On Pro, with a logo uploaded, all three should be yours or empty.'],
-                    ['Share the link with yourself', 'Paste the schedule\'s address into a chat app. The preview should read your schedule\'s name and show a picture you uploaded. If the picture is not one you would choose, upload a header image for the schedule, or a flyer for an event\'s own page.'],
-                    ['Put an email in your own inbox', 'Send yourself a test newsletter with Send a Test, and register for one of your own free events. Read the footer, and the From line at the top: that is the one your email settings decide.'],
-                    ['Look at your own website', 'Open the page where you pasted the calendar or the ticket widget and look under each frame. A "Powered by" line there means the old snippet is still on the page.'],
-                ] as [$t, $d])
-                    <div class="es-slate2-card es-slate2-hover p-6" data-reveal>
-                        <h4 class="es-slate2-ink mb-2 text-lg font-bold">{{ $t }}</h4>
-                        <p class="es-slate2-muted text-sm">{{ $d }}</p>
-                    </div>
-                @endforeach
+                <div id="banner" class="es-slate2-card flex flex-col scroll-mt-24 p-6 sm:p-7" data-reveal>
+                    <div class="mb-4"><span class="es-slate2-plan es-slate2-plan-pro">Pro</span></div>
+                    <h3 class="es-slate2-ink mb-2 text-lg font-bold">Your words, banner and CSS</h3>
+                    <p class="es-slate2-muted text-sm">
+                        <a href="{{ marketing_url('/features/custom-labels') }}" class="es-slate2-accent font-medium underline">Custom labels</a> rename "Events" to Classes or Sessions, a banner of your own runs across the top of your guest pages, and
+                        <a href="{{ marketing_url('/features/custom-css') }}" class="es-slate2-accent font-medium underline">Custom CSS</a> reaches what the settings cannot.
+                    </p>
+                </div>
+                <div class="es-slate2-card flex flex-col p-6 sm:p-7" data-reveal>
+                    <div class="mb-4"><span class="es-slate2-plan es-slate2-plan-enterprise">Enterprise</span></div>
+                    <h3 class="es-slate2-ink mb-2 text-lg font-bold">Your own address</h3>
+                    <p class="es-slate2-muted text-sm">
+                        Removing branding does not change the address. A
+                        <a href="{{ marketing_url('/features/custom-domain') }}" class="es-slate2-accent font-medium underline">custom domain</a>
+                        serves the schedule from one you own, such as whatson.northgatehall.com.
+                    </p>
+                </div>
             </div>
 
             <p class="es-slate2-muted mt-8 text-center text-sm" data-reveal>
-                Each step has a page in the user guide:
-                <x-link href="{{ route('marketing.docs.schedule_styling') }}#profile-image" class="es-slate2-accent font-medium underline">images</x-link>,
-                <x-link href="{{ route('marketing.docs.creating_schedules') }}#integrations-email" class="es-slate2-accent font-medium underline">email settings</x-link>,
-                <x-link href="{{ route('marketing.docs.creating_schedules') }}#customize-custom-labels" class="es-slate2-accent font-medium underline">custom labels</x-link>,
-                <x-link href="{{ route('marketing.docs.creating_schedules') }}#custom-domain" class="es-slate2-accent font-medium underline">custom domain</x-link>
+                Step by step in the user guide:
+                <x-link href="{{ route('marketing.docs.schedule_styling') }}#remove-branding" class="es-slate2-accent font-medium underline">removing branding</x-link>,
+                <x-link href="{{ route('marketing.docs.schedule_styling') }}#profile-image" class="es-slate2-accent font-medium underline">images</x-link>
                 and
-                <x-link href="{{ route('marketing.docs.schedule_styling') }}#remove-branding" class="es-slate2-accent font-medium underline">removing branding</x-link>.
+                <x-link href="{{ route('marketing.docs.creating_schedules') }}#integrations-email" class="es-slate2-accent font-medium underline">email settings</x-link>.
             </p>
         </div>
     </section>
@@ -1596,7 +1196,7 @@
     <section id="faq" class="es-slate2-rule scroll-mt-24 border-t py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>09</span></div>
+                <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>06</span></div>
                 <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Questions</p>
                 <h2 class="es-balance es-slate2-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                     Asked before <span class="es-slate2-grad">upgrading</span>.

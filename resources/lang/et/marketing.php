@@ -22,6 +22,6 @@ return [
     'ai_title' => 'AI sündmuste import: plakatist saab sündmus | Event Schedule',
     'ai_description' => 'Kleebi tekst või lohista plakat ja AI täidab sündmuse andmed: kuupäev, koht, esinejad, hind. Tasuta igas paketis, koos tõlkega 13 keelde.',
 
-    'calendar_sync_title' => 'Kahesuunaline kalendri sünkroonimine Google\'i, Outlooki ja CalDAV-iga',
-    'calendar_sync_description' => 'Kahesuunaline sünkroonimine Google Calendari, Outlooki ja mis tahes CalDAV-serveriga, tasuta igas paketis. Osalejad lisavad ühe sündmuse või tellivad sinu kalendri elava voo.',
+    'calendar_sync_title' => 'Kahesuunaline sünkroonimine Google\'i kalendri, Outlooki ja CalDAV-iga',
+    'calendar_sync_description' => 'Kahesuunaline sünkroonimine Google\'i kalendriga, lisaks Outlook ja CalDAV: sündmused lähevad salvestamisel välja, uued või muudetud imporditakse ise. Tasuta igas paketis.',
 ];

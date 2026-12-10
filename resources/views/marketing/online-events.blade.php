@@ -1,12 +1,12 @@
 <x-marketing-layout :hp="true">
-    <x-slot name="title">Online & Hybrid Event Hosting, Any Platform - Event Schedule</x-slot>
-    <x-slot name="description">Host virtual and hybrid events on Zoom, Google Meet or any link: paste it once and the ticket, the listing and the search markup follow. Free plan.</x-slot>
+    <x-slot name="title">Online Event Hosting: Virtual & Hybrid Events | Event Schedule</x-slot>
+    <x-slot name="description">Host online events on Zoom, Google Meet, Teams or YouTube Live: add the join link, sell tickets or take free sign-ups, and run virtual or hybrid events.</x-slot>
     <x-slot name="breadcrumbTitle">Online Events</x-slot>
 
     <x-slot name="structuredData">
     <x-seo.webpage
         name="Event Schedule - Online Events"
-        description="An online event is one link field on the event. Tick Online, paste the URL people join on, and the listing, the ticket and the search-engine markup follow. Tick In person as well and the same event is a hybrid." />
+        description="Host online events on Zoom, Google Meet, Teams or YouTube Live: add the join link, sell tickets or take free sign-ups, and run virtual or hybrid events." />
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -432,7 +432,7 @@
             [
                 'boxes' => [false, true],
                 'name' => 'Online only',
-                'listing' => 'The link\'s domain, so people can see it is a Zoom call without being able to walk into it, or just Online when the join details are not a web link.',
+                'listing' => 'The link\'s domain (a Zoom call, say), or just Online when the join details are not a web link.',
                 'ticket' => 'The whole join link, clickable when it is a web link.',
                 'schema' => 'OnlineEventAttendanceMode',
             ],
@@ -445,18 +445,18 @@
             ],
         ];
 
-        // Where one pasted URL actually turns up. Three stops, plus one honest gap.
+        // Where one pasted URL actually turns up. Three stops.
         $stops = [
             [
                 'label' => 'On the public listing',
                 'title' => 'The domain, and nothing more',
-                'body' => 'An online event with no venue shows the host of the link on its location line, or just Online when the join details are not a web link. Enough to tell somebody what they are joining, not enough to join it.',
+                'body' => 'An online event with no venue shows the host of the link on its location line: enough to tell somebody what they are joining, not enough to join it.',
                 'sample' => 'meet.google.com',
             ],
             [
                 'label' => 'On the ticket',
                 'title' => 'The whole link',
-                'body' => 'The ticket page carries the full join link at the top where the address would be, clickable when it is a web link. A free registration produces a ticket too, so people who signed up without paying get it as well.',
+                'body' => 'The ticket page carries the full join link where the address would be. A free registration produces a ticket too, so people who signed up without paying get it as well.',
                 // What the ticket actually prints: UrlUtils::clean() drops the scheme and any
                 // "www.", and the whole URL is the href. So no "https://" in this sample.
                 'sample' => 'meet.google.com/kfr-hxbz-qde',
@@ -467,7 +467,7 @@
                 // Scoped honestly: hasOnlineEvents in role/partials/calendar.blade.php reads
                 // eventsForFilters, which is the events in the month being viewed (or every
                 // future event in list view), not the whole calendar.
-                'body' => 'As soon as the dates a visitor is looking at include an event with a link, an Online toggle appears in the filters on your public schedule. Nobody has to tag anything for it to show up.',
+                'body' => 'When the dates a visitor is looking at include an event with a link, an Online toggle appears in the filters on your public schedule. Nobody has to tag anything.',
                 'sample' => 'Online only',
             ],
         ];
@@ -475,7 +475,7 @@
         $platforms = ['Zoom', 'Google Meet', 'Microsoft Teams', 'YouTube Live', 'Twitch', 'Jitsi', 'Webex', 'Discord', 'A page on your own site'];
 
         $steps = [
-            ['01', 'Tick Online', 'On the event, In person and Online are two separate boxes. Tick Online. Tick In person as well if the room is happening too.'],
+            ['01', 'Tick Online', 'On the event, In person and Online are two separate boxes. Tick Online, and In person as well if the room is happening too.'],
             ['02', 'Paste the link', 'One field, any URL: a meeting room, a stream, a page on your own site. There is no account to connect first.'],
             ['03', 'Publish it', 'The listing, the ticket, the Online filter and the search-engine markup all take their cue from that one field.'],
         ];
@@ -495,205 +495,57 @@
         // calendar invitation, whose notes link the ticket and never the join link;
         // ticket/view prints the whole event_url; emails/ticket_reminder prints it as a link
         // (docs: creating-schedules#ticket-reminders); edit.blade's hasKeyChange() offers the
-        // change notice when the link changes; ticket notes print on ticket/view under
-        // "Important information".
+        // change notice when the link changes.
         $linkTimeline = [
             [
                 'when' => 'Before anyone signs up',
                 'who' => 'Anyone who finds the event',
-                'sees' => 'The link\'s domain on the event page and in your schedule\'s listing, such as meet.google.com, or just Online. Enough to know which app to have ready, not enough to walk in.',
+                'sees' => 'The link\'s domain, such as meet.google.com, or just Online.',
             ],
             [
                 'when' => 'At sign-up or checkout',
                 'who' => 'The person who registered or bought',
-                'sees' => 'A confirmation email with their QR code, a button to their ticket page and, for a ticket or a registration (not a season pass), a calendar invitation whose notes link back to that ticket. The ticket page shows the whole join link.',
+                'sees' => 'A confirmation email with a button to their ticket page, which shows the whole join link.',
             ],
             [
                 'when' => 'Before it starts',
                 'who' => 'Everyone holding a ticket or a registration',
-                'sees' => 'The reminder email, with the join link in it as a link they can press. It goes 1 day before unless you choose 3 hours, 2 days or 3 days, and it is on every plan, on by default on Pro and Enterprise (on the free plan you switch it on under Tickets, Reminders). Anyone who signs up after the reminder time, season pass holders and imported attendees are not sent one.',
+                'sees' => 'The reminder email, with the join link in it, 1 day before unless you choose 3 hours, 2 days or 3 days. It is on every plan, and on by default on Pro and Enterprise.',
             ],
             [
                 'when' => 'When you change the link',
-                'who' => 'Ticket holders, and anyone on the interest list',
-                'sees' => 'The ticket page shows the new link as soon as you save, and so does any reminder still to go. Saving also offers to send a change notice, which goes only if you confirm it; on eventschedule.com the notice reaches ticket holders once the schedule has its own email settings.',
-            ],
-            [
-                'when' => 'After it ends',
                 'who' => 'Ticket holders',
-                'sees' => 'Their ticket page stays where it was. Anything you add to the ticket notes afterwards, a recording link for instance, shows there under Important information and not on the public page.',
+                'sees' => 'The ticket page shows the new link as soon as you save, and saving offers to send a change notice.',
             ],
         ];
 
-        $linkLeaks = [
-            [
-                'title' => 'The link pasted into the description',
-                'body' => 'The description is public on the event page, and it travels into the notes of an Add to calendar entry. A join link written there is a published link. Keep it in the Event URL field, which only the ticket and the reminder print in full.',
-            ],
-            [
-                'title' => 'A ticket forwarded to a friend',
-                'body' => 'Whoever has a ticket page\'s address can read the link on it. For a free session that rarely matters. For a paid one, turn on your meeting tool\'s waiting room and admit the names on your Sales list. Individual tickets give each guest in a booking a ticket of their own (free with Free registration, Pro on an event with ticket types), so one buyer is not handing the link to five.',
-            ],
-            [
-                'title' => 'One meeting room, used for a year',
-                'body' => 'A standing link is the easy choice for a free weekly group, and it is fine there. For a paid course, start a fresh room each term: a recurring event has one link field, so changing it once moves every future date, every ticket and every reminder still to be sent.',
-            ],
-            [
-                'title' => 'A link posted where strangers read it',
-                'body' => 'Once a link is on a public forum, nothing on the event page can call it back. Replace it, and lock the room or set a passcode in the meeting tool. For a session meant only for members, an Unlisted event (Enterprise) stays off your schedule, reachable only by its address, with a password if you set one.',
-            ],
-        ];
-
-        // Formats, not brands: what the audience does decides the tool. Platform facts here are
-        // kept general on purpose (plans and limits change), and none of them is an integration.
-        $formats = [
-            [
-                'name' => 'A meeting room',
-                'examples' => 'Zoom meetings, Google Meet, Microsoft Teams meetings, Jitsi',
-                'pick' => 'when the audience takes part: a class, a workshop, a support group, a Q&A where people speak. Everyone can unmute and turn a camera on.',
-                'watch' => 'Free tiers of meeting tools usually cap how long a group call can run. Check the limit on your plan against the length of the session, before the call ends itself halfway through.',
-            ],
-            [
-                'name' => 'A webinar',
-                'examples' => 'Zoom Webinars, Microsoft Teams webinars and town halls',
-                'pick' => 'when a few people present and many listen: a talk, a launch, a panel. Attendees stay muted unless a host brings them in, and questions arrive through a Q&A box a moderator can work through.',
-                'watch' => 'Webinar modes are often a higher tier or a paid add-on. Run through it once with the speakers before the day, so nobody meets the panelist controls live.',
-            ],
-            [
-                'name' => 'A live stream',
-                'examples' => 'YouTube Live, Twitch',
-                'pick' => 'when the audience is large and mostly watching: a concert, a screening, a keynote. Viewers need no account to watch, a chat runs beside the picture, and YouTube can keep the stream as a video on your channel when it ends.',
-                'watch' => 'Live streaming on a new YouTube channel may need switching on in advance, so set it up a week ahead. Stream as Unlisted when only the people with the link should find it.',
-            ],
-            [
-                'name' => 'A community space',
-                'examples' => 'Discord, a members\' area on your own site',
-                'pick' => 'when the same group meets again and again and talks between sessions: a reading group, a game night, a study circle. The invite is the link.',
-                'watch' => 'First-timers will need an account and a few minutes to find their way in. Say so on the event, and open the room ten minutes early.',
-            ],
-        ];
-
-        $platformQuestions = [
-            'How long can one session run on the plan you are on?',
-            'How many people can join, and what does the next person see once it is full?',
-            'Does an attendee need an account or an app? Every extra step loses a few people at the start time.',
-            'Can you hold people in a waiting room, or require a passcode?',
-            'Is the session recorded, where is the recording kept, and who can watch it?',
-            'Can it caption, and can it tell you who attended? Event Schedule knows who signed up; only the platform knows who turned up.',
-        ];
-
-        // Times in January, when London is UTC+0, New York UTC-5, Los Angeles UTC-8,
-        // Berlin UTC+1, Delhi UTC+5:30 and Sydney UTC+11 (daylight saving there).
-        $zoneZones = ['London', 'New York', 'Los Angeles', 'Berlin', 'Delhi', 'Sydney'];
-        $zoneRows = [
-            ['5:00 PM London', ['17:00', '12:00', '09:00', '18:00', '22:30', '04:00 +1 day']],
-            ['8:00 AM London', ['08:00', '03:00', '00:00', '09:00', '13:30', '19:00']],
-            ['8:00 PM New York', ['01:00 +1 day', '20:00', '17:00', '02:00 +1 day', '06:30 +1 day', '12:00 +1 day']],
-        ];
-
-        $runSheet = [
-            [
-                'when' => 'Two weeks out',
-                'title' => 'Make the room, then publish',
-                'body' => 'Create the meeting or the stream first, so the link is final when you paste it. Set a capacity: Free registration takes a limit per date, and each ticket type takes a quantity. Leave the meeting tool\'s own registration off unless you need it, or people sign up twice and the link on their ticket leads to a second form.',
-            ],
-            [
-                'when' => 'A week out',
-                'title' => 'Test it the way a guest will',
-                'body' => 'Register for your own event with a second email address, open the ticket on a phone, and press the link in a private browser window. That is the journey every attendee takes, and it is how you find the passcode nobody wrote down.',
-            ],
-            [
-                'when' => 'Set once',
-                'title' => 'Choose when the reminder goes',
-                'body' => 'The reminder reaches every ticket holder and registrant with the join link in it. A day before suits a session people plan an evening around; 3 hours before catches the people who signed up on a whim. It is one setting per schedule, at Edit schedule, Tickets, Reminders, so pick what suits most of what you run.',
-            ],
-            [
-                'when' => '15 minutes before',
-                'title' => 'Open the room early',
-                'body' => 'Start the meeting or stream with a holding slide up. Give one person the waiting room and the chat, so the speaker never has to look away to let somebody in or answer "is it starting?".',
-            ],
-            [
-                'when' => 'At the start',
-                'title' => 'Begin on time, and forgive the late',
-                'body' => 'Online audiences trickle in over the first five minutes. Open with something worth hearing that nothing later depends on: a welcome, the plan for the hour, a question for the chat.',
-            ],
-            [
-                'when' => 'The morning after',
-                'title' => 'Close the loop',
-                'body' => 'Put the recording link in the ticket notes and it shows on every attendee\'s ticket page, not the public one. On a weekly series those notes are shared by every date, so say which session a recording is from. On Pro, switch on feedback requests and each booking is asked for a star rating and a comment.',
-            ],
-        ];
-
-        $hybridNotes = [
-            ['Two ticket types, two limits', 'Give the room a ticket type with its seat count as the quantity, and the stream a type of its own. A ticket type with no price works on every plan; a priced one is Pro. Free registration has one limit for everybody, so it suits a hybrid only when the room could hold them all.'],
-            ['Every ticket carries both', 'The ticket shows the venue and the join link to every holder, so somebody who wakes up ill can still watch, and somebody online can see where the room is.'],
-            ['Mic the room for the people who are not in it', 'Repeat each question from the floor before you answer it, and put one person on the online chat so remote questions reach the stage.'],
-            ['Count the two audiences apart', 'Scanning tickets at the door counts the room. Who joined online is in your platform\'s attendance report, because Event Schedule never sees inside the stream.'],
-        ];
-
+        // Five questions, each one a search the page answered before the July redesign or
+        // answers now. Every answer is sourced in the sections above it.
         $faqs = [
             [
-                'q' => 'Which platforms can I use for an online event?',
-                'a' => 'Any of them, because it is a link and not an integration. Zoom, Google Meet, Microsoft Teams, YouTube Live, Twitch, Jitsi, a Discord invite or a page on your own site all work the same way: paste the URL people join on into the event\'s link field. There is no account to connect, nothing to reconnect when a token expires, and nothing read back from the platform, so Event Schedule does not show live viewer counts or who is in the room.',
-            ],
-            [
-                'q' => 'Who can see the join link?',
-                'a' => 'The public listing shows only the domain the event is hosted on, so a visitor can tell it is a Zoom call without being able to walk into it, or just Online when the join details are not a web link. The full link is printed on the ticket, at the top where the venue address would be, and it is clickable there when it is a web link. Free registration produces a ticket as well, so people who signed up without paying get the link the same way buyers do. The reminder email that goes before the event, 1 day before unless you choose another time, carries the full link too.',
+                'q' => 'How do I host an online event?',
+                'a' => 'Create the event, tick Online and paste the link people join on: Zoom, Google Meet, Microsoft Teams, YouTube Live or any other URL. There is no account to connect. Publish it, and the ticket and the reminder email carry the link. It is free on every plan.',
             ],
             [
                 'q' => 'Can one event be in person and online at the same time?',
-                'a' => 'Yes. In person and Online are two independent checkboxes on the event, so a hybrid is one event with both ticked rather than two events to keep in step. The listing keeps the venue name and address, the ticket carries the join link, and the event is published to search engines as a mixed-attendance event.',
+                'a' => 'Yes. In person and Online are two independent checkboxes, so a hybrid is one event with both ticked. The listing keeps the venue, the ticket carries the join link, and search engines are told it is a mixed-attendance event.',
             ],
             [
                 'q' => 'Can I sell tickets to an online event?',
-                'a' => 'Yes, and it works exactly the same for an online event as for a room: named ticket types with their own prices and quantities, and payment through your own Stripe or PayPal account. A ticket that carries a price is the Pro plan, '.plan_price($proMonthly).' a month, which also adds per-attendee tickets and the ticket waitlist. Event Schedule charges zero platform fees on every plan, so past the payment provider\'s own processing the money is yours. Free registration with a capacity limit is on the free plan, unlimited, and the cap is counted per date.',
-            ],
-            [
-                'q' => 'What time will people in other countries see?',
-                'a' => 'The time you enter is anchored to your schedule\'s timezone rather than to whichever device typed it. The event page and the ticket print it in that timezone, with the zone beside it (8:00 PM EST, for instance), for everybody. They do not convert it per visitor, so if your audience is spread out, add the hour in one or two of their zones to the description. Add to calendar is the part that converts: the calendar file is stamped in UTC, so an attendee\'s own calendar shows the hour they should turn up, and so does the live feed they can subscribe to.',
-            ],
-            [
-                'q' => 'Does the join link go into the calendar file?',
-                'a' => 'No. The .ics that Add to calendar downloads, the Google and Outlook links beside it and the live feed a visitor can subscribe to all put the venue address in the location field. An online event has no address to put there, so the entry lands without a join link, although the feed\'s entry does link back to the event page. The calendar invitation attached to the confirmation of a ticket or a registration (not a season pass) is the useful one: its notes link to the attendee\'s own ticket, one tap from the join link. Avoid pasting the link into the event description, which travels into calendar notes but is public on your event page as well.',
-            ],
-            [
-                'q' => 'How do I stop people sharing the link to my online event?',
-                'a' => 'You cannot stop a link being copied, so make a copied link worth less. Keep it out of the description and in the Event URL field, where only the ticket and the reminder show it in full. For a paid session, use your meeting tool\'s waiting room or passcode and admit the names on your Sales list. Start a fresh room for each paid course rather than reusing one for a year. If a link does leak, replace it on the event: every ticket and every reminder still to go shows the new one at once.',
-            ],
-            [
-                'q' => 'When should attendees get the join link?',
-                'a' => 'Twice: once when they sign up, so they know where it will be, and again shortly before it starts, when they actually need it. In Event Schedule the ticket page shows the link from the moment someone registers or buys, and the reminder email carries it again before the session (on by default on Pro and Enterprise, one switch on the free plan), 1 day before by default, or 3 hours, 2 days or 3 days if you choose. For an evening session people sign up for on impulse, 3 hours before is the reminder that gets them there.',
-            ],
-            [
-                'q' => 'Which is best for an online event: Zoom, Google Meet, Teams or YouTube Live?',
-                'a' => 'Choose by what the audience does. If people will talk, a meeting room such as Zoom, Google Meet or a Teams meeting. If a few present and many listen, a webinar mode, which keeps attendees muted and collects questions. If the audience is large and only watching, a stream such as YouTube Live, which needs no account to watch. Then check the length limit on your plan, the attendee cap, the waiting room and where the recording goes. Event Schedule takes the link from any of them the same way.',
-            ],
-            [
-                'q' => 'How do I share the recording with the people who registered?',
-                'a' => 'Record with your platform, upload it where you keep video (an unlisted YouTube video works), and add the link to the event\'s ticket notes. Ticket notes print on every attendee\'s ticket page under Important information, and not on the public event page, so the people who signed up find it where they found the join link. To share it with everybody, put it in the event description instead, or send it to your followers in a newsletter.',
-            ],
-            [
-                'q' => 'What happens if a session moves or is cancelled?',
-                'a' => 'When you save a new date for a one-off session, a new join link or a cancellation, Event Schedule offers to send a notice, and it goes only if you confirm it. It reaches anyone who left an email address on the event page under "Tell me if anything changes" or "Tell me when tickets go on sale" (the "Notify me" card, once you switch it on), and everyone registered too, which on eventschedule.com needs your schedule to send through its own SMTP server. The ticket shows the new link as soon as you save, and a calendar subscribed to your live feed picks up a new time on its next refresh. A Stripe, PayPal or Razorpay sale can be refunded in full or in part from the Sales page, with the money going back through the provider. The app does not email the buyer about a refund, so tell them yourself.',
-            ],
-            [
-                'q' => 'Do I need a paid plan to run online events?',
-                'a' => 'No. Online events are on the free plan, along with recurring dates, sub-schedules, the embeddable calendar, two-way calendar sync, built-in analytics and unlimited free registration. Pro is '.plan_price($proMonthly).' a month for charging admission at all, plus per-attendee tickets and the ticket waitlist.',
+                'a' => 'Yes, exactly as for a room: ticket types with their own prices and quantities, paid through your own Stripe or PayPal account. A ticket with a price is the Pro plan, '.plan_price($proMonthly).' a month, and Event Schedule charges zero platform fees. Free registration with a capacity limit is on the free plan.',
             ],
         ];
 
         $dotSections = [
-            ['top', 'The second box'],
-            ['boxes', 'Two boxes'],
-            ['shapes', 'Three shapes'],
+            ['top', 'Online event hosting'],
+            ['boxes', 'Online, in person, hybrid'],
+            ['shapes', 'Three combinations'],
             ['link', 'Where the link goes'],
             ['guard', 'Who sees the link'],
-            ['any', 'Any link at all'],
-            ['pick', 'Choosing the tool'],
-            ['sell', 'Charging for it'],
-            ['time', 'The hour it starts'],
-            ['runsheet', 'Run sheet'],
-            ['rest', 'Everything else'],
+            ['any', 'Any platform'],
+            ['sell', 'Tickets'],
+            ['time', 'Time zones'],
+            ['rest', 'Series and drafts'],
             ['who', 'Who goes live'],
             ['faq', 'Questions'],
             ['claim', 'Go live'],
@@ -721,12 +573,12 @@
                             <span class="es-golive-pip" aria-hidden="true"></span>
                             <span class="es-golive-muted text-sm font-medium tracking-wide">Online and hybrid event hosting</span>
                         </x-marketing.hero-eyebrow>
-                        <span class="es-mask"><span class="es-mask-line">Going live is</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">one <span class="es-golive-accent">checkbox.</span></span></span>
+                        <span class="es-mask"><span class="es-mask-line">Host online events</span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">on <span class="es-golive-accent">any platform.</span></span></span>
                     </h1>
 
                     <p class="es-fade-up es-d-2 es-golive-muted mb-10 max-w-xl text-lg sm:text-xl">
-                        An event can be in a room, on a link, or both at once. Tick Online, paste the URL people join on, and the listing, the ticket and the markup search engines read all follow from that one field.
+                        To host an online event, tick Online and paste the link people join on: a Zoom or Google Meet room, a Teams meeting, a YouTube Live stream. Your schedule lists it, the ticket and the reminder email carry the link, and ticking In person as well makes it a hybrid. Free on every plan.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col items-start gap-4 sm:flex-row">
@@ -769,7 +621,7 @@
                         </div>
 
                         <p class="es-golive-muted es-golive-hr mt-6 pt-4 text-xs">
-                            That is the whole feature: one box and one field, on the same form you already fill in. Everything further down this page is what the product does with them.
+                            One box and one field, on the same event form you already fill in.
                         </p>
                     </div>
                 </div>
@@ -810,10 +662,10 @@
                         <span class="es-golive-mark-label">In person + Online</span>
                     </div>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Two boxes, <span class="es-golive-lit">not a switch.</span>
+                        Virtual, in person <span class="es-golive-lit">or hybrid.</span>
                     </h2>
                     <p class="mt-5 text-lg es-golive-onmuted" data-reveal style="--reveal-delay: 0.15s;">
-                        Most calendars make you choose. Here they are independent, which is the only reason a hybrid can be one event instead of two.
+                        In person and Online are independent, so a virtual, in-person or hybrid event is still one event.
                     </p>
                 </div>
 
@@ -889,7 +741,7 @@
                     One event, <span class="es-golive-accent">three shapes.</span>
                 </h2>
                 <p class="es-golive-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    Two boxes give three sensible states, and each one changes what a visitor sees, what a ticket holder gets and what a search engine is told. Nothing here needs configuring.
+                    Each combination changes what a visitor sees, what a ticket holder gets and what a search engine is told. Nothing needs configuring.
                 </p>
             </div>
 
@@ -949,7 +801,7 @@
                     You paste it once. <span class="es-golive-accent">It lands in three places.</span>
                 </h2>
                 <p class="es-golive-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    And it is deliberately not the same link in all three. The public gets the domain at most; the people who signed up get the door.
+                    The public gets the domain at most; the people who signed up get the door.
                 </p>
             </div>
 
@@ -985,13 +837,13 @@
                          scheme, and the full URL stays behind it as the href. --}}
                     <p class="es-golive-url mb-5">meet.google.com/kfr-hxbz-qde</p>
                     <p class="es-golive-muted text-xs">
-                        This is the ticket, not the listing. A paid ticket and a free registration both produce one, and both carry the link. Change the link later and the same ticket shows the new one, because it is read from the event each time the ticket opens. The reminder email before the session carries it too.
+                        A paid ticket and a free registration both carry the link, read from the event each time the ticket opens, so a changed link shows at once.
                     </p>
                 </div>
             </div>
 
             <p class="es-golive-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
-                One honest gap: Add to calendar, and the live feed a visitor can subscribe to, write the venue address into the calendar entry, so an online event lands there without a join link. The calendar invitation attached to the confirmation email does better: its notes link to the attendee's own ticket, one tap from the link. The description travels into calendar notes as well, but the description is public, so the link does not belong there.
+                One gap: Add to calendar writes the venue address into the calendar entry, so an online event lands there without a join link. Keep the link out of the description too, which is public.
             </p>
         </div>
     </section>
@@ -1013,7 +865,7 @@
                     Who sees the link, <span class="es-golive-accent">and when.</span>
                 </h2>
                 <p class="es-golive-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    A join link is a key anybody can copy. The arrangement that holds up is the one where the people who signed up always have the current link, and nobody else is shown it in the first place.
+                    The people who signed up always have the current link, and nobody else is shown it.
                 </p>
             </div>
 
@@ -1045,15 +897,6 @@
                 </p>
             </div>
 
-            <h3 class="es-golive-ink mt-16 mb-6 text-center text-2xl font-black tracking-tight" data-reveal>How links leak, and the fix for each</h3>
-            <div class="grid gap-6 md:grid-cols-2" data-reveal-group="90">
-                @foreach ($linkLeaks as $leak)
-                    <div class="es-golive-card flex flex-col p-7" data-reveal="panel">
-                        <h4 class="es-golive-ink mb-2 text-lg font-bold">{{ $leak['title'] }}</h4>
-                        <p class="es-golive-muted text-sm leading-relaxed">{{ $leak['body'] }}</p>
-                    </div>
-                @endforeach
-            </div>
         </div>
     </section>
 
@@ -1075,7 +918,7 @@
                         If you can copy the link, <span class="es-golive-accent">it works.</span>
                     </h2>
                     <p class="es-golive-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.1s;">
-                        There is no platform picker on this form, and that is the feature. Event Schedule holds a URL. Whatever is on the other end of it is yours to run.
+                        There is no platform picker: Event Schedule holds a URL, and whatever is on the other end is yours to run.
                     </p>
                     <ul class="es-golive-muted space-y-3" data-reveal-group="70">
                         <li class="flex gap-3" data-reveal>
@@ -1088,7 +931,7 @@
                         </li>
                         <li class="flex gap-3" data-reveal>
                             <svg aria-hidden="true" class="es-golive-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                            <span>Being straight with you: because nothing is read back, there are no live viewer counts and no in-room attendance here. What the platform knows stays with the platform.</span>
+                            <span>Because nothing is read back, there are no live viewer counts or in-room attendance here.</span>
                         </li>
                     </ul>
                 </div>
@@ -1123,52 +966,6 @@
                     </div>
                     @endif
                 </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 5b. Choosing the tool                                        -->
-    <!-- ============================================================ -->
-    <section id="pick" class="es-golive-alt scroll-mt-24 py-20 lg:py-28">
-        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-golive-mark mb-5" data-reveal>
-                    <span class="es-golive-boxes" aria-hidden="true">
-                        <span class="es-golive-box"></span>
-                        <span class="es-golive-box es-golive-box-on"></span>
-                    </span>
-                    <span class="es-golive-mark-label">Choosing the tool</span>
-                </div>
-                <h2 class="es-balance es-golive-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Meeting, webinar or stream: <span class="es-golive-accent">pick by what the audience does.</span>
-                </h2>
-                <p class="es-golive-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    The brand matters less than the format. Decide whether your audience will talk, ask, or only watch, and the shortlist writes itself. Whatever you choose, the event takes its link the same way.
-                </p>
-            </div>
-
-            <div class="grid gap-6 md:grid-cols-2" data-reveal-group="90">
-                @foreach ($formats as $format)
-                    <div class="es-golive-card flex flex-col p-7" data-reveal="panel">
-                        <h3 class="es-golive-ink text-xl font-bold">{{ $format['name'] }}</h3>
-                        <p class="es-golive-accent mt-1 mb-4 text-sm font-semibold">{{ $format['examples'] }}</p>
-                        <p class="es-golive-muted text-sm leading-relaxed"><span class="es-golive-ink font-semibold">Pick it</span> {{ $format['pick'] }}</p>
-                        <p class="es-golive-muted es-golive-hr mt-auto pt-4 text-sm leading-relaxed"><span class="es-golive-ink font-semibold">Watch for:</span> {{ $format['watch'] }}</p>
-                    </div>
-                @endforeach
-            </div>
-
-            <div class="es-golive-card mt-8 p-7 sm:p-8" data-reveal="panel">
-                <p class="es-golive-tag mb-4">Six questions before you settle on one</p>
-                <ol class="grid gap-x-8 gap-y-3 md:grid-cols-2">
-                    @foreach ($platformQuestions as $questionIndex => $platformQuestion)
-                        <li class="flex gap-3">
-                            <span class="es-golive-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($questionIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-golive-muted text-sm leading-relaxed">{{ $platformQuestion }}</span>
-                        </li>
-                    @endforeach
-                </ol>
             </div>
         </div>
     </section>
@@ -1253,7 +1050,7 @@
                     An audience with <span class="es-golive-accent">no single hour.</span>
                 </h2>
                 <p class="es-golive-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    The moment the room stops being the location, your audience stops sharing a clock. Here is exactly how the time is handled, including the part that is on you.
+                    Online, your audience stops sharing a clock. Here is how the time is handled.
                 </p>
             </div>
 
@@ -1264,153 +1061,28 @@
                 </div>
                 <div class="es-golive-card p-7" data-reveal="panel">
                     <h3 class="es-golive-ink mb-2 text-lg font-bold">Add to calendar converts</h3>
-                    <p class="es-golive-muted text-sm leading-relaxed">The calendar file is stamped in UTC, so when somebody saves the event their own calendar shows it in their own hours. The same goes for "Subscribe to all events" in that menu: a live feed, stamped the same way, that also follows a session you move.</p>
+                    <p class="es-golive-muted text-sm leading-relaxed">The calendar file is stamped in UTC, so somebody who saves the event sees it in their own hours, and so does the feed they can subscribe to.</p>
                 </div>
                 <div class="es-golive-card p-7" data-reveal="panel">
                     <h3 class="es-golive-ink mb-2 text-lg font-bold">The part that is on you</h3>
                     <p class="es-golive-muted text-sm leading-relaxed">The event page and the ticket print your schedule's time with its zone beside it, 8:00 PM EST say, for everybody. They do not convert it per visitor, so if you sell across timezones, add the hour in your audience's main zones to the description.</p>
                 </div>
             </div>
-            <div class="es-golive-card mt-10 p-4 sm:p-7" data-reveal="panel">
-                <h3 class="es-golive-ink mb-2 text-xl font-bold">Picking the hour for a spread-out audience</h3>
-                <p class="es-golive-muted mb-6 text-sm leading-relaxed">No start time suits everybody, so choose which regions share it. Three candidates, worked for a date in January:</p>
-                <div class="es-golive-tablewrap">
-                    <table class="es-golive-table">
-                        <caption class="sr-only">The same start time in six cities, in January</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">Start</th>
-                                @foreach ($zoneZones as $zoneCity)
-                                    <th scope="col">{{ $zoneCity }}</th>
-                                @endforeach
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($zoneRows as [$zoneStart, $zoneTimes])
-                                <tr>
-                                    <th scope="row"><span class="block text-sm">{{ $zoneStart }}</span></th>
-                                    @foreach ($zoneTimes as $zoneTime)
-                                        <td><span class="whitespace-nowrap">{{ $zoneTime }}</span></td>
-                                    @endforeach
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-                <div class="es-golive-hr mt-6 grid gap-6 pt-6 md:grid-cols-2">
-                    <p class="es-golive-muted text-sm leading-relaxed">
-                        <span class="es-golive-ink font-semibold">Read it as overlaps.</span> Europe and the Americas meet in the European late afternoon. Europe and India meet in the European morning. The Americas and Australia meet in the American evening. When one session cannot cover the audience you have, run it twice at two hours: Clone Event copies an event in one step.
-                    </p>
-                    <p class="es-golive-muted text-sm leading-relaxed">
-                        <span class="es-golive-ink font-semibold">Watch the weeks the clocks change.</span> The US moves its clocks on the second Sunday of March and the first Sunday of November; Europe on the last Sundays of March and October. In the weeks between, New York is four hours behind London instead of five, and a weekly session set in one zone starts an hour earlier or later for the other.
-                    </p>
-                </div>
-            </div>
         </div>
     </section>
 
     <!-- ============================================================ -->
-    <!-- 7b. The run sheet                                            -->
-    <!-- ============================================================ -->
-    <section id="runsheet" class="es-golive-rule-t scroll-mt-24 py-20 lg:py-28">
-        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-golive-mark mb-5" data-reveal>
-                    <span class="es-golive-boxes" aria-hidden="true">
-                        <span class="es-golive-box"></span>
-                        <span class="es-golive-box es-golive-box-on"></span>
-                    </span>
-                    <span class="es-golive-mark-label">Run sheet</span>
-                </div>
-                <h2 class="es-balance es-golive-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    From two weeks out <span class="es-golive-accent">to the morning after.</span>
-                </h2>
-                <p class="es-golive-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    An online session loses people in different places from a room: at the start time, at a link that asks for a passcode, and to a reminder that came too early to remember. This order catches each of them.
-                </p>
-            </div>
-
-            <ol class="grid gap-6 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="90">
-                @foreach ($runSheet as $runStep)
-                    <li class="es-golive-card flex flex-col p-7" data-reveal="panel">
-                        <p class="es-golive-tag mb-3">{{ $runStep['when'] }}</p>
-                        <h3 class="es-golive-ink mb-2 text-lg font-bold">{{ $runStep['title'] }}</h3>
-                        <p class="es-golive-muted text-sm leading-relaxed">{{ $runStep['body'] }}</p>
-                    </li>
-                @endforeach
-            </ol>
-
-            <div class="es-golive-card mt-10 p-7 sm:p-9" data-reveal="panel">
-                <div class="es-golive-mark mb-4">
-                    <span class="es-golive-boxes" aria-hidden="true">
-                        <span class="es-golive-box es-golive-box-on"></span>
-                        <span class="es-golive-box es-golive-box-on"></span>
-                    </span>
-                    <span class="es-golive-mark-label">If the room is happening too</span>
-                </div>
-                <h3 class="es-golive-ink mb-6 text-2xl font-black tracking-tight">Running a hybrid without shortchanging either half</h3>
-                <div class="grid gap-x-10 gap-y-5 md:grid-cols-2">
-                    @foreach ($hybridNotes as [$hybridTitle, $hybridBody])
-                        <div>
-                            <h4 class="es-golive-ink font-bold">{{ $hybridTitle }}</h4>
-                            <p class="es-golive-muted mt-1.5 text-sm leading-relaxed">{{ $hybridBody }}</p>
-                        </div>
-                    @endforeach
-                </div>
-                <p class="es-golive-muted es-golive-hr mt-7 pt-5 text-sm">
-                    On a venue's own schedule, In person is always ticked, so adding a stream to a night there is ticking Online and pasting the link.
-                    <a href="{{ marketing_url('/features/check-in') }}" class="es-golive-link font-semibold hover:underline">How door check-in works</a>
-                </p>
-            </div>
-
-            <div class="mt-10 grid gap-6 md:grid-cols-3" data-reveal-group="90">
-                <a href="{{ marketing_url('/features/feedback') }}" class="es-golive-hover es-golive-card group flex flex-col p-6 transition-all duration-200" data-reveal>
-                    <div class="mb-2 flex flex-wrap items-center gap-2">
-                        <h3 class="es-golive-hover-title es-golive-ink text-lg font-bold transition-colors">Ask what they thought</h3>
-                        <span class="es-golive-plan es-golive-plan-pro">Pro</span>
-                    </div>
-                    <p class="es-golive-muted mb-4 text-sm leading-relaxed">A feedback request after the session asks for a star rating and a comment. Off until you switch it on.</p>
-                    <span class="es-golive-hover-arrow es-golive-muted mt-auto text-xs font-semibold transition-colors">Post-event feedback</span>
-                </a>
-                <a href="{{ marketing_url('/features/fan-videos') }}" class="es-golive-hover es-golive-card group flex flex-col p-6 transition-all duration-200" data-reveal>
-                    <div class="mb-2 flex flex-wrap items-center gap-2">
-                        <h3 class="es-golive-hover-title es-golive-ink text-lg font-bold transition-colors">Let them talk back</h3>
-                        <span class="es-golive-plan">Free</span>
-                    </div>
-                    <p class="es-golive-muted mb-4 text-sm leading-relaxed">Comments, photos and YouTube links on the event page, each one waiting for your approval before it shows.</p>
-                    <span class="es-golive-hover-arrow es-golive-muted mt-auto text-xs font-semibold transition-colors">Fan content</span>
-                </a>
-                <a href="{{ marketing_url('/features/polls') }}" class="es-golive-hover es-golive-card group flex flex-col p-6 transition-all duration-200" data-reveal>
-                    <div class="mb-2 flex flex-wrap items-center gap-2">
-                        <h3 class="es-golive-hover-title es-golive-ink text-lg font-bold transition-colors">Put a question to the room</h3>
-                        <span class="es-golive-plan es-golive-plan-pro">Pro</span>
-                    </div>
-                    <p class="es-golive-muted mb-4 text-sm leading-relaxed">Polls on the event page, voted on by visitors who sign in, for the question that should outlive the chat.</p>
-                    <span class="es-golive-hover-arrow es-golive-muted mt-auto text-xs font-semibold transition-colors">Event polls</span>
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 8. Everything else: bento                                    -->
+    <!-- 8. A series, and a draft: bento                              -->
     <!-- ============================================================ -->
     <section id="rest" class="es-golive-alt scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-golive-mark mb-5" data-reveal>
-                    <span class="es-golive-boxes" aria-hidden="true">
-                        <span class="es-golive-box"></span>
-                        <span class="es-golive-box es-golive-box-on"></span>
-                    </span>
-                    <span class="es-golive-mark-label">Everything else</span>
-                </div>
                 <h2 class="es-balance es-golive-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    The rest of the calendar comes with it.
+                    An online event calendar, not just a link.
                 </h2>
             </div>
 
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="110">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-3" data-reveal-group="110">
                 <!-- 1 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
                     <div class="es-tilt-inner es-golive-card relative flex h-full flex-col overflow-hidden p-7">
@@ -1419,8 +1091,9 @@
                                 <h3 class="es-golive-ink text-xl font-bold">A weekly session is one event</h3>
                                 <span class="es-golive-plan">Free</span>
                             </div>
-                            <p class="es-golive-muted mb-4">Set the days it runs and it repeats on its own. Change the link once and every future date follows, which is the whole reason a recurring online series is worth setting up as one record.</p>
-                            <p class="es-golive-muted text-sm">Skipping a week is a date exception: the date simply is not on the calendar, so nobody turns up to an empty room.</p>
+                            <p class="es-golive-muted">Set the days it runs and it repeats on its own. Change the link once and every future date follows. Skip a week with a date exception and that date is simply not on the calendar, so nobody turns up to an empty room.
+                                <a href="{{ marketing_url('/features/recurring-events') }}" class="es-golive-link font-medium hover:underline">Recurring events</a>
+                            </p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1441,71 +1114,10 @@
                         <div class="es-ring-glow" aria-hidden="true"></div>
                     </div>
                 </div>
-
-                <!-- 3 -->
-                <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-golive-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="relative z-10">
-                            <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-golive-ink text-xl font-bold">Strands, not folders</h3>
-                                <span class="es-golive-plan">Free</span>
-                            </div>
-                            <p class="es-golive-muted">Sub-schedules group and colour-code what you run, so the online series and the room dates read apart on one link.</p>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 4 -->
-                <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-golive-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="relative z-10">
-                            <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-golive-ink text-xl font-bold">Tell the people who follow you</h3>
-                                <span class="es-golive-plan">Free</span>
-                            </div>
-                            <p class="es-golive-muted mb-4">People who subscribe by email get a digest when you publish new sessions, at most one every three days, without you writing a word. Anything more is a newsletter you send to them and to your followers, on the free plan, with open and click rates afterwards.</p>
-                            <p class="es-golive-muted text-sm">The newsletter allowance counts recipients rather than sends: 10 a month on Free, 100 on Pro, 1,000 on Enterprise. <a href="{{ marketing_url('/features/newsletters') }}" class="es-golive-link font-medium hover:underline">How newsletters work</a></p>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 5 -->
-                <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-golive-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="relative z-10">
-                            <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-golive-ink text-xl font-bold">On the site you have</h3>
-                                <span class="es-golive-plan">Free</span>
-                            </div>
-                            <p class="es-golive-muted">Embed the calendar on your own site so the sessions live where people already look you up.</p>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 6 -->
-                <div class="es-bento group relative lg:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-golive-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="relative z-10">
-                            <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-golive-ink text-xl font-bold">What actually happened</h3>
-                                <span class="es-golive-plan">Free</span>
-                            </div>
-                            <p class="es-golive-muted mb-4">Built-in analytics show page views, the devices people came on and where the traffic came from, so you can tell which announcement did the work.</p>
-                            <p class="es-golive-muted text-sm">That is what they measure, and nothing more: they are page analytics, not audience analytics from inside your stream.</p>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
             </div>
         </div>
     </section>
+
 
     <!-- ============================================================ -->
     <!-- 9. Three steps                                               -->
@@ -1521,7 +1133,7 @@
                     <span class="es-golive-mark-label">Going live</span>
                 </div>
                 <h2 class="es-balance es-golive-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                    Three steps
+                    How to host an online event
                 </h2>
             </div>
 
@@ -1621,7 +1233,7 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <h2 class="es-balance es-golive-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal>
-                    Who ticks the <span class="es-golive-accent">second box</span>
+                    Who hosts <span class="es-golive-accent">online events</span>
                 </h2>
                 <p class="es-golive-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Same field, different evenings. Each of these has a page of its own.
@@ -1705,7 +1317,7 @@
                         <span class="es-golive-mark-label">Free plan</span>
                     </div>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        Tick the box. <span class="es-golive-lit">Go live.</span>
+                        Host your next online event. <span class="es-golive-lit">Free.</span>
                     </h2>
                     <p class="mx-auto mb-10 max-w-2xl text-lg es-golive-onmuted">
                         Online events, recurring dates and unlimited free registration are on the free plan. {{ plan_price($proMonthly) }} a month is what puts a price on a ticket, and nothing is taken from the sale either way.

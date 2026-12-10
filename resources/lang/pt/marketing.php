@@ -22,6 +22,6 @@ return [
     'ai_title' => 'Importação de eventos com IA: do flyer ao evento | Event Schedule',
     'ai_description' => 'Cole o texto ou arraste um flyer e a IA preenche os dados do evento: data, local, artistas e preço. Grátis em todos os planos, com tradução para 13 idiomas.',
 
-    'calendar_sync_title' => 'Sincronização bidirecional de calendário com Google, Outlook e CalDAV',
-    'calendar_sync_description' => 'Sincronização bidirecional com Google Calendar, Outlook e qualquer servidor CalDAV, grátis em todos os planos. Participantes adicionam um evento ou assinam o feed do seu calendário ao vivo.',
+    'calendar_sync_title' => 'Sincronização bidirecional com Google Agenda, Outlook e CalDAV',
+    'calendar_sync_description' => 'Sincronização bidirecional com o Google Agenda, além de Outlook e CalDAV: os eventos saem ao salvar, e os novos ou alterados são importados sozinhos. Grátis em todos os planos.',
 ];

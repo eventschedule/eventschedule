@@ -1,12 +1,12 @@
 <x-marketing-layout :hp="true">
-    <x-slot name="title">Recurring Events: Schedule and Ticket a Series | Event Schedule</x-slot>
-    <x-slot name="description">How to schedule recurring events: weekly, every other week, the 2nd Tuesday, holidays skipped, tickets per date, season passes and calendar feeds.</x-slot>
+    <x-slot name="title">Recurring Events: Flexible Repeat Scheduling | Event Schedule</x-slot>
+    <x-slot name="description">Schedule recurring events daily, weekly, biweekly, monthly or yearly. End after N occurrences or on a date, skip dates, and sell tickets per occurrence.</x-slot>
     <x-slot name="breadcrumbTitle">Recurring Events</x-slot>
 
     <x-slot name="structuredData">
     <x-seo.webpage
         name="Event Schedule Recurring Events"
-        description="How to schedule recurring events: weekly, every other week, the 2nd Tuesday, holidays skipped, tickets per date, season passes and calendar feeds." />
+        description="Schedule recurring events daily, weekly, biweekly, monthly or yearly. End after N occurrences or on a date, skip dates, and sell tickets per occurrence." />
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -577,9 +577,9 @@
         // The stop percentages are measured on the same 35-day ruler.
         $endRail = $rail(35, [3]);
         $ends = [
-            ['never', 'Never', 'It keeps producing dates until you change it.', null],
-            ['on_date', 'On a date', 'The last date is 25 March. Nothing after it.', 71.4],
-            ['after_events', 'After a number of dates', 'Three dates, then it is done.', 51.4],
+            ['never', 'Never', 'It keeps producing occurrences until you change it.', null],
+            ['on_date', 'On a date', 'The last occurrence is 25 March. Nothing after it.', 71.4],
+            ['after_events', 'After a number of occurrences', 'Three occurrences, then the series is done.', 51.4],
         ];
 
         // Date exceptions, on one three-week ruler of Tuesdays.
@@ -607,145 +607,57 @@
             ['Thu 16 Apr', 0],
         ];
 
+        // Five questions, each one a search the page used to answer and lost after
+        // the July redesign. Every answer is sourced in the sections above it.
         $faqs = [
             [
-                'q' => 'What is a recurring event?',
-                'a' => 'One event that happens again on a pattern: a weekly class, a monthly market, an annual festival. It is set up once, as a repeat rule (which days, and how often), an end (never, a last date or a number of dates) and its exceptions (dates taken out, dates added), and every date after that is generated from it. Editing the event changes every date, while each date keeps its own page, its own ticket count and its own check-in.',
+                'q' => 'How do I schedule a recurring event?',
+                'a' => 'Give the event its first date and start time and choose Recurring beside the date. Pick a frequency, tick the days for the weekly patterns, choose when it ends, and list any dates to skip or add. It is free on every plan.',
             ],
             [
-                'q' => 'How do I set up a recurring event?',
-                'a' => 'Create the event with its first date and start time and choose Recurring beside the date. Pick a frequency (daily, weekly, every N weeks, monthly on the same date, monthly on the same weekday, or yearly), tick the days for the two weekly patterns, choose when it ends, and add any dates to exclude or include. All of it is free on every plan, and the Events guide walks through each field.',
-            ],
-            [
-                'q' => 'What recurrence patterns are available?',
-                'a' => 'Six. Daily, weekly on the days of the week you tick, every N weeks on the days you tick (from 2 to 52 weeks), monthly on the same date, monthly on the same weekday, and yearly. The day-of-week checkboxes only appear for the weekly and every-N-weeks patterns; the monthly and yearly patterns take their day from the event\'s own start date, so a monthly event that starts on the second Tuesday keeps landing on the second Tuesday.',
-            ],
-            [
-                'q' => 'Can an event repeat on the last Friday of the month?',
-                'a' => 'Not as one setting. Monthly on the same weekday means the nth weekday counted from the start of the month, so there is a fourth Friday but no "last". The workaround takes a minute a year: start the series on a fourth Friday, then in each month that has five Fridays, exclude the fourth and include the fifth. "The second and fourth Tuesday" needs a different fix: two series, one starting on a second Tuesday and one on a fourth.',
-            ],
-            [
-                'q' => 'Can I change a single date without changing the rest?',
-                'a' => 'Not from inside the series, and it is worth knowing exactly where the line falls. A recurring event is one record: the name, the start time, the length, the description and the ticket types belong to the whole loop, so editing the start time moves every date. What is genuinely per date is the part that has to be: ticket inventory, registration capacity, check-in, each date\'s own page, and the list of people who asked to hear about that date. If one date is really a different event, take it out with an Exclude Date and add it back as its own event.',
-            ],
-            [
-                'q' => 'Can I add or skip specific dates in a recurring series?',
-                'a' => 'Yes. Exclude Dates take a date out of the pattern, and Include Dates add a date the pattern would not have produced. Exclude wins if a date is in both lists, and an included date is kept even when it falls outside the pattern or past the end condition, so a one-off extra session does not need the loop rebuilt around it.',
-            ],
-            [
-                'q' => 'What do guests see on a date I removed?',
-                'a' => 'Nothing. The date is simply not on the calendar. There is no struck-through row and no cancellation notice, so an excluded date reads as "we are not on that week" rather than as something having gone wrong.',
-            ],
-            [
-                'q' => 'What happens to tickets already sold when I change a recurring event?',
-                'a' => 'Every sold ticket keeps the date it was bought for. Change the start time and those tickets take the new time, and because the time belongs to the whole series, every date moves together. A series sends no automatic notice for a change of time, so write to the buyers of the dates it affects. Taking out a date that has sales leaves those tickets on a night that is no longer on the calendar, so refund or talk to those buyers first.',
-            ],
-            [
-                'q' => 'Can two sittings on the same day be one recurring event?',
-                'a' => 'No, and that is worth saying plainly. A recurring event carries one start time and one length, so it produces at most one date per day it falls on. A matinee and an evening, or a morning class and a lunchtime class, are two events with two patterns. It is slightly more setup, and it keeps the two start times and their tickets properly apart.',
+                'q' => 'Can a recurring event end after a number of occurrences?',
+                'a' => 'Yes. Like Google Calendar\'s "Ends after N occurrences", a series here ends never, on a date, or after a number of occurrences. A date you add with Include Dates is kept even past the end, so one extra session does not mean rebuilding the series.',
             ],
             [
                 'q' => 'How do I sell tickets for a recurring event?',
-                'a' => 'Add ticket types to the series and each date sells from its own allowance, so one night selling out does not close the next, and a buyer buys from the page of the date they want. Free registration with a capacity limit is free on every plan. Tickets with a price, a season pass for the whole run and the waitlist for paid tickets are Pro, and Event Schedule takes no platform fee on any of them.',
+                'a' => 'Add ticket types to the series and each occurrence sells from its own allowance. For a weekly event the usual pricing model is a ticket per date plus a season pass for regulars, which covers every date once. Free registration with a capacity limit is free on every plan; paid tickets and passes are Pro, with no platform fee.',
             ],
             [
-                'q' => 'How do recurring events reach other calendars?',
-                'a' => 'Two-way sync with Google Calendar'.(outlook_sync_enabled() ? ', Outlook and Microsoft 365' : '').', or any CalDAV server is free on every plan, and it carries the event record itself across. What it does not do is hand the connected calendar a repeat rule, so do not expect the series to appear there as a repeating entry. The place a loop is expanded date by date is your schedule\'s iCal feed: it writes one entry per date for the next 90 days, each linking to that date\'s own page. Every event page also offers a download for the single date somebody is looking at, sharing its identifier with the feed so a calendar app updates the entry it already has.',
+                'q' => 'Can I change or skip a single occurrence?',
+                'a' => 'Skip one with Exclude Dates and it simply leaves the calendar. The start time and ticket types belong to the whole series, so a change moves every date. If one night is really a different event, exclude it and add it as its own event.',
             ],
             [
-                'q' => 'Can guests subscribe to a recurring event in their own calendar?',
-                'a' => 'Yes, through your schedule\'s calendar feed, which carries every date of the loop for the next 90 days alongside everything else you publish. Your schedule and event pages offer it as "Subscribe to all events from" followed by your schedule\'s name, and it costs a guest no email address. Their calendar app keeps checking the feed, so when you change the time or take a date out, their calendar follows at its next refresh. The one-date download is different: it is a snapshot of the moment they took it.',
-            ],
-            [
-                'q' => 'Can someone ask to hear about just one date?',
-                'a' => 'Yes, once you switch on the "Notify me" card. On that date\'s page a guest can then leave an email address, with no account and no name, under "Tell me when tickets go on sale", or "Tell me if anything changes" once the date is already selling. They hear about that date and no other: one email when its tickets go on sale, if they were not on sale already, and a reminder shortly before it starts. If you save a venue change or cancel the event and choose to notify people, that reaches them too. Every email carries a one-click unsubscribe, and signing up is free on every plan.',
-            ],
-            [
-                'q' => 'Can one ticket cover every date of the loop?',
-                'a' => 'Yes, on the Pro plan. A season pass can be set to cover every date of the loop, once per date, and it is sold alongside single-date tickets rather than instead of them. Advance booking is off by default, which means the pass is scan-at-the-door until you switch it on; switching it on is also what lets you cap how many seats pass holders may reserve on a given date.',
-            ],
-            [
-                'q' => 'Does a recurring event keep its time when the clocks change?',
-                'a' => 'Yes. Each date is worked out from the start time in the schedule\'s own timezone, so a weekly 19:30 is 19:30 on both sides of daylight saving, on the event page and in the calendar feed. A repeat stored as a single UTC time is the usual reason a series turns up an hour off for half the year.',
-            ],
-            [
-                'q' => 'Can I bring a repeating event in from Google Calendar or another calendar?',
-                'a' => 'Yes, free on every plan, from a connected Google Calendar or from a calendar link (.ics or webcal). When the import can express the repeat rule exactly, it arrives as one recurring event with its skipped and added dates. When it cannot, as with the last Friday, every three days, or a series with nights moved to other times, its next dates arrive one by one and the import preview groups them so you can pick them together.',
+                'q' => 'How do recurring events show up in Google Calendar?',
+                'a' => 'Guests subscribe to your schedule\'s iCal feed, which lists each occurrence as its own entry for the next 90 days rather than one RRULE, so a skipped week is simply absent. Your own Google Calendar'.(outlook_sync_enabled() ? ', Outlook and Microsoft 365 calendars' : ' or CalDAV calendar').' can be synced both ways on every plan.',
             ],
         ];
 
         // The field guide. Each pattern as people say it, as the iCalendar standard
         // writes it (RFC 5545 RRULE, what Google, Outlook and Apple all read), and as
-        // it is set here. Every "here" cell is checked against Event::matchesFrequency():
+        // it is set here. Every "here" cell is checked against Occurrences::matchesFrequency():
         // monthly_weekday is the nth weekday by ceil(day / 7), so there is no "last",
         // and monthly_date is an exact day of the month, so the 31st skips short months.
         // RecurrenceMapper's docblock lists the same limits for imports.
         $plainPatterns = [
             ['Every Tuesday', 'FREQ=WEEKLY;BYDAY=TU', 'Weekly, with Tuesday ticked.'],
-            ['Tuesdays and Thursdays', 'FREQ=WEEKLY;BYDAY=TU,TH', 'Weekly, with both days ticked. Both share one start time.'],
-            ['Every weekday', 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', 'Weekly, with Monday to Friday ticked.'],
-            ['Every other Friday', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=FR', 'Every N weeks set to 2, with Friday ticked. The count runs from the week of the first date.'],
-            ['The first Saturday of the month', 'FREQ=MONTHLY;BYDAY=1SA', 'Monthly, same weekday, with the first date on a first Saturday. The day comes from the start date.'],
-            ['The 15th of every month', 'FREQ=MONTHLY;BYMONTHDAY=15', 'Monthly, same date, with the first date on a 15th.'],
-            ['Once a year, on 3 March', 'FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=3', 'Yearly, with the first date on 3 March.'],
-            ['Every day of festival week', 'FREQ=DAILY;COUNT=7', 'Daily, ending after 7 dates.'],
-            ['Every Tuesday until the end of term', 'FREQ=WEEKLY;BYDAY=TU;UNTIL=20261215T235959Z', 'Weekly, ending on a date.'],
-            ['The second and fourth Tuesday', 'FREQ=MONTHLY;BYDAY=2TU,4TU', 'Two series, one starting on a second Tuesday and one on a fourth. Every other week is not the same thing: in a month with five Tuesdays it drifts off the pattern.'],
-            ['The last Friday of the month', 'FREQ=MONTHLY;BYDAY=-1FR', 'No single setting for "last". Start on a fourth Friday, and in the months that have five Fridays, exclude the fourth and include the fifth.'],
-        ];
-
-        // Six decisions, product-neutral first, then one line on what happens here.
-        // The "here" lines are sourced: per-date counts and pages (the turns section),
-        // season pass and advance booking (PassBookingService, Pro in FEATURES.md),
-        // exclude/include (Event::matchesDate()), a time change on a series sends no
-        // automatic notice (EventRepo::detectMaterialChanges() skips date changes when
-        // days_of_week is set), the feed (FeedController::icalFeed, 90 days, UID per
-        // date), and the local clock (Event::occurrenceStartUtc()).
-        $guideCards = [
-            [
-                'title' => 'One series, or one event per night',
-                'body' => 'A series shares everything but the date: one name, one start time, one length, one description, one set of ticket types. Keep it one series while that holds, because one listing gathers the shared links, the bookmarks and the search traffic that fifty copies would split. Split it when a night differs in what people are buying: another line-up, price or start time. A matinee and an evening show are two series, not one series with two times.',
-                'here' => 'Every date still has its own page, so you can send someone the link to one Thursday.',
-            ],
-            [
-                'title' => 'Count the room per night, sell the run as a pass',
-                'body' => 'Capacity belongs to the date. Forty places means forty every week, not forty across the season. Selling the whole run is a second product beside the single tickets, not a replacement for them, and it wants its own limit on any one night, or pass holders can fill a date the single buyers were counting on.',
-                'here' => 'Ticket counts start from zero on each date. A season pass covers every date once (Pro), and advance booking caps the seats pass holders reserve on one night.',
-            ],
-            [
-                'title' => 'Take the holidays out before you publish',
-                'body' => 'Go through the season once with the venue\'s closures, the public holidays and the week the room is booked, and remove them now. A night nobody can buy is better than a sold ticket for a locked door. A night that moves to another day at the same time can stay in the series: take the old date out and put the new one in. If the time changes as well, make it an event of its own.',
-                'here' => 'Exclude Dates and Include Dates. A removed date is simply not on the calendar.',
-            ],
-            [
-                'title' => 'Know what a change does to tickets already sold',
-                'body' => 'The description, the picture and the price for future buyers can change whenever you like. The start time and the days cannot be changed for one night only: they move the whole run, including nights people have paid for. Before you change either, look at what has sold on the dates it touches, and refund or talk to those buyers before you take a sold date out.',
-                'here' => 'A sold ticket keeps its date and takes the new start time. A series sends no automatic notice of a time change, so write to those buyers yourself.',
-            ],
-            [
-                'title' => 'Send calendars dates, not only a rule',
-                'body' => 'A series reaches somebody\'s calendar in one of two shapes: one entry carrying a repeat rule, or a separate entry for each date. A rule is compact, but every skipped week and moved night has to travel as an exception to it, and calendar apps apply those with varying care. Separate dates say exactly what is on. Either way, give each date an identifier that never changes, so an edit updates the entry already there instead of adding a second one.',
-                'here' => 'The subscribe feed writes one entry per date for the next 90 days, each with its own fixed id and a link to that date\'s page.',
-            ],
-            [
-                'title' => 'Keep the clock on local time',
-                'body' => 'A weekly night at 19:30 should still say 19:30 the week the clocks change. A series stored as one UTC time slides an hour for half the year, and so does a feed that stamps every date with the same offset. Keep the time of day in the event\'s local timezone and work each date out from that.',
-                'here' => 'Each date is worked out in the schedule\'s own timezone, so 19:30 stays 19:30 through daylight saving, on the page and in the feed.',
-            ],
+            ['Every other Friday (biweekly)', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=FR', 'Every N weeks set to 2, with Friday ticked.'],
+            ['The first Saturday of the month', 'FREQ=MONTHLY;BYDAY=1SA', 'Monthly, same weekday, starting on a first Saturday.'],
+            ['Every day of festival week', 'FREQ=DAILY;COUNT=7', 'Daily, ending after 7 occurrences.'],
+            ['The last Friday of the month', 'FREQ=MONTHLY;BYDAY=-1FR', 'No single setting for "last". Start on a fourth Friday, and in months with five Fridays, exclude the fourth and include the fifth.'],
         ];
 
         $dotSections = [
-            ['top', 'The loop'],
-            ['unit', 'One record'],
-            ['guide', 'Field guide'],
-            ['shape', 'The shape'],
-            ['length', 'The length'],
-            ['gaps', 'The gaps'],
-            ['turns', 'Every turn'],
-            ['out', 'Leaving the building'],
-            ['rest', 'Everything else'],
+            ['top', 'Recurring events'],
+            ['unit', 'One event'],
+            ['shape', 'Frequency'],
+            ['guide', 'Patterns'],
+            ['length', 'End'],
+            ['gaps', 'Skip or add'],
+            ['turns', 'Tickets'],
+            ['out', 'Calendars'],
+            ['rest', 'Passes and copies'],
             ['faq', 'Questions'],
-            ['claim', 'Start the loop'],
+            ['claim', 'Start'],
         ];
     @endphp
 
@@ -772,17 +684,17 @@
                             </svg>
                             <span class="es-loop-muted text-sm font-medium tracking-wide">Scheduling recurring events</span>
                         </x-marketing.hero-eyebrow>
-                        <span class="es-mask"><span class="es-mask-line">It comes round.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">Type it <span class="es-loop-accent">once.</span></span></span>
+                        <span class="es-mask"><span class="es-mask-line">Repeat it weekly, monthly or yearly.</span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">Set it <span class="es-loop-accent">once.</span></span></span>
                     </h1>
 
                     <p class="es-fade-up es-d-2 es-loop-muted mb-10 max-w-xl text-lg sm:text-xl">
-                        A recurring event is one event with a repeat rule: a pattern (every Tuesday, the second Saturday of the month), an end, and the weeks it skips. Set those once and every date draws itself, each with its own page, its own ticket count and its own place in your guests' calendars.
+                        A recurring event is one event with a repeat rule. Repeat it daily, weekly on the days you tick, every other week, monthly by date or by weekday (the 2nd Tuesday), or yearly. End it never, on a date or after a number of occurrences, and skip or add dates. Every occurrence gets its own page, ticket count and check-in, and the scheduling is free on every plan.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col items-start gap-4 sm:flex-row">
-                        <a href="{{ route('marketing.docs.creating_events') }}" class="glass es-loop-ink group inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
-                            Read the Events guide
+                        <a href="{{ route('marketing.docs.creating_events') }}#recurring" class="glass es-loop-ink group inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
+                            Read the guide
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
                         <a href="{{ app_url('/sign_up') }}" class="es-loop-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
@@ -792,10 +704,6 @@
                             </svg>
                         </a>
                     </div>
-
-                    <p class="es-fade-up es-d-4 es-loop-muted mt-6 text-sm">
-                        <a href="#guide" class="es-loop-link font-semibold hover:underline">How to write any pattern, from "every other Friday" to "the last Friday"</a>
-                    </p>
                 </div>
 
                 <!-- The rail. Six weeks, proportional, one date taken out. -->
@@ -805,7 +713,7 @@
                             <h2 class="es-loop-ink text-lg font-bold">Quiz Night</h2>
                             <span class="es-loop-muted es-loop-num">Tue + Thu &middot; 19:30</span>
                         </div>
-                        <p class="es-loop-muted mb-5 text-sm">Weekly, no end date, one date taken out in week four.</p>
+                        <p class="es-loop-muted mb-5 text-sm">Weekly, no end date, one date skipped in week four.</p>
 
                         <div aria-hidden="true">
                             <div class="es-loop-weeks mb-1">
@@ -830,13 +738,10 @@
                                     </div>
                                 @endforeach
                             </div>
-                            <p class="es-loop-muted mt-2 text-[0.68rem]">
-                                Filled cells are dates. The dashed cell is an Exclude Date, so that Thursday is simply not there. The rail runs off the edge because the end condition is "never".
-                            </p>
                         </div>
 
                         <p class="es-loop-muted es-loop-hr mt-5 pt-4 text-xs">
-                            <span class="es-loop-ink font-semibold">{{ $heroDates }} dates on the calendar. One record behind them.</span>
+                            <span class="es-loop-ink font-semibold">{{ $heroDates }} occurrences on the calendar. One event behind them.</span>
                             Change the time once and all {{ $heroDates }} move together.
                         </p>
                     </div>
@@ -861,7 +766,7 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- 2. One record, many turns (pinned dark band)                 -->
+    <!-- 2. One event, many occurrences (pinned dark band)            -->
     <!-- ============================================================ -->
     <section id="unit" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
         <div class="es-loop-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
@@ -872,9 +777,9 @@
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
                     <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                    <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The unit</p>
+                    <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">A recurring schedule</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        The unit is the loop, <span class="es-loop-lit">not the date.</span>
+                        One event. <span class="es-loop-lit">Every occurrence.</span>
                     </h2>
                 </div>
 
@@ -884,115 +789,40 @@
                         <h3 class="es-loop-ink mb-2 text-lg font-bold">
                             <span data-count-to="1">1</span> event
                         </h3>
-                        <p class="es-loop-muted text-sm">A pattern, an end and any exceptions. Fifty-two Tuesdays entered by hand is fifty-two chances to mistype a time.</p>
+                        <p class="es-loop-muted text-sm">A pattern, an end and any exceptions. Fifty-two Tuesdays typed by hand is fifty-two chances to mistype a time.</p>
                     </div>
                     <div class="es-loop-card p-6" data-reveal="panel">
-                        <p class="es-loop-tag mb-3">What comes out</p>
+                        <p class="es-loop-tag mb-3">How often</p>
                         <h3 class="es-loop-ink mb-2 text-lg font-bold">
                             <span data-count-to="6">6</span> patterns
                         </h3>
-                        <p class="es-loop-muted text-sm">Daily through yearly, with day-of-week ticks on the two weekly patterns and an interval of up to fifty-two weeks.</p>
+                        <p class="es-loop-muted text-sm">Daily through yearly, with day-of-week ticks on the two weekly patterns and an interval of up to 52 weeks.</p>
                     </div>
                     <div class="es-loop-card p-6" data-reveal="panel">
                         <p class="es-loop-tag mb-3">How it stops</p>
                         <h3 class="es-loop-ink mb-2 text-lg font-bold">
                             <span data-count-to="3">3</span> ends
                         </h3>
-                        <p class="es-loop-muted text-sm">Never, a last date, or a number of dates. A loop with an end is the difference between a season and a calendar nobody trusts.</p>
+                        <p class="es-loop-muted text-sm">Never, on a date, or after a number of occurrences.</p>
                     </div>
                 </div>
-
-                <p class="mt-10 text-center text-gray-300" data-reveal>
-                    Shape, length, gaps. Three settings, all on the free plan.
-                    <a href="#shape" class="es-loop-lit inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
-                        Start with the shape
-                        <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
-                    </a>
-                </p>
             </div>
         </div>
     </section>
 
     <!-- ============================================================ -->
-    <!-- 3. The field guide: patterns in words, then six decisions    -->
-    <!-- ============================================================ -->
-    <section id="guide" class="scroll-mt-24 py-20 lg:py-28">
-        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The field guide</p>
-                <h2 class="es-balance es-loop-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    How to schedule a recurring event <span class="es-loop-accent">that holds up.</span>
-                </h2>
-                <p class="es-loop-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    Most of the work is saying the pattern exactly, before it goes into any app. Here are the patterns real series run on, written three ways, and then six decisions worth making before the first date goes on sale. None of it depends on which tool you use.
-                </p>
-            </div>
-
-            <div class="es-loop-card p-5 sm:p-8" data-reveal="panel">
-                <table class="es-loop-table">
-                    <caption class="es-loop-muted mb-4 text-start text-xs">
-                        Eleven patterns, as people say them, as the iCalendar standard writes them (the RRULE line that Google Calendar, Outlook and Apple Calendar all read), and as you set them here.
-                    </caption>
-                    <thead>
-                        <tr>
-                            <th scope="col" class="es-loop-th text-start">The pattern, and its RRULE</th>
-                            <th scope="col" class="es-loop-th text-start">In Event Schedule</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($plainPatterns as [$plainSaid, $plainRule, $plainHere])
-                            <tr>
-                                <th scope="row" class="es-loop-td es-loop-ink w-[45%] align-top text-sm font-bold">
-                                    {{ $plainSaid }}
-                                    <code class="es-loop-muted es-loop-num mt-1 block text-[0.7rem] font-normal [overflow-wrap:anywhere]">{!! str_replace([';', ','], [';<wbr>', ',<wbr>'], e($plainRule)) !!}</code>
-                                </th>
-                                <td class="es-loop-td es-loop-muted align-top text-sm">{{ $plainHere }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-
-            <p class="es-loop-muted mx-auto mt-6 max-w-3xl text-sm" data-reveal>
-                <span class="es-loop-ink font-semibold">Two traps in the wording.</span>
-                "Every third Tuesday" is every third week; "the third Tuesday" is once a month, and the two part company after the very first date. And a monthly date of the 29th, 30th or 31st skips the months that do not have one, here and in the standard, so a series meant to run every month is safer on the 28th or earlier, or on a weekday rule.
-            </p>
-
-            <div class="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="90">
-                @foreach ($guideCards as $guideIndex => $guideCard)
-                    <div class="es-loop-card flex flex-col p-6" data-reveal="panel">
-                        <p class="es-loop-accent es-loop-num mb-3 font-bold" aria-hidden="true">{{ str_pad($guideIndex + 1, 2, '0', STR_PAD_LEFT) }}</p>
-                        <h3 class="es-loop-ink mb-3 text-lg font-bold">{{ $guideCard['title'] }}</h3>
-                        <p class="es-loop-muted mb-5 text-sm leading-relaxed">{{ $guideCard['body'] }}</p>
-                        <p class="es-loop-hr mt-auto pt-4 text-sm">
-                            <span class="es-loop-tag me-1">Here</span>
-                            <span class="es-loop-ink">{{ $guideCard['here'] }}</span>
-                        </p>
-                    </div>
-                @endforeach
-            </div>
-
-            <p class="es-loop-muted mt-10 text-center text-sm" data-reveal>
-                Every field is described in the
-                <a href="{{ route('marketing.docs.creating_events') }}#recurring" class="es-loop-link font-semibold hover:underline">recurring events section of the Events guide</a>.
-            </p>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 4. The shape: six patterns on one ruler                      -->
+    <!-- 3. The shape: six patterns on one ruler                      -->
     <!-- ============================================================ -->
     <section id="shape" class="es-loop-ruled scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The shape</p>
+                <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>03</span></div>
+                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Frequency</p>
                 <h2 class="es-balance es-loop-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Six patterns, <span class="es-loop-accent">one ruler.</span>
+                    Daily, weekly, biweekly, <span class="es-loop-accent">monthly or yearly.</span>
                 </h2>
                 <p class="es-loop-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    The same eight weeks, measured six ways. A month grid would draw all six the same size. On a ruler you can see what you are choosing.
+                    Six repeat options, measured on the same eight weeks so you can see what each one produces.
                 </p>
             </div>
 
@@ -1036,42 +866,70 @@
                 </table>
             </div>
 
-            <div class="mt-8 grid gap-6 md:grid-cols-2" data-reveal-group="90">
-                <div class="es-loop-card p-6" data-reveal="panel">
-                    <div class="mb-3 flex flex-wrap items-center gap-2">
-                        <h3 class="es-loop-ink text-lg font-bold">Where the day ticks apply</h3>
-                        <span class="es-loop-plan">Free</span>
-                    </div>
-                    <p class="es-loop-muted text-sm">
-                        The seven day-of-week checkboxes appear for weekly and every-N-weeks, because those are the patterns that need them. Monthly and yearly take their day from the event's own start date, so an event that starts on the second Tuesday keeps landing on the second Tuesday.
-                    </p>
-                </div>
-                <div class="es-loop-card p-6" data-reveal="panel">
-                    <div class="mb-3 flex flex-wrap items-center gap-2">
-                        <h3 class="es-loop-ink text-lg font-bold">Every other week, or every fifth</h3>
-                        <span class="es-loop-plan">Free</span>
-                    </div>
-                    <p class="es-loop-muted text-sm">
-                        Every N weeks takes an interval from 2 to 52 alongside the day ticks. Alternate Fridays, a market every third Saturday and a quarterly meeting all live here rather than in six separate events.
-                    </p>
-                </div>
-            </div>
+            <p class="es-loop-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
+                The day-of-week ticks appear for weekly and every N weeks (an interval from 2 to 52, so every other week is 2). Monthly and yearly take their day from the start date, so an event that starts on the second Tuesday keeps landing on the second Tuesday.
+            </p>
         </div>
     </section>
 
     <!-- ============================================================ -->
-    <!-- 4. The length: where the loop stops                          -->
+    <!-- 4. Real patterns, with their RRULE                           -->
+    <!-- ============================================================ -->
+    <section id="guide" class="scroll-mt-24 py-20 lg:py-28">
+        <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+            <div class="mx-auto mb-12 max-w-3xl text-center">
+                <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>04</span></div>
+                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Repeat patterns</p>
+                <h2 class="es-balance es-loop-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    How to set the pattern <span class="es-loop-accent">you have in mind.</span>
+                </h2>
+            </div>
+
+            <div class="es-loop-card p-5 sm:p-8" data-reveal="panel">
+                <table class="es-loop-table">
+                    <caption class="es-loop-muted mb-4 text-start text-xs">
+                        Common patterns, as the iCalendar standard (RFC 5545) writes them in an RRULE, and as you set them here.
+                    </caption>
+                    <thead>
+                        <tr>
+                            <th scope="col" class="es-loop-th text-start">The pattern, and its RRULE</th>
+                            <th scope="col" class="es-loop-th text-start">In Event Schedule</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($plainPatterns as [$plainSaid, $plainRule, $plainHere])
+                            <tr>
+                                <th scope="row" class="es-loop-td es-loop-ink w-[45%] align-top text-sm font-bold">
+                                    {{ $plainSaid }}
+                                    <code class="es-loop-muted es-loop-num mt-1 block text-[0.7rem] font-normal [overflow-wrap:anywhere]">{!! str_replace([';', ','], [';<wbr>', ',<wbr>'], e($plainRule)) !!}</code>
+                                </th>
+                                <td class="es-loop-td es-loop-muted align-top text-sm">{{ $plainHere }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="es-loop-muted mx-auto mt-6 max-w-3xl text-sm" data-reveal>
+                <span class="es-loop-ink font-semibold">One trap in the wording.</span>
+                "Every third Tuesday" is every third week; "the third Tuesday" is once a month. And a monthly date of the 29th, 30th or 31st skips the months that do not have one, so a series meant to run every month is safer on the 28th or earlier, or on a weekday rule.
+            </p>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 5. The length: where the series stops                        -->
     <!-- ============================================================ -->
     <section id="length" class="es-loop-rule-y scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The length</p>
+                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">End conditions</p>
                 <h2 class="es-balance es-loop-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Give the loop <span class="es-loop-accent">an end.</span>
+                    End it on a date, <span class="es-loop-accent">or after N occurrences.</span>
                 </h2>
                 <p class="es-loop-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    Same five weeks of Wednesdays, three ways of finishing. Two of them stop on their own; one of them is still going next February unless somebody remembers.
+                    The same three choices Google Calendar gives you, on the same five weeks of Wednesdays.
                 </p>
             </div>
 
@@ -1108,27 +966,20 @@
                     </div>
                 @endforeach
             </div>
-
-            <p class="es-loop-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
-                "Never" is a perfectly good answer for a weekly night that has no planned last date. It is just worth choosing it on purpose rather than by default.
-            </p>
         </div>
     </section>
 
     <!-- ============================================================ -->
-    <!-- 5. The gaps: exceptions in both directions                   -->
+    <!-- 6. The gaps: exceptions in both directions                   -->
     <!-- ============================================================ -->
     <section id="gaps" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The gaps</p>
+                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Exceptions</p>
                 <h2 class="es-balance es-loop-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    A week off is <span class="es-loop-accent">a gap</span>, not a notice.
+                    Skip a date, <span class="es-loop-accent">or add one.</span>
                 </h2>
-                <p class="es-loop-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    Date exceptions edit the loop in both directions, and neither of them leaves a mark on your public calendar.
-                </p>
             </div>
 
             <div class="grid gap-6 lg:grid-cols-2" data-reveal-group="100">
@@ -1138,7 +989,7 @@
                         <span class="es-loop-plan">Free</span>
                     </div>
                     <p class="es-loop-muted mb-6 text-sm">
-                        Take a date out and the day is simply absent. No struck-through row, no cancellation banner, nothing for a guest to interpret. Closed for the bank holiday reads exactly like a week you were never on.
+                        Take out the bank holiday or the week the room is booked, and that date is simply absent: no struck-through row, no cancellation notice.
                     </p>
 
                     <div class="mt-auto" aria-hidden="true">
@@ -1166,7 +1017,6 @@
                                 </div>
                             @endforeach
                         </div>
-                        <p class="es-loop-muted mt-2 text-[0.68rem]">Tuesdays, with the middle one excluded. That is the whole change.</p>
                     </div>
                 </div>
 
@@ -1176,7 +1026,7 @@
                         <span class="es-loop-plan">Free</span>
                     </div>
                     <p class="es-loop-muted mb-6 text-sm">
-                        Add a date the pattern would never produce. An included date is kept even when it falls outside the pattern or past the end condition, so a one-off extra session does not need the loop rebuilt around it.
+                        Add a date the pattern would never produce, even past the end condition. If a date is in both lists, Exclude wins.
                     </p>
 
                     <div class="mt-auto" aria-hidden="true">
@@ -1204,30 +1054,25 @@
                                 </div>
                             @endforeach
                         </div>
-                        <p class="es-loop-muted mt-2 text-[0.68rem]">The outlined cell is a Friday the weekly pattern does not include.</p>
                     </div>
                 </div>
             </div>
-
-            <p class="es-loop-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
-                If a date somehow lands in both lists, Exclude wins. That is deliberate: the list that removes a date should always be the one you can trust.
-            </p>
         </div>
     </section>
 
     <!-- ============================================================ -->
-    <!-- 6. Every turn keeps its own count                            -->
+    <!-- 7. Tickets: every occurrence keeps its own count             -->
     <!-- ============================================================ -->
     <section id="turns" class="es-loop-ruled es-loop-rule-t scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Every turn</p>
+                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Recurring event ticketing</p>
                 <h2 class="es-balance es-loop-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    One record. <span class="es-loop-accent">Separate counts.</span>
+                    Tickets per occurrence, <span class="es-loop-accent">not per series.</span>
                 </h2>
                 <p class="es-loop-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                    The loop is one event, but the numbers that matter are counted date by date. Next Thursday selling out does not close the one after it.
+                    Ticket types are set once for the series, and each date sells from its own allowance. Next Thursday selling out does not close the one after it.
                 </p>
             </div>
 
@@ -1271,59 +1116,48 @@
                         </tbody>
                     </table>
                     <p class="es-loop-muted es-loop-hr mt-4 pt-4 text-xs">
-                        26 March is not a row on this table. An Exclude Date took it out, so there is no date to sell.
+                        26 March is not a row: an Exclude Date took it out, so there is nothing to sell.
                     </p>
                 </div>
 
                 <div class="grid gap-4" data-reveal-group="90">
                     <div class="es-loop-card p-6" data-reveal="panel">
-                        <p class="es-loop-tag mb-3">Per date</p>
-                        <h3 class="es-loop-ink mb-3 text-lg font-bold">What each turn owns</h3>
+                        <p class="es-loop-tag mb-3">Per occurrence</p>
+                        <h3 class="es-loop-ink mb-3 text-lg font-bold">What each date has of its own</h3>
                         <ul class="es-loop-muted space-y-2 text-sm">
                             <li class="flex gap-2.5">
                                 <svg aria-hidden="true" class="mt-0.5 h-4 w-4 flex-none text-[#046b4f] dark:text-[#34d399]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span>Ticket inventory, counted against the same allowance from zero on every date.</span>
+                                <span>Ticket inventory and registration capacity, counted from zero.</span>
                             </li>
                             <li class="flex gap-2.5">
                                 <svg aria-hidden="true" class="mt-0.5 h-4 w-4 flex-none text-[#046b4f] dark:text-[#34d399]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span>Free registration and its capacity limit, with the seats left worked out for that date.</span>
+                                <span>Check-in, counting only that date's arrivals.</span>
                             </li>
                             <li class="flex gap-2.5">
                                 <svg aria-hidden="true" class="mt-0.5 h-4 w-4 flex-none text-[#046b4f] dark:text-[#34d399]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span>Check-in, which opens on the date you are working and counts only that date's arrivals.</span>
-                            </li>
-                            <li class="flex gap-2.5">
-                                <svg aria-hidden="true" class="mt-0.5 h-4 w-4 flex-none text-[#046b4f] dark:text-[#34d399]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span>A page of its own, so you can send somebody the link to one date rather than to the series.</span>
-                            </li>
-                            <li class="flex gap-2.5">
-                                <svg aria-hidden="true" class="mt-0.5 h-4 w-4 flex-none text-[#046b4f] dark:text-[#34d399]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span>Its own interest list: someone who asks about one Thursday is told when tickets go on sale and reminded before it, and hears nothing about the other Thursdays.</span>
+                                <span>A page of its own, so you can share the link to one Thursday.</span>
                             </li>
                         </ul>
                     </div>
 
                     <div class="es-loop-card p-6" data-reveal="panel">
                         <p class="es-loop-tag mb-3">Shared</p>
-                        <h3 class="es-loop-ink mb-3 text-lg font-bold">What the loop owns</h3>
+                        <h3 class="es-loop-ink mb-3 text-lg font-bold">What the series owns</h3>
                         <p class="es-loop-muted text-sm">
-                            The name, the start time, the length, the description, the venue and the ticket types belong to the whole loop. Edit one of those and every date follows, which is the point.
-                        </p>
-                        <p class="es-loop-muted es-loop-hr mt-4 pt-4 text-xs">
-                            Worth being exact about one thing: a ticket type's sales window is a single start and end moment for the type, not a window recalculated for each date. Inventory and capacity count per date. The window does not.
+                            The name, start time, length, description, venue and ticket types. Edit one and every date follows. A sold ticket keeps its date and takes the new time, and no notice goes out on its own, so write to those buyers yourself.
                         </p>
                     </div>
                 </div>
             </div>
 
             <p class="es-loop-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
-                Registration with a capacity limit is free on every plan, counted afresh for every date of the loop, and scanning at the door is free too. Charging for a seat is what {{ plan_price($proMonthly) }} a month opens, along with the live check-in dashboard and the ticket waitlist, and Event Schedule takes zero platform fees on ticket sales on every plan.
+                Free registration with a capacity limit is free on every plan, counted afresh for every date. Paid tickets are what {{ plan_price($proMonthly) }} a month opens, and Event Schedule takes zero platform fees on ticket sales on every plan.
             </p>
         </div>
     </section>
 
     <!-- ============================================================ -->
-    <!-- 7. The loop leaves the building (pinned dark band)           -->
+    <!-- 8. The series reaches other calendars (pinned dark band)     -->
     <!-- ============================================================ -->
     <section id="out" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
         <div class="es-loop-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
@@ -1334,13 +1168,10 @@
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
                     <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>08</span></div>
-                    <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Leaving the building</p>
+                    <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Calendars</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        One record here. <span class="es-loop-lit">Ninety days out there.</span>
+                        Every occurrence, <span class="es-loop-lit">in your guests' calendars.</span>
                     </h2>
-                    <p class="mx-auto mt-5 max-w-2xl text-lg text-gray-300" data-reveal style="--reveal-delay: 0.15s;">
-                        Your schedule publishes a calendar feed anyone can subscribe to, offered to guests right on your event pages, and that is where the loop is unrolled date by date.
-                    </p>
                 </div>
 
                 <div class="grid gap-6 md:grid-cols-3" data-reveal-group="100">
@@ -1349,29 +1180,29 @@
                             <h3 class="es-loop-ink text-lg font-bold">The subscribe feed</h3>
                             <span class="es-loop-plan">Free</span>
                         </div>
-                        <p class="es-loop-muted text-sm">The iCal feed writes one entry per date for the next 90 days, each one linking to that date's own page. Guests find it as "Subscribe to all events from" your schedule and give no email address for it. Change the time or take a date out, and their calendar follows at its next refresh.</p>
+                        <p class="es-loop-muted text-sm">Your schedule's iCal feed lists each occurrence as its own entry for the next 90 days, each linking to that date's page. Change the time or skip a date, and subscribers' calendars follow at their next refresh.</p>
                     </div>
                     <div class="es-loop-card p-6" data-reveal="panel">
                         <div class="mb-2 flex flex-wrap items-center gap-2">
                             <h3 class="es-loop-ink text-lg font-bold">One date at a time</h3>
                             <span class="es-loop-plan">Free</span>
                         </div>
-                        <p class="es-loop-muted text-sm">Every event page offers a download for the single date somebody is looking at. It shares its identifier with the feed, so a calendar app updates the entry it already has instead of adding a second one.</p>
+                        <p class="es-loop-muted text-sm">Every event page offers a download for the date somebody is looking at. It shares its identifier with the feed, so a calendar app updates the entry it already has.</p>
                     </div>
                     <div class="es-loop-card p-6" data-reveal="panel">
                         <div class="mb-2 flex flex-wrap items-center gap-2">
                             <h3 class="es-loop-ink text-lg font-bold">Your own calendar</h3>
                             <span class="es-loop-plan">Free</span>
                         </div>
-                        <p class="es-loop-muted text-sm">Two-way sync with Google Calendar{{ outlook_sync_enabled() ? ', Outlook and Microsoft 365' : '' }}, or any CalDAV server, on every plan. It syncs the event record itself and brings edits back. It does not hand the connected calendar a repeat rule, so the feed above is the one that unrolls the dates.</p>
+                        <p class="es-loop-muted text-sm">Two-way sync with Google Calendar{{ outlook_sync_enabled() ? ', Outlook and Microsoft 365' : '' }}, or any CalDAV server, on every plan. It carries the event and brings edits back, but not a repeat rule: the feed is what lists every date.</p>
                     </div>
                 </div>
 
                 <div class="es-loop-card mt-6 p-6 sm:p-7" data-reveal="panel">
                     <div class="grid items-center gap-6 lg:grid-cols-[1fr_1.1fr]">
                         <div>
-                            <h3 class="es-loop-ink mb-2 text-lg font-bold">Ninety days of one weekly loop</h3>
-                            <p class="es-loop-muted text-sm">Thirteen weeks, two dates a week, one week taken out for a holiday. {{ $feedEntries }} entries in the feed, from one thing you typed.</p>
+                            <h3 class="es-loop-ink mb-2 text-lg font-bold">Ninety days of one weekly series</h3>
+                            <p class="es-loop-muted text-sm">Two dates a week, one week skipped for a holiday: {{ $feedEntries }} entries in the feed, from one event.</p>
                         </div>
                         <div aria-hidden="true">
                             @php $feedIndex = 0; @endphp
@@ -1396,44 +1227,37 @@
                                     </div>
                                 @endforeach
                             </div>
-                            <p class="es-loop-muted mt-2 text-[0.66rem]">One entry per filled cell. The two dashed cells are the week that is excluded.</p>
                         </div>
                     </div>
                 </div>
-
-                <p class="mt-10 text-center text-gray-300" data-reveal>
-                    The feed is the side guests subscribe to. For the calendar you work out of,
-                    <a href="{{ marketing_url('/features/calendar-sync') }}" class="es-loop-lit font-semibold hover:underline">connect it directly instead</a>.
-                </p>
             </div>
         </div>
     </section>
 
     <!-- ============================================================ -->
-    <!-- 8. Everything else: bento                                    -->
+    <!-- 9. Passes and copies                                         -->
     <!-- ============================================================ -->
     <section id="rest" class="scroll-mt-24 py-20 lg:py-28">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>09</span></div>
-                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Everything else</p>
+                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Once it is running</p>
                 <h2 class="es-balance es-loop-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Once the loop is running.
+                    Season passes, copies and templates.
                 </h2>
             </div>
 
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="110">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2" data-reveal-group="110">
                 <!-- 1 -->
-                <div class="es-bento group relative lg:col-span-2" data-reveal="panel" data-tilt="3.5">
+                <div class="es-bento group relative" data-reveal="panel" data-tilt="3.5">
                     <div class="es-tilt-inner es-loop-card relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-loop-ink text-xl font-bold">One pass for the whole loop</h3>
+                                <h3 class="es-loop-ink text-xl font-bold">One pass for the whole series</h3>
                                 <span class="es-loop-plan es-loop-plan-pro">Pro</span>
                             </div>
-                            <p class="es-loop-muted mb-4">Because the loop is one record, a season pass can be tied to it: valid for every date of that loop, once per date. Sold next to single-date tickets rather than instead of them. If you would rather sell a fixed number of visits, a pass can carry a use count instead, so ten classes on one code works too.</p>
-                            <p class="es-loop-muted text-sm">
-                                Each redemption is stored against the date it happened on, so you can see which weeks the pass holders actually turned up to. Advance booking is a separate switch, off until you turn it on, and it is the one that lets you cap how many seats pass holders may reserve on any one date.
+                            <p class="es-loop-muted">
+                                A season pass covers every date of the series, once per date, sold beside the single tickets. Or give a pass a number of uses, so ten classes ride on one code. Advance booking, off until you switch it on, caps how many seats pass holders reserve on one date.
                                 <a href="{{ marketing_url('/features/passes') }}" class="es-loop-link font-medium hover:underline">How passes work</a>
                             </p>
                         </div>
@@ -1443,109 +1267,29 @@
                 </div>
 
                 <!-- 2 -->
-                <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
+                <div id="clone" class="es-bento group relative scroll-mt-24" data-reveal="panel" data-tilt="3.5">
                     <div class="es-tilt-inner es-loop-card relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-loop-ink text-xl font-bold">When one date fills</h3>
+                                <h3 class="es-loop-ink text-xl font-bold">A series you can copy</h3>
+                                <span class="es-loop-plan">Free</span>
+                            </div>
+                            <p class="es-loop-muted">Clone a recurring event and the pattern comes with it: frequency, interval, end condition and both date lists. Next term's class starts from this term's settings, not from an empty form.</p>
+                        </div>
+                        <div class="es-glare" aria-hidden="true"></div>
+                        <div class="es-ring-glow" aria-hidden="true"></div>
+                    </div>
+                </div>
+
+                <!-- 3: a full row, so the grid still ends on a filled corner -->
+                <div id="templates" class="es-bento group relative scroll-mt-24 md:col-span-2" data-reveal="panel" data-tilt="2.5">
+                    <div class="es-tilt-inner es-loop-card relative flex h-full flex-col overflow-hidden p-7">
+                        <div class="relative z-10">
+                            <div class="mb-4 flex flex-wrap items-center gap-2">
+                                <h3 class="es-loop-ink text-xl font-bold">It repeats, but not on a pattern</h3>
                                 <span class="es-loop-plan es-loop-plan-pro">Pro</span>
                             </div>
-                            <p class="es-loop-muted">
-                                Turn the waitlist on and people join once that date is gone. If a place comes back, they hear about it automatically. On paid tickets the waitlist is the Pro part; on free registration it is free on every plan.
-                                <a href="{{ marketing_url('/features/waitlist') }}" class="es-loop-link font-medium hover:underline">How the waitlist works</a>
-                            </p>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 3 -->
-                <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-loop-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="relative z-10">
-                            <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-loop-ink text-xl font-bold">Not announced yet</h3>
-                                <span class="es-loop-plan">Free</span>
-                            </div>
-                            <p class="es-loop-muted">A loop you are not ready to publish sits on your own calendar as a draft: visible to you and to anyone signed in on the schedule, and to no guest at all until you say so.</p>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 4 -->
-                <div class="es-bento group relative lg:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-loop-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="relative z-10">
-                            <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-loop-ink text-xl font-bold">Tell the regulars</h3>
-                                <span class="es-loop-plan">Free</span>
-                            </div>
-                            <p class="es-loop-muted mb-4">People follow your schedule, and you write them a newsletter when the pattern changes or a new season of the class opens. Open and click rates afterwards tell you whether it landed.</p>
-                            <p class="es-loop-muted text-sm">
-                                The newsletter allowance counts recipients, not sends: 10 a month on Free, 100 on Pro and 1,000 on Enterprise. Not everything waits for you, though: people who confirmed an email sign-up get a digest of your newly published events, at most one every 72 hours, so next term's loop reaches them on its own.
-                                <a href="{{ marketing_url('/features/newsletters') }}" class="es-loop-link font-medium hover:underline">How newsletters work</a>
-                            </p>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 5 -->
-                <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-loop-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="relative z-10">
-                            <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-loop-ink text-xl font-bold">On the site you have</h3>
-                                <span class="es-loop-plan">Free</span>
-                            </div>
-                            <p class="es-loop-muted">
-                                Embed the calendar on your own site and the loop's dates show up there too, without a second place to keep them right.
-                                <a href="{{ marketing_url('/features/embed-calendar') }}" class="es-loop-link font-medium hover:underline">How the embed works</a>
-                            </p>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 6 -->
-                <div id="clone" class="es-bento group relative scroll-mt-24 lg:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-loop-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="relative z-10">
-                            <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-loop-ink text-xl font-bold">A loop you can copy</h3>
-                                <span class="es-loop-plan">Free</span>
-                            </div>
-                            <p class="es-loop-muted mb-4">Clone a recurring event and the pattern comes with it, frequency, interval, end condition and both date-exception lists, so next term's class starts from this term's settings rather than from an empty form. Put the beginners' loop and the improvers' loop in different sub-schedules and guests can colour-code and filter between them on the same page.</p>
-                            <p class="es-loop-muted text-sm">
-                                Running the class online as well? Mark it as an online event and paste the link.
-                                <a href="{{ marketing_url('/features/online-events') }}" class="es-loop-link font-medium hover:underline">How online events work</a>
-                            </p>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                        <div class="es-ring-glow" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- 7: a full row, so the grid still ends on a filled corner -->
-                <div id="templates" class="es-bento group relative scroll-mt-24 md:col-span-2 lg:col-span-3" data-reveal="panel" data-tilt="2.5">
-                    <div class="es-tilt-inner es-loop-card relative flex h-full flex-col overflow-hidden p-7">
-                        <div class="relative z-10 grid gap-6 lg:grid-cols-2 lg:gap-12">
-                            <div>
-                                <div class="mb-4 flex flex-wrap items-center gap-2">
-                                    <h3 class="es-loop-ink text-xl font-bold">It repeats, but not on a pattern</h3>
-                                    <span class="es-loop-plan es-loop-plan-pro">Pro</span>
-                                </div>
-                                <p class="es-loop-muted">A quiz night that moves around the month, a touring show, a workshop you run whenever a room comes free: the same event again, on a date no rule could predict. Save it as a template and the next one starts from it, with the date left blank for you to set each time.</p>
-                            </div>
-                            <div class="es-loop-muted space-y-3 text-sm">
-                                <p>A template keeps the event's details, its ticket types and add-ons, its agenda and the people on the bill. One saved from a loop keeps its days of the week as well, and leaves behind the flyer, any event password and the date the series ends.</p>
-                                <p>Templates have a tab of their own on the schedule, and Use a Template beside Add Event opens the same list from the calendar. The new event opens in the ordinary form, already filled in, and nothing exists until you save it. Cloning one event, as above, is free on every plan.</p>
-                            </div>
+                            <p class="es-loop-muted">A quiz night that moves around the month or a workshop you run whenever a room comes free: save it as a template and the next one starts from it, with its details, ticket types, add-ons, agenda and line-up, and the date left blank for you to set. Use a Template sits beside Add Event.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1556,21 +1300,21 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- 9. Three steps                                               -->
+    <!-- 10. Three steps                                              -->
     <!-- ============================================================ -->
     <section class="es-loop-rule-t py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <h2 class="es-balance es-loop-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal>
-                    Three settings
+                    How to schedule a recurring event
                 </h2>
             </div>
 
             <div class="grid grid-cols-1 gap-6 md:grid-cols-3" data-reveal-group="120">
                 @foreach ([
-                    ['01', 'Pick the shape', 'Choose one of the six frequencies. For weekly and every-N-weeks, tick the days it falls on and set the interval.'],
-                    ['02', 'Pick the length', 'Never, a last date, or a number of dates. This is the setting that stops a loop selling tickets into next year.'],
-                    ['03', 'Pick the gaps', 'Exclude the weeks you are off and include the one-offs the pattern would miss. Exclude wins if a date is in both.'],
+                    ['01', 'Pick the frequency', 'Choose Recurring beside the date, then one of the six frequencies. For weekly and every N weeks, tick the days.'],
+                    ['02', 'Pick the end', 'Never, on a date, or after a number of occurrences.'],
+                    ['03', 'Skip or add dates', 'Exclude the weeks you are off and include the one-offs the pattern would miss.'],
                 ] as [$stepNum, $stepTitle, $stepBody])
                     <div class="es-loop-card p-7" data-reveal="panel">
                         <div class="es-loop-accent es-loop-num mb-3 text-2xl font-black">{{ $stepNum }}</div>
@@ -1579,6 +1323,11 @@
                     </div>
                 @endforeach
             </div>
+
+            <p class="es-loop-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+                Every field is described in the
+                <a href="{{ route('marketing.docs.creating_events') }}#recurring" class="es-loop-link font-semibold hover:underline">recurring events section of the Events guide</a>.
+            </p>
         </div>
     </section>
 
@@ -1622,7 +1371,7 @@
                 <div data-reveal>
                     <x-feature-link-card
                         name="Online Events"
-                        description="Mark the loop as online and every date carries the same joining link"
+                        description="Mark the series as online and every date carries the same joining link"
                         :url="marketing_url('/features/online-events')"
                         icon-color="sky"
                     >
@@ -1667,7 +1416,7 @@
             <h2 class="es-loop-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Popular with</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-reveal-group="70">
                 @foreach ([
-                    ['/for-bars', 'Bars', 'The quiz, the pub band and the Sunday roast, each on their own loop.'],
+                    ['/for-bars', 'Bars', 'The quiz, the pub band and the Sunday roast, each on its own repeat.'],
                     ['/for-fitness-and-yoga', 'Fitness and Yoga', 'A weekly timetable where every class counts its own places.'],
                     ['/for-libraries', 'Libraries', 'Story time, the book club and the monthly talk on one calendar.'],
                 ] as [$popHref, $popName, $popBlurb])
@@ -1705,7 +1454,7 @@
                     Frequently asked questions
                 </h2>
                 <p class="es-loop-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
-                    Everything people ask before they put a regular event on a pattern.
+                    What people ask before they put a regular event on a repeat schedule.
                 </p>
             </div>
 
@@ -1753,10 +1502,10 @@
                 <div class="relative z-10">
                     <p class="es-loop-tag mb-4">Free forever</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        Set the loop once. <span class="es-loop-lit">Stop retyping Tuesdays.</span>
+                        Set the repeat once. <span class="es-loop-lit">Stop retyping Tuesdays.</span>
                     </h2>
                     <p class="mx-auto mb-10 max-w-2xl text-lg text-gray-300">
-                        Patterns, end conditions and date exceptions are free forever, as is free registration on every date and scanning it at the door. {{ plan_price($proMonthly) }} a month is what lets you charge for a seat, and it adds the live check-in dashboard, and nothing is taken from the door on either.
+                        Repeat patterns, end conditions and date exceptions are free forever, as is free registration on every date. {{ plan_price($proMonthly) }} a month lets you charge for a seat, with no platform fee on either plan.
                     </p>
 
                     <div class="mx-auto flex max-w-2xl flex-col items-stretch justify-center gap-3 sm:flex-row">

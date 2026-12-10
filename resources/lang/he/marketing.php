@@ -22,6 +22,6 @@ return [
     'ai_title' => 'ייבוא אירועים עם AI: מפלייר לאירוע | Event Schedule',
     'ai_description' => 'הדביקו את הטקסט או גררו פלייר, וה-AI ממלא את פרטי האירוע: תאריך, מקום, מופיעים ומחיר. חינם בכל תוכנית, עם תרגום ל-13 שפות.',
 
-    'calendar_sync_title' => 'סנכרון יומן דו-כיווני עם Google, Outlook ו-CalDAV',
-    'calendar_sync_description' => 'סנכרון דו-כיווני עם Google Calendar, Outlook וכל שרת CalDAV, בחינם בכל תוכנית. המוזמנים מוסיפים אירוע אחד או נרשמים לפיד היומן החי שלכם.',
+    'calendar_sync_title' => 'סנכרון יומן דו-כיווני עם Google Calendar, Outlook ו-CalDAV',
+    'calendar_sync_description' => 'סנכרון דו-כיווני עם Google Calendar, וגם Outlook ו-CalDAV: אירועים יוצאים עם השמירה, ואירועים חדשים או שהשתנו מיובאים בחזרה אוטומטית. בחינם בכל תוכנית.',
 ];

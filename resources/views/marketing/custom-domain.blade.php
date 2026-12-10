@@ -1,6 +1,6 @@
 <x-marketing-layout :hp="true">
-    <x-slot name="title">Custom Domain | Use Your Own Domain - Event Schedule</x-slot>
-    <x-slot name="description">Put your events on a custom domain like events.yourdomain.com: subdomain or root, the one CNAME record to add, HTTPS, search and email.</x-slot>
+    <x-slot name="title">Custom Domain for Event Pages | Use Your Own Domain</x-slot>
+    <x-slot name="description">Use your own domain for your event pages and ticketing, like events.yourdomain.com: one CNAME record, free HTTPS, and your old links keep working.</x-slot>
     <x-slot name="breadcrumbTitle">Custom Domain</x-slot>
 
     <x-slot name="structuredData">
@@ -491,10 +491,9 @@
         // (RoleUpdateRequest: 'in:redirect,direct').
         $modeRows = [
             ['What visitors see', 'Your domain, on every page of the schedule.', 'Your domain for one hop, then your eventschedule.com URL.'],
-            ['Where pages are served', 'On your domain. The request is matched to your schedule and served by the same routes as before.', 'On your eventschedule.com URL. Cloudflare forwards the request with a 301.'],
-            ['HTTPS', 'A certificate is issued for you once the DNS record resolves.', 'Included free through Cloudflare\'s free plan.'],
             ['DNS you add', 'One CNAME record at your registrar.', 'Cloudflare nameservers, two proxied A records, and a 301 forwarding rule.'],
-            ['Canonical URL for search', 'Your domain, once the status reads Active, unless you keep your eventschedule.com URL as the main address.', 'Your eventschedule.com URL. The redirect points at it, so it stays the address of record.'],
+            ['HTTPS', 'A certificate is issued for you once the DNS record resolves.', 'Included free through Cloudflare\'s free plan.'],
+            ['Address search engines record', 'Your domain, once the status reads Active, unless you keep your eventschedule.com URL as the main address.', 'Your eventschedule.com URL. The redirect points at it, so it stays the address of record.'],
         ];
 
         // Direct mode, exactly the four steps the settings panel lists.
@@ -502,7 +501,7 @@
             ['01', 'Name the domain', 'In your schedule settings, type the domain you own and choose Direct.'],
             ['02', 'Open DNS at your registrar', 'GoDaddy, Namecheap, Cloudflare, anywhere. You are looking for the DNS records screen.'],
             ['03', 'Add one CNAME', 'Name it with a label like events, or @ for the root if your DNS provider allows a CNAME there. Point it at the hostname the settings panel shows you.'],
-            ['04', 'Wait for the record', 'Usually minutes, up to 48 hours. HTTPS is provisioned automatically once the record resolves.'],
+            ['04', 'Wait for the record', 'Usually minutes, up to 48 hours. The status moves from Setting up to Active on its own, and HTTPS is issued once the record resolves.'],
         ];
 
         // Redirect mode, summarised from the setup guide.
@@ -513,18 +512,10 @@
             ['04', 'Forward with a 301', 'A page rule that forwards to your schedule URL and keeps the path, so a link to one event still lands on that event.'],
         ];
 
-        // custom_domain_status, as written by RoleController and read by the
-        // settings panel: null -> pending -> active, or failed.
-        // The fourth column is the physical stage: which object is actually on the
-        // door at that state. The sticker is still the address until the plate is on,
-        // and the plate carries no letters until the record resolves.
-        $railStates = [
-            ['Saved', 'You entered the domain and chose Direct. The domain is registered with the platform that terminates HTTPS.', true,
-                ['sticker', 'Still the address', 'myschedule.eventschedule.com']],
-            ['Setting up', 'The settings panel shows a Setting up badge while the record propagates and the certificate is issued.', false,
-                ['blank', 'Nothing cut yet', 'Waiting on the DNS record']],
-            ['Active', 'The plate is on. Your domain now serves the schedule, and it becomes the canonical URL for search.', false,
-                ['engraved', 'Engraved', 'events.yourdomain.com']],
+        $addressChoices = [
+            ['events.yourdomain.com', 'A subdomain', 'Recommended', 'Pick this when you already have a website. One CNAME on one new name, which every DNS provider accepts, and your main site and email stay exactly as they are.'],
+            ['yourdomain.com', 'The root domain', 'Dedicated domain', 'Only for a domain bought for the schedule, and only if your DNS provider offers a CNAME at the root (called CNAME flattening, ALIAS or ANAME). www is a separate name that needs its own forward.'],
+            ['yourdomain.com/events', 'A page on your site', 'Any plan', 'A custom domain is always a whole host name, never a folder. For a path, embed the calendar on that page instead, which works on every plan.'],
         ];
 
         $enterpriseTiles = [
@@ -537,74 +528,43 @@
         // Plain text, so the visible copy and the FAQ schema cannot drift.
         $faqs = [
             [
-                'q' => 'How do I set up a custom domain?',
-                'a' => 'There are two modes. In Direct mode you enter the domain in your schedule settings, choose Direct, and add a single CNAME record at your registrar pointing at the hostname the settings panel shows you. HTTPS is provisioned automatically once that record resolves. In Redirect mode you move the domain\'s DNS to Cloudflare, add proxied A records for the root and the wildcard, and create a 301 forwarding page rule to your schedule URL that keeps the path.',
+                'q' => 'Which plan includes custom domains?',
+                'a' => 'Custom domains are on the Enterprise plan, which is '.plan_price($entMonthly).' a month. Free and Pro schedules use their eventschedule.com subdomain, and you can upgrade at any time from your account settings. Removing the Event Schedule badge is a separate thing and starts on Pro.',
             ],
             [
                 'q' => 'Do I need to buy a domain separately?',
-                'a' => 'Yes. You need to own a domain name from any domain registrar. Event Schedule does not sell domains, but any domain you own can be used. Two limits are worth knowing before you start: an eventschedule.com host is rejected, and a domain can only be attached to one schedule at a time.',
+                'a' => 'Yes. Use any domain you own, bought from any registrar; Event Schedule does not sell domains. An eventschedule.com host is rejected, and a domain can be attached to one schedule at a time. Delete the schedule and the domain is released, so you can point it somewhere else.',
             ],
             [
                 'q' => 'Is SSL/HTTPS included?',
-                'a' => 'Yes, and at no extra cost in either mode. In Direct mode a certificate is provisioned automatically once your CNAME record resolves. In Redirect mode HTTPS is included free through Cloudflare\'s free plan.',
+                'a' => 'Yes, at no extra cost in either mode. In Direct mode a certificate is issued for you once your CNAME record resolves. In Redirect mode HTTPS comes with Cloudflare\'s free plan.',
             ],
             [
-                'q' => 'Which plan includes custom domains?',
-                'a' => 'Custom domains are available on the Enterprise plan, which is '.plan_price($entMonthly).' a month. Free and Pro plans use the default eventschedule.com subdomain. You can upgrade at any time from your account settings. Removing the Event Schedule badge is a separate thing and starts on Pro.',
+                'q' => 'Will connecting a custom domain affect my email or my main website?',
+                'a' => 'Not in Direct mode on a subdomain. Email to your domain runs on MX records, and a CNAME on a name like events touches no other record, so your website and mailboxes stay where they are. Redirect mode is different: it moves the whole domain\'s DNS to Cloudflare, so check that your MX and TXT records were copied across before you switch, or email to that domain stops.',
             ],
             [
-                'q' => 'How long does setup take, and what if it fails?',
-                'a' => 'DNS usually propagates in minutes but can take up to 48 hours. While it does, the domain reads Setting up in your schedule settings, and the status is re-checked for you until the certificate is live. If the record cannot be verified the status reads Setup failed, so you can correct the record and save the domain again to retry.',
-            ],
-            [
-                'q' => 'Does a custom domain change how search engines see my schedule?',
-                'a' => 'In Direct mode, yes, and that is the point: once the status reads Active, your domain is the canonical URL for the schedule and its event pages, and the sitemap is generated on your host. You can also keep your eventschedule.com URL as the main address: your domain still serves every page, while search engines, emails and shared links use the eventschedule.com URL. Redirect mode is different. It sends a 301 to your eventschedule.com URL, so that URL stays the address of record and the custom domain is a doorway to it.',
-            ],
-            [
-                'q' => 'Do emails, calendar feeds and social links use my custom domain?',
-                'a' => 'Yes. Newsletters, the automatic new-event announcements and the notices to people waiting for tickets to go on sale all link to your schedule and its events on your domain. In Direct mode that starts once the status reads Active, and from then the calendar feed guests subscribe to is served on your domain too. Your social and website links also answer at short addresses on it, such as events.yourdomain.com/instagram, and visitor clicks on them are counted in your analytics.',
-            ],
-            [
-                'q' => 'Are ads ever shown on my custom domain?',
-                // The plan split is said only where the install runs ads (config('ads.enabled'), env only).
-                'a' => config('ads.enabled')
-                    ? 'No. Paid plans never carry ads at all, and requests that arrive on a custom domain are excluded from ads regardless of plan, so a lapsed subscription cannot put someone else\'s advert on a domain you own.'
-                    : 'No. Nothing is advertised on your custom domain, or on any other schedule page here, so nobody else\'s advert can appear on a domain you own.',
-            ],
-            [
-                'q' => 'Should I use a subdomain or my root domain for my events page?',
-                'a' => 'Use a subdomain such as events.yourdomain.com if you already have a website. It needs one CNAME record that every DNS provider accepts, and it leaves your main site and your email exactly as they are. Use the root domain only for a domain bought for the schedule, and only if your DNS provider supports a CNAME at the root (often called CNAME flattening, ALIAS or ANAME), because the DNS standard does not allow a plain CNAME there. A schedule answers on the one name you enter, so www needs its own forward at your DNS provider.',
-            ],
-            [
-                'q' => 'Will connecting a custom domain affect my email?',
-                'a' => 'Not in Direct mode on a subdomain. Email to your domain runs on MX records, and a CNAME on a name like events touches no other record. Redirect mode is different: its setup puts the whole domain\'s DNS on Cloudflare, so check that your MX and TXT records were copied across before you switch, or email to that domain stops. Emails your schedule sends keep coming from the same sender; what changes is that their links point at your domain.',
-            ],
-            [
-                'q' => 'What happens to my old eventschedule.com address?',
-                'a' => 'It keeps working. In Direct mode both addresses serve every page once your domain is Active, so links already printed on posters, sent in emails or listed in search results still open. Search engines are told your domain is the main address through the canonical tag and the sitemap, and they move over in a few weeks. If your eventschedule.com address already ranks well, you can keep it as the main address instead, and your domain will still serve the pages.',
+                'q' => 'What happens to my old eventschedule.com address and its search rankings?',
+                'a' => 'It keeps working. In Direct mode both addresses serve every page once your domain is Active, so links already on posters, in emails and in search results still open. Search engines are told your domain is the main address through the canonical tag and the sitemap, and they move over in a few weeks. If your eventschedule.com address already ranks well, you can keep it as the main address instead, and your domain still serves the pages. In Redirect mode the 301 points at your eventschedule.com URL, so that URL stays the address of record.',
             ],
         ];
 
         $dotSections = [
-            ['top', 'The nameplate'],
-            ['room', 'Behind the door'],
-            ['modes', 'Two ways to fix it'],
-            ['engrave', 'Cutting the letters'],
-            ['status', 'Until the plate is on'],
+            ['top', 'Custom domain'],
+            ['room', 'What moves'],
+            ['modes', 'Two modes'],
+            ['engrave', 'Setup'],
             ['choose', 'Which address'],
-            ['dns', 'The DNS record'],
-            ['after', 'What moves'],
-            ['covers', 'What it covers'],
             ['plan', 'Enterprise'],
             ['faq', 'Questions'],
-            ['claim', 'Your name'],
+            ['claim', 'Get started'],
         ];
     @endphp
 
     <div id="es-plate-page" class="es-plate-page">
 
     <!-- ============================================================ -->
-    <!-- 1. Hero: the plate on the door                               -->
+    <!-- 1. Hero                                                      -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero noise relative flex min-h-[calc(88svh-4rem)] scroll-mt-24 items-center overflow-hidden py-16">
         <div class="absolute inset-0" aria-hidden="true">
@@ -625,12 +585,12 @@
                             <span class="es-plate-muted text-sm font-medium tracking-wide">Custom domain</span>
                             <span class="es-plate-pill" aria-hidden="true">Enterprise</span>
                         </x-marketing.hero-eyebrow>
-                        <span class="es-mask"><span class="es-mask-line">Your own domain</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-plate-accent">on the door.</span></span></span>
+                        <span class="es-mask"><span class="es-mask-line">Use your own domain</span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-plate-accent">for your event pages.</span></span></span>
                     </h1>
 
                     <p class="es-fade-up es-d-2 es-plate-muted mb-10 max-w-xl text-lg sm:text-xl">
-                        Every schedule starts on an eventschedule.com subdomain. Enterprise lets you fix your own plate over it: serve the schedule directly on <strong class="es-plate-ink font-semibold">events.yourdomain.com</strong> with HTTPS issued for you, or point the domain at it through Cloudflare. Behind the door, nothing about your schedule changes.
+                        Every schedule starts at <strong class="es-plate-ink font-semibold">yourname.eventschedule.com</strong>. On the Enterprise plan you can serve the whole schedule, its event pages, ticket checkout and calendar feed from a domain you own, such as <strong class="es-plate-ink font-semibold">events.yourdomain.com</strong>. You add one CNAME record at your registrar, HTTPS is issued for you, and your old address keeps working.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
@@ -668,7 +628,7 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- 2. Behind the door, nothing moves (fixed-dark band)          -->
+    <!-- 2. What moves to your domain (fixed-dark band)               -->
     <!-- ============================================================ -->
     <section id="room" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
         <div class="mx-auto max-w-6xl">
@@ -681,28 +641,28 @@
                     <div class="mx-auto mb-12 max-w-3xl text-center">
                         <div class="es-plate-num mb-6" data-reveal aria-hidden="true"><span>01</span></div>
                         <h2 class="es-balance mb-5 text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                            Behind the door, <span class="es-plate-lit">nothing moves</span>
+                            Every event page, ticket and feed <span class="es-plate-lit">on your domain</span>
                         </h2>
                         <p class="mx-auto max-w-2xl text-lg text-gray-300" data-reveal style="--reveal-delay: 0.15s;">
-                            A custom domain is not a migration and not a second copy of anything. A request arriving on your domain is matched to your schedule and served by the same routes as before. What changes is the address on the way back out: links, feeds, the JSON the calendar loads, and the page a card or PayPal payment returns to are all rewritten to your domain, and the event links in emails sent for your schedule point at it too.
+                            A custom domain is not a migration or a second copy of your schedule. A request on your domain is matched to your schedule and served by the same pages as before, and every link on the way back out is rewritten to your domain: the schedule, each event page, RSVPs and ticket checkout, the calendar feed, and the event links in the newsletters and announcements you send.
                         </p>
                     </div>
 
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-3" data-reveal-group="90">
                         <div class="es-plate-card p-6" data-reveal="panel">
-                            <p class="es-plate-tag mb-3">Your links</p>
+                            <p class="es-plate-tag mb-3">Event pages</p>
                             <p class="es-plate-mono mb-3">events.yourdomain.com/summer-social</p>
-                            <p class="text-sm leading-relaxed text-gray-400">Event pages keep the slug you set on the event, and your social and website links answer at <a href="{{ route('marketing.docs.creating_schedules') }}#social-links" class="es-plate-lit font-medium hover:underline">short addresses</a> there too, like /instagram. Only the host in front is different.</p>
+                            <p class="text-sm leading-relaxed text-gray-400">Each event keeps the slug you set, and your social and website links answer at <a href="{{ route('marketing.docs.creating_schedules') }}#social-links" class="es-plate-lit font-medium hover:underline">short addresses</a> there too, like /instagram.</p>
                         </div>
                         <div class="es-plate-card p-6" data-reveal="panel">
-                            <p class="es-plate-tag mb-3">Your feeds</p>
-                            <p class="es-plate-mono mb-3">events.yourdomain.com/feed/ical</p>
-                            <p class="text-sm leading-relaxed text-gray-400">The iCal and RSS feeds serve from your domain, and every event inside them links back to it.</p>
-                        </div>
-                        <div class="es-plate-card p-6" data-reveal="panel">
-                            <p class="es-plate-tag mb-3">Your checkout</p>
+                            <p class="es-plate-tag mb-3">Ticketing and registration</p>
                             <p class="es-plate-mono mb-3">events.yourdomain.com/...</p>
-                            <p class="text-sm leading-relaxed text-gray-400">A ticket buyer is handed back to your domain when payment finishes, not to a subdomain they have never seen.</p>
+                            <p class="text-sm leading-relaxed text-gray-400">A buyer is returned to your domain when a card or PayPal payment finishes, not to a subdomain they have never seen.</p>
+                        </div>
+                        <div class="es-plate-card p-6" data-reveal="panel">
+                            <p class="es-plate-tag mb-3">Feeds and no ads</p>
+                            <p class="es-plate-mono mb-3">events.yourdomain.com/feed/ical</p>
+                            <p class="text-sm leading-relaxed text-gray-400">The iCal and RSS feeds serve from your domain. {{ config('ads.enabled') ? 'Paid plans carry no ads at all, and a request on a custom domain is excluded from ads whatever the plan says.' : 'Nothing else is advertised there: no ads, and no promotions for anybody else\'s events.' }}</p>
                         </div>
                     </div>
                 </div>
@@ -711,17 +671,17 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- 3. Two ways to fix a plate                                   -->
+    <!-- 3. Two ways to connect a domain                              -->
     <!-- ============================================================ -->
     <section id="modes" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <div class="es-plate-num mb-6" data-reveal aria-hidden="true"><span>02</span></div>
                 <h2 class="es-balance es-plate-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                    Two ways to <span class="es-plate-accent">fix a plate</span>
+                    Two ways to <span class="es-plate-accent">connect your domain</span>
                 </h2>
                 <p class="es-plate-muted mt-5 text-lg sm:text-xl" data-reveal style="--reveal-delay: 0.1s;">
-                    One screws the plate to the door itself. The other hangs a sign in the lobby that points at the room. Both put your domain in front of your audience; they differ in what happens after the click.
+                    Direct mode serves the schedule on your domain. Redirect mode forwards your domain to your eventschedule.com address through Cloudflare. Both are on Enterprise, and you can switch by saving the other mode.
                 </p>
             </div>
 
@@ -731,18 +691,9 @@
                         <p class="es-plate-tag">Direct mode</p>
                         <span class="es-plate-chip">Recommended</span>
                     </div>
-                    <div class="es-plate-objrow mb-6" aria-hidden="true">
-                        <div class="es-plate">
-                            <span class="es-plate-label">On the door</span>
-                            <span class="es-plate-url mt-1">events.yourdomain.com</span>
-                        </div>
-                    </div>
-                    <h3 class="es-plate-ink mb-3 text-2xl font-bold">The plate on the door</h3>
-                    <p class="es-plate-muted mb-4 leading-relaxed">
-                        Requests land on your domain and are served there. One CNAME record at your registrar is the whole DNS job, and the certificate is issued for you once that record resolves. Your domain stays in the address bar on every page of the schedule, so it becomes the address search engines record for it.
-                    </p>
-                    <p class="es-plate-muted mt-auto text-sm">
-                        Status moves from Setting up to Active on its own. Nothing to install and no proxy to maintain.
+                    <h3 class="es-plate-ink mb-3 text-2xl font-bold">Your domain stays in the address bar</h3>
+                    <p class="es-plate-muted leading-relaxed">
+                        Requests land on your domain and are served there. One CNAME record is the whole DNS job, the certificate is issued for you, and your domain becomes the address search engines record for the schedule. Nothing to install and no proxy to maintain.
                     </p>
                 </div>
 
@@ -751,18 +702,9 @@
                         <p class="es-plate-tag">Redirect mode</p>
                         <span class="es-plate-chip">Cloudflare</span>
                     </div>
-                    <div class="es-plate-objrow mb-6" aria-hidden="true">
-                        <div class="es-plate-strip">
-                            <span class="es-plate-strip-label">In the lobby</span>
-                            <span class="es-plate-strip-url">events.yourdomain.com &rarr; myschedule.eventschedule.com</span>
-                        </div>
-                    </div>
-                    <h3 class="es-plate-ink mb-3 text-2xl font-bold">The sign in the lobby</h3>
-                    <p class="es-plate-muted mb-4 leading-relaxed">
-                        Cloudflare answers for your domain and forwards each request, path and all, to your schedule URL with a 301. Past naming the domain in your settings, the work happens in your Cloudflare dashboard, HTTPS comes with their free plan, and a link to one event still lands on that event.
-                    </p>
-                    <p class="es-plate-muted mt-auto text-sm">
-                        Because visitors end up on your eventschedule.com URL, that URL stays the canonical one for search.
+                    <h3 class="es-plate-ink mb-3 text-2xl font-bold">Your domain forwards to the schedule</h3>
+                    <p class="es-plate-muted leading-relaxed">
+                        Cloudflare answers for your domain and forwards each request, path and all, to your schedule URL with a 301, so a link to one event still lands on that event. It takes over the whole domain, so it suits a domain bought for the schedule rather than the one your website lives on.
                     </p>
                 </div>
             </div>
@@ -770,7 +712,7 @@
             <div class="es-plate-card mt-8 p-6 sm:p-8" data-reveal="panel">
                 <div class="es-plate-tablewrap">
                     <table class="es-plate-table">
-                        <caption>The two modes, side by side. Both are Enterprise, and you can switch between them by saving a different mode.</caption>
+                        <caption>The two modes, side by side.</caption>
                         <thead>
                             <tr>
                                 <th scope="col">&nbsp;</th>
@@ -794,17 +736,17 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- 4. Cutting the letters: the setup                            -->
+    <!-- 4. The setup                                                 -->
     <!-- ============================================================ -->
     <section id="engrave" class="es-plate-rule scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <div class="es-plate-num mb-6" data-reveal aria-hidden="true"><span>03</span></div>
                 <h2 class="es-balance es-plate-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                    Cutting the <span class="es-plate-accent">letters</span>
+                    Set up a custom domain <span class="es-plate-accent">in four steps</span>
                 </h2>
                 <p class="es-plate-muted mt-5 text-lg sm:text-xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Four steps in either mode, and the only thing you ever type into Event Schedule is the domain itself. Everything else happens where your DNS lives.
+                    The only thing you type into Event Schedule is the domain itself. Everything else happens where your DNS lives, and until the status reads Active your subdomain keeps serving the schedule, so nothing goes offline while DNS catches up.
                 </p>
             </div>
 
@@ -825,16 +767,6 @@
                             </li>
                         @endforeach
                     </ol>
-
-                    <div class="mt-auto pt-7">
-                        <div class="es-plate" aria-hidden="true">
-                            <span class="es-plate-label">The record</span>
-                            <div class="es-plate-hair my-3"></div>
-                            <span class="es-plate-url">CNAME</span>
-                            <p class="es-plate-note mt-2">Name: a label like events, or @ where allowed</p>
-                            <p class="es-plate-note">Value: the hostname shown in your schedule settings</p>
-                        </div>
-                    </div>
                 </div>
 
                 <div class="es-plate-card flex flex-col p-7 lg:p-9" data-reveal="panel">
@@ -853,490 +785,52 @@
                             </li>
                         @endforeach
                     </ol>
-
-                    {{-- The redirect object is the adhesive sign, so the rule it carries is
-                         printed on one rather than engraved. Mirrors the CNAME plate opposite. --}}
-                    <div class="mt-auto pt-7">
-                        <div class="es-plate-strip" aria-hidden="true">
-                            <span class="es-plate-strip-label">The page rule</span>
-                            <span class="es-plate-strip-url">*yourdomain.com/*</span>
-                            <span class="es-plate-strip-url">301 &rarr; https://myschedule.eventschedule.com/$2</span>
-                        </div>
-                    </div>
                 </div>
             </div>
 
-            {{-- Generic to both modes, so it sits under both columns rather than inside one. --}}
-            <div class="es-plate-card mt-6 p-7 lg:p-8" data-reveal="panel">
-                <h3 class="es-plate-ink mb-5 text-sm font-bold uppercase tracking-widest">Three house rules, whichever mode you pick</h3>
-                <ul class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    @foreach ([
-                        'The domain has to be one you own. Buy it wherever you like; Event Schedule does not sell domains.',
-                        'An eventschedule.com host is rejected, and a domain can only be attached to one schedule at a time.',
-                        'Delete the schedule and the domain is released from the platform, so you can point it somewhere else.',
-                    ] as $rule)
-                        <li class="flex gap-3">
-                            <svg aria-hidden="true" class="es-plate-accent mt-0.5 h-4 w-4 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                            </svg>
-                            <span class="es-plate-muted text-sm leading-relaxed">{{ $rule }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-
-            <p class="es-plate-muted mt-8 text-center text-sm" data-reveal>
-                Both routes are written out step by step in the
-                <a href="{{ route('marketing.docs.creating_schedules') }}#custom-domain" class="es-plate-link font-medium hover:underline">Custom Domain Setup guide</a>,
-                including the exact Cloudflare records and page rule.
+            <p class="es-plate-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
+                A record that cannot be verified shows Setup failed beside your schedule URL: fix it and save the domain again to retry. Both routes, the exact Cloudflare records and the usual DNS mistakes are in the
+                <a href="{{ route('marketing.docs.creating_schedules') }}#custom-domain" class="es-plate-link font-medium hover:underline">custom domain setup guide</a>.
             </p>
         </div>
     </section>
 
     <!-- ============================================================ -->
-    <!-- 5. Until the plate is on: the provisioning rail              -->
+    <!-- 5. Subdomain, root domain, or a page on your site            -->
     <!-- ============================================================ -->
-    <section id="status" class="es-plate-rule scroll-mt-24 py-20 lg:py-28">
-        <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-plate-num mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                <h2 class="es-balance es-plate-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                    Not live until the <span class="es-plate-accent">plate is on</span>
-                </h2>
-                <p class="es-plate-muted mt-5 text-lg sm:text-xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Direct mode has a state, and your schedule settings show it plainly rather than leaving you to guess. Until it reads Active, your subdomain keeps serving the schedule exactly as before: the old sticker is still the address right up to the moment the plate goes on, so nothing is ever offline while DNS catches up.
-                </p>
-            </div>
-
-            <div class="es-plate-card p-7 lg:p-10" data-reveal="panel">
-                <div class="es-plate-rail grid grid-cols-1 gap-8 md:grid-cols-3">
-                    <div class="es-plate-rail-line hidden md:block" aria-hidden="true"></div>
-                    @foreach ($railStates as $railIndex => [$stateName, $stateBody, $stateDone, [$objKind, $objLabel, $objLine]])
-                        <div class="relative flex flex-col">
-                            <span @class(['es-plate-node', 'es-plate-node-on' => $stateDone, 'es-plate-node-wait' => $railIndex === 1, 'mb-4', 'block']) aria-hidden="true"></span>
-                            <h3 class="es-plate-ink mb-2 font-bold">{{ $stateName }}</h3>
-                            <p class="es-plate-muted text-sm leading-relaxed">{{ $stateBody }}</p>
-
-                            {{-- What is actually on the door at this state. --}}
-                            <div class="es-plate-stage" aria-hidden="true">
-                                @if ($objKind === 'sticker')
-                                    <div class="es-plate-strip">
-                                        <span class="es-plate-strip-label">{{ $objLabel }}</span>
-                                        <span class="es-plate-strip-url">{{ $objLine }}</span>
-                                    </div>
-                                @elseif ($objKind === 'blank')
-                                    <div class="es-plate es-plate-sm">
-                                        <span class="es-plate-label">{{ $objLabel }}</span>
-                                        <div class="es-plate-hair my-2"></div>
-                                        <p class="es-plate-note">{{ $objLine }}</p>
-                                    </div>
-                                @else
-                                    <div class="es-plate es-plate-sm">
-                                        <span class="es-plate-label">{{ $objLabel }}</span>
-                                        <span class="es-plate-url es-plate-url-sm mt-1">{{ $objLine }}</span>
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-
-                <div class="es-plate-rule mt-9 grid grid-cols-1 gap-6 pt-8 sm:grid-cols-2">
-                    <div>
-                        <h3 class="es-plate-ink mb-2 text-sm font-bold uppercase tracking-widest">If it takes a while</h3>
-                        <p class="es-plate-muted text-sm leading-relaxed">DNS usually propagates in minutes and can take up to 48 hours. The status is re-checked for you every few minutes, so Setting up becomes Active without you refreshing anything.</p>
-                    </div>
-                    <div>
-                        <h3 class="es-plate-ink mb-2 text-sm font-bold uppercase tracking-widest">If it fails</h3>
-                        <p class="es-plate-muted text-sm leading-relaxed">A record that cannot be verified shows Setup failed next to your schedule URL. Fix the record, save the domain again, and the request to provision it is made again.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 6. Which door: subdomain, root domain, or an embed           -->
-    <!-- ============================================================ -->
-    @php
-        $addressChoices = [
-            [
-                'events.yourdomain.com',
-                'A subdomain',
-                'Pick this when you already have a website.',
-                [
-                    'Your main site stays exactly where it is. One CNAME on one new name touches no other record.',
-                    'Every DNS provider accepts a CNAME on a subdomain, so the setup is the same everywhere.',
-                    'Visitors read it as part of your site, and you can link it from your site\'s menu as Events.',
-                ],
-                'Recommended',
-            ],
-            [
-                'yourdomain.com',
-                'The root domain',
-                'Pick this only for a domain bought for the schedule.',
-                [
-                    'The DNS standard does not allow a CNAME at the root, beside the records the root has to hold. Many registrars refuse it; others offer a stand-in called CNAME flattening, ALIAS or ANAME. Check yours has one first.',
-                    'A schedule answers on the one name you enter, so www.yourdomain.com is a separate name that needs its own forward at your DNS provider.',
-                    'Never point the root of the domain your main website lives on.',
-                ],
-                'Dedicated domain',
-            ],
-            [
-                'yourdomain.com/events',
-                'A page on your site',
-                'Pick this when the address must be a path.',
-                [
-                    'A custom domain is always a whole host name, never a folder. Serving a path would mean your own web server proxying every request.',
-                    'The simpler route is to embed the calendar on a page you already have at that path. The embed works on every plan.',
-                    'You can do both: embed the calendar at /events and serve the full schedule on events.yourdomain.com.',
-                ],
-                'Any plan',
-            ],
-        ];
-    @endphp
     <section id="choose" class="es-plate-rule scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-plate-num mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                <p class="es-plate-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Subdomain or root domain</p>
+                <div class="es-plate-num mb-6" data-reveal aria-hidden="true"><span>04</span></div>
                 <h2 class="es-balance es-plate-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Choose the door <span class="es-plate-accent">before you cut the plate</span>
+                    Subdomain or <span class="es-plate-accent">root domain?</span>
                 </h2>
                 <p class="es-plate-muted mt-5 text-lg sm:text-xl" data-reveal style="--reveal-delay: 0.15s;">
-                    The name you pick decides how much DNS work there is, whether your main website is touched, and what people type. For most organizers the answer is a subdomain of the site they already have.
+                    For most organizers the answer is a subdomain of the site they already have, with a word people would say out loud: events, tickets or calendar.
                 </p>
             </div>
 
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-3" data-reveal-group="100">
-                @foreach ($addressChoices as [$choiceHost, $choiceTitle, $choiceWhen, $choicePoints, $choiceChip])
+                @foreach ($addressChoices as [$choiceHost, $choiceTitle, $choiceChip, $choiceBody])
                     <div class="es-plate-card flex flex-col p-7" data-reveal="panel">
                         <div class="mb-5 flex items-center justify-between gap-3">
                             <p class="es-plate-tag">{{ $choiceTitle }}</p>
                             <span class="es-plate-chip">{{ $choiceChip }}</span>
                         </div>
                         <p class="es-plate-mono mb-3 text-base font-semibold">{{ $choiceHost }}</p>
-                        <p class="es-plate-ink mb-4 font-semibold">{{ $choiceWhen }}</p>
-                        <ul class="space-y-3">
-                            @foreach ($choicePoints as $choicePoint)
-                                <li class="es-plate-muted text-sm leading-relaxed">{{ $choicePoint }}</li>
-                            @endforeach
-                        </ul>
+                        <p class="es-plate-muted text-sm leading-relaxed">{{ $choiceBody }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <div class="es-plate-card mt-6 p-7 lg:p-8" data-reveal="panel">
-                <h3 class="es-plate-ink mb-3 text-sm font-bold uppercase tracking-widest">Naming the subdomain</h3>
-                <p class="es-plate-muted text-sm leading-relaxed">
-                    Use a word your audience would say out loud: <span class="es-plate-mono">events.</span>, <span class="es-plate-mono">tickets.</span>, <span class="es-plate-mono">calendar.</span> or <span class="es-plate-mono">whatson.</span> Keep it short, skip hyphens and numbers, and choose once: the name you print on posters is the name people will type for years, and a change means a new record and a new wait. If a venue and its festival share one domain, two schedules, each on Enterprise, can have a subdomain each, since a host name belongs to one schedule at a time.
-                </p>
-                <p class="es-plate-muted mt-4 text-sm">
-                    Embedding instead: <a href="{{ marketing_url('/features/embed-calendar') }}" class="es-plate-link font-medium hover:underline">embed your calendar on your website</a>.
-                </p>
-            </div>
+            <p class="es-plate-muted mt-8 text-center text-sm" data-reveal>
+                Embedding instead: <a href="{{ marketing_url('/features/embed-calendar') }}" class="es-plate-link font-medium hover:underline">embed your calendar on your website</a>.
+            </p>
         </div>
     </section>
 
     <!-- ============================================================ -->
-    <!-- 7. The record, field by field, and when it does not resolve -->
-    <!-- ============================================================ -->
-    @php
-        $dnsBefore = [
-            ['Find where your DNS lives', 'It is not always where you bought the domain. If your nameservers point at Cloudflare, your web host or another service, the record goes there. Your registrar\'s dashboard lists the nameservers.'],
-            ['Clear the name first', 'A name can hold a CNAME or other records, not both. Delete any A, AAAA or old CNAME record already on events before you add the new one.'],
-            ['Lower the TTL a day ahead', 'If you are replacing a record that already exists, set its TTL to five minutes the day before. Resolvers then let go of the old answer quickly when you change it.'],
-        ];
-        $dnsMistakes = [
-            ['The name was typed in full', 'Most DNS screens add your domain on their own. Typing events.yourdomain.com as the name creates events.yourdomain.com.yourdomain.com. Type only events.'],
-            ['The record is proxied', 'On Cloudflare, set the CNAME to DNS only (the grey cloud). Proxied, it answers with Cloudflare\'s addresses and the certificate cannot be issued.'],
-            ['Another record is still on the name', 'An A or AAAA record left beside the CNAME, or a parked-page record from the registrar, keeps the CNAME from resolving.'],
-            ['A CAA record blocks the certificate', 'A CAA record limits which certificate authorities may issue for your domain. If you have one, it can stop the certificate; ask whoever manages it.'],
-        ];
-    @endphp
-    <section id="dns" class="es-plate-rule scroll-mt-24 py-20 lg:py-28">
-        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-plate-num mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                <p class="es-plate-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Custom domain DNS, step by step</p>
-                <h2 class="es-balance es-plate-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    One record, <span class="es-plate-accent">four fields</span>
-                </h2>
-                <p class="es-plate-muted mt-5 text-lg sm:text-xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Direct mode asks for one CNAME record. Here is what goes in each box, the three checks that save a day of waiting, and the four mistakes behind almost every domain stuck on Setting up.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2" data-reveal-group="100">
-                <div class="es-plate-card flex flex-col p-7 lg:p-9" data-reveal="panel">
-                    <p class="es-plate-tag mb-5">The record, for events.yourdomain.com</p>
-                    <div class="es-plate-tablewrap">
-                        <table class="es-plate-table">
-                            <caption>What to type into your DNS provider's form. Field names vary a little between providers.</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">Field</th>
-                                    <th scope="col">What to enter</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <th scope="row">Type</th>
-                                    <td>CNAME</td>
-                                </tr>
-                                <tr>
-                                    <th scope="row">Name or Host</th>
-                                    <td><span class="es-plate-mono">events</span>, the label only</td>
-                                </tr>
-                                <tr>
-                                    <th scope="row">Value or Target</th>
-                                    <td>The hostname your schedule settings show beside the copy button, pasted, not typed</td>
-                                </tr>
-                                <tr>
-                                    <th scope="row">TTL</th>
-                                    <td>Automatic, or one hour</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="es-plate-rule mt-auto pt-6">
-                        <h3 class="es-plate-ink mb-2 text-sm font-bold uppercase tracking-widest">Check it yourself</h3>
-                        <p class="es-plate-muted mb-3 text-sm leading-relaxed">From a terminal, this prints the target once the record is visible. Any online DNS lookup tool gives the same answer.</p>
-                        <p class="es-plate-mono rounded-lg border border-gray-300 px-4 py-3 dark:border-white/15">dig events.yourdomain.com CNAME +short</p>
-                    </div>
-                </div>
-
-                <div class="flex flex-col gap-6">
-                    <div class="es-plate-card p-7" data-reveal="panel">
-                        <p class="es-plate-tag mb-5">Before you add it</p>
-                        <ol class="space-y-4">
-                            @foreach ($dnsBefore as $beforeIndex => [$beforeTitle, $beforeBody])
-                                <li class="flex gap-4">
-                                    <span class="es-plate-accent flex-none font-mono text-sm font-black tabular-nums">{{ str_pad($beforeIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                                    <div>
-                                        <h3 class="es-plate-ink mb-1 font-bold">{{ $beforeTitle }}</h3>
-                                        <p class="es-plate-muted text-sm leading-relaxed">{{ $beforeBody }}</p>
-                                    </div>
-                                </li>
-                            @endforeach
-                        </ol>
-                    </div>
-                    <div class="es-plate-card flex-1 p-7" data-reveal="panel">
-                        <p class="es-plate-tag mb-3">How long it takes</p>
-                        <p class="es-plate-muted text-sm leading-relaxed">
-                            A new name usually resolves within minutes. The 48 hours you read everywhere is the worst case, mostly for changed records whose old answer is still cached somewhere. Once the record resolves, the certificate is issued and renewed for you, and your schedule settings move from Setting up to Active by themselves, checked every few minutes. Your eventschedule.com address keeps serving the whole time.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="es-plate-card mt-6 p-7 lg:p-8" data-reveal="panel">
-                <h3 class="es-plate-ink mb-5 text-sm font-bold uppercase tracking-widest">Stuck on Setting up: the usual four</h3>
-                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    @foreach ($dnsMistakes as [$mistakeTitle, $mistakeBody])
-                        <div>
-                            <h4 class="es-plate-ink mb-1 font-bold">{{ $mistakeTitle }}</h4>
-                            <p class="es-plate-muted text-sm leading-relaxed">{{ $mistakeBody }}</p>
-                        </div>
-                    @endforeach
-                </div>
-                <p class="es-plate-muted es-plate-rule mt-6 pt-5 text-sm leading-relaxed">
-                    Fixed it? Nothing to press: the next check, within about five minutes, picks it up once the record resolves. If the status says Setup failed, save the schedule settings again and the setup is requested again.
-                </p>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 8. What changes, and what does not                           -->
-    <!-- ============================================================ -->
-    @php
-        $staysSame = [
-            ['Your email', 'A CNAME on events changes nothing about mail to you@yourdomain.com, which runs on MX records the new name never touches.'],
-            ['Your main website', 'With a subdomain, yourdomain.com and every page on it are exactly where they were.'],
-            ['Your old address', 'Your eventschedule.com address keeps serving every page, so links already on posters, in old emails and in search results still work.'],
-            ['Sign-in and your admin', 'You still sign in and manage the schedule on eventschedule.com. Only the pages your audience sees move to your domain.'],
-        ];
-        $doesChange = [
-            ['What search engines index', 'Once the domain is Active, your domain is the main address by default: canonical tags, structured data and the sitemap name it. Search results take a few weeks to move over, and switching back and forth starts the wait again.'],
-            ['Links you send', 'Newsletters, the new-event digest and the emails to people waiting for tickets link to your domain. Ticket links in purchase confirmations stay on eventschedule.com.'],
-            ['Calendar subscriptions', 'Guests who subscribe from the Add to Calendar menu, which an event offers when it is not selling tickets or taking registrations, get a feed served from your domain.'],
-            ['The QR code and the address you copy', 'The schedule\'s QR code, and the address shown at the top of your schedule\'s settings, use the main address.'],
-        ];
-    @endphp
-    <section id="after" class="es-plate-rule scroll-mt-24 py-20 lg:py-28">
-        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-plate-num mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                <p class="es-plate-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">After the switch</p>
-                <h2 class="es-balance es-plate-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    What moves, and <span class="es-plate-accent">what stays put</span>
-                </h2>
-                <p class="es-plate-muted mt-5 text-lg sm:text-xl" data-reveal style="--reveal-delay: 0.15s;">
-                    The two fears people bring to a domain change are broken email and lost search rankings. In Direct mode on a subdomain, email is untouched and search engines are told where the pages moved; if your eventschedule.com address ranks well, you can keep it as the main address. Here is the full list.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 gap-6 md:grid-cols-2" data-reveal-group="110">
-                <div class="es-plate-card flex flex-col p-7 lg:p-9" data-reveal="panel">
-                    <div class="mb-6 flex items-center justify-between gap-3">
-                        <p class="es-plate-tag">Stays put</p>
-                        <span class="es-plate-chip">Untouched</span>
-                    </div>
-                    <dl class="space-y-5">
-                        @foreach ($staysSame as [$staysTitle, $staysBody])
-                            <div>
-                                <dt class="es-plate-ink mb-1 font-bold">{{ $staysTitle }}</dt>
-                                <dd class="es-plate-muted text-sm leading-relaxed">{{ $staysBody }}</dd>
-                            </div>
-                        @endforeach
-                    </dl>
-                </div>
-                <div class="es-plate-card flex flex-col p-7 lg:p-9" data-reveal="panel">
-                    <div class="mb-6 flex items-center justify-between gap-3">
-                        <p class="es-plate-tag">Moves to your domain</p>
-                        <span class="es-plate-chip">Once Active</span>
-                    </div>
-                    <dl class="space-y-5">
-                        @foreach ($doesChange as [$changeTitle, $changeBody])
-                            <div>
-                                <dt class="es-plate-ink mb-1 font-bold">{{ $changeTitle }}</dt>
-                                <dd class="es-plate-muted text-sm leading-relaxed">{{ $changeBody }}</dd>
-                            </div>
-                        @endforeach
-                    </dl>
-                </div>
-            </div>
-
-            <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2" data-reveal-group="110">
-                <div class="es-plate-card p-7" data-reveal="panel">
-                    <h3 class="es-plate-ink mb-2 font-bold">Your subdomain already ranks? Keep it as the main address</h3>
-                    <p class="es-plate-muted text-sm leading-relaxed">In Direct mode the Main address choice can stay on your eventschedule.com subdomain. Your domain still serves every page, while search engines, emails and shared links keep naming the address that already has the rankings. Move the main address over later, once, when you are ready to wait out the change.</p>
-                </div>
-                <div class="es-plate-card p-7" data-reveal="panel">
-                    <h3 class="es-plate-ink mb-2 font-bold">Redirect mode takes over the whole domain</h3>
-                    <p class="es-plate-muted text-sm leading-relaxed">Its setup puts the whole domain's DNS on Cloudflare and forwards the root, and through a wildcard record the other names on it, to your schedule, so it suits a domain bought for the schedule, not the one your website lives on. Before you switch nameservers, check that Cloudflare has copied your MX and TXT records, or email to that domain stops.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 9. What the plate covers: bento                              -->
-    <!-- ============================================================ -->
-    <section id="covers" class="es-plate-rule scroll-mt-24 py-20 lg:py-28">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-plate-num mb-6" data-reveal aria-hidden="true"><span>08</span></div>
-                <h2 class="es-balance es-plate-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                    What the plate <span class="es-plate-accent">covers</span>
-                </h2>
-                <p class="es-plate-muted mt-5 text-lg sm:text-xl" data-reveal style="--reveal-delay: 0.1s;">
-                    A domain is only worth having if everything your audience touches sits behind it.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="80">
-
-                <!-- b1 -->
-                <div class="es-bento group relative md:col-span-2" data-tilt="4" data-reveal="panel">
-                    <div class="es-tilt-inner es-plate-card relative flex h-full flex-col overflow-hidden p-7 lg:p-9">
-                        <p class="es-plate-tag mb-4">The whole guest portal</p>
-                        <h3 class="es-plate-ink mb-3 text-2xl font-bold lg:text-3xl">Every page an audience sees</h3>
-                        <p class="es-plate-muted mb-6 text-lg leading-relaxed">The schedule itself, every event page, and the guest actions on them: RSVPs against your per-date capacity, ticket checkout, a shared link to one date. In Direct mode all of it is served on your domain, not framed or proxied from somewhere else.</p>
-                        <div class="mt-auto flex flex-wrap gap-2">
-                            <span class="es-plate-chip">Schedule page</span>
-                            <span class="es-plate-chip">Event pages</span>
-                            <span class="es-plate-chip">RSVP</span>
-                            <span class="es-plate-chip">Checkout</span>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- b2 -->
-                <div class="es-bento group relative" data-tilt="5" data-reveal="panel">
-                    <div class="es-tilt-inner es-plate-card relative flex h-full flex-col overflow-hidden p-7">
-                        <p class="es-plate-tag mb-4">Subscriptions</p>
-                        <h3 class="es-plate-ink mb-3 text-xl font-bold">Feeds on your host</h3>
-                        <p class="es-plate-muted mb-6 leading-relaxed">The live iCal feed is served from your domain, as is the RSS feed, and each event inside links back to it. Guests subscribe from the Add to Calendar menu, which an event page offers when it is not selling tickets or taking registrations.</p>
-                        <div class="mt-auto flex flex-wrap gap-2">
-                            <span class="es-plate-chip">/feed/ical</span>
-                            <span class="es-plate-chip">/feed/rss</span>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- b3 -->
-                <div class="es-bento group relative" data-tilt="5" data-reveal="panel">
-                    <div class="es-tilt-inner es-plate-card relative flex h-full flex-col overflow-hidden p-7">
-                        <p class="es-plate-tag mb-4">Payments</p>
-                        <h3 class="es-plate-ink mb-3 text-xl font-bold">Checkout comes home</h3>
-                        <p class="es-plate-muted mb-6 leading-relaxed">A card or PayPal payment finishes and the buyer is returned to your domain, so the receipt page is on the address they trusted.</p>
-                        <div class="mt-auto flex flex-wrap gap-2">
-                            <span class="es-plate-chip">Success page</span>
-                            <span class="es-plate-chip">Cancelled page</span>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- b4 -->
-                <div class="es-bento group relative md:col-span-2" data-tilt="4" data-reveal="panel">
-                    <div class="es-tilt-inner es-plate-card relative flex h-full flex-col overflow-hidden p-7 lg:p-9">
-                        <p class="es-plate-tag mb-4">Search</p>
-                        <h3 class="es-plate-ink mb-3 text-2xl font-bold lg:text-3xl">One address, recorded once</h3>
-                        <p class="es-plate-muted mb-6 text-lg leading-relaxed">Two hosts serving the same listings is the classic way to split your own search results. Event Schedule picks one and states it: in Direct mode, once the status is Active, your domain is the canonical URL for the schedule and its events, and the sitemap is generated on your host, unless you choose your eventschedule.com URL as the main address, in which case that URL is the canonical one and your domain keeps serving the pages. In Redirect mode the 301 points at your eventschedule.com URL, so that one stays canonical and your domain is a doorway.</p>
-                        <div class="mt-auto flex flex-wrap gap-2">
-                            <span class="es-plate-chip">Canonical tag</span>
-                            <span class="es-plate-chip">Sitemap</span>
-                            <span class="es-plate-chip">Open Graph URL</span>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- b5 -->
-                <div class="es-bento group relative" data-tilt="5" data-reveal="panel">
-                    <div class="es-tilt-inner es-plate-card relative flex h-full flex-col overflow-hidden p-7">
-                        <p class="es-plate-tag mb-4">No ads</p>
-                        <h3 class="es-plate-ink mb-3 text-xl font-bold">Nobody else advertises here</h3>
-                        <p class="es-plate-muted mb-6 leading-relaxed">{{ config('ads.enabled') ? 'Paid plans carry no ads at all, and a request on a custom domain is excluded from ads whatever the plan says.' : 'Your domain shows your schedule and nothing else: no ads, and no promotions for anybody else\'s events.' }}</p>
-                        <div class="mt-auto flex flex-wrap gap-2">
-                            <span class="es-plate-chip">No AdSense</span>
-                            <span class="es-plate-chip">No promotions</span>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-                <!-- b6 -->
-                <div class="es-bento group relative lg:col-span-2" data-tilt="4" data-reveal="panel">
-                    <div class="es-tilt-inner es-plate-card relative flex h-full flex-col overflow-hidden p-7 lg:p-9">
-                        <p class="es-plate-tag mb-4">The last badge</p>
-                        <h3 class="es-plate-ink mb-3 text-2xl font-bold lg:text-3xl">Take our name off the page too</h3>
-                        <p class="es-plate-muted mb-6 text-lg leading-relaxed">The domain handles the address bar. Two more settings handle what is inside the frame: white label removes the Powered by badge, and custom CSS lets you finish the styling yourself. Both start on the Pro plan and are included with Enterprise.</p>
-                        <div class="mt-auto flex flex-wrap gap-4">
-                            <a href="{{ marketing_url('/features/white-label') }}" class="es-plate-link inline-flex items-center gap-1.5 font-medium hover:underline">
-                                White label
-                                <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
-                            </a>
-                            <a href="{{ marketing_url('/features/custom-css') }}" class="es-plate-link inline-flex items-center gap-1.5 font-medium hover:underline">
-                                Custom CSS
-                                <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
-                            </a>
-                        </div>
-                        <div class="es-glare" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- 10. Enterprise (fixed-dark band)                             -->
+    <!-- 6. Enterprise (fixed-dark band)                              -->
     <!-- ============================================================ -->
     <section id="plan" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
         <div class="mx-auto max-w-6xl">
@@ -1347,12 +841,12 @@
 
                 <div class="relative z-10">
                     <div class="mx-auto mb-12 max-w-3xl text-center">
-                        <div class="es-plate-num mb-6" data-reveal aria-hidden="true"><span>09</span></div>
+                        <div class="es-plate-num mb-6" data-reveal aria-hidden="true"><span>05</span></div>
                         <h2 class="es-balance mb-5 text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                            Part of <span class="es-plate-lit">Enterprise</span>
+                            Included with <span class="es-plate-lit">Enterprise</span>
                         </h2>
                         <p class="mx-auto max-w-2xl text-lg text-gray-300" data-reveal style="--reveal-delay: 0.15s;">
-                            Custom domains sit on the Enterprise plan at {{ plan_price($entMonthly) }} a month, next to the AI features, internal and unlisted events, and a team of up to five people. Free and Pro schedules use their eventschedule.com subdomain, which is a perfectly good address to publish from while you decide.
+                            Custom domains are on the Enterprise plan at {{ plan_price($entMonthly) }} a month, next to the AI features, internal and unlisted events, and a team of up to five people. Free and Pro schedules publish from their eventschedule.com subdomain. {{ config('ads.enabled') ? 'Paid plans never carry ads, and neither does a custom domain on any plan.' : '' }}
                         </p>
                     </div>
 
@@ -1368,7 +862,7 @@
                     </div>
 
                     <p class="mt-10 text-center text-sm text-gray-400" data-reveal>
-                        Removing the Powered by badge starts on Pro at {{ plan_price($proMonthly) }} a month.
+                        A domain changes the address bar. To take our name off the page as well, <a href="{{ marketing_url('/features/white-label') }}" class="es-plate-lit font-medium hover:underline">remove the Powered by badge</a>, which starts on Pro at {{ plan_price($proMonthly) }} a month.
                         <a href="{{ marketing_url('/pricing') }}" class="es-plate-lit font-medium hover:underline">Compare the plans</a>
                     </p>
                 </div>
@@ -1377,7 +871,7 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- 11. Guides and who uses this                                 -->
+    <!-- 7. Guides and who uses this                                  -->
     <!-- ============================================================ -->
     <section class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -1430,7 +924,7 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- 12. Related features                                         -->
+    <!-- 8. Related features                                          -->
     <!-- ============================================================ -->
     <section class="es-plate-rule py-20">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
@@ -1493,19 +987,19 @@
     @include('marketing.partials.pricing-nudge')
 
     <!-- ============================================================ -->
-    <!-- 13. FAQ                                                      -->
+    <!-- 9. FAQ                                                       -->
     <!-- ============================================================ -->
     <x-seo.faq-schema :items="$faqs" />
 
     <section id="faq" class="es-plate-rule scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <div class="es-plate-num mb-6" data-reveal aria-hidden="true"><span>10</span></div>
+                <div class="es-plate-num mb-6" data-reveal aria-hidden="true"><span>06</span></div>
                 <h2 class="es-balance es-plate-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
                 <p class="es-plate-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
-                    Everything you need to know about custom domains.
+                    Using your own domain for your event pages, answered.
                 </p>
             </div>
 
@@ -1525,7 +1019,7 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- 14. Finale                                                   -->
+    <!-- 10. Finale                                                   -->
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
@@ -1537,10 +1031,10 @@
                 <div class="relative z-10">
                     <p class="es-plate-tag mb-4">Free to start</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        Take the name first. <span class="es-plate-lit">Add the plate later.</span>
+                        Start on a subdomain. <span class="es-plate-lit">Add your own domain later.</span>
                     </h2>
                     <p class="mx-auto mb-10 max-w-2xl text-lg text-gray-300">
-                        Claim your subdomain now and publish from it for as long as you like. When you want your own domain on the front, Enterprise screws it on and the schedule behind it never moves.
+                        Claim your subdomain now and publish from it for as long as you like. When you want your own domain in front of it, Enterprise connects it and the schedule behind it never moves.
                     </p>
 
                     <div class="mx-auto flex max-w-2xl flex-col items-stretch justify-center gap-3 sm:flex-row">

@@ -22,6 +22,6 @@ return [
     'ai_title' => 'Import d\'événements par IA : de l\'affiche à l\'événement | Event Schedule',
     'ai_description' => 'Collez le texte ou déposez une affiche et l\'IA remplit la fiche de l\'événement : date, lieu, artistes, prix. Gratuit sur tous les forfaits, avec traduction en 13 langues.',
 
-    'calendar_sync_title' => 'Synchronisation d\'agenda bidirectionnelle avec Google, Outlook et CalDAV',
-    'calendar_sync_description' => 'Synchronisation bidirectionnelle avec Google Calendar, Outlook et tout serveur CalDAV, gratuite sur tous les forfaits. Les participants ajoutent un événement ou s\'abonnent à votre flux d\'agenda en direct.',
+    'calendar_sync_title' => 'Synchronisation bidirectionnelle avec Google Agenda, Outlook et CalDAV',
+    'calendar_sync_description' => 'Synchronisation bidirectionnelle avec Google Agenda, plus Outlook et CalDAV : vos événements partent à l\'enregistrement, et les nouveaux ou modifiés reviennent seuls. Gratuit sur tous les forfaits.',
 ];
