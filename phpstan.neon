@@ -28,6 +28,11 @@ parameters:
     # A model that declares its casts in a casts() method (rather than $casts) has them read from
     # the method's body: otherwise a datetime column cast there reads as a string.
     parseModelCastsMethod: true
+    # A docblock type is a promise, not a check: Larastan's column types (read from the migrations)
+    # and every @param and @return are not enforced at runtime, so a guard against a value the
+    # docblock rules out (a null from a row that is gone, a key an old row lacks) is kept, not
+    # reported as always true. Native types are still taken as certain.
+    treatPhpDocTypesAsCertain: false
     # Read like a Request: any posted field is a property (`$fields->curator_groups`), through
     # __get(), as `$request->...` was before these took the request's place.
     universalObjectCratesClasses:
