@@ -1354,6 +1354,7 @@
                                                                 ['Interest lists for an event', 'Until you unsubscribe, the event is deleted, or 30 days after the event'],
                                                                 ['Waitlists for an event', 'Until the organizer removes you, the event is deleted, or 30 days after the event'],
                                                                 ['Support chats started without an account', '12 months after the last message'],
+                                                                ['What a free tool (the agenda or flyer maker) sends when you press Publish as a live event, including the flyer\'s picture', 'Up to 2 hours, or until you save the event it fills in. Nothing typed in these tools is sent to us unless you press Publish'],
                                                                 ['Live view records', 'About an hour after your last activity'],
                                                                 ['Sessions', $sessionHours.' hours after your last request'],
                                                                 ['Security log', '90 days. For records of plan changes, schedule claims and connected payment or calendar accounts, which are kept, the IP address and browser are removed after 90 days.'],
