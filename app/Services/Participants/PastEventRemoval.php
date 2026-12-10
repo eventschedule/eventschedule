@@ -182,6 +182,12 @@ final class PastEventRemoval
     /** A series with an end, none of whose occurrences is still to come or still going. */
     private static function seriesIsOver(Event $event, Carbon $nowUtc): bool
     {
+        // A series that has not begun is not over, however far off its first date is: the look
+        // ahead below stops after a year and would read a series starting later as finished.
+        if ($event->starts_at && Carbon::parse($event->starts_at, 'UTC')->gt($nowUtc)) {
+            return false;
+        }
+
         $zone = $event->scheduleTimezone();
         $today = $nowUtc->copy()->setTimezone($zone)->format('Y-m-d');
 

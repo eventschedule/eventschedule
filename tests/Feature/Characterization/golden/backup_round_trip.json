@@ -126,6 +126,9 @@
                             "enabled": true,
                             "hours_before": 48
                         },
+                        "new_event_settings": {
+                            "add_performers": true
+                        },
                         "translation_glossary": [
                             {
                                 "term": "Hall",
@@ -2859,6 +2862,17 @@
                     }
                 ]
             },
+            "new_event_settings": {
+                "new": [
+                    {
+                        "id": "new_event_settings#0",
+                        "role_id": "roles#1",
+                        "add_performers": 1,
+                        "created_at": "2031-03-14 10:00:00",
+                        "updated_at": "2031-03-14 10:00:00"
+                    }
+                ]
+            },
             "newsletter_ab_tests": {
                 "new": [
                     {
@@ -4455,6 +4469,9 @@
                         "ticket_reminder_settings": {
                             "enabled": true,
                             "hours_before": 48
+                        },
+                        "new_event_settings": {
+                            "add_performers": true
                         },
                         "translation_glossary": [
                             {
@@ -6875,6 +6892,17 @@
                     }
                 ]
             },
+            "new_event_settings": {
+                "new": [
+                    {
+                        "id": "new_event_settings#0",
+                        "role_id": "roles#1",
+                        "add_performers": 1,
+                        "created_at": "2031-03-14 10:00:00",
+                        "updated_at": "2031-03-14 10:00:00"
+                    }
+                ]
+            },
             "newsletter_ab_tests": {
                 "new": [
                     {
@@ -8294,6 +8322,9 @@
                         "ticket_reminder_settings": {
                             "enabled": true,
                             "hours_before": 48
+                        },
+                        "new_event_settings": {
+                            "add_performers": true
                         },
                         "translation_glossary": [
                             {
@@ -10761,6 +10792,17 @@
                         "updated_at": "2031-03-14 10:00:00",
                         "page_mode": "auto",
                         "list_image_size": "large"
+                    }
+                ]
+            },
+            "new_event_settings": {
+                "new": [
+                    {
+                        "id": "new_event_settings#0",
+                        "role_id": "roles#1",
+                        "add_performers": 1,
+                        "created_at": "2031-03-14 10:00:00",
+                        "updated_at": "2031-03-14 10:00:00"
                     }
                 ]
             },

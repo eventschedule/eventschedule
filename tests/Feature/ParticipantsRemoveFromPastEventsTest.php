@@ -136,6 +136,8 @@ class ParticipantsRemoveFromPastEventsTest extends TestCase
         // Ended after a number of times, long ago.
         $afterTimes = $this->ownEvent($curator, ['days_of_week' => '1111111', 'recurring_frequency' => 'weekly', 'recurring_end_type' => 'after_events',
             'recurring_end_value' => '3', 'starts_at' => '2026-10-01 12:00:00'], [$act]);
+        // Begins more than a year from now: further off than the look ahead, and not over.
+        $farOff = $this->ownEvent($curator, $daily + ['starts_at' => '2028-02-10 12:00:00', 'recurring_end_value' => '2028-06-10'], [$act]);
 
         $this->actingAs($owner)->post($this->url($curator, 'participant_booking.remove_past'), ['participants' => [UrlUtils::encodeId($act->id)]])
             ->assertSessionHas('message', 'Removed 1 performer from 3 past events.');
@@ -144,6 +146,7 @@ class ParticipantsRemoveFromPastEventsTest extends TestCase
         $this->assertFalse($this->on($endedThisMorning, $act));
         $this->assertFalse($this->on($afterTimes, $act));
         $this->assertTrue($this->on($lastIsTonight, $act));
+        $this->assertTrue($this->on($farOff, $act));
     }
 
     public function test_select_all_works_from_the_search_minus_the_rows_unticked(): void

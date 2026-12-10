@@ -183,6 +183,11 @@ final class BackupExporter
             'hours_before' => (int) $role->ticketReminderSetting->hours_before,
         ];
 
+        // Whether new events take performers lives beside the schedule too (new_event_settings).
+        $roleData['new_event_settings'] = [
+            'add_performers' => (bool) $role->newEventSetting->add_performers,
+        ];
+
         // The translation glossary (translation_glossary_entries), in its order. A null
         // translation keeps the term as written.
         $roleData['translation_glossary'] = array_map(

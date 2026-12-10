@@ -16,6 +16,7 @@ use App\Models\EventVideo;
 use App\Models\GiftCard;
 use App\Models\Group;
 use App\Models\GuestPageSetting;
+use App\Models\NewEventSetting;
 use App\Models\NewsletterUnsubscribe;
 use App\Models\ParticipantBookingContact;
 use App\Models\ParticipantBookingItem;
@@ -1025,6 +1026,10 @@ final class BackupImporter
                 $values['hours_before'] = (int) $reminders['hours_before'];
             }
             TicketReminderSetting::store($role, $values);
+        }
+
+        if (is_array($data['new_event_settings'] ?? null) && array_key_exists('add_performers', $data['new_event_settings'])) {
+            NewEventSetting::store($role, ['add_performers' => (bool) $data['new_event_settings']['add_performers']]);
         }
 
         // save() cleans and caps the rows as the schedule form's are. Nothing to re-translate: a
