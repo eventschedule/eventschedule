@@ -147,6 +147,28 @@ class RoleUpdateSectionsCharacterizationTest extends TestCase
         $this->assertSame(2, (int) $fields['field_b']['index']);
     }
 
+    /**
+     * Two fields posted with one index (a stale page, or rows copied by hand): the later one is moved
+     * to the first index no field holds, and a field after it that the move lands on moves on too.
+     */
+    public function test_an_index_posted_twice_is_given_to_the_first_field_only(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+
+        $this->save($owner, $role, [
+            'event_custom_fields_submitted' => '1',
+            'event_custom_fields' => [
+                'field_a' => ['name' => 'Size', 'type' => 'string', 'index' => '1'],
+                'field_b' => ['name' => 'Colour', 'type' => 'string', 'index' => '1'],
+                'field_c' => ['name' => 'Shape', 'type' => 'string', 'index' => '2'],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $fields = $role->fresh()->event_custom_fields;
+        $this->assertSame([1, 2, 3], [(int) $fields['field_a']['index'], (int) $fields['field_b']['index'], (int) $fields['field_c']['index']]);
+    }
+
     public function test_only_a_label_the_schedule_has_is_kept(): void
     {
         $owner = $this->createOwner();

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Exceptions\BoostPartnerException;
 use App\Exceptions\MetaApiException;
 use App\Jobs\LaunchPartnerBoost;
+use App\Models\BoostAdVersion;
 use App\Models\BoostCampaign;
 use App\Models\BoostPartner;
 use App\Models\Event;
@@ -225,6 +226,35 @@ class BoostPartnerLifecycleTest extends TestCase
         $this->assertTrue($result['needs_payment']);
         $this->assertFalse($c->isPaidCurrent());
         $this->assertSame('awaiting_payment', $c->status);
+    }
+
+    /** A change that needs approval is a new version, written by whoever edited. */
+    public function test_a_new_version_names_who_wrote_it(): void
+    {
+        $c = $this->launch($this->pay($this->approve($this->submit())));
+
+        app(BoostPartnerService::class)->edit($c, $this->business, ['headline' => 'A new headline']);
+
+        $version = BoostAdVersion::where('boost_campaign_id', $c->id)->where('version', 2)->sole();
+        $this->assertSame('A new headline', $version->headline);
+        $this->assertSame($this->business->id, $version->created_by);
+        $this->assertSame(1, BoostAdVersion::where('boost_campaign_id', $c->id)->where('version', 1)->value('version'));
+    }
+
+    /** A change that needs no approval is written onto the version the boost is on. */
+    public function test_a_budget_or_end_date_edit_updates_the_current_version(): void
+    {
+        $c = $this->launch($this->pay($this->approve($this->submit())));
+        $end = now()->addDays(9)->startOfMinute();
+
+        $targeting = ['geo_locations' => ['countries' => ['CA']]];
+        app(BoostPartnerService::class)->edit($c, $this->business, ['budget' => 80, 'scheduled_end' => $end->toDateTimeString(), 'targeting' => $targeting]);
+
+        $this->assertSame(1, BoostAdVersion::where('boost_campaign_id', $c->id)->count());
+        $version = BoostAdVersion::where('boost_campaign_id', $c->id)->sole();
+        $this->assertEquals(80, (float) $version->budget);
+        $this->assertSame($end->toDateTimeString(), $version->end_date->toDateTimeString());
+        $this->assertEquals($targeting, $version->targeting);
     }
 
     public function test_an_end_date_change_applies_at_meta_directly(): void

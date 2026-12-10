@@ -146,6 +146,18 @@ class MergeDuplicatesCharacterizationTest extends TestCase
         $this->assertSame(1, (int) $this->pivot($waiting, $curator));
     }
 
+    public function test_the_targets_owner_following_the_curator_is_not_an_owner_in_common(): void
+    {
+        [$caller, $curator, $target, $a] = $this->curatorSet(null);
+        $curator->users()->attach($target->user_id, ['level' => 'follower']);
+        $waiting = $this->createEvent($curator, ['creator_role_id' => $curator->id]);
+        $waiting->roles()->attach($target->id, ['is_accepted' => null]);
+
+        $this->curatorMerge($caller, $curator, $target, [$a])->assertSessionHas('message');
+
+        $this->assertNull($this->pivot($waiting, $target));
+    }
+
     public function test_a_curators_merge_that_fails_leaves_everything_as_it_was(): void
     {
         [$caller, $curator, $target, $a, $b] = $this->curatorSet('owner');
