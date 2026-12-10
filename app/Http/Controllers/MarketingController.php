@@ -1046,6 +1046,14 @@ class MarketingController extends Controller
     }
 
     /**
+     * Free tools hub: every free tool whose page exists (config/marketing_tools.php)
+     */
+    public function tools()
+    {
+        return view('marketing.tools');
+    }
+
+    /**
      * Compare vs Eventbrite page
      */
     public function compareEventbrite()

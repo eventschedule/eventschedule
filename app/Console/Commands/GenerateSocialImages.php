@@ -143,6 +143,7 @@ class GenerateSocialImages extends Command
         'compare' => '/compare',
         'ticket-fee-calculator' => '/ticket-fee-calculator',
         'event-agenda-maker' => '/event-agenda-maker',
+        'tools' => '/tools',
         'eventbrite-alternative' => '/eventbrite-alternative',
         'luma-alternative' => '/luma-alternative',
         'ticket-tailor-alternative' => '/ticket-tailor-alternative',

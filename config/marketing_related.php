@@ -134,16 +134,25 @@ return [
         ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
         ['title' => 'Eventbrite Alternative', 'path' => '/eventbrite-alternative', 'blurb' => 'Zero platform fees instead of 3.7% + $1.79 a ticket, paid to your own Stripe or PayPal.'],
         ['title' => 'Selling Tickets', 'path' => '/features/ticketing', 'blurb' => 'Ticket types, QR check-in and a live door dashboard, with zero platform fees.'],
-        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
+        ['title' => 'Free Event Planning Tools', 'path' => '/tools', 'blurb' => 'An agenda maker and the rest of our free tools, all running in your browser with no account.'],
     ],
 
     // A free tool. The pages an agenda leads to: where a timed agenda is the event (a conference,
-    // in a room or online), the page an agenda is published on, and the other free tool.
+    // in a room or online), the page an agenda is published on, and the hub of the free tools.
     'event-agenda-maker' => [
         ['title' => 'For Conferences & Expos', 'path' => '/for-conferences-and-expos', 'blurb' => 'A booth map exhibitors find themselves on, and visitors search by company.'],
         ['title' => 'For Virtual Conferences', 'path' => '/for-virtual-conferences', 'blurb' => 'One event per day with a timed agenda inside it and one join link.'],
         ['title' => 'Event Landing Page', 'path' => '/event-landing-page', 'blurb' => 'Every event gets a free page: the flyer, the date, a map and a ticket button.'],
-        ['title' => 'Ticket Fee Calculator', 'path' => '/ticket-fee-calculator', 'blurb' => 'What Eventbrite and six other platforms take from your ticket sales, next to our 0% platform fee.'],
+        ['title' => 'Free Event Planning Tools', 'path' => '/tools', 'blurb' => 'A ticket fee calculator and the rest of our free tools, all running in your browser with no account.'],
+    ],
+
+    // The hub of the free tools (config/marketing_tools.php): where a plan becomes a published
+    // event, and the two hubs a visitor weighing the product goes to next.
+    'tools' => [
+        ['title' => 'Event Landing Page', 'path' => '/event-landing-page', 'blurb' => 'Every event gets a free page: the flyer, the date, a map and a ticket button.'],
+        ['title' => 'Use Cases', 'path' => '/use-cases', 'blurb' => 'How venues, performers, organizers and communities each run their events here.'],
+        ['title' => 'Compare Alternatives', 'path' => '/compare', 'blurb' => 'See how Event Schedule stacks up against other platforms.'],
+        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
     ],
 
     'compare' => [

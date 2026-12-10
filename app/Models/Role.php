@@ -626,6 +626,7 @@ class Role extends Model implements MustVerifyEmail
         'tito-alternative',
         'tmp',
         'tockify-alternative',
+        'tools',
         'trello-alternative',
         'trello-replacement',
         'two-factor',
