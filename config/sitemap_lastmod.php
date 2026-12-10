@@ -174,7 +174,7 @@ return [
     '/paypal' => '2026-12-10',
     '/pretix-alternative' => '2026-12-10',
     '/pricing' => '2026-12-10',
-    '/privacy' => '2026-12-08',
+    '/privacy' => '2026-12-10',
     '/qr-code-generator-replacement' => '2026-12-10',
     '/replace' => '2026-12-10',
     '/saas' => '2026-12-10',
