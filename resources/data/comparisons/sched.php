@@ -1,0 +1,171 @@
+<?php
+
+/*
+ * The /sched-alternative page: Sched against Event Schedule.
+ *
+ * App\Services\Marketing\ComparisonData::for() requires this file from inside the class, so
+ * self:: is ComparisonData (its plan figures and fee helpers). GenerateSitemapLastmod dates
+ * the page by this file.
+ */
+
+return [
+    'name' => 'Sched',
+    'key' => 'sched',
+    'slug' => 'sched-alternative',
+    'meta_title' => 'Sched Alternative for Conference Agendas | Event Schedule',
+    'tagline' => 'A more affordable, full-featured alternative to Sched with zero platform fees.',
+    'description' => 'Compare Event Schedule with Sched. Get zero platform fees, calendar sync, and open source flexibility for '.plan_price(self::planPrice()).'/mo instead of $50+/mo.',
+    'keywords' => 'sched alternative, sched.com alternative, conference schedule platform, event agenda alternative, sched competitor',
+    'about' => 'Sched is a conference and event scheduling platform popular for managing multi-track agendas, speaker profiles, and personalized attendee schedules. It targets conferences, trade shows, and multi-day events.',
+    'competitor_strengths' => [
+        'Multi-track conference agenda management with personalized attendee schedules',
+        'Comprehensive speaker and sponsor profile management',
+        'Session-level attendance tracking and feedback collection',
+    ],
+    'sections' => [
+        'Pricing & Fees' => [
+            ['Free plan', 'Yes (forever)', 'Small events only (under 50 attendees)', true],
+            ['Paid plan price', plan_price(self::planPrice()).'/mo ('.self::trialDays().'-day free trial)', 'From $50/mo, billed annually', true],
+            ['Platform fees', '0%', '1.9% + $0.99/ticket (0.99% on Ultra)', true],
+            ['Payment processing', 'Stripe/PayPal/Payfast/Razorpay (processor rates apply)', 'Stripe (separate)', false],
+        ],
+        'Events & Ticketing' => [
+            ['Ticketing', 'Yes (free RSVP, paid on Pro)', 'Yes (paid plans, fee per ticket)', false],
+            ['Unlimited ticket sales', 'Yes (Pro)', 'Yes', false],
+            ['QR check-ins', 'Yes (Free)', 'Yes (Boost+)', false],
+            ['Ticket waitlist', 'Yes (Pro)', 'Session waitlists only (Boost plan and up)', true],
+            ['Check-in dashboard', 'Yes (Pro)', 'Yes', false],
+            ['Sale notifications', 'Yes (Pro)', 'No', true],
+            ['Sales data export', 'Yes (Pro)', 'Yes', false],
+            ['Recurring events', 'Yes (Free)', 'No', true],
+            ['Online events', 'Yes (Free)', 'Yes', false],
+            ['Free event RSVP', 'Yes (Free)', 'Yes (small events)', true],
+            ['Event polls', 'Yes (Pro)', 'Feedback surveys only', true],
+            ['Promo/discount codes', 'Yes (Pro)', 'Yes', false],
+            ['Post-event feedback', 'Yes (Pro)', 'Yes', false],
+            ['Reminder emails before the event', 'Yes (every plan; on by default on paid plans)', 'Yes (Launch plan and up)', true],
+        ],
+        'Integrations' => [
+            ['Calendar sync, both ways', 'Yes (Free)', 'Export/subscribe only', true],
+            ['CalDAV sync', 'Yes (Free)', 'No', true],
+            ['Newsletters', 'Yes (Free)', 'Event email only', true],
+        ],
+        'Customization' => [
+            ['Custom domains', 'Yes (Enterprise)', 'No', true],
+            ['Remove branding', 'Yes (Pro)', 'No', true],
+            ['Custom fields', 'Yes (Pro)', 'Yes', false],
+            ['Custom CSS', 'Yes (Pro)', 'Yes', false],
+            ['Built-in analytics', 'Yes (Free)', 'Yes', false],
+        ],
+        'Unique Features' => [
+            ['AI suite (event parsing, flyer gen, style gen)', 'Parsing on Free, flyer and style on Enterprise', 'AI writing tools (titles, descriptions, email)', true],
+            ['Event graphics gen', 'Yes (Free)', 'No', true],
+            ['Sub-schedules', 'Yes (Free)', 'No', true],
+            ['Fan videos & comments', 'Yes (Free)', 'No', true],
+            ['Private/password-protected events', 'Yes (Enterprise)', 'Yes (password wall, invite-only)', false],
+            ['Availability management', 'Yes (Enterprise)', 'No', true],
+            ['WhatsApp event creation', 'Yes (Enterprise)', 'No', true],
+            ['Team collaboration', 'Yes (Enterprise)', 'Yes', false],
+            ['Carpool matching', 'Yes (Pro)', 'No', true],
+            ['Sponsor/partner logos', 'Yes (Pro)', 'Yes (Boost plan and up)', false],
+            ['Scheduled graphic emails', 'Yes (Enterprise)', 'No', true],
+        ],
+        'Platform' => [
+            ['REST API', 'Yes (Pro)', 'Yes', false],
+            ['Webhooks', 'Yes (Pro)', 'No', true],
+            ['Open source', 'Yes', 'No', true],
+            ['Selfhosting', 'Yes', 'No', true],
+        ],
+    ],
+    'key_advantages' => [
+        [
+            'title' => 'Pro at '.plan_price(self::planPrice()).'/mo',
+            'description' => plan_price(self::planPrice()).'/mo vs $50+/mo starting price. Get more features for a fraction of the cost.',
+            'icon' => 'dollar',
+            'gradient' => 'from-emerald-50 to-teal-50 dark:from-emerald-900/30 dark:to-teal-900/30',
+            'border' => 'border-emerald-200 dark:border-emerald-500/20',
+            'icon_bg' => 'bg-emerald-100 dark:bg-emerald-500/20',
+            'icon_color' => 'text-emerald-600 dark:text-emerald-400',
+        ],
+        [
+            'title' => 'Two-Way Calendar Sync',
+            'description' => 'Google, Outlook and CalDAV sync included free. Sched only offers one-way iCal export.',
+            'icon' => 'calendar',
+            'gradient' => 'from-sky-50 to-cyan-50 dark:from-sky-900/30 dark:to-cyan-900/30',
+            'border' => 'border-sky-200 dark:border-sky-500/20',
+            'icon_bg' => 'bg-sky-100 dark:bg-sky-500/20',
+            'icon_color' => 'text-sky-600 dark:text-sky-400',
+        ],
+        [
+            'title' => 'AI Event Parsing',
+            'description' => 'Paste event details in any format and AI extracts everything automatically. Populate your conference agenda in seconds instead of entering sessions one by one.',
+            'icon' => 'ai',
+            'gradient' => 'from-teal-50 to-emerald-50 dark:from-teal-900/30 dark:to-emerald-900/30',
+            'border' => 'border-teal-200 dark:border-teal-500/20',
+            'icon_bg' => 'bg-teal-100 dark:bg-teal-500/20',
+            'icon_color' => 'text-teal-600 dark:text-teal-400',
+        ],
+        [
+            'title' => 'Built-in Newsletters',
+            'description' => 'Keep your audience engaged with built-in newsletters. Sched only has event email notifications.',
+            'icon' => 'mail',
+            'gradient' => 'from-blue-50 to-sky-50 dark:from-blue-900/30 dark:to-sky-900/30',
+            'border' => 'border-blue-200 dark:border-blue-500/20',
+            'icon_bg' => 'bg-blue-100 dark:bg-blue-500/20',
+            'icon_color' => 'text-blue-600 dark:text-blue-400',
+        ],
+        [
+            'title' => 'Recurring Events',
+            'description' => 'Create automated recurring events on any schedule. Sched does not support recurring events.',
+            'icon' => 'calendar',
+            'gradient' => 'from-amber-50 to-yellow-50 dark:from-amber-900/30 dark:to-yellow-900/30',
+            'border' => 'border-amber-200 dark:border-amber-500/20',
+            'icon_bg' => 'bg-amber-100 dark:bg-amber-500/20',
+            'icon_color' => 'text-amber-600 dark:text-amber-400',
+        ],
+        [
+            'title' => 'Open Source',
+            'description' => 'Fully open source with selfhosting option. Selfhost for complete control, unlike Sched\'s closed-source hosted-only model.',
+            'icon' => 'code',
+            'gradient' => 'from-cyan-50 to-sky-50 dark:from-cyan-900/30 dark:to-sky-900/30',
+            'border' => 'border-cyan-200 dark:border-cyan-500/20',
+            'icon_bg' => 'bg-cyan-100 dark:bg-cyan-500/20',
+            'icon_color' => 'text-cyan-600 dark:text-cyan-400',
+        ],
+    ],
+    'cross_links' => [
+        ['name' => 'Whova', 'route' => 'marketing.compare_whova'],
+        ['name' => 'Accelevents', 'route' => 'marketing.compare_accelevents'],
+        ['name' => 'Eventbrite', 'route' => 'marketing.compare_eventbrite'],
+    ],
+    'why_choose' => [
+        'summary' => 'Sched is built around one conference agenda at a time. Event Schedule is a standing calendar a conference can live on, with tracks as sub-schedules, sessions as agenda parts, and ticketing that takes no platform fee.',
+        'points' => [
+            'No attendee ceiling on the free plan, where Sched\'s free tier is for events under 50 people',
+            'Tracks or rooms as sub-schedules, each with its own color and address for filtering the program',
+            'Sessions as the parts of an event\'s agenda, open to comments, free on every plan',
+            'Ticketing built in on Pro rather than sold as an add-on, with no platform fee',
+            'Recurring events, which Sched does not support, for a meetup series that runs between conferences',
+            'A waitlist for a sold-out ticket and sale notifications, both on Pro, where Sched waitlists sessions only',
+        ],
+    ],
+    'switch_steps' => [
+        ['title' => 'Read in the Sched program', 'description' => 'Paste your Sched event\'s iCal export link into the import box. A calendar feed is read directly, so it does not count against the daily AI allowance.', 'doc' => 'ai-import#link-import'],
+        ['title' => 'Turn tracks into sub-schedules', 'description' => 'Make one sub-schedule per track, stage or room. Each is given a color, and the calendar can be filtered down to any one of them.', 'doc' => 'creating-schedules#customize-subschedules'],
+        ['title' => 'Name the speakers', 'description' => 'List each speaker on the sessions they give, under Participants. A speaker with no page yet is given one, and claims it later by signing in with the email you entered.', 'doc' => 'creating-events#participants'],
+        ['title' => 'Sell one ticket for the conference', 'description' => 'A festival pass on Pro admits once to each session it covers. For a free conference, make it one multi-day event with free registration.', 'doc' => 'subscriptions#types'],
+    ],
+    'limits' => [
+        ['tag' => 'No personal agendas', 'title' => 'Attendees do not build their own schedule', 'text' => 'Sched lets each attendee pick sessions into a personal agenda, and there is no equivalent here. Attendees filter the calendar by sub-schedule and add sessions to their own calendar, or subscribe to the whole feed.'],
+        ['tag' => 'No speaker management', 'title' => 'Speakers are named, not managed', 'text' => 'There are no speaker or exhibitor profiles to collect and approve, which is a large part of what Sched does. A speaker is added to a session as a participant with a page they can claim, and sponsors show as tiered logos on Pro.'],
+        ['tag' => 'Agenda scanning is Enterprise', 'title' => 'Typed agendas on Free and Pro', 'text' => 'Reading a printed program into an event\'s agenda with AI is an Enterprise feature. On Free and Pro the parts are typed in by hand, or each session becomes its own event, which AI import can fill from pasted text.'],
+    ],
+    'faq' => [
+        ['question' => 'Is it easy to switch from Sched to Event Schedule?', 'answer' => 'Yes. Create a free schedule and add your conference sessions or events. AI import lets you paste event details to populate your schedule quickly. No migration needed.'],
+        ['question' => 'How does Event Schedule pricing compare to Sched?', 'answer' => 'Sched charges per-event or annual pricing that scales with attendee count. Event Schedule Pro is a flat '.plan_price(self::planPrice()).'/mo with unlimited events and zero platform fees on ticket sales.'],
+        ['question' => 'Can Event Schedule handle conference agendas like Sched?', 'answer' => 'Yes. Event Schedule supports multi-day events, sub-schedules for organizing tracks or sessions, and embeddable calendar widgets. Attendees can browse your full conference agenda from a single schedule page.'],
+        ['question' => 'Can attendees buy one pass for several sessions?', 'answer' => 'Yes, on Pro. A pass admits to several events: a festival pass covers each event once, a visit pass gives a set number of visits, a membership is unlimited until it expires, and a season pass covers a recurring event, with every use tracked on the Subscriptions tab. On every plan, buyers can also put tickets for several sessions in one cart and pay once.'],
+        ['question' => 'Can attendees comment on or rate a session?', 'answer' => 'Comments are open on events and on each part of an event\'s agenda on every plan, and each one waits for your approval before it shows. Post-event feedback, on Pro, emails attendees for a star rating and a comment after the event ends; on the hosted platform it needs your schedule\'s own email settings.'],
+        ['question' => 'Is the free plan enough for a small event?', 'answer' => 'For a free event, yes, at any size: registration has no attendee cap on the free plan, and every ticket scans at the door. Sched\'s free tier is for events under 50 attendees. Charging for tickets is what needs Pro.'],
+    ],
+];

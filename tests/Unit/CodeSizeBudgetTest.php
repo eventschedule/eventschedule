@@ -166,11 +166,16 @@ class CodeSizeBudgetTest extends TestCase
     {
         $sizes = MethodSizes::under(dirname(__DIR__, 2), self::DIRECTORIES);
 
+        // The list is empty since 2026-12-10, so this asserts on what it found rather than per entry.
+        $fits = [];
         foreach (self::baseline() as $method => $allowed) {
             $now = $sizes[$method] ?? null;
-            $this->assertTrue($now === null || $now > self::LIMIT,
-                "{$method} is {$now} lines now, within the limit of ".self::LIMIT.': remove its entry (SIZE_BASELINE_WRITE=1 does).');
+            if ($now !== null && $now <= self::LIMIT) {
+                $fits[] = "{$method} is {$now} lines now, within the limit of ".self::LIMIT.': remove its entry (SIZE_BASELINE_WRITE=1 does).';
+            }
         }
+
+        $this->assertSame([], $fits);
     }
 
     /** PHP keeps the last of two equal keys without a word, so an entry added twice would hide one. */

@@ -1,0 +1,173 @@
+<?php
+
+/*
+ * The /whova-alternative page: Whova against Event Schedule.
+ *
+ * App\Services\Marketing\ComparisonData::for() requires this file from inside the class, so
+ * self:: is ComparisonData (its plan figures and fee helpers). GenerateSitemapLastmod dates
+ * the page by this file.
+ */
+
+return [
+    'name' => 'Whova',
+    'key' => 'whova',
+    'slug' => 'whova-alternative',
+    'meta_title' => 'Whova Alternative With Transparent Pricing | Event Schedule',
+    'tagline' => 'A transparent, affordable alternative to Whova with zero platform fees.',
+    'description' => 'Compare Event Schedule with Whova. Get transparent pricing, zero platform fees, and open source flexibility without custom quotes or sales calls.',
+    'keywords' => 'whova alternative, whova alternative free, event app alternative, whova competitor, event management platform',
+    'about' => 'Whova is an event management and networking platform popular for conferences and corporate events. It offers a feature-rich mobile app with attendee networking, live polls, and engagement tools, with custom quote-based pricing.',
+    'competitor_strengths' => [
+        'Advanced attendee networking with AI-powered matchmaking and messaging',
+        'Feature-rich mobile app with high attendee engagement rates',
+        'Comprehensive virtual and hybrid event capabilities',
+    ],
+    'sections' => [
+        'Pricing & Fees' => [
+            ['Free plan', 'Yes (forever)', 'No (quote-based)', true],
+            ['Paid plan price', plan_price(self::planPrice()).'/mo ('.self::trialDays().'-day free trial)', 'Custom quotes', true],
+            ['Platform fees', '0%', '3% + $0.99 per paid ticket, plus a quoted fee', true],
+            ['Payment processing', 'Stripe/PayPal/Payfast/Razorpay (processor rates apply)', 'Stripe (2.9% + $0.30)', false],
+        ],
+        'Events & Ticketing' => [
+            ['Ticketing', 'Yes (free RSVP, paid on Pro)', 'Yes', false],
+            ['Unlimited ticket sales', 'Yes (Pro)', 'Yes', false],
+            ['QR check-ins', 'Yes (Free)', 'Yes', false],
+            ['Ticket waitlist', 'Yes (Pro)', 'No', true],
+            ['Check-in dashboard', 'Yes (Pro)', 'Yes', false],
+            ['Sale notifications', 'Yes (Pro)', 'No', true],
+            ['Sales data export', 'Yes (Pro)', 'Yes', false],
+            ['Recurring events', 'Yes (Free)', 'No', true],
+            ['Online events', 'Yes (Free)', 'Yes', false],
+            ['Free event RSVP', 'Yes (Free)', 'Yes', false],
+            ['Event polls', 'Yes (Pro)', 'Yes', false],
+            ['Promo/discount codes', 'Yes (Pro)', 'Yes', false],
+            ['Post-event feedback', 'Yes (Pro)', 'Yes', false],
+            ['Reminder emails before the event', 'Yes (every plan; on by default on paid plans)', 'Yes', false],
+            ['Promoter links with commission', 'Yes (Pro)', 'Referral contest, no commission', true],
+        ],
+        'Integrations' => [
+            ['Calendar sync, both ways', 'Yes (Free)', 'No (Zapier only)', true],
+            ['CalDAV sync', 'Yes (Free)', 'No', true],
+            ['Newsletters', 'Yes (Free)', 'Email campaigns per event, and announcements', true],
+        ],
+        'Customization' => [
+            ['Custom domains', 'Yes (Enterprise)', 'No', true],
+            ['Remove branding', 'Yes (Pro)', 'No (not white-label)', true],
+            ['Custom fields', 'Yes (Pro)', 'Yes', false],
+            ['Custom CSS', 'Yes (Pro)', 'No', true],
+            ['Built-in analytics', 'Yes (Free)', 'Yes', false],
+        ],
+        'Unique Features' => [
+            ['AI suite (event parsing, flyer gen, style gen)', 'Parsing on Free, flyer and style on Enterprise', 'AI writing assistant only', true],
+            ['Event graphics gen', 'Yes (Free)', 'No', true],
+            ['Sub-schedules', 'Yes (Free)', 'No', true],
+            ['Fan videos & comments', 'Yes (Free)', 'No', true],
+            ['Embeddable calendar', 'Yes (Free)', 'Agenda widget', true],
+            ['Private/password-protected events', 'Yes (Enterprise)', 'No', true],
+            ['Availability management', 'Yes (Enterprise)', 'No', true],
+            ['WhatsApp event creation', 'Yes (Enterprise)', 'No', true],
+            ['Team collaboration', 'Yes (Enterprise)', 'Yes', false],
+            ['Carpool matching', 'Yes (Pro)', 'No', true],
+            ['Sponsor/partner logos', 'Yes (Pro)', 'Yes (Sponsor Center, banners)', false],
+            ['Scheduled graphic emails', 'Yes (Enterprise)', 'No', true],
+        ],
+        'Platform' => [
+            ['REST API', 'Yes (Pro)', 'Not public', true],
+            ['Webhooks', 'Yes (Pro)', 'No (Zapier only)', true],
+            ['Open source', 'Yes', 'No', true],
+            ['Selfhosting', 'Yes', 'No', true],
+        ],
+    ],
+    'key_advantages' => [
+        [
+            'title' => 'Transparent Pricing',
+            'description' => plan_price(self::planPrice()).'/mo flat vs opaque custom quotes requiring sales calls. No surprises, no negotiations.',
+            'icon' => 'dollar',
+            'gradient' => 'from-emerald-50 to-teal-50 dark:from-emerald-900/30 dark:to-teal-900/30',
+            'border' => 'border-emerald-200 dark:border-emerald-500/20',
+            'icon_bg' => 'bg-emerald-100 dark:bg-emerald-500/20',
+            'icon_color' => 'text-emerald-600 dark:text-emerald-400',
+        ],
+        [
+            'title' => '0% Platform Fees',
+            'description' => 'Whova charges 3% + $0.99 per paid ticket on top of their subscription. Event Schedule has zero platform fees.',
+            'icon' => 'percent',
+            'gradient' => 'from-sky-50 to-cyan-50 dark:from-sky-900/30 dark:to-cyan-900/30',
+            'border' => 'border-sky-200 dark:border-sky-500/20',
+            'icon_bg' => 'bg-sky-100 dark:bg-sky-500/20',
+            'icon_color' => 'text-sky-600 dark:text-sky-400',
+        ],
+        [
+            'title' => 'Calendar Sync',
+            'description' => 'Two-way Google, Outlook and CalDAV sync included free. Whova requires a Zapier add-on for basic calendar connections.',
+            'icon' => 'calendar',
+            'gradient' => 'from-teal-50 to-emerald-50 dark:from-teal-900/30 dark:to-emerald-900/30',
+            'border' => 'border-teal-200 dark:border-teal-500/20',
+            'icon_bg' => 'bg-teal-100 dark:bg-teal-500/20',
+            'icon_color' => 'text-teal-600 dark:text-teal-400',
+        ],
+        [
+            'title' => 'Custom CSS',
+            'description' => 'Full design control with custom CSS. Whova limits customization to their dashboard options.',
+            'icon' => 'code',
+            'gradient' => 'from-blue-50 to-sky-50 dark:from-blue-900/30 dark:to-sky-900/30',
+            'border' => 'border-blue-200 dark:border-blue-500/20',
+            'icon_bg' => 'bg-blue-100 dark:bg-blue-500/20',
+            'icon_color' => 'text-blue-600 dark:text-blue-400',
+        ],
+        [
+            'title' => 'Open Source',
+            'description' => 'Fully open source with selfhosting option. Selfhost for complete data ownership, free from Whova\'s opaque enterprise contracts.',
+            'icon' => 'code',
+            'gradient' => 'from-amber-50 to-yellow-50 dark:from-amber-900/30 dark:to-yellow-900/30',
+            'border' => 'border-amber-200 dark:border-amber-500/20',
+            'icon_bg' => 'bg-amber-100 dark:bg-amber-500/20',
+            'icon_color' => 'text-amber-600 dark:text-amber-400',
+        ],
+        [
+            'title' => 'Event Graphics',
+            'description' => 'Auto-generate shareable event images for social media. Not available on Whova.',
+            'icon' => 'image',
+            'gradient' => 'from-cyan-50 to-sky-50 dark:from-cyan-900/30 dark:to-sky-900/30',
+            'border' => 'border-cyan-200 dark:border-cyan-500/20',
+            'icon_bg' => 'bg-cyan-100 dark:bg-cyan-500/20',
+            'icon_color' => 'text-cyan-600 dark:text-cyan-400',
+        ],
+    ],
+    'cross_links' => [
+        ['name' => 'Sched', 'route' => 'marketing.compare_sched'],
+        ['name' => 'Accelevents', 'route' => 'marketing.compare_accelevents'],
+        ['name' => 'Luma', 'route' => 'marketing.compare_luma'],
+    ],
+    'why_choose' => [
+        'summary' => 'Whova is built around a conference app, and its price is a quote. When what your events need most is a public list of sessions, registration and a mailing list, Event Schedule covers it at a price listed on the page.',
+        'points' => [
+            'Free to start and Pro at '.plan_price(self::planPrice()).'/mo, with no sales call before you see a number',
+            'No 3% + $0.99 on each paid ticket: on Pro only Stripe\'s or PayPal\'s own fee comes off',
+            'Tracks as sub-schedules of one conference schedule, which visitors can filter by, on Free',
+            'An agenda on each event page with a start and end time per part, added by hand on every plan',
+            'A calendar of every session to embed on the conference website, where Whova offers an agenda widget',
+            'Newsletters with A/B testing to a list that outlives any one event, plus a digest that mails subscribers each batch of new sessions',
+        ],
+    ],
+    'switch_steps' => [
+        ['title' => 'Give each track a sub-schedule', 'description' => 'Make one schedule for the conference and a sub-schedule for each track or hall, so a visitor can narrow the program to the talks they came for. Neither costs anything.', 'doc' => 'creating-schedules#customize-subschedules'],
+        ['title' => 'Paste the agenda in', 'description' => 'Copy the session list from Whova or your website into AI import, or add a photo of the printed agenda, and the sessions come back as a list to check.', 'doc' => 'ai-import#text-import'],
+        ['title' => 'Name your speakers', 'description' => 'List each session\'s speakers on its Participants tab. A speaker who has no account yet is given a speaker page, theirs to claim whenever they sign in.', 'doc' => 'creating-events#participants'],
+        ['title' => 'Swap the agenda widget for the embed', 'description' => 'Replace the Whova widget on your site with the schedule\'s embed code, free, and every change you make shows up there by itself.', 'doc' => 'sharing#embed'],
+    ],
+    'limits' => [
+        ['tag' => 'No attendee app', 'title' => 'Guests use the web', 'text' => 'There is no native mobile app for attendees to download. Guests use the schedule and event pages in a phone browser, with nothing to install, and open their ticket\'s QR code from the confirmation email.'],
+        ['tag' => 'No matchmaking', 'title' => 'Attendees do not message each other', 'text' => 'Event Schedule has no attendee directory, matchmaking or one-to-one messaging, which is where Whova is strongest. What guests can do is comment on an event and post photos and videos to it, on every plan, once you approve them.'],
+        ['tag' => 'No virtual venue', 'title' => 'Streams happen elsewhere', 'text' => 'There is no built-in stage for virtual or hybrid sessions. A session held online shows the join link from your own video service, and with Outlook connected each one can be created as a Teams meeting.'],
+    ],
+    'faq' => [
+        ['question' => 'Is it easy to switch from Whova to Event Schedule?', 'answer' => 'Yes. Unlike Whova, there is no sales process or demo required. Just sign up, create a free schedule, and start adding events. AI import can parse pasted event details to speed things up.'],
+        ['question' => 'How does Event Schedule pricing compare to Whova?', 'answer' => 'Whova uses quote-based enterprise pricing that requires a sales call, quoted per event. Event Schedule Pro is a flat '.plan_price(self::planPrice()).'/mo with unlimited events and zero platform fees on ticket sales.'],
+        ['question' => 'Does Event Schedule offer attendee engagement features like Whova?', 'answer' => 'Yes. Fan videos and comments and newsletters with A/B testing are on every plan, and event polls and post-event feedback are on Pro, all without per-event pricing.'],
+        ['question' => 'Can I refund an attendee?', 'answer' => 'Yes, on Pro, alongside the paid ticketing that took the money. From the Sales page, a Stripe, PayPal or Razorpay sale can be refunded in full or in part and the money goes back through the provider; a partial refund keeps the ticket valid. A sale taken another way, such as cash or a payment link, is marked as refunded instead.'],
+        ['question' => 'Can I bring my Whova attendee list across?', 'answer' => 'Whova can export your sales data, and the email addresses in it can go into a schedule\'s newsletter list from a spreadsheet of up to 10,000 rows, on any plan. Holding them costs nothing; what is metered is each email sent, with a monthly allowance that grows with the plan and lifts entirely when the schedule uses its own mail server.'],
+        ['question' => 'Does a conference of several days fit on one event?', 'answer' => 'Yes. Switch on Multi-day event and the event runs across its dates, with the Agenda tab listing each part in order on the event page. When sessions need their own tickets or their own pages, make each one an event instead and gather them under sub-schedules.'],
+    ],
+];

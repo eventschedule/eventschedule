@@ -32,9 +32,10 @@ use Illuminate\Support\Facades\Route;
  *   2. Follow @include() one level at a time, so a page whose body lives in a shared partial
  *      (both federation docs pages) tracks that partial.
  *   3. A view shared by several routes (compare-single, replace-single) also tracks the data block
- *      that distinguishes this page from its siblings - `'<key>' => [` inside ComparisonData::for(),
- *      or inside the method ReplacementData::for() names for the key, the key being the route's own
- *      default - via `git log -L`, falling back to the whole file.
+ *      that distinguishes this page from its siblings, the key being the route's own default: a
+ *      comparison page's own file (ComparisonData::file()), or the `'<key>' => [` block inside the
+ *      method ReplacementData::for() names for the key, via `git log -L`, falling back to the whole
+ *      file.
  *   4. The date is the newest `git log -1 --format=%cI` across that file set, as a plain Y-m-d in
  *      UTC. A source the working tree has already changed is dated TODAY instead of read from git,
  *      and a view that exists but has no history at all - a page being added in the commit being
@@ -64,12 +65,19 @@ class GenerateSitemapLastmod extends Command
     private const MANIFEST = 'config/sitemap_lastmod.php';
 
     /**
-     * The route defaults that name one page's data (`->defaults('competitor', 'luma')`), and the
+     * The route defaults that name one page's data (`->defaults('tool', 'trello')`), and the
      * method that holds the array it is a key of (see sharedDataSource()).
      */
     private const DATA_METHODS = [
-        'competitor' => [ComparisonData::class, 'for'],
         'tool' => [ReplacementData::class, 'for'],
+    ];
+
+    /**
+     * The route defaults that name a page whose data is a file of its own
+     * (`->defaults('competitor', 'luma')`), and the method that answers the file's path.
+     */
+    private const DATA_FILES = [
+        'competitor' => [ComparisonData::class, 'file'],
     ];
 
     /**
@@ -295,15 +303,24 @@ class GenerateSitemapLastmod extends Command
     }
 
     /**
-     * The line range of the page's own entry in the data its route names, e.g. the
-     * `'eventbrite' => [ … ]` block of ComparisonData for a route whose `competitor` is eventbrite.
-     * Falls back to the whole file that holds the data, which is coarse but never wrong.
+     * The page's own data: its file, for a comparison page (resources/data/comparisons/luma.php for
+     * a route whose `competitor` is luma), or the line range of its entry in the data its route
+     * names, e.g. the `'trello' => [ … ]` block of ReplacementData for a route whose `tool` is
+     * trello. Falls back to the whole file that holds the data, which is coarse but never wrong.
      *
      * @param  array<string, mixed>  $defaults  the route's own
      * @return array{file: string, lines?: array{int, int}}|null
      */
     private function sharedDataSource(array $defaults): ?array
     {
+        foreach (self::DATA_FILES as $param => [$dataClass, $fileMethod]) {
+            $path = isset($defaults[$param]) ? $dataClass::$fileMethod($defaults[$param]) : null;
+
+            if ($path !== null && str_starts_with($path, base_path().DIRECTORY_SEPARATOR)) {
+                return ['file' => substr($path, strlen(base_path()) + 1)];
+            }
+        }
+
         $param = array_key_first(array_intersect_key(self::DATA_METHODS, $defaults));
 
         if ($param === null) {

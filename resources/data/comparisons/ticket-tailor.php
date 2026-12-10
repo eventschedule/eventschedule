@@ -1,0 +1,173 @@
+<?php
+
+/*
+ * The /ticket-tailor-alternative page: Ticket Tailor against Event Schedule.
+ *
+ * App\Services\Marketing\ComparisonData::for() requires this file from inside the class, so
+ * self:: is ComparisonData (its plan figures and fee helpers). GenerateSitemapLastmod dates
+ * the page by this file.
+ */
+
+return [
+    'name' => 'Ticket Tailor',
+    'key' => 'ticket-tailor',
+    'slug' => 'ticket-tailor-alternative',
+    'meta_title' => 'Ticket Tailor Alternative, No Per-Ticket Fees | Event Schedule',
+    'tagline' => 'A flat-rate alternative to Ticket Tailor with zero per-ticket fees.',
+    'description' => 'Compare Event Schedule with Ticket Tailor: no per-ticket fee, Stripe or PayPal checkout, refunds and a multi-event cart.',
+    'keywords' => 'ticket tailor alternative, ticket tailor alternative free, ticketing platform comparison, no per-ticket fees, ticket tailor competitor',
+    'about' => 'Ticket Tailor is an independent ticketing platform focused on affordable event ticketing. It offers a straightforward per-ticket pricing model and supports various payment processors.',
+    'competitor_strengths' => [
+        'Simple, transparent per-ticket pricing model',
+        'Supports multiple payment processors (Stripe, PayPal, Square)',
+        'Strong focus on ticketing, with box office features',
+    ],
+    'sections' => [
+        'Pricing & Fees' => [
+            ['Free plan', 'Yes (forever)', 'Free events only', true],
+            ['Paid plan price', plan_price(self::planPrice()).'/mo ('.self::trialDays().'-day free trial)', 'No subscription ($0.30 to $0.85 a ticket)', true],
+            ['Platform fees', '0%', '$0.30 to $0.85/ticket', true],
+            ['Payment processing', 'Stripe/PayPal/Payfast/Razorpay (processor rates apply)', 'Stripe/PayPal/Square', false],
+        ],
+        'Events & Ticketing' => [
+            ['Ticketing', 'Yes (free RSVP, paid on Pro)', 'Yes', false],
+            ['Unlimited ticket sales', 'Yes (Pro)', 'Yes', false],
+            ['QR check-ins', 'Yes (Free)', 'Yes', false],
+            ['Ticket waitlist', 'Yes (Pro)', 'Yes (email sign-ups)', false],
+            ['Check-in dashboard', 'Yes (Pro)', 'Yes', false],
+            ['Sale notifications', 'Yes (Pro)', 'Yes', false],
+            ['Sales data export', 'Yes (Pro)', 'Yes', false],
+            ['Recurring events', 'Yes (Free)', 'Yes', false],
+            ['Online events', 'Yes (Free)', 'Yes', false],
+            ['Free event RSVP', 'Yes (Free)', 'Yes', false],
+            ['Event polls', 'Yes (Pro)', 'No', true],
+            ['Promo/discount codes', 'Yes (Pro)', 'Yes', false],
+            ['Post-event feedback', 'Yes (Pro)', 'No', true],
+            ['Individual tickets', 'Yes (Pro)', 'No', true],
+            ['Reminder emails before the event', 'Yes (every plan; on by default on paid plans)', 'Scheduled broadcasts you set up (SMS paid)', true],
+            ['Donations / pay what you want', 'Yes (Pro)', 'Yes', false],
+            ['Promoter links with commission', 'Yes (Pro)', 'Tracking links, commission paid by hand', true],
+        ],
+        'Integrations' => [
+            ['Calendar sync, both ways', 'Yes (Free)', 'No', true],
+            ['CalDAV sync', 'Yes (Free)', 'No', true],
+            ['Newsletters', 'Yes (Free)', 'No', true],
+        ],
+        'Customization' => [
+            ['Custom domains', 'Yes (Enterprise)', 'Yes ($8/mo add-on)', false],
+            ['Remove branding', 'Yes (Pro)', 'Yes (paid)', true],
+            ['Custom fields', 'Yes (Pro)', 'Yes', false],
+            ['Custom CSS', 'Yes (Pro)', 'No', true],
+            ['Built-in analytics', 'Yes (Free)', 'Yes', false],
+        ],
+        'Unique Features' => [
+            ['AI suite (event parsing, flyer gen, style gen)', 'Parsing on Free, flyer and style on Enterprise', 'No built-in AI (an MCP connector for outside AI tools)', true],
+            ['Event graphics gen', 'Yes (Free)', 'No', true],
+            ['Sub-schedules', 'Yes (Free)', 'No', true],
+            ['Fan videos & comments', 'Yes (Free)', 'No', true],
+            ['Event boost (ads)', 'Yes (Pro)', 'No', true],
+            ['Private/password-protected events', 'Yes (Enterprise)', 'Yes (access code)', false],
+            ['Availability management', 'Yes (Enterprise)', 'No', true],
+            ['WhatsApp event creation', 'Yes (Enterprise)', 'No', true],
+            ['Team collaboration', 'Yes (Enterprise)', 'Yes', false],
+            ['Carpool matching', 'Yes (Pro)', 'No', true],
+            ['Sponsor/partner logos', 'Yes (Pro)', 'No', true],
+            ['Scheduled graphic emails', 'Yes (Enterprise)', 'No', true],
+        ],
+        'Platform' => [
+            ['REST API', 'Yes (Pro)', 'Yes', false],
+            ['Webhooks', 'Yes (Pro)', 'Yes', false],
+            ['Open source', 'Yes', 'No', true],
+            ['Selfhosting', 'Yes', 'No', true],
+        ],
+    ],
+    'key_advantages' => [
+        [
+            'title' => 'Flat-Rate Pricing',
+            'description' => 'Pay '.plan_price(self::planPrice()).'/mo flat instead of $0.30 to $0.85 per ticket. The more tickets you sell, the more you save.',
+            'icon' => 'dollar',
+            'gradient' => 'from-emerald-50 to-teal-50 dark:from-emerald-900/30 dark:to-teal-900/30',
+            'border' => 'border-emerald-200 dark:border-emerald-500/20',
+            'icon_bg' => 'bg-emerald-100 dark:bg-emerald-500/20',
+            'icon_color' => 'text-emerald-600 dark:text-emerald-400',
+        ],
+        [
+            'title' => 'Calendar Sync',
+            'description' => 'Two-way Google, Outlook and CalDAV sync included free. Ticket Tailor does not offer calendar sync.',
+            'icon' => 'calendar',
+            'gradient' => 'from-sky-50 to-cyan-50 dark:from-sky-900/30 dark:to-cyan-900/30',
+            'border' => 'border-sky-200 dark:border-sky-500/20',
+            'icon_bg' => 'bg-sky-100 dark:bg-sky-500/20',
+            'icon_color' => 'text-sky-600 dark:text-sky-400',
+        ],
+        [
+            'title' => 'AI Event Parsing',
+            'description' => 'Paste event details in any format and our AI extracts all the details automatically. Skip manual data entry and populate your schedule in seconds.',
+            'icon' => 'ai',
+            'gradient' => 'from-teal-50 to-emerald-50 dark:from-teal-900/30 dark:to-emerald-900/30',
+            'border' => 'border-teal-200 dark:border-teal-500/20',
+            'icon_bg' => 'bg-teal-100 dark:bg-teal-500/20',
+            'icon_color' => 'text-teal-600 dark:text-teal-400',
+        ],
+        [
+            'title' => 'Open Source',
+            'description' => 'Fully open source with no vendor lock-in. Selfhost for complete data ownership, something no closed-source ticketing platform can offer.',
+            'icon' => 'code',
+            'gradient' => 'from-blue-50 to-sky-50 dark:from-blue-900/30 dark:to-sky-900/30',
+            'border' => 'border-blue-200 dark:border-blue-500/20',
+            'icon_bg' => 'bg-blue-100 dark:bg-blue-500/20',
+            'icon_color' => 'text-blue-600 dark:text-blue-400',
+        ],
+        [
+            'title' => 'Newsletters',
+            'description' => 'Built-in newsletter system to keep your audience engaged. Ticket Tailor does not offer newsletters.',
+            'icon' => 'mail',
+            'gradient' => 'from-amber-50 to-yellow-50 dark:from-amber-900/30 dark:to-yellow-900/30',
+            'border' => 'border-amber-200 dark:border-amber-500/20',
+            'icon_bg' => 'bg-amber-100 dark:bg-amber-500/20',
+            'icon_color' => 'text-amber-600 dark:text-amber-400',
+        ],
+        [
+            'title' => 'Event Graphics',
+            'description' => 'Generate shareable event graphics automatically. A built-in promotion tool that pure ticketing platforms lack.',
+            'icon' => 'image',
+            'gradient' => 'from-cyan-50 to-sky-50 dark:from-cyan-900/30 dark:to-sky-900/30',
+            'border' => 'border-cyan-200 dark:border-cyan-500/20',
+            'icon_bg' => 'bg-cyan-100 dark:bg-cyan-500/20',
+            'icon_color' => 'text-cyan-600 dark:text-cyan-400',
+        ],
+    ],
+    'cross_links' => [
+        ['name' => 'Eventbrite', 'route' => 'marketing.compare_eventbrite'],
+        ['name' => 'Luma', 'route' => 'marketing.compare_luma'],
+        ['name' => 'Tito', 'route' => 'marketing.compare_tito'],
+    ],
+    'why_choose' => [
+        'summary' => 'Event Schedule offers flat-rate pricing instead of per-ticket fees, plus a full suite of features that go beyond pure ticketing.',
+        'points' => [
+            'Flat '.plan_price(self::planPrice()).'/month vs Ticket Tailor\'s per-ticket fees that scale with volume',
+            'Built-in newsletters and two-way Google, Outlook and CalDAV sync, included free',
+            'AI event parsing on every plan, and AI flyer generation on Enterprise',
+            'Fully open source with selfhosting option for complete data control',
+            'Stripe or PayPal checkout, one cart across several events, and refunds from the Sales page, on Pro',
+            'Gift cards, passes and installment payments on Pro, and allocated seating on Enterprise',
+        ],
+    ],
+    'switch_steps' => [
+        ['title' => 'Pick the schedule type', 'description' => 'A Venue schedule if you sell for one room, an event schedule if the act travels. The type decides which sections the form offers, and making one is free with no card.', 'doc' => 'getting-started#schedule-types'],
+        ['title' => 'Copy your upcoming events', 'description' => 'Copy the details of each upcoming event from your Ticket Tailor box office and paste them into the import box, or upload the flyer, then check what it read before anything is saved.', 'doc' => 'ai-import#text-import'],
+        ['title' => 'Set your ticket types up once', 'description' => 'Rebuild your usual ticket types, prices and sales dates and keep them as a ticket preset, so each new event starts from it. Presets are on every plan.', 'doc' => 'tickets#ticket-presets'],
+        ['title' => 'Reconnect Stripe or PayPal', 'description' => 'Sold through Stripe or PayPal on Ticket Tailor? Connect that same account here. Square is not one of our gateways, so a Square seller opens a Stripe or PayPal account first.', 'doc' => 'account-settings#payments'],
+    ],
+    'limits' => [
+        ['tag' => 'No Square', 'title' => 'Square is not offered', 'text' => 'Ticket Tailor lets a seller take payments through Square, besides Stripe and PayPal, and that is one gateway missing here. A seller here picks from Stripe, PayPal, Razorpay, Payfast, Invoice Ninja, a payment link of their own, or cash at the door.'],
+        ['tag' => 'Box office is Enterprise', 'title' => 'Holds and phone bookings sit with seating', 'text' => 'Holding seats back, taking a booking over the phone and moving a buyer are done in the box office console that comes with allocated seating on Enterprise. On Pro a buyer can choose to pay cash at the door, where you mark the order paid and scan it.'],
+        ['tag' => 'Own domain is Enterprise', 'title' => 'A custom domain takes the top plan', 'text' => 'Ticket Tailor sells a custom domain as a paid option, and here it is part of Enterprise. Pro already removes the Event Schedule branding, and every schedule has its own address on our domain from the day it is made.'],
+    ],
+    'faq' => [
+        ['question' => 'Is it easy to switch from Ticket Tailor to Event Schedule?', 'answer' => 'Yes. If you are familiar with Ticket Tailor, Event Schedule will feel natural. Create a free schedule, set up your ticket types, and connect Stripe or PayPal. The ticketing workflow is straightforward and you can be selling tickets within minutes.'],
+        ['question' => 'How does Event Schedule pricing compare to Ticket Tailor?', 'answer' => 'Ticket Tailor charges per ticket sold. Event Schedule Pro is a flat '.plan_price(self::planPrice()).'/mo with zero platform fees, no matter how many tickets you sell. This makes costs predictable and lower for most organizers.'],
+        ['question' => 'What does Event Schedule offer that Ticket Tailor does not?', 'answer' => 'Event Schedule is open source and supports selfhosting, giving you full control over your data. It also includes AI event import, two-way Google Calendar sync, built-in newsletters, and fan engagement features that Ticket Tailor does not offer.'],
+        ['question' => 'Does Event Schedule have gift cards, passes, payment plans and seating?', 'answer' => 'Yes, each on the plan named. Gift cards, passes (festival, season, visit and membership) and installment payments, which split a ticket into monthly charges on Stripe, are on Pro. Allocated seating, where buyers pick seats from a map of the room, is on Enterprise for venue schedules. Refunds, full or partial, through Stripe, PayPal or Razorpay, come with paid ticketing on Pro.'],
+    ],
+];

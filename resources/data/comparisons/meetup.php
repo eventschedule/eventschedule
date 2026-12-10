@@ -1,0 +1,172 @@
+<?php
+
+/*
+ * The /meetup-alternative page: Meetup against Event Schedule.
+ *
+ * App\Services\Marketing\ComparisonData::for() requires this file from inside the class, so
+ * self:: is ComparisonData (its plan figures and fee helpers). GenerateSitemapLastmod dates
+ * the page by this file.
+ */
+
+return [
+    'name' => 'Meetup',
+    'key' => 'meetup',
+    'slug' => 'meetup-alternative',
+    'meta_title' => 'Meetup Alternative for Community Events | Event Schedule',
+    'tagline' => 'A free, open source alternative to Meetup with zero fees and full customization.',
+    'description' => 'Compare Event Schedule with Meetup: free community event pages, email sign-ups, a live calendar feed and ticketing with zero platform fees.',
+    'keywords' => 'meetup alternative, meetup alternative free, free event platform, meetup competitor, community events platform',
+    'about' => 'Meetup is a social platform for organizing and discovering local community events and groups. It connects people with shared interests through in-person and online gatherings.',
+    'competitor_strengths' => [
+        'Large built-in community and event discovery marketplace',
+        'Strong network effects with millions of active users',
+        'Social features with member profiles, RSVPs, and group discussions',
+    ],
+    'sections' => [
+        'Pricing & Fees' => [
+            ['Free plan', 'Yes (forever)', 'Starter (first-time organizers: 2 events a month, 10 attendees each)', true],
+            ['Paid plan price', plan_price(self::planPrice()).'/mo ('.self::trialDays().'-day free trial)', 'From $29.99/mo or $174.99/yr (organizer)', true],
+            ['Platform fees', '0%', 'Service fee on each paid ticket, paid by the attendee', true],
+            ['Payment processing', 'Stripe/PayPal/Payfast/Razorpay (processor rates apply)', 'Built-in (for paid events)', false],
+        ],
+        'Events & Ticketing' => [
+            ['Ticketing', 'Yes (free RSVP, paid on Pro)', 'Yes (paid events)', false],
+            ['Unlimited ticket sales', 'Yes (Pro)', 'Yes', false],
+            ['QR check-ins', 'Yes (Free)', 'Yes (in the Meetup app)', false],
+            ['Ticket waitlist', 'Yes (Pro)', 'Free events only', true],
+            ['Check-in dashboard', 'Yes (Pro)', 'Attendee list with check-in status', false],
+            ['Sale notifications', 'Yes (Pro)', 'No', true],
+            ['Sales data export', 'Yes (Pro)', 'Yes', false],
+            ['Recurring events', 'Yes (Free)', 'Yes', false],
+            ['Online events', 'Yes (Free)', 'Yes', false],
+            ['Free event RSVP', 'Yes (Free)', 'Yes', false],
+            ['Event polls', 'Yes (Pro)', 'No', true],
+            ['Promo/discount codes', 'Yes (Pro)', 'Yes', false],
+            ['Post-event feedback', 'Yes (Pro)', 'Yes (star ratings and reviews)', false],
+            ['Reminder emails before the event', 'Yes (every plan; on by default on paid plans)', 'Yes (email and push)', false],
+            ['Promoter links with commission', 'Yes (Pro)', 'No', true],
+        ],
+        'Integrations' => [
+            ['Calendar sync, both ways', 'Yes (Free)', 'Subscribe feed, one way', true],
+            ['CalDAV sync', 'Yes (Free)', 'No', true],
+            ['Newsletters', 'Yes (Free)', 'Group messaging only', true],
+        ],
+        'Customization' => [
+            ['Custom domains', 'Yes (Enterprise)', 'No', true],
+            ['Remove branding', 'Yes (Pro)', 'No', true],
+            ['Custom fields', 'Yes (Pro)', 'RSVP questions', true],
+            ['Custom CSS', 'Yes (Pro)', 'No', true],
+        ],
+        'Unique Features' => [
+            ['AI suite (event parsing, flyer gen, style gen)', 'Parsing on Free, flyer and style on Enterprise', 'No', true],
+            ['Event graphics gen', 'Yes (Free)', 'No', true],
+            ['Embeddable calendar', 'Yes (Free)', 'No', true],
+            ['Fan videos & comments', 'Yes (Free)', 'Comments and photos, no video', true],
+            ['Event boost (ads)', 'Yes (Pro)', 'No', true],
+            ['Private/password-protected events', 'Yes (Enterprise)', 'No', true],
+            ['Availability management', 'Yes (Enterprise)', 'No', true],
+            ['WhatsApp event creation', 'Yes (Enterprise)', 'No', true],
+            ['Team collaboration', 'Yes (Enterprise)', 'Co-organizers (paid)', true],
+            ['Carpool matching', 'Yes (Pro)', 'No', true],
+            ['Sponsor/partner logos', 'Yes (Pro)', 'No', true],
+            ['Scheduled graphic emails', 'Yes (Enterprise)', 'No', true],
+        ],
+        'Platform' => [
+            ['REST API', 'Yes (Pro)', 'GraphQL, Meetup Pro only', true],
+            ['Webhooks', 'Yes (Pro)', 'No', true],
+            ['Open source', 'Yes', 'No', true],
+            ['Selfhosting', 'Yes', 'No', true],
+        ],
+    ],
+    'key_advantages' => [
+        [
+            'title' => 'No Organizer Fee',
+            'description' => 'Past its Starter plan of two small events a month, Meetup charges organizers from $29.99/mo (or $174.99/yr) to run a group. Event Schedule is free forever, with an optional '.plan_price(self::planPrice()).'/mo Pro upgrade.',
+            'icon' => 'dollar',
+            'gradient' => 'from-emerald-50 to-teal-50 dark:from-emerald-900/30 dark:to-teal-900/30',
+            'border' => 'border-emerald-200 dark:border-emerald-500/20',
+            'icon_bg' => 'bg-emerald-100 dark:bg-emerald-500/20',
+            'icon_color' => 'text-emerald-600 dark:text-emerald-400',
+        ],
+        [
+            'title' => 'Own Your Community',
+            'description' => 'On Meetup, your members belong to Meetup - not you. With Event Schedule, your audience is yours: your own branding and newsletter list, and your own domain on Enterprise.',
+            'icon' => 'globe',
+            'gradient' => 'from-sky-50 to-cyan-50 dark:from-sky-900/30 dark:to-cyan-900/30',
+            'border' => 'border-sky-200 dark:border-sky-500/20',
+            'icon_bg' => 'bg-sky-100 dark:bg-sky-500/20',
+            'icon_color' => 'text-sky-600 dark:text-sky-400',
+        ],
+        [
+            'title' => 'Custom Branding',
+            'description' => 'Every Meetup group looks the same. Event Schedule lets you customize themes, colors, backgrounds, and use your own domain for a unique brand identity.',
+            'icon' => 'image',
+            'gradient' => 'from-teal-50 to-emerald-50 dark:from-teal-900/30 dark:to-emerald-900/30',
+            'border' => 'border-teal-200 dark:border-teal-500/20',
+            'icon_bg' => 'bg-teal-100 dark:bg-teal-500/20',
+            'icon_color' => 'text-teal-600 dark:text-teal-400',
+        ],
+        [
+            'title' => 'Embeddable Calendar',
+            'description' => 'Embed your event calendar directly on your website. Meetup has no embed option, forcing visitors to leave your site.',
+            'icon' => 'calendar',
+            'gradient' => 'from-blue-50 to-sky-50 dark:from-blue-900/30 dark:to-sky-900/30',
+            'border' => 'border-blue-200 dark:border-blue-500/20',
+            'icon_bg' => 'bg-blue-100 dark:bg-blue-500/20',
+            'icon_color' => 'text-blue-600 dark:text-blue-400',
+        ],
+        [
+            'title' => 'Check-In From Any Phone',
+            'description' => 'Scan attendees in at the door from any phone browser, with nothing to install. Meetup checks members in through its own app.',
+            'icon' => 'ticket',
+            'gradient' => 'from-amber-50 to-yellow-50 dark:from-amber-900/30 dark:to-yellow-900/30',
+            'border' => 'border-amber-200 dark:border-amber-500/20',
+            'icon_bg' => 'bg-amber-100 dark:bg-amber-500/20',
+            'icon_color' => 'text-amber-600 dark:text-amber-400',
+        ],
+        [
+            'title' => 'Fan Engagement',
+            'description' => 'Let your community share videos and comments on events. Build engagement that goes beyond RSVPs, with videos as well as photos.',
+            'icon' => 'image',
+            'gradient' => 'from-cyan-50 to-sky-50 dark:from-cyan-900/30 dark:to-sky-900/30',
+            'border' => 'border-cyan-200 dark:border-cyan-500/20',
+            'icon_bg' => 'bg-cyan-100 dark:bg-cyan-500/20',
+            'icon_color' => 'text-cyan-600 dark:text-cyan-400',
+        ],
+    ],
+    'cross_links' => [
+        ['name' => 'Eventbrite', 'route' => 'marketing.compare_eventbrite'],
+        ['name' => 'Luma', 'route' => 'marketing.compare_luma'],
+        ['name' => 'Google Calendar', 'route' => 'marketing.compare_google_calendar'],
+    ],
+    'why_choose' => [
+        'summary' => 'Against Meetup it comes down to who holds the members and what hosting a group costs. Meetup charges the organizer a subscription; here running the group is free, and the people who sign up are on your own list.',
+        'points' => [
+            'Running the group costs nothing on the free plan, against Meetup\'s organizer subscription from $29.99/mo once a group outgrows Starter',
+            'Members who sign up by email are on your list, and the confirmed ones get a digest of each batch of new events automatically',
+            'A monthly meetup is one recurring event, on the 2nd Tuesday or any other pattern, on every plan',
+            'Free registration with an optional limit per date, and a QR scan at the door from any phone browser',
+            'The group\'s calendar embeds on your own website, so visitors never have to leave it to see what is next',
+            'Paid meetups on Pro, settled into a payment account in your name, with promo codes and a waitlist for sold-out tickets',
+        ],
+    ],
+    'switch_steps' => [
+        ['title' => 'Choose a type for the group', 'description' => 'A group that meets in different places usually fits a Curator schedule, and one with a regular room a Venue schedule. The type cannot be changed once it is saved.', 'doc' => 'getting-started#schedule-types'],
+        ['title' => 'Set up the regular night once', 'description' => 'A meetup on the 2nd Tuesday of each month is one recurring event, with single dates skipped or added when the room is taken.', 'doc' => 'creating-events#recurring'],
+        ['title' => 'Swap RSVPs for free registration', 'description' => 'Guests register with a name and an email, capped per date if the room has a limit. It is unlimited on the free plan and needs no payment account.', 'doc' => 'tickets#registration'],
+        ['title' => 'Invite members from inside Meetup', 'description' => 'Send the group a message with your schedule\'s sign-up link or QR code, so members join your list themselves and nothing has to be exported.', 'doc' => 'sharing#qr-code'],
+    ],
+    'limits' => [
+        ['tag' => 'No member network', 'title' => 'Nobody finds the group by browsing', 'text' => 'Meetup\'s members find new groups through its own discovery, and a new schedule here starts without that pull. Growth comes from the sign-up link and QR code you hand out, the calendar you embed, and your public events on the Event Schedule browse pages.'],
+        ['tag' => 'No discussions or profiles', 'title' => 'Comments, not a forum', 'text' => 'There are no member profiles and no group discussion boards. People can comment on an event and send photos and videos to it, each one approved by you before it shows.'],
+        ['tag' => 'Newsletters have an allowance', 'title' => 'Group messages are counted', 'text' => 'A newsletter you write here counts every recipient, up to ten a month on the free plan, a hundred on Pro and a thousand on Enterprise, with no ceiling when it goes out through your own email server, while the automatic new-event digest is not counted at all.'],
+    ],
+    'faq' => [
+        ['question' => 'Is it easy to switch from Meetup to Event Schedule?', 'answer' => 'Yes. Create a free schedule and add your recurring or one-time events, then share its URL with your community. Members can sign up by email for a digest of the new events you create or subscribe to your live calendar feed, and newsletters keep the group engaged between meetups.'],
+        ['question' => 'How does Event Schedule pricing compare to Meetup?', 'answer' => 'Meetup has a free Starter plan for first-time organizers (one group, two events a month, ten attendees each), then charges a subscription from $29.99/mo or $174.99/yr, and attendees pay a service fee on paid tickets. Event Schedule has a free plan with unlimited events. The Pro plan is '.plan_price(self::planPrice()).'/mo with zero platform fees on ticket sales.'],
+        ['question' => 'Can Event Schedule handle community events and recurring meetups?', 'answer' => 'Yes. Event Schedule supports recurring events, fan engagement features like videos and comments, newsletters with A/B testing, and embeddable calendar widgets. All designed for building and maintaining community.'],
+        ['question' => 'How will my members hear about new events?', 'answer' => 'People who sign up by email and confirm get an occasional digest of the new public events you create, at most one every 72 hours per schedule. Anyone can subscribe to your live calendar feed, which needs no email address and updates itself when a date moves. On a single event, the interest list emails people when tickets go on sale, reminds them before it starts and tells them if it is cancelled. Newsletters you write reach whoever you choose, within your plan\'s monthly recipient allowance.'],
+        ['question' => 'Can I bring my Meetup members with me?', 'answer' => 'If you hold their addresses with their consent, a CSV of up to 10,000 rows goes into your newsletter list on any plan. Otherwise post your schedule\'s sign-up link in a group message: people who confirm get the automatic digest of new events, and anyone can subscribe to the live calendar feed without giving an email address.'],
+        ['question' => 'Is there a fee on a paid meetup?', 'answer' => 'Event Schedule takes no platform fee on a paid event. A priced ticket is a Pro feature ('.plan_price(self::planPrice()).'/mo), and the money lands in the Stripe or PayPal account you connect, whose processing fee applies. A meetup that only takes free registrations costs nothing.'],
+    ],
+];

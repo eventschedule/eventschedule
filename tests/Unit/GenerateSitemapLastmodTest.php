@@ -114,14 +114,21 @@ class GenerateSitemapLastmodTest extends TestCase
 
     /**
      * The comparison and replacement pages share one view each, so their dates come from their own
-     * block of data in ComparisonData or ReplacementData, whose key is their route's own default.
-     * A block that is never found would quietly leave every page the whole file's date.
+     * data, whose key is their route's own default: a comparison page's own file, or a block of
+     * ReplacementData. A block that is never found would quietly leave every page the whole file's
+     * date.
      */
     public function test_a_shared_page_is_dated_from_its_own_block_in_the_data_class(): void
     {
+        // A comparison page by its own file, whole.
+        foreach (['eventbrite', 'universe', 'the-events-calendar'] as $key) {
+            $source = $this->invokePrivate('sharedDataSource', [['competitor' => $key]]);
+
+            $this->assertSame(['file' => "resources/data/comparisons/{$key}.php"], $source, $key);
+        }
+        $this->assertNull($this->invokePrivate('sharedDataSource', [['competitor' => '../comparisons/eventbrite']]));
+
         $cases = [
-            ['competitor', 'eventbrite', 'app/Services/Marketing/ComparisonData.php'],
-            ['competitor', 'universe', 'app/Services/Marketing/ComparisonData.php'],
             ['tool', 'google-forms', 'app/Services/Marketing/ReplacementData.php'],
             ['tool', 'trello', 'app/Services/Marketing/ReplacementData.php'],
         ];
