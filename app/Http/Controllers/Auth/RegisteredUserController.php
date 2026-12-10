@@ -12,7 +12,7 @@ use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
 use App\Rules\ValidTurnstile;
 use App\Services\Accounts\Blocklist;
-use App\Services\Events\AgendaHandoff;
+use App\Services\Events\ToolHandoff;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Utils\HoneypotUtils;
 use App\Utils\TurnstileUtils;
@@ -712,12 +712,10 @@ class RegisteredUserController extends Controller
             session(['signup_arrival_intent' => $requestedIntent]);
         }
 
-        // An agenda handed over by the agenda maker's "Publish as a live event"
-        // (App\Services\Events\AgendaHandoff): its token, read when the first schedule is made,
+        // An agenda or a flyer handed over by a free tool's "Publish as a live event"
+        // (App\Services\Events\ToolHandoff): its token, read when the first schedule is made,
         // which sends it on to the event form.
-        if (AgendaHandoff::isToken(request('agenda'))) {
-            session([AgendaHandoff::SESSION_KEY => request('agenda')]);
-        }
+        ToolHandoff::keepFromSignUp(request());
     }
 
     private function signupRedirect(Request $request, string $url): RedirectResponse|JsonResponse

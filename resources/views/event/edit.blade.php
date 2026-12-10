@@ -42,7 +42,7 @@
 
   // On a new event the flyer is a folded row of "Optional" too: open on load only when there is
   // already a picture to show (a copied event's, or one kept through a refused save).
-  $flyerOpenOnLoad = $stackedForm && ($event->flyer_image_url || ! empty($clonedFlyerImage) || $errors->has('flyer_image'));
+  $flyerOpenOnLoad = $stackedForm && ($event->flyer_image_url || ! empty($clonedFlyerImage) || ! empty($handoffFlyer) || $errors->has('flyer_image'));
 
   // About is folded until asked for, except when the save came back with something wrong inside it.
   $aboutOpenOnLoad = $errors->hasAny(['short_description', 'description'])
@@ -753,7 +753,7 @@
   $eventEndTime = '';
   // A new event is multi-day only when the agenda maker filled in one whose times are on two of
   // its days (AgendaHandoff), however few hours apart.
-  $isMultiDay = $event->exists ? $event->duration >= 24 : ! empty($agendaGuide['multi_day']);
+  $isMultiDay = $event->exists ? $event->duration >= 24 : ! empty($handoffGuide['multi_day']);
   $eventEndDate = '';
   if ($oldStartsAt) {
       $localDt = \Carbon\Carbon::parse($oldStartsAt);
@@ -1983,9 +1983,10 @@
   <x-import-options :role="$role" />
   @endif
 
-  {{-- The agenda maker filled this form in (EventFormPage::forNew(), App\Services\Events\AgendaHandoff). --}}
-  @if (! empty($agendaGuide) && ! $errors->any())
-  @include('event.partials.agenda-guide', ['guide' => $agendaGuide, 'stacked' => $stackedForm])
+  {{-- A free tool's "Publish as a live event" filled this form in (EventFormPage::forNew(),
+       App\Services\Events\ToolHandoff): the agenda maker or the flyer maker. --}}
+  @if (! empty($handoffGuide) && ! $errors->any())
+  @include('event.partials.handoff-guide', ['guide' => $handoffGuide, 'stacked' => $stackedForm])
   @endif
 
   <form method="POST"
@@ -6361,11 +6362,12 @@
     venues: @json($venues),
     members: @json($members ?? []),
     participantBookingLinks: @json($participantBookingLinks ?? new \stdClass),
-    venueType: "{{ count($venues) > 0 ? 'use_existing' : 'create_new' }}",
+    {{-- A venue the flyer maker named (FlyerHandoff) opens as a new one, typed in and saved only by Save. --}}
+    venueType: "{{ count($venues) > 0 && empty($handoffVenue) ? 'use_existing' : 'create_new' }}",
     memberType: "{{ 'use_existing' }}",
-    venueName: @json($selectedVenue ? $selectedVenue->name : ''),
+    venueName: @json($selectedVenue ? $selectedVenue->name : (empty($handoffVenue) ? '' : old('venue_name', $handoffVenue['name']))),
     venueEmail: @json($selectedVenue ? $selectedVenue->email : ''),
-    venueAddress1: @json($selectedVenue ? $selectedVenue->address1 : ''),
+    venueAddress1: @json($selectedVenue ? $selectedVenue->address1 : (empty($handoffVenue) ? '' : old('venue_address1', $handoffVenue['address1']))),
     venueCity: @json($selectedVenue ? $selectedVenue->city : ''),
     venueState: @json($selectedVenue ? $selectedVenue->state : ''),
     venuePostalCode: @json($selectedVenue ? $selectedVenue->postal_code : ''),
@@ -6421,7 +6423,9 @@
     isHosted: @json(config('app.hosted')),
     eventParts: @json($agendaEditor->parts()),
     agendaShowTimes: @json($agendaEditor->showTimes()),
-    agendaGuide: @json(! empty($agendaGuide) && ! $errors->any()),
+    handoffGuide: @json(! empty($handoffGuide) && ! $errors->any()),
+    // The flyer maker's place (FlyerHandoff): in person or online, over the last event's choice.
+    handoffWhere: @json($handoffWhere ?? null),
     agendaSetup: @json($agendaEditor->setup()),
     promoLinkBaseUrl: @json($event->exists ? $event->getGuestUrl($subdomain) : ''),
     polls: @json($pollsEditor->polls($polls)),

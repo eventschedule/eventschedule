@@ -9,6 +9,8 @@
  * stay in the browser.
  */
 
+import { sendHandoff } from '../tools/handoff.js';
+
 const text = (value, length) => String(value ?? '').trim().slice(0, length);
 
 export function toHandoff(state) {
@@ -38,40 +40,8 @@ export function canPublish(state) {
 
 /**
  * Sends the agenda and hands back the address to go to, or throws an Error whose message can be
- * shown as it is.
+ * shown as it is. The request itself is the tools' shared one (../tools/handoff.js).
  */
 export async function publishAgenda(url, state, honeypot = '') {
-    let response;
-    try {
-        response = await fetch(url, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ ...toHandoff(state), website: honeypot }),
-        });
-    } catch (e) {
-        throw new Error('Could not reach Event Schedule. Check your connection and try again.');
-    }
-
-    let data = {};
-    try {
-        data = await response.json();
-    } catch (e) {
-        data = {};
-    }
-
-    if (response.ok && typeof data.url === 'string') {
-        return data.url;
-    }
-    if (response.status === 429) {
-        throw new Error('Too many tries. Wait a few minutes and press Publish again.');
-    }
-    if (response.status === 422 && data.message && ! data.errors) {
-        throw new Error(data.message);
-    }
-    if (response.status === 413 || response.status === 422) {
-        throw new Error('Something in this agenda could not be published. Shorten the longest items and try again.');
-    }
-
-    throw new Error('Something went wrong. Try again in a moment.');
+    return sendHandoff(url, { ...toHandoff(state), website: honeypot }, 'Something in this agenda could not be published. Shorten the longest items and try again.');
 }

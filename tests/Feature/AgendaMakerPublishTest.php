@@ -173,7 +173,7 @@ class AgendaMakerPublishTest extends TestCase
         $html = $this->get(route('event.create', ['subdomain' => $role->subdomain, 'agenda' => $token]))
             ->assertOk()
             ->assertSee('value="Community Planning Morning"', false)
-            ->assertSee('data-agenda-guide', false)
+            ->assertSee('data-handoff-guide="agenda"', false)
             ->assertSee(__('messages.agenda_guide_step_where'))
             ->assertSee(__('messages.agenda_guide_step_tickets'))
             ->assertDontSee('data-agenda-guide-days', false)
@@ -182,7 +182,7 @@ class AgendaMakerPublishTest extends TestCase
         // 9:00 to 10:30 on May 8, in the schedule's own clock.
         $this->assertSame('2027-05-08 09:00:00', $this->hiddenValue($html, 'starts_at'));
         $this->assertSame('1.5', $this->hiddenValue($html, 'duration'));
-        $this->assertStringContainsString('agendaGuide: true', $html);
+        $this->assertStringContainsString('handoffGuide: true', $html);
 
         $parts = $this->formParts($html);
         $this->assertSame(['Doors open', 'What the neighborhood asked for', 'Break'], array_column($parts, 'name'));
@@ -290,7 +290,7 @@ class AgendaMakerPublishTest extends TestCase
             $this->actingAs($owner)
                 ->get(route('event.create', ['subdomain' => $role->subdomain, 'agenda' => $token]))
                 ->assertOk()
-                ->assertDontSee('data-agenda-guide', false)
+                ->assertDontSee('data-handoff-guide="agenda"', false)
                 ->assertDontSee('Community Planning Morning');
         }
 
@@ -372,7 +372,7 @@ class AgendaMakerPublishTest extends TestCase
         $html = $this->get(route('event.create', ['subdomain' => $role->subdomain, 'agenda' => $token]))
             ->assertOk()
             ->assertSee(__('messages.next_step_add_first_event'))
-            ->assertSee('data-agenda-guide', false)
+            ->assertSee('data-handoff-guide="agenda"', false)
             ->assertSee('value="Community Planning Morning"', false)
             ->getContent();
         $this->assertSame(['Doors open', 'What the neighborhood asked for', 'Break'], array_column($this->formParts($html), 'name'));

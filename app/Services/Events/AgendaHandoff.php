@@ -4,22 +4,13 @@ namespace App\Services\Events;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Models\User;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
 
 /**
  * "Publish as a live event" on the free agenda maker (/event-agenda-maker): the agenda a visitor
- * made in their browser, carried to the event form of the app.
- *
- * The marketing site and the app are two origins, so the browser's own storage cannot carry it.
- * The tool posts the agenda (AgendaMakerController::publish()), it is kept here in the cache for
- * TTL_MINUTES under a random token, and only the token travels: in the address of the app's
- * start page, through sign-up and the first schedule in the session (`pending_agenda`), and to the
- * event form as `?agenda=`. The form reads it and fills a NEW event's fields (fillNewEvent());
- * nothing is saved until the person presses Save, so a stale, foreign or made-up token is a form
- * that opens blank, never a write.
+ * made in their browser, carried to the event form of the app. The token, the session and the
+ * start address are the tools' shared hand-off (ToolHandoff, kind `agenda`); this is what an
+ * agenda is and how it fills a NEW event's fields (fillNewEvent()).
  *
  * The rows are stored as the tool keeps them (a start time or a length that follows on from the
  * row above, on day 1 to MAX_DAYS) and their times are worked out here, as
@@ -27,7 +18,7 @@ use Illuminate\Support\Str;
  */
 final class AgendaHandoff
 {
-    public const TTL_MINUTES = 120;
+    public const TTL_MINUTES = ToolHandoff::TTL_MINUTES;
 
     /** The whole request, before it is read: an honest agenda of 150 full rows is well under it. */
     public const MAX_BYTES = 200_000;
@@ -39,9 +30,7 @@ final class AgendaHandoff
     /** Publishes a visitor may make in an hour, per address (PageView::clientIp()). */
     public const PER_HOUR = 20;
 
-    public const SESSION_KEY = 'pending_agenda';
-
-    private const CACHE_PREFIX = 'agenda_handoff:';
+    public const SESSION_KEY = ToolHandoff::SESSION_KEY;
 
     public static function rules(): array
     {
@@ -60,11 +49,6 @@ final class AgendaHandoff
             'items.*.where' => ['nullable', 'string', 'max:200'],
             'items.*.note' => ['nullable', 'string', 'max:1000'],
         ];
-    }
-
-    public static function isToken(mixed $token): bool
-    {
-        return is_string($token) && preg_match('/^[A-Za-z0-9]{40}$/', $token) === 1;
     }
 
     /**
@@ -92,15 +76,12 @@ final class AgendaHandoff
             $items[] = $row;
         }
 
-        $token = Str::random(40);
-        Cache::put(self::CACHE_PREFIX.$token, [
+        return ToolHandoff::put('agenda', [
             'name' => trim((string) ($validated['name'] ?? '')),
             'date' => (string) ($validated['date'] ?? ''),
             'days' => $days,
             'items' => $items,
-        ], now()->addMinutes(self::TTL_MINUTES));
-
-        return $token;
+        ]);
     }
 
     /** Whether the validated agenda has an item worth an agenda part (one with a name). */
@@ -115,37 +96,12 @@ final class AgendaHandoff
         return false;
     }
 
-    /** The agenda a token stands for, or null for anything else (expired, made up, not a token). */
+    /** The agenda a token stands for, or null for anything else (expired, made up, not a token, a flyer). */
     public static function find(mixed $token): ?array
     {
-        if (! self::isToken($token)) {
-            return null;
-        }
+        $agenda = ToolHandoff::find($token, 'agenda');
 
-        $agenda = Cache::get(self::CACHE_PREFIX.$token);
-
-        return is_array($agenda) && isset($agenda['items']) && is_array($agenda['items']) ? $agenda : null;
-    }
-
-    /**
-     * Which of a signed-in person's schedules the event is made on: their default schedule, or the
-     * only one they run, or the newest they own, or else the first they edit. Null when they run
-     * none, and they make one first.
-     */
-    public static function scheduleFor(User $user): ?Role
-    {
-        $editable = $user->editor()->get()
-            ->filter(fn (Role $role) => $role->isClaimed() && $user->planAllowsTeamAccess($role))
-            ->values();
-
-        if ($editable->isEmpty()) {
-            return null;
-        }
-
-        return $editable->firstWhere('id', $user->default_role_id)
-            ?? ($editable->count() === 1 ? $editable->first() : null)
-            ?? $editable->where('pivot.level', 'owner')->sortByDesc('id')->first()
-            ?? $editable->first();
+        return $agenda && isset($agenda['items']) && is_array($agenda['items']) ? $agenda : null;
     }
 
     /**

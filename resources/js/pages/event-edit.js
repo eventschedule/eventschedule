@@ -1136,10 +1136,10 @@ if (EventEditConfig.saveAsTemplate) {
         // An agenda that has times opens showing them: starting from the schedule's last choice
         // opened such an event already set to remove them, which nobody had asked for.
         agendaShowTimes: EventEditConfig.agendaShowTimes,
-        // The agenda maker's guide above a form it filled (event/partials/agenda-guide), and the
-        // steps already pressed.
-        agendaGuideOpen: EventEditConfig.agendaGuide,
-        agendaGuideDone: [],
+        // A free tool's guide above a form it filled (event/partials/handoff-guide: the agenda maker
+        // or the flyer maker), and the steps already pressed.
+        handoffGuideOpen: EventEditConfig.handoffGuide,
+        handoffGuideDone: [],
         agendaSetup: EventEditConfig.agendaSetup,
         promoLinkBaseUrl: EventEditConfig.promoLinkBaseUrl,
         polls: EventEditConfig.polls,
@@ -1240,13 +1240,13 @@ if (EventEditConfig.saveAsTemplate) {
         const band = document.querySelector('.import-options');
         window.scrollTo({ top: band ? band.getBoundingClientRect().bottom + window.scrollY : 0 });
       },
-      // A step of the agenda maker's guide (event/partials/agenda-guide): to the place it names,
+      // A step of a free tool's guide (event/partials/handoff-guide): to the place it names,
       // opening its section (a first event folds the agenda behind "More options").
-      agendaGuideStep(step) {
-        if (! this.agendaGuideDone.includes(step)) {
-          this.agendaGuideDone.push(step);
+      handoffGuideStep(step) {
+        if (! this.handoffGuideDone.includes(step)) {
+          this.handoffGuideDone.push(step);
         }
-        var sections = { agenda: 'section-agenda', where: 'section-details', tickets: 'section-tickets' };
+        var sections = { agenda: 'section-agenda', details: 'section-details', where: 'section-details', tickets: 'section-tickets' };
         if (sections[step]) {
           window.showEventSection(sections[step]);
         }
@@ -1255,6 +1255,7 @@ if (EventEditConfig.saveAsTemplate) {
           // shows above what opened.
           var header = sections[step] && document.querySelector('.mobile-section-header[data-section="' + sections[step] + '"]');
           var target = step === 'where' ? document.getElementById('event-location')
+            : step === 'details' ? (document.getElementById('event_name') || document.getElementById('section-details'))
             : step === 'publish' ? document.querySelector('.event-save-bar .event-bar-save')
             : (header && header.offsetParent !== null ? header : document.getElementById(sections[step]));
           if (! target) {
@@ -4399,6 +4400,11 @@ if (EventEditConfig.saveAsTemplate) {
         // Cloned event - use cloned data, don't load from localStorage
         this.isInPerson = !!this.selectedVenue;
         this.isOnline = !!this.event.event_url;
+      } else if (EventEditConfig.handoffWhere) {
+        // A new event the flyer maker filled in (FlyerHandoff): where the flyer says it happens,
+        // over the last event's choice.
+        this.isInPerson = EventEditConfig.handoffWhere === 'in_person';
+        this.isOnline = EventEditConfig.handoffWhere === 'online';
       } else {
         // New event - load from localStorage
         this.loadPreferences();
@@ -5219,6 +5225,9 @@ function deleteFlyer(url, hash, token, element) {
         if (aiInput) aiInput.remove();
         var cloneInput = document.getElementById('clone_flyer_image');
         if (cloneInput) cloneInput.remove();
+        // The flyer maker's flyer (FlyerHandoff): removed, the save does not use it.
+        var handoffInput = document.getElementById('handoff_flyer');
+        if (handoffInput) handoffInput.remove();
         var chooseSection = document.getElementById('flyer_image_choose');
         if (chooseSection) chooseSection.style.display = '';
         return;

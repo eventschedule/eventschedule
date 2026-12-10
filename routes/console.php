@@ -437,6 +437,12 @@ Schedule::call(function () {
     Artisan::call('app:prune-vendor-map-drafts');
 })->hourly()->name('app-prune-vendor-map-drafts')->withoutOverlapping(30)->appendOutputTo(storage_path('logs/scheduler.log'));
 
+// The flyers the flyer maker's Publish left waiting (FlyerHandoff), after their two hours. Ungated:
+// an empty folder on an install without the tools. Keep in sync with AppController::translateData().
+Schedule::call(function () {
+    Artisan::call('app:prune-tool-handoffs');
+})->hourly()->name('app-prune-tool-handoffs')->withoutOverlapping(15)->appendOutputTo(storage_path('logs/scheduler.log'));
+
 // Nexus only: the blog is the marketing site's. Keep in sync with AppController::translateData().
 Schedule::call(function () {
     if (config('app.is_nexus')) {

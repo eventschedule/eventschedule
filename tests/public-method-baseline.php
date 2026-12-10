@@ -61,7 +61,7 @@ return [
     'App\\Http\\Controllers\\CheckInController::search' => 112,
     'App\\Http\\Controllers\\EventAiController::generateEventDetails' => 66,
     'App\\Http\\Controllers\\EventAiController::generateFlyer' => 114,
-    'App\\Http\\Controllers\\EventController::store' => 69,
+    'App\\Http\\Controllers\\EventController::store' => 68,
     'App\\Http\\Controllers\\EventController::update' => 90,
     'App\\Http\\Controllers\\EventFanContentController::downloadPhotos' => 65,
     'App\\Http\\Controllers\\EventFanContentController::photoGallery' => 110,

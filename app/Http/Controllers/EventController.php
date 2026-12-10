@@ -15,9 +15,10 @@ use App\Models\Role;
 use App\Models\User;
 use App\Queries\Events\EventStock;
 use App\Services\Dashboard\SetupGuide;
-use App\Services\Events\AgendaHandoff;
 use App\Services\Events\ClonePayload;
 use App\Services\Events\EventUrls;
+use App\Services\Events\FlyerHandoff;
+use App\Services\Events\ToolHandoff;
 use App\Services\Media\GalleryUtils;
 use App\Services\Media\WaitingImage;
 use App\Services\Schedules\SchedulePlan;
@@ -129,10 +130,10 @@ class EventController extends Controller
         }
 
         $clonedData = session('cloned_event');
-        // An agenda from the agenda maker's "Publish as a live event" (AgendaHandoff): read, never
+        // An agenda or a flyer from a free tool's "Publish as a live event" (ToolHandoff): read, never
         // stored, so a refresh or a refused save opens it again. A copy in progress comes first.
-        $agenda = $clonedData ? null : AgendaHandoff::find($request->query('agenda'));
-        $page = (new EventFormPage)->forNew($user, $role, $subdomain, $clonedData, session('pending_request'), $request->date, $agenda);
+        $handoff = $clonedData ? null : ToolHandoff::forForm($request);
+        $page = (new EventFormPage)->forNew($user, $role, $subdomain, $clonedData, session('pending_request'), $request->date, $handoff);
 
         if ($clonedData) {
             // Clear cloned data from session
@@ -555,9 +556,8 @@ class EventController extends Controller
         $gallery = $extras->gallery;
         $agendaImageRejected = $extras->agendaImageRejected;
 
-        session()->forget('pending_request');
-        session()->forget('pending_request_allow_guest');
-        session()->forget('pending_request_form');
+        session()->forget(['pending_request', 'pending_request_allow_guest', 'pending_request_form']);
+        FlyerHandoff::afterSave($request, $input->flyer);
 
         if ($event->starts_at) {
             // Schedule-local date so the redirect opens the calendar month the event appears in.

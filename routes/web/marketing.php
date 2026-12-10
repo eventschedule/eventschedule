@@ -1,11 +1,11 @@
 <?php
 
-use App\Http\Controllers\AgendaMakerController;
 use App\Http\Controllers\ComparisonController;
 use App\Http\Controllers\DiscoveryController;
 use App\Http\Controllers\DocsController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\MarketingController;
+use App\Http\Controllers\ToolHandoffController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 
@@ -199,11 +199,11 @@ if (config('app.is_nexus')) {
         Route::get('/compare', [ComparisonController::class, 'index'])->name('marketing.compare');
         Route::view('/ticket-fee-calculator', 'marketing.ticket-fee-calculator')->name('marketing.ticket_fee_calculator');
         Route::view('/event-agenda-maker', 'marketing.event-agenda-maker')->name('marketing.event_agenda_maker');
-        // Its "Publish as a live event" (AgendaMakerController::publish()). Posted by the cached page,
+        // Its "Publish as a live event" (ToolHandoffController::publishAgenda()). Posted by the cached page,
         // which has no token to send, so CSRF-exempt and in CacheableMarketingResponse::STATELESS_ROUTES;
         // named outside marketing.* so it is never marked public. Its own limit is per visitor
         // (PageView::clientIp()), which the throttle middleware's $request->ip() is not on hosted.
-        Route::post('/event-agenda-maker/publish', [AgendaMakerController::class, 'publish'])
+        Route::post('/event-agenda-maker/publish', [ToolHandoffController::class, 'publishAgenda'])
             ->name('agenda_maker.publish')
             ->withoutMiddleware(ValidateCsrfToken::class);
         // The hub of the free tools above and those to come (config/marketing_tools.php).
@@ -211,6 +211,11 @@ if (config('app.is_nexus')) {
         Route::view('/add-to-calendar-generator', 'marketing.add-to-calendar-generator')->name('marketing.add_to_calendar_generator');
         Route::view('/seating-chart-maker', 'marketing.seating-chart-maker')->name('marketing.seating_chart_maker');
         Route::view('/event-flyer-maker', 'marketing.event-flyer-maker')->name('marketing.event_flyer_maker');
+        // Its "Publish as a live event" (ToolHandoffController::publishFlyer()), on the same terms as
+        // the agenda maker's above: the flyer's details and the flyer as a picture.
+        Route::post('/event-flyer-maker/publish', [ToolHandoffController::class, 'publishFlyer'])
+            ->name('flyer_maker.publish')
+            ->withoutMiddleware(ValidateCsrfToken::class);
         // A comparison or replacement page with no click in 26 weeks is a 301 to its hub, /compare
         // or /replace, which still sets that competitor or tool beside the app (2026-12-10).
         Route::get('/eventbrite-alternative', [ComparisonController::class, 'competitor'])->defaults('competitor', 'eventbrite')->name('marketing.compare_eventbrite');
@@ -587,13 +592,25 @@ if (config('app.is_nexus')) {
         });
     }
 
-    // Where the address the agenda maker's publish hands back leads, on the app
-    // (AgendaMakerController::start()): the event form for a signed-in person, sign-up for anybody
+    // Where the address a free tool's publish hands back leads, on the app
+    // (ToolHandoffController::start()): the event form for a signed-in person, sign-up for anybody
     // else. Domain-less like the app's own routes, and moved to app.* by app_subdomain. It changes
-    // nothing but where the browser goes next. The agenda maker is the nexus's alone, so is this.
-    Route::get('/agenda-maker/start/{token}', [AgendaMakerController::class, 'start'])
+    // nothing but where the browser goes next. The tools are the nexus's alone, so is this. One
+    // address per tool, so a token that has expired still knows which tool to send a visitor back to.
+    Route::get('/agenda-maker/start/{token}', [ToolHandoffController::class, 'start'])
         ->name('agenda_maker.start')
+        ->defaults('kind', 'agenda')
         ->middleware(['app_subdomain', 'throttle:60,1,agenda_maker_start'])
+        ->where('token', '[A-Za-z0-9]{40}');
+    Route::get('/flyer-maker/start/{token}', [ToolHandoffController::class, 'start'])
+        ->name('flyer_maker.start')
+        ->defaults('kind', 'flyer')
+        ->middleware(['app_subdomain', 'throttle:60,1,flyer_maker_start'])
+        ->where('token', '[A-Za-z0-9]{40}');
+    // The flyer a hand-off is waiting with, shown on the event form it filled (FlyerHandoff).
+    Route::get('/flyer-maker/image/{token}', [ToolHandoffController::class, 'flyerImage'])
+        ->name('flyer_maker.image')
+        ->middleware(['app_subdomain', 'auth', 'throttle:120,1,flyer_maker_image'])
         ->where('token', '[A-Za-z0-9]{40}');
 } else {
     // Non-nexus: redirect marketing URLs to home (/events) or login

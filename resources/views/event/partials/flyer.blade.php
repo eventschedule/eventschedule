@@ -7,7 +7,7 @@
 <x-input-label :value="__('messages.flyer_image')" />
 <input id="flyer_image" name="flyer_image" type="file" class="hidden"
         accept="image/png, image/jpeg" />
-    <div id="flyer_image_choose" style="{{ ($event->flyer_image_url || ($clonedFlyerImage ?? null)) ? 'display:none' : '' }}">
+    <div id="flyer_image_choose" style="{{ ($event->flyer_image_url || ($clonedFlyerImage ?? null) || ($handoffFlyer ?? null)) ? 'display:none' : '' }}">
         <div class="mt-1 event-flyer-pick">
             <button type="button" id="flyer-choose-btn" class="event-flyer-tile">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -35,7 +35,10 @@
         // For a clone the event isn't saved yet (no id), so the preview shows the
         // source image with an empty hash, routing the delete button into
         // deleteFlyer()'s client-side branch instead of a server call.
-        $flyerPreviewUrl = $event->flyer_image_url ?: $clonedFlyerImageUrl;
+        // The flyer maker's flyer (FlyerHandoff), waiting for the save: shown the same way, its
+        // token posted as handoff_flyer, which the remove button takes off with the preview.
+        $handoffFlyer = $clonedFlyerImage ? null : ($handoffFlyer ?? null);
+        $flyerPreviewUrl = $event->flyer_image_url ?: ($clonedFlyerImageUrl ?: ($handoffFlyer['url'] ?? null));
         $flyerDeleteHash = $event->id ? \App\Utils\UrlUtils::encodeId($event->id) : '';
     @endphp
     @if ($flyerPreviewUrl)
@@ -56,6 +59,8 @@
     @endif
     @if ($clonedFlyerImage)
     <input type="hidden" name="clone_flyer_image" id="clone_flyer_image" value="{{ $clonedFlyerImage }}" />
+    @elseif ($handoffFlyer && ! $event->flyer_image_url)
+    <input type="hidden" name="handoff_flyer" id="handoff_flyer" value="{{ $handoffFlyer['token'] }}" />
     @endif
 </div>
 </div>

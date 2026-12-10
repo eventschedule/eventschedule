@@ -9,6 +9,7 @@ use App\Http\Requests\Concerns\ValidatesEventCustomFields;
 use App\Http\Requests\Concerns\ValidatesVenueFields;
 use App\Models\Role;
 use App\Services\Events\EventTranslationEdits;
+use App\Services\Events\FlyerHandoff;
 use App\Services\Ticketing\ElsewherePrice;
 use App\Utils\MoneyUtils;
 use Illuminate\Foundation\Http\FormRequest;
@@ -103,6 +104,7 @@ class EventCreateRequest extends FormRequest
      */
     public function toInput(Role $role): SaveEventInput
     {
-        return SaveEventInput::fromRequest($role, $this, null, true, $role->captureTimezone(), faqs: FaqRows::fromForm($this));
+        // A flyer handed over by the flyer maker (FlyerHandoff) is saved as an upload would be.
+        return SaveEventInput::fromRequest($role, $this, null, true, $role->captureTimezone(), flyer: FlyerHandoff::fileToSave($this), faqs: FaqRows::fromForm($this));
     }
 }
