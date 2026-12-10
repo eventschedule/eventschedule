@@ -417,6 +417,7 @@ class IcsImportUtils
             }
         }
         unset($master->RDATE);
+        $added = self::notReplaced($added, $overrides, $own, $zone);
         $addedAhead = array_values(array_filter($added, fn ($at) => $at >= $from && $at <= $to));
         usort($addedAhead, fn ($a, $b) => $a <=> $b);
 
@@ -538,6 +539,28 @@ class IcsImportUtils
     }
 
     /**
+     * The added dates (RDATE) that no moved or cancelled entry replaces. Such an entry names the
+     * date it was due by its RECURRENCE-ID, and the iterator lists it as it now is; a date that is
+     * only added, not on the rule, was listed a second time beside it, on the day it no longer
+     * happens (a rule's own date never was: the iterator replaces those itself).
+     *
+     * @param  list<\DateTimeImmutable>  $added  on the series' own clock
+     * @param  list<VEvent>  $overrides
+     * @return list<\DateTimeImmutable>
+     */
+    private static function notReplaced(array $added, array $overrides, \Closure $own, \DateTimeZone $zone): array
+    {
+        $replaced = [];
+        foreach ($overrides as $override) {
+            if (isset($override->{'RECURRENCE-ID'})) {
+                $replaced[$own($override->{'RECURRENCE-ID'}->getDateTime($zone))->getTimestamp()] = true;
+            }
+        }
+
+        return array_values(array_filter($added, fn ($at) => ! isset($replaced[$at->getTimestamp()])));
+    }
+
+    /**
      * Whether putting a rule's start on the schedule's clock moved it to another calendar day
      * in a way the rule cannot follow. The time keeping still is clockHolds()'s question; this
      * one is about the day.
@@ -617,7 +640,7 @@ class IcsImportUtils
         $allDay = ! $vevent->DTSTART->hasTime();
         // A whole day is a date as written: it is on no clock, so it is not moved to one.
         [$placed, $otherZone] = $allDay
-            ? [\Carbon\CarbonImmutable::instance($start), null]
+            ? [CarbonImmutable::instance($start), null]
             : ImportedTime::place($start, $statesZone ?? self::statesZone($vevent), $zone->getName(), $keepLocalClock);
 
         if ($allDay) {

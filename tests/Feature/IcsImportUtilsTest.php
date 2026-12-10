@@ -485,6 +485,38 @@ class IcsImportUtilsTest extends TestCase
         }
     }
 
+    /** A series given by its dates alone (RDATE) is the one a moved date of a shared id belongs to. */
+    public function test_a_moved_date_finds_a_series_of_listed_dates_among_entries_that_share_an_id(): void
+    {
+        $oneOff = "UID:jam@example.com\nSUMMARY:Quiz\nDTSTART;TZID=America/New_York:20261015T190000";
+        $series = "UID:jam@example.com\nSUMMARY:Jam night\nDTSTART;TZID=America/New_York:20261005T190000\nRDATE;TZID=America/New_York:20261012T190000,20261019T190000";
+        $moved = "UID:jam@example.com\nSUMMARY:Jam night\nRECURRENCE-ID;TZID=America/New_York:20261012T190000\nDTSTART;TZID=America/New_York:20261013T200000";
+
+        foreach ([[$oneOff, $series], [$series, $oneOff]] as $order) {
+            $this->assertSame(
+                ['2026-10-13 20:00 Jam night', '2026-10-15 19:00 Quiz', '2026-10-19 19:00 Jam night'],
+                array_map(fn ($row) => $row['event_date_time'].' '.$row['event_name'], $this->rows($this->feed(...[...$order, $moved])))
+            );
+        }
+    }
+
+    /**
+     * A series given by its dates alone (RDATE) with one of them moved or cancelled: the date it was
+     * due is not listed beside the change. It was, because the added dates were listed whatever
+     * the moved entries said, so an import showed the event on a day it no longer happens.
+     */
+    public function test_a_moved_or_cancelled_date_of_a_series_of_listed_dates_replaces_it(): void
+    {
+        $series = "UID:jam@example.com\nSUMMARY:Jam night\nDTSTART;TZID=America/New_York:20261005T190000\nRDATE;TZID=America/New_York:20261012T190000,20261019T190000";
+        $moved = "UID:jam@example.com\nSUMMARY:Jam night\nRECURRENCE-ID;TZID=America/New_York:20261012T190000\nDTSTART;TZID=America/New_York:20261013T200000";
+        $cancelled = "UID:jam@example.com\nSUMMARY:Jam night\nRECURRENCE-ID;TZID=America/New_York:20261012T190000\nDTSTART;TZID=America/New_York:20261012T190000\nSTATUS:CANCELLED";
+        $at = fn (array $rows) => array_map(fn ($row) => $row['event_date_time'], $rows);
+
+        $this->assertSame(['2026-10-13 20:00', '2026-10-19 19:00'], $at($this->rows($this->feed($series, $moved))));
+        $this->assertSame(['2026-10-19 19:00'], $at($this->rows($this->feed($series, $cancelled))));
+        $this->assertSame(['2026-10-12 19:00', '2026-10-19 19:00'], $at($this->rows($this->feed($series))), 'untouched without a change');
+    }
+
     public function test_a_zone_nobody_knows_is_read_as_the_schedules_own_clock(): void
     {
         // Exchange writes "Customized Time Zone" and the like. Reading it as the server's zone
