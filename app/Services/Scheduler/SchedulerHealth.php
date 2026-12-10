@@ -157,7 +157,7 @@ class SchedulerHealth
      */
     public static function rails(): Collection
     {
-        return collect(self::RAILS)
+        return collect(self::RAILS) // @phpstan-ignore return.type (PHPStan does not follow the row's shape through map())
             // This container's rail AND the expected one. Without the latter, naming a rail
             // outside RAILS in SCHEDULER_EXPECTED_RAIL means the web container never reads that
             // rail's key, firstWhere() in isStalled() returns null, and the install sits on a
@@ -379,7 +379,7 @@ class SchedulerHealth
             : collect();
         $stalled = self::isStalled();
 
-        return collect(self::events())
+        return collect(self::events()) // @phpstan-ignore return.type (PHPStan does not follow the row's shape through map())
             ->map(function ($event) use ($rows, $stalled) {
                 $name = $event->description;
 

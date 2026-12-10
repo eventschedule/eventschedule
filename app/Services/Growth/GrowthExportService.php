@@ -1345,7 +1345,7 @@ class GrowthExportService
         };
     }
 
-    /** @return array<string, true> */
+    /** @return array<string, bool> */
     private function publishedBlogSlugs(): array
     {
         return DB::table('blog_posts')->where('is_published', true)->whereNotNull('slug')

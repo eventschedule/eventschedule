@@ -297,7 +297,7 @@ class IcsImportUtils
      * made them twelve new entries, each of which a feed then added beside the one it had. A day
      * that holds two dates of one entry gives the later ones their time as well.
      *
-     * @param  array<string, true>  $days  The days already used for this entry.
+     * @param  array<array-key, true>  $days  The days already used for this entry.
      */
     private static function dayOf(\DateTimeInterface $at, array &$days): string
     {
@@ -715,7 +715,7 @@ class IcsImportUtils
      * A feed has one line for where: "The Blue Room, 12 Main St, Austin" or just an address, or a
      * link for something online. A leading part with no digit in it is taken as the venue's name.
      *
-     * @return array{venue_name: string, event_address: string, url: string}
+     * @return array{venue_name: string, event_address: string, url: string, event_postal_code: string, event_city: string, event_location: string}
      */
     public static function location(string $location): array
     {

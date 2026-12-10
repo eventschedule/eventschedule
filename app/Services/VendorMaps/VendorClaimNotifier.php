@@ -319,7 +319,7 @@ class VendorClaimNotifier
      */
     private function lines(Collection $rows): Collection
     {
-        return $this->requests($rows)->map(function (Collection $group) {
+        return $this->requests($rows)->map(function (Collection $group) { // @phpstan-ignore return.type (PHPStan does not follow the row's shape through map())
             $row = $group->first();
             $typed = trim((string) $row->placeholder_name);
 

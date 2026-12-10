@@ -263,7 +263,7 @@ final class ShortLinks
 
         $slugs = [];
 
-        foreach (Route::getRoutes() as $route) {
+        foreach (Route::getRoutes() as $route) { // @phpstan-ignore foreach.nonIterable (the router's RouteCollection is iterable)
             $uri = $route->uri();
 
             if (str_starts_with($uri, '{subdomain}/')) {

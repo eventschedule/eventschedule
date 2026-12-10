@@ -536,7 +536,7 @@ class RealtimeDashboard
     }
 
     /**
-     * @return array{label: string, surface: string, surface_label: string, url: ?string}
+     * @return array{label: string, surface: string, surface_label: string, url: ?string, admin_url: ?string, admin_label: ?string}
      */
     private function pageLabel(object $row): array
     {
@@ -1022,8 +1022,8 @@ class RealtimeDashboard
                 ->map(function (Collection $group, string $key) {
                     $page = $this->pageLabel($group->first()['current']);
                     $faces = $group->sortBy([
-                        fn ($a, $b) => ($b['kind'] === 'user') <=> ($a['kind'] === 'user'),
-                        fn ($a, $b) => $b['sort_at'] <=> $a['sort_at'],
+                        fn ($a, $b) => ($b['kind'] === 'user') <=> ($a['kind'] === 'user'), // @phpstan-ignore offsetAccess.nonOffsetAccessible (sortBy() with a list of comparisons passes two rows)
+                        fn ($a, $b) => $b['sort_at'] <=> $a['sort_at'], // @phpstan-ignore offsetAccess.nonOffsetAccessible (sortBy() with a list of comparisons passes two rows)
                     ])->take(self::BOARD_FACES);
 
                     return [

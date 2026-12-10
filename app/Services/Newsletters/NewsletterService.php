@@ -821,7 +821,7 @@ class NewsletterService
     private ?array $unsubscribedUserEmails = null;
 
     /**
-     * @return array{0: Collection<int, object>, 1: array<string, true>, 2: array<string, true>} the
+     * @return array{0: Collection<int, object>, 1: array<string, true>, 2: array<string, bool>} the
      *                                                                                           recipients, the addresses nobody gave the schedule themselves (rule A), and the team's
      */
     private function resolveRecipientsUncached(Role $role, array $segmentIds): array
@@ -1313,7 +1313,7 @@ class NewsletterService
 
         $this->loadForRows($pairs->pluck('event'));
 
-        return $pairs;
+        return $pairs; // @phpstan-ignore return.type (PHPStan does not follow the row's shape through map())
     }
 
     /**
@@ -1495,7 +1495,7 @@ class NewsletterService
 
         $this->loadForRows($pairs->pluck('event'));
 
-        return $pairs;
+        return $pairs; // @phpstan-ignore return.type (PHPStan does not follow the row's shape through map())
     }
 
     /**
@@ -1603,7 +1603,7 @@ class NewsletterService
 
         $this->loadForRows($pairs->pluck('event'));
 
-        return $pairs;
+        return $pairs; // @phpstan-ignore return.type (PHPStan does not follow the row's shape through map())
     }
 
     /**

@@ -241,7 +241,7 @@ class CalendarExposureWatch
             ->when($limit, fn ($q) => $q->limit($limit))
             ->get();
 
-        return $rows
+        return $rows // @phpstan-ignore return.type (PHPStan does not follow the row's shape through map())
             ->filter(fn (CalendarExposure $row) => $row->event && (int) $row->event->creator_role_id === (int) $role->id)
             ->filter(fn (CalendarExposure $row) => ! $publicOnly || ! $row->event->is_draft)
             ->map(function (CalendarExposure $row) use ($role) {

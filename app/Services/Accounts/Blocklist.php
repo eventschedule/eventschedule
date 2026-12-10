@@ -367,7 +367,7 @@ class Blocklist
         };
 
         if ($renewal === 'renewed' || $renewal === 'extended') {
-            $entry->expires_at = $expiresAt;
+            $entry->expires_at = $expiresAt; // @phpstan-ignore assign.propertyType (a datetime column, which takes any CarbonInterface)
             if ($renewal === 'renewed' || $accountBlockId === null) {
                 $entry->account_block_id = $accountBlockId;
             }

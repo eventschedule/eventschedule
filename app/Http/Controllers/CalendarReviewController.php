@@ -213,7 +213,7 @@ class CalendarReviewController extends Controller
      */
     private static function groups(Collection $holds): Collection
     {
-        return $holds
+        return $holds // @phpstan-ignore return.type (PHPStan does not follow the row's shape through map())
             ->groupBy(fn (CalendarImportHold $hold) => mb_strtolower(trim($hold->event->name)).'|'.$hold->reason)
             ->map(function (Collection $group) {
                 $first = $group->first();

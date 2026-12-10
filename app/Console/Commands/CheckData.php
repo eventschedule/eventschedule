@@ -206,7 +206,7 @@ class CheckData extends Command
 
                     $event->slug = $candidate;
                     $event->saveQuietly();
-                    $taken[$candidate] = true;
+                    $taken[$candidate] = true; // @phpstan-ignore offsetAssign.valueType (a set of slugs, keyed by slug)
                     $this->info('Re-slugged event '.$event->id.' to '.$candidate);
 
                     break;

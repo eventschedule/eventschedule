@@ -192,7 +192,7 @@ class GenerateSitemapLastmod extends Command
     {
         $routes = [];
 
-        foreach (Route::getRoutes() as $route) {
+        foreach (Route::getRoutes() as $route) { // @phpstan-ignore foreach.nonIterable (the router's RouteCollection is iterable)
             $name = $route->getName();
             $action = $route->getAction('uses');
 

@@ -329,7 +329,7 @@ class PayPalClient
      */
     public function issues(?\Illuminate\Http\Client\Response $response): \Illuminate\Support\Collection
     {
-        return collect((array) $response?->json('details', []))
+        return collect((array) $response?->json('details', [])) // @phpstan-ignore return.type (PHPStan does not follow the row's shape through map())
             ->pluck('issue')
             ->filter()
             ->map(fn ($issue) => (string) $issue)

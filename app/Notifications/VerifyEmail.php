@@ -32,7 +32,7 @@ class VerifyEmail extends BaseVerifyEmail
         $this->notifiable = $notifiable;
         $verificationUrl = $this->verificationUrl($notifiable);
 
-        return new class($verificationUrl, $this->toMailHeaders(), $notifiable) extends Mailable
+        return new class($verificationUrl, $this->toMailHeaders(), $notifiable) extends Mailable // @phpstan-ignore return.type (a notification's toMail() may answer a Mailable)
         {
             protected $verificationUrl;
 

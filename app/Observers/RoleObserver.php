@@ -194,8 +194,8 @@ class RoleObserver
                     // previous address would otherwise be published as this one's - on the
                     // map, in the JSON-LD, on a wallet pass and in an ad's geo-targeting.
                     $model->geo_address = $watermark;
-                    $model->geo_lat = $geocode['lat'];
-                    $model->geo_lon = $geocode['lng'];
+                    $model->geo_lat = $geocode['lat']; // @phpstan-ignore assign.propertyType (a decimal column, which takes a float)
+                    $model->geo_lon = $geocode['lng']; // @phpstan-ignore assign.propertyType (a decimal column, which takes a float)
                     // Both are varchar(255) on a strict connection. A formatted address can
                     // be clamped; a place ID cannot - Google sets no maximum length on one,
                     // and a truncated ID is an invalid one - so an over-long ID is dropped

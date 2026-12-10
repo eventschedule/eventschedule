@@ -119,7 +119,7 @@ class FederationWelcomeService
 
         // Keep the caller's copy in step with the row, so a later save() on it cannot write the
         // old values back over the claim.
-        $instance->welcomed_at = $claimedAt;
+        $instance->welcomed_at = $claimedAt; // @phpstan-ignore assign.propertyType (a datetime column, which takes any CarbonInterface)
         $instance->welcomed_email = $instance->contact_email;
         $instance->syncOriginalAttributes(['welcomed_at', 'welcomed_email']);
 
