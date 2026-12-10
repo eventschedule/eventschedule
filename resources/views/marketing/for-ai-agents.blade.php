@@ -4,15 +4,15 @@
         // view composer - the same value /pricing renders.
     @endphp
 
-    <x-slot name="title">REST API for AI Agents & Developers - Event Schedule</x-slot>
-    <x-slot name="description">41 REST endpoints, an OpenAPI 3.0 spec, llms.txt and agents.json. One POST creates an event with its tickets; one PUT refunds a sale.</x-slot>
+    <x-slot name="title">Event Scheduling API for AI Agents & Developers - Event Schedule</x-slot>
+    <x-slot name="description">Create events, sell tickets and book appointments from your code or an AI agent: 41 REST endpoints, an OpenAPI 3.0 spec, llms.txt and webhooks. Open source.</x-slot>
     <x-slot name="breadcrumbTitle">For AI Agents</x-slot>
 
     <x-slot name="structuredData">
     <x-seo.webpage
         name="Event Schedule API"
-        description="A REST API over the whole of Event Schedule: schedules, sub-schedules, events, recurrences, ticket types, sales and refunds, post-event feedback and fan content, with an OpenAPI 3.0 spec, llms.txt and agents.json so an agent can discover it and drive it without a human in the loop."
-        keywords="event API, scheduling API, AI agent event management, event automation API, REST API event scheduling, llms.txt, agents.json, OpenAPI" />
+        description="An event scheduling REST API for the events you organize: schedules, sub-schedules, one-off and recurring events, ticket types, sales and refunds, and appointment booking, with an OpenAPI 3.0 spec, llms.txt and agents.json so an AI agent can find the calls it needs."
+        keywords="event scheduling API, event management API, event booking API, appointment booking API, REST API event scheduling, AI agent event API, llms.txt, agents.json, OpenAPI" />
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -169,8 +169,6 @@
         .ax-tag::after { content: "]"; }
         .ax-tag-pro { color: var(--ax-sig); font-weight: 700; }
         .ax-tag-free { color: var(--ax-str); font-weight: 700; }
-        .ax-chips { display: flex; flex-wrap: wrap; gap: 0.75rem 1ch; margin-top: var(--ax-l); }
-        .ax-chip { padding-inline: 1ch; box-shadow: inset 0 0 0 1px var(--ax-line); color: var(--ax-ink-2); white-space: nowrap; }
 
         /* Keys. The solid one is reverse video; the plain one is in brackets. */
         .ax-btn {
@@ -361,7 +359,7 @@
         .ax-synopsis .ax-prose { margin-top: var(--ax-l); max-width: 72ch; }
 
         /* ---------------------------------------------------------------
-           2. Conventions: four facts, set as a manual sets its options
+           2. Scope and safety: facts, set as a manual sets its options
            --------------------------------------------------------------- */
         .ax-facts { display: grid; gap: var(--ax-l) 0; max-width: 100ch; }
         .ax-fact { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -370,12 +368,6 @@
         .ax-fact dd p { max-width: 72ch; color: var(--ax-ink-2); text-wrap: pretty; }
         @media (min-width: 760px) {
             .ax-fact { grid-template-columns: 20ch minmax(0, 1fr); }
-        }
-        .ax-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ax-l) 2ch; align-items: start; }
-        /* Side by side only where both fit, and not as halves: the failure envelope's longest
-           line is four characters wider than half the measure, and was cut by its own box. */
-        @media (min-width: 1280px) {
-            .ax-two { grid-template-columns: minmax(0, 9fr) minmax(0, 11fr); }
         }
 
         /* ---------------------------------------------------------------
@@ -481,10 +473,6 @@
             .ax-call::after { content: ""; position: absolute; inset: 2.625rem auto calc(var(--ax-l) * -2 + 0.375rem) 1ch; border-inline-start: 1px solid var(--ax-line); }
             .ax-call:last-of-type::after { bottom: 0; }
         }
-        .ax-aside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem 2ch; max-width: 104ch; }
-        @media (min-width: 900px) {
-            .ax-aside { grid-template-columns: 22ch minmax(0, 1fr); }
-        }
 
         /* ---------------------------------------------------------------
            6. Signals
@@ -520,22 +508,10 @@
         .ax-note h3::before { content: "-- "; color: var(--ax-dim); font-weight: 400; }
         .ax-note > p { margin-top: 0.75rem; color: var(--ax-ink-2); max-width: 72ch; }
         .ax-note .ax-box { margin-top: var(--ax-l); }
-        .ax-exit { margin-top: var(--ax-l); }
-        .ax-exit > span { display: block; color: var(--ax-dim); }
-        .ax-exit dl div { display: grid; grid-template-columns: 6ch minmax(0, 1fr); padding-block: 0.1875rem; }
-        .ax-exit dt { font-weight: 700; color: var(--ax-err); }
-        .ax-exit dd { color: var(--ax-ink-2); }
 
         /* ---------------------------------------------------------------
-           8. Callers, 9. Quick start, 10. See also
+           Quick start, See also
            --------------------------------------------------------------- */
-        .ax-callers { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--ax-l) * 1.5) 4ch; counter-reset: ax-caller; }
-        @media (min-width: 760px) { .ax-callers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (min-width: 1180px) { .ax-callers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-        .ax-caller { display: grid; grid-template-columns: 4ch minmax(0, 1fr); align-content: start; counter-increment: ax-caller; }
-        .ax-caller::before { content: "[" counter(ax-caller) "]"; color: var(--ax-sig); font-weight: 700; }
-        .ax-caller p { margin-top: 0.375rem; color: var(--ax-ink-2); }
-        .ax-caller a { display: inline-block; margin-top: 0.375rem; }
 
         .ax-steps { max-width: 112ch; border-bottom: 1px solid var(--ax-line); }
         .ax-step { display: grid; grid-template-columns: 4ch minmax(0, 1fr); gap: 0.75rem 0; align-items: start; padding-block: var(--ax-l); border-top: 1px solid var(--ax-line); }
@@ -768,7 +744,14 @@
     </style>
 
     @php
-        // Every row below is a route in routes/api.php. 27 of them, and the
+        // Search Console, 26 weeks to 2026-12-07: this page is shown for questions about an API to
+        // schedule events, book them programmatically and manage participants, for conference and
+        // festival scheduling APIs, and mostly for another company's brand name with "api" after
+        // it. The copy answers the first group honestly, says plainly what this API is not (a
+        // catalog of other people's events, a consumer checkout, an MCP server), and does not
+        // chase the brand query.
+
+        // Every row below is a route in routes/api.php (MarketingCountedClaimsTest), and the
         // count is quoted in the copy, so keep the two in step.
         $methodClass = [
             'GET' => 'es-cons-m-get',
@@ -778,76 +761,68 @@
         ];
 
         $ledger = [
-            ['Auth', 'No key required. Each of these has its own throttle.', [
-                ['POST', '/api/register/send-code', 'Mail a six-digit verification code. Hosted mode only, five per address per hour.'],
-                ['POST', '/api/register', 'Create the account and return a key. Three per IP per hour.'],
-                ['POST', '/api/login', 'Mint a key for an account that has none. A live key returns 409 instead.'],
+            ['Auth', 'No key required.', [
+                ['POST', '/api/register/send-code', 'Mail a six-digit verification code. Hosted mode only.'],
+                ['POST', '/api/register', 'Create the account and return a key.'],
+                ['POST', '/api/login', 'Mint a key for an account that has none.'],
             ]],
-            ['Schedules', 'A schedule is the tenant: an event schedule (the standard kind), a venue or a curator.', [
-                ['GET', '/api/schedules', 'List the schedules you own or administer. Filter by name and by type.'],
+            ['Schedules', 'An event schedule, a venue or a curator.', [
+                ['GET', '/api/schedules', 'The schedules you own or administer, filtered by name or type.'],
                 ['GET', '/api/schedules/{subdomain}', 'One schedule, with its sub-schedules inlined.'],
-                ['POST', '/api/schedules', 'Create one. name and type are required; the subdomain is generated from the name.'],
-                ['PUT', '/api/schedules/{subdomain}', 'Name, contact, description, timezone, language, address. Partial payloads are fine.'],
-                ['DELETE', '/api/schedules/{subdomain}', 'Marks it deleted, so it and its pages go dark. Owner level only, not admin.'],
+                ['POST', '/api/schedules', 'Create one from a name and a type.'],
+                ['PUT', '/api/schedules/{subdomain}', 'Change what you send, leave the rest.'],
+                ['DELETE', '/api/schedules/{subdomain}', 'Take it and its pages down. Owner only.'],
             ]],
             ['Sub-schedules', 'Named strands inside one schedule, each with its own colour.', [
                 ['GET', '/api/schedules/{subdomain}/groups', 'id, name, slug and colour for each sub-schedule.'],
-                ['POST', '/api/schedules/{subdomain}/groups', 'name is required, colour optional. The slug is generated.'],
+                ['POST', '/api/schedules/{subdomain}/groups', 'A name, and a colour if you like.'],
                 ['PUT', '/api/schedules/{subdomain}/groups/{group_id}', 'Rename it or recolour it.'],
-                ['DELETE', '/api/schedules/{subdomain}/groups/{group_id}', 'Events survive; their sub-schedule reference is cleared.'],
+                ['DELETE', '/api/schedules/{subdomain}/groups/{group_id}', 'Its events stay, without it.'],
             ]],
-            ['Events', 'The big one. Tickets, agenda parts, members and recurrence all ride along.', [
-                ['GET', '/api/events', 'Paginated, newest first. Twelve filters, including tickets_enabled, is_cancelled and your own external_id.'],
+            ['Events', 'Tickets, agenda parts, performers and recurrence ride along.', [
+                ['GET', '/api/events', 'Paginated, with twelve filters, your own external_id among them.'],
                 ['GET', '/api/events/{id}', 'One event with its tickets, members and agenda parts.'],
-                ['POST', '/api/events/{subdomain}', 'Create an event on a schedule, or with an external_id and upsert, update the one you made last time. Carries its own 30-per-minute throttle.'],
-                ['PUT', '/api/events/{id}', 'Partial update. Recurrence, tickets and agenda parts survive being omitted.'],
-                ['DELETE', '/api/events/{id}', 'Delete it, and withdraw it from any synced calendar.'],
-                ['POST', '/api/events/{id}/cancel', 'Call it off and keep its sales. Optionally email the people registered, with a note.'],
+                ['POST', '/api/events/{subdomain}', 'Create an event, or with external_id and upsert, update the one you sent last time.'],
+                ['PUT', '/api/events/{id}', 'Partial update: what you leave out is kept.'],
+                ['DELETE', '/api/events/{id}', 'Delete it, and from any synced calendar.'],
+                ['POST', '/api/events/{id}/cancel', 'Call it off and keep its sales, optionally emailing the people registered.'],
                 ['POST', '/api/events/{id}/restore', 'Undo a cancellation. Nobody is emailed.'],
                 ['POST', '/api/events/flyer/{event_id}', 'Multipart upload of a flyer_image for an existing event.'],
             ]],
-            ['Categories', 'Read-only lookups so you can send a category_id you know exists.', [
-                ['GET', '/api/categories', 'Every system category, with its id and name.'],
-                ['GET', '/api/categories/{subdomain}', 'The effective list for one schedule, including its own custom categories.'],
+            ['Categories', 'Read-only lookups.', [
+                ['GET', '/api/categories', 'Every system category.'],
+                ['GET', '/api/categories/{subdomain}', 'One schedule\'s list, its own categories included.'],
             ]],
-            ['Sales', 'A sale is a buyer, a set of ticket quantities and a status.', [
-                ['GET', '/api/sales', 'Filter by event, subdomain, status, buyer email or occurrence date.'],
+            ['Sales', 'A buyer, ticket quantities and a status.', [
+                ['GET', '/api/sales', 'Filter by event, schedule, status, buyer or date.'],
                 ['GET', '/api/sales/{id}', 'One sale with its ticket lines.'],
                 ['POST', '/api/sales', 'Book a sale by hand. Created unpaid; free tickets are marked paid straight away.'],
-                ['PUT', '/api/sales/{id}', 'mark_paid, cancel or refund. A refund sends Stripe, PayPal or Razorpay money back, in full or an amount you name; an idempotency_key makes a retry safe.'],
-                ['DELETE', '/api/sales/{id}', 'Soft delete. It stops appearing in listings.'],
+                ['PUT', '/api/sales/{id}', 'mark_paid, cancel or refund, in full or in part.'],
+                ['DELETE', '/api/sales/{id}', 'Remove it from the listings.'],
             ]],
-            ['Feeds', 'Read-only, for pulling audience content onto a site you already run.', [
-                ['GET', '/api/feedback', 'Post-event star ratings and comments. Filter by minimum rating and date range.'],
-                ['GET', '/api/fan-content', 'Approved comments, photos and videos. Submitter email addresses are never included.'],
+            ['Feeds', 'Read-only audience content.', [
+                ['GET', '/api/feedback', 'Post-event ratings and comments.'],
+                ['GET', '/api/fan-content', 'Approved comments, photos and videos, with no email addresses.'],
             ]],
-            ['Appointments', 'For an agent that books on a guest\'s behalf, a voice agent on the phone line most often.', [
-                ['GET', '/api/schedules/{subdomain}/appointment-types', 'The types a guest can book, with price, host, questions and the next open time.'],
-                ['GET', '/api/appointment-types/{id}/slots', 'Open times as UTC instants, each with a sentence in the schedule\'s timezone to read out.'],
-                ['POST', '/api/appointment-types/{id}/bookings', 'Book one. A taken time answers 409 with the three nearest; an Idempotency-Key makes a retry safe.'],
+            ['Appointments', 'For an agent that books on a guest\'s behalf.', [
+                ['GET', '/api/schedules/{subdomain}/appointment-types', 'The types a guest can book, with price and the next open time.'],
+                ['GET', '/api/appointment-types/{id}/slots', 'Open times, each with a sentence to read out.'],
+                ['POST', '/api/appointment-types/{id}/bookings', 'Book one. A taken time answers 409 with the three nearest.'],
             ]],
-            ['Boosts', 'For a network that runs its schedules\' boosts under its own Facebook Page and ad account, with the account\'s own key.', [
-                ['GET', '/api/boosts', 'Every request on the network\'s schedules. updated_since keeps a checkout in step without polling each one.'],
-                ['GET', '/api/boosts/{id}', 'One request: the exact ad and its version, the approval, the payment, the spend.'],
-                ['POST', '/api/boosts/{id}/approve', 'Approve a named version. A stale version answers 409, so earlier wording can never launch later wording.'],
-                ['POST', '/api/boosts/{id}/decline', 'Send it back with a note the business reads.'],
-                ['POST', '/api/boosts/{id}/confirm-payment', 'Record your own Stripe reference and amount. Approved and paid launches it.'],
-                ['DELETE', '/api/boosts/{id}/confirm-payment', 'Withdraw a payment confirmation before launch.'],
+            ['Boosts', 'For a network that runs its schedules\' ad boosts under its own Facebook Page.', [
+                ['GET', '/api/boosts', 'Every request on the network\'s schedules.'],
+                ['GET', '/api/boosts/{id}', 'One request, with its ad, approval, payment and spend.'],
+                ['POST', '/api/boosts/{id}/approve', 'Approve a named version of the ad.'],
+                ['POST', '/api/boosts/{id}/decline', 'Send it back with a note.'],
+                ['POST', '/api/boosts/{id}/confirm-payment', 'Record your payment. Approved and paid launches it.'],
+                ['DELETE', '/api/boosts/{id}/confirm-payment', 'Withdraw it before launch.'],
                 ['POST', '/api/boosts/{id}/stop', 'Pause it at Meta and end it.'],
-                ['GET', '/api/boost-statements', 'The monthly statements of the fee on actual spend.'],
-                ['GET', '/api/boost-statements/{period}', 'One month: each campaign\'s spend, fee and adjustment.'],
+                ['GET', '/api/boost-statements', 'Monthly fee statements.'],
+                ['GET', '/api/boost-statements/{period}', 'One month, campaign by campaign.'],
             ]],
         ];
 
         $endpointCount = collect($ledger)->sum(fn ($g) => count($g[2]));
-
-        // Flattened for the hero ticker.
-        $ticker = [];
-        foreach ($ledger as [, , $rows]) {
-            foreach ($rows as [$m, $p, ]) {
-                $ticker[] = [$m, $p];
-            }
-        }
 
         // Counted from the files themselves: both are edited by hand, and a typed-in count went
         // stale the first time one of them grew.
@@ -856,19 +831,19 @@
         $discovery = [
             [
                 'llms.txt', '/llms.txt', $lineCount('llms.txt'),
-                'The short one. What Event Schedule is and what each plan includes, links to the main product, audience, comparison and documentation pages, and the API essentials: the auth header, which plan the API needs, the rate limits and a getting-started sequence, so an agent can decide in one fetch whether this API is relevant at all.',
+                'The short one: what Event Schedule is, what each plan includes, the auth header, the rate limits and a getting-started sequence, so an agent can decide in one fetch whether this API is relevant at all.',
             ],
             [
                 'llms-full.txt', '/llms-full.txt', $lineCount('llms-full.txt'),
-                'The whole reference in one file, so an agent never has to follow a link to finish a task. Every endpoint, every parameter, every error shape.',
+                'The whole reference in one file: every endpoint, every parameter, every error shape.',
             ],
             [
                 '/.well-known/agents.json', '/.well-known/agents.json', '5 flows',
-                'Named multi-step flows: register_and_setup, create_event_with_tickets, sell_tickets, manage_schedule and book_appointment. Each one lists its calls in order, so a plan is data rather than prompt engineering.',
+                'Named multi-step flows: register_and_setup, create_event_with_tickets, sell_tickets, manage_schedule and book_appointment, each with its calls in order.',
             ],
             [
                 '/api/openapi.json', '/api/openapi.json', 'OpenAPI 3.0',
-                'The machine-readable spec. Generate a client, or generate tool definitions, in whatever language your agent is written in.',
+                'The machine-readable spec. Generate a typed client, or tool definitions for your agent, in any language.',
             ],
         ];
 
@@ -892,147 +867,110 @@
 
         $steps = [
             ['01', 'Get a key',
-             'One unauthenticated POST to <span class="es-cons-mono es-cons-key">/api/register</span>, or to <span class="es-cons-mono es-cons-key">/api/register/send-code</span> first in hosted mode. The response body carries the key and its expiry.',
+             'One unauthenticated POST to <span class="es-cons-mono es-cons-key">/api/register</span>, or to <span class="es-cons-mono es-cons-key">/api/register/send-code</span> first in hosted mode. The response carries the key and its expiry.',
              'X-API-Key: es_live_...'],
             ['02', 'Create a schedule',
-             '<span class="es-cons-mono es-cons-key">POST /api/schedules</span> with a name and a type. The subdomain is generated from the name and the public page exists immediately.',
+             '<span class="es-cons-mono es-cons-key">POST /api/schedules</span> with a name and a type. The subdomain is generated from the name and the public page exists at once.',
              '{"name": "Synth Lab", "type": "venue"}'],
             ['03', 'Create events',
-             '<span class="es-cons-mono es-cons-key">POST /api/events/{subdomain}</span>. Ticket types, agenda parts and recurrence go in the same body, so there is no second round trip. On eventschedule.com this one needs the schedule on Pro.',
+             '<span class="es-cons-mono es-cons-key">POST /api/events/{subdomain}</span>. Ticket types, agenda parts and recurrence go in the same body. On eventschedule.com this needs the schedule on Pro.',
              '{"name": "Analog Night", "duration": 3}'],
+        ];
+
+        // What the API is for, and what it is not, for the searches that bring people here.
+        // Booking: ApiAppointmentController (the owner's key books for the guest) and
+        // ApiSaleController::store() (created unpaid). Feeds: FeedController, no key.
+        $axScope = [
+            ['your events', 'Running the events you organize', 'Create and update one-off and recurring events, ticket types, agenda parts and sub-schedules on the schedules your account owns or administers, then read the sales and refund them. It fits a booking site that keeps its own front end, a venue or club keeping another system in step, a conference or festival timetable, and an assistant that turns a message into a draft event.'],
+            ['bookings', 'Booking on the business\'s behalf', 'An agent that works for the business, a voice agent on its phone line most often, lists the appointment types, reads the open times and books one for the caller. For a ticketed event it can record a sale, which starts unpaid, or send the guest the event\'s own checkout link.'],
+            ['not a catalog', 'Not a directory of everyone\'s events', 'A key reaches only the schedules its own account runs. If you need what is on in a city, from every organizer, this is not that API. To read another organizer\'s public schedule, use its iCal or RSS feed, which needs no key.'],
+            ['same on selfhost', 'The same API on your own server', 'Event Schedule is open source. A selfhosted install serves the same routes, spec and discovery files from your domain, and no endpoint is held back for a plan.'],
         ];
 
         $faqs = [
             [
                 'q' => 'Is the API free to use?',
-                'a' => 'The REST API is part of the Pro plan at '.plan_price($proMonthly).' a month, with a '.config('app.trial_days').'-day free trial when you subscribe. Selfhosted installations are Pro by definition, so running your own copy unlocks every endpoint at no cost. Ticket sales carry zero platform fees on every plan and in both modes: you keep everything except your payment processor\'s cut.',
+                'a' => 'On eventschedule.com the REST API is part of the Pro plan at '.plan_price($proMonthly).' a month, with a '.config('app.trial_days').'-day free trial. Without Pro, reading one schedule, event or sale and nearly every write answer 403, and the list endpoints leave out free schedules\' rows, so an empty list can mean a plan, not nothing there. A selfhosted install is Pro by definition, so every endpoint works at no cost. Ticket sales carry zero platform fees either way.',
             ],
             [
-                'q' => 'Which endpoints need the Pro plan, and what happens without it?',
-                'a' => 'On eventschedule.com the list endpoints for schedules, events, sales and feedback return only rows from schedules on Pro, so a free schedule\'s data is missing rather than refused: check the plan before you read an empty list as nothing there. Reading one schedule, event or sale, updating a schedule, and writing to its events, sub-schedules or sales return 403 with "API usage is limited to Pro accounts". The exception worth planning around is POST /api/sales, which has no plan check of its own: a free schedule can record a sale against a zero-price ticket, while any row with a price on it needs the schedule to be Pro and answers 422 otherwise. On a selfhosted install every one of these checks passes.',
-            ],
-            [
-                'q' => 'How does authentication work?',
-                'a' => 'One header, X-API-Key. Get a key from POST /api/register or POST /api/login, or generate one in your account settings. Keys are valid for a year. Login only mints a key when the account has none, and returns 409 while one is still live, so store the key rather than calling login on every run. Accounts with two-factor authentication have to generate keys from the web UI. Every endpoint except register, send-code and login requires the header.',
-            ],
-            [
-                'q' => 'What can I actually do with it?',
-                'a' => $endpointCount.' endpoints across registration, schedules, sub-schedules, events, categories, sales, appointment booking and boost requests, plus two read-only feeds for post-event feedback and fan-submitted content. A network that boosts its schedules under its own Facebook Page approves, declines, records payment for and stops those boosts, and reads its monthly fee statements, with its own key. Schedules, sub-schedules, events and sales have full create, read, update and delete; categories are read-only lookups. A single create call can carry ticket types, agenda parts, performing members, a venue and a recurrence pattern, so publishing a run of shows is one request rather than six.',
-            ],
-            [
-                'q' => 'Can the API refund a sale?',
-                'a' => 'Yes: PUT /api/sales/{id} with the action refund. On a Stripe, PayPal or Razorpay sale the money goes back through the provider before the status changes. Send an amount to return part of it, and the sale stays paid with its tickets valid; leave it out and the whole remaining balance goes back, the sale becomes refunded, its places return to stock and sale.refunded fires. Send an idempotency_key of your own so a retry returns the first attempt\'s outcome instead of refunding twice. A refund whose outcome could not be confirmed returns 409 and is never retried for you. Invoice Ninja, Payfast, payment-link and cash sales are only recorded as refunded, so return that money yourself, and a payment plan is refunded in full only.',
-            ],
-            [
-                'q' => 'What is llms.txt, and why are there two of them?',
-                'a' => 'llms.txt is an emerging convention for telling a language model what a site is and where its documentation lives. Event Schedule publishes both: llms.txt is a short routing summary an agent can read to decide whether this API is relevant, and llms-full.txt is the entire reference in one file, so an agent that has decided to proceed never needs to follow a link.',
+                'q' => 'How does authentication work, and can an agent have limited access?',
+                'a' => 'One header, X-API-Key. Get a key from POST /api/register, POST /api/login or your account settings; it lasts a year. There are no read-only or per-schedule keys: a key carries its account\'s rights over every schedule it owns or administers. So give the agent an account of its own and make it an admin of only the schedules it should reach.',
             ],
             [
                 'q' => 'What are the rate limits?',
-                'a' => '300 GET requests a minute and 30 POST, PUT or DELETE requests a minute, counted per account, so callers that share an address do not share a budget. Requests with no key or a wrong one are counted per IP address. Creating an event carries its own 30-per-minute throttle on top of that, and the auth endpoints have their own tighter limits. Going over returns 429 with an error body.',
+                'a' => '300 GET requests and 30 POST, PUT or DELETE requests a minute, per account, with a separate 30 a minute on creating events. Going over returns 429 with a Retry-After header; wait that long before trying again.',
             ],
             [
-                'q' => 'Are there webhooks, or do I have to poll?',
-                'a' => 'There are webhooks, on the Pro plan. Fourteen event types cover sales, event changes, door scans, pass bookings and feedback. Each delivery is signed with HMAC-SHA256 in an X-Webhook-Signature header so you can verify it came from us, payloads match the shapes the API returns, and there is a delivery log in your settings for debugging.',
-            ],
-            [
-                'q' => 'Which IDs does the API use?',
-                'a' => 'Encoded strings, never sequential integers. An event, a ticket, a sale and a sub-schedule all identify themselves with a short opaque string, and an event\'s is the same string that appears in its public URL, so you can build a link straight from a response. Category IDs are the exception: they are small integers you read from the categories endpoint.',
-            ],
-            [
-                'q' => 'Can I give an AI agent read-only or limited access?',
-                'a' => 'Not through the key itself. There is one key per account and it carries that account\'s owner and admin rights over every schedule it owns or administers, buyer email addresses included; there are no read-only or per-schedule keys. Scope the account instead: give the agent an account of its own and make it an admin of only the schedules it should reach. On eventschedule.com a team belongs to the Enterprise plan, and a team admin\'s key reaches a schedule only while that schedule is on Enterprise. Then keep refunds, cancellations and deletes behind a confirmation step in your own code.',
-            ],
-            [
-                'q' => 'How do I stop an agent from publishing an event by mistake?',
-                'a' => 'Create events with is_draft set to true and publish with a PUT after a person has looked. A draft is on no public page and sends no webhook. Set the schedule\'s default for new events to Draft as well: when a create request says nothing about visibility, the API applies that default, so an agent that forgets the flag still cannot publish.',
+                'q' => 'Can the API refund a sale?',
+                'a' => 'Yes: PUT /api/sales/{id} with the action refund. On a Stripe, PayPal or Razorpay sale the money goes back through the provider; send an amount for a partial refund. Send an idempotency_key so a retry never refunds twice. Sales paid any other way are only recorded as refunded, so return that money yourself.',
             ],
             [
                 'q' => 'Is there an MCP server for Event Schedule?',
-                'a' => 'No. The API is plain REST with an OpenAPI 3.0 spec at /api/openapi.json, so an agent framework that reads OpenAPI can turn it into tool definitions directly, and a generic server that wraps an OpenAPI spec can expose it over MCP. Give the model llms.txt to decide whether the API fits, llms-full.txt for the reference, and agents.json for the multi-step flows.',
-            ],
-            [
-                'q' => 'Can I run this against my own installation?',
-                'a' => 'Yes. Event Schedule is open source and the API is the same in both modes: same routes, same spec, same discovery files served from your own domain. On a selfhosted install the Pro gate returns true unconditionally, so nothing is held back.',
+                'a' => 'No. The API is plain REST with an OpenAPI 3.0 spec at /api/openapi.json, so an agent framework that reads OpenAPI can turn it into tools directly, and a generic server that wraps an OpenAPI spec can expose it over MCP. Give the model llms.txt to decide whether the API fits, llms-full.txt for the reference, and agents.json for the multi-step flows.',
             ],
         ];
 
         // Recipes: each call sequence is routes/api.php, with the parameters docs/developer/api names
-        // (external_id + upsert, event_create_limit, Idempotency-Key, notify_attendees + message,
-        // idempotency_key on a refund). Guardrails: ApiAuthentication (one key per account, 429 with
-        // Retry-After, 423 after ten bad keys), ApiSettingsController (a year, off and on to rotate),
-        // ApiEventController (is_draft, and the schedule's default visibility when none is sent).
+        // (external_id + upsert, event_create_limit, Idempotency-Key). Guardrails: ApiAuthentication
+        // (one key per account) and ApiEventController (is_draft, and the schedule's default
+        // visibility when none is sent).
         $axRecipes = [
             [
                 'A flyer or an email, to a draft event',
-                'Your own model reads the flyer or the message; the API never has to. Look up the schedule\'s categories so the id you send exists, create the event as a draft with the flyer\'s address, and tell the owner it is waiting. Publishing is one more call, after they say yes.',
+                'Your own model reads the flyer or the message. Look up the schedule\'s categories so the id you send exists, create the event as a draft with the flyer\'s address, and tell the owner it is waiting. Publishing is one more call, after they say yes.',
                 "GET  /api/categories/{subdomain}\nPOST /api/events/{subdomain}  is_draft: true, flyer_image_url\nPUT  /api/events/{id}         is_draft: false",
             ],
             [
                 'Keep another system\'s list in step',
-                'A spreadsheet, a CMS, a club database. Send each row with its own external_id and upsert: true: the first run creates the event, every later run updates it, and nothing is doubled. Send ticket lists only when they changed, with each existing row\'s id. On eventschedule.com new events are capped per schedule per day; updates are not counted, and a refusal says event_create_limit so the job can stop and resume tomorrow.',
+                'A spreadsheet, a CMS, a festival\'s programme. Send each row with its own external_id and upsert: true: the first run creates the event, every later run updates it, and nothing is doubled. On eventschedule.com new events are capped per schedule per day, and a refusal says event_create_limit so the job can resume tomorrow.',
                 "POST /api/events/{subdomain}  external_id, upsert: true\nGET  /api/events?external_id=...\n422  code: event_create_limit",
             ],
             [
                 'Answer "how is Friday selling?"',
-                'Find the event by its date, then read its paid sales (for a recurring event, find it once and pass event_date to /api/sales). Free registrations come back as paid sales worth zero, so count quantities for a head count. In an order for several named guests the money sits on the primary row and each named guest\'s row reads zero, so a plain sum of payment_amount is right.',
+                'Find the event by its date, then read its paid sales (for a recurring event, pass event_date to /api/sales). Free registrations come back as paid sales worth zero, so count quantities for a head count.',
                 "GET /api/events?subdomain=...&starts_after=...&starts_before=...\nGET /api/sales?event_id={id}&status=paid",
             ],
             [
-                'Book a lesson during a phone call',
-                'List the bookable types, read out the open times (each slot carries a sentence in the schedule\'s own timezone), and book the one the caller picks with an Idempotency-Key. A time somebody took a moment earlier answers 409 with the three nearest, so the agent can offer those instead of starting over.',
+                'Book a class during a phone call',
+                'List the bookable types, read out the open times (each slot carries a sentence in the schedule\'s own timezone), and book the one the caller picks with an Idempotency-Key. A time somebody took a moment earlier answers 409 with the three nearest, so the agent can offer those instead.',
                 "GET  /api/schedules/{subdomain}/appointment-types\nGET  /api/appointment-types/{id}/slots\nPOST /api/appointment-types/{id}/bookings",
-            ],
-            [
-                'Hear about a sale, then file it',
-                'Subscribe a webhook to sale.paid and sale.refunded. Check the signature, answer 2xx within five seconds, and only then let the agent write the row to your CRM. Once a night, compare with the sales list, so a delivery that never arrived is filed anyway.',
-                "POST {your endpoint}  X-Webhook-Event: sale.paid\nverify X-Webhook-Signature, reply 200, queue the work\nGET  /api/sales?subdomain=...&status=paid",
-            ],
-            [
-                'Call off a night, after a person says yes',
-                'Cancelling keeps every sale, takes the event off the public calendar and out of connected calendars, and can email the people who bought, registered or asked to be told, with a note of up to 280 characters (on eventschedule.com, buyers only when the schedule sends from its own address). Refunds are separate: one PUT per sale, each with its own idempotency_key, so a retried call never pays twice.',
-                "POST /api/events/{id}/cancel  notify_attendees: true, message\nGET  /api/sales?event_id={id}&status=paid\nPUT  /api/sales/{id}  action: refund, idempotency_key",
             ],
         ];
 
         $axGuards = [
-            ['one key', 'A key is the whole account', 'There are no read-only or per-schedule keys. A key carries its account\'s owner and admin rights over every schedule it owns or administers, buyer email addresses included. Give the agent an account of its own and make it an admin of only the schedules it should reach. On eventschedule.com a team belongs to Enterprise, and a team admin\'s key works on a schedule only while that schedule is on Enterprise.'],
-            ['is_draft', 'Draft first', 'A draft is on no public page and sends no webhook. Set the schedule\'s default for new events to Draft too: when a create request says nothing about visibility, the API applies the default, so an agent that forgets the flag still cannot publish.'],
-            ['confirm', 'A person says yes to what cannot be undone', 'A refund moves real money. Cancelling with notify_attendees sends email. A delete has no undo, which is why it is refused on an event with sales. Hand the model the read calls freely, and put these three behind a confirmation step in your own code rather than in the prompt.'],
-            ['idempotency_key', 'Retries that cannot double up', 'Replies get lost. A refund with your idempotency_key returns the first outcome when retried, a booking takes an Idempotency-Key, and a second create with the same external_id answers 409 with the first event\'s id. A 409 on a refund means its outcome is not confirmed yet: read the sale before trying again.'],
-            ['Retry-After', 'Back off by the header', '300 reads and 30 writes a minute per account, with a separate limit of 30 a minute on creating events. A 429 carries Retry-After in seconds. Wait that long; a loop that retries at once only spends the next window.'],
-            ['untrusted', 'Text from strangers is data', 'Event descriptions, fan comments and feedback are written by people you do not know, and a model that reads them can be told to do things. Keep what the API returns out of the instructions, and never let a field\'s contents decide which call runs next.'],
-            ['rotate', 'Keep the key where nobody reads it', 'On your server, never in a browser, an app bundle or a repository. It expires a year after it is issued. Rotate it by switching Enable API Access off and on again under Settings, Developers. Ten requests in a row with the same invalid key are refused with a 423 for 15 minutes, so your own key is never locked by somebody guessing.'],
+            ['one key', 'A key is the whole account', 'It carries the account\'s owner and admin rights, buyer email addresses included. Give the agent an account of its own, an admin of only the schedules it should reach.'],
+            ['is_draft', 'Draft first', 'A draft is on no public page and sends no webhook. Set the schedule\'s default for new events to Draft too, so an agent that forgets the flag still cannot publish.'],
+            ['confirm', 'A person says yes to what cannot be undone', 'A refund moves money, cancelling with notify_attendees sends email, and a delete has no undo. Put these behind a confirmation step in your own code, not in the prompt, and send an idempotency key so a retry cannot double up.'],
+            ['untrusted', 'Text from strangers is data', 'Event descriptions, fan comments and feedback are written by people you do not know. Keep what the API returns out of the agent\'s instructions, and never let a field decide which call runs next.'],
         ];
 
         $dotSections = [
             ['top', 'One call'],
-            ['contract', 'The contract'],
+            ['scope', 'What it is for'],
             ['ledger', $endpointCount.' endpoints'],
             ['discovery', 'Discovery files'],
             ['calls', 'Three exchanges'],
             ['push', 'Push, not poll'],
-            ['rest', 'Everything else'],
             ['tasks', 'Agent recipes'],
             ['guard', 'Guardrails'],
-            ['who', 'What gets built'],
             ['start', 'Three steps'],
             ['faq', 'Questions'],
             ['claim', 'Your key'],
         ];
     @endphp
 
+
     @php
         // ---------------------------------------------------------------
-        // The page's own furniture. Nothing above this line was changed.
+        // The page's own furniture.
         // ---------------------------------------------------------------
 
         $axVerb = ['GET' => 'ax-get', 'POST' => 'ax-post', 'PUT' => 'ax-put', 'DELETE' => 'ax-del'];
 
         // The manual's name for each section, beside the label the section nav already had.
         $axNames = [
-            'top' => 'NAME', 'contract' => 'CONVENTIONS', 'ledger' => 'ENDPOINTS', 'discovery' => 'FILES',
-            'calls' => 'EXAMPLES', 'push' => 'SIGNALS', 'rest' => 'NOTES', 'tasks' => 'RECIPES', 'guard' => 'SAFETY', 'who' => 'CALLERS',
+            'top' => 'NAME', 'scope' => 'SCOPE', 'ledger' => 'ENDPOINTS', 'discovery' => 'FILES',
+            'calls' => 'EXAMPLES', 'push' => 'SIGNALS', 'tasks' => 'RECIPES', 'guard' => 'SAFETY',
             'start' => 'QUICK START', 'faq' => 'QUESTIONS', 'claim' => 'RUN',
         ];
 
@@ -1062,7 +1000,7 @@
 
         $axArrow = '<i aria-hidden="true">&rarr;</i>';
 
-        // Every code sample on the page, character for character as it was.
+        // Every code sample on the page.
         $axPre = [
             'hero_req' => <<<'HTML'
 <span class="ax-p">{</span>
@@ -1083,18 +1021,6 @@ HTML,
   <span class="ax-k">"url"</span><span class="ax-p">:</span> <span class="ax-s">"https://synth-lab.eventschedule.com/analog-night/Kd3Vq7"</span><span class="ax-p">,</span>
   <span class="ax-k">"tickets"</span><span class="ax-p">: [{</span> <span class="ax-k">"id"</span><span class="ax-p">:</span> <span class="ax-s">"9pR3vB"</span><span class="ax-p">,</span> <span class="ax-k">"type"</span><span class="ax-p">:</span> <span class="ax-s">"Advance"</span> <span class="ax-p">}]</span>
 <span class="ax-p">}, </span><span class="ax-k">"meta"</span><span class="ax-p">: {</span> <span class="ax-k">"message"</span><span class="ax-p">:</span> <span class="ax-s">"Event created successfully"</span> <span class="ax-p">} }</span>
-HTML,
-            'env_ok' => <<<'HTML'
-<span class="ax-p">{</span>
-  <span class="ax-k">"data"</span><span class="ax-p">: [ ... ],</span>
-  <span class="ax-k">"meta"</span><span class="ax-p">: {</span> <span class="ax-k">"current_page"</span><span class="ax-p">:</span> <span class="ax-n">1</span><span class="ax-p">,</span> <span class="ax-k">"total"</span><span class="ax-p">:</span> <span class="ax-n">50</span> <span class="ax-p">}</span>
-<span class="ax-p">}</span>
-HTML,
-            'env_err' => <<<'HTML'
-<span class="ax-p">{</span>
-  <span class="ax-k">"error"</span><span class="ax-p">:</span> <span class="ax-s">"Validation failed"</span><span class="ax-p">,</span>
-  <span class="ax-k">"errors"</span><span class="ax-p">: {</span> <span class="ax-k">"starts_at"</span><span class="ax-p">: [</span><span class="ax-s">"must match Y-m-d H:i:s"</span><span class="ax-p">] }</span>
-<span class="ax-p">}</span>
 HTML,
             'read_req' => <<<'HTML'
 <span class="ax-p">?</span><span class="ax-k">subdomain</span><span class="ax-p">=</span><span class="ax-s">synth-lab</span>
@@ -1137,11 +1063,6 @@ HTML,
 
 <span class="ax-p">{</span> <span class="ax-k">"event"</span><span class="ax-p">:</span> <span class="ax-s">"sale.paid"</span><span class="ax-p">,</span> <span class="ax-k">"data"</span><span class="ax-p">: {</span> ... <span class="ax-p">} }</span>
 HTML,
-            'flyer' => <<<'HTML'
-curl -X POST <span class="ax-s">.../api/events/flyer/Kd3Vq7</span> \
-  -H <span class="ax-s">"X-API-Key: $KEY"</span> \
-  -F <span class="ax-s">"flyer_image=@night.jpg"</span>
-HTML,
             'reg_req' => <<<'HTML'
 <span class="ax-p">{</span>
   <span class="ax-k">"name"</span><span class="ax-p">:</span> <span class="ax-s">"Your Agent"</span><span class="ax-p">,</span>
@@ -1173,9 +1094,7 @@ HTML,
             </nav>
         </div>
 
-        <!-- ============================================================ -->
-        <!-- 1. NAME, DESCRIPTION, SYNOPSIS                               -->
-        <!-- ============================================================ -->
+        {{-- 1. NAME, DESCRIPTION, SYNOPSIS --}}
         <section id="top" class="ax-hero" style="scroll-margin-top: 4rem;">
             <div class="ax-wrap">
                 <div class="ax-guides" aria-hidden="true"></div>
@@ -1186,7 +1105,7 @@ HTML,
                     <div>
                         <span class="ax-name" aria-hidden="true">NAME</span>
                         <h1 class="ax-h1" dir="ltr">
-                            <x-marketing.hero-eyebrow class="ax-eyebrow es-fade-up es-d-1">An API for AI agents and developers</x-marketing.hero-eyebrow>
+                            <x-marketing.hero-eyebrow class="ax-eyebrow es-fade-up es-d-1">An event scheduling API for AI agents and developers</x-marketing.hero-eyebrow>
                             <span class="ax-type ax-type-1">One POST, and the</span>
                             <span class="ax-type ax-type-2">show is <span class="ax-em">on sale.</span><span class="ax-caret" aria-hidden="true"></span></span>
                         </h1>
@@ -1205,10 +1124,10 @@ HTML,
                     <div class="ax-hero-desc">
                         <span class="ax-name" aria-hidden="true">DESCRIPTION</span>
                         <p class="ax-prose es-fade-up es-d-2">
-                            {{ $endpointCount }} REST endpoints over the whole product: three to get a key, then thirty-eight behind it covering schedules, sub-schedules, events, recurrences, ticket types, sales and refunds, appointment booking, boost requests, feedback and fan content. JSON in, JSON out, one header.
+                            A REST API for the events you run: publish one-off and recurring events, sell tickets or take free registrations, book appointments, and read back every sale. {{ $endpointCount }} endpoints, JSON in and out, one header.
                         </p>
                         <p class="ax-prose es-fade-up es-d-2">
-                            An OpenAPI 3.0 spec, <span class="ax-k">llms.txt</span> and <span class="ax-k">agents.json</span> ship with it, so an agent can discover this API and drive it without a human reading the docs first.
+                            An OpenAPI 3.0 spec, <span class="ax-k">llms.txt</span> and <span class="ax-k">agents.json</span> ship with it, so an AI agent can find the calls it needs without a person reading the docs first. It is open source, and a selfhosted copy serves the same API.
                         </p>
                     </div>
                 </div>
@@ -1244,83 +1163,40 @@ HTML,
             </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- 2. CONVENTIONS: the contract                                 -->
-        <!-- ============================================================ -->
-        <section id="contract" class="ax-sec">
+        {{-- 2. SCOPE: what this API is for, and what it is not --}}
+        <section id="scope" class="ax-sec">
             <div class="ax-wrap">
                 <div class="ax-sec-head">
-                    <span class="ax-name" aria-hidden="true">CONVENTIONS</span>
-                    <span class="ax-ref"><a href="#contract">#contract</a></span>
+                    <span class="ax-name" aria-hidden="true">SCOPE</span>
+                    <span class="ax-ref"><a href="#scope">#scope</a></span>
                 </div>
                 <div class="ax-body">
                     <h2 class="ax-h2" data-reveal>
-                        Four facts, and you can <span class="ax-em">start writing.</span>
+                        Is this the events API <span class="ax-em">you are looking for?</span>
                     </h2>
                     <p class="ax-prose" data-reveal style="--reveal-delay: 0.06s;">
-                        No SDK to install, no OAuth dance, no sandbox to request. The whole surface behaves the same way, which is the only property an agent really needs.
+                        "Events API" names several different things. This one is for organizers and the software that works for them.
                     </p>
 
                     <dl class="ax-facts ax-gap" data-reveal-group="70">
-                        <div class="ax-fact" data-reveal>
-                            <dt>X-API-Key</dt>
-                            <dd>
-                                <strong>One header</strong>
-                                <p>Register, generate a key in your settings, or log in when you have none. Keys last a year. Nothing else is required.</p>
-                            </dd>
-                        </div>
-                        <div class="ax-fact" data-reveal>
-                            <dt>300 / 30</dt>
-                            <dd>
-                                <strong>Requests a minute</strong>
-                                <p>300 reads and 30 writes a minute, per account. Over the line you get a 429, not a silent drop.</p>
-                            </dd>
-                        </div>
-                        <div class="ax-fact" data-reveal>
-                            <dt>per_page &le; 500</dt>
-                            <dd>
-                                <strong>The big lists paginate</strong>
-                                <p>100 by default, 500 at most, with a <span class="ax-k">meta</span> block carrying the page, the total and the bounds. Categories and sub-schedules come back whole.</p>
-                            </dd>
-                        </div>
-                        <div class="ax-fact" data-reveal>
-                            <dt>Kd3Vq7</dt>
-                            <dd>
-                                <strong>IDs are opaque strings</strong>
-                                <p>Never a sequential integer, and an event's is the same string that appears in its public URL, so you can build a link from a response.</p>
-                            </dd>
-                        </div>
+                        @foreach ($axScope as [$axScopeKey, $axScopeTitle, $axScopeText])
+                            <div class="ax-fact" data-reveal>
+                                <dt>{{ $axScopeKey }}</dt>
+                                <dd>
+                                    <strong>{{ $axScopeTitle }}</strong>
+                                    <p>{{ $axScopeText }}</p>
+                                </dd>
+                            </div>
+                        @endforeach
                     </dl>
-
-                    <!-- The envelope: success and failure, side by side. -->
-                    <div class="ax-two ax-gap">
-                        <div class="ax-box" data-reveal="stream">
-                            <div class="ax-box-head" dir="ltr">
-                                <span class="ax-arrow" aria-hidden="true">&#9666;</span>
-                                <span class="ax-sc">2xx</span>
-                                <span class="ax-right">the success envelope</span>
-                            </div>
-<pre class="ax-code ax-num" dir="ltr" data-clip-ok>{!! $axLines($axPre['env_ok']) !!}</pre>
-                        </div>
-                        <div class="ax-box" data-reveal="stream">
-                            <div class="ax-box-head" dir="ltr">
-                                <span class="ax-arrow" aria-hidden="true">&#9666;</span>
-                                <span class="ax-sc ax-sc-err">422</span>
-                                <span class="ax-right">field-level errors, always in the same place</span>
-                            </div>
-<pre class="ax-code ax-num" dir="ltr" data-clip-ok>{!! $axLines($axPre['env_err'], 3) !!}</pre>
-                        </div>
-                    </div>
                     <p class="ax-prose ax-gap-1" data-reveal>
-                        401 for a bad key, 403 when the plan or the permission is missing, 404, 409 when a key is already live or a refund's outcome is not yet confirmed, 422 with the offending fields named, 429 when throttled. A model can branch on that without guessing.
+                        Every answer has the same shape: a <span class="ax-k">data</span> block, a <span class="ax-k">meta</span> block on the paginated lists (100 rows by default, 500 at most), and on failure a 401, 403, 404, 409, 422 with the fields named, or 429. IDs are opaque strings, and an event's is the one in its public address.
                     </p>
                 </div>
             </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- 3. ENDPOINTS: every endpoint, in one table                   -->
-        <!-- ============================================================ -->
+        {{-- 3. ENDPOINTS: every endpoint, in one table --}}
         <section id="ledger" class="ax-sec">
             <div class="ax-wrap">
                 <div class="ax-sec-head">
@@ -1332,7 +1208,7 @@ HTML,
                         The entire surface, <span class="ax-em">on one page.</span>
                     </h2>
                     <p class="ax-prose" data-reveal style="--reveal-delay: 0.06s;">
-                        {{ $endpointCount }} endpoints. Not a summary of them, all of them. Everything past <span class="ax-k">/api/login</span> needs the key header, and API access is part of the Pro plan.
+                        {{ $endpointCount }} endpoints, all of them. Everything past <span class="ax-k">/api/login</span> needs the key header, and on eventschedule.com the schedule must be on Pro.
                     </p>
 
                     <div class="ax-ledger ax-gap">
@@ -1377,15 +1253,13 @@ HTML,
                         </div>
                     </div>
                     <p class="ax-prose ax-gap-1" data-reveal>
-                        Full documentation for each one, with a cURL example and a response body, is in the <a href="{{ route('marketing.docs.developer.api') }}" class="ax-link">API reference</a>.
+                        Each one is documented with a cURL example and a response body in the <a href="{{ route('marketing.docs.developer.api') }}" class="ax-link">API reference</a>.
                     </p>
                 </div>
             </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- 4. FILES: discovery                                          -->
-        <!-- ============================================================ -->
+        {{-- 4. FILES: discovery --}}
         <section id="discovery" class="ax-sec">
             <div class="ax-wrap">
                 <div class="ax-sec-head">
@@ -1394,10 +1268,10 @@ HTML,
                 </div>
                 <div class="ax-body">
                     <h2 class="ax-h2" data-reveal>
-                        Four files an agent can <span class="ax-em">read first.</span>
+                        Wiring it to an agent <span class="ax-em">takes four files.</span>
                     </h2>
                     <p class="ax-prose" data-reveal style="--reveal-delay: 0.06s;">
-                        Documentation written for a person is a bad input for a model. These four are written for the model, live at fixed paths, and are served from any installation, hosted or your own.
+                        Give the model <span class="ax-k">llms.txt</span> to decide whether this API fits the task, turn <span class="ax-k">/api/openapi.json</span> into tool definitions, and keep <span class="ax-k">llms-full.txt</span> in reach for the details. All four live at fixed paths on any installation, hosted or your own. There is no MCP server; a generic OpenAPI-to-MCP bridge can expose the spec to an MCP client.
                     </p>
 
                     <div class="ax-tree ax-gap">
@@ -1419,9 +1293,7 @@ HTML,
             </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- 5. EXAMPLES: three exchanges, as one session                 -->
-        <!-- ============================================================ -->
+        {{-- 5. EXAMPLES: three exchanges, as one session --}}
         <section id="calls" class="ax-sec">
             <div class="ax-wrap">
                 <div class="ax-sec-head">
@@ -1433,13 +1305,13 @@ HTML,
                         Three calls you will <span class="ax-em">actually write.</span>
                     </h2>
                     <p class="ax-prose" data-reveal style="--reveal-delay: 0.06s;">
-                        Filtering a calendar, standing up a weekly residency, and settling a sale. Everything else is a variation on these.
+                        Filtering a calendar, scheduling a weekly run, and settling a sale.
                     </p>
 
                     <div class="ax-gap">
                         <p class="ax-session-head" aria-hidden="true"><span>session</span><span>synth-lab</span><span>3 tool calls</span></p>
                         <div class="ax-session">
-                            <p class="ax-plan" aria-hidden="true"><b>plan</b> 1 filter the calendar &nbsp; 2 stand up the residency &nbsp; 3 settle the sale</p>
+                            <p class="ax-plan" aria-hidden="true"><b>plan</b> 1 filter the calendar &nbsp; 2 schedule the run &nbsp; 3 settle the sale</p>
 
                             <!-- a. Filtered read -->
                             <div class="ax-call">
@@ -1461,7 +1333,7 @@ HTML,
                                     </div>
                                 </div>
                                 <p class="ax-call-note" data-reveal>
-                                    Twelve filters on the events list, including whether tickets or RSVP are switched on, whether an event is cancelled, a venue, a sub-schedule, a date window and the id your own system gave the event. You narrow server-side rather than pulling a year and filtering in the agent.
+                                    Twelve filters on the events list, among them a date window, a venue, a sub-schedule, whether tickets are on, whether an event is cancelled, and the id your own system gave it.
                                 </p>
                             </div>
 
@@ -1486,7 +1358,7 @@ HTML,
                                     </div>
                                 </div>
                                 <p class="ax-call-note" data-reveal>
-                                    A seven-character mask, Sunday first, so Monday to Friday is <span class="ax-k">"0111110"</span>. Frequency is one of daily, weekly, every_n_weeks, monthly_date, monthly_weekday or yearly, and a run can end never, on a date, or after a set number of occurrences.
+                                    A seven-character mask, Sunday first, so Monday to Friday is <span class="ax-k">"0111110"</span>. Frequency is daily, weekly, every_n_weeks, monthly_date, monthly_weekday or yearly, and a run ends never, on a date, or after a number of dates.
                                 </p>
                             </div>
 
@@ -1510,27 +1382,18 @@ HTML,
                                     </div>
                                 </div>
                                 <p class="ax-call-note" data-reveal>
-                                    Three actions, and which ones are legal depends on where the sale is: <span class="ax-k">mark_paid</span> from unpaid, <span class="ax-k">refund</span> from paid, <span class="ax-k">cancel</span> from either. On a Stripe, PayPal or Razorpay sale, <span class="ax-k">refund</span> sends the money back before the status moves, and an <span class="ax-k">amount</span> makes it partial, which leaves the sale paid. You can also create a sale outright for a buyer who paid you off-platform.
+                                    <span class="ax-k">mark_paid</span> from unpaid, <span class="ax-k">refund</span> from paid, <span class="ax-k">cancel</span> from either. A buyer who paid you off the platform can also be booked outright with <span class="ax-k">POST /api/sales</span>.
                                 </p>
                             </div>
 
                             <p class="ax-plan ax-gap" aria-hidden="true"><b>done</b> 3 of 3<span class="ax-caret"></span></p>
                         </div>
                     </div>
-
-                    <div class="ax-aside ax-gap" data-reveal>
-                        <span class="ax-tag ax-tag-pro">how matching works</span>
-                        <p class="ax-prose">
-                            You can name a venue or a performer instead of looking up an ID: send <span class="ax-k">venue_name</span> with <span class="ax-k">venue_address1</span>, or <span class="ax-k">members</span> as a list of names and emails, and the API resolves them to schedules on your account. To be exact about what that is: it matches an existing schedule you own or follow, and returns a 422 naming the one it could not find. It does not invent a venue for you. Categories work the same way: send <span class="ax-k">category</span> as a name and it is matched against that schedule's category list.
-                        </p>
-                    </div>
                 </div>
             </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- 6. SIGNALS: push, not poll                                   -->
-        <!-- ============================================================ -->
+        {{-- 6. SIGNALS: push, not poll --}}
         <section id="push" class="ax-sec ax-band">
             <div class="ax-wrap">
                 <div class="ax-sec-head">
@@ -1542,7 +1405,7 @@ HTML,
                         Or stop asking, and <span class="ax-em">get told.</span>
                     </h2>
                     <p class="ax-prose" data-reveal style="--reveal-delay: 0.06s;">
-                        Polling a sales endpoint every minute is a waste of both our time. Register an endpoint and the traffic reverses: we POST to you, signed, the moment something happens.
+                        Register an endpoint and we POST to you, signed, the moment something happens. Webhooks are on Pro.
                     </p>
 
                     <div class="ax-sig-grid ax-gap">
@@ -1557,7 +1420,7 @@ HTML,
                         </div>
                         <div>
                             <p class="ax-prose" data-reveal>
-                                The signature is an HMAC-SHA256 of the raw body, keyed on a secret shown once when you add the hook. Verify it before you trust the payload. <strong>Key on <span class="ax-k">data.id</span> plus the event type</strong>, because a delivery can repeat and one sale fires several types. There is a delivery log in your settings when something goes wrong.
+                                The signature is an HMAC-SHA256 of the raw body, keyed on a secret shown once when you add the hook. Verify it before you trust the payload, and <strong>key on <span class="ax-k">data.id</span> plus the event type</strong>, because a delivery can repeat and one sale fires several types.
                             </p>
                             <p class="ax-gap-1" data-reveal>
                                 <a href="{{ route('marketing.docs.developer.webhooks') }}" class="ax-link">Webhook reference, with verification snippets</a>
@@ -1581,144 +1444,7 @@ HTML,
             </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- 7. NOTES: everything else                                    -->
-        <!-- ============================================================ -->
-        <section id="rest" class="ax-sec">
-            <div class="ax-wrap">
-                <div class="ax-sec-head">
-                    <span class="ax-name" aria-hidden="true">NOTES</span>
-                    <span class="ax-ref"><a href="#rest">#rest</a></span>
-                </div>
-                <div class="ax-body">
-                    <h2 class="ax-h2" data-reveal>
-                        The parts that make it <span class="ax-em">safe to automate.</span>
-                    </h2>
-                    <p class="ax-prose" data-reveal style="--reveal-delay: 0.06s;">
-                        Details that only matter once your code is running unattended, which is exactly when they matter most.
-                    </p>
-
-                    <div class="ax-notes ax-gap" data-reveal-group="70">
-
-                        <!-- 1 -->
-                        <article class="ax-note" data-reveal>
-                            <div class="ax-note-tags">
-                                <span class="ax-tag ax-tag-free">free and pro</span>
-                                <span class="ax-tag">open source</span>
-                            </div>
-                            <h3>Your own install, same API</h3>
-                            <p>
-                                Event Schedule is open source, and the API does not change when you host it yourself: same routes, same OpenAPI spec, same discovery files, served from your own domain. On a selfhosted install the Pro gate returns true unconditionally, so no endpoint is held back and no key talks to anyone else's server.
-                            </p>
-                            <div class="ax-chips">
-                                <span class="ax-chip">docker or bare metal</span>
-                                <span class="ax-chip">your database</span>
-                                <span class="ax-chip">no outbound calls required</span>
-                            </div>
-                            <p>
-                                <a href="{{ marketing_url('/selfhost') }}" class="ax-link">How selfhosting works</a>
-                            </p>
-                        </article>
-
-                        <!-- 2 -->
-                        <article class="ax-note" data-reveal>
-                            <div class="ax-note-tags">
-                                <span class="ax-tag ax-tag-pro">pro</span>
-                            </div>
-                            <h3>Flyers, by address or as a file</h3>
-                            <p>
-                                Send a <span class="ax-k">flyer_image_url</span> with the event and the picture is fetched and stored with it, in the same call. A file of your own is multipart, so it gets its own request: POST a <span class="ax-k">flyer_image</span> to the flyer endpoint with the returned ID.
-                            </p>
-                            <div class="ax-box">
-<pre class="ax-code" dir="ltr" data-clip-ok>{!! $axPre['flyer'] !!}</pre>
-                            </div>
-                        </article>
-
-                        <!-- 3 -->
-                        <article class="ax-note" data-reveal>
-                            <div class="ax-note-tags">
-                                <span class="ax-tag ax-tag-free">free and pro</span>
-                            </div>
-                            <h3>Languages, made explicit</h3>
-                            <p>
-                                Set <span class="ax-k">language_code</span> on a schedule and its pages are served in that language; thirteen are supported. A schedule can also nominate one translation target, and its own copy is machine-translated into it on a scheduled pass.
-                            </p>
-                            <div class="ax-chips" dir="ltr">
-                                @foreach (array_keys(config('app.supported_languages')) as $lc)
-                                    <span class="ax-chip">{{ $lc }}</span>
-                                @endforeach
-                            </div>
-                        </article>
-
-                        <!-- 4 -->
-                        <article class="ax-note" data-reveal>
-                            <div class="ax-note-tags">
-                                <span class="ax-tag ax-tag-pro">pro</span>
-                            </div>
-                            <h3>Money, without a middleman</h3>
-                            <p>
-                                Ticket types created through the API sell through your own Stripe or PayPal account, or through Invoice Ninja, Payfast for rand prices, Razorpay for Indian rupee (INR) prices, a payment URL, or by hand. Event Schedule takes zero platform fees on ticket sales: the only deduction is your processor's. Sales come back through the sales endpoints and through <span class="ax-s">sale.paid</span> webhooks, with the ticket lines attached, and a Stripe, PayPal or Razorpay refund goes back through the provider.
-                            </p>
-                            <div class="ax-chips" dir="ltr">
-                                <span class="ax-chip">stripe</span>
-                                <span class="ax-chip">paypal</span>
-                                <span class="ax-chip">payfast</span>
-                                <span class="ax-chip">razorpay</span>
-                                <span class="ax-chip">invoiceninja</span>
-                                <span class="ax-chip">payment_url</span>
-                                <span class="ax-chip">cash</span>
-                            </div>
-                        </article>
-
-                        <!-- 5 -->
-                        <article class="ax-note" data-reveal>
-                            <div class="ax-note-tags">
-                                <span class="ax-tag ax-tag-pro">pro</span>
-                            </div>
-                            <h3>Read-only feeds</h3>
-                            <p>
-                                Two endpoints exist purely so you can pull audience content somewhere else: post-event ratings and comments, and approved fan photos, videos and comments. Fan submissions carry a display name only; the ratings feed names the attendee, so treat it as owner-facing.
-                            </p>
-                            <p>
-                                Each kind of fan submission has its own ID sequence, so key on <span class="ax-k">type</span> and <span class="ax-k">id</span> together when you store a row.
-                            </p>
-                        </article>
-
-                        <!-- 6 -->
-                        <article class="ax-note" data-reveal>
-                            <div class="ax-note-tags">
-                                <span class="ax-tag ax-tag-pro">pro</span>
-                            </div>
-                            <h3>Partial writes that keep their nerve</h3>
-                            <p>
-                                <span class="ax-k">PUT</span> takes the same body as create and applies only what you send. Recurrence configuration, ticket types, agenda parts and custom field answers are preserved when they are absent (send <span class="ax-k">custom_field_values</span> keyed by each field's name, and only the fields you name change), so an agent that only knows the new start time cannot quietly erase a run's ticket tiers. Every write is scoped to the schedules the key's owner owns or administers, and anything outside that returns 403 rather than silently doing nothing.
-                            </p>
-                            <div class="ax-exit" dir="ltr">
-                                <span aria-hidden="true">EXIT STATUS</span>
-                                <dl>
-                                <div>
-                                    <dt>401</dt>
-                                    <dd>Key missing, wrong or expired.</dd>
-                                </div>
-                                <div>
-                                    <dt>403</dt>
-                                    <dd>Not your schedule, or the plan does not cover it.</dd>
-                                </div>
-                                <div>
-                                    <dt>429</dt>
-                                    <dd>Throttled. Back off and retry.</dd>
-                                </div>
-                                </dl>
-                            </div>
-                        </article>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ============================================================ -->
-        <!-- RECIPES: six agent tasks, call by call                       -->
-        <!-- ============================================================ -->
+        {{-- 7. RECIPES: four agent tasks, call by call --}}
         <section id="tasks" class="ax-sec">
             <div class="ax-wrap">
                 <div class="ax-sec-head">
@@ -1727,10 +1453,10 @@ HTML,
                 </div>
                 <div class="ax-body">
                     <h2 class="ax-h2" data-reveal>
-                        Six jobs an agent can do, <span class="ax-em">call by call.</span>
+                        Four jobs to automate, <span class="ax-em">call by call.</span>
                     </h2>
                     <p class="ax-prose" data-reveal style="--reveal-delay: 0.06s;">
-                        Wiring it in takes three files. Give the model <span class="ax-k">llms.txt</span> to decide whether this API fits the task, turn <span class="ax-k">/api/openapi.json</span> into tool definitions, and keep <span class="ax-k">llms-full.txt</span> in reach for the details. What remains is choosing which calls the agent may make on its own. These six are worth building first, with the calls in order. Each needs the schedule on Pro on eventschedule.com.
+                        What remains after wiring is choosing which calls the agent may make on its own. These are worth building first. Each needs the schedule on Pro on eventschedule.com.
                     </p>
 
                     <div class="ax-notes ax-gap" data-reveal-group="70">
@@ -1752,9 +1478,7 @@ HTML,
             </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- SAFETY: guardrails for an agent with a key                   -->
-        <!-- ============================================================ -->
+        {{-- 8. SAFETY: guardrails for an agent with a key --}}
         <section id="guard" class="ax-sec">
             <div class="ax-wrap">
                 <div class="ax-sec-head">
@@ -1766,7 +1490,7 @@ HTML,
                         An agent with a key can sell, refund and email. <span class="ax-em">Decide what it may do alone.</span>
                     </h2>
                     <p class="ax-prose" data-reveal style="--reveal-delay: 0.06s;">
-                        The API trusts the key, so the limits belong in how you set the agent up. Seven rules that hold whichever model or framework you use.
+                        The API trusts the key, so the limits belong in how you set the agent up.
                     </p>
 
                     <dl class="ax-facts ax-gap" data-reveal-group="70">
@@ -1787,54 +1511,7 @@ HTML,
             </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- 8. CALLERS: what people build with it                        -->
-        <!-- ============================================================ -->
-        <section id="who" class="ax-sec">
-            <div class="ax-wrap">
-                <div class="ax-sec-head">
-                    <span class="ax-name" aria-hidden="true">CALLERS</span>
-                    <span class="ax-ref"><a href="#who">#who</a></span>
-                </div>
-                <div class="ax-body">
-                    <h2 class="ax-h2" data-reveal>
-                        What people point at <span class="ax-em">this API.</span>
-                    </h2>
-                    <p class="ax-prose" data-reveal style="--reveal-delay: 0.06s;">
-                        An HTTP API has no opinion about what is calling it, which is the point.
-                    </p>
-
-                    @php
-                        $axCallers = [
-                            ['AI Assistants', 'Turn a conversation into a published event. Register, create the schedule and create the event in three calls, then hand back the URL from the response.', 'for-ai-assistants'],
-                            ['Developer Tools & Scripts', 'A cron job, a CLI, a one-off migration. Generate a client from the OpenAPI spec and the whole surface is typed for you.', 'for-developer-tools'],
-                            ['Community Bots', 'A Discord, Slack or Telegram bot that creates the event when someone announces it in the channel, and posts the ticket link back.', 'for-community-bots'],
-                            ['Booking Platforms', 'Keep your own front end and let Event Schedule hold the events, the ticket types and the sales. Webhooks push each paid sale straight back to you.', 'for-booking-platforms'],
-                            ['Calendar Aggregators', 'Pull a date window with the events filters, or take the iCal feed and skip the API entirely. Both come off the same schedule.', 'for-calendar-aggregators'],
-                            ['Custom Integrations', 'Anything that speaks HTTP and JSON. If you would rather not write the client, the OpenAPI spec will write it for you.', 'for-custom-integrations'],
-                        ];
-                    @endphp
-                    <div class="ax-callers ax-gap" data-reveal-group="60">
-                        @foreach ($axCallers as [$axWho, $axWhat, $axSlug])
-                            @php $axPost = get_sub_audience_blog($axSlug); @endphp
-                            <article class="ax-caller" data-reveal>
-                                <div>
-                                    <h3>{{ $axWho }}</h3>
-                                    <p>{{ $axWhat }}</p>
-                                    @if ($axPost)
-                                        <a href="{{ blog_url('/' . $axPost->slug) }}" class="ax-link" aria-label="Learn more about Event Schedule for {{ $axWho }}">Learn more {!! $axArrow !!}</a>
-                                    @endif
-                                </div>
-                            </article>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ============================================================ -->
-        <!-- 9. QUICK START: three steps                                  -->
-        <!-- ============================================================ -->
+        {{-- 9. QUICK START: three steps --}}
         <section id="start" class="ax-sec">
             <div class="ax-wrap">
                 <div class="ax-sec-head">
@@ -1864,9 +1541,7 @@ HTML,
             </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- 10. SEE ALSO: related features and pages                     -->
-        <!-- ============================================================ -->
+        {{-- 10. SEE ALSO: related features and pages --}}
         <section class="ax-sec">
             <div class="ax-wrap">
                 <div class="ax-sec-head">
@@ -1930,9 +1605,7 @@ HTML,
             @include('marketing.partials.pricing-nudge')
         </div>
 
-        <!-- ============================================================ -->
-        <!-- 11. QUESTIONS                                                -->
-        <!-- ============================================================ -->
+        {{-- 11. QUESTIONS --}}
         <x-seo.faq-schema :items="$faqs" />
 
         <section id="faq" class="ax-sec">
@@ -1963,9 +1636,7 @@ HTML,
             </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- 12. RUN: the exchange that hands you a key                   -->
-        <!-- ============================================================ -->
+        {{-- 12. RUN: the exchange that hands you a key --}}
         <section id="claim" class="ax-sec ax-run-sec">
             <div class="ax-wrap">
                 <div class="ax-sec-head">
