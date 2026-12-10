@@ -59,7 +59,6 @@ class MarketingPriceTest extends TestCase
             'dark:text-white">$15.00</span>',
         ],
         'for-comedians.blade.php' => ['Front Row + Meet & Greet'],
-        'for-musicians.blade.php' => ['<span>GA TICKET x2</span>'],
         'for-nightclubs.blade.php' => ["['Before 11pm', '\$10'"],
         'for-talent.blade.php' => [
             'tickets at ${{ $feePrice }}',

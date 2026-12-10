@@ -33,18 +33,6 @@ return [
 
     // ---- Performers & Artists -------------------------------------------------------------
 
-    '/for-musicians' => [
-        'type' => 'talent',
-        'find' => ['band', 'bands', 'gig', 'gigs', 'singer', 'songwriter', 'guitarist', 'tour dates', 'orchestra', 'choir', 'rapper', 'duo', 'trio', 'quartet', 'music', 'tribute night'],
-        'sample' => [
-            'name' => 'The Marlowe Trio', 'tagline' => 'Jazz, three nights a week', 'slug' => 'marlowe-trio',
-            'rows' => [
-                [5, 'Jazz Night', '8:00 PM · The Blue Note', '$25', 'tickets'],
-                [6, 'Late Set', '10:30 PM · Vinyl Room', '$10', 'tickets'],
-                [7, 'Brunch Session', '11:00 AM · Cafe Odeon', 'Free', 'free'],
-            ],
-        ],
-    ],
     '/for-djs' => [
         'type' => 'talent',
         'find' => ['dj', 'deejay', 'set times', 'residency', 'club night', 'mixes', 'techno', 'house music', 'turntable'],
@@ -105,42 +93,6 @@ return [
             ],
         ],
     ],
-    '/for-dance-groups' => [
-        'type' => 'talent',
-        'find' => ['dance', 'dancer', 'dancers', 'ballet', 'salsa', 'tango', 'swing', 'ballroom', 'recital', 'choreographer', 'dance studio', 'dance school'],
-        'sample' => [
-            'name' => 'Meridian Dance Company', 'tagline' => 'Classes, rehearsals and shows', 'slug' => 'meridian-dance',
-            'rows' => [
-                [1, 'Company class', '6:30 PM', '$14', 'tickets'],
-                [3, 'Open rehearsal', '7:00 PM', 'Free', 'rsvp'],
-                [6, 'Showcase night', '7:30 PM', '$20', 'few'],
-            ],
-        ],
-    ],
-    '/for-theater-performers' => [
-        'type' => 'talent',
-        'find' => ['actor', 'actress', 'acting', 'drama', 'musical theatre', 'musical theater', 'cabaret', 'audition', 'understudy'],
-        'sample' => [
-            'name' => 'Sam Okafor', 'tagline' => 'Actor. Stage and musical theater', 'slug' => 'sam-okafor',
-            'rows' => [
-                [1, 'Cabaret night', '8:00 PM · The Green Room', '$14', 'tickets'],
-                [5, 'Twelfth Night', '7:30 PM · Harbor Playhouse', '$28', 'tickets'],
-                [6, 'Twelfth Night, matinee', '2:00 PM · Harbor Playhouse', '$22', 'few'],
-            ],
-        ],
-    ],
-    '/for-food-trucks-and-vendors' => [
-        'type' => 'talent',
-        'find' => ['food truck', 'truck', 'vendor', 'vendors', 'catering', 'caterer', 'pop-up', 'popup', 'stall', 'street food', 'coffee cart', 'ice cream van', 'bbq'],
-        'sample' => [
-            'name' => 'Smoke & Salt BBQ', 'tagline' => 'Wherever the truck is today', 'slug' => 'smoke-and-salt',
-            'rows' => [
-                [4, 'Market Square', '11:00 AM to 2:00 PM', '', ''],
-                [5, 'Brewery Row', '5:00 PM to 9:00 PM', '', ''],
-                [6, 'Riverside Farmers Market', '8:00 AM to 1:00 PM', '', ''],
-            ],
-        ],
-    ],
     '/for-fitness-and-yoga' => [
         'type' => 'talent',
         'find' => ['yoga', 'pilates', 'fitness', 'personal trainer', 'bootcamp', 'spin', 'crossfit', 'zumba', 'meditation', 'class timetable', 'studio'],
@@ -150,30 +102,6 @@ return [
                 [1, 'Sunrise flow', '6:30 AM', '$14', 'tickets'],
                 [3, 'Community class', '6:00 PM', 'Free', 'rsvp'],
                 [5, 'Night Flow', '7:00 PM · candlelit', '$18', 'few'],
-            ],
-        ],
-    ],
-    '/for-workshop-instructors' => [
-        'type' => 'talent',
-        'find' => ['workshop', 'workshops', 'class', 'classes', 'teacher', 'instructor', 'pottery', 'cooking class', 'craft', 'crafts', 'woodworking', 'lessons', 'course', 'tutor', 'sewing', 'painting class'],
-        'sample' => [
-            'name' => 'Clay & Kiln Studio', 'tagline' => 'One class, ten Saturdays', 'slug' => 'clay-and-kiln',
-            'rows' => [
-                [2, 'Glazing evening', '6:30 PM', '$35', 'tickets'],
-                [6, 'Wheel throwing, week 3', '10:00 AM', '$40', 'few'],
-                [7, 'Family clay morning', '11:00 AM', '$18', 'tickets'],
-            ],
-        ],
-    ],
-    '/for-visual-artists' => [
-        'type' => 'talent',
-        'find' => ['artist', 'painter', 'sculptor', 'photographer', 'illustrator', 'exhibition', 'open studio', 'art fair', 'muralist', 'ceramicist'],
-        'sample' => [
-            'name' => 'Noor Haddad', 'tagline' => 'Painter. Openings and open studios', 'slug' => 'noor-haddad',
-            'rows' => [
-                [4, 'Artist talk', '7:00 PM · Gallery 41', '$8', 'tickets'],
-                [5, 'Opening: Salt Lines', '6:00 PM · Gallery 41', 'Free', 'rsvp'],
-                [6, 'Open studio', '12:00 PM', 'Free', 'free'],
             ],
         ],
     ],
@@ -435,18 +363,6 @@ return [
             ],
         ],
     ],
-    '/for-watch-parties' => [
-        'type' => 'talent',
-        'find' => ['watch party', 'movie night', 'screening', 'film club', 'premiere', 'watch along', 'viewing party', 'cinema club', 'game night stream'],
-        'sample' => [
-            'name' => 'Reel Club', 'tagline' => 'We press play together', 'slug' => 'reel-club',
-            'rows' => [
-                [5, 'Movie night: Casablanca', '8:00 PM', 'Free', 'online'],
-                [6, 'Derby day watch party', '3:00 PM', '$8', 'online'],
-                [7, 'Finale watch-along', '9:00 PM', 'Free', 'online'],
-            ],
-        ],
-    ],
     '/for-live-concerts' => [
         'type' => 'talent',
         'find' => ['concert', 'concerts', 'livestream', 'live stream', 'hybrid show', 'streamed gig', 'album release', 'festival stream', 'tour'],
@@ -474,18 +390,6 @@ return [
             ],
         ],
     ],
-    '/for-schools' => [
-        'type' => 'venue',
-        'find' => ['school', 'pta', 'college', 'university', 'campus', 'parents evening', 'parent evening', 'term dates', 'academy', 'kindergarten', 'students', 'nursery', 'student union'],
-        'sample' => [
-            'name' => 'Riverside School', 'tagline' => 'Term dates, shows and parent nights', 'slug' => 'riverside-school',
-            'rows' => [
-                [2, 'Parent night, 6th grade', '5:00 PM', 'Free', 'rsvp'],
-                [4, 'School concert', '6:30 PM', '$8', 'tickets'],
-                [5, 'Field day', '9:30 AM', '', ''],
-            ],
-        ],
-    ],
     '/for-nonprofits' => [
         'type' => 'curator',
         'find' => ['nonprofit', 'non-profit', 'charity', 'fundraiser', 'fundraising', 'gala', 'volunteer', 'volunteers', 'ngo', 'foundation', 'cause', 'benefit'],
@@ -507,42 +411,6 @@ return [
                 [5, 'Gates open', '6:00 PM', '$35', 'tickets'],
                 [6, 'Family Day', '11:00 AM', '$10', 'tickets'],
                 [7, 'Closing Party', '9:00 PM', '$25', 'few'],
-            ],
-        ],
-    ],
-    '/for-sports-leagues' => [
-        'type' => 'curator',
-        'find' => ['league', 'sports', 'sport', 'team', 'teams', 'fixtures', 'soccer', 'football', 'basketball', 'baseball', 'hockey', 'cricket', 'netball', 'tournament', 'match', 'matches', 'running club', 'cycling club'],
-        'sample' => [
-            'name' => 'Eastside Sunday League', 'tagline' => 'Fixtures, teams and season passes', 'slug' => 'eastside-league',
-            'rows' => [
-                [3, 'Cup semi-final', '7:30 PM', '$8', 'tickets'],
-                [6, 'Rovers v United', '2:00 PM', '', ''],
-                [7, 'Harriers v Colts', '10:00 AM · under-12s', '', ''],
-            ],
-        ],
-    ],
-    '/for-museums' => [
-        'type' => 'venue',
-        'find' => ['museum', 'heritage', 'science center', 'science centre', 'guided tour', 'historic house', 'planetarium', 'gallery talk'],
-        'sample' => [
-            'name' => 'Tidewater Museum', 'tagline' => 'Tours, talks and family days', 'slug' => 'tidewater-museum',
-            'rows' => [
-                [4, 'Late opening', '6:30 PM · with a talk', '$14', 'tickets'],
-                [6, 'Curator\'s tour', '11:00 AM', '$10', 'few'],
-                [7, 'Family day', '1:00 PM · build a boat', 'Free', 'rsvp'],
-            ],
-        ],
-    ],
-    '/for-meetup-groups' => [
-        'type' => 'curator',
-        'find' => ['meetup', 'meet-up', 'club', 'group', 'society', 'hiking group', 'book club', 'board games', 'networking', 'user group', 'hobby', 'social club', 'supper group'],
-        'sample' => [
-            'name' => 'Eastside Board Gamers', 'tagline' => 'Every other Tuesday, all welcome', 'slug' => 'eastside-gamers',
-            'rows' => [
-                [2, 'Games night', '7:00 PM · 24 chairs', 'Free', 'rsvp'],
-                [4, 'Language exchange', '6:30 PM', 'Free', 'rsvp'],
-                [6, 'Sunrise hike', '7:30 AM', 'Free', 'few'],
             ],
         ],
     ],

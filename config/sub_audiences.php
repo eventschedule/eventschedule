@@ -7,7 +7,7 @@
  * Each sub-audience can have an associated blog post (matched by slug).
  *
  * Structure:
- * - page: The marketing page route (e.g., 'for-musicians')
+ * - page: The marketing page route (e.g., 'for-djs')
  * - title: Human-readable title for the audience
  * - sub_audiences: Array of sub-audiences with:
  *   - name: Display name for the card
@@ -20,7 +20,7 @@
 
 return [
     'musicians' => [
-        'page' => 'for-musicians',
+        'page' => 'for-live-concerts',
         'title' => 'Musicians',
         'sub_audiences' => [
             'solo-artists' => [
@@ -845,7 +845,7 @@ return [
     ],
 
     'dance-groups' => [
-        'page' => 'for-dance-groups',
+        'page' => 'for-theaters',
         'title' => 'Dance Groups',
         'sub_audiences' => [
             'contemporary-dance' => [
@@ -900,7 +900,7 @@ return [
     ],
 
     'theater-performers' => [
-        'page' => 'for-theater-performers',
+        'page' => 'for-theaters',
         'title' => 'Theater Performers',
         'sub_audiences' => [
             'musical-theater' => [
@@ -955,7 +955,7 @@ return [
     ],
 
     'food-trucks-vendors' => [
-        'page' => 'for-food-trucks-and-vendors',
+        'page' => 'for-farmers-markets',
         'title' => 'Food Trucks & Vendors',
         'sub_audiences' => [
             'taco-trucks' => [
@@ -1063,7 +1063,7 @@ return [
         ],
     ],
     'visual-artists' => [
-        'page' => 'for-visual-artists',
+        'page' => 'for-art-galleries',
         'title' => 'Visual Artists',
         'sub_audiences' => [
             'painters-illustrators' => [
@@ -1117,7 +1117,7 @@ return [
         ],
     ],
     'workshop-instructors' => [
-        'page' => 'for-workshop-instructors',
+        'page' => 'use-cases',
         'title' => 'Workshop Instructors',
         'sub_audiences' => [
             'cooking-class-instructors' => [
@@ -1657,7 +1657,7 @@ return [
         ],
     ],
     'watch-parties' => [
-        'page' => 'for-watch-parties',
+        'page' => 'for-bars',
         'title' => 'Watch Parties',
         'sub_audiences' => [
             'film-clubs-cinephiles' => [
@@ -1749,7 +1749,7 @@ return [
         ],
     ],
     'schools' => [
-        'page' => 'for-schools',
+        'page' => 'use-cases',
         'title' => 'Schools',
         'sub_audiences' => [
             'elementary-schools' => [
@@ -1863,7 +1863,7 @@ return [
         ],
     ],
     'sports-leagues' => [
-        'page' => 'for-sports-leagues',
+        'page' => 'use-cases',
         'title' => 'Sports Leagues',
         'sub_audiences' => [
             'youth-sports-leagues' => [
@@ -1901,7 +1901,7 @@ return [
         ],
     ],
     'museums' => [
-        'page' => 'for-museums',
+        'page' => 'for-art-galleries',
         'title' => 'Museums',
         'sub_audiences' => [
             'history-museums' => [
@@ -1939,7 +1939,7 @@ return [
         ],
     ],
     'meetup-groups' => [
-        'page' => 'for-meetup-groups',
+        'page' => 'use-cases',
         'title' => 'Meetup Groups',
         'sub_audiences' => [
             'tech-meetups' => [

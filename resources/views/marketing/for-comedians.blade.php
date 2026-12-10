@@ -1716,7 +1716,7 @@
                 </div>
 
                 <div class="co-notes" data-reveal-group="80">
-                    @foreach ([['/for-musicians', 'Musicians'], ['/for-magicians', 'Magicians'], ['/for-spoken-word', 'Spoken Word Artists'], ['/for-theater-performers', 'Theater Performers']] as $relIndex => [$relHref, $relName])
+                    @foreach ([['/for-comedy-clubs', 'Comedy Clubs'], ['/for-magicians', 'Magicians'], ['/for-spoken-word', 'Spoken Word Artists'], ['/for-theaters', 'Theaters']] as $relIndex => [$relHref, $relName])
                         <a href="{{ marketing_url($relHref) }}" class="co-note" style="--a: {{ ['-1.6deg', '1.1deg', '-0.7deg', '1.5deg'][$relIndex] }};" data-reveal>
                             <small>Event Schedule for</small>
                             <strong>{{ $relName }} {!! $coArrow !!}</strong>

@@ -1724,7 +1724,7 @@
                     @foreach ([
                         ['/for-bars', 'Bars'],
                         ['/for-breweries-and-wineries', 'Breweries &amp; Wineries'],
-                        ['/for-food-trucks-and-vendors', 'Food Trucks'],
+                        ['/for-farmers-markets', 'Farmers Markets'],
                         ['/for-hotels-and-resorts', 'Hotels &amp; Resorts'],
                     ] as [$relHref, $relName])
                         <a href="{{ marketing_url($relHref) }}" data-reveal>

@@ -491,14 +491,14 @@
         ],
         "cross_links": [
             {
-                "name": "Google Forms",
-                "route": "marketing.replace_google_forms",
-                "description": "Registration with a capacity limit, without a form and a response sheet."
+                "name": "Google Sheets",
+                "route": "marketing.replace_google_sheets",
+                "description": "If the list you send to started life as a spreadsheet."
             },
             {
-                "name": "Canva",
-                "route": "marketing.replace_canva",
-                "description": "The weekly line-up image, made from the flyers you already have."
+                "name": "Squarespace",
+                "route": "marketing.replace_squarespace",
+                "description": "A calendar to embed in the site you already have."
             },
             {
                 "name": "Linktree",
@@ -1020,9 +1020,9 @@
                 "description": "When the bio link was standing in for a website."
             },
             {
-                "name": "Canva",
-                "route": "marketing.replace_canva",
-                "description": "The line-up post that sends people to the link."
+                "name": "QR Code Generators",
+                "route": "marketing.replace_qr_code_generators",
+                "description": "The code on the poster that leads to the link."
             },
             {
                 "name": "Mailchimp",
@@ -1278,14 +1278,14 @@
         ],
         "cross_links": [
             {
-                "name": "Google Forms",
-                "route": "marketing.replace_google_forms",
-                "description": "The form that feeds the sheet, and what a registration page does differently."
+                "name": "Notion",
+                "route": "marketing.replace_notion",
+                "description": "When the events live in a published database instead of a spreadsheet."
             },
             {
-                "name": "SurveyMonkey",
-                "route": "marketing.replace_surveymonkey",
-                "description": "When the sign-up is a survey and the answers are exported to a sheet."
+                "name": "Calendly",
+                "route": "marketing.replace_calendly",
+                "description": "For time slots people book with you, one at a time."
             },
             {
                 "name": "Doodle",
@@ -1546,9 +1546,9 @@
                 "description": "From a date poll to an event people can sign up for."
             },
             {
-                "name": "Google Forms",
-                "route": "marketing.replace_google_forms",
-                "description": "Sign-up forms that know how many places are left."
+                "name": "Google Sheets",
+                "route": "marketing.replace_google_sheets",
+                "description": "Where the list of who booked usually ends up."
             },
             {
                 "name": "Linktree",
@@ -2072,9 +2072,9 @@
                 "description": "For time slots people book with you, one at a time."
             },
             {
-                "name": "Google Forms",
-                "route": "marketing.replace_google_forms",
-                "description": "If your headcount after the poll is a form."
+                "name": "Mailchimp",
+                "route": "marketing.replace_mailchimp",
+                "description": "The email that tells everyone which date won."
             },
             {
                 "name": "Google Sheets",
@@ -2333,14 +2333,14 @@
         ],
         "cross_links": [
             {
-                "name": "Canva",
-                "route": "marketing.replace_canva",
-                "description": "The flyer the code gets printed on."
+                "name": "Linktree",
+                "route": "marketing.replace_linktree",
+                "description": "Somewhere for the code on the poster to lead."
             },
             {
-                "name": "Google Forms",
-                "route": "marketing.replace_google_forms",
-                "description": "The sign-up form the poster code usually opens."
+                "name": "Squarespace",
+                "route": "marketing.replace_squarespace",
+                "description": "A calendar to embed in the site you already have."
             },
             {
                 "name": "Google Sheets",
@@ -2601,9 +2601,9 @@
                 "description": "The link in your bio, listing every date."
             },
             {
-                "name": "Canva",
-                "route": "marketing.replace_canva",
-                "description": "The image you post for each week of events."
+                "name": "QR Code Generators",
+                "route": "marketing.replace_qr_code_generators",
+                "description": "A code on every ticket, scanned at the door in a phone browser."
             },
             {
                 "name": "Mailchimp",
@@ -2859,9 +2859,9 @@
         ],
         "cross_links": [
             {
-                "name": "Trello",
-                "route": "marketing.replace_trello",
-                "description": "When each event is a card on a board, not a row in a database."
+                "name": "Linktree",
+                "route": "marketing.replace_linktree",
+                "description": "The link in your bio, listing every date."
             },
             {
                 "name": "Google Sheets",

@@ -716,7 +716,7 @@ class DocsManifestTest extends TestCase
         $expected = [
             // Luma has no switch_steps of its own, so it renders the default four.
             '/luma-alternative' => ['getting-started#create-schedule', 'ai-import', 'newsletters#importing-emails', 'tickets#payment'],
-            '/google-forms-replacement' => ['getting-started'],
+            '/linktree-replacement' => ['getting-started'],
         ];
 
         foreach ($expected as $path => $refs) {

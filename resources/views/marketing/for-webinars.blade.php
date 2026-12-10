@@ -1918,7 +1918,7 @@
                     </a>
                 </div>
                 <div class="wb-studios wb-glass" data-reveal-group="80">
-                    @foreach ([['/for-virtual-conferences', 'Virtual Conferences'], ['/for-online-classes', 'Online Classes'], ['/for-live-qa-sessions', 'Live Q&A Sessions'], ['/for-workshop-instructors', 'Workshop Instructors']] as $relIndex => [$relHref, $relName])
+                    @foreach ([['/for-virtual-conferences', 'Virtual Conferences'], ['/for-online-classes', 'Online Classes'], ['/for-live-qa-sessions', 'Live Q&A Sessions'], ['/for-live-concerts', 'Live Concerts']] as $relIndex => [$relHref, $relName])
                         <a href="{{ marketing_url($relHref) }}" class="wb-mon wb-studio" data-reveal style="--h1: {{ [176, 36, 204, 140][$relIndex] }};">
                             <span class="wb-screen">
                                 <strong>For {{ $relName }}</strong>

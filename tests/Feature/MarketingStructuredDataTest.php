@@ -42,7 +42,7 @@ class MarketingStructuredDataTest extends TestCase
         '/features/allocated-seating',
         '/features/passes',
         '/features/ticketing',
-        '/for-musicians',
+        '/for-djs',
     ];
 
     public function test_every_json_ld_block_on_the_marketing_pages_parses(): void
@@ -167,7 +167,7 @@ class MarketingStructuredDataTest extends TestCase
 
         $templates = [
             'compare-single' => (new \ReflectionMethod($controller, 'getComparisonData'))->invoke($controller, 'eventbrite'),
-            'replace-single' => (new \ReflectionMethod($controller, 'getReplacementData'))->invoke($controller, 'google-forms'),
+            'replace-single' => (new \ReflectionMethod($controller, 'getReplacementData'))->invoke($controller, 'mailchimp'),
         ];
 
         foreach ($templates as $view => $data) {
@@ -374,7 +374,7 @@ class MarketingStructuredDataTest extends TestCase
     {
         // The four for-* pages used to hand-roll this block beside a hand-written FAQ, so the two
         // could drift. Both now come off one array; this proves the copy and the schema agree.
-        foreach (['/features/allocated-seating', '/for-musicians', '/for-djs', '/for-comedians', '/for-magicians'] as $path) {
+        foreach (['/features/allocated-seating', '/for-live-concerts', '/for-djs', '/for-comedians', '/for-magicians'] as $path) {
             $body = $this->get($path)->assertOk()->getContent();
 
             $faq = $this->nodeOfType($this->jsonLdBlocks($body), 'FAQPage');
@@ -405,7 +405,7 @@ class MarketingStructuredDataTest extends TestCase
         // A zero-byte favicon.ico served a 200 and taught crawlers there was no icon.
         $this->assertGreaterThan(0, filesize(public_path('favicon.ico')));
 
-        foreach (['/', '/about', '/for-musicians'] as $path) {
+        foreach (['/', '/about', '/for-djs'] as $path) {
             $body = $this->get($path)->assertOk()->getContent();
             $this->assertStringContainsString('images/favicon.png', $body);
             $this->assertStringContainsString('images/favicon-96.png', $body);

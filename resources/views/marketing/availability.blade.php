@@ -1039,7 +1039,7 @@
                     <h3 class="es-hours-ink mb-2 text-xl font-bold">An event schedule</h3>
                     <p class="es-hours-muted text-sm leading-relaxed">The Availability tab is offered on event schedules only. Curator schedules are sent back to the Schedule tab if they try the address, and a venue schedule is never given the tab in its navigation: a venue's opening pattern is a different problem, and the product does not pretend this tab solves it.</p>
                     <p class="es-hours-muted mt-auto pt-4 text-sm">
-                        <a href="{{ marketing_url('/for-musicians') }}" class="es-hours-link font-medium hover:underline">What an event schedule is</a>
+                        <a href="{{ marketing_url('/for-talent') }}" class="es-hours-link font-medium hover:underline">What an event schedule is</a>
                     </p>
                 </div>
                 <div class="es-hours-card flex flex-col p-7" data-reveal="panel">
@@ -1495,7 +1495,7 @@
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <h2 class="es-hours-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
             <div class="grid grid-cols-2 gap-4 md:grid-cols-4" data-reveal-group="70">
-                @foreach ([['/for-musicians', 'Musicians'], ['/for-djs', 'DJs'], ['/for-comedians', 'Comedians'], ['/for-dance-groups', 'Dance Groups']] as [$relHref, $relName])
+                @foreach ([['/for-live-concerts', 'Live Concerts'], ['/for-djs', 'DJs'], ['/for-comedians', 'Comedians'], ['/for-magicians', 'Magicians']] as [$relHref, $relName])
                     <a href="{{ marketing_url($relHref) }}" class="es-hours-hover es-hours-card group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
                         <span class="es-hours-hover-title es-hours-ink mb-3 text-sm font-semibold transition-colors">For {{ $relName }}</span>
                         <span class="es-hours-hover-arrow es-hours-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">

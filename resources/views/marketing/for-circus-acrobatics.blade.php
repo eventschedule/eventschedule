@@ -1585,7 +1585,7 @@
                 </h2>
 
                 <div class="ci-hands" data-reveal-group="80">
-                    @foreach ([['/for-magicians', 'Magicians'], ['/for-dance-groups', 'Dance Groups'], ['/for-theater-performers', 'Theater Performers'], ['/for-visual-artists', 'Visual Artists']] as $ciRelIndex => [$relHref, $relName])
+                    @foreach ([['/for-magicians', 'Magicians'], ['/for-theaters', 'Theaters'], ['/for-festivals', 'Festivals'], ['/for-comedians', 'Comedians']] as $ciRelIndex => [$relHref, $relName])
                         <a href="{{ marketing_url($relHref) }}" class="ci-handbill" data-reveal style="--r: {{ ['-1.4deg', '1deg', '-0.8deg', '1.5deg'][$ciRelIndex] }};">
                             <small>Event Schedule for</small>
                             <strong>{{ $relName }}</strong>

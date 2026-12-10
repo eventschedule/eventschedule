@@ -569,7 +569,7 @@ class GrowthExportTest extends TestCase
         $owner->name = 'Marina Delacroix';
         $owner->email = 'marina.delacroix@gmail.com';
         $owner->referrer_url = 'https://ref.example.org/land?token=SECRET123&email=leak@gmail.com';
-        $owner->landing_page = 'https://eventschedule.com/for-musicians?utm_source=x';
+        $owner->landing_page = 'https://eventschedule.com/for-djs?utm_source=x';
         $owner->save();
         $owner = $this->reverify($owner);
 
@@ -601,7 +601,7 @@ class GrowthExportTest extends TestCase
         // referrer is a host only one signup shares, so it does not survive at all: a site that
         // sent one person is as good as that person's name.
         $this->assertStringNotContainsString('ref.example.org', $json);
-        $this->assertStringContainsString('/for-musicians', $json);
+        $this->assertStringContainsString('/for-djs', $json);
     }
 
     public function test_ids_are_hashed_stable_and_link_the_two_row_tables(): void
@@ -1149,7 +1149,7 @@ class GrowthExportTest extends TestCase
         $this->createTicket($this->createEvent($this->freeRole($seller)), ['price' => 20]);
 
         $browser = $this->createOwner();
-        $browser->update(['landing_page' => 'https://eventschedule.com/for-musicians']);
+        $browser->update(['landing_page' => 'https://eventschedule.com/for-djs']);
         $this->createEvent($this->freeRole($browser));
 
         $byPath = collect($this->build()['acquisition']['by_landing_path']);
@@ -1163,7 +1163,7 @@ class GrowthExportTest extends TestCase
         $this->assertSame(1, $ticketing['saved_ticket']);
         $this->assertSame(1, $ticketing['saved_paid_ticket']);
 
-        $musicians = $byPath->firstWhere('key', '/for-musicians');
+        $musicians = $byPath->firstWhere('key', '/for-djs');
         $this->assertSame(1, $musicians['saved_event']);
         $this->assertSame(0, $musicians['saved_ticket'], 'an event is not a ticket type');
         $this->assertSame(0, $musicians['saved_paid_ticket']);
@@ -1264,7 +1264,7 @@ class GrowthExportTest extends TestCase
             'is_published' => true, 'published_at' => now()->subDay(), 'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        $this->signupWith(['landing_page' => 'for-musicians']);                // one signup, but our page
+        $this->signupWith(['landing_page' => 'for-djs']);                // one signup, but our page
         $this->signupWith(['landing_page' => 'how-to-sell-tickets-2026']);     // a blog post, from blog.<domain>
         $this->signupWith(['landing_page' => 'summa-30th-anniversary-party']); // a tenant event slug, alone
         // One invisible format character (pasted from a chat app) used to split this group in two.
@@ -1281,7 +1281,7 @@ class GrowthExportTest extends TestCase
         $paths = $this->signupValues($data, 'landing_path');
         $json = json_encode($data);
 
-        $this->assertSame(1, $paths['/for-musicians'] ?? null, 'a marketing page is kept at any count, with its slash');
+        $this->assertSame(1, $paths['/for-djs'] ?? null, 'a marketing page is kept at any count, with its slash');
         $this->assertSame(1, $paths['/blog/how-to-sell-tickets-2026'] ?? null, 'a published blog post is named as one');
         $this->assertSame(3, $paths['/guest-add'] ?? null, 'normalised before counting, so the three are one group');
         $this->assertSame(3, $paths['/ticket/view/x7kq2/:token'] ?? null, 'the shared link survives, its secret does not');

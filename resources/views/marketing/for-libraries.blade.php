@@ -2443,7 +2443,7 @@
 
                 <div class="lb-case lb-next-case" data-reveal>
                     <div class="lb-shelf">
-                        @foreach ([['/for-community-centers', 'Community Centers'], ['/for-spoken-word', 'Spoken Word'], ['/for-workshop-instructors', 'Workshop Instructors'], ['/for-theaters', 'Theaters']] as [$relHref, $relName])
+                        @foreach ([['/for-community-centers', 'Community Centers'], ['/for-spoken-word', 'Spoken Word'], ['/for-online-classes', 'Online Classes'], ['/for-theaters', 'Theaters']] as [$relHref, $relName])
                             <a href="{{ marketing_url($relHref) }}" class="lb-spine lb-c-{{ ['o', 'g', 't', 'r'][$loop->index] }}" style="--h: {{ ['18.8rem', '15.4rem', '20.4rem', '16.6rem'][$loop->index] }}; --w: {{ ['4.4rem', '4rem', '4.6rem', '4.1rem'][$loop->index] }};">
                                 <span class="lb-spine-title">For {{ $relName }}</span>
                                 <span class="lb-spine-call">

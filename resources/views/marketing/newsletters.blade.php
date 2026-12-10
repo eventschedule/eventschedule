@@ -1674,7 +1674,7 @@
             <h2 class="es-send-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Popular with</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-reveal-group="70">
                 @foreach ([
-                    ['/for-musicians', 'Musicians'],
+                    ['/for-comedians', 'Comedians'],
                     ['/for-bars', 'Bars'],
                     ['/for-venues', 'Venues'],
                 ] as [$relHref, $relName])

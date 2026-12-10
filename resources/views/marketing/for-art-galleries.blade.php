@@ -1599,10 +1599,10 @@
 
                 <div class="ag-else" data-reveal>
                     @foreach ([
-                        ['/for-visual-artists', 'Visual Artists', 'linear-gradient(#c8341f, #c8341f) 0 0 / 100% 58% no-repeat, #ead9b8'],
+                        ['/for-craft-fairs', 'Craft Fairs', 'linear-gradient(#c8341f, #c8341f) 0 0 / 100% 58% no-repeat, #ead9b8'],
                         ['/for-libraries', 'Libraries', 'repeating-linear-gradient(90deg, #1f4d3a 0 14%, #7a2c28 14% 24%, #d8b25a 24% 30%, #20324f 30% 46%)'],
                         ['/for-community-centers', 'Community Centers', 'radial-gradient(circle at 30% 34%, #f4cf3d 0 24%, transparent 24.6%), radial-gradient(circle at 70% 68%, #1f6f78 0 26%, transparent 26.6%), #f2efe6'],
-                        ['/for-museums', 'Museums', 'linear-gradient(#f2efe6, #f2efe6) 50% 50% / 46% 46% no-repeat, #1a1a1a'],
+                        ['/for-spoken-word', 'Spoken Word', 'linear-gradient(#f2efe6, #f2efe6) 50% 50% / 46% 46% no-repeat, #1a1a1a'],
                     ] as [$relHref, $relName, $relArt])
                         <a href="{{ marketing_url($relHref) }}">
                             <i aria-hidden="true" style="--g: {{ $relArt }};"></i>

@@ -2099,7 +2099,7 @@
 
                 <div class="qa-side">
                     <div class="qa-rel" data-reveal-group="70">
-                        @foreach ([['/for-webinars', 'Webinars'], ['/for-virtual-conferences', 'Virtual Conferences'], ['/for-online-classes', 'Online Classes'], ['/for-watch-parties', 'Watch Parties']] as [$relHref, $relName])
+                        @foreach ([['/for-webinars', 'Webinars'], ['/for-virtual-conferences', 'Virtual Conferences'], ['/for-online-classes', 'Online Classes'], ['/for-live-concerts', 'Live Concerts']] as [$relHref, $relName])
                             <a href="{{ marketing_url($relHref) }}" data-reveal>
                                 For {{ $relName }}
                                 <small>Read more {!! $qaArrow !!}</small>

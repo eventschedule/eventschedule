@@ -1738,7 +1738,7 @@
 
             <h3 class="es-gal-ink mb-4 mt-12 text-center text-lg font-bold" data-reveal>Popular with</h3>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-3" data-reveal-group="70">
-                @foreach ([['/for-musicians', 'Musicians'], ['/for-venues', 'Venues'], ['/for-bars', 'Bars &amp; Pubs']] as [$whoHref, $whoName])
+                @foreach ([['/for-live-concerts', 'Live Concerts'], ['/for-venues', 'Venues'], ['/for-bars', 'Bars &amp; Pubs']] as [$whoHref, $whoName])
                     <a href="{{ marketing_url($whoHref) }}" class="es-gal-hover es-gal-card group flex items-center justify-between p-4 transition-all duration-200 hover:shadow-md" data-reveal>
                         <span class="es-gal-hover-title es-gal-ink text-sm font-semibold transition-colors">For {!! $whoName !!}</span>
                         <svg aria-hidden="true" class="es-gal-hover-arrow es-gal-muted h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>

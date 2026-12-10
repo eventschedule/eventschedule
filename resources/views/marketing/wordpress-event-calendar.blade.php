@@ -505,7 +505,7 @@
                 <div class="es-wp-panel mt-8 p-6" data-reveal="panel">
                     <h3 class="es-wp-ink text-base font-bold">When a plugin is the better fit</h3>
                     <p class="es-wp-muted mt-2 text-sm leading-relaxed">
-                        If you want every event stored as a WordPress post and styled by your own theme's templates, an events plugin is built for that and an iframe is not. We compare the most popular one, feature by feature, on the page for <x-link href="{{ marketing_url('/the-events-calendar-alternative') }}">The Events Calendar alternative</x-link>. For embedding on any other website builder, see <x-link href="{{ marketing_url('/features/embed-calendar') }}">embedding an event calendar</x-link>.
+                        If you want every event stored as a WordPress post and styled by your own theme's templates, an events plugin is built for that and an iframe is not. The most popular one, The Events Calendar, is set beside Event Schedule on our <x-link href="{{ marketing_url('/compare') }}">comparison page</x-link>. For embedding on any other website builder, see <x-link href="{{ marketing_url('/features/embed-calendar') }}">embedding an event calendar</x-link>.
                     </p>
                 </div>
             </div>
@@ -670,7 +670,7 @@
                 ['q' => 'Can people register or buy tickets without leaving my site?', 'a' => 'Registration, yes, on every plan: add ?rsvp=true&embed=true to an event\'s address and embed it. The ticket widget is Pro. Buyers choose tickets in the frame, and online payments open in the full window before returning them to their ticket.'],
                 ['q' => 'Does it work with Elementor, Divi or other page builders?', 'a' => 'Anything that accepts an HTML or code element can hold the embed, because it is a standard iframe tag. Add that element where the calendar should go and paste the code into it.'],
                 ['q' => 'Will it match my theme?', 'a' => 'The frame takes its colours, background and font from your schedule\'s style settings, which you can set to suit your site, and dark=true forces dark mode. Custom CSS on the Pro plan applies inside the frame too.'],
-                ['q' => 'How does this compare with The Events Calendar plugin?', 'a' => 'The Events Calendar runs inside WordPress and stores events as posts. Event Schedule runs outside it and is embedded, with registration, ticketing and two-way calendar sync built in. The full comparison is on our page for The Events Calendar alternative.', 'link' => [marketing_url('/the-events-calendar-alternative'), 'See the comparison']],
+                ['q' => 'How does this compare with The Events Calendar plugin?', 'a' => 'The Events Calendar runs inside WordPress and stores events as posts. Event Schedule runs outside it and is embedded, with registration, ticketing and two-way calendar sync built in. A side-by-side summary is on our comparison page.', 'link' => [marketing_url('/compare'), 'See the comparison']],
             ];
         @endphp
         <section id="faq" class="es-wp-rule scroll-mt-24 py-20 lg:py-28">

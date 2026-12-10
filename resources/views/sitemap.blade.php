@@ -121,76 +121,20 @@ echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
         {!! $lastmodTag('/eventzilla-alternative') !!}
     </url>
     <url>
-        <loc>{{ url('/timely-alternative') }}</loc>
-        {!! $lastmodTag('/timely-alternative') !!}
-    </url>
-    <url>
-        <loc>{{ url('/the-events-calendar-alternative') }}</loc>
-        {!! $lastmodTag('/the-events-calendar-alternative') !!}
-    </url>
-    <url>
-        <loc>{{ url('/bandsintown-alternative') }}</loc>
-        {!! $lastmodTag('/bandsintown-alternative') !!}
-    </url>
-    <url>
-        <loc>{{ url('/posh-alternative') }}</loc>
-        {!! $lastmodTag('/posh-alternative') !!}
-    </url>
-    <url>
-        <loc>{{ url('/partiful-alternative') }}</loc>
-        {!! $lastmodTag('/partiful-alternative') !!}
-    </url>
-    <url>
-        <loc>{{ url('/facebook-events-alternative') }}</loc>
-        {!! $lastmodTag('/facebook-events-alternative') !!}
-    </url>
-    <url>
-        <loc>{{ url('/zeffy-alternative') }}</loc>
-        {!! $lastmodTag('/zeffy-alternative') !!}
-    </url>
-    <url>
-        <loc>{{ url('/tockify-alternative') }}</loc>
-        {!! $lastmodTag('/tockify-alternative') !!}
-    </url>
-    <url>
         <loc>{{ url('/hi-events-alternative') }}</loc>
         {!! $lastmodTag('/hi-events-alternative') !!}
-    </url>
-    <url>
-        <loc>{{ url('/mobilizon-alternative') }}</loc>
-        {!! $lastmodTag('/mobilizon-alternative') !!}
-    </url>
-    <url>
-        <loc>{{ url('/ticketleap-alternative') }}</loc>
-        {!! $lastmodTag('/ticketleap-alternative') !!}
     </url>
     <url>
         <loc>{{ url('/songkick-alternative') }}</loc>
         {!! $lastmodTag('/songkick-alternative') !!}
     </url>
     <url>
-        <loc>{{ url('/allevents-alternative') }}</loc>
-        {!! $lastmodTag('/allevents-alternative') !!}
-    </url>
-    <url>
-        <loc>{{ url('/universe-alternative') }}</loc>
-        {!! $lastmodTag('/universe-alternative') !!}
-    </url>
-    <url>
         <loc>{{ url('/replace') }}</loc>
         {!! $lastmodTag('/replace') !!}
     </url>
     <url>
-        <loc>{{ url('/google-forms-replacement') }}</loc>
-        {!! $lastmodTag('/google-forms-replacement') !!}
-    </url>
-    <url>
         <loc>{{ url('/mailchimp-replacement') }}</loc>
         {!! $lastmodTag('/mailchimp-replacement') !!}
-    </url>
-    <url>
-        <loc>{{ url('/canva-replacement') }}</loc>
-        {!! $lastmodTag('/canva-replacement') !!}
     </url>
     <url>
         <loc>{{ url('/linktree-replacement') }}</loc>
@@ -203,10 +147,6 @@ echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
     <url>
         <loc>{{ url('/calendly-replacement') }}</loc>
         {!! $lastmodTag('/calendly-replacement') !!}
-    </url>
-    <url>
-        <loc>{{ url('/surveymonkey-replacement') }}</loc>
-        {!! $lastmodTag('/surveymonkey-replacement') !!}
     </url>
     <url>
         <loc>{{ url('/doodle-replacement') }}</loc>
@@ -223,10 +163,6 @@ echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
     <url>
         <loc>{{ url('/notion-replacement') }}</loc>
         {!! $lastmodTag('/notion-replacement') !!}
-    </url>
-    <url>
-        <loc>{{ url('/trello-replacement') }}</loc>
-        {!! $lastmodTag('/trello-replacement') !!}
     </url>
     <url>
         <loc>{{ url('/faq') }}</loc>
@@ -443,10 +379,6 @@ echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
         {!! $lastmodTag('/for-curators') !!}
     </url>
     <url>
-        <loc>{{ url('/for-musicians') }}</loc>
-        {!! $lastmodTag('/for-musicians') !!}
-    </url>
-    <url>
         <loc>{{ url('/for-djs') }}</loc>
         {!! $lastmodTag('/for-djs') !!}
     </url>
@@ -483,18 +415,6 @@ echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
         {!! $lastmodTag('/for-theaters') !!}
     </url>
     <url>
-        <loc>{{ url('/for-dance-groups') }}</loc>
-        {!! $lastmodTag('/for-dance-groups') !!}
-    </url>
-    <url>
-        <loc>{{ url('/for-theater-performers') }}</loc>
-        {!! $lastmodTag('/for-theater-performers') !!}
-    </url>
-    <url>
-        <loc>{{ url('/for-food-trucks-and-vendors') }}</loc>
-        {!! $lastmodTag('/for-food-trucks-and-vendors') !!}
-    </url>
-    <url>
         <loc>{{ url('/for-comedy-clubs') }}</loc>
         {!! $lastmodTag('/for-comedy-clubs') !!}
     </url>
@@ -517,14 +437,6 @@ echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
     <url>
         <loc>{{ url('/for-fitness-and-yoga') }}</loc>
         {!! $lastmodTag('/for-fitness-and-yoga') !!}
-    </url>
-    <url>
-        <loc>{{ url('/for-workshop-instructors') }}</loc>
-        {!! $lastmodTag('/for-workshop-instructors') !!}
-    </url>
-    <url>
-        <loc>{{ url('/for-visual-artists') }}</loc>
-        {!! $lastmodTag('/for-visual-artists') !!}
     </url>
     <url>
         <loc>{{ url('/for-farmers-markets') }}</loc>
@@ -555,28 +467,12 @@ echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
         {!! $lastmodTag('/for-churches') !!}
     </url>
     <url>
-        <loc>{{ url('/for-schools') }}</loc>
-        {!! $lastmodTag('/for-schools') !!}
-    </url>
-    <url>
         <loc>{{ url('/for-nonprofits') }}</loc>
         {!! $lastmodTag('/for-nonprofits') !!}
     </url>
     <url>
         <loc>{{ url('/for-festivals') }}</loc>
         {!! $lastmodTag('/for-festivals') !!}
-    </url>
-    <url>
-        <loc>{{ url('/for-sports-leagues') }}</loc>
-        {!! $lastmodTag('/for-sports-leagues') !!}
-    </url>
-    <url>
-        <loc>{{ url('/for-museums') }}</loc>
-        {!! $lastmodTag('/for-museums') !!}
-    </url>
-    <url>
-        <loc>{{ url('/for-meetup-groups') }}</loc>
-        {!! $lastmodTag('/for-meetup-groups') !!}
     </url>
     <url>
         <loc>{{ url('/community-event-calendar') }}</loc>
@@ -609,10 +505,6 @@ echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
     <url>
         <loc>{{ url('/for-live-qa-sessions') }}</loc>
         {!! $lastmodTag('/for-live-qa-sessions') !!}
-    </url>
-    <url>
-        <loc>{{ url('/for-watch-parties') }}</loc>
-        {!! $lastmodTag('/for-watch-parties') !!}
     </url>
     <url>
         <loc>{{ url('/for-ai-agents') }}</loc>

@@ -2265,7 +2265,7 @@
                     Perfect for every <span class="lc-hot">genre and stage</span>
                 </h2>
                 <p class="lc-sub" data-reveal style="--reveal-delay: 0.16s;">
-                    Whether it is an intimate acoustic set or a festival stream, Event Schedule works for you. Also see <a href="{{ marketing_url('/for-musicians') }}" class="lc-a">Event Schedule for Musicians</a>.
+                    Whether it is an intimate acoustic set or a festival stream, Event Schedule works for you. Also see <a href="{{ marketing_url('/for-music-venues') }}" class="lc-a">Event Schedule for Music Venues</a>.
                 </p>
             </div>
 
@@ -2388,7 +2388,7 @@
                 </a>
             </div>
             <div class="lc-doors" data-reveal-group="80">
-                @foreach ([['/for-musicians', 'Musicians'], ['/for-music-venues', 'Music Venues'], ['/for-djs', 'DJs'], ['/for-watch-parties', 'Watch Parties']] as [$relHref, $relName])
+                @foreach ([['/for-nightclubs', 'Nightclubs'], ['/for-music-venues', 'Music Venues'], ['/for-djs', 'DJs'], ['/for-festivals', 'Festivals']] as [$relHref, $relName])
                     <a href="{{ marketing_url($relHref) }}" class="lc-door" data-reveal>
                         <span class="lc-led">For {{ $relName }}</span>
                         <span class="lc-door-go">

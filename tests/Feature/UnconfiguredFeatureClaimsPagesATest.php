@@ -47,7 +47,6 @@ class UnconfiguredFeatureClaimsPagesATest extends TestCase
         'marketing.for_comedians',
         'marketing.for_community_centers',
         'marketing.for_curators',
-        'marketing.for_dance_groups',
         'marketing.for_djs',
         'marketing.for_farmers_markets',
         'marketing.for_fitness_and_yoga',
@@ -56,13 +55,10 @@ class UnconfiguredFeatureClaimsPagesATest extends TestCase
         'marketing.for_live_concerts',
         'marketing.for_live_qa_sessions',
         'marketing.for_magicians',
-        'marketing.for_museums',
         'marketing.for_music_venues',
-        'marketing.for_musicians',
         'marketing.for_nightclubs',
         'marketing.for_nonprofits',
         'marketing.for_online_classes',
-        'marketing.for_schools',
         'marketing.for_spoken_word',
     ];
 

@@ -486,7 +486,7 @@
             ['Virtual Conferences', 'A day with a running order printed inside one event.', '/for-virtual-conferences'],
             ['Live Concerts', 'Stream the room to the people who could not get to it.', '/for-live-concerts'],
             ['Live Q&A Sessions', 'An hour of alternating turns, published as an agenda.', '/for-live-qa-sessions'],
-            ['Watch Parties', 'A screening is a night, not a link. The link is just the door.', '/for-watch-parties'],
+            ['Bars', 'Game day watch parties on the big screen, listed like any other night.', '/for-bars'],
         ];
 
         // Who sees the join link, in the order an attendee meets it. Each row is read off the

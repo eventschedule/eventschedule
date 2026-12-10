@@ -770,7 +770,7 @@
             'Fitness & Wellness' => ['Classes that repeat, a retreat with dates of its own, and a cap on how many can come.', '/for-fitness-and-yoga', 'Event Schedule for fitness and yoga'],
             'Music & Entertainment' => ['A lineup that changes every week, with a page per date worth linking to.', '/for-music-venues', 'Event Schedule for music venues'],
             'Community & Recreation' => ['Volunteer-run programs where the calendar is the whole website.', '/for-community-centers', 'Event Schedule for community centers'],
-            'Creative & Workshops' => ['Small-group sessions where the date and the sign-up are the same page.', '/for-workshop-instructors', 'Event Schedule for workshops'],
+            'Creative & Workshops' => ['Small-group sessions where the date and the sign-up are the same page.', '/use-cases', 'See all use cases'],
             'Springfield' => ['One fictional town on six schedules: the bar, the bowling alley, the cinema, the donut shop, the amphitheater and the town\'s own page.', '/use-cases', 'See all use cases'],
         ];
 

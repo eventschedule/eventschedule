@@ -3,10 +3,10 @@
 /**
  * Shared marketing audience card data.
  *
- * The same twelve performer audiences are listed on /use-cases (the directory)
+ * The same performer audiences are listed on /use-cases (the directory)
  * and on /for-talent (the Talent schedule-type hub). They lived inline in both
  * views, so a blurb or tag edited on one page silently drifted from the other.
- * The twelve venue audiences work the same way across /use-cases and /for-venues.
+ * The venue audiences work the same way across /use-cases and /for-venues.
  *
  * Each entry: url, name, blurb, tags[], icon (raw SVG path markup, rendered
  * inside <x-marketing.audience-card>'s 24x24 stroke icon).
@@ -20,13 +20,6 @@
 return [
 
     'performers' => [
-        [
-            'url' => '/for-musicians',
-            'name' => 'Musicians',
-            'blurb' => 'Share your gigs, sync calendars, and let fans follow your shows.',
-            'tags' => ['Solo Artists', 'Rock & Pop Bands', 'Jazz Musicians', 'Cover Bands', 'Tribute Acts', 'Session Musicians'],
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z" />',
-        ],
         [
             'url' => '/for-djs',
             'name' => 'DJs',
@@ -63,46 +56,11 @@ return [
             'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />',
         ],
         [
-            'url' => '/for-dance-groups',
-            'name' => 'Dance Groups',
-            'blurb' => 'Promote performances, classes, and recitals in one place.',
-            'tags' => ['Ballet Companies', 'Hip-Hop Crews', 'Ballroom & Latin', 'Contemporary & Modern', 'Folk & Cultural', 'Dance Fitness'],
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />',
-        ],
-        [
-            'url' => '/for-theater-performers',
-            'name' => 'Theater Performers',
-            'blurb' => 'Share your productions and auditions with theater fans.',
-            'tags' => ['Musical Theater', 'Drama & Straight Plays', 'Community Theater', 'Improv & Sketch', 'Experimental & Fringe', 'Children\'s & Youth'],
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />',
-        ],
-        [
-            'url' => '/for-food-trucks-and-vendors',
-            'name' => 'Food Trucks & Vendors',
-            'blurb' => 'Let customers know where to find you every day of the week.',
-            'tags' => ['Food Trucks', 'Coffee & Beverage Carts', 'BBQ & Smoker Trucks', 'Catering Businesses', 'Pop-up Kitchens', 'Market Vendors'],
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />',
-        ],
-        [
             'url' => '/for-fitness-and-yoga',
             'name' => 'Fitness & Yoga Instructors',
             'blurb' => 'Share your class schedule and let students follow your sessions.',
             'tags' => ['Yoga Teachers', 'Personal Trainers', 'Pilates Instructors', 'CrossFit Coaches', 'Group Fitness', 'Meditation Guides'],
             'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />',
-        ],
-        [
-            'url' => '/for-workshop-instructors',
-            'name' => 'Workshop Instructors',
-            'blurb' => 'List your workshops and courses to fill every seat.',
-            'tags' => ['Cooking Classes', 'Pottery & Ceramics', 'Photography', 'Craft & Maker', 'Art Teachers', 'Music Lessons'],
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />',
-        ],
-        [
-            'url' => '/for-visual-artists',
-            'name' => 'Visual Artists',
-            'blurb' => 'Announce exhibitions, open studios, and art fairs to collectors.',
-            'tags' => ['Painters & Illustrators', 'Sculptors', 'Photographers', 'Printmakers', 'Mixed Media', 'Digital Artists'],
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />',
         ],
     ],
 
@@ -204,13 +162,6 @@ return [
             'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 2v4m-2-2h4M6 21V11l6-4 6 4v10M4 21h16M10 21v-4a2 2 0 014 0v4" />',
         ],
         [
-            'url' => '/for-schools',
-            'name' => 'Schools',
-            'blurb' => 'Term dates, concerts and parent evenings on a calendar families subscribe to once.',
-            'tags' => ['Elementary Schools', 'High Schools', 'Colleges', 'Universities', 'Parent-Teacher Associations'],
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0v7m-6-9.5V16c0 1.657 2.686 3 6 3s6-1.343 6-3v-4.5" />',
-        ],
-        [
             'url' => '/for-nonprofits',
             'name' => 'Nonprofits',
             'blurb' => 'Galas, volunteer days and campaign events, with zero platform fees on what supporters pay.',
@@ -223,20 +174,6 @@ return [
             'blurb' => 'Every stage and every set on one schedule, and a weekend pass on a single QR code (Pro).',
             'tags' => ['Music Festivals', 'Arts & Fringe', 'Film Festivals', 'Food & Street Festivals'],
             'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 21l9-17 9 17M7.5 12.5h9M12 4v17" />',
-        ],
-        [
-            'url' => '/for-sports-leagues',
-            'name' => 'Sports Leagues',
-            'blurb' => 'Fixtures by team, one season calendar for the league, and seats shared for away games (Pro).',
-            'tags' => ['Youth Leagues', 'Adult Rec Leagues', 'Amateur Clubs', 'Running & Cycling Clubs'],
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18zm0-13l3.5 2.5-1.3 4h-4.4l-1.3-4L12 8z" />',
-        ],
-        [
-            'url' => '/for-museums',
-            'name' => 'Museums',
-            'blurb' => 'Tours, talks and family days on top of the galleries that are simply open.',
-            'tags' => ['History Museums', 'Science Centers', 'Children\'s Museums', 'Heritage Sites'],
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-5 9 5M5 9v8m4-8v8m6-8v8m4-8v8M3 21h18M4 17h16" />',
         ],
         [
             'url' => '/for-craft-fairs',
@@ -259,13 +196,6 @@ return [
             'tags' => ['Trade Shows', 'Expos', 'Conferences', 'Career Fairs', 'Wedding Fairs', 'Startup Showcases'],
             'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />',
         ],
-        [
-            'url' => '/for-meetup-groups',
-            'name' => 'Meetup Groups',
-            'blurb' => 'Free RSVPs with a cap on a page the group owns, with no organizer fee to keep it.',
-            'tags' => ['Tech Meetups', 'Hiking Groups', 'Language Exchanges', 'Board Game Groups'],
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />',
-        ],
         // Not a for-* page, but the same kind of calendar: one that belongs to a whole town or
         // neighbourhood rather than to one organizer. It takes the eighth cell on /use-cases,
         // where a "Something else?" sign-up tile used to close the grid.
@@ -285,7 +215,6 @@ return [
         ['url' => '/for-online-classes', 'name' => 'Online Classes', 'blurb' => 'Schedule recurring classes, sell tickets, and put the join link on every student\'s ticket.', 'tags' => ['Yoga & Fitness', 'Cooking Classes', 'Art & Music Lessons', 'Language Courses', 'Coding Bootcamps', 'Tutoring'], 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />'],
         ['url' => '/for-virtual-conferences', 'name' => 'Virtual Conferences', 'blurb' => 'Run multi-day programs with an agenda on each event and as many ticket types as you need.', 'tags' => ['Tech Summits', 'Industry Conferences', 'Company Retreats', 'Professional Summits', 'Annual Meetings', 'Panel Events'], 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />'],
         ['url' => '/for-live-qa-sessions', 'name' => 'Live Q&A Sessions', 'blurb' => 'Schedule live Q&A sessions with registration, ticketing, and streaming links.', 'tags' => ['AMAs', 'Town Halls', 'Expert Panels', 'Fireside Chats', 'Community Q&As', 'Office Hours'], 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />'],
-        ['url' => '/for-watch-parties', 'name' => 'Watch Parties', 'blurb' => 'Schedule screenings with registration and tickets, and one link field for any platform.', 'tags' => ['Premiere Screenings', 'Movie Nights', 'Sports Watch Parties', 'Series Finales', 'Documentary Screenings', 'Gaming Events'], 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />'],
         ['url' => '/for-live-concerts', 'name' => 'Live Concerts', 'blurb' => 'List a hybrid show once, with the room and the join link on one event, and email fans directly.', 'tags' => ['Acoustic Sets', 'Rock Shows', 'Jazz Nights', 'Festival Streams', 'Album Release Shows', 'DJ Sets'], 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />'],
     ],
 

@@ -1749,7 +1749,7 @@
                 </div>
 
                 <div class="cm-near" data-reveal-group="70">
-                    @foreach ([['/for-libraries', 'Libraries'], ['/for-churches', 'Churches'], ['/for-workshop-instructors', 'Workshop Instructors'], ['/for-fitness-and-yoga', 'Fitness & Yoga']] as $cmNearIndex => [$relHref, $relName])
+                    @foreach ([['/for-libraries', 'Libraries'], ['/for-churches', 'Churches'], ['/for-nonprofits', 'Nonprofits'], ['/for-fitness-and-yoga', 'Fitness & Yoga']] as $cmNearIndex => [$relHref, $relName])
                         <a href="{{ marketing_url($relHref) }}" data-reveal style="--paper: {{ $cmPapers[($cmNearIndex + 2) % 4] }};">
                             <small>Event Schedule for</small>
                             <strong>{{ $relName }}</strong>

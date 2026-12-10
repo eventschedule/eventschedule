@@ -1564,7 +1564,7 @@
 
             <div class="mt-8 flex flex-wrap items-center justify-center gap-3" data-reveal>
                 <span class="es-spark-tag me-1">Most used by</span>
-                @foreach ([['/for-curators', 'Curators'], ['/for-musicians', 'Musicians'], ['/for-venues', 'Venues']] as [$aHref, $aLabel])
+                @foreach ([['/for-curators', 'Curators'], ['/for-live-concerts', 'Live Concerts'], ['/for-venues', 'Venues']] as [$aHref, $aLabel])
                     <a href="{{ marketing_url($aHref) }}" class="es-spark-chip es-spark-hover transition-colors">{{ $aLabel }}</a>
                 @endforeach
             </div>

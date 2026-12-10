@@ -129,14 +129,15 @@
 
         // ------------------------------------------------------------------
         // The tools a venue is usually running before it consolidates. Each
-        // one has a real replacement page, so the "before" column is also the
+        // one links to its replacement page, or to /replace where that page was
+        // folded into the hub (2026-12-10), so the "before" column is also the
         // page's internal-link surface.
         // ------------------------------------------------------------------
         $replaces = [
-            ['tool' => 'A form for band submissions', 'url' => '/google-forms-replacement', 'now' => 'A booking inbox that files itself'],
+            ['tool' => 'A form for band submissions', 'url' => '/replace', 'now' => 'A booking inbox that files itself'],
             ['tool' => 'A spreadsheet for the lineup', 'url' => '/google-sheets-replacement', 'now' => 'A calendar the public can read'],
             ['tool' => 'A mailing list tool', 'url' => '/mailchimp-replacement', 'now' => 'Followers who opted in on your page'],
-            ['tool' => 'A flyer designer', 'url' => '/canva-replacement', 'now' => 'Event graphics generated per show'],
+            ['tool' => 'A flyer designer', 'url' => '/replace', 'now' => 'Event graphics generated per show'],
             ['tool' => 'A link-in-bio page', 'url' => '/linktree-replacement', 'now' => 'One address that is always current'],
             ['tool' => 'A booking link for hire enquiries', 'url' => '/calendly-replacement', 'now' => 'Bookable spaces on the same schedule'],
             ['tool' => 'A QR code generator', 'url' => '/qr-code-generator-replacement', 'now' => 'A QR code on every ticket'],

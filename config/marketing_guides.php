@@ -25,16 +25,11 @@ return [
     // Performers: the job is a page of dates that people find and follow, so the guide is sharing
     // it (links, embeds, feeds, followers).
     '/for-talent' => 'sharing',
-    '/for-musicians' => 'sharing',
     '/for-djs' => 'sharing',
     '/for-comedians' => 'sharing',
     '/for-circus-acrobatics' => 'sharing',
     '/for-magicians' => 'sharing',
     '/for-spoken-word' => 'sharing',
-    '/for-dance-groups' => 'sharing',
-    '/for-theater-performers' => 'sharing',
-    '/for-food-trucks-and-vendors' => 'sharing',
-    '/for-visual-artists' => 'sharing',
 
     // Venues and communities that run a weekly programme: the guide is setting a repeat up once.
     '/for-bars' => 'creating-events#recurring',
@@ -50,8 +45,6 @@ return [
     '/for-hotels-and-resorts' => 'creating-events#recurring',
     '/for-libraries' => 'creating-events#recurring',
     '/for-churches' => 'creating-events#recurring',
-    '/for-museums' => 'creating-events#recurring',
-    '/for-sports-leagues' => 'creating-events#recurring',
 
     // Venues whose programme is sold by the ticket.
     '/for-venues' => 'tickets',
@@ -75,10 +68,7 @@ return [
     '/features/lineup' => 'creating-events#participants',
 
     // Free sign-ups first, paid tickets only sometimes.
-    '/for-meetup-groups' => 'tickets#registration',
     '/for-nonprofits' => 'tickets#registration',
-    '/for-workshop-instructors' => 'tickets#registration',
-    '/for-schools' => 'tickets#registration',
 
     // Class packs and memberships.
     '/for-fitness-and-yoga' => 'subscriptions',
@@ -88,7 +78,6 @@ return [
     '/for-online-classes' => 'creating-events',
     '/for-virtual-conferences' => 'creating-events',
     '/for-live-qa-sessions' => 'creating-events',
-    '/for-watch-parties' => 'creating-events',
     '/for-live-concerts' => 'creating-events',
 
     // The page teaches the iframe, so the guide is the embed section.

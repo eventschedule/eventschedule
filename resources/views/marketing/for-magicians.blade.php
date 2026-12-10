@@ -1445,7 +1445,7 @@
                 </div>
 
                 <div class="mg-others" data-reveal-group="80">
-                    @foreach ([['/for-comedians', 'Comedians'], ['/for-circus-acrobatics', 'Circus & Acrobatics'], ['/for-theater-performers', 'Theater Performers'], ['/for-spoken-word', 'Spoken Word Artists']] as [$relHref, $relName])
+                    @foreach ([['/for-comedians', 'Comedians'], ['/for-circus-acrobatics', 'Circus & Acrobatics'], ['/for-theaters', 'Theaters'], ['/for-spoken-word', 'Spoken Word Artists']] as [$relHref, $relName])
                         <a href="{{ marketing_url($relHref) }}" data-reveal>
                             <span class="mg-k">Event Schedule for</span>
                             <strong>{{ $relName }}</strong>

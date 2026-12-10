@@ -958,9 +958,9 @@
                     <p class="es-cause-muted max-w-xl text-base leading-relaxed" data-reveal>
                         If you are weighing it against a platform built for nonprofit ticketing, the
                         side-by-side pages set out the differences: see the
-                        <x-link href="{{ marketing_url('/zeffy-alternative') }}">Zeffy comparison</x-link>
-                        and the
-                        <x-link href="{{ marketing_url('/humanitix-alternative') }}">Humanitix comparison</x-link>.
+                        <x-link href="{{ marketing_url('/humanitix-alternative') }}">Humanitix comparison</x-link>,
+                        and Zeffy on the
+                        <x-link href="{{ marketing_url('/compare') }}">comparison page</x-link>.
                     </p>
                 </div>
 
@@ -1153,7 +1153,7 @@
                     ['/for-churches', 'Churches'],
                     ['/for-community-centers', 'Community Centers'],
                     ['/for-festivals', 'Festivals'],
-                    ['/for-meetup-groups', 'Meetup Groups'],
+                    ['/for-libraries', 'Libraries'],
                 ] as [$relHref, $relName])
                     <a href="{{ marketing_url($relHref) }}" data-reveal class="es-cause-card es-cause-hover group flex items-center justify-between p-5">
                         <div>

@@ -1535,16 +1535,16 @@
                 <div class="es-reel-card flex flex-col p-7" data-reveal>
                     <h3 class="es-reel-ink mb-4 text-xl font-bold">Popular with</h3>
                     <div class="space-y-2.5">
-                        <a href="{{ marketing_url('/for-musicians') }}" class="es-reel-hover es-reel-card group/link flex items-center justify-between p-3 transition-all">
-                            <span class="es-reel-hover-title es-reel-ink text-sm font-semibold transition-colors">Musicians</span>
+                        <a href="{{ marketing_url('/for-djs') }}" class="es-reel-hover es-reel-card group/link flex items-center justify-between p-3 transition-all">
+                            <span class="es-reel-hover-title es-reel-ink text-sm font-semibold transition-colors">DJs</span>
                             <svg aria-hidden="true" class="es-reel-hover-arrow es-reel-muted h-4 w-4 transition-colors rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
                         </a>
                         <a href="{{ marketing_url('/for-comedians') }}" class="es-reel-hover es-reel-card group/link flex items-center justify-between p-3 transition-all">
                             <span class="es-reel-hover-title es-reel-ink text-sm font-semibold transition-colors">Comedians</span>
                             <svg aria-hidden="true" class="es-reel-hover-arrow es-reel-muted h-4 w-4 transition-colors rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
                         </a>
-                        <a href="{{ marketing_url('/for-dance-groups') }}" class="es-reel-hover es-reel-card group/link flex items-center justify-between p-3 transition-all">
-                            <span class="es-reel-hover-title es-reel-ink text-sm font-semibold transition-colors">Dance Groups</span>
+                        <a href="{{ marketing_url('/for-theaters') }}" class="es-reel-hover es-reel-card group/link flex items-center justify-between p-3 transition-all">
+                            <span class="es-reel-hover-title es-reel-ink text-sm font-semibold transition-colors">Theaters</span>
                             <svg aria-hidden="true" class="es-reel-hover-arrow es-reel-muted h-4 w-4 transition-colors rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
                         </a>
                     </div>

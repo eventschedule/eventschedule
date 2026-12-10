@@ -1955,7 +1955,7 @@
                     @foreach ([
                         ['/for-bars', 'Bars'],
                         ['/for-restaurants', 'Restaurants'],
-                        ['/for-food-trucks-and-vendors', 'Food Trucks'],
+                        ['/for-farmers-markets', 'Farmers Markets'],
                         ['/for-music-venues', 'Music Venues'],
                     ] as [$relHref, $relName])
                         <a href="{{ marketing_url($relHref) }}" class="bw-neck" data-reveal>

@@ -32,6 +32,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 
 class MarketingController extends Controller
 {
@@ -766,14 +767,6 @@ class MarketingController extends Controller
     }
 
     /**
-     * For Musicians page
-     */
-    public function forMusicians()
-    {
-        return view('marketing.for-musicians');
-    }
-
-    /**
      * For DJs page
      */
     public function forDJs()
@@ -846,30 +839,6 @@ class MarketingController extends Controller
     }
 
     /**
-     * For Dance Groups page
-     */
-    public function forDanceGroups()
-    {
-        return view('marketing.for-dance-groups');
-    }
-
-    /**
-     * For Theater Performers page
-     */
-    public function forTheaterPerformers()
-    {
-        return view('marketing.for-theater-performers');
-    }
-
-    /**
-     * For Food Trucks and Vendors page
-     */
-    public function forFoodTrucksAndVendors()
-    {
-        return view('marketing.for-food-trucks-and-vendors');
-    }
-
-    /**
      * For Comedy Clubs page
      */
     public function forComedyClubs()
@@ -915,22 +884,6 @@ class MarketingController extends Controller
     public function forFitnessAndYoga()
     {
         return view('marketing.for-fitness-and-yoga');
-    }
-
-    /**
-     * For Workshop Instructors page
-     */
-    public function forWorkshopInstructors()
-    {
-        return view('marketing.for-workshop-instructors');
-    }
-
-    /**
-     * For Visual Artists page
-     */
-    public function forVisualArtists()
-    {
-        return view('marketing.for-visual-artists');
     }
 
     /**
@@ -990,14 +943,6 @@ class MarketingController extends Controller
     }
 
     /**
-     * For Schools page
-     */
-    public function forSchools()
-    {
-        return view('marketing.for-schools');
-    }
-
-    /**
      * For Nonprofits page
      */
     public function forNonprofits()
@@ -1011,30 +956,6 @@ class MarketingController extends Controller
     public function forFestivals()
     {
         return view('marketing.for-festivals');
-    }
-
-    /**
-     * For Sports Leagues page
-     */
-    public function forSportsLeagues()
-    {
-        return view('marketing.for-sports-leagues');
-    }
-
-    /**
-     * For Museums page
-     */
-    public function forMuseums()
-    {
-        return view('marketing.for-museums');
-    }
-
-    /**
-     * For Meetup Groups page
-     */
-    public function forMeetupGroups()
-    {
-        return view('marketing.for-meetup-groups');
     }
 
     /**
@@ -1075,14 +996,6 @@ class MarketingController extends Controller
     public function forLiveQaSessions()
     {
         return view('marketing.for-live-qa-sessions');
-    }
-
-    /**
-     * For Watch Parties sub-audience page
-     */
-    public function forWatchParties()
-    {
-        return view('marketing.for-watch-parties');
     }
 
     /**
@@ -2155,7 +2068,10 @@ class MarketingController extends Controller
                 'name' => $data['name'],
                 'slug' => $data['slug'] ?? $slug,
                 'tagline' => $data['tagline'] ?? '',
-                'route' => 'marketing.compare_'.str_replace('-', '_', $slug),
+                // Null once the competitor's own page was folded into this hub (a 301 here, since
+                // 2026-12-10): its head-to-head stays on /compare, which is where the old address
+                // now lands, and the panel offers no link to a page that is not there.
+                'route' => Route::has($route = 'marketing.compare_'.str_replace('-', '_', $slug)) ? $route : null,
                 'rows' => array_values(array_map(fn ($row) => [
                     'feature' => $row[0],
                     'ours' => $row[1],
@@ -6152,7 +6068,7 @@ class MarketingController extends Controller
                 ],
                 'cross_links' => [
                     ['name' => 'Pretix', 'route' => 'marketing.compare_pretix'],
-                    ['name' => 'Mobilizon', 'route' => 'marketing.compare_mobilizon'],
+                    ['name' => 'Luma', 'route' => 'marketing.compare_luma'],
                     ['name' => 'Eventbrite', 'route' => 'marketing.compare_eventbrite'],
                 ],
                 // Hi.Events Cloud's rate from TicketFees::rates() (hi.events/pricing, checked 2026-09-24).
@@ -6597,9 +6513,9 @@ class MarketingController extends Controller
                     ],
                 ],
                 'cross_links' => [
-                    ['name' => 'Bandsintown', 'route' => 'marketing.compare_bandsintown'],
+                    ['name' => 'Eventbrite', 'route' => 'marketing.compare_eventbrite'],
                     ['name' => 'DICE', 'route' => 'marketing.compare_dice'],
-                    ['name' => 'Facebook Events', 'route' => 'marketing.compare_facebook_events'],
+                    ['name' => 'Ticket Tailor', 'route' => 'marketing.compare_ticket_tailor'],
                 ],
                 'why_choose' => [
                     'summary' => 'Songkick is where fans learn that a date exists. Event Schedule is where the date lives: one page of your own that takes the guest list, sells the ticket on Pro, and is the same page wherever a fan found the link.',
@@ -7170,8 +7086,8 @@ class MarketingController extends Controller
                     ['question' => 'Is signing up double opt-in, as it can be in Mailchimp?', 'answer' => 'On the sign-up panel and the embedded form it always is: a visitor gives a name and an email address and joins only after opening the confirmation link. The tick box at checkout is single opt-in, because the ticket is already being sent to that address. Someone still awaiting confirmation is never emailed.'],
                 ],
                 'cross_links' => [
-                    ['name' => 'Google Forms', 'route' => 'marketing.replace_google_forms', 'description' => 'Registration with a capacity limit, without a form and a response sheet.'],
-                    ['name' => 'Canva', 'route' => 'marketing.replace_canva', 'description' => 'The weekly line-up image, made from the flyers you already have.'],
+                    ['name' => 'Google Sheets', 'route' => 'marketing.replace_google_sheets', 'description' => 'If the list you send to started life as a spreadsheet.'],
+                    ['name' => 'Squarespace', 'route' => 'marketing.replace_squarespace', 'description' => 'A calendar to embed in the site you already have.'],
                     ['name' => 'Linktree', 'route' => 'marketing.replace_linktree', 'description' => 'A link in bio that lists your dates by itself.'],
                 ],
                 'related_features' => [
@@ -7373,7 +7289,7 @@ class MarketingController extends Controller
                 ],
                 'cross_links' => [
                     ['name' => 'Squarespace', 'route' => 'marketing.replace_squarespace', 'description' => 'When the bio link was standing in for a website.'],
-                    ['name' => 'Canva', 'route' => 'marketing.replace_canva', 'description' => 'The line-up post that sends people to the link.'],
+                    ['name' => 'QR Code Generators', 'route' => 'marketing.replace_qr_code_generators', 'description' => 'The code on the poster that leads to the link.'],
                     ['name' => 'Mailchimp', 'route' => 'marketing.replace_mailchimp', 'description' => 'Where the sign-ups from your bio page go next.'],
                 ],
                 'related_features' => [
@@ -7474,8 +7390,8 @@ class MarketingController extends Controller
                     ['question' => 'Does the scanner work without a signal, like a printed list does?', 'answer' => 'No. The scanner is a page in the phone\'s browser and needs a connection to check each code. For a venue with no signal, print the guest list from the CSV export on Pro and tick names in pen. That is the one place the paper list still wins.'],
                 ],
                 'cross_links' => [
-                    ['name' => 'Google Forms', 'route' => 'marketing.replace_google_forms', 'description' => 'The form that feeds the sheet, and what a registration page does differently.'],
-                    ['name' => 'SurveyMonkey', 'route' => 'marketing.replace_surveymonkey', 'description' => 'When the sign-up is a survey and the answers are exported to a sheet.'],
+                    ['name' => 'Notion', 'route' => 'marketing.replace_notion', 'description' => 'When the events live in a published database instead of a spreadsheet.'],
+                    ['name' => 'Calendly', 'route' => 'marketing.replace_calendly', 'description' => 'For time slots people book with you, one at a time.'],
                     ['name' => 'Doodle', 'route' => 'marketing.replace_doodle', 'description' => 'When the first tab of the sheet was a poll to pick the date.'],
                 ],
                 'related_features' => [
@@ -7577,7 +7493,7 @@ class MarketingController extends Controller
                 ],
                 'cross_links' => [
                     ['name' => 'Doodle', 'route' => 'marketing.replace_doodle', 'description' => 'From a date poll to an event people can sign up for.'],
-                    ['name' => 'Google Forms', 'route' => 'marketing.replace_google_forms', 'description' => 'Sign-up forms that know how many places are left.'],
+                    ['name' => 'Google Sheets', 'route' => 'marketing.replace_google_sheets', 'description' => 'Where the list of who booked usually ends up.'],
                     ['name' => 'Linktree', 'route' => 'marketing.replace_linktree', 'description' => 'One link that lists every date and takes the booking.'],
                 ],
                 'related_features' => [
@@ -7781,7 +7697,7 @@ class MarketingController extends Controller
                 ],
                 'cross_links' => [
                     ['name' => 'Calendly', 'route' => 'marketing.replace_calendly', 'description' => 'For time slots people book with you, one at a time.'],
-                    ['name' => 'Google Forms', 'route' => 'marketing.replace_google_forms', 'description' => 'If your headcount after the poll is a form.'],
+                    ['name' => 'Mailchimp', 'route' => 'marketing.replace_mailchimp', 'description' => 'The email that tells everyone which date won.'],
                     ['name' => 'Google Sheets', 'route' => 'marketing.replace_google_sheets', 'description' => 'If the list of who is coming lives in a spreadsheet.'],
                 ],
                 'related_features' => [
@@ -7885,8 +7801,8 @@ class MarketingController extends Controller
                     ['question' => 'I already sent out codes from a generator. Can I move those guests across?', 'answer' => 'The old codes cannot be brought in, because they are images with no order behind them. The guests can: on Pro, import the list from CSV onto an event with ticket types, with Send Email on, and each person imported as paid receives a confirmation with a code that scans. Tell them the new email replaces the old one.'],
                 ],
                 'cross_links' => [
-                    ['name' => 'Canva', 'route' => 'marketing.replace_canva', 'description' => 'The flyer the code gets printed on.'],
-                    ['name' => 'Google Forms', 'route' => 'marketing.replace_google_forms', 'description' => 'The sign-up form the poster code usually opens.'],
+                    ['name' => 'Linktree', 'route' => 'marketing.replace_linktree', 'description' => 'Somewhere for the code on the poster to lead.'],
+                    ['name' => 'Squarespace', 'route' => 'marketing.replace_squarespace', 'description' => 'A calendar to embed in the site you already have.'],
                     ['name' => 'Google Sheets', 'route' => 'marketing.replace_google_sheets', 'description' => 'The list that gets ticked at the door.'],
                 ],
                 'related_features' => [
@@ -7988,7 +7904,7 @@ class MarketingController extends Controller
                 ],
                 'cross_links' => [
                     ['name' => 'Linktree', 'route' => 'marketing.replace_linktree', 'description' => 'The link in your bio, listing every date.'],
-                    ['name' => 'Canva', 'route' => 'marketing.replace_canva', 'description' => 'The image you post for each week of events.'],
+                    ['name' => 'QR Code Generators', 'route' => 'marketing.replace_qr_code_generators', 'description' => 'A code on every ticket, scanned at the door in a phone browser.'],
                     ['name' => 'Mailchimp', 'route' => 'marketing.replace_mailchimp', 'description' => 'The email that tells your list what is on.'],
                 ],
                 'related_features' => [
@@ -8089,7 +8005,7 @@ class MarketingController extends Controller
                     ['question' => 'Can I put the calendar on my own website?', 'answer' => 'The snippet from the Embed dialog places the live calendar on a site that accepts an iframe, free on every plan, and it updates when your events change. The ticket purchase form can be embedded as well, on Pro.'],
                 ],
                 'cross_links' => [
-                    ['name' => 'Trello', 'route' => 'marketing.replace_trello', 'description' => 'When each event is a card on a board, not a row in a database.'],
+                    ['name' => 'Linktree', 'route' => 'marketing.replace_linktree', 'description' => 'The link in your bio, listing every date.'],
                     ['name' => 'Google Sheets', 'route' => 'marketing.replace_google_sheets', 'description' => 'When the events list and the guest list are tabs in a spreadsheet.'],
                     ['name' => 'Calendly', 'route' => 'marketing.replace_calendly', 'description' => 'When the thing to publish is bookable time slots, not dated events.'],
                 ],

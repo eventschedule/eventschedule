@@ -1854,7 +1854,7 @@
 
                 <div class="fm-near" data-reveal-group="70">
                     @foreach ([
-                        ['/for-food-trucks-and-vendors', 'Food Trucks & Vendors'],
+                        ['/for-craft-fairs', 'Craft Fairs'],
                         ['/for-breweries-and-wineries', 'Breweries & Wineries'],
                         ['/for-community-centers', 'Community Centers'],
                         ['/for-curators', 'Curators'],

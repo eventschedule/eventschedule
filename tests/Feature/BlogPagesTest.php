@@ -116,7 +116,7 @@ class BlogPagesTest extends TestCase
 
         // Tailwind cannot see a class assembled at run time, so these never reach the stylesheet.
         $this->assertDoesNotMatchRegularExpression('~class="[^"]*\bfrom-(?:teal|cyan|fuchsia|violet|indigo|purple|pink|rose|amber|orange|emerald|sky)-\d00 to-~', $html);
-        $this->assertStringContainsString('https://eventschedule.test/for-museums', str_replace(config('app.url'), 'https://eventschedule.test', $html), 'the card still leads to the audience page');
+        $this->assertStringContainsString('https://eventschedule.test/for-art-galleries', str_replace(config('app.url'), 'https://eventschedule.test', $html), 'the card still leads to the audience page');
     }
 
     public function test_use_cases_is_not_lit_on_a_post_whose_slug_starts_with_for(): void

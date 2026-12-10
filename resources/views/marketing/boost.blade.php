@@ -1568,7 +1568,7 @@
                 <div data-reveal class="es-launch-card flex flex-col p-7">
                     <h3 class="es-launch-ink mb-4 text-xl font-bold">Popular with</h3>
                     <div class="space-y-3">
-                        @foreach ([['/for-venues', 'Venues'], ['/for-musicians', 'Musicians'], ['/for-bars', 'Bars']] as [$popHref, $popName])
+                        @foreach ([['/for-venues', 'Venues'], ['/for-live-concerts', 'Live Concerts'], ['/for-bars', 'Bars']] as [$popHref, $popName])
                             <a href="{{ marketing_url($popHref) }}" class="es-launch-inset es-launch-hover group/link flex items-center justify-between p-3 transition-all">
                                 <span class="es-launch-hover-title es-launch-ink text-sm font-semibold transition-colors">{{ $popName }}</span>
                                 <svg aria-hidden="true" class="es-launch-hover-arrow es-launch-muted h-4 w-4 transition-colors rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
