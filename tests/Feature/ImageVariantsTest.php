@@ -458,6 +458,40 @@ class ImageVariantsTest extends TestCase
         $this->assertSame(1920, $width);
     }
 
+    /** A width past the unmeasured one that this process cannot afford records the narrower picture, or is too large. */
+    public function test_a_wide_width_that_cannot_be_afforded_records_the_narrower_picture_or_is_too_large(): void
+    {
+        $this->storeFlyer('background_tight.png', 2600, 1400);
+        // Room to decode (under VARIANT_MAX_PIXELS, so never measured) but not to resample 2600x1400.
+        $ceiling = memory_get_usage(true) + 20 * 1024 * 1024;
+
+        $both = ImageUtils::generateStoredVariants('background_tight.png', [1920, 3840], $ceiling);
+        $this->assertSame('background_tight_w1920.webp', $both[1920]['filename']);
+        $this->assertSame('background_tight_w1920.webp', $both[3840]['filename'], 'the narrower picture, recorded again');
+        Storage::assertMissing(ImageUtils::storagePathFor('background_tight_w3840.webp'));
+
+        $alone = ImageUtils::generateStoredVariants('background_tight.png', [3840], $ceiling);
+        $this->assertFalse($alone[3840]['ok']);
+        $this->assertSame('too_large', $alone[3840]['reason']);
+        $this->assertSame(['w' => 2600, 'h' => 1400], $alone[3840]['src']);
+    }
+
+    public function test_a_webp_original_is_read(): void
+    {
+        $image = imagecreatetruecolor(800, 600);
+        imagefill($image, 0, 0, imagecolorallocate($image, 30, 90, 200));
+        $temp = tempnam(sys_get_temp_dir(), 'fixture_').'.webp';
+        imagewebp($image, $temp);
+        imagedestroy($image);
+        Storage::put(ImageUtils::storagePathFor('flyer_webp.webp'), file_get_contents($temp));
+        @unlink($temp);
+
+        $result = ImageUtils::generateStoredVariants('flyer_webp.webp', [480]);
+
+        $this->assertTrue($result[480]['ok'], $result[480]['reason'] ?? '');
+        $this->assertSame(['w' => 800, 'h' => 600], $result[480]['src']);
+    }
+
     public function test_only_the_background_asks_for_the_widest_width(): void
     {
         $role = new Role;

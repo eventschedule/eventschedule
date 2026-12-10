@@ -145,7 +145,7 @@ class CalendarEventCardCharacterizationTest extends TestCase
     public function test_a_password_protected_card_leaves_out_what_the_page_hides(): void
     {
         $owner = $this->createOwner();
-        $role = $this->createRole($owner, 'talent');
+        $role = $this->createRole($owner, 'talent', ['event_custom_fields' => ['field_room' => ['name' => 'Room', 'type' => 'string', 'index' => 1]]]);
         $talent = $this->createRole($this->createOwner(), 'talent', ['name' => 'The Act']);
         $event = $this->createEvent($role, [
             'short_description' => 'A secret night',
@@ -154,6 +154,8 @@ class CalendarEventCardCharacterizationTest extends TestCase
             'coupon_code' => 'SAVE10',
             'event_password' => 'open sesame',
             'flyer_image_url' => 'flyer_abc.png',
+            'creator_role_id' => $role->id,
+            'custom_field_values' => ['field_room' => 'Hall B'],
         ]);
         $this->attach($event, $talent, true);
         $venue = $this->createRole($this->createOwner(), 'venue', ['name' => 'Elsewhere Hall']);
@@ -182,7 +184,7 @@ class CalendarEventCardCharacterizationTest extends TestCase
             }
         }
         $this->assertSame($open['name'], $card['name'], 'the name is still shown');
-        foreach (['talent', 'videos', 'recent_comments', 'photos', 'polls', 'parts'] as $key) {
+        foreach (['talent', 'videos', 'recent_comments', 'photos', 'polls', 'parts', 'custom_field_values'] as $key) {
             $this->assertNotEmpty($open[$key], "{$key}: the open card has it, so the locked one leaving it out means something");
         }
         $this->assertNotNull($open['venue_guest_url'], 'the open card links the venue');
