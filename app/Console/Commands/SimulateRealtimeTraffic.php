@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Realtime\RealtimeTracker;
+use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -215,7 +216,7 @@ class SimulateRealtimeTraffic extends Command
         ], $values);
 
         foreach (['started_at', 'last_seen_at', 'ended_at'] as $column) {
-            if ($row[$column] instanceof \DateTimeInterface) {
+            if ($row[$column] instanceof CarbonInterface) {
                 $row[$column] = RealtimeTracker::ts($row[$column]);
             }
         }

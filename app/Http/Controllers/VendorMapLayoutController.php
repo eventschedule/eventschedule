@@ -66,7 +66,7 @@ class VendorMapLayoutController extends Controller
         abort_unless($role->isVenue(), 404);
 
         $map = VendorMap::where('role_id', $role->id)->first();
-        abort_unless($map, 404);
+        abort_unless($map !== null, 404);
         $map->setRelation('role', $role);
 
         return [$role, $map];

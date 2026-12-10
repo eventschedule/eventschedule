@@ -437,7 +437,7 @@ class ApiAppointmentController extends Controller
 
             $options = $field['options'] ?? [];
             if (is_string($options)) {
-                $options = array_values(array_filter(array_map('trim', explode(',', $options)), 'strlen'));
+                $options = array_values(array_filter(array_map('trim', explode(',', $options)), fn ($option) => $option !== ''));
             }
 
             $questions[] = [

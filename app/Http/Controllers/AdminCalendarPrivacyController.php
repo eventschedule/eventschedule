@@ -244,7 +244,7 @@ class AdminCalendarPrivacyController extends Controller
         }
 
         $role = $this->role($hash);
-        abort_unless($role->user, 404);
+        abort_unless($role->user !== null, 404);
 
         $locale = $request->query('lang') === 'en' ? 'en' : $this->ownerLocale($role);
 

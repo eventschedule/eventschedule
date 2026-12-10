@@ -720,8 +720,8 @@ class TicketPresets
             return $ticket->type ? $ticket->type.' '.$price : $price;
         })->all();
 
-        $limited = $tickets->filter(fn ($ticket) => $ticket->quantity)->sum('quantity');
-        $parts[] = $limited && $tickets->every(fn ($ticket) => $ticket->quantity)
+        $limited = $tickets->filter(fn ($ticket) => $ticket->quantity > 0)->sum('quantity');
+        $parts[] = $limited && $tickets->every(fn ($ticket) => $ticket->quantity > 0)
             ? trans_choice('messages.ticket_preset_places', (int) $limited, ['count' => (int) $limited])
             : __('messages.ticket_preset_no_limit');
 

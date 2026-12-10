@@ -89,7 +89,7 @@ class RoleMergeController extends Controller
 
         $message = str_replace(
             [':count', ':target'],
-            [$eventCount, $target->getDisplayName(false)],
+            [(string) $eventCount, $target->getDisplayName(false)],
             __('messages.merged_into_count')
         );
 
@@ -388,13 +388,13 @@ class RoleMergeController extends Controller
         if ($skipped->isNotEmpty()) {
             $message = str_replace(
                 [':done', ':total', ':skipped', ':target'],
-                [$validated->count(), $sources->count(), $skipped->count(), $target->getDisplayName(false)],
+                [(string) $validated->count(), (string) $sources->count(), (string) $skipped->count(), $target->getDisplayName(false)],
                 __('messages.merge_venues_partial_result')
             );
         } else {
             $message = str_replace(
                 [':count', ':target'],
-                [$eventCount, $target->getDisplayName(false)],
+                [(string) $eventCount, $target->getDisplayName(false)],
                 __('messages.merged_into_count')
             );
         }
@@ -634,13 +634,13 @@ class RoleMergeController extends Controller
         if ($skipped->isNotEmpty()) {
             $message = str_replace(
                 [':done', ':total', ':skipped', ':target'],
-                [$validated->count(), $sources->count(), $skipped->count(), $target->getDisplayName(false)],
+                [(string) $validated->count(), (string) $sources->count(), (string) $skipped->count(), $target->getDisplayName(false)],
                 __($type === 'venue' ? 'messages.merge_venues_partial_result' : 'messages.merge_participants_partial_result')
             );
         } else {
             $message = str_replace(
                 [':count', ':target'],
-                [$eventCount, $target->getDisplayName(false)],
+                [(string) $eventCount, $target->getDisplayName(false)],
                 __('messages.merged_into_count')
             );
         }

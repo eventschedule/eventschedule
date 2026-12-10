@@ -295,7 +295,7 @@ trait CalendarDataTrait
         }
 
         return [
-            'uniqueCategoryIds' => array_values(array_keys($uniqueCategoryIds)),
+            'uniqueCategoryIds' => array_keys($uniqueCategoryIds),
             'hasOnlineEvents' => $hasOnlineEvents,
         ];
     }

@@ -827,7 +827,7 @@ class AppointmentService
      * cancelled, and on the schedule that owns each accepted or still waiting for an answer. Each
      * is padded by its own type's buffers.
      *
-     * @param  \Closure(Builder): void  $whose
+     * @param  \Closure(Builder): mixed  $whose
      * @return array<int,array{0:Carbon,1:Carbon}>
      */
     protected function bookingIntervals(\Closure $whose, Carbon $padStart, Carbon $padEnd, ?int $excludeEventId): array

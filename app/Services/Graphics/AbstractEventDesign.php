@@ -1622,7 +1622,7 @@ abstract class AbstractEventDesign
                 $lineWidth = $this->getTextWidth($line, $fontSize, $lineFontPath);
                 $lineLeftOffset = $this->getTextLeftOffset($line, $fontSize, $lineFontPath);
                 $lineX = $centerX - ($lineWidth / 2) - $lineLeftOffset;
-                $this->addText($line, $lineX, $startY, $fontSize, $color, $weight);
+                $this->addText($line, $lineX, (int) $startY, $fontSize, $color, $weight);
                 $startY += $fontSize * self::DEFAULT_LINE_HEIGHT;
             }
         } else {

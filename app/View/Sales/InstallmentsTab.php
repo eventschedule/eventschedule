@@ -116,7 +116,7 @@ final class InstallmentsTab
                 'amount' => (float) $i->amount,
                 'currency' => $p->currency,
             ]))
-            ->filter(fn ($r) => $r['month'])
+            ->filter(fn ($r) => $r['month'] !== null)
             ->groupBy(fn ($r) => $r['currency'].'|'.$r['month'])
             ->map(fn ($group) => [
                 'month' => $group->first()['month'],

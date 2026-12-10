@@ -337,7 +337,7 @@ class ParticipantBookingController extends Controller
         }
 
         if ($action === 'unlink') {
-            abort_unless($booking, 404);
+            abort_unless($booking !== null, 404);
             if ($booking->participant_id) {
                 ParticipantBookings::unlink($booking);
             }
@@ -560,7 +560,7 @@ class ParticipantBookingController extends Controller
         $path = $thumb ? ($row->thumb_path ?: $row->path) : $row->path;
         $mime = $thumb && $row->thumb_path ? 'image/jpeg' : (string) $row->mime;
         $stream = ParticipantFiles::readStream($path);
-        abort_unless($stream, 404);
+        abort_unless($stream !== null, 404);
 
         $inline = ParticipantFiles::showsInline($mime) && ! $request->boolean('download');
         $name = $row->original_name ?: 'file';
@@ -599,7 +599,7 @@ class ParticipantBookingController extends Controller
         [$role, $editor] = $this->scheduleFor($request, $subdomain);
 
         $id = (int) UrlUtils::decodeId($ref);
-        abort_unless($id, 404);
+        abort_unless($id !== 0, 404);
 
         if ($by === 'p') {
             abort_unless(ParticipantDirectory::includes($role, $id), 404);
@@ -619,7 +619,7 @@ class ParticipantBookingController extends Controller
     private function scheduleFor(Request $request, string $subdomain): array
     {
         $user = $request->user();
-        abort_unless($user, 403);
+        abort_unless($user !== null, 403);
 
         $role = Role::subdomain($subdomain)->where('is_deleted', false)->firstOrFail();
 
@@ -634,9 +634,9 @@ class ParticipantBookingController extends Controller
 
     private function itemOf(?ParticipantBooking $booking, string $item): ParticipantBookingItem
     {
-        abort_unless($booking, 404);
+        abort_unless($booking !== null, 404);
         $id = (int) UrlUtils::decodeId($item);
-        abort_unless($id, 404);
+        abort_unless($id !== 0, 404);
 
         return ParticipantBookingItem::where('participant_booking_id', $booking->id)->where('id', $id)->firstOrFail();
     }

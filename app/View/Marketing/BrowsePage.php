@@ -45,7 +45,7 @@ final class BrowsePage
 
         // And the schedules hidden whole ("Hide schedule"), newest first, each with its Unhide.
         $hiddenSchedules = $isAdmin && ! $networkView
-            ? DiscoveryHiddenSchedule::with('role')->latest()->latest('id')->limit(100)->get()->filter(fn ($row) => $row->role)
+            ? DiscoveryHiddenSchedule::with('role')->latest()->latest('id')->limit(100)->get()->filter(fn ($row) => $row->role !== null)
             : collect();
 
         // The mixed wall: one poster for each schedule, local and from other sites, soonest first

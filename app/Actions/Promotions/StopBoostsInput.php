@@ -4,7 +4,6 @@ namespace App\Actions\Promotions;
 
 use App\Models\BoostCampaign;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -14,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 final readonly class StopBoostsInput
 {
     public function __construct(
-        /** @var Builder<BoostCampaign>|HasMany<BoostCampaign, Model> */
+        /** @var Builder<BoostCampaign>|HasMany<BoostCampaign, *> */
         public Builder|HasMany $boosts,
         /** the warning a boost that could not be stopped is logged under */
         public string $failure,

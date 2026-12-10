@@ -168,7 +168,7 @@ class RoleFollowController extends Controller
         }
 
         return redirect(route('following'))
-            ->with('message', str_replace(':count', $count, __('messages.unfollowed_roles_count')));
+            ->with('message', str_replace(':count', (string) $count, __('messages.unfollowed_roles_count')));
     }
 
     public function following()

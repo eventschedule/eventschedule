@@ -77,14 +77,14 @@ final class ApplyRecurrence
                 fn ($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)
             );
             sort($includeDates);
-            $event->recurring_include_dates = ! empty($includeDates) ? array_values($includeDates) : null;
+            $event->recurring_include_dates = ! empty($includeDates) ? $includeDates : null;
 
             $excludeDates = array_filter(
                 array_unique($choice->input('recurring_exclude_dates', [])),
                 fn ($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)
             );
             sort($excludeDates);
-            $event->recurring_exclude_dates = ! empty($excludeDates) ? array_values($excludeDates) : null;
+            $event->recurring_exclude_dates = ! empty($excludeDates) ? $excludeDates : null;
         } else {
             $event->recurring_include_dates = null;
             $event->recurring_exclude_dates = null;

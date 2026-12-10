@@ -933,7 +933,7 @@ class Sale extends Model
         $data->updated_at = $this->updated_at ? $this->updated_at->toIso8601String() : null;
 
         // Include tickets
-        $data->tickets = $this->saleTickets->filter(fn ($saleTicket) => $saleTicket->ticket)
+        $data->tickets = $this->saleTickets->filter(fn ($saleTicket) => $saleTicket->ticket !== null)
             ->map(function ($saleTicket) {
                 $row = [
                     'ticket_id' => UrlUtils::encodeId($saleTicket->ticket_id),

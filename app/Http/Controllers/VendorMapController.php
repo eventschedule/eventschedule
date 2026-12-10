@@ -499,7 +499,7 @@ class VendorMapController extends Controller
     {
         $role = $this->roleFor($subdomain);
         $map = VendorMap::where('role_id', $role->id)->first();
-        abort_unless($map, 404);
+        abort_unless($map !== null, 404);
         $map->setRelation('role', $role);
 
         return [$role, $map];
