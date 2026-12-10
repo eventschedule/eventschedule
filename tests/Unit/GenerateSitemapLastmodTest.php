@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Console\Commands\GenerateSitemapLastmod;
+use App\Services\Marketing\ReplacementData;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
@@ -138,6 +139,15 @@ class GenerateSitemapLastmodTest extends TestCase
             $this->assertLessThan($to, $from, $key);
             // The block ends on its own closing bracket, before the next competitor begins.
             $this->assertMatchesRegularExpression('/^\s*\],\s*$/', $lines[$to - 1], $key);
+        }
+
+        // A replacement tool's block is in the method ReplacementData::for() names for it.
+        foreach (['google-forms' => 'googleForms', 'trello' => 'trello'] as $key => $method) {
+            $source = $this->invokePrivate('sharedDataSource', [['tool' => $key]]);
+            $own = new ReflectionMethod(ReplacementData::class, $method);
+
+            $this->assertGreaterThan($own->getStartLine(), $source['lines'][0], $key);
+            $this->assertLessThan($own->getEndLine(), $source['lines'][1], $key);
         }
     }
 

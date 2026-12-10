@@ -7,8 +7,9 @@ namespace App\Services\Marketing;
  * tests/fixtures/replacement_data.json pins the result byte for byte
  * (MarketingDataCharacterizationTest).
  *
- * GenerateSitemapLastmod dates each replacement page from its own `'<key>' => [` block in for(),
- * so a block stays one literal entry of the array there.
+ * GenerateSitemapLastmod dates each replacement page from its own `'<key>' => [` block, in the
+ * method for() names for that key, so a tool's method returns it keyed by its name and the block
+ * stays one literal entry there.
  */
 class ReplacementData
 {
@@ -16,7 +17,32 @@ class ReplacementData
 
     public static function for(string $tool): array
     {
-        $tools = [
+        // Each tool is a method of its own, which returns it keyed by its name: the block keeps
+        // the lines it has always had, so GenerateSitemapLastmod still dates the page from them.
+        $tools = match ($tool) {
+            'google-forms' => self::googleForms(),
+            'mailchimp' => self::mailchimp(),
+            'canva' => self::canva(),
+            'linktree' => self::linktree(),
+            'google-sheets' => self::googleSheets(),
+            'calendly' => self::calendly(),
+            'surveymonkey' => self::surveymonkey(),
+            'doodle' => self::doodle(),
+            'qr-code-generators' => self::qrCodeGenerators(),
+            'squarespace' => self::squarespace(),
+            'notion' => self::notion(),
+            'trello' => self::trello(),
+            default => [],
+        };
+
+        return array_merge($tools[$tool], [
+            'githubStars' => GitHubUtils::getStars(),
+        ]);
+    }
+
+    private static function googleForms(): array
+    {
+        return [
             'google-forms' => [
                 'name' => 'Google Forms',
                 'tagline' => 'A form collects answers. An event needs places counted, a ticket sent and a list that works at the door.',
@@ -119,6 +145,12 @@ class ReplacementData
                     ['name' => 'Check-in', 'route' => 'marketing.check_in', 'description' => 'Scan each QR code at the door from a phone browser, on every plan.'],
                 ],
             ],
+        ];
+    }
+
+    private static function mailchimp(): array
+    {
+        return [
             'mailchimp' => [
                 'name' => 'Mailchimp',
                 'tagline' => 'New events email your subscribers by themselves and ticket buyers are already a list, within a monthly allowance worth reading before you move.',
@@ -221,6 +253,12 @@ class ReplacementData
                     ['name' => 'Event Graphics', 'route' => 'marketing.event_graphics', 'description' => 'One image and caption of your upcoming events, for the social post.'],
                 ],
             ],
+        ];
+    }
+
+    private static function canva(): array
+    {
+        return [
             'canva' => [
                 'name' => 'Canva',
                 'tagline' => 'Design the poster once in Canva, then let the line-up image, the sizes and the caption be generated from your events.',
@@ -322,6 +360,12 @@ class ReplacementData
                     ['name' => 'Newsletters', 'route' => 'marketing.newsletters', 'description' => 'An Events block that shows each event with its flyer.'],
                 ],
             ],
+        ];
+    }
+
+    private static function linktree(): array
+    {
+        return [
             'linktree' => [
                 'name' => 'Linktree',
                 'tagline' => 'Put your calendar behind the link in your bio, so the next show is listed without a link being added or taken down.',
@@ -423,6 +467,12 @@ class ReplacementData
                     ['name' => 'Newsletters', 'route' => 'marketing.newsletters', 'description' => 'The digest of new events, and what the monthly allowance covers.'],
                 ],
             ],
+        ];
+    }
+
+    private static function googleSheets(): array
+    {
+        return [
             'google-sheets' => [
                 'name' => 'Google Sheets',
                 'tagline' => 'The guest list stops being a sheet you keep up by hand: each registration, payment and door scan writes its own row.',
@@ -525,6 +575,12 @@ class ReplacementData
                     ['name' => 'Ticketing', 'route' => 'marketing.ticketing', 'description' => 'Priced tickets on Pro, with every sale recorded as it is paid.'],
                 ],
             ],
+        ];
+    }
+
+    private static function calendly(): array
+    {
+        return [
             'calendly' => [
                 'name' => 'Calendly',
                 'tagline' => 'Keep bookable hours for one-to-one time, and give classes, workshops and tours a dated page with places and tickets.',
@@ -627,6 +683,12 @@ class ReplacementData
                     ['name' => 'Ticketing', 'route' => 'marketing.ticketing', 'description' => 'Ticket types with a price on Pro, with no platform fee.'],
                 ],
             ],
+        ];
+    }
+
+    private static function surveymonkey(): array
+    {
+        return [
             'surveymonkey' => [
                 'name' => 'SurveyMonkey',
                 'tagline' => 'Ask how it went without uploading a list, and take sign-ups on a page that knows the date.',
@@ -729,6 +791,12 @@ class ReplacementData
                     ['name' => 'Feedback', 'route' => 'marketing.feedback', 'description' => 'A rating and a comment from each booking after the event, on Pro.'],
                 ],
             ],
+        ];
+    }
+
+    private static function doodle(): array
+    {
+        return [
             'doodle' => [
                 'name' => 'Doodle',
                 'tagline' => 'Doodle finds the date. This is for everything that comes after the date is booked.',
@@ -831,6 +899,12 @@ class ReplacementData
                     ['name' => 'Recurring Events', 'route' => 'marketing.recurring_events', 'description' => 'One event for every Tuesday, with dates you can skip or add.'],
                 ],
             ],
+        ];
+    }
+
+    private static function qrCodeGenerators(): array
+    {
+        return [
             'qr-code-generators' => [
                 'name' => 'QR Code Generators',
                 'short_name' => 'QR Code',
@@ -936,6 +1010,12 @@ class ReplacementData
                     ['name' => 'Event Graphics', 'route' => 'marketing.event_graphics', 'description' => 'A shareable image of your upcoming events, on every plan.'],
                 ],
             ],
+        ];
+    }
+
+    private static function squarespace(): array
+    {
+        return [
             'squarespace' => [
                 'name' => 'Squarespace',
                 'tagline' => 'Keep the website. Move the events off hand-built calendar entries and onto a schedule that repeats, takes sign-ups and sells tickets.',
@@ -1038,6 +1118,12 @@ class ReplacementData
                     ['name' => 'PayPal', 'route' => 'marketing.paypal', 'description' => 'Take ticket payments through your own PayPal account.'],
                 ],
             ],
+        ];
+    }
+
+    private static function notion(): array
+    {
+        return [
             'notion' => [
                 'name' => 'Notion',
                 'tagline' => 'A published Notion calendar shows people your events. Registering, paying and saving the date all happen somewhere else.',
@@ -1140,6 +1226,12 @@ class ReplacementData
                     ['name' => 'Calendar Sync', 'route' => 'marketing.calendar_sync', 'description' => 'Two-way sync with Google Calendar, Outlook and CalDAV, on every plan.'],
                 ],
             ],
+        ];
+    }
+
+    private static function trello(): array
+    {
+        return [
             'trello' => [
                 'name' => 'Trello',
                 'tagline' => 'A card can plan an event. It cannot publish it, take a registration for it or sell a ticket to it.',
@@ -1243,9 +1335,5 @@ class ReplacementData
                 ],
             ],
         ];
-
-        return array_merge($tools[$tool], [
-            'githubStars' => GitHubUtils::getStars(),
-        ]);
     }
 }

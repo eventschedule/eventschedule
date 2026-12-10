@@ -32,9 +32,9 @@ use Illuminate\Support\Facades\Route;
  *   2. Follow @include() one level at a time, so a page whose body lives in a shared partial
  *      (both federation docs pages) tracks that partial.
  *   3. A view shared by several routes (compare-single, replace-single) also tracks the data block
- *      that distinguishes this page from its siblings - `'<key>' => [` inside ComparisonData or
- *      ReplacementData, the key being the route's own default - via `git log -L`, falling back to
- *      the whole file.
+ *      that distinguishes this page from its siblings - `'<key>' => [` inside ComparisonData::for(),
+ *      or inside the method ReplacementData::for() names for the key, the key being the route's own
+ *      default - via `git log -L`, falling back to the whole file.
  *   4. The date is the newest `git log -1 --format=%cI` across that file set, as a plain Y-m-d in
  *      UTC. A source the working tree has already changed is dated TODAY instead of read from git,
  *      and a view that exists but has no history at all - a page being added in the commit being
@@ -312,7 +312,7 @@ class GenerateSitemapLastmod extends Command
 
         $key = $defaults[$param];
         [$dataClass, $dataMethod] = self::DATA_METHODS[$param];
-        $reflection = new \ReflectionMethod($dataClass, $dataMethod);
+        $reflection = $this->pageMethod(new \ReflectionMethod($dataClass, $dataMethod), $key);
         $path = (string) $reflection->getFileName();
 
         if (! str_starts_with($path, base_path().DIRECTORY_SEPARATOR)) {
@@ -344,6 +344,25 @@ class GenerateSitemapLastmod extends Command
         }
 
         return $whole;
+    }
+
+    /**
+     * The method that holds a page's block. A data method may name a method of its own for each key
+     * (`'trello' => self::trello(),` in a match, as ReplacementData::for() does), which returns the
+     * block keyed by its name with the lines and indentation it had, so `git log -L` still follows
+     * them; otherwise the block is in the data method itself.
+     */
+    private function pageMethod(\ReflectionMethod $data, string $key): \ReflectionMethod
+    {
+        $lines = array_slice((array) file((string) $data->getFileName()), $data->getStartLine() - 1, $data->getEndLine() - $data->getStartLine() + 1);
+
+        foreach ($lines as $line) {
+            if (preg_match("/^\s*'".preg_quote($key, '/')."' => self::(\w+)\(\),\s*$/", (string) $line, $m)) {
+                return new \ReflectionMethod($data->class, $m[1]);
+            }
+        }
+
+        return $data;
     }
 
     /**

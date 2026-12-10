@@ -13,5 +13,4 @@ return [
     'App\\Services\\Ai\\EventParser::enrichParsedEvents' => 601, // Lane 18b: GeminiUtils::enrichParsedEvents() moved whole out of app/Utils (not budgeted there), not new code
     'App\\Services\\Ai\\GeminiClient::sendRequest' => 216, // Lane 18b: GeminiUtils::sendRequest() moved whole out of app/Utils (not budgeted there), not new code
     'App\\Services\\Marketing\\ComparisonData::for' => 4749,
-    'App\\Services\\Marketing\\ReplacementData::for' => 1234,
 ];
