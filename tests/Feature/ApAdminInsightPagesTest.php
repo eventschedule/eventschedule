@@ -209,7 +209,11 @@ class ApAdminInsightPagesTest extends TestCase
         $html = $response->getContent();
         $this->assertStringContainsString('data-all="'.$email.'" data-organizers="'.$emailOrganizers.'">'.number_format($emailOrganizers).'<', $html);
         $this->assertSame(1, preg_match('/data-segment="organizers" aria-pressed="true"/', $html));
-        $this->assertStringContainsString('data: signupSeries.organizers[0]', $html);
+        // The chart opens on organizers too (resources/js/pages/admin-users.js, lane I), from the series the island carries.
+        $this->assertStringContainsString('data: signupSeries.organizers[0]', file_get_contents(resource_path('js/pages/admin-users.js')));
+        $this->assertContains('resources/js/pages/admin-users.js', app('request')->attributes->get('page_vite_entries', []));
+        preg_match('/window\\.AdminUsersConfig = (\\{.*\\});/', $html, $island);
+        $this->assertSame($trend['emailOrganizers'], json_decode($island[1], true)['trend']['emailOrganizers']);
     }
 
     public function test_the_funnel_draws_what_the_service_counted(): void

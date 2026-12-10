@@ -15,7 +15,6 @@
 
 return [
     'resources/views/admin/support.blade.php' => 337,
-    'resources/views/admin/users.blade.php' => 330,
     'resources/views/appointments/book-type.blade.php' => 469,
     'resources/views/auth/register.blade.php' => 1730,
     'resources/views/boost/create-advanced.blade.php' => 346,

@@ -655,337 +655,41 @@
     {{-- Chart.js --}}
     <script src="{{ asset('js/chart.min.js') }}" {!! nonce_attr() !!}></script>
 
+    {{-- The page's script is resources/js/pages/admin-users.js, named on the request so layouts/app
+         loads it ahead of app.js; what the server tells it is this island, each chart's numbers only
+         where the page draws that chart. --}}
+    @php
+        request()->attributes->set('page_vite_entries', array_merge(request()->attributes->get('page_vite_entries', []), ['resources/js/pages/admin-users.js']));
+        $adminUsersChart = fn ($rows, string $label) => $rows->count() > 0
+            ? ['labels' => $rows->pluck($label)->toArray(), 'data' => $rows->pluck('count')->toArray()]
+            : null;
+        $adminUsersConfig = [
+            'labels' => [
+                'email' => __('messages.email'),
+                'google' => __('messages.google'),
+                'hybrid' => __('messages.hybrid'),
+                'users' => __('messages.users'),
+                'visitorToSignup' => __('messages.funnel_visitor_to_signup'),
+                'signupToSchedule' => __('messages.funnel_signup_to_schedule'),
+                'signupToEvent' => __('messages.funnel_signup_to_event'),
+            ],
+            'counts' => ['email' => $emailUsers, 'google' => $googleUsers, 'hybrid' => $hybridUsers],
+            'trend' => collect($trendData)->only(['emailUsers', 'googleUsers', 'hybridUsers', 'emailOrganizers', 'googleOrganizers', 'hybridOrganizers', 'labels'])->all(),
+            'utmSourcesInPeriod' => $adminUsersChart($utmSourcesInPeriod, 'utm_source'),
+            'topUtmSources' => $adminUsersChart($topUtmSources, 'utm_source'),
+            'topReferrerDomains' => $adminUsersChart($topReferrerDomains, 'domain'),
+            'funnel' => array_merge([
+                'isRtl' => is_rtl(),
+                'lastIndex' => $funnelTrend['last_index'],
+                'hasTraffic' => (bool) $funnelTrend['has_traffic'],
+                'signupToSchedule' => $funnelTrend['signup_to_schedule'],
+                'signupToEvent' => $funnelTrend['signup_to_event'],
+                'labels' => $funnelTrend['labels'],
+            ], $funnelTrend['has_traffic'] ? ['visitorToSignup' => $funnelTrend['visitor_to_signup']] : []),
+        ];
+    @endphp
     <script {!! nonce_attr() !!}>
-        function initCharts() {
-            if (typeof Chart === 'undefined') {
-                setTimeout(initCharts, 50);
-                return;
-            }
-
-            // The portal's own palette, read from its tokens. This used to ask the operating
-            // system whether it was dark, so a light portal on a dark machine drew its charts
-            // with black gridlines; and a hex could not follow the six palettes.
-            const apStyle = getComputedStyle(document.documentElement);
-            const apColor = (token, fallback) => {
-                const value = apStyle.getPropertyValue(token).trim();
-                return value ? 'rgb(' + value.split(/\s+/).join(', ') + ')' : fallback;
-            };
-            const isDarkMode = document.documentElement.classList.contains('dark');
-
-            const textColor = apColor('--ap-ink-3', isDarkMode ? '#9CA3AF' : '#6B7280');
-            const gridColor = apColor('--ap-border', isDarkMode ? '#2d2d30' : '#E5E7EB');
-            const brandBlue = getComputedStyle(document.documentElement).getPropertyValue('--brand-blue').trim();
-            // One blue for the main series, the same blue at half strength beside it and grey for
-            // the third: the token is a hex in every palette.
-            const blueHalf = /^#[0-9a-f]{6}$/i.test(brandBlue) ? brandBlue + '80' : brandBlue;
-            const quietInk = apColor('--ap-ink-4', isDarkMode ? '#6B7280' : '#9CA3AF');
-
-            // Signup Method Donut Chart
-            const signupMethodCtx = document.getElementById('signupMethodChart').getContext('2d');
-            new Chart(signupMethodCtx, {
-                type: 'doughnut',
-                data: {
-                    labels: [@json(__('messages.email')), @json(__('messages.google')), @json(__('messages.hybrid'))],
-                    datasets: [{
-                        data: [{{ $emailUsers }}, {{ $googleUsers }}, {{ $hybridUsers }}],
-                        backgroundColor: [brandBlue, blueHalf, quietInk],
-                        borderColor: apColor('--ap-surface', isDarkMode ? '#252526' : '#FFFFFF'),
-                        borderWidth: 2
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: true,
-                    cutout: '60%',
-                    plugins: {
-                        legend: {
-                            display: false
-                        }
-                    }
-                }
-            });
-
-            // Signup Method Trend Chart (Stacked Bar)
-            const signupMethodTrendCtx = document.getElementById('signupMethodTrendChart').getContext('2d');
-            // Each method's sign-ups per period, all of them and organizers; the other accounts
-            // are the difference. The chart opens on organizers, as the buttons do.
-            const signupSeries = {
-                all: [@json($trendData['emailUsers']), @json($trendData['googleUsers']), @json($trendData['hybridUsers'])],
-                organizers: [@json($trendData['emailOrganizers']), @json($trendData['googleOrganizers']), @json($trendData['hybridOrganizers'])],
-            };
-            signupSeries.others = signupSeries.all.map((series, i) => series.map((n, j) => n - signupSeries.organizers[i][j]));
-            const signupMethodTrendChart = new Chart(signupMethodTrendCtx, {
-                type: 'bar',
-                data: {
-                    labels: @json($trendData['labels']),
-                    datasets: [
-                        {
-                            label: @json(__('messages.email')),
-                            data: signupSeries.organizers[0],
-                            backgroundColor: brandBlue,
-                            stack: 'signups'
-                        },
-                        {
-                            label: @json(__('messages.google')),
-                            data: signupSeries.organizers[1],
-                            backgroundColor: blueHalf,
-                            stack: 'signups'
-                        },
-                        {
-                            label: @json(__('messages.hybrid')),
-                            data: signupSeries.organizers[2],
-                            backgroundColor: quietInk,
-                            stack: 'signups'
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: {
-                                color: textColor,
-                                boxWidth: 12,
-                                padding: 8
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            stacked: true,
-                            grid: {
-                                color: gridColor
-                            },
-                            ticks: {
-                                color: textColor
-                            }
-                        },
-                        y: {
-                            stacked: true,
-                            beginAtZero: true,
-                            grid: {
-                                color: gridColor
-                            },
-                            ticks: {
-                                color: textColor,
-                                precision: 0
-                            }
-                        }
-                    }
-                }
-            });
-
-            // Organizers, other accounts or all: the chart and the three figures under it.
-            const segmentOn = 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-[inset_0_2px_4px_rgba(0,0,0,0.08)]'.split(' ');
-            const segmentOff = 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'.split(' ');
-            const numberFormat = new Intl.NumberFormat(document.documentElement.lang || undefined);
-            document.querySelectorAll('#signup-segments [data-segment]').forEach((button) => {
-                button.addEventListener('click', () => {
-                    const segment = button.dataset.segment;
-                    document.querySelectorAll('#signup-segments [data-segment]').forEach((other) => {
-                        const on = other === button;
-                        other.setAttribute('aria-pressed', on ? 'true' : 'false');
-                        other.classList.remove(...(on ? segmentOff : segmentOn));
-                        other.classList.add(...(on ? segmentOn : segmentOff));
-                    });
-                    signupMethodTrendChart.data.datasets.forEach((dataset, i) => { dataset.data = signupSeries[segment][i]; });
-                    signupMethodTrendChart.update();
-                    document.querySelectorAll('.page-stat-value[data-organizers]').forEach((figure) => {
-                        const all = Number(figure.dataset.all), organizers = Number(figure.dataset.organizers);
-                        figure.textContent = numberFormat.format(segment === 'all' ? all : segment === 'organizers' ? organizers : all - organizers);
-                    });
-                });
-            });
-
-            // UTM Sources Bar Chart (selected period)
-            @if($utmSourcesInPeriod->count() > 0)
-                const utmSourcesCtx = document.getElementById('utmSourcesChart').getContext('2d');
-                new Chart(utmSourcesCtx, {
-                    type: 'bar',
-                    data: {
-                        labels: @json($utmSourcesInPeriod->pluck('utm_source')->toArray()),
-                        datasets: [{
-                            label: @json(__('messages.users')),
-                            data: @json($utmSourcesInPeriod->pluck('count')->toArray()),
-                            backgroundColor: brandBlue
-                        }]
-                    },
-                    options: {
-                        indexAxis: 'y',
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false }
-                        },
-                        scales: {
-                            x: {
-                                beginAtZero: true,
-                                grid: { color: gridColor },
-                                ticks: { color: textColor, precision: 0 }
-                            },
-                            y: {
-                                grid: { display: false },
-                                ticks: { color: textColor }
-                            }
-                        }
-                    }
-                });
-            @endif
-
-            // UTM Top Sources Bar Chart (all time)
-            @if($topUtmSources->count() > 0)
-                const utmTopSourcesCtx = document.getElementById('utmTopSourcesChart').getContext('2d');
-                new Chart(utmTopSourcesCtx, {
-                    type: 'bar',
-                    data: {
-                        labels: @json($topUtmSources->pluck('utm_source')->toArray()),
-                        datasets: [{
-                            label: @json(__('messages.users')),
-                            data: @json($topUtmSources->pluck('count')->toArray()),
-                            backgroundColor: brandBlue
-                        }]
-                    },
-                    options: {
-                        indexAxis: 'y',
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false }
-                        },
-                        scales: {
-                            x: {
-                                beginAtZero: true,
-                                grid: { color: gridColor },
-                                ticks: { color: textColor, precision: 0 }
-                            },
-                            y: {
-                                grid: { display: false },
-                                ticks: { color: textColor }
-                            }
-                        }
-                    }
-                });
-            @endif
-
-            // Top Referrer Domains Bar Chart (all time)
-            @if($topReferrerDomains->count() > 0)
-                const topReferrersCtx = document.getElementById('topReferrersChart').getContext('2d');
-                new Chart(topReferrersCtx, {
-                    type: 'bar',
-                    data: {
-                        labels: @json($topReferrerDomains->pluck('domain')->toArray()),
-                        datasets: [{
-                            label: @json(__('messages.users')),
-                            data: @json($topReferrerDomains->pluck('count')->toArray()),
-                            backgroundColor: brandBlue
-                        }]
-                    },
-                    options: {
-                        indexAxis: 'y',
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false }
-                        },
-                        scales: {
-                            x: {
-                                beginAtZero: true,
-                                grid: { color: gridColor },
-                                ticks: { color: textColor, precision: 0 }
-                            },
-                            y: {
-                                grid: { display: false },
-                                ticks: { color: textColor }
-                            }
-                        }
-                    }
-                });
-            @endif
-
-            // Onboarding funnel: conversion rates over time
-            const onboardingCanvas = document.getElementById('onboardingFunnelChart');
-            if (onboardingCanvas) {
-                const funnelIsRtl = @json(is_rtl());
-                const funnelLastIndex = @json($funnelTrend['last_index']);
-                const dashLast = (ctx) => ctx.p1DataIndex === funnelLastIndex ? [6, 6] : undefined;
-                const funnelDatasets = [];
-                @if($funnelTrend['has_traffic'])
-                    funnelDatasets.push({
-                        label: @json(__('messages.funnel_visitor_to_signup')),
-                        data: @json($funnelTrend['visitor_to_signup']),
-                        borderColor: brandBlue,
-                        backgroundColor: brandBlue,
-                        spanGaps: true,
-                        tension: 0.3,
-                        segment: { borderDash: dashLast },
-                    });
-                @endif
-                funnelDatasets.push({
-                    label: @json(__('messages.funnel_signup_to_schedule')),
-                    data: @json($funnelTrend['signup_to_schedule']),
-                    borderColor: blueHalf,
-                    backgroundColor: blueHalf,
-                    spanGaps: true,
-                    tension: 0.3,
-                    segment: { borderDash: dashLast },
-                });
-                funnelDatasets.push({
-                    label: @json(__('messages.funnel_signup_to_event')),
-                    data: @json($funnelTrend['signup_to_event']),
-                    borderColor: quietInk,
-                    backgroundColor: quietInk,
-                    spanGaps: true,
-                    tension: 0.3,
-                    segment: { borderDash: dashLast },
-                });
-
-                new Chart(onboardingCanvas.getContext('2d'), {
-                    type: 'line',
-                    data: {
-                        labels: @json($funnelTrend['labels']),
-                        datasets: funnelDatasets,
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        interaction: { mode: 'index', intersect: false },
-                        plugins: {
-                            legend: {
-                                position: 'bottom',
-                                labels: { color: textColor, boxWidth: 12, padding: 8 }
-                            },
-                            tooltip: {
-                                callbacks: {
-                                    label: (c) => c.dataset.label + ': ' + (c.parsed.y === null ? 'n/a' : c.parsed.y + '%')
-                                }
-                            }
-                        },
-                        scales: {
-                            x: {
-                                reverse: funnelIsRtl,
-                                grid: { color: gridColor },
-                                ticks: { color: textColor }
-                            },
-                            y: {
-                                beginAtZero: true,
-                                suggestedMax: 100,
-                                grid: { color: gridColor },
-                                ticks: { color: textColor, callback: (v) => v + '%' }
-                            }
-                        }
-                    }
-                });
-            }
-        }
-
-        // Initialize charts when DOM is ready
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initCharts);
-        } else {
-            initCharts();
-        }
+        window.AdminUsersConfig = @json($adminUsersConfig);
     </script>
 
 </x-app-admin-layout>
