@@ -161,42 +161,7 @@ class NewsletterService
             AudienceMailGuard::flag($role->user, AudienceMailGuard::REASON_WORD);
         }
 
-        DB::beginTransaction();
-        try {
-            $chunk = [];
-            foreach ($recipients as $recipient) {
-                $chunk[] = [
-                    'newsletter_id' => $newsletter->id,
-                    'user_id' => $recipient->user_id,
-                    'email' => $recipient->email,
-                    'name' => $recipient->name,
-                    'token' => Str::random(64),
-                    'status' => 'pending',
-                ];
-                if (count($chunk) >= 500) {
-                    NewsletterRecipient::insert($chunk);
-                    $chunk = [];
-                }
-            }
-            if (! empty($chunk)) {
-                NewsletterRecipient::insert($chunk);
-            }
-            DB::commit();
-        } catch (\Throwable $e) {
-            // \Throwable, not \Exception. This is a RAW beginTransaction, so an \Error escaping
-            // here leaves the transaction open - and both cron rails carry on afterwards
-            // (ScheduleRunCommand catches Throwable per event; translateData does too), so every
-            // later write that minute lands in a doomed transaction and is lost at teardown, with
-            // the cache-backed tier keys surviving to mark the work done. Rolling back is correct
-            // for an \Error as well; the connection is usable again either way.
-            DB::rollBack();
-            $newsletter->update([
-                'status' => $newsletter->scheduled_at ? 'scheduled' : 'draft',
-                'send_token' => null,
-            ]);
-            $this->forgetEventsAsOf($newsletter);
-            report($e);
-
+        if (! $this->queueRecipients($newsletter, $recipients)) {
             return false;
         }
 
@@ -315,6 +280,54 @@ class NewsletterService
         // Schedule winner evaluation
         EvaluateAbTestWinner::dispatch($abTest->id)
             ->delay(now()->addHours($abTest->winner_wait_hours));
+
+        return true;
+    }
+
+    /**
+     * The claimed newsletter's recipient rows, pending, written in one transaction (send()). On a
+     * failure the newsletter is handed back to what it was and false is answered.
+     */
+    private function queueRecipients(Newsletter $newsletter, Collection $recipients): bool
+    {
+        DB::beginTransaction();
+        try {
+            $chunk = [];
+            foreach ($recipients as $recipient) {
+                $chunk[] = [
+                    'newsletter_id' => $newsletter->id,
+                    'user_id' => $recipient->user_id,
+                    'email' => $recipient->email,
+                    'name' => $recipient->name,
+                    'token' => Str::random(64),
+                    'status' => 'pending',
+                ];
+                if (count($chunk) >= 500) {
+                    NewsletterRecipient::insert($chunk);
+                    $chunk = [];
+                }
+            }
+            if (! empty($chunk)) {
+                NewsletterRecipient::insert($chunk);
+            }
+            DB::commit();
+        } catch (\Throwable $e) {
+            // \Throwable, not \Exception. This is a RAW beginTransaction, so an \Error escaping
+            // here leaves the transaction open - and both cron rails carry on afterwards
+            // (ScheduleRunCommand catches Throwable per event; translateData does too), so every
+            // later write that minute lands in a doomed transaction and is lost at teardown, with
+            // the cache-backed tier keys surviving to mark the work done. Rolling back is correct
+            // for an \Error as well; the connection is usable again either way.
+            DB::rollBack();
+            $newsletter->update([
+                'status' => $newsletter->scheduled_at ? 'scheduled' : 'draft',
+                'send_token' => null,
+            ]);
+            $this->forgetEventsAsOf($newsletter);
+            report($e);
+
+            return false;
+        }
 
         return true;
     }
