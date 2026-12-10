@@ -51,5 +51,6 @@ final readonly class NewsletterRefused
     /** The test send did not leave. */
     public const TEST_FAILED = 'test_failed';
 
+    /** @param  self::*  $code */
     public function __construct(public string $code, public array $params = []) {}
 }

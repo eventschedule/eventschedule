@@ -100,6 +100,7 @@ final readonly class CheckOutRefused
     /** Anything else that failed inside the transaction (reported). */
     public const ERROR = 'error';
 
+    /** @param  self::*  $code */
     public function __construct(
         public string $code,
         public array $params = [],

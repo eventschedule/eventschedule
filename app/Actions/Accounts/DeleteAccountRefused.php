@@ -14,5 +14,6 @@ final readonly class DeleteAccountRefused
     /** What the person made for other people's schedules could not be handed to their owners. */
     public const NOT_HANDED_OVER = 'not_handed_over';
 
+    /** @param  self::*  $code */
     public function __construct(public string $code) {}
 }

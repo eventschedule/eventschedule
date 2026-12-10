@@ -59,6 +59,8 @@ final class PlatformTrends
     /**
      * How the window is cut: by day up to a month, by week up to three, by month beyond, and the
      * period expression the series are grouped on.
+     *
+     * @return array{'daily'|'weekly'|'monthly', string, string, \Illuminate\Contracts\Database\Query\Expression}
      */
     private function grouping(Carbon $startDate, Carbon $endDate): array
     {
@@ -97,6 +99,8 @@ final class PlatformTrends
 
     /**
      * New verified accounts, the demo account left out: all of them, and by how they sign in.
+     *
+     * @param  'daily'|'weekly'|'monthly'  $formatKey
      */
     private function accountSeries($dateFormatExpr, string $formatKey, Carbon $startDate, Carbon $endDate): array
     {
@@ -171,6 +175,8 @@ final class PlatformTrends
 
     /**
      * New claimed schedules and new events, the demo's left out.
+     *
+     * @param  'daily'|'weekly'|'monthly'  $formatKey
      */
     private function contentSeries(string $formatKey, Carbon $startDate, Carbon $endDate): array
     {
@@ -216,6 +222,7 @@ final class PlatformTrends
         return [$schedulesTrend, $eventsTrend];
     }
 
+    /** @param  'daily'|'weekly'|'monthly'  $formatKey */
     private function revenueSeries(string $formatKey, Carbon $startDate, Carbon $endDate)
     {
         // Revenue trend (from analytics_events_daily)

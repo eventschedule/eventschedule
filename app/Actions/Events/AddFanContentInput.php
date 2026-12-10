@@ -4,6 +4,7 @@ namespace App\Actions\Events;
 
 use App\Models\Event;
 use App\Models\User;
+use App\Services\Events\FanContentRules;
 
 /**
  * A fan post for AddFanContent, as its door took it: the part already checked to be the event's (or
@@ -12,7 +13,7 @@ use App\Models\User;
 final readonly class AddFanContentInput
 {
     /**
-     * @param  string  $kind  FanContentRules::VIDEO, COMMENT or PHOTO
+     * @param  FanContentRules::VIDEO|FanContentRules::COMMENT|FanContentRules::PHOTO  $kind
      * @param  string  $content  a video's canonical YouTube address, a comment's text, or a stored photo's file name
      * @param  array<string, string>  $guest  a signed-out poster's guest_name and guest_email
      */

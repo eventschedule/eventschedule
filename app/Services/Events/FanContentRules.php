@@ -40,7 +40,9 @@ final class FanContentRules
      * Why a visitor may not post this kind of thing on the event's page at $role, whose subdomain is
      * the one in the address, or null if they may.
      *
+     * @param  self::VIDEO|self::COMMENT|self::PHOTO  $kind
      * @param  bool  $passwordGiven  whether they have entered the event's password, where it has one
+     * @return self::NOT_FOUND|self::NOT_TAKEN|self::PHOTO_LIMIT|null
      */
     public function refusal(Role $role, string $subdomain, string $kind, ?User $user, bool $passwordGiven): ?string
     {
@@ -59,7 +61,11 @@ final class FanContentRules
         return $this->isOpenTo($user, $subdomain, $passwordGiven) ? null : self::NOT_FOUND;
     }
 
-    /** Whether the event, or the schedule it leaves that to, has this kind of post switched on. */
+    /**
+     * Whether the event, or the schedule it leaves that to, has this kind of post switched on.
+     *
+     * @param  self::VIDEO|self::COMMENT|self::PHOTO  $kind
+     */
     private function takes(string $kind): bool
     {
         return match ($kind) {

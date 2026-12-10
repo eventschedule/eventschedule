@@ -13,7 +13,7 @@ final readonly class OfferRideInput
         public Event $event,
         public Role $role,
         public User $driver,
-        /** to_event, from_event or round_trip */
+        /** @var 'to_event'|'from_event'|'round_trip' as CarpoolOfferRequest validated it */
         public string $direction,
         /** The night of a series it is for; null for an event that happens once. */
         public ?string $eventDate,

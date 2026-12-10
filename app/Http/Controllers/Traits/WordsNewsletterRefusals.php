@@ -23,6 +23,7 @@ trait WordsNewsletterRefusals
             NewsletterRefused::NO_ADDRESS => __('messages.email_required'),
             NewsletterRefused::TOO_MANY_TESTS => __('messages.please_wait').'...',
             NewsletterRefused::TEST_FAILED => __('messages.test_email_failed'),
+            NewsletterRefused::NOT_SCHEDULED => __('messages.newsletter_not_scheduled'),
         };
     }
 
