@@ -281,7 +281,7 @@ function syncUploads() {
     }
     uploads.value.innerHTML = '';
     let at = 0;
-    props.sponsors.forEach((sponsor) => {
+    props.sponsors.forEach((sponsor, place) => {
         if (! sponsor.newFile) {
             return;
         }
@@ -294,7 +294,8 @@ function syncUploads() {
         fileInput.files = files.files;
         uploads.value.appendChild(fileInput);
 
-        [['names', sponsor.name], ['urls', sponsor.url], ['tiers', sponsor.tier]].forEach(([what, value]) => {
+        // Where it stands among the others, which the server puts it back to (SponsorUtils::placeUploads()).
+        [['names', sponsor.name], ['urls', sponsor.url], ['tiers', sponsor.tier], ['positions', String(place)]].forEach(([what, value]) => {
             const input = document.createElement('input');
             input.type = 'hidden';
             input.name = 'event_sponsor_' + what + '[' + at + ']';

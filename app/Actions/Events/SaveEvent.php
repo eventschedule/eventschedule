@@ -1119,14 +1119,18 @@ final class SaveEvent
                 $newNames = $fields->input('event_sponsor_names', []);
                 $newUrls = $fields->input('event_sponsor_urls', []);
                 $newTiers = $fields->input('event_sponsor_tiers', []);
+                // Where each upload stands in the list on the screen. Without it (the API, a page
+                // from before it was sent) the uploads go after the others, as they always did.
+                $newPositions = $fields->input('event_sponsor_positions', []);
 
                 $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
                 $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
                 $maxSponsors = config('app.max_sponsors');
+                $uploaded = [];
 
                 foreach ($newFiles as $index => $file) {
-                    if (count($sponsors) >= $maxSponsors) {
+                    if (count($sponsors) + count($uploaded) >= $maxSponsors) {
                         break;
                     }
 
@@ -1138,15 +1142,15 @@ final class SaveEvent
                     $filename = strtolower('sponsor_'.Str::random(32).'.'.$extension);
                     StoredFiles::store($file, $filename);
 
-                    $sponsors[] = [
+                    $uploaded[] = ['at' => is_array($newPositions) ? ($newPositions[$index] ?? null) : null, 'sponsor' => [
                         'name' => $newNames[$index] ?? '',
                         'logo' => $filename,
                         'url' => ! empty($newUrls[$index]) ? $newUrls[$index] : null,
                         'tier' => $newTiers[$index] ?? '',
-                    ];
+                    ]];
                 }
 
-                $sponsors = array_slice($sponsors, 0, $maxSponsors);
+                $sponsors = array_slice(SponsorUtils::placeUploads($sponsors, $uploaded), 0, $maxSponsors);
 
                 // Delete orphaned logo files
                 $currentLogoFiles = array_filter(array_column($sponsors, 'logo'));

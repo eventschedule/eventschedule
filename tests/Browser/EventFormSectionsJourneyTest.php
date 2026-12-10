@@ -453,7 +453,7 @@ class EventFormSectionsJourneyTest extends DuskTestCase
 
             $this->assertSame([
                 'event_sponsor_logos[0]=favicon-96.png', 'event_sponsor_names[0]=Krusty Burger',
-                'event_sponsor_urls[0]=https://krusty.example.org', 'event_sponsor_tiers[0]=silver',
+                'event_sponsor_urls[0]=https://krusty.example.org', 'event_sponsor_tiers[0]=silver', 'event_sponsor_positions[0]=0',
             ], $this->posted($browser, 'event_sponsor_'));
             $this->assertSame(['existing_event_sponsors=[]'], $this->posted($browser, 'existing_event_sponsors'));
             $this->save($browser);
@@ -888,6 +888,41 @@ class EventFormSectionsJourneyTest extends DuskTestCase
         });
 
         $this->assertSame([['Doors open', '19:00', null, 'Early.'], ['Headliner', '20:45', null, 'Loud.']], $this->storedParts($event));
+    }
+
+    /**
+     * A sponsor not saved yet, dragged above saved ones, and a saved one given a new logo: the order
+     * on the screen is the order stored. The server used to take the saved ones and then the
+     * uploads, so both went to the end.
+     */
+    public function test_new_and_relogoed_sponsors_are_stored_where_they_were_dropped(): void
+    {
+        $event = $this->sponsored();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-event-settings');
+            $this->press($browser, self::SPONSORS.' .event-link');
+            $this->typeIn($browser, '#event_sponsor_name_input', 'Krusty Burger');
+            $browser->attach(self::ADD_BOX.' input[type="file"]', public_path(self::LOGO));
+            $browser->waitFor(self::ADD_BOX.' img', 5);
+            $this->press($browser, self::ADD);
+            $this->dragSponsor($browser, 3, 1);
+            $this->assertSame(['Krusty Burger', 'Duff', 'Buzz Cola'], $this->sponsorNames($browser));
+
+            // Duff, in the middle, is given a new logo.
+            $this->press($browser, $this->sponsorRow(2).' .event-icon-btn:nth-of-type(1)');
+            $browser->attach(self::ADD_BOX.' input[type="file"]', public_path(self::LOGO));
+            $browser->waitFor(self::ADD_BOX.' img', 5);
+            $this->press($browser, self::ADD);
+            $this->assertSame(['Krusty Burger', 'Duff', 'Buzz Cola'], $this->sponsorNames($browser));
+            $this->save($browser);
+        });
+
+        $stored = $this->stored($event);
+        $this->assertSame(['Krusty Burger', 'Duff', 'Buzz Cola'], array_column($stored, 'name'));
+        $this->assertSame('https://duff.example.org', $stored[1]['url'], 'Duff keeps what it had');
+        $this->assertNotSame('demo_flyer_jazz.jpg', $stored[1]['logo'], 'with its new logo');
+        $this->assertSame('demo_flyer_dj.jpg', $stored[2]['logo']);
     }
 
     /**
