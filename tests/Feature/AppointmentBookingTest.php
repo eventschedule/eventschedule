@@ -44,6 +44,8 @@ class AppointmentBookingTest extends TestCase
         // The call list is DERIVED from the template rather than hardcoded, so adding a new binding
         // without its method fails here instead of only in a browser.
         $src = file_get_contents(resource_path('views/appointments/book-type.blade.php'));
+        // The component is resources/js/pages/appointment-booking.js since lane I moved it out of the page.
+        $component = file_get_contents(resource_path('js/pages/appointment-booking.js'));
 
         // Template only: the <script> body is the definitions, and <style>/CSS is full of fn() syntax.
         $template = preg_replace('/<script\b.*?<\/script>/s', '', $src);
@@ -79,7 +81,7 @@ class AppointmentBookingTest extends TestCase
         foreach (array_keys($called) as $method) {
             $this->assertMatchesRegularExpression(
                 '/\b'.preg_quote($method, '/').'\s*\([^)]*\)\s*\{/',
-                $src,
+                $component,
                 "The booking picker template invokes {$method}() but the Vue component does not define it."
             );
         }
@@ -94,6 +96,8 @@ class AppointmentBookingTest extends TestCase
         $this->get(route('appointments.book_type', ['subdomain' => $role->subdomain, 'typeSlug' => $type->slug]))
             ->assertOk()
             ->assertSee('booking-app');
+        // Its script is a Vite module the page names on the request (lane I).
+        $this->assertContains('resources/js/pages/appointment-booking.js', app('request')->attributes->get('page_vite_entries', []));
 
         // A single active type redirects the chooser straight to it.
         $this->get(route('appointments.book', ['subdomain' => $role->subdomain]))

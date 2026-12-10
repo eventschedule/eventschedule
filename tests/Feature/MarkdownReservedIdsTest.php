@@ -101,8 +101,10 @@ class MarkdownReservedIdsTest extends TestCase
         ] as $view => $id) {
             $source = file_get_contents(resource_path('views/'.$view.'.blade.php'));
             $this->assertMatchesRegularExpression('/id="'.$id.'"[^>]*\sdata-vue-root[\s>]/', $source, $view.': the element');
-            // The calendar's script is a Vite module (F3): its mount is read there.
-            $script = $view === 'role/partials/calendar' ? file_get_contents(resource_path('js/pages/schedule-calendar.js')) : $source;
+            // A page whose script is a Vite module (the calendar's since F3, the booking picker's since
+            // lane I) has its mount read there.
+            $module = ['role/partials/calendar' => 'schedule-calendar.js', 'appointments/book-type' => 'appointment-booking.js'][$view] ?? null;
+            $script = $module ? file_get_contents(resource_path('js/pages/'.$module)) : $source;
             $this->assertStringContainsString("mount('#".$id."[data-vue-root]')", $script, $view.': the mount');
         }
     }
