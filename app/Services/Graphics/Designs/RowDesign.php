@@ -139,7 +139,7 @@ class RowDesign extends AbstractEventDesign
             }
 
             $info = @getimagesizefromstring($imageData);
-            if ($info && isset($info[0], $info[1]) && $info[0] > 0 && $info[1] > 0) {
+            if ($info && $info[0] > 0 && $info[1] > 0) {
                 return [
                     'width' => $info[0],
                     'height' => $info[1],

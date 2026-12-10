@@ -203,7 +203,7 @@ class ParticipantFiles
 
         // A phone's photo is stored as the sensor saw it, with the way up in its EXIF; the
         // original is kept as uploaded, only the thumbnail is turned.
-        if (($size[2] ?? null) === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+        if ($size[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
             $orientation = (int) (@exif_read_data($sourcePath)['Orientation'] ?? 1);
             $turned = match ($orientation) {
                 3 => imagerotate($image, 180, 0),

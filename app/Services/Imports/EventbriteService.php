@@ -88,7 +88,7 @@ class EventbriteService
             // not expose the Content-Type header, so the type check rides on the
             // decoded image's reported MIME (stronger than trusting the header).
             $info = getimagesizefromstring($body);
-            if ($info === false || ! in_array($info['mime'] ?? '', ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)) {
+            if ($info === false || ! in_array($info['mime'], ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)) {
                 return null;
             }
 

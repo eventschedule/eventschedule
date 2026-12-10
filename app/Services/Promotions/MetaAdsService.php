@@ -1190,7 +1190,7 @@ class MetaAdsService
         ];
 
         $endpoint = "{$campaign->meta_campaign_id}/insights";
-        for ($page = 0; $page < 20 && $endpoint; $page++) {
+        for ($page = 0; $page < 20; $page++) {
             $response = $this->apiGet($endpoint, $params);
             foreach ($response['data'] ?? [] as $row) {
                 if (! empty($row['date_start'])) {

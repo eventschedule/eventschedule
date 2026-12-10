@@ -111,7 +111,7 @@ class ScheduleTransferService
             new ScheduleTransferInvite($transfer),
             $transfer->to_email,
             null,
-            $recipient?->language_code ?? $transfer->fromUser?->language_code,
+            $recipient->language_code ?? $transfer->fromUser?->language_code,
         );
     }
 

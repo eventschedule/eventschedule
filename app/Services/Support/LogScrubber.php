@@ -123,7 +123,7 @@ class LogScrubber
             $values[] = (string) Setting::get($setting);
         }
 
-        $values = array_filter($values, fn ($value) => is_string($value) && strlen(trim($value)) >= self::MIN_SECRET_LENGTH);
+        $values = array_filter($values, fn ($value) => strlen(trim($value)) >= self::MIN_SECRET_LENGTH);
         // As a JSON log context writes them too ("/" and quotes escaped).
         foreach ($values as $value) {
             $values[] = substr((string) json_encode($value), 1, -1);

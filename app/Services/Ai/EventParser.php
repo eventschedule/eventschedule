@@ -889,7 +889,7 @@ final class EventParser
             }
 
             // Check for same performer name
-            if ((! empty($item['performers'][0]['name']) ?? null) && empty($data[$key]['event_url'])) {
+            if (! empty($item['performers'][0]['name']) && empty($data[$key]['event_url'])) {
                 $similarByPerformer = (clone $query)
                     ->whereHas('roles', function ($q) use ($item) {
                         $q->where('type', 'talent')

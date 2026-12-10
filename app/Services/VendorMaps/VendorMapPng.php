@@ -448,7 +448,7 @@ class VendorMapPng
     // ---------------------------------------------------------------------------------------
     // The share card
 
-    private static function renderShare(Role $role, VendorMap $map): ?string
+    private static function renderShare(Role $role, VendorMap $map): string
     {
         $k = 2;
         [$W, $H] = [1200, 630];

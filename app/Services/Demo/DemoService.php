@@ -648,7 +648,7 @@ An ancient and totally-not-secret society bringing exclusive entertainment to ou
      */
     protected function createDemoTalents(User $user): void
     {
-        $talents = self::DEMO_TALENTS;
+        $talents = self::talentTemplates();
 
         foreach ($talents as $talentData) {
             // Skip if already exists
@@ -853,7 +853,7 @@ Hosting town halls, talent shows, AA meetings, and everything in between since t
      */
     protected function createDemoVenues(User $user): array
     {
-        $venues = self::DEMO_VENUES;
+        $venues = self::venueTemplates();
 
         $createdVenues = [];
 
@@ -2510,9 +2510,28 @@ Hosting town halls, talent shows, AA meetings, and everything in between since t
      * Get event templates for demo data
      * Each event includes 'venue' (subdomain) and 'curator_group' for proper linking
      */
+    /** @return list<array<string, mixed>> rows may leave out the optional keys read with a default */
     protected function getEventTemplates(): array
     {
         return self::EVENT_TEMPLATES;
+    }
+
+    /** @return list<array<string, mixed>> rows may leave out the optional keys read with a default */
+    private static function talentTemplates(): array
+    {
+        return self::DEMO_TALENTS;
+    }
+
+    /** @return list<array<string, mixed>> rows may leave out the optional keys read with a default */
+    private static function venueTemplates(): array
+    {
+        return self::DEMO_VENUES;
+    }
+
+    /** @return list<array<string, mixed>> rows may leave out the optional keys read with a default */
+    private static function followedScheduleTemplates(): array
+    {
+        return self::FOLLOWED_SCHEDULES;
     }
 
     /** The schedules the demo account follows (createFollowedSchedules()). */
@@ -2749,7 +2768,7 @@ The state\'s premier entertainment venue. Home of the Capital City Goofballs and
      */
     protected function createFollowedSchedules(User $user): void
     {
-        $schedules = self::FOLLOWED_SCHEDULES;
+        $schedules = self::followedScheduleTemplates();
 
         foreach ($schedules as $scheduleData) {
             // Skip if the name is taken, as createDemoTalents() does: by the demo's own copy from

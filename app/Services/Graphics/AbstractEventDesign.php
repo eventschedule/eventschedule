@@ -1211,7 +1211,7 @@ abstract class AbstractEventDesign
 
         // Validate and sanitize colors
         $color1 = $this->validateHexColor($colors[0] ?? '#f0f0f0');
-        $color2 = $this->validateHexColor($colors[1] ?? $colors[0] ?? '#e0e0e0');
+        $color2 = $this->validateHexColor($colors[1] ?? $colors[0]);
 
         $color1Resource = $this->hexToColor($color1);
         $color2Resource = $this->hexToColor($color2);

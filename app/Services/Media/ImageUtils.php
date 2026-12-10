@@ -593,7 +593,7 @@ class ImageUtils
     {
         $info = @getimagesize($path);
 
-        if ($info === false || ($info[0] ?? 0) < 1 || ($info[1] ?? 0) < 1) {
+        if ($info === false || $info[0] < 1 || $info[1] < 1) {
             return null;
         }
 
@@ -963,7 +963,7 @@ class ImageUtils
             }
 
             [$srcWidth, $srcHeight] = $info;
-            $mimeType = $info['mime'] ?? null;
+            $mimeType = $info['mime'];
 
             if ($srcWidth < 1 || $srcHeight < 1) {
                 return $skipAll('unreadable');
@@ -1469,7 +1469,7 @@ class ImageUtils
         }
 
         [$srcWidth, $srcHeight] = $info;
-        $mimeType = $info['mime'] ?? null;
+        $mimeType = $info['mime'];
 
         // $reencodePhotos rewrites a JPEG or WebP that is already small enough anyway, for a
         // surface that publishes the original (the gallery): the re-encode is what drops its
@@ -1608,11 +1608,11 @@ class ImageUtils
         $previousMemoryLimit = ini_get('memory_limit');
 
         try {
-            if (! self::canDecodePixels(($info[0] ?? 0) * ($info[1] ?? 0))) {
+            if (! self::canDecodePixels($info[0] * $info[1])) {
                 return null;
             }
 
-            return self::averageColorOfDecoded($path, $info['mime'] ?? null);
+            return self::averageColorOfDecoded($path, $info['mime']);
         } finally {
             self::restoreMemoryLimit($previousMemoryLimit);
         }

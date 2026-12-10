@@ -43,7 +43,7 @@ final class NewsletterSendGates
      * The first check of $order that refuses, or null. The recipients are counted only when a
      * check needs them, as the doors did.
      *
-     * @param  list<string>  $order
+     * @param  list<self::STATUS|self::AB_VARIANT|self::MAIL_PAUSED|self::PLAN_LIMIT|self::ONLY_UNSOLICITED|self::VERIFICATION>  $order
      */
     public function refusal(array $order, Newsletter $newsletter, ?Role $role, User $user): ?NewsletterRefused
     {

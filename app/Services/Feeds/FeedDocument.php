@@ -262,7 +262,7 @@ final class FeedDocument
         return self::item($guid ?: $link, $title, $link, $content ?: $description, $published, '', $image, $categories);
     }
 
-    private static function atom(\DOMElement $root, string $baseUrl): ?self
+    private static function atom(\DOMElement $root, string $baseUrl): self
     {
         $items = [];
         $truncated = false;

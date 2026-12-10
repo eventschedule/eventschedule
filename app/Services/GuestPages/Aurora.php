@@ -565,7 +565,7 @@ final class Aurora
         $small = null;
 
         try {
-            if (! ImageUtils::canDecodePixels(($info[0] ?? 0) * ($info[1] ?? 0))) {
+            if (! ImageUtils::canDecodePixels($info[0] * $info[1])) {
                 return null;
             }
 

@@ -753,7 +753,7 @@ class EmailService
             $fromAddress = config('mail.from.address');
             $fromName = config('mail.from.name');
 
-            if ($role && $role->hasEmailSettings()) {
+            if ($role->hasEmailSettings()) {
                 $emailSettings = $role->getEmailSettings();
                 if (! empty($emailSettings['from_address'])) {
                     $fromAddress = $emailSettings['from_address'];
@@ -770,7 +770,7 @@ class EmailService
             };
 
             // Use role-specific mailer if configured, otherwise use default
-            if (config('app.hosted') && $role && $role->hasEmailSettings()) {
+            if (config('app.hosted') && $role->hasEmailSettings()) {
                 $mailerName = 'role_'.$role->id;
                 Mail::mailer($mailerName)->raw(__('messages.test_email_body'), $testEmailCallback);
             } else {
