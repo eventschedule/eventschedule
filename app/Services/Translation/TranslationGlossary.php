@@ -742,16 +742,16 @@ class TranslationGlossary
         $categories = $strip($role->event_categories, 'name', ['name_en']);
         $categoriesChanged = $any;
 
-        if ($sponsorsChanged) {
+        if ($sponsorsChanged) { // @phpstan-ignore if.alwaysFalse ($strip sets $any through its reference)
             $values['sponsor_logos'] = json_encode($sponsors);
         }
-        if ($labelsChanged) {
+        if ($labelsChanged) { // @phpstan-ignore if.alwaysFalse ($strip sets $any through its reference)
             $values['custom_labels'] = json_encode($labels);
         }
-        if ($fieldsChanged) {
+        if ($fieldsChanged) { // @phpstan-ignore if.alwaysFalse ($strip sets $any through its reference)
             $values['event_custom_fields'] = json_encode($fields);
         }
-        if ($categoriesChanged) {
+        if ($categoriesChanged) { // @phpstan-ignore if.alwaysFalse ($strip sets $any through its reference)
             $values['event_categories'] = json_encode($categories);
         }
 

@@ -836,7 +836,7 @@ class MicrosoftCalendarService
             try {
                 $this->inboundCounts = [];
                 $outcome = $this->processDeltaItem($item, $role, $calendarId);
-                foreach ($this->inboundCounts as $key => $n) {
+                foreach ($this->inboundCounts as $key => $n) { // @phpstan-ignore foreach.emptyArray (filled by the arrivals counted while the pull ran)
                     $results[$key] = ($results[$key] ?? 0) + $n;
                 }
                 if ($outcome === 'created') {

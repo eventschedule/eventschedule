@@ -499,7 +499,7 @@ class ListDesign extends AbstractEventDesign
             for ($j = 0; $j < 6; $j++) {
                 $dotX = 30 + ($i * 45);
                 $dotY = 60 + ($j * 45);
-                if ($dotX < self::FLYER_WIDTH - 30 && $dotY < self::FLYER_HEIGHT - 30) {
+                if ($dotX < self::FLYER_WIDTH - 30 && $dotY < self::FLYER_HEIGHT - 30) { // @phpstan-ignore smaller.alwaysTrue (kept for a flyer size that changes)
                     imagefilledellipse($image, $dotX, $dotY, 3, 3, $dotColor);
                 }
             }

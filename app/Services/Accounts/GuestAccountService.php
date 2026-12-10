@@ -427,7 +427,7 @@ class GuestAccountService
             }
 
             // The last allowed guess also spends the code: a new one has to be asked for.
-            if (RateLimiter::tooManyAttempts($throttleKey, self::WRONG_CODES)) {
+            if (RateLimiter::tooManyAttempts($throttleKey, self::WRONG_CODES)) { // @phpstan-ignore if.alwaysFalse (the hit just above may be the one that fills the limit)
                 Cache::forget('guest_code:'.self::addressKey($email));
             }
 

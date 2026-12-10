@@ -369,7 +369,7 @@ class CalDAVService
 
             // A server that did not answer is not an empty calendar: nothing is recorded, and the
             // full read is not marked done.
-            if ($this->reportFailed) {
+            if ($this->reportFailed) { // @phpstan-ignore if.alwaysFalse (getEventsFromCalDAV() sets it when the server does not answer)
                 // hasChanges() stored the server's change marker before asking; forgotten, the
                 // next run reads again instead of finding "no changes".
                 $role->writeOperationalColumns(['caldav_sync_token' => null]);
@@ -518,7 +518,7 @@ class CalDAVService
         $created = $this->createEventFromCalDAV($eventData, $role);
         CalendarExposureWatch::record($created);
         $results['created']++;
-        foreach ($this->inboundCounts as $key => $n) {
+        foreach ($this->inboundCounts as $key => $n) { // @phpstan-ignore foreach.emptyArray (filled by the arrivals counted while the pull ran)
             $results[$key] = ($results[$key] ?? 0) + $n;
         }
         UsageTrackingService::track(UsageTrackingService::CALDAV_SYNC, $role->id);

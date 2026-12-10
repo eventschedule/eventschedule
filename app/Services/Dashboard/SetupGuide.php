@@ -300,7 +300,7 @@ class SetupGuide
             return 'pill';
         }
 
-        if ($name !== 'role.view_admin') {
+        if ($name !== 'role.view_admin') { // @phpstan-ignore notIdentical.alwaysFalse (kept for a route added to ROUTES later)
             return 'none';
         }
 

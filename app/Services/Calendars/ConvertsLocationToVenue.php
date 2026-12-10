@@ -53,7 +53,8 @@ trait ConvertsLocationToVenue
         }
 
         if (! $place) {
-            if (trim((string) $location) !== '' && property_exists($this, 'inboundCounts')) {
+            // Each of the three services that use this trait counts a pull's arrivals in $inboundCounts.
+            if (trim((string) $location) !== '') {
                 $this->inboundCounts['places_left_out'] = ($this->inboundCounts['places_left_out'] ?? 0) + 1;
             }
 

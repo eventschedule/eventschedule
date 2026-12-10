@@ -127,7 +127,7 @@ class VendorMapClaimApproved extends Mailable
     {
         $class = VendorMapPng::class;
 
-        if (! class_exists($class) || ! method_exists($class, 'stallImage')) {
+        if (! class_exists($class) || ! method_exists($class, 'stallImage')) { // @phpstan-ignore function.alreadyNarrowedType (an update's old process may hold a VendorMapPng without it)
             return null;
         }
 

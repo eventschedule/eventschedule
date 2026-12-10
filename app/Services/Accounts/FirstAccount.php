@@ -44,7 +44,7 @@ final class FirstAccount
         }
 
         try {
-            return Cache::lock(self::LOCK, self::LOCK_SECONDS)->block(self::$waitSeconds, fn () => $make(! User::query()->exists()));
+            return Cache::lock(self::LOCK, self::LOCK_SECONDS)->block(self::$waitSeconds, fn () => $make(! User::query()->exists())); // @phpstan-ignore booleanNot.alwaysTrue (asked again inside the lock, after another request may have made the first account)
         } catch (LockTimeoutException $e) {
             return $make(false);
         }

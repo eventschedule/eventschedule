@@ -616,7 +616,7 @@ class NewsletterService
      * verification gate against this person's phone, which must not be the phone of somebody
      * who has left the team.
      */
-    private function senderOfRecord(Newsletter $parent, Role $role): ?int
+    private function senderOfRecord(Newsletter $parent, Role $role): ?int // @phpstan-ignore return.unusedType (kept nullable: neither column is checked by PHP when it is read)
     {
         $author = $parent->user;
 

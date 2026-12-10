@@ -205,7 +205,7 @@ class GoogleCalendarService
         }
 
         $refreshToken = $user->google_refresh_token;
-        if ($refreshToken) {
+        if ($refreshToken) { // @phpstan-ignore if.alwaysTrue (read again after the token checks above)
             try {
                 $newToken = $this->client->fetchAccessTokenWithRefreshToken($refreshToken);
 
@@ -1188,7 +1188,7 @@ class GoogleCalendarService
             $created = $this->createEventFromGoogle($data, $role, $calendarId);
             CalendarExposureWatch::record($created);
             $results['created']++;
-            foreach ($this->inboundCounts as $key => $n) {
+            foreach ($this->inboundCounts as $key => $n) { // @phpstan-ignore foreach.emptyArray (filled by the arrivals counted while the pull ran)
                 $results[$key] = ($results[$key] ?? 0) + $n;
             }
             UsageTrackingService::track(UsageTrackingService::GCAL_SYNC, $role->id);

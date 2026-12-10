@@ -78,7 +78,7 @@ class SupportMessageNotification extends Mailable
             view: 'emails.support-message',
             text: 'emails.support-message-text',
             with: [
-                'messageBodies' => $this->messageBodies ?? [(string) $this->messageBody],
+                'messageBodies' => $this->messageBodies ?? [(string) $this->messageBody], // @phpstan-ignore nullCoalesce.property (a mail queued before the property existed comes back without it)
                 'senderName' => $this->senderName,
                 'isAdminReply' => $this->isAdminReply,
                 'replyUrl' => $this->replyUrl,

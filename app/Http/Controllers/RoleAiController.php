@@ -27,7 +27,7 @@ class RoleAiController extends Controller
 {
     public function generateStyle(Request $request, $subdomain)
     {
-        set_time_limit(300);
+        set_time_limit(300); // @phpstan-ignore function.resultUnused (set_time_limit() lifts this request's time limit)
 
         if (! auth()->user()->isEditor($subdomain)) {
             return response()->json(['error' => __('messages.not_authorized')], 403);
@@ -339,7 +339,7 @@ class RoleAiController extends Controller
         $userId = auth()->id();
 
         dispatch(function () use ($requestId, $role, $imageType, $accentColor, $styleInstructions, $customPrompt, $roleId, $userId) {
-            set_time_limit(120);
+            set_time_limit(120); // @phpstan-ignore function.resultUnused (set_time_limit() lifts this request's time limit)
 
             try {
                 if ($customPrompt) {
@@ -436,7 +436,7 @@ class RoleAiController extends Controller
         Cache::put("ai_style_image_{$requestId}", ['status' => 'processing'], 300);
 
         dispatch(function () use ($requestId, $tempRole, $imageType, $accentColor, $styleInstructions, $customPrompt) {
-            set_time_limit(120);
+            set_time_limit(120); // @phpstan-ignore function.resultUnused (set_time_limit() lifts this request's time limit)
 
             try {
                 if ($customPrompt) {
@@ -555,7 +555,7 @@ class RoleAiController extends Controller
 
     public function generateStyleNew(Request $request)
     {
-        set_time_limit(300);
+        set_time_limit(300); // @phpstan-ignore function.resultUnused (set_time_limit() lifts this request's time limit)
 
         if (is_demo_mode()) {
             return response()->json(['error' => __('messages.not_authorized')], 403);

@@ -49,7 +49,7 @@ class ComparisonData
      * A row: name, charges (the sentence shown), platform_percent, platform_fixed (per ticket),
      * processing_percent, processing_fixed (per order), monthly (subscription), ours.
      */
-    private static function feeExample(int $tickets, float $price, array $rows): array
+    private static function feeExample(int $tickets, float $price, array $rows): array // @phpstan-ignore method.unused (called from the page files for() requires)
     {
         $sales = $tickets * $price;
 
@@ -76,7 +76,7 @@ class ComparisonData
      * A platform that runs the payment itself ('stripe' => false) carries its own processing
      * fee; one that settles into the organizer's own account pays Stripe's on top.
      */
-    private static function ratesFeeRow(string $key, ?string $name = null): array
+    private static function ratesFeeRow(string $key, ?string $name = null): array // @phpstan-ignore method.unused (called from the page files for() requires)
     {
         $rates = TicketFees::rates();
         $rate = $rates[$key];
@@ -123,7 +123,7 @@ class ComparisonData
      * How many tickets at $price a month take before Pro costs less than the platform's
      * per-ticket fees: past this many, the row with the subscription is the cheaper one.
      */
-    private static function feeBreakEven(array $theirs, float $price): int
+    private static function feeBreakEven(array $theirs, float $price): int // @phpstan-ignore method.unused (called from the page files for() requires)
     {
         $ours = self::ourFeeRow();
         $saved = self::feePerTicket($theirs, $price) - self::feePerTicket($ours, $price);
@@ -135,7 +135,7 @@ class ComparisonData
      * ", and buyers can also add it to Apple Wallet or Google Wallet", naming only the wallets this
      * install has configured (both are off until the operator sets them up), or nothing at all.
      */
-    private static function walletClause(): string
+    private static function walletClause(): string // @phpstan-ignore method.unused (called from the page files for() requires)
     {
         $wallets = array_keys(array_filter([
             'Apple Wallet' => AppleWalletService::isConfigured(),

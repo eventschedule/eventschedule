@@ -740,8 +740,8 @@ class GrowthExportService
      */
     private function visitorsBasisFor(string $period, string $granularity): ?string
     {
-        $rebasedAt = MarketingDailyStat::COLUMN_REBASED_AT['visitors'] ?? null;
-        if ($rebasedAt === null) {
+        $rebasedAt = MarketingDailyStat::COLUMN_REBASED_AT['visitors'] ?? null; // @phpstan-ignore nullCoalesce.offset (kept for a column that leaves COLUMN_REBASED_AT)
+        if ($rebasedAt === null) { // @phpstan-ignore identical.alwaysFalse (kept for a column that leaves COLUMN_REBASED_AT)
             return null;
         }
 
@@ -2008,7 +2008,7 @@ class GrowthExportService
         if ($currencies) {
             $gmvByCurrencyRecent = [];
             foreach ($currencies as $currency) {
-                $gmvByCurrencyRecent[($currency === null || $currency === '') ? 'unknown' : $currency] = array_map(
+                $gmvByCurrencyRecent[$currency === '' ? 'unknown' : $currency] = array_map(
                     fn ($m) => (float) ($gmv[$currency][$m] ?? 0),
                     $months
                 );

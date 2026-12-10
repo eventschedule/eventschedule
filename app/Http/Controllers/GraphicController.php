@@ -441,7 +441,7 @@ class GraphicController extends Controller
         $roleId = $role->id;
 
         dispatch(function () use ($requestId, $text, $aiPrompt, $events, $aiModel, $roleId, $numberEvents, $forceEnglish, $role) {
-            set_time_limit(120);
+            set_time_limit(120); // @phpstan-ignore function.resultUnused (set_time_limit() lifts this request's time limit)
 
             // Queued, the events come back as rows alone, and each one's price asks for its tickets.
             $events->loadMissing('tickets'); // @phpstan-ignore method.notFound (caption() hands back the Eloquent collection it was given)

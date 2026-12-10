@@ -87,7 +87,7 @@ class EventAiController extends Controller
         $userId = auth()->id();
 
         dispatch(function () use ($requestId, $event, $styleInstructions, $role, $customPrompt, $eventId, $roleId, $userId, $subdomain) {
-            set_time_limit(120);
+            set_time_limit(120); // @phpstan-ignore function.resultUnused (set_time_limit() lifts this request's time limit)
 
             try {
                 $imageData = ImageGenerator::generateEventFlyer($event, $styleInstructions, $role, $customPrompt);

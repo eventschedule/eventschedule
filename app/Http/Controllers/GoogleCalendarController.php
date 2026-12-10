@@ -392,7 +392,7 @@ class GoogleCalendarController extends Controller
         } catch (LinkImportException $e) {
             // A read that was cut short and has no events in it (none at all, or none but
             // declined invitations and the like) is not "no upcoming events": it is not known.
-            if ($e->reason() === 'calendar_empty' && ! empty($listed['truncated'])) {
+            if ($e->reason() === 'calendar_empty' && ! empty($listed['truncated'])) { // @phpstan-ignore empty.offset, booleanAnd.alwaysFalse ($listed is read when previewCalendar() throws, after it was filled)
                 return response()->json(['error' => __('messages.google_import_load_failed'), 'reason' => 'failed'], 422);
             }
 

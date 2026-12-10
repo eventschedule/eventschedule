@@ -1558,7 +1558,7 @@ class AnalyticsService
             // arrival hour belongs to where the event happens, not to whoever is reading the
             // page, so resolve the event's own schedule rather than dropping through to the
             // app timezone that the null branch below uses.
-            $timezone = $saleTickets->first()?->sale?->event?->scheduleTimezone();
+            $timezone = $saleTickets->first()?->sale?->event?->scheduleTimezone(); // @phpstan-ignore nullsafe.neverNull (an arrivals page with no sales has no first row)
         }
 
         // A ticket for a show that has not begun is sold and cannot be a no-show. The rates are

@@ -483,7 +483,7 @@ class FeedEventWriter
         }
 
         foreach ($values as $field => $value) {
-            match ($field) {
+            match ($field) { // @phpstan-ignore match.unhandled (only the fields this writer compares reach here)
                 'name' => $event->name = $value,
                 'description' => $event->description = $value,
                 'duration' => $event->duration = $value,

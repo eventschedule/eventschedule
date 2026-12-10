@@ -764,7 +764,7 @@ class AdminAlertService
      */
     private static function row(string $type, int $count): ?array
     {
-        [$nav, $tab, $name, $params, $fragment, $color, $subtitle] = match ($type) {
+        [$nav, $tab, $name, $params, $fragment, $color, $subtitle] = match ($type) { // @phpstan-ignore match.unhandled (every caller passes one of the types listed)
             'scheduler_stalled' => ['system', 'queue', 'admin.queue', [], '', 'red', __('messages.queue')],
             'php_vulnerable' => ['system', 'queue', 'admin.queue', [], '', 'amber', 'PHP '.PHP_VERSION],
             'jobs_stalled' => ['system', 'queue', 'admin.queue', [], '', 'red', __('messages.queue')],

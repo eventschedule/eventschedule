@@ -188,7 +188,7 @@ class TicketCheckoutController extends Controller
             CheckOutRefused::NOT_ON_SCHEDULE => abort(403),
             CheckOutRefused::CART_LEG_UNAVAILABLE => $this->refuseCartLeg($refusal->leg, $refusal->event?->translatedName()),
             CheckOutRefused::CART_LEG_NEEDS_OWN_CHECKOUT => $this->refuseCartLeg($refusal->leg, $refusal->event->translatedName(), 'messages.cart_event_needs_own_checkout'),
-            default => back()->withInput()->with('error', match ($refusal->code) {
+            default => back()->withInput()->with('error', match ($refusal->code) { // @phpstan-ignore match.unhandled (the codes left are RecordedSaleGate's, which only the API meets and words)
                 CheckOutRefused::DONATION_OUT_OF_RANGE => __('messages.donation_out_of_range', [
                     'min' => MoneyUtils::format($refusal->params['min'], $refusal->params['currency']),
                     'max' => MoneyUtils::format($refusal->params['max'], $refusal->params['currency']),

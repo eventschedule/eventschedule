@@ -112,27 +112,6 @@ class GridDesign extends AbstractEventDesign
     {
         // Text overlay functionality removed - just show flyers
         return;
-
-        // Create a semi-transparent background for text readability
-        $this->addTextBackground($x, $y);
-
-        // Event title
-        $title = $event->name ?? 'Untitled Event';
-        $titleX = $x + self::TEXT_PADDING;
-        $titleY = $y + self::FLYER_HEIGHT - self::TEXT_BOTTOM_MARGIN + 10;
-
-        // Use multiline text if title is too long
-        $maxTitleWidth = self::FLYER_WIDTH - (self::TEXT_PADDING * 2);
-        $this->addMultilineText($title, $titleX, $titleY, self::TITLE_FONT_SIZE, $this->c['white'], 'bold', $maxTitleWidth);
-
-        // Event date
-        if ($event->starts_at) {
-            $dateText = $this->formatEventDate($event);
-            $dateX = $titleX;
-            $dateY = $titleY + 25;
-
-            $this->addText($dateText, $dateX, $dateY, self::DATE_FONT_SIZE, $this->c['lightGray'], 'regular');
-        }
     }
 
     /**
@@ -144,13 +123,6 @@ class GridDesign extends AbstractEventDesign
     {
         // Text background functionality removed
         return;
-
-        $bgHeight = 60;
-        $bgY = $y + self::FLYER_HEIGHT - self::TEXT_BOTTOM_MARGIN;
-
-        // Create semi-transparent black background
-        $bgColor = imagecolorallocatealpha($this->im, 0, 0, 0, 100);
-        imagefilledrectangle($this->im, $x, $bgY, $x + self::FLYER_WIDTH, $bgY + $bgHeight, $bgColor);
     }
 
     /**
@@ -723,7 +695,7 @@ class GridDesign extends AbstractEventDesign
             for ($j = 0; $j < 12; $j++) {
                 $dotX = 30 + ($i * 45);
                 $dotY = 60 + ($j * 45);
-                if ($dotX < self::FLYER_WIDTH - 30 && $dotY < self::FLYER_HEIGHT - 30) {
+                if ($dotX < self::FLYER_WIDTH - 30 && $dotY < self::FLYER_HEIGHT - 30) { // @phpstan-ignore smaller.alwaysTrue (kept for a flyer size that changes)
                     imagefilledellipse($image, $dotX, $dotY, 3, 3, $dotColor);
                 }
             }

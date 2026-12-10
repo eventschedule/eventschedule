@@ -364,7 +364,7 @@ class EventController extends Controller
 
         // A user may be using a different subdomain to edit an event
         // if they clicked on the edit link from the guest view
-        if (! auth()->user()->isEditor($subdomain)) {
+        if (! auth()->user()->isEditor($subdomain)) { // @phpstan-ignore booleanNot.alwaysFalse (asked again after the save, as before it)
             return redirect(route('home'));
         }
 

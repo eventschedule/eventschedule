@@ -501,7 +501,7 @@ class GiftCardController extends Controller
 
         $giftCard->refresh();
 
-        $auditAction = match ($request->action) {
+        $auditAction = match ($request->action) { // @phpstan-ignore match.unhandled (the switch above returned for any other action)
             'mark_paid' => AuditService::GIFT_CARD_PAID,
             'cancel' => AuditService::GIFT_CARD_CANCELLED,
             'refund' => AuditService::GIFT_CARD_REFUNDED,

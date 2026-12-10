@@ -1018,7 +1018,7 @@ class AppUpdateService
                 $this->walkCutShort = false;
                 $path = $this->firstUnwritablePath(base_path(), microtime(true) + $this->filesCheckBudget);
                 // A path found is an answer, however far the walk had got.
-                $complete = $path !== null || ! $this->walkCutShort;
+                $complete = $path !== null || ! $this->walkCutShort; // @phpstan-ignore booleanNot.alwaysTrue, booleanOr.alwaysTrue (firstUnwritablePath() sets walkCutShort when it runs out of time)
             }
 
             return [

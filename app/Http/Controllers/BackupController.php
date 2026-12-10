@@ -61,7 +61,7 @@ class BackupController extends Controller
         if (config('queue.default') !== 'sync') {
             ProcessBackupExport::dispatch($job->id);
         } else {
-            set_time_limit(0);
+            set_time_limit(0); // @phpstan-ignore function.resultUnused (set_time_limit() lifts this request's time limit)
             ProcessBackupExport::dispatchSync($job->id);
         }
 
@@ -232,7 +232,7 @@ class BackupController extends Controller
         // local disk and BackupImporter opens it with Storage::path(), which returns a bucket key
         // rather than a filesystem path on any remote driver - so a queued import picked up by a
         // worker on another container would fail to open the archive, or silently import no images.
-        set_time_limit(0);
+        set_time_limit(0); // @phpstan-ignore function.resultUnused (set_time_limit() lifts this request's time limit)
         ProcessBackupImport::dispatchSync($job->id, $selectedIndices);
 
         return response()->json([

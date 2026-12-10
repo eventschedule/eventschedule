@@ -62,7 +62,7 @@ class AdminQueueController extends Controller
 
         try {
             Artisan::call('queue:retry', ['id' => [$id]]);
-        } catch (ModelNotFoundException $e) {
+        } catch (ModelNotFoundException $e) { // @phpstan-ignore catch.neverThrown (queue:retry throws it when a job's model is gone)
             // queue:retry unserializes the payload to refresh retryUntil, so a job referencing
             // a deleted record throws here rather than on the worker. Never surface the raw
             // exception message.

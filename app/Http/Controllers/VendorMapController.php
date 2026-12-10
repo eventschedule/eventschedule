@@ -299,7 +299,11 @@ class VendorMapController extends Controller
         ]);
     }
 
-    /** approve | decline | undo | absent | present | remove, on one row. */
+    /**
+     * approve | decline | undo | absent | present | remove, on one row.
+     *
+     * @param  'approve'|'decline'|'undo'|'absent'|'present'|'remove'  $action  the route's where() allows no other
+     */
     public function decide(Request $request, string $subdomain, string $occupant, string $action)
     {
         [$role, $map] = $this->mapFor($subdomain);
@@ -446,7 +450,7 @@ class VendorMapController extends Controller
             'action' => ['required', Rule::in(['make', 'rotate', 'open', 'close'])],
         ]);
 
-        match ($data['action']) {
+        match ($data['action']) { // @phpstan-ignore match.unhandled (validated to these four just above)
             'make' => $map->ensureClaimToken(),
             'rotate' => $map->rotateClaimToken(),
             'open' => $map->forceFill(['claims_open' => true])->save(),

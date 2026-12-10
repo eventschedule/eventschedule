@@ -26,8 +26,6 @@ class GenerateDocScreenshots extends Command
 
     private const TEMP_EMAIL = 'screenshots@temp.local';
 
-    private const OUTPUT_DIR = 'public/images/docs';
-
     // An account with no schedule, for the screens only a first-timer sees (an entry marked
     // 'new_user'): the first-run new schedule form. Made for the run and deleted after it.
     private const TEMP_NEW_EMAIL = 'screenshots-new@temp.local';
@@ -55,7 +53,7 @@ class GenerateDocScreenshots extends Command
 
         $venueRole = Role::where('subdomain', 'demo-moestavern')->first();
 
-        $demoEvent = $role ? \App\Models\Event::whereHas('roles', fn ($q) => $q->where('roles.id', $role->id))
+        $demoEvent = $role ? \App\Models\Event::whereHas('roles', fn ($q) => $q->where('roles.id', $role->id)) // @phpstan-ignore ternary.alwaysTrue (the command stopped above when the schedule is missing)
             ->upcomingOrOngoing()
             ->orderBy('starts_at')
             ->first() : null;
