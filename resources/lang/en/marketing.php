@@ -20,8 +20,8 @@ return [
     'about_title' => 'Open Source Event Management Platform | About Event Schedule',
     'about_description' => 'Who builds Event Schedule, the license it ships under, where the source lives, and a list of what it does not do. Open source, with zero platform fees.',
 
-    'selfhost_title' => 'Selfhosted Event Calendar: Every Feature Free on Your Server',
-    'selfhost_description' => 'Selfhost Event Schedule on your own server and every Pro and Enterprise feature is included free. Open source, one-click installs, no platform fees.',
+    'selfhost_title' => 'Selfhosted Event Calendar and Ticketing Platform (Open Source)',
+    'selfhost_description' => 'Install Event Schedule on your own server with Docker or the PHP release zip: an open source event calendar and ticketing platform, every paid feature free.',
 
     'ticketing_title' => 'Event Ticketing Software, No Platform Fees - Event Schedule',
     'ticketing_description' => 'Sell tickets from your own event page with zero platform fees. Stripe or PayPal checkout, full or partial refunds, and QR check-in from any phone.',

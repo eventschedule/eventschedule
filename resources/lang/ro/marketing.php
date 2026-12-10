@@ -13,8 +13,8 @@ return [
     'about_title' => 'Platformă open source pentru gestionarea evenimentelor | Despre Event Schedule',
     'about_description' => 'Cine dezvoltă Event Schedule, sub ce licență este distribuit, unde se află codul sursă și o listă cu ce nu face. Open source, fără comisioane de platformă.',
 
-    'selfhost_title' => 'Calendar de evenimente găzduit de tine | Toate funcțiile gratuit pe serverul tău',
-    'selfhost_description' => 'Găzduiește Event Schedule pe propriul server și toate funcțiile Pro și Enterprise sunt incluse gratuit. Open source, instalare dintr-un clic, fără comisioane de platformă, iar datele tale nu îți părăsesc niciodată infrastructura.',
+    'selfhost_title' => 'Calendar de evenimente și vânzare de bilete găzduit de tine | Open source',
+    'selfhost_description' => 'Instalează Event Schedule pe serverul tău cu Docker sau cu arhiva zip PHP: un calendar de evenimente open source cu vânzare de bilete, cu toate funcțiile plătite gratuit și fără comisioane de platformă.',
 
     'ticketing_title' => 'Software de ticketing pentru evenimente, fără taxe de platformă - Event Schedule',
     'ticketing_description' => 'Vinde bilete din pagina evenimentului tău fără taxe de platformă. Plată prin Stripe sau PayPal, rambursări totale sau parțiale și înregistrare cu cod QR pe telefon.',

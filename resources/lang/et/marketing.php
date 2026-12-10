@@ -13,8 +13,8 @@ return [
     'about_title' => 'Avatud lähtekoodiga sündmuste haldamise platvorm | Event Schedule\'ist',
     'about_description' => 'Kes Event Schedule\'it arendab, millise litsentsi all see ilmub, kus asub lähtekood ja loetelu sellest, mida see ei tee. Avatud lähtekood ja platvormitasudeta.',
 
-    'selfhost_title' => 'Isemajutatav sündmuste kalender | Kõik funktsioonid tasuta sinu serveris',
-    'selfhost_description' => 'Majuta Event Schedule oma serveris ja kõik Pro- ja Enterprise-funktsioonid on tasuta kaasas. Avatud lähtekoodiga, ühe klikiga paigaldus, ilma platvormitasudeta, ja sinu andmed ei lahku kunagi sinu taristust.',
+    'selfhost_title' => 'Isemajutatav sündmuste kalender ja piletimüük | Avatud lähtekood',
+    'selfhost_description' => 'Paigalda Event Schedule oma serverisse Dockeri või PHP zip-failiga: avatud lähtekoodiga sündmuste kalender ja piletimüük, kõik tasulised funktsioonid tasuta ja ilma platvormitasudeta.',
 
     'ticketing_title' => 'Sündmuste piletimüügi tarkvara ilma platvormitasudeta - Event Schedule',
     'ticketing_description' => 'Müü pileteid oma sündmuse lehelt ilma platvormitasudeta. Maksed Stripe\'i või PayPaliga, täielik või osaline tagasimakse ja registreerimine QR-koodiga.',

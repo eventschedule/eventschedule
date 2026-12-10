@@ -13,8 +13,8 @@ return [
     'about_title' => 'Plateforme open source de gestion d\'événements | À propos d\'Event Schedule',
     'about_description' => 'Qui développe Event Schedule, sous quelle licence il est publié, où se trouve le code source et la liste de ce qu\'il ne fait pas. Open source, sans frais de plateforme.',
 
-    'selfhost_title' => 'Calendrier d\'événements auto-hébergé | Toutes les fonctionnalités gratuites sur votre serveur',
-    'selfhost_description' => 'Auto-hébergez Event Schedule sur votre propre serveur et toutes les fonctionnalités Pro et Enterprise sont incluses gratuitement. Open source, installation en un clic, sans frais de plateforme, et vos données ne quittent jamais votre infrastructure.',
+    'selfhost_title' => 'Calendrier d\'événements et billetterie auto-hébergés | Open source',
+    'selfhost_description' => 'Installez Event Schedule sur votre propre serveur avec Docker ou le zip PHP : un calendrier d\'événements et une billetterie open source, toutes les fonctionnalités payantes gratuites, sans frais de plateforme.',
 
     'ticketing_title' => 'Logiciel de billetterie pour événements, sans frais de plateforme - Event Schedule',
     'ticketing_description' => 'Vendez des billets depuis la page de votre événement sans frais de plateforme. Paiement Stripe ou PayPal, remboursements totaux ou partiels, enregistrement par QR.',
