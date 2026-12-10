@@ -778,6 +778,11 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $this->assertSame('true', $browser->attribute($this->partRow(4).' .event-agenda-actions button:nth-child(2)', 'disabled'), 'nor the last down');
             $this->dragPart($browser, 4, 1);
             $this->assertSame(['Encore', 'First set', 'Doors', 'Interval'], $this->partNames($browser));
+            // And down, past two, then back.
+            $this->dragPart($browser, 1, 3);
+            $this->assertSame(['First set', 'Doors', 'Encore', 'Interval'], $this->partNames($browser));
+            $this->dragPart($browser, 3, 1);
+            $this->assertSame(['Encore', 'First set', 'Doors', 'Interval'], $this->partNames($browser));
             $this->press($browser, $this->partRow(4).' .event-agenda-actions .is-remove');
             $this->assertSame(['Encore', 'First set', 'Doors'], $this->partNames($browser));
             $this->assertSame('One more song.', $this->editorText($browser, 1));
