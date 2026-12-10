@@ -89,4 +89,6 @@ return [
     // A calculator of what platforms take; the guide is connecting your own Stripe or PayPal, which
     // is where our side of the sum is paid.
     '/ticket-fee-calculator' => 'tickets#payment',
+    // A tool for writing an agenda; the guide is the event form's Agenda tab, where one is published.
+    '/event-agenda-maker' => 'creating-events#agenda',
 ];

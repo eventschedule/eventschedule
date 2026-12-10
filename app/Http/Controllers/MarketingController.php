@@ -1038,6 +1038,14 @@ class MarketingController extends Controller
     }
 
     /**
+     * Event Agenda Maker page: a free tool that runs in the browser alone
+     */
+    public function eventAgendaMaker()
+    {
+        return view('marketing.event-agenda-maker');
+    }
+
+    /**
      * Compare vs Eventbrite page
      */
     public function compareEventbrite()

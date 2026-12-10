@@ -77,6 +77,7 @@ return [
     '/docs/tickets' => '2026-12-10',
     '/docs/vendor-maps' => '2026-11-26',
     '/doodle-replacement' => '2026-12-10',
+    '/event-agenda-maker' => '2026-12-10',
     '/event-landing-page' => '2026-12-10',
     '/eventbrite-alternative' => '2026-12-10',
     '/eventzilla-alternative' => '2026-12-10',

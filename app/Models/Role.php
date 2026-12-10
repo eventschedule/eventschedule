@@ -486,6 +486,7 @@ class Role extends Model implements MustVerifyEmail
         'email',
         'embed-calendar',
         'embed-tickets',
+        'event-agenda-maker',
         'event-landing-page',
         'eventbrite-alternative',
         'eventzilla-alternative',
