@@ -202,7 +202,7 @@ class InstallmentService
             return null;
         }
 
-        $tz = $event->creatorRole?->timezone ?? config('app.timezone');
+        $tz = $event->creatorRole->timezone ?? config('app.timezone');
 
         $anchor = strlen($event->starts_at) === 10
             ? Carbon::createFromFormat('Y-m-d', $event->starts_at, 'UTC')->startOfDay()
@@ -384,7 +384,7 @@ class InstallmentService
             AuditService::log(
                 AuditService::SALE_INSTALLMENT_PAID, null, 'Sale', $lockedPlan->sale_id,
                 null, ['amount' => $paidAmount],
-                'installment:event_id:'.($sale?->event_id ?? 0)
+                'installment:event_id:'.($sale->event_id ?? 0)
             );
         });
 
@@ -584,7 +584,7 @@ class InstallmentService
         AuditService::log(
             AuditService::SALE_INSTALLMENT_FAILED, null, 'Sale', $plan->sale_id,
             null, ['unmatched_amount' => $amount, 'reference' => $reference],
-            'installment:event_id:'.($plan->sale?->event_id ?? 0)
+            'installment:event_id:'.($plan->sale->event_id ?? 0)
         );
 
         SaleInstallmentPlan::whereKey($plan->id)->update(['unmatched_amount' => DB::raw('COALESCE(unmatched_amount, 0) + '.(float) $amount)]);
@@ -993,7 +993,7 @@ class InstallmentService
      */
     public function idempotencyKeyFor(SaleInstallment $installment): string
     {
-        return 'installment_'.$installment->id.'_'.($installment->due_at?->timestamp ?? 0);
+        return 'installment_'.$installment->id.'_'.($installment->due_at->timestamp ?? 0);
     }
 
     /**

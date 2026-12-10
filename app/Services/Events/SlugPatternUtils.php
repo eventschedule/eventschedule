@@ -115,7 +115,7 @@ class SlugPatternUtils
             $endDate = $event->getEndDateTime(null, true, $role->timezone ?? 'UTC');
 
             // Set locale for translated date formats
-            $locale = $role?->language_code ?? 'en';
+            $locale = $role->language_code ?? 'en';
             Carbon::setLocale($locale);
 
             // Determine time format based on role's 24h setting
@@ -173,14 +173,14 @@ class SlugPatternUtils
 
         // Add ticket variables
         $replacements = array_merge($replacements, [
-            '{currency}' => $event?->ticket_currency_code ?? '',
+            '{currency}' => $event->ticket_currency_code ?? '',
             '{price}' => self::getPrice($event),
-            '{coupon_code}' => $event?->coupon_code ?? '',
+            '{coupon_code}' => $event->coupon_code ?? '',
         ]);
 
         // Add custom field replacements using stable indices
-        $customFieldValues = $event?->custom_field_values ?? [];
-        $roleCustomFields = $role?->event_custom_fields ?? [];
+        $customFieldValues = $event->custom_field_values ?? [];
+        $roleCustomFields = $role->event_custom_fields ?? [];
         // Initialize all custom fields to empty
         for ($i = 1; $i <= 10; $i++) {
             $replacements['{custom_'.$i.'}'] = '';

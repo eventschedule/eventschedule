@@ -207,7 +207,7 @@ class VendorMapSchematic
         // What is sold here: the two categories most stalls carry, today or over the season.
         $count = [];
         foreach ($spots as $s) {
-            $cats = $s['vendor']['categories'] ?? ($seasonCats->get($s['id'])?->categories ?? []);
+            $cats = $s['vendor']['categories'] ?? ($seasonCats->get($s['id'])->categories ?? []);
             foreach (array_slice((array) $cats, 0, 2) as $c) {
                 if (VendorMapKinds::isCategory($kind, $c) && $c !== 'other') {
                     $count[$c] = ($count[$c] ?? 0) + 1;

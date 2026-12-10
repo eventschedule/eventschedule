@@ -71,7 +71,7 @@ class ListWording
     /** Standard (the list's own cards), caption (the Events graphic caption's wording) or custom. */
     public static function mode(?Role $role): string
     {
-        $mode = ($role?->graphic_settings ?? [])['list_wording'] ?? null;
+        $mode = ($role->graphic_settings ?? [])['list_wording'] ?? null;
 
         return in_array($mode, self::MODES, true) ? $mode : 'standard';
     }

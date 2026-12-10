@@ -548,7 +548,7 @@ class BrowseWall
             'schedule' => $role?->name,
             'scheduleUrl' => $role && self::linkable($role, $event) ? ($role->getGuestUrl() ?: null) : null,
             'more' => isset($more[$key]),
-            'place' => trim((string) ($role?->city ?? '')),
+            'place' => trim((string) ($role->city ?? '')),
             'country' => $role?->country_code ? CountryUtils::getName($role->country_code) : '',
             'ink' => $role ? ($role->id % self::INKS) : 0,
             'long' => mb_strlen($event->name) > 44 ? 2 : (mb_strlen($event->name) > 22 ? 1 : 0),

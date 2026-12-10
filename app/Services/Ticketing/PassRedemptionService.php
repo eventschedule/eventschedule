@@ -66,7 +66,7 @@ class PassRedemptionService
         // Coverage resolves within the pass's own schedule (cross-tenant safe). creator_role_id is
         // nullable, so fall back to the first schedule listing the home event - Ticket::covers()
         // denies everything when handed no schedule.
-        $schedule = $sale->event?->creatorRole ?? $sale->event?->roles->first();
+        $schedule = $sale->event->creatorRole ?? $sale->event?->roles->first();
 
         // Dates resolve at the venue the operator is standing in, which is the event being
         // scanned - not the pass's home schedule. `covers()` allows a cross-schedule pass (a

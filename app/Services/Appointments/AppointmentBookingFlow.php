@@ -118,7 +118,7 @@ class AppointmentBookingFlow
      */
     public function stripeCheckoutUrl(Sale $sale, Event $event, Role $role): string
     {
-        $currency = $event->ticket_currency_code ?: ($event->appointmentType?->currency_code ?? 'USD');
+        $currency = $event->ticket_currency_code ?: ($event->appointmentType->currency_code ?? 'USD');
         $unitAmountCents = (int) round((float) $sale->payment_amount * MoneyUtils::getSmallestUnitMultiplier($currency));
         $successParams = ['sale_id' => UrlUtils::encodeId($sale->id)];
 
@@ -126,7 +126,7 @@ class AppointmentBookingFlow
             'line_items' => [[
                 'price_data' => [
                     'currency' => $currency,
-                    'product_data' => ['name' => ($event->appointmentType?->name ?? $event->name).' - '.$role->name],
+                    'product_data' => ['name' => ($event->appointmentType->name ?? $event->name).' - '.$role->name],
                     'unit_amount' => $unitAmountCents,
                 ],
                 'quantity' => 1,

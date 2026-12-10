@@ -272,7 +272,7 @@ class VenueMap
         // two joins over everything the schedule ever listed, and up to 200 whole schedule rows,
         // for five logos and three town names. Served for five minutes, and not at all once its
         // owner has changed something (changed()). Whether there is a map is decided above, fresh.
-        $key = 'venue_map.band.'.$role->id.'.'.($group?->id ?? 0).'.'.$lang.'.'.((int) Cache::get(self::VERSION_KEY.$role->id, 0));
+        $key = 'venue_map.band.'.$role->id.'.'.($group->id ?? 0).'.'.$lang.'.'.((int) Cache::get(self::VERSION_KEY.$role->id, 0));
 
         // false, not null, for "no band": a null is never stored, and would be worked out each time.
         return Cache::remember($key, self::BAND_SECONDS, fn () => self::bandNow($role, $group, $upcoming, $lang) ?? false) ?: null;
@@ -320,8 +320,8 @@ class VenueMap
         // What the list itself can show, soonest first, grouped by the venue the list files each
         // event under.
         $upcoming = app(UpcomingEvents::class)->upcomingForGuest($role, $group, self::CAP)->values();
-        $coming = $upcoming->groupBy(fn (array $row) => $row['event']->venue?->id ?? 0);
-        $soonest = $upcoming->map(fn (array $row) => $row['event']->venue?->id ?? 0)->unique()->values()->flip();
+        $coming = $upcoming->groupBy(fn (array $row) => $row['event']->venue->id ?? 0);
+        $soonest = $upcoming->map(fn (array $row) => $row['event']->venue->id ?? 0)->unique()->values()->flip();
 
         // The venue with the soonest event first, as a visitor reads the list beside the map; the
         // ones with nothing listed after them, by name.

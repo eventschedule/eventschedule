@@ -537,7 +537,7 @@ final class Occurrences
                 // In the order the schedule's own week runs, from its first day.
                 $sunday = Carbon::now()->startOfWeek(Carbon::SUNDAY);
                 $flags = str_split(str_pad((string) $this->event->days_of_week, 7, '0'));
-                $first = ((int) ($this->event->creatorRole?->first_day_of_week ?? 0)) % 7;
+                $first = ((int) ($this->event->creatorRole->first_day_of_week ?? 0)) % 7;
                 for ($step = 0; $step < 7; $step++) {
                     $index = ($first + $step) % 7;
                     if (($flags[$index] ?? '0') === '1') {
@@ -834,7 +834,7 @@ final class Occurrences
             return $this->event->timezone;
         }
 
-        return $this->event->user?->timezone ?? config('app.timezone');
+        return $this->event->user->timezone ?? config('app.timezone');
     }
 
     /**
@@ -996,7 +996,7 @@ final class Occurrences
         }
 
         $this->event->loadMissing('creatorRole');
-        $tz = $this->event->creatorRole?->timezone ?? config('app.timezone');
+        $tz = $this->event->creatorRole->timezone ?? config('app.timezone');
 
         return Carbon::createFromFormat('Y-m-d H:i:s', (string) $startsAt, 'UTC')->timezone($tz)->format('Y-m-d');
     }

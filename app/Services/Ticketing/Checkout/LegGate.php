@@ -150,7 +150,7 @@ final class LegGate
             return new CheckOutRefused(CheckOutRefused::DONATION_NOT_AVAILABLE);
         }
 
-        $ticketsTotal = collect($tickets)->map(fn ($quantity, $hash) => (float) ($event->tickets->firstWhere('id', UrlUtils::decodeId($hash))?->price ?? 0) * (int) $quantity)->sum();
+        $ticketsTotal = collect($tickets)->map(fn ($quantity, $hash) => (float) ($event->tickets->firstWhere('id', UrlUtils::decodeId($hash))->price ?? 0) * (int) $quantity)->sum();
         [$minimum, $maximum] = (new EventSelling($event))->donationLimits($ticketsTotal);
         $donation = round($donation, MoneyUtils::decimalsFor($event->ticket_currency_code ?: 'USD'));
 

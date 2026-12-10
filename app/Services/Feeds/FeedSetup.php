@@ -234,6 +234,6 @@ class FeedSetup
                 : '';
         }
 
-        return (string) (FeedDocument::parse($fetched->body, $fetched->url)?->title ?? '');
+        return (string) (FeedDocument::parse($fetched->body, $fetched->url)->title ?? '');
     }
 }

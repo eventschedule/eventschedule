@@ -51,7 +51,7 @@ class PassBookingService
      */
     public function homeSchedule(Sale $sale): ?Role
     {
-        return $sale->event?->creatorRole ?? $sale->event?->roles->first();
+        return $sale->event->creatorRole ?? $sale->event?->roles->first();
     }
 
     /**

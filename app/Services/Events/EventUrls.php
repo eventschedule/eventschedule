@@ -296,7 +296,7 @@ final class EventUrls
             $picked = $this->event->roles->first(fn ($role) => $role->subdomain == $subdomain);
 
             if (! $picked || ! self::servesGuestPage($picked)) {
-                $subdomain = $this->servingHome()?->subdomain ?? $subdomain;
+                $subdomain = $this->servingHome()->subdomain ?? $subdomain;
             }
         }
 

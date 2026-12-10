@@ -431,7 +431,7 @@ final class HeroExperiment
     {
         // The variant a fixed round was ended on is part of the key, so an End is in force at the
         // next request rather than up to ten minutes later.
-        return 'hero_experiment:'.self::setHash().':'.(self::resetAt()?->timestamp ?? 0).':'.(self::ended() ?? '');
+        return 'hero_experiment:'.self::setHash().':'.(self::resetAt()->timestamp ?? 0).':'.(self::ended() ?? '');
     }
 
     /**

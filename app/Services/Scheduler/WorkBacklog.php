@@ -232,7 +232,7 @@ class WorkBacklog
         // task cannot be found, which is the http-rail case (that rail runs it on the same
         // fifteen-minute tier).
         $task = SchedulerHealth::tasks()->firstWhere('name', 'app-translate');
-        $interval = $task?->interval ?? 900;
+        $interval = $task->interval ?? 900;
         $perHour = $translated * (3600 / max(60, $interval));
 
         return (object) [

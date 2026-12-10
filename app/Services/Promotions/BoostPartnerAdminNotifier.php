@@ -24,7 +24,7 @@ class BoostPartnerAdminNotifier
 
         $admins = User::where('is_admin', true)->whereNotNull('email')->pluck('email')->all();
         $body = __('messages.boost_partner_admin_waiting_body', [
-            'name' => $partner->user?->name ?? '',
+            'name' => $partner->user->name ?? '',
             'business' => $partner->ad_account_business_name ?? '',
             'url' => route('admin.boost').'#boost-partners',
         ]);

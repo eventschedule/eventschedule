@@ -620,7 +620,7 @@ class RazorpayGateway extends PaymentGatewayDriver
         $expires = $now->copy()->addMinutes(self::LINK_LIFETIME_MINUTES);
 
         foreach ($sale->orderLegs() as $leg) {
-            $hours = (int) ($leg->event?->expire_unpaid_tickets ?? 0);
+            $hours = (int) ($leg->event->expire_unpaid_tickets ?? 0);
 
             if ($hours <= 0 || ! $leg->created_at) {
                 continue;

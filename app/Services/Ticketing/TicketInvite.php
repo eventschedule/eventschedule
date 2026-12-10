@@ -57,7 +57,7 @@ class TicketInvite
         ], false)), $lang);
         $eventUrl = '';
         try {
-            $eventUrl = Sale::withLanguage((string) ($event->getGuestUrl($role?->subdomain ?? false, $date, true) ?: ''), $lang);
+            $eventUrl = Sale::withLanguage((string) ($event->getGuestUrl($role->subdomain ?? false, $date, true) ?: ''), $lang);
         } catch (UrlGenerationException $e) {
             report($e);
         }

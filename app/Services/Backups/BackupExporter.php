@@ -631,7 +631,7 @@ final class BackupExporter
 
         $eventData['_ref_id'] = $event->id;
         $eventData['_group_ref_id'] = $pivot?->group_id;
-        $eventData['_is_accepted'] = (bool) ($pivot?->is_accepted ?? true);
+        $eventData['_is_accepted'] = (bool) ($pivot->is_accepted ?? true);
         // Preserve the pivot tri-state (null = pending approval) so appointment bookings restore
         // in the right state; the bool above would flip pending to accepted.
         $eventData['_is_accepted_raw'] = $pivot?->is_accepted;
