@@ -73,9 +73,30 @@ class RedirectWwwHost
             return Router::toResponse($request, $route->bind($request)->run());
         }
 
+        // A page of the app (sign in, sign up, the signed-in pages) would be sent on again by the
+        // bare domain's RedirectToAppSubdomain, so it goes to the app host now, with its query
+        // (a sign-in link carries ?pa=, the action waiting for it).
+        if ($this->belongsToTheApp($request, $base)) {
+            return redirect()->away(app_url($path.($query !== null ? '?'.$query : '')), 302);
+        }
+
         $target = preg_match('~^/([^/]+)$~', $path, $m) ? LegacyRedirects::urlFor($m[1]) : null;
 
         return redirect()->away($target ?? 'https://'.$base.($path === '/' ? '/' : $path).($query !== null ? '?'.$query : ''), 301);
+    }
+
+    /** Whether the bare domain's route for this path sends it on to the app host. */
+    private function belongsToTheApp(Request $request, string $base): bool
+    {
+        $bare = $request->duplicate(server: array_merge($request->server->all(), ['HTTP_HOST' => $base]));
+
+        try {
+            $route = app('router')->getRoutes()->match($bare);
+        } catch (\Throwable) {
+            return false;
+        }
+
+        return in_array('app_subdomain', $route->gatherMiddleware(), true);
     }
 
     /** The route registered on the www host itself that answers this request, if one does. */

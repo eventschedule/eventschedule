@@ -20,5 +20,6 @@ return array_replace(require __DIR__.'/../pt/marketing.php', function_exists('op
     'selfhost_description' => 'Auto-aloje o Event Schedule no seu próprio servidor e todas as funcionalidades Pro e Enterprise estão incluídas gratuitamente. Open source, instalação num clique, sem taxas de plataforma, e os seus dados nunca saem da sua infraestrutura.',
     'ticketing_title' => 'Software de venda de bilhetes para eventos, sem taxas de plataforma - Event Schedule',
     'ticketing_description' => 'Venda bilhetes na página do seu evento sem taxas de plataforma. Pagamento com Stripe ou PayPal, reembolsos totais ou parciais e check-in por QR em qualquer telemóvel.',
+    'calendar_sync_title' => 'Sincronização bidirecional com o Google Calendar, Outlook e CalDAV',
     'calendar_sync_description' => 'Sincronização bidirecional com o Google Calendar, além de Outlook e CalDAV: os eventos saem ao guardar, e os novos ou alterados são importados sozinhos. Grátis em todos os planos.',
 ]);
