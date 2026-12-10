@@ -7,7 +7,10 @@ use App\Models\Sale;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -288,7 +291,7 @@ class PayfastItnTest extends TestCase
         // gone) - but the first version answered 204 and logged it at INFO under the word "settled",
         // which is how a buyer loses real money with no alert anywhere. It must be reported so
         // hosted installs see it in Sentry; the 204 stays because a retry cannot fix it.
-        \Illuminate\Support\Facades\Exceptions::fake();
+        Exceptions::fake();
 
         $this->sale->status = 'expired';
         $this->sale->save();
@@ -297,7 +300,7 @@ class PayfastItnTest extends TestCase
 
         $this->assertSame('expired', $this->sale->fresh()->status);
 
-        \Illuminate\Support\Facades\Exceptions::assertReported(
+        Exceptions::assertReported(
             fn (\RuntimeException $e) => str_contains($e->getMessage(), 'no longer be honoured')
         );
     }
@@ -306,13 +309,58 @@ class PayfastItnTest extends TestCase
     {
         // Mismatches are parked for review and AdminAlertService already counts them - reporting
         // every one would bury the genuinely stranded payments the exception exists to surface.
-        \Illuminate\Support\Facades\Exceptions::fake();
+        Exceptions::fake();
 
         $this->postItn($this->itnBody(['amount_gross' => '250.00']))->assertNoContent();
 
         $this->assertSame('amount_mismatch', $this->sale->fresh()->status);
 
-        \Illuminate\Support\Facades\Exceptions::assertNotReported(\RuntimeException::class);
+        Exceptions::assertNotReported(\RuntimeException::class);
+    }
+
+    /** @return array<string, array{0: callable, 1: string}> */
+    public static function honouredNot(): array
+    {
+        return [
+            'a deleted sale' => [fn (Sale $sale) => $sale->forceFill(['is_deleted' => true])->save(), 'deleted'],
+            'a released sale' => [fn (Sale $sale) => $sale->forceFill(['status' => 'cancelled'])->save(), 'released'],
+        ];
+    }
+
+    /** Every payment that can no longer be honoured is logged as an error with its outcome, and reported. */
+    #[DataProvider('honouredNot')]
+    public function test_a_payment_that_cannot_be_honoured_is_logged_as_an_error_and_reported(callable $spoil, string $outcome): void
+    {
+        Exceptions::fake();
+        $body = $this->itnBody();
+        $id = $this->sale->id;
+        $spoil($this->sale);
+        Log::spy();
+
+        $this->postItn($body);
+
+        Log::shouldHaveReceived('error')->with('Payfast payment received for a sale that can no longer be honoured', ['sale_id' => $id, 'outcome' => $outcome])->once();
+        Exceptions::assertReported(fn (\RuntimeException $e) => str_contains($e->getMessage(), "(outcome: {$outcome})"));
+    }
+
+    public function test_each_outcome_is_logged_at_its_own_level(): void
+    {
+        Log::spy();
+
+        $this->postItn($this->itnBody())->assertNoContent();
+        Log::shouldHaveReceived('info')->with('Payfast ITN settled', ['sale_id' => $this->sale->id, 'outcome' => 'paid'])->once();
+
+        $this->postItn($this->itnBody())->assertNoContent();
+        Log::shouldHaveReceived('info')->with('Payfast ITN settled', ['sale_id' => $this->sale->id, 'outcome' => 'already_paid'])->once();
+    }
+
+    public function test_a_mismatch_is_logged_as_a_warning(): void
+    {
+        Log::spy();
+
+        $this->postItn($this->itnBody(['amount_gross' => '250.00']))->assertNoContent();
+
+        Log::shouldHaveReceived('warning')->with('Payfast ITN amount mismatch - sale parked for review', ['sale_id' => $this->sale->id])->once();
     }
 
     public function test_a_released_sale_is_never_revived(): void

@@ -8,6 +8,7 @@ use App\Services\Payments\PaymentGatewayManager;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -103,6 +104,67 @@ class PayfastCheckoutTest extends TestCase
         ]);
     }
 
+    /** Every field the form posts, as the form posts it. */
+    private function postedFields(string $html): array
+    {
+        preg_match_all('/name="([^"]+)" value="([^"]*)"/', $html, $matches, PREG_SET_ORDER);
+        $fields = [];
+        foreach ($matches as $match) {
+            $fields[$match[1]] = html_entity_decode($match[2], ENT_QUOTES);
+        }
+        unset($fields['signature'], $fields['_token']);
+
+        return $fields;
+    }
+
+    public function test_every_field_the_form_posts(): void
+    {
+        $owner = $this->connectedOwner();
+        $role = $this->createRole($owner);
+        $event = $this->payfastEvent($role, ['name' => 'Braai Night', 'short_description' => str_repeat('A long braai. ', 30)]);
+        $ticket = $this->createTicket($event, ['type' => 'General', 'price' => 1500, 'quantity' => 50]);
+        $name = str_repeat('Thandiwe ', 15);
+
+        $html = $this->post(route('event.checkout', ['subdomain' => $role->subdomain]), [
+            'event_id' => UrlUtils::encodeId($event->id),
+            'event_date' => Carbon::parse($event->starts_at)->format('Y-m-d'),
+            'name' => $name,
+            'email' => 'zar-buyer@gmail.com',
+            'tickets' => [UrlUtils::encodeId($ticket->id) => 1],
+        ])->assertOk()->getContent();
+
+        $sale = Sale::where('email', 'zar-buyer@gmail.com')->firstOrFail();
+        $encoded = UrlUtils::encodeId($sale->id);
+        $callback = ['gateway' => 'payfast', 'sale_id' => $encoded, 'secret' => $sale->secret];
+
+        $this->assertSame([
+            'merchant_id' => '10000100',
+            'merchant_key' => '46f0cd694581a',
+            'return_url' => route('payments.return', $callback),
+            'cancel_url' => route('payments.cancel', $callback),
+            'notify_url' => app_url(route('payments.webhook', ['gateway' => 'payfast', 'sale_id' => $encoded], false)),
+            'name_first' => mb_substr(trim($name), 0, 100),
+            'email_address' => 'zar-buyer@gmail.com',
+            'm_payment_id' => $encoded,
+            'amount' => '1500.00',
+            'item_name' => 'Braai Night',
+            'item_description' => mb_substr(trim(str_repeat('A long braai. ', 30)), 0, 255),
+        ], $this->postedFields($html));
+    }
+
+    public function test_an_event_with_no_description_posts_none(): void
+    {
+        $owner = $this->connectedOwner();
+        $role = $this->createRole($owner);
+        $event = $this->payfastEvent($role, ['short_description' => '']);
+        $ticket = $this->createTicket($event, ['type' => 'General', 'price' => 150, 'quantity' => 50]);
+
+        $fields = $this->postedFields($this->checkout($role, $event, $ticket)->assertOk()->getContent());
+
+        $this->assertArrayNotHasKey('item_description', $fields);
+        $this->assertStringNotContainsString('embed', $fields['return_url']);
+    }
+
     public function test_the_passphrase_never_reaches_the_browser(): void
     {
         // Invoice Ninja's driver posts the passphrase as a hidden field, handing the merchant's shared
@@ -143,7 +205,7 @@ class PayfastCheckoutTest extends TestCase
 
         $this->assertArrayHasKey('signature', $posted);
 
-        $expected = \App\Services\Payments\Payfast\PayfastSignature::sign($posted, 'test-passphrase');
+        $expected = PayfastSignature::sign($posted, 'test-passphrase');
 
         $this->assertSame($expected, $posted['signature']);
     }
@@ -978,7 +1040,7 @@ class PayfastCheckoutTest extends TestCase
 
         // Plaintext straight into the column, bypassing the cast: the same state an APP_KEY change
         // leaves behind, and the only honest way to reproduce it.
-        \Illuminate\Support\Facades\DB::table('users')->where('id', $owner->id)->update([
+        DB::table('users')->where('id', $owner->id)->update([
             'payfast_passphrase' => 'not-decryptable-under-this-key',
         ]);
 

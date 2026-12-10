@@ -92,6 +92,8 @@ class InvoiceNinjaPaymentLinkCharacterizationTest extends TestCase
     {
         $this->ticket('general', 10, 50);
         $this->ticket('vip', 25, 0);
+        // A ticket type with no Invoice Ninja product: never matched by a line item without one.
+        $this->createTicket($this->event, ['type' => 'unlinked', 'price' => 1, 'quantity' => 0]);
         $addon = $this->createTicket($this->event, ['type' => 'parking', 'price' => 5, 'quantity' => 0, 'is_addon' => true, 'invoiceninja_product_id' => 'parking']);
 
         $this->paid(['line_items' => [
@@ -152,6 +154,23 @@ class InvoiceNinjaPaymentLinkCharacterizationTest extends TestCase
         $b = $this->ticket('b', 10, 10);
         $this->sold($a, 6);
         $this->sold($b, 2);
+
+        $this->paid(['line_items' => [['product_id' => 'a', 'quantity' => 5]], 'amount' => 20]);
+
+        $this->assertSame(['a' => 2], $this->lines());
+    }
+
+    public function test_a_combined_house_counts_only_tickets_of_the_sales_date(): void
+    {
+        $this->event->forceFill(['total_tickets_mode' => 'combined'])->save();
+        $a = $this->ticket('a', 10, 10);
+        $b = $this->ticket('b', 10, 10);
+        $date = $this->sale()->event_date;
+        $a->forceFill(['sold' => json_encode([$date => 6, '1999-01-01' => 5])])->save();
+        $this->sold($b, 2);
+        // Add-ons are not seats in the house.
+        $addon = $this->createTicket($this->event, ['type' => 'parking', 'price' => 5, 'quantity' => 50, 'is_addon' => true, 'invoiceninja_product_id' => 'parking']);
+        $this->sold($addon, 5);
 
         $this->paid(['line_items' => [['product_id' => 'a', 'quantity' => 5]], 'amount' => 20]);
 
@@ -288,6 +307,7 @@ class InvoiceNinjaPaymentLinkCharacterizationTest extends TestCase
             'a cent over' => [['amount' => 20.01], 'amount_mismatch'],
             'a cent under' => [['amount' => 19.99], 'amount_mismatch'],
             'two cents over' => [['amount' => 20.02], 'amount_mismatch'],
+            'a balance that does not match' => [['balance' => 5], 'amount_mismatch'],
             'the wrong one first' => [['amount' => 5, 'total' => 20], 'amount_mismatch'],
         ];
     }

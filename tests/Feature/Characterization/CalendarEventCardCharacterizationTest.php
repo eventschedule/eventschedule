@@ -4,8 +4,12 @@ namespace Tests\Feature\Characterization;
 
 use App\Http\Controllers\Traits\CalendarDataTrait;
 use App\Models\Event;
+use App\Models\EventComment;
+use App\Models\EventPart;
+use App\Models\EventPhoto;
 use App\Models\EventPoll;
 use App\Models\EventPollVote;
+use App\Models\EventVideo;
 use App\Models\Role;
 use App\Models\User;
 use App\Utils\UrlUtils;
@@ -38,7 +42,7 @@ class CalendarEventCardCharacterizationTest extends TestCase
             }
         };
 
-        return $cards->card($event->fresh(['roles', 'parts', 'polls']), $role, $role?->subdomain, $adminRoleIds, $guestView);
+        return $cards->card($event->fresh(['roles', 'parts', 'polls', 'approvedVideos', 'approvedComments', 'approvedPhotos']), $role, $role?->subdomain, $adminRoleIds, $guestView);
     }
 
     private function attach(Event $event, Role $role, ?bool $accepted): void
@@ -141,7 +145,7 @@ class CalendarEventCardCharacterizationTest extends TestCase
     public function test_a_password_protected_card_leaves_out_what_the_page_hides(): void
     {
         $owner = $this->createOwner();
-        $role = $this->createRole($owner, 'venue');
+        $role = $this->createRole($owner, 'talent');
         $talent = $this->createRole($this->createOwner(), 'talent', ['name' => 'The Act']);
         $event = $this->createEvent($role, [
             'short_description' => 'A secret night',
@@ -152,7 +156,13 @@ class CalendarEventCardCharacterizationTest extends TestCase
             'flyer_image_url' => 'flyer_abc.png',
         ]);
         $this->attach($event, $talent, true);
+        $venue = $this->createRole($this->createOwner(), 'venue', ['name' => 'Elsewhere Hall']);
+        $this->attach($event, $venue, true);
         EventPoll::create(['event_id' => $event->id, 'question' => 'Q?', 'options' => ['A'], 'is_active' => true]);
+        EventPart::create(['event_id' => $event->id, 'name' => 'Doors', 'start_time' => '19:00', 'sort_order' => 1]);
+        EventVideo::create(['event_id' => $event->id, 'youtube_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'is_approved' => true]);
+        EventComment::create(['event_id' => $event->id, 'guest_name' => 'Gus', 'comment' => 'Great night', 'is_approved' => true]);
+        EventPhoto::create(['event_id' => $event->id, 'guest_name' => 'Gus', 'photo_url' => 'photo_abc.jpg', 'is_approved' => true]);
 
         $card = $this->card($event, $role, null, true);
         Event::where('id', $event->id)->update(['event_password' => null]);
@@ -172,6 +182,10 @@ class CalendarEventCardCharacterizationTest extends TestCase
             }
         }
         $this->assertSame($open['name'], $card['name'], 'the name is still shown');
+        foreach (['talent', 'videos', 'recent_comments', 'photos', 'polls', 'parts'] as $key) {
+            $this->assertNotEmpty($open[$key], "{$key}: the open card has it, so the locked one leaving it out means something");
+        }
+        $this->assertNotNull($open['venue_guest_url'], 'the open card links the venue');
     }
 
     public function test_an_open_card_keeps_what_a_locked_one_leaves_out(): void
