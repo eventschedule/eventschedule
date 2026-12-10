@@ -9,7 +9,8 @@ use Illuminate\Console\Command;
 /**
  * Refresh the cached "latest released version" so the admin panel can show an update badge
  * without any page render making an outbound call to GitHub, and tell the install's admins of a
- * new one by email, once each (App\Services\Updates\UpdateMail).
+ * new one by email, once each (App\Services\Updates\UpdateMail), unless automatic updates are on,
+ * whose own mail tells them.
  *
  * Scheduled daily in routes/console.php and in AppController::translateData(), which are the
  * two cron rails a selfhost can be running.

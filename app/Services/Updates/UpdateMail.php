@@ -45,10 +45,21 @@ class UpdateMail
         return ! in_array(config('mail.default'), [null, '', 'log', 'array'], true);
     }
 
-    /** Mails each admin who is to be told of the version that is waiting; returns how many. */
-    public function send(): int
+    /**
+     * Mails each admin who is to be told of the version that is waiting; returns how many.
+     *
+     * While automatic updates are on, the daily check sends nothing: that night's update tells the
+     * admins itself, and an admin had two mails, "available" and then "updated itself". When it
+     * does not go through (AppAutoUpdated with a reason), the version is still waiting and the mail
+     * is still owed, so AutomaticUpdates sends it then ($evenWhenAutomatic).
+     */
+    public function send(bool $evenWhenAutomatic = false): int
     {
         if (config('app.is_nexus') || ! self::canSend() || ! $this->updates->isUpdateAvailable()) {
+            return 0;
+        }
+
+        if (! $evenWhenAutomatic && app(AutomaticUpdates::class)->on()) {
             return 0;
         }
 

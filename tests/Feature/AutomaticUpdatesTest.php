@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Mail\AppAutoUpdated;
+use App\Mail\AppUpdateAvailable;
 use App\Models\Setting;
 use App\Services\AppUpdateService;
 use App\Services\Updates\AutomaticUpdates;
 use App\Services\Updates\BackgroundUpdate;
+use App\Services\Updates\UpdateMail;
 use App\Services\Updates\UpdateObstacle;
 use App\Services\Updates\UpdateProgress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -209,10 +211,12 @@ class AutomaticUpdatesTest extends TestCase
         $this->assertSame([], $this->updates->started);
         Mail::assertSent(AppAutoUpdated::class, fn (AppAutoUpdated $mail) => ! $mail->updated && $mail->reason === 'messages.app_update_auto_scheduler' && $mail->toVersion === 'v1.0.101');
 
-        // Tomorrow, the same refusal for the same version is not mailed again.
+        // Tomorrow, the same refusal for the same version is not mailed again (nor the available
+        // mail that followed it the first night).
         $this->travelTo(Carbon::parse('2026-12-12 03:05:00', 'UTC'));
         $this->tick();
-        Mail::assertSentCount(1);
+        Mail::assertSent(AppAutoUpdated::class, 1);
+        Mail::assertSent(AppUpdateAvailable::class, 1);
     }
 
     /** The HTTP cron, with no scheduler to hand it to, runs it itself, as the button does. */
@@ -273,6 +277,67 @@ class AutomaticUpdatesTest extends TestCase
         $this->tick();
 
         Mail::assertSent(AppAutoUpdated::class, fn (AppAutoUpdated $mail) => ! $mail->updated && $mail->reason === 'messages.app_update_files_not_writable' && $mail->reasonWith === ['user' => 'www-data']);
+    }
+
+    /**
+     * On the night of an automatic update an admin had two mails: "vX is available" from the daily
+     * check, then "updated itself". While automatic updates are on the daily check sends nothing.
+     */
+    public function test_while_on_the_daily_check_does_not_send_the_available_mail(): void
+    {
+        $this->createOwner(true);
+        $this->assertSame(1, app(UpdateMail::class)->send(), 'off: the daily check mails as it always has');
+        Mail::assertSent(AppUpdateAvailable::class, 1);
+
+        $this->updates->latest = 'v1.0.102';
+        $this->turnOn();
+        $this->assertSame(0, app(UpdateMail::class)->send());
+        Mail::assertSent(AppUpdateAvailable::class, 1);
+
+        // It went through: one mail, "updated itself", and no available mail after it.
+        $this->tick();
+        $this->updates->installed = 'v1.0.102';
+        $this->travelTo(Carbon::parse('2026-12-11 04:00:00', 'UTC'));
+        $this->tick();
+        Mail::assertSent(AppAutoUpdated::class, fn (AppAutoUpdated $mail) => $mail->updated);
+        Mail::assertSent(AppUpdateAvailable::class, 1);
+    }
+
+    /** An automatic update that is refused leaves the version waiting: the available mail is still owed. */
+    public function test_a_refusal_is_followed_by_the_available_mail_it_held_back_once(): void
+    {
+        $this->createOwner(true);
+        $this->turnOn();
+        $this->assertSame(0, app(UpdateMail::class)->send());
+        $this->updates->obstacle = new UpdateObstacle('php', 'messages.app_update_needs_newer_php', 'needs PHP 9.0', ['version' => 'v1.0.101', 'required' => '9.0.0', 'current' => '8.2.0']);
+
+        $this->tick();
+
+        Mail::assertSent(AppAutoUpdated::class, fn (AppAutoUpdated $mail) => ! $mail->updated);
+        Mail::assertSent(AppUpdateAvailable::class, fn (AppUpdateAvailable $mail) => true);
+        Mail::assertSent(AppUpdateAvailable::class, 1);
+
+        // The next night the same refusal is not told again, and neither is the version.
+        $this->travelTo(Carbon::parse('2026-12-12 03:10:00', 'UTC'));
+        $this->tick();
+        $this->assertSame(0, app(UpdateMail::class)->send(true));
+        Mail::assertSent(AppUpdateAvailable::class, 1);
+    }
+
+    /** One begun and not gone through is a reason mail too, and is followed by the available mail. */
+    public function test_one_that_did_not_go_through_is_followed_by_the_available_mail(): void
+    {
+        $this->createOwner(true);
+        $this->turnOn();
+        $this->tick();
+        app(UpdateProgress::class)->end('failed', 'messages.app_update_files_not_writable', ['user' => 'www-data']);
+        Mail::assertNotSent(AppUpdateAvailable::class);
+
+        $this->travelTo(Carbon::parse('2026-12-11 04:00:00', 'UTC'));
+        $this->tick();
+
+        Mail::assertSent(AppAutoUpdated::class, fn (AppAutoUpdated $mail) => ! $mail->updated);
+        Mail::assertSent(AppUpdateAvailable::class, 1);
     }
 
     public function test_one_still_running_is_waited_for_and_then_given_up_on(): void

@@ -26,6 +26,10 @@ use Illuminate\Support\Facades\Mail;
  * do; the HTTP cron runs it itself, as the button does, as the last thing that request does. So how
  * it ended is told by a LATER run (report()), from a process that loaded one version: never by the
  * one that copied the files.
+ *
+ * While they are on, the daily check does not send its "vX is available" mail (UpdateMail::send()):
+ * the night's mail says what happened. One that says why it did not happen is followed by the
+ * available mail, which is still owed.
  */
 class AutomaticUpdates
 {
@@ -159,7 +163,18 @@ class AutomaticUpdates
             $this->mail(new AppAutoUpdated((string) $attempt['from'], (string) $attempt['to'], true, unfinished: $this->updates->unfinishedUpdate() !== null));
         } else {
             $this->mail(new AppAutoUpdated((string) $attempt['from'], (string) $attempt['to'], false, ...$this->whyItStopped()));
+            $this->sendOwedAvailableMail();
         }
+    }
+
+    /**
+     * The "vX is available" mail the daily check held back while automatic updates are on
+     * (UpdateMail::send()): an update that did not go through leaves the version waiting, so the
+     * admins who want that mail are told of it after the reason. Once each, as always.
+     */
+    private function sendOwedAvailableMail(): void
+    {
+        app(UpdateMail::class)->send(evenWhenAutomatic: true);
     }
 
     /** @return array{reason: string, reasonWith: array<string, mixed>} */
@@ -183,6 +198,7 @@ class AutomaticUpdates
 
         Setting::set(self::TOLD_SETTING, $to.'|'.$reason);
         $this->mail(new AppAutoUpdated($from, $to, false, reason: $reason, reasonWith: $with));
+        $this->sendOwedAvailableMail();
     }
 
     /** To each admin, in their own language, through the install's own mail settings. */
