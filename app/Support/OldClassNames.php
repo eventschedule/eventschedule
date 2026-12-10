@@ -15,11 +15,18 @@ namespace App\Support;
  *   volume, or a release copied in with the dates of its files kept): that page would answer 500
  *   until somebody cleared the compiled views.
  *
+ * - The service provider of a package the app no longer ships (RETIRED), which a package list
+ *   cached before the update still names (RetiredServiceProvider). Laravel builds those providers
+ *   before any of the app's own, so this is registered from bootstrap/app.php, ahead of them all.
+ *
  * PHP asks here only for a class that Composer could not find. A class kept its short name when it
  * moved, and no two folders hold the same one, so that is enough to find it by.
  */
 final class OldClassNames
 {
+    /** codedge/laravel-selfupdater, shipped until v1.0.154 (App\Services\Updates\GithubReleases). */
+    private const RETIRED = ['Codedge\\Updater\\UpdaterServiceProvider' => RetiredServiceProvider::class];
+
     public static function register(): void
     {
         // The same callable every time, which PHP registers once however many apps a test run boots.
@@ -28,6 +35,12 @@ final class OldClassNames
 
     public static function load(string $class): void
     {
+        if (isset(self::RETIRED[$class])) {
+            class_alias(self::RETIRED[$class], $class);
+
+            return;
+        }
+
         if (! preg_match('/^App\\\\(?:Services|Utils)\\\\(\w+)$/', $class, $match)) {
             return;
         }

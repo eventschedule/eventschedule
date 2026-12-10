@@ -3,7 +3,6 @@
 namespace App\Services\Updates;
 
 use App\Services\AppUpdateService;
-use Codedge\Updater\UpdaterManager;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -85,7 +84,7 @@ class BackgroundUpdate
      * one is. Last of everything a run does (routes/console.php): the app's files are replaced
      * under this process, which must have nothing left to do.
      */
-    public function run(AppUpdateService $updates, UpdaterManager $updater): void
+    public function run(AppUpdateService $updates): void
     {
         Cache::put(self::SCHEDULER_KEY, [
             'at' => time(),
@@ -104,7 +103,7 @@ class BackgroundUpdate
         $this->progress->step('checking');
         $this->forget();
 
-        $result = $updates->performUpdate($updater, forConsole: true);
+        $result = $updates->performUpdate(forConsole: true);
 
         if ($result['status'] !== 'error') {
             Cache::forget(self::FAILED_KEY);

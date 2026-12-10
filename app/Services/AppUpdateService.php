@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\Updates\BackgroundUpdate;
 use App\Services\Updates\FetchedRelease;
+use App\Services\Updates\GithubReleases;
 use App\Services\Updates\OwnersFiles;
 use App\Services\Updates\PublishedRelease;
 use App\Services\Updates\ReleaseDownload;
@@ -14,16 +15,12 @@ use App\Services\Updates\UpdateObstacle;
 use App\Services\Updates\UpdatePreflight;
 use App\Services\Updates\UpdateProgress;
 use App\Services\Updates\UpdateStopped;
-use Codedge\Updater\Models\Release;
-use Codedge\Updater\UpdaterManager;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Single owner of everything the selfhost self-updater needs to know: which version is
@@ -134,12 +131,6 @@ class AppUpdateService
     public const CLEAR_KEY = 'app_update.caches_stale';
 
     /**
-     * Where the updater package remembers the newest version it found (its UseVersionFile trait,
-     * on the default disk). See forgetPackageVersionFile().
-     */
-    public const PACKAGE_VERSION_FILE = 'self-updater-new-version';
-
-    /**
      * Seconds each runner's PHP is kept: the two crons tick every minute, so two days, and a rail
      * that was retired cannot hold an update back for good; the website is seen when somebody opens
      * the update pages or updates from the browser, so a month.
@@ -198,7 +189,7 @@ class AppUpdateService
      * The latest released version, hitting GitHub when the cache is cold or $refresh is set.
      * Returns null when the lookup fails.
      */
-    public function versionAvailable(UpdaterManager $updater, bool $refresh = false): ?string
+    public function versionAvailable(bool $refresh = false): ?string
     {
         if (! $refresh) {
             if ($cached = $this->cachedVersionAvailable()) {
@@ -212,11 +203,8 @@ class AppUpdateService
             }
         }
 
-        // GitHub's answer, never the package's own memory of an earlier one.
-        $this->forgetPackageVersionFile();
-
         try {
-            $release = $this->latestRelease($updater);
+            $release = $this->latestRelease();
             $version = $release->version;
         } catch (\Exception $e) {
             report($e);
@@ -372,7 +360,7 @@ class AppUpdateService
      * Update, pressed on a page: handed to the scheduler where it runs (BackgroundUpdate), which
      * answers ['status' => 'queued', ...] at once, and otherwise run here and now (performUpdate()).
      */
-    public function startUpdate(UpdaterManager $updater): array
+    public function startUpdate(): array
     {
         $background = app(BackgroundUpdate::class);
         $available = $this->cachedVersionAvailable();
@@ -382,7 +370,7 @@ class AppUpdateService
             || ($this->isUpdateAvailable() && $available !== null && $background->available() && $this->obstacleForPage() === null
                 && $background->ask($this->versionInstalled(), $available)));
 
-        return $handedOver ? ['status' => 'queued', 'message' => __('messages.app_update_queued')] : $this->performUpdate($updater);
+        return $handedOver ? ['status' => 'queued', 'message' => __('messages.app_update_queued')] : $this->performUpdate();
     }
 
     /**
@@ -395,7 +383,7 @@ class AppUpdateService
      *
      * @param  \Closure(string, array): void|null  $onStep
      */
-    public function performUpdate(UpdaterManager $updater, bool $forConsole = false, ?\Closure $onStep = null): array
+    public function performUpdate(bool $forConsole = false, ?\Closure $onStep = null): array
     {
         // One update at a time. A second click while one ran (or app:update beside the page) used
         // to start a second download, wait on the finish lock and copy the same release over the
@@ -424,19 +412,13 @@ class AppUpdateService
                 $this->outliveTheRequest();
             }
 
-            // A file left by an earlier attempt would answer for GitHub (forgetPackageVersionFile()).
-            $this->forgetPackageVersionFile();
-
             $this->progress()->start('checking', ['from' => $this->versionInstalled()], $onStep);
             app(BackgroundUpdate::class)->forget();
-            $result = $this->applyUpdate($updater, $forConsole);
+            $result = $this->applyUpdate($forConsole);
             $this->recordEnd($result);
 
             return $result;
         } finally {
-            // A copy that went through deleted it already; any other exit must not leave it.
-            $this->forgetPackageVersionFile();
-
             try {
                 Cache::forget(self::RUNNING_SINCE_KEY);
                 $running->release();
@@ -605,12 +587,12 @@ class AppUpdateService
     }
 
     /** performUpdate()'s work, from asking GitHub to the migrations. */
-    protected function applyUpdate(UpdaterManager $updater, bool $forConsole): array
+    protected function applyUpdate(bool $forConsole): array
     {
         $fetched = null;
 
         try {
-            $published = $this->newerRelease($updater);
+            $published = $this->newerRelease();
 
             if ($published === null) {
                 return ['status' => 'up_to_date', 'message' => __('messages.no_new_version_available')];
@@ -649,7 +631,7 @@ class AppUpdateService
             }
 
             // Downloaded, checked and unpacked; nothing of the install is touched yet.
-            $fetched = $this->fetchRelease($updater, $published);
+            $fetched = $this->fetchRelease($published);
 
             if ($refused = $this->refusedForPhp($fetched->folder, $versionAvailable)) {
                 return $refused;
@@ -818,67 +800,34 @@ class AppUpdateService
         }
     }
 
-    /** Whether releases come from GitHub's list of them, which is every install that did not say otherwise. */
-    protected static function usesGithubReleases(): bool
-    {
-        return config('self-update.default') === 'github' && blank(config('self-update.repository_types.github.use_branch'));
-    }
-
     /** The newest release, when it is newer than what is installed; null when there is nothing to do. */
-    protected function newerRelease(UpdaterManager $updater): ?PublishedRelease
+    protected function newerRelease(): ?PublishedRelease
     {
-        if (! self::usesGithubReleases()) {
-            return $updater->source()->isNewVersionAvailable() ? new PublishedRelease((string) $updater->source()->getVersionAvailable()) : null;
-        }
-
-        $release = $this->latestRelease($updater);
+        $release = $this->latestRelease();
 
         return version_compare($this->normalize($this->versionInstalled()), $this->normalize($release->version), '<') ? $release : null;
     }
 
-    /** The newest release there is, newer than this install or not. Asks GitHub. */
-    private function latestRelease(UpdaterManager $updater): PublishedRelease
+    /** The newest release there is, newer than this install or not. Asks GitHub (GithubReleases). */
+    private function latestRelease(): PublishedRelease
     {
-        if (! self::usesGithubReleases()) {
-            return new PublishedRelease((string) $updater->source()->getVersionAvailable());
+        if (! GithubReleases::configured()) {
+            throw new UpdateStopped('messages.version_check_failed', GithubReleases::notConfigured());
         }
 
-        $response = $updater->source()->getReleases();
+        $response = app(GithubReleases::class)->list();
 
         return PublishedRelease::newest($response->json(), (string) config('self-update.repository_types.github.package_file_name'))
             ?? throw new UpdateStopped('messages.version_check_failed', 'GitHub answered '.$response->status().' and no list of releases.');
     }
 
-    /** The release, downloaded, checked (ReleaseDownload) and unpacked. */
-    protected function fetchRelease(UpdaterManager $updater, PublishedRelease $published): FetchedRelease
+    /** The release, downloaded, checked and unpacked (ReleaseDownload). */
+    protected function fetchRelease(PublishedRelease $published): FetchedRelease
     {
-        if (self::usesGithubReleases()) {
-            $token = (string) config('self-update.repository_types.github.private_access_token');
+        $token = (string) config('self-update.repository_types.github.private_access_token');
 
-            return ReleaseDownload::in(app(UpdatePreflight::class)->withRoom($this->downloadFolders(), $published->size))
-                ->fetch($published, $token === '' ? [] : ['Authorization' => 'Bearer '.$token], $this->progress());
-        }
-
-        // GitLab, Gitea, a server of somebody's own, a branch: the package downloads those.
-        $this->progress()->step('downloading');
-        $release = $updater->source()->fetch($published->version);
-        $fetched = new FetchedRelease(createFolderFromFile((string) $release->getStoragePath()), function () use ($release) {
-            try {
-                $this->forgetFetchedRelease($release);
-            } catch (\Exception $e) {
-                report($e);
-            }
-        });
-
-        try {
-            ReleaseDownload::assertHolds($fetched->folder, $published->version);
-        } catch (UpdateStopped $e) {
-            $fetched->discard();
-
-            throw $e;
-        }
-
-        return $fetched;
+        return ReleaseDownload::in(app(UpdatePreflight::class)->withRoom($this->downloadFolders(), $published->size))
+            ->fetch($published, $token === '' ? [] : ['Authorization' => 'Bearer '.$token], $this->progress());
     }
 
     /**
@@ -1242,23 +1191,6 @@ class AppUpdateService
     }
 
     /**
-     * The updater package's GitHub source remembers the newest version it found in a file of its
-     * own the first time isNewVersionAvailable() says so, answers getVersionAvailable() from that
-     * file instead of asking GitHub, and deletes it only after a copy that went through. An update
-     * that was refused or failed therefore froze "the latest version": the daily check and Check
-     * for updates kept reporting it after GitHub had moved on, and the next update installed it.
-     * So it lives only for the length of one update, and every lookup asks GitHub.
-     */
-    protected function forgetPackageVersionFile(): void
-    {
-        try {
-            Storage::delete(self::PACKAGE_VERSION_FILE);
-        } catch (\Throwable $e) {
-            report($e);
-        }
-    }
-
-    /**
      * Recorded by each cron rail on every tick, and for the website by the update pages and an
      * update run from the browser (see PHP_SEEN_KEY).
      */
@@ -1616,67 +1548,10 @@ class AppUpdateService
     }
 
     /**
-     * fetch() downloads and extracts the release to a folder named for the package, not the
-     * version, and the next fetch() reuses any such folder without downloading again
-     * (Release::isSourceAlreadyFetched()). Left behind by a refused update, it was installed
-     * by the next attempt, under whatever version GitHub then called the newest.
-     */
-    protected function forgetFetchedRelease(Release $release): void
-    {
-        $archive = $release->getStoragePath();
-        $name = $release->getRelease();
-
-        // Only the archive fetch() named and the folder beside it. createFolderFromFile('/tmp')
-        // is '/tmp', so a path that is not that archive must never reach deleteDirectory().
-        if (! $archive || ! $name || basename($archive) !== $name) {
-            return;
-        }
-
-        $folder = createFolderFromFile($archive);
-
-        if ($folder === '' || $folder === $archive || dirname($folder) !== dirname($archive)) {
-            return;
-        }
-
-        // A folder fetch() would reuse is not always one it made. A download path that holds the
-        // install names the install itself (SELF_UPDATER_DOWNLOAD_PATH=/var/www beside
-        // /var/www/eventschedule), and deleteDirectory() follows a link, so one planted at
-        // /tmp/eventschedule would have it empty whatever it leads to.
-        if (is_link($folder) || $this->holdsTheApp($folder)) {
-            return;
-        }
-
-        File::delete($archive);
-        File::deleteDirectory($folder);
-    }
-
-    /** Whether `$folder` is the app's own folder or its storage, or a folder above either. */
-    protected function holdsTheApp(string $folder): bool
-    {
-        $real = realpath($folder);
-
-        if ($real === false) {
-            return false;
-        }
-
-        // rtrim first: realpath('/') is '/', and '//' starts no path.
-        $prefix = rtrim($real, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
-
-        foreach ([base_path(), storage_path()] as $path) {
-            $path = realpath($path);
-
-            if ($path !== false && str_starts_with($path.DIRECTORY_SEPARATOR, $prefix)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * Composer installs a package that has no archive to download (codedge/laravel-selfupdater, from
      * codeberg.org) as a git clone, and git writes its pack files read-only. Release zips up to
-     * v1.0.151 shipped them, so on an install whose files all belong to the PHP user the copy step
+     * v1.0.151 shipped them (and an install keeps them after v1.0.155 dropped the package: an update
+     * deletes no file), so on an install whose files all belong to the PHP user the copy step
      * refused (firstUnwritablePath() wants every file under base_path() writable) over files the app
      * never reads, and the admin was told the web server could not write the app. The owner
      * of a file may always make it writable, so this process does that for its own files inside a

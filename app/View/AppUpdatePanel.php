@@ -8,7 +8,6 @@ use App\Services\Updates\OwnersFiles;
 use App\Services\Updates\ReleaseInstaller;
 use App\Services\Updates\ReleaseNotes;
 use App\Services\Updates\UpdateMail;
-use Codedge\Updater\UpdaterManager;
 use Illuminate\Support\Carbon;
 
 /**
@@ -19,7 +18,7 @@ use Illuminate\Support\Carbon;
  */
 final class AppUpdatePanel
 {
-    public function __construct(private readonly AppUpdateService $updates, private readonly UpdaterManager $updater, private readonly UpdateMail $mail) {}
+    public function __construct(private readonly AppUpdateService $updates, private readonly UpdateMail $mail) {}
 
     /** What the panel shows. Asks GitHub when the latest version is not in the cache. */
     public function data(User $viewer): array
@@ -32,7 +31,7 @@ final class AppUpdatePanel
         $installed = $this->updates->versionInstalled();
         // null when the lookup failed, which the panel says as "unknown" rather than as a version
         // that differs from the installed one.
-        $available = $this->updates->versionAvailable($this->updater);
+        $available = $this->updates->versionAvailable();
 
         return [
             'version_installed' => $installed,

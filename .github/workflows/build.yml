@@ -62,8 +62,8 @@ jobs:
           extensions: mbstring, intl, pdo, sqlite
           tools: composer, npm
 
-      # Composer's download cache, so a package host that is down (codedge/laravel-selfupdater lives
-      # on codeberg.org, which answered 504 twice on 2026-11-30) fails a run only when composer.lock
+      # Composer's download cache, so a package host that is down (codeberg.org, which held
+      # codedge/laravel-selfupdater until v1.0.155, answered 504 twice on 2026-11-30) fails a run only when composer.lock
       # changed. The key is the lock file: a new lock downloads again and saves a new cache.
       - name: Cache Composer downloads
         uses: actions/cache@v4
@@ -94,8 +94,8 @@ jobs:
           cp -R "$keep/." .
           rm -rf "$keep"
 
-          # Remove unnecessary files. A package Composer could only clone (codedge/laravel-selfupdater
-          # has no archive on codeberg.org) arrives with its .git, whose pack files git writes
+          # Remove unnecessary files. A package Composer could only clone (as it did
+          # codedge/laravel-selfupdater, which had no archive on codeberg.org) arrives with its .git, whose pack files git writes
           # read-only; shipped, they stopped the in-app updater on installs owned by the PHP user.
           rm -rf .git .github tests
           find vendor -type d -name .git -prune -exec rm -rf {} +

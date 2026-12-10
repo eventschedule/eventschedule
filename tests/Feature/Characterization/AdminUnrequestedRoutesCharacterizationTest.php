@@ -10,7 +10,6 @@ use App\Services\AppUpdateService;
 use App\Services\Demo\DemoService;
 use App\Services\Promotions\PromotionBillingService;
 use App\Utils\UrlUtils;
-use Codedge\Updater\UpdaterManager;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -240,7 +239,7 @@ class AdminUnrequestedRoutesCharacterizationTest extends TestCase
         {
             public ?string $answer = 'v9.9.9';
 
-            public function versionAvailable(UpdaterManager $updater, bool $refresh = false): ?string
+            public function versionAvailable(bool $refresh = false): ?string
             {
                 return $refresh ? $this->answer : null;
             }

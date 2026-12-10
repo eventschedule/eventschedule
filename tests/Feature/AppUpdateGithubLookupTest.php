@@ -161,4 +161,30 @@ class AppUpdateGithubLookupTest extends TestCase
 
         $this->assertSame('v1.0.101', $this->check());
     }
+
+    /**
+     * GitLab, Gitea, a server of somebody's own or a branch went through codedge/laravel-selfupdater,
+     * which v1.0.155 dropped. An install set to one is told so, and is never given this repository's
+     * releases in place of its own.
+     */
+    public function test_an_install_set_to_another_source_is_told_so_and_github_is_not_asked(): void
+    {
+        $this->app->make(ExceptionHandler::class)->reportable(fn (\Throwable $e) => false);
+        $this->github([['tag_name' => 'v1.0.101', 'assets' => []]]);
+        Artisan::shouldReceive('call')->never();
+
+        foreach ([['self-update.default' => 'gitlab'], ['self-update.repository_types.github.use_branch' => 'main']] as $i => $setting) {
+            config(['self-update.default' => 'github', 'self-update.repository_types.github.use_branch' => '']);
+            config($setting);
+            Cache::flush();
+
+            $this->assertNull($this->check());
+            $result = $this->update();
+
+            $this->assertSame('messages.version_check_failed', $result['key']);
+            $this->assertStringContainsString($i === 0 ? 'SELF_UPDATER_SOURCE=gitlab' : 'SELF_UPDATER_USE_BRANCH', $result['detail']);
+        }
+
+        $this->assertSame([], $this->requests);
+    }
 }

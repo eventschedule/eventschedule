@@ -4,7 +4,6 @@ namespace App\Services\Updates;
 
 use App\Models\User;
 use App\Services\AppUpdateService;
-use Codedge\Updater\UpdaterManager;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -19,7 +18,7 @@ final class PageVersionCheck
 
     public const SECONDS = 3600;
 
-    public function __construct(private readonly AppUpdateService $updates, private readonly UpdaterManager $updater) {}
+    public function __construct(private readonly AppUpdateService $updates) {}
 
     public function after(?User $viewer): void
     {
@@ -39,7 +38,7 @@ final class PageVersionCheck
         app()->terminating(function () use (&$due) {
             if ($due) {
                 $due = false;
-                $this->updates->versionAvailable($this->updater);
+                $this->updates->versionAvailable();
             }
         });
     }

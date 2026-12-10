@@ -26,12 +26,18 @@ use App\Http\Middleware\ThrottleRequests;
 use App\Http\Middleware\TrackMarketingVisit;
 use App\Models\Role;
 use App\Services\Schedules\ScheduleAccess;
+use App\Support\OldClassNames;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Sentry\Laravel\Integration;
+
+// Before any service provider is built: a package list cached before an update may still name the
+// provider of a package this release no longer ships (App\Support\OldClassNames::RETIRED), and
+// Laravel builds those before the app's own.
+OldClassNames::register();
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(

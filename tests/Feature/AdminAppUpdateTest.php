@@ -7,9 +7,6 @@ use App\Models\User;
 use App\Services\Admin\AdminAlertService;
 use App\Services\AppUpdateService;
 use App\Services\Updates\UpdateProgress;
-use Codedge\Updater\Contracts\SourceRepositoryTypeContract;
-use Codedge\Updater\Models\Release;
-use Codedge\Updater\UpdaterManager;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Debug\ExceptionHandler;
@@ -21,8 +18,6 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Mockery;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -206,15 +201,6 @@ class AdminAppUpdateTest extends TestCase
         $this->assertStringContainsString("'clear-compiled'", $source);
     }
 
-    public function test_the_updater_package_post_update_hook_is_left_empty(): void
-    {
-        // UpdaterServiceProvider registers config('self-update.artisan_commands.post_update')
-        // entries by ['class'], so an entry shaped like a command signature resolves null and
-        // fatals the first Artisan::call() of any request. Nothing in the package calls
-        // postUpdateArtisanCommands() anyway.
-        $this->assertSame([], config('self-update.artisan_commands.post_update'));
-    }
-
     public function test_an_update_that_could_not_replace_the_files_is_not_reported_as_installed(): void
     {
         // The updater package copied nothing unless every file under base_path() was writable, and
@@ -224,99 +210,27 @@ class AdminAppUpdateTest extends TestCase
         $this->selfhost();
         Cache::put(AppUpdateService::CACHE_KEY, 'v9.9.9', 600);
 
-        // fetch() has already extracted the release beside its archive. The next fetch() reuses
-        // a folder it finds there without downloading, so a refused update must take it away.
-        $downloads = $this->downloadFolder();
-        $this->releaseIn($downloads.'/eventschedule');
-        file_put_contents($downloads.'/eventschedule.zip', 'zip');
-
-        $result = app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($this->fetched($downloads, 'eventschedule.zip')), forConsole: true);
+        // What was downloaded and unpacked goes with the refusal (publish() checks the folder).
+        $this->updaterThatCannotCopy($this->aRelease());
+        $result = app(AppUpdateService::class)->performUpdate(forConsole: true);
 
         $this->assertSame('error', $result['status']);
         $this->assertSame(base_path('artisan'), $result['blocked']['path']);
         $this->assertStringContainsString(base_path(), $result['detail']);
         $this->assertStringContainsString('as root', $result['detail']);
         $this->assertSame('v9.9.9', Cache::get(AppUpdateService::CACHE_KEY), 'the update is still waiting');
-        $this->assertFileDoesNotExist($downloads.'/eventschedule.zip');
-        $this->assertDirectoryDoesNotExist($downloads.'/eventschedule');
-        $this->assertDirectoryExists($downloads);
     }
 
     /**
-     * createFolderFromFile('/tmp/') is '/tmp/': a release whose path is not its own archive must
-     * leave the download folder alone. Each case gets past every guard but the one it names.
-     */
-    public static function releasesThatAreNotTheirOwnArchive(): array
-    {
-        return [
-            'no release name' => [fn (string $downloads) => (new Release)->setStoragePath($downloads)],
-            'a name, and the path never given it' => [fn (string $downloads) => (new Release)->setStoragePath($downloads.'/')->setRelease('eventschedule.zip')],
-            'a name with no extension' => [fn (string $downloads) => (new Release)->setStoragePath($downloads.'/')->setRelease('keep')->updateStoragePath()],
-            'a name that is all extension' => [fn (string $downloads) => (new Release)->setStoragePath($downloads.'/')->setRelease('.zip')->updateStoragePath()],
-        ];
-    }
-
-    #[DataProvider('releasesThatAreNotTheirOwnArchive')]
-    public function test_a_refused_update_never_deletes_the_download_folder_itself(\Closure $release): void
-    {
-        $this->selfhost();
-        $downloads = $this->downloadFolder();
-        mkdir($downloads.'/keep');
-        file_put_contents($downloads.'/keep/file', 'x');
-
-        app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($release($downloads), copies: 0));
-
-        $this->assertFileExists($downloads.'/keep/file');
-    }
-
-    /**
-     * SELF_UPDATER_DOWNLOAD_PATH=/var/www beside an install at /var/www/eventschedule names the
-     * install as the release's folder, and fetch() reuses it because it exists. Storage stands in
-     * for the install here: a test must never be one guard away from deleting the repository.
-     */
-    public function test_a_refused_update_never_deletes_the_app_it_runs_in(): void
-    {
-        $this->selfhost();
-        $downloads = $this->downloadFolder();
-
-        foreach (['', '/storage'] as $below) {
-            $this->app->useStoragePath($downloads.'/eventschedule'.$below);
-            File::ensureDirectoryExists(storage_path());
-            file_put_contents(storage_path('upload'), 'x');
-
-            app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($this->fetched($downloads, 'eventschedule.zip'), copies: 0));
-
-            $this->assertFileExists(storage_path('upload'), $below === '' ? 'the folder is the storage folder' : 'the folder holds the storage folder');
-        }
-    }
-
-    public function test_a_refused_update_never_follows_a_link_where_its_folder_would_be(): void
-    {
-        // /tmp is shared, so anybody on the machine can put a link where the release would go.
-        $this->selfhost();
-        $downloads = $this->downloadFolder();
-        mkdir($downloads.'/elsewhere');
-        file_put_contents($downloads.'/elsewhere/upload', 'x');
-        symlink($downloads.'/elsewhere', $downloads.'/eventschedule');
-
-        app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($this->fetched($downloads, 'eventschedule.zip'), copies: 0));
-
-        $this->assertFileExists($downloads.'/elsewhere/upload');
-    }
-
-    /**
-     * The package's GitHub source remembers the newest version it found in a file of its own
-     * (storage, `self-updater-new-version`) the first time it says an update is available, reads
-     * that file instead of GitHub from then on, and deletes it only after a copy that went
-     * through. So an update that was refused (or failed) froze "the latest version": the daily
-     * check and Check for updates kept reporting it after GitHub had moved on, and the next
-     * update installed it. Driven through the real source, with GitHub faked.
+     * The updater package that asked GitHub until v1.0.155 remembered the newest version it found
+     * in a file of its own and read that instead of GitHub, so an update that was refused (or
+     * failed) froze "the latest version". Every lookup asks GitHub: after an update that ended
+     * early, Check again finds what GitHub says now.
      */
     public function test_an_update_that_did_not_go_through_does_not_freeze_the_latest_version(): void
     {
         $this->selfhost();
         $this->seen('web');
-        Storage::fake(config('filesystems.default'));
         $latest = 'v1.0.101';
         // A release with no zip attached: fetch() throws, which is one way an update ends early.
         Http::fake(['api.github.com/*' => function () use (&$latest) {
@@ -325,35 +239,11 @@ class AdminAppUpdateTest extends TestCase
         Artisan::shouldReceive('call')->never();
         $this->app->make(ExceptionHandler::class)->reportable(fn (\Throwable $e) => false);
 
-        $result = app(AppUpdateService::class)->performUpdate(app(UpdaterManager::class));
+        $result = app(AppUpdateService::class)->performUpdate();
         $this->assertSame('error', $result['status']);
 
         $latest = 'v1.0.102';
-        $this->assertSame('v1.0.102', app(AppUpdateService::class)->versionAvailable(app(UpdaterManager::class), true));
-        $this->assertFalse(Storage::exists(AppUpdateService::PACKAGE_VERSION_FILE), 'nothing is left to answer for GitHub');
-    }
-
-    /** A file left by an older updater is not taken for GitHub's answer either. */
-    public function test_a_version_file_left_behind_is_not_read_as_the_latest_version(): void
-    {
-        $this->selfhost();
-        Storage::fake(config('filesystems.default'));
-        Storage::put(AppUpdateService::PACKAGE_VERSION_FILE, 'v1.0.101');
-        Http::fake(['api.github.com/*' => Http::response([['tag_name' => 'v1.0.102', 'assets' => []]])]);
-
-        $this->assertSame('v1.0.102', app(AppUpdateService::class)->versionAvailable(app(UpdaterManager::class), true));
-
-        // And an update asks GitHub too: installed at the remembered version, it is not "up to date".
-        Storage::put(AppUpdateService::PACKAGE_VERSION_FILE, 'v1.0.100');
-        $this->app->make(ExceptionHandler::class)->reportable(fn (\Throwable $e) => false);
-        $result = app(AppUpdateService::class)->performUpdate(app(UpdaterManager::class));
-        $this->assertNotSame('up_to_date', $result['status']);
-    }
-
-    /** A release the way the GitHub source builds it: the download folder, then the archive's name. */
-    private function fetched(string $downloads, string $name): Release
-    {
-        return (new Release)->setStoragePath($downloads.'/')->setRelease($name)->updateStoragePath();
+        $this->assertSame('v1.0.102', app(AppUpdateService::class)->versionAvailable(true));
     }
 
     private function downloadFolder(): string
@@ -366,18 +256,61 @@ class AdminAppUpdateTest extends TestCase
     }
 
     /**
-     * The updater, downloading and copying through $source. Set up as an install that does not use
-     * GitHub's releases, whose download is the package's own (AppUpdateService::fetchRelease());
-     * AppUpdateEndToEndTest runs the one GitHub's go through. UpdaterManager is final, so the fake
-     * source goes where source() looks first.
+     * Publishes the release in $folder on the faked GitHub as v9.9.9, the way GitHub lists one: its
+     * zip, with the size and SHA-256 GitHub gives. Each download adds 'fetch' to $calls, and when the
+     * test ends nothing of any download is left in the folder it was made in.
      */
-    private function updaterFrom(SourceRepositoryTypeContract $source): UpdaterManager
+    private function publish(string $folder, ?array &$calls = null): void
     {
-        config(['self-update.default' => 'http']);
-        $updater = app(UpdaterManager::class);
-        (new \ReflectionProperty(UpdaterManager::class, 'sources'))->setValue($updater, ['http' => $source]);
+        $calls = [];
+        $zip = $this->zipOf($folder);
+        // Looked at before the folder is deleted, so registered first.
+        $downloads = sys_get_temp_dir().'/app-update-test-'.bin2hex(random_bytes(6));
+        $this->beforeApplicationDestroyed(fn () => $this->assertSame([], glob($downloads.'/*'), 'nothing of the download is left'));
+        mkdir($downloads);
+        $this->beforeApplicationDestroyed(fn () => File::deleteDirectory($downloads));
+        config(['self-update.repository_types.github.download_path' => $downloads]);
 
-        return $updater;
+        Http::fake([
+            'api.github.com/repos/*/releases*' => Http::response([[
+                'tag_name' => 'v9.9.9',
+                'assets' => [[
+                    'name' => 'eventschedule.zip',
+                    'size' => strlen($zip),
+                    'digest' => 'sha256:'.hash('sha256', $zip),
+                    'browser_download_url' => 'https://github.com/eventschedule/eventschedule/releases/download/v9.9.9/eventschedule.zip',
+                ]],
+            ]]),
+            'github.com/*/releases/download/*' => function () use ($zip, &$calls) {
+                $calls[] = 'fetch';
+
+                return Http::response($zip);
+            },
+        ]);
+    }
+
+    /** Every file under $folder, in a zip with the folder as its top. */
+    private function zipOf(string $folder): string
+    {
+        $path = $this->downloadFolder().'/release.zip';
+        $zip = new \ZipArchive;
+        $zip->open($path, \ZipArchive::CREATE);
+
+        foreach (File::allFiles($folder, true) as $file) {
+            $zip->addFile($file->getPathname(), $file->getRelativePathname());
+        }
+
+        $zip->close();
+
+        return (string) file_get_contents($path);
+    }
+
+    /** A folder holding a release of the app at v9.9.9. */
+    private function aRelease(): string
+    {
+        $this->releaseIn($folder = $this->downloadFolder().'/eventschedule');
+
+        return $folder;
     }
 
     /** The files that make a folder a release of the app (ReleaseDownload::assertHolds()). */
@@ -392,14 +325,10 @@ class AdminAppUpdateTest extends TestCase
     /** How often the whole test expects a release to be copied in (updaterThatCannotCopy()). */
     private ?int $copiesExpected = null;
 
-    /** An updater whose release cannot be copied in; $copies: how often the test expects it to be tried. */
-    private function updaterThatCannotCopy(Release $release, int $copies = 1): UpdaterManager
+    /** The release in $folder, published, which cannot be copied in; $copies: how often the test expects it to be tried. */
+    private function updaterThatCannotCopy(string $folder, int $copies = 1): void
     {
-        $source = Mockery::mock(SourceRepositoryTypeContract::class);
-        $source->shouldReceive('isNewVersionAvailable')->andReturn(true);
-        $source->shouldReceive('getVersionAvailable')->andReturn('v9.9.9');
-        $source->shouldReceive('fetch')->andReturn($release);
-        $updater = $this->updaterFrom($source);
+        $this->publish($folder);
 
         // The copy itself is the double's (SkipsCheckoutWalk), which refuses it.
         $service = app(AppUpdateService::class);
@@ -410,19 +339,16 @@ class AdminAppUpdateTest extends TestCase
         $this->copiesExpected += $copies;
 
         Artisan::shouldReceive('call')->never();
-
-        return $updater;
     }
 
-    /** The release fetch() extracted, needing PHP $major.$minor as Composer's platform check says it. */
-    private function releaseNeedingPhp(string $downloads, int $major, int $minor): Release
+    /** A release in $downloads/eventschedule, needing PHP $major.$minor as Composer's platform check says it. */
+    private function releaseNeedingPhp(string $downloads, int $major, int $minor): string
     {
         $this->releaseIn($downloads.'/eventschedule');
         File::ensureDirectoryExists($downloads.'/eventschedule/vendor/composer');
         file_put_contents($downloads.'/eventschedule/vendor/composer/platform_check.php', "<?php\n\$issues = array();\n\nif (!(PHP_VERSION_ID >= ".($major * 10000 + $minor * 100).")) {\n    \$issues[] = 'x';\n}\n");
-        file_put_contents($downloads.'/eventschedule.zip', 'zip');
 
-        return $this->fetched($downloads, 'eventschedule.zip');
+        return $downloads.'/eventschedule';
     }
 
     /**
@@ -438,7 +364,8 @@ class AdminAppUpdateTest extends TestCase
         $downloads = $this->downloadFolder();
         $release = $this->releaseNeedingPhp($downloads, PHP_MAJOR_VERSION, PHP_MINOR_VERSION + 1);
 
-        $result = app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($release, copies: 0), forConsole: true);
+        $this->updaterThatCannotCopy($release, copies: 0);
+        $result = app(AppUpdateService::class)->performUpdate(forConsole: true);
 
         $needed = PHP_MAJOR_VERSION.'.'.(PHP_MINOR_VERSION + 1).'.0';
         $this->assertSame('error', $result['status']);
@@ -447,8 +374,6 @@ class AdminAppUpdateTest extends TestCase
         ]), $result['message']);
         $this->assertStringContainsString('needs PHP '.$needed, $result['detail']);
         $this->assertSame('v9.9.9', Cache::get(AppUpdateService::CACHE_KEY), 'the update is still waiting');
-        // The next fetch() would reuse the folder without downloading: it must not be left.
-        $this->assertDirectoryDoesNotExist($downloads.'/eventschedule');
     }
 
     /**
@@ -464,7 +389,8 @@ class AdminAppUpdateTest extends TestCase
         $this->seen('web');
         Cache::put(AppUpdateService::PHP_SEEN_KEY.'scheduler', '7.4.0', 600);
 
-        $result = app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($release, copies: 0), forConsole: true);
+        $this->updaterThatCannotCopy($release, copies: 0);
+        $result = app(AppUpdateService::class)->performUpdate(forConsole: true);
 
         $this->assertSame('error', $result['status']);
         $this->assertStringContainsString('scheduler 7.4.0', $result['detail']);
@@ -480,7 +406,8 @@ class AdminAppUpdateTest extends TestCase
         Cache::put(AppUpdateService::PHP_SEEN_KEY.'http_cron', 'not a version', 600);
 
         // The copy is tried once; it refuses for its own reason, which is the next message.
-        $result = app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($release, copies: 1));
+        $this->updaterThatCannotCopy($release, copies: 1);
+        $result = app(AppUpdateService::class)->performUpdate();
 
         $this->assertSame(base_path('artisan'), $result['blocked']['path']);
     }
@@ -501,7 +428,8 @@ class AdminAppUpdateTest extends TestCase
         $this->seen('scheduler');
 
         $downloads = $this->downloadFolder();
-        $result = app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($this->releaseNeedingPhp($downloads, $major, $minor + 1), copies: 0), forConsole: true);
+        $this->updaterThatCannotCopy($this->releaseNeedingPhp($downloads, $major, $minor + 1), copies: 0);
+        $result = app(AppUpdateService::class)->performUpdate(forConsole: true);
 
         $this->assertSame('error', $result['status']);
         $this->assertStringContainsString('web assumed '.$installed, $result['detail']);
@@ -514,7 +442,8 @@ class AdminAppUpdateTest extends TestCase
         }
 
         Cache::put(AppUpdateService::PHP_SEEN_KEY.'web', $major.'.'.($minor + 1).'.0', 600);
-        $result = app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($this->releaseNeedingPhp($this->downloadFolder(), $major, $minor + 1), copies: 1));
+        $this->updaterThatCannotCopy($this->releaseNeedingPhp($this->downloadFolder(), $major, $minor + 1), copies: 1);
+        $result = app(AppUpdateService::class)->performUpdate();
 
         $this->assertSame(base_path('artisan'), $result['blocked']['path']);
     }
@@ -546,7 +475,7 @@ class AdminAppUpdateTest extends TestCase
     /**
      * A release whose PHP floor rose ships as eventschedule-php8.3.zip. An updater from before the
      * check above looks for a name containing eventschedule.zip and finds nothing to download;
-     * this one finds either, the way the package matches it (Str::match on 'regex:...').
+     * this one finds either (PublishedRelease::newest(), a pattern after 'regex:').
      */
     public function test_the_updater_finds_a_release_named_for_its_php_and_an_older_one_does_not(): void
     {
@@ -750,21 +679,14 @@ class AdminAppUpdateTest extends TestCase
     {
         $this->selfhost();
         $this->seen('web');
-        $downloads = $this->downloadFolder();
-        $release = $this->releaseNeedingPhp($downloads, 7, 4);
-
-        $source = Mockery::mock(SourceRepositoryTypeContract::class);
-        $source->shouldReceive('isNewVersionAvailable')->andReturn(true);
-        $source->shouldReceive('getVersionAvailable')->andReturn('v9.9.9');
-        $source->shouldReceive('fetch')->andReturn($release);
-        $updater = $this->updaterFrom($source);
+        $this->publish($this->releaseNeedingPhp($this->downloadFolder(), 7, 4));
         Artisan::shouldReceive('call')->once()->with('migrate', ['--force' => true])
             ->andThrow(new \Error('Access to undeclared static property Illuminate\\Database\\Schema\\MySqlBuilder::$defaultTimePrecision'));
 
         Cache::forever(AppUpdateService::FINISHED_KEY, AppUpdateService::marker('v1.0.100'));
         $errorLog = ini_set('error_log', '/dev/null');
         try {
-            $result = app(AppUpdateService::class)->performUpdate($updater, forConsole: true);
+            $result = app(AppUpdateService::class)->performUpdate(forConsole: true);
         } finally {
             ini_set('error_log', (string) $errorLog);
         }
@@ -942,7 +864,8 @@ class AdminAppUpdateTest extends TestCase
             protected int $lockWaitSeconds = 0;
         };
 
-        $result = $service->performUpdate($this->updaterThatCannotCopy($this->releaseNeedingPhp($this->downloadFolder(), 7, 4), copies: 0), forConsole: true);
+        $this->updaterThatCannotCopy($this->releaseNeedingPhp($this->downloadFolder(), 7, 4), copies: 0);
+        $result = $service->performUpdate(forConsole: true);
 
         $this->assertSame('error', $result['status']);
         $this->assertStringContainsString('still being finished', $result['detail']);
@@ -953,11 +876,7 @@ class AdminAppUpdateTest extends TestCase
     {
         $this->selfhost();
         $this->seen('web');
-        $source = Mockery::mock(SourceRepositoryTypeContract::class);
-        $source->shouldReceive('isNewVersionAvailable')->andReturn(true);
-        $source->shouldReceive('getVersionAvailable')->andReturn('v9.9.9');
-        $source->shouldReceive('fetch')->andReturn($this->releaseNeedingPhp($this->downloadFolder(), 7, 4));
-        $updater = $this->updaterFrom($source);
+        $this->publish($this->releaseNeedingPhp($this->downloadFolder(), 7, 4));
         Artisan::shouldReceive('call')->with('migrate', ['--force' => true])->once()->andReturn(0);
         $service = new class extends AppUpdateService
         {
@@ -966,7 +885,7 @@ class AdminAppUpdateTest extends TestCase
             protected function clearStaleCaches(): void {}
         };
 
-        $this->assertSame('updated', $service->performUpdate($updater)['status']);
+        $this->assertSame('updated', $service->performUpdate()['status']);
         $this->assertSame(['v9.9.9'], $service->copiedIn);
         $this->assertSame(AppUpdateService::marker('v9.9.9'), Cache::get(AppUpdateService::FINISHED_KEY));
         $this->assertTrue(Cache::lock(AppUpdateService::LOCK_KEY, 1)->get(), 'the update let go of the lock');
@@ -979,22 +898,10 @@ class AdminAppUpdateTest extends TestCase
         $this->assertSame(0, $next->cleared);
     }
 
-    /** An updater whose release copies in, recording when fetch() (the download) is asked. */
-    private function updaterThatCopies(?array &$calls = null): UpdaterManager
+    /** A release, published, that copies in; $calls records each download. */
+    private function updaterThatCopies(?array &$calls = null): void
     {
-        $calls = [];
-        $release = $this->releaseNeedingPhp($this->downloadFolder(), 7, 4);
-        $source = Mockery::mock(SourceRepositoryTypeContract::class);
-        $source->shouldReceive('isNewVersionAvailable')->andReturn(true);
-        $source->shouldReceive('getVersionAvailable')->andReturn('v9.9.9');
-        $source->shouldReceive('fetch')->andReturnUsing(function () use ($release, &$calls) {
-            $calls[] = 'fetch';
-
-            return $release;
-        });
-        $updater = $this->updaterFrom($source);
-
-        return $updater;
+        $this->publish($this->releaseNeedingPhp($this->downloadFolder(), 7, 4), $calls);
     }
 
     /**
@@ -1007,11 +914,11 @@ class AdminAppUpdateTest extends TestCase
         $this->selfhost();
         $this->seen('web');
         $this->assertTrue(Cache::lock(AppUpdateService::RUNNING_KEY, 600)->get(), 'the update already running');
-        $source = Mockery::mock(SourceRepositoryTypeContract::class);
-        $source->shouldNotReceive('isNewVersionAvailable', 'getVersionAvailable', 'fetch', 'update');
-        $updater = $this->updaterFrom($source);
+        Http::fake();
 
-        $result = app(AppUpdateService::class)->performUpdate($updater);
+        $result = app(AppUpdateService::class)->performUpdate();
+
+        Http::assertNothingSent();
 
         $this->assertSame('error', $result['status']);
         $this->assertSame(__('messages.app_update_already_running'), $result['message']);
@@ -1030,7 +937,8 @@ class AdminAppUpdateTest extends TestCase
             protected int $lockWaitSeconds = 0;
         };
 
-        $result = $service->performUpdate($this->updaterThatCopies($calls));
+        $this->updaterThatCopies($calls);
+        $result = $service->performUpdate();
 
         $this->assertSame([], $calls, 'nothing was downloaded');
         $this->assertSame(__('messages.app_update_already_running'), $result['message']);
@@ -1060,13 +968,14 @@ class AdminAppUpdateTest extends TestCase
             }
         };
 
-        $updater = $this->updaterThatCopies($calls);
-        $this->assertSame('updated', $service->performUpdate($updater)['status']);
+        $this->updaterThatCopies($calls);
+        $this->assertSame('updated', $service->performUpdate()['status']);
         $this->assertSame(['outlive'], $service->calls);
         $this->assertSame(['fetch'], $calls);
 
         $service->calls = [];
-        $service->performUpdate($this->updaterThatCopies(), forConsole: true);
+        $this->updaterThatCopies();
+        $service->performUpdate(forConsole: true);
         $this->assertSame([], $service->calls, 'the command line has no time limit to lift');
     }
 
@@ -1076,7 +985,8 @@ class AdminAppUpdateTest extends TestCase
         $this->selfhost();
         $this->seen('web');
 
-        app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($this->releaseNeedingPhp($this->downloadFolder(), 7, 4)));
+        $this->updaterThatCannotCopy($this->releaseNeedingPhp($this->downloadFolder(), 7, 4));
+        app(AppUpdateService::class)->performUpdate();
 
         $this->assertNull(app(AppUpdateService::class)->updateRunningSince());
         $this->assertTrue(Cache::lock(AppUpdateService::RUNNING_KEY, 1)->get(), 'the running lock was let go');
@@ -1094,7 +1004,8 @@ class AdminAppUpdateTest extends TestCase
         $this->seen('web');
         Artisan::shouldReceive('call')->andReturn(0);
 
-        $this->assertSame('updated', app(AppUpdateService::class)->performUpdate($this->updaterThatCopies())['status']);
+        $this->updaterThatCopies();
+        $this->assertSame('updated', app(AppUpdateService::class)->performUpdate()['status']);
 
         // The page asks GitHub again, and this process still holds the old config.
         Cache::put(AppUpdateService::CACHE_KEY, 'v9.9.9', 600);
@@ -1341,17 +1252,14 @@ class AdminAppUpdateTest extends TestCase
         return $base;
     }
 
-    /** An updater that must not be asked to download or copy anything. */
-    private function updaterThatMustNotDownload(): UpdaterManager
+    /** A release, published, that must not be downloaded or copied. */
+    private function updaterThatMustNotDownload(): void
     {
-        $source = Mockery::mock(SourceRepositoryTypeContract::class);
-        $source->shouldReceive('isNewVersionAvailable')->andReturn(true);
-        $source->shouldReceive('getVersionAvailable')->andReturn('v9.9.9');
-        $source->shouldNotReceive('fetch', 'update');
-        $updater = $this->updaterFrom($source);
+        $this->publish($this->aRelease(), $calls);
+        $this->beforeApplicationDestroyed(function () use (&$calls) {
+            $this->assertSame([], $calls, 'nothing was downloaded');
+        });
         Artisan::shouldReceive('call')->never();
-
-        return $updater;
     }
 
     /**
@@ -1367,7 +1275,8 @@ class AdminAppUpdateTest extends TestCase
         $base = $this->installWithReadOnly('artisan');
         Cache::put(AppUpdateService::CACHE_KEY, 'v9.9.9', 600);
 
-        $result = app(AppUpdateService::class)->performUpdate($this->updaterThatMustNotDownload());
+        $this->updaterThatMustNotDownload();
+        $result = app(AppUpdateService::class)->performUpdate();
 
         [$user, $group] = app(AppUpdateService::class)->processOwner();
         $this->assertSame('error', $result['status']);
@@ -1386,7 +1295,8 @@ class AdminAppUpdateTest extends TestCase
         $this->seen('web');
         $base = $this->installWithReadOnly('app/Models');
 
-        $result = app(AppUpdateService::class)->performUpdate($this->updaterThatMustNotDownload(), forConsole: true);
+        $this->updaterThatMustNotDownload();
+        $result = app(AppUpdateService::class)->performUpdate(forConsole: true);
 
         $this->assertSame($base.'/app/Models', $result['blocked']['path']);
         $this->assertStringContainsString('sudo php artisan app:update', $result['detail']);
@@ -1701,7 +1611,8 @@ class AdminAppUpdateTest extends TestCase
         $this->seen('web');
         Artisan::shouldReceive('call')->andReturn(0);
 
-        $result = app(AppUpdateService::class)->performUpdate($this->updaterThatCopies());
+        $this->updaterThatCopies();
+        $result = app(AppUpdateService::class)->performUpdate();
 
         $this->assertSame(__('messages.app_updated_to', ['version' => 'v9.9.9']), $result['message']);
     }

@@ -13,7 +13,6 @@ use App\Services\Updates\ReleaseInstaller;
 use App\Services\Updates\UpdatePreflight;
 use App\Services\Updates\UpdateProgress;
 use App\Services\Updates\UpdateStopped;
-use Codedge\Updater\UpdaterManager;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Debug\ExceptionHandler;
@@ -778,7 +777,7 @@ class AppUpdateEndToEndTest extends TestCase
         $this->scratchInstall();
         $this->publishRelease('v1.0.101', asset: ['name' => 'eventschedule-php99.1.zip', 'size' => 123]);
 
-        $this->assertSame('v1.0.101', app(AppUpdateService::class)->versionAvailable(app(UpdaterManager::class), true));
+        $this->assertSame('v1.0.101', app(AppUpdateService::class)->versionAvailable(true));
 
         $this->assertSame(['releases'], $this->asked, 'one call, as before');
         $release = app(AppUpdateService::class)->cachedRelease();
@@ -1106,7 +1105,7 @@ class AppUpdateEndToEndTest extends TestCase
         $this->assertSame([], $this->asked, 'asked of another copy of the app');
         Cache::forget(BackgroundUpdate::REQUEST_KEY);
 
-        app(AppUpdateService::class)->versionAvailable(app(UpdaterManager::class));
+        app(AppUpdateService::class)->versionAvailable();
         app(BackgroundUpdate::class)->ask('v1.0.100', 'v1.0.101');
         $this->schedulerRuns();
         $this->assertSame(__('messages.app_update_needs_zip'), app(AppUpdateService::class)->progressForPage()['message']);
@@ -1124,7 +1123,7 @@ class AppUpdateEndToEndTest extends TestCase
         $this->publishRelease('v1.0.101');
         $this->scratchService(new class extends AppUpdateService
         {
-            public function performUpdate(UpdaterManager $updater, bool $forConsole = false, ?\Closure $onStep = null): array
+            public function performUpdate(bool $forConsole = false, ?\Closure $onStep = null): array
             {
                 throw new \RuntimeException('killed');
             }
@@ -1189,7 +1188,7 @@ class AppUpdateEndToEndTest extends TestCase
         };
         $this->scratchService($service);
         $this->schedulerRuns();
-        $service->versionAvailable(app(UpdaterManager::class), true);
+        $service->versionAvailable(true);
         $service->scheduler = false;
 
         $this->assertNull($service->blockedForPage());
@@ -1261,7 +1260,7 @@ class AppUpdateEndToEndTest extends TestCase
     private function press(string $button, bool $json = true): TestResponse
     {
         $this->admin ??= $this->createOwner(true);
-        app(AppUpdateService::class)->versionAvailable(app(UpdaterManager::class));
+        app(AppUpdateService::class)->versionAvailable();
         $this->withSession(['admin_password_confirmed_at' => now()->timestamp])->actingAs($this->admin);
 
         return $json ? $this->postJson($button)->assertOk() : $this->post($button);
@@ -1309,9 +1308,9 @@ class AppUpdateEndToEndTest extends TestCase
 
             protected function clearStaleCaches(): void {}
 
-            protected function fetchRelease(UpdaterManager $updater, PublishedRelease $published): FetchedRelease
+            protected function fetchRelease(PublishedRelease $published): FetchedRelease
             {
-                $fetched = parent::fetchRelease($updater, $published);
+                $fetched = parent::fetchRelease($published);
                 chmod($fetched->folder.'/'.$this->break, 0000);
 
                 return $fetched;

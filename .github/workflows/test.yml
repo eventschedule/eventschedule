@@ -27,8 +27,8 @@ jobs:
       - name: Check PHP syntax
         run: find . -name "*.php" -not -path "./vendor/*" -not -path "./node_modules/*" -print0 | xargs -0 -n1 -P8 php -l > /dev/null
 
-      # Composer's download cache, so a package host that is down (codedge/laravel-selfupdater lives
-      # on codeberg.org, which answered 504 twice on 2026-11-30) fails a run only when composer.lock
+      # Composer's download cache, so a package host that is down (codeberg.org, which held
+      # codedge/laravel-selfupdater until v1.0.155, answered 504 twice on 2026-11-30) fails a run only when composer.lock
       # changed. The key is the lock file: a new lock downloads again and saves a new cache.
       - name: Cache Composer downloads
         uses: actions/cache@v4
@@ -145,8 +145,8 @@ jobs:
           ini-values: memory_limit=1G, opcache.enable_cli=1, opcache.revalidate_freq=0, opcache.memory_consumption=512, opcache.interned_strings_buffer=64, opcache.max_accelerated_files=30000
           tools: composer
 
-      # Composer's download cache, so a package host that is down (codedge/laravel-selfupdater lives
-      # on codeberg.org, which answered 504 twice on 2026-11-30) fails a run only when composer.lock
+      # Composer's download cache, so a package host that is down (codeberg.org, which held
+      # codedge/laravel-selfupdater until v1.0.155, answered 504 twice on 2026-11-30) fails a run only when composer.lock
       # changed. The key is the lock file: a new lock downloads again and saves a new cache.
       - name: Cache Composer downloads
         uses: actions/cache@v4
@@ -260,8 +260,8 @@ jobs:
           php-version: '8.3'
           tools: composer
 
-      # Composer's download cache, so a package host that is down (codedge/laravel-selfupdater lives
-      # on codeberg.org, which answered 504 twice on 2026-11-30) fails a run only when composer.lock
+      # Composer's download cache, so a package host that is down (codeberg.org, which held
+      # codedge/laravel-selfupdater until v1.0.155, answered 504 twice on 2026-11-30) fails a run only when composer.lock
       # changed. The key is the lock file: a new lock downloads again and saves a new cache.
       - name: Cache Composer downloads
         uses: actions/cache@v4
@@ -316,8 +316,8 @@ jobs:
           extensions: mbstring, intl, pdo, mysql
           tools: composer, npm
 
-      # Composer's download cache, so a package host that is down (codedge/laravel-selfupdater lives
-      # on codeberg.org, which answered 504 twice on 2026-11-30) fails a run only when composer.lock
+      # Composer's download cache, so a package host that is down (codeberg.org, which held
+      # codedge/laravel-selfupdater until v1.0.155, answered 504 twice on 2026-11-30) fails a run only when composer.lock
       # changed. The key is the lock file: a new lock downloads again and saves a new cache.
       - name: Cache Composer downloads
         uses: actions/cache@v4

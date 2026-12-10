@@ -8,7 +8,6 @@ use App\Services\Updates\FetchedRelease;
 use App\Services\Updates\OwnersFiles;
 use App\Services\Updates\PublishedRelease;
 use App\Services\Updates\UpdateProgress;
-use Codedge\Updater\UpdaterManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -186,9 +185,9 @@ class AppUpdateKeepsOwnersFilesTest extends TestCase
         {
             protected function clearStaleCaches(): void {}
 
-            protected function fetchRelease(UpdaterManager $updater, PublishedRelease $published): FetchedRelease
+            protected function fetchRelease(PublishedRelease $published): FetchedRelease
             {
-                $fetched = parent::fetchRelease($updater, $published);
+                $fetched = parent::fetchRelease($published);
                 chmod($fetched->folder.'/routes/web.php', 0000);
 
                 return $fetched;

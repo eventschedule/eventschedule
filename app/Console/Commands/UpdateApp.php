@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Services\AppUpdateService;
 use App\Services\Updates\UpdatePreflight;
-use Codedge\Updater\UpdaterManager;
 use Illuminate\Console\Command;
 
 class UpdateApp extends Command
@@ -39,7 +38,7 @@ class UpdateApp extends Command
      * with IS_HOSTED=true and still updates itself; refusing there left the one install type
      * whose web UI is admin-only with no command line fallback either.
      */
-    public function handle(UpdaterManager $updater, AppUpdateService $appUpdate): int
+    public function handle(AppUpdateService $appUpdate): int
     {
         if (config('app.is_nexus')) {
             $this->error('Not authorized');
@@ -56,7 +55,7 @@ class UpdateApp extends Command
         }
 
         $told = 0;
-        $result = $appUpdate->performUpdate($updater, forConsole: true, onStep: function (string $step, array $with) use (&$told) {
+        $result = $appUpdate->performUpdate(forConsole: true, onStep: function (string $step, array $with) use (&$told) {
             // Every tenth of it: a silent terminal is one somebody stops.
             if ($step === 'downloaded' && $with['total'] > 0 && ($tenth = intdiv($with['done'] * 10, $with['total'])) > $told) {
                 $told = $tenth;

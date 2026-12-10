@@ -3,7 +3,6 @@
 namespace Tests\Feature\Concerns;
 
 use App\Services\AppUpdateService;
-use Codedge\Updater\UpdaterManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -171,7 +170,7 @@ trait UpdatesAScratchInstall
         // Never the checkout the tests run in.
         $this->assertSame($this->install, base_path());
 
-        return app(AppUpdateService::class)->performUpdate(app(UpdaterManager::class), $forConsole, $onStep);
+        return app(AppUpdateService::class)->performUpdate($forConsole, $onStep);
     }
 
     /** Every file of the install and its contents, for "nothing changed"; $but: folders left out. */

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Services\AppUpdateService;
 use App\Services\Updates\UpdateMail;
-use Codedge\Updater\UpdaterManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,7 +25,7 @@ class AppUpdateController extends Controller
     public const REFUSED = 'app_update_refused';
 
     /** Update, pressed. */
-    public function run(Request $request, UpdaterManager $updater, AppUpdateService $updates): JsonResponse|RedirectResponse
+    public function run(Request $request, AppUpdateService $updates): JsonResponse|RedirectResponse
     {
         $this->assertMayUpdate();
 
@@ -34,7 +33,7 @@ class AppUpdateController extends Controller
             return $this->back($request)->with(self::REFUSED, __('messages.demo_mode_restriction'));
         }
 
-        $result = $updates->startUpdate($updater);
+        $result = $updates->startUpdate();
 
         // The page that is watching asks how it is going (status()), and loads again when it ends.
         if ($request->expectsJson()) {
@@ -56,11 +55,11 @@ class AppUpdateController extends Controller
      * Check for updates: asks GitHub now. Throttled at its routes, because unauthenticated GitHub
      * allows only 60 calls an hour for the whole install.
      */
-    public function check(Request $request, UpdaterManager $updater, AppUpdateService $updates): RedirectResponse
+    public function check(Request $request, AppUpdateService $updates): RedirectResponse
     {
         $this->assertMayUpdate();
 
-        return $updates->versionAvailable($updater, true) === null
+        return $updates->versionAvailable(true) === null
             ? $this->back($request)->with(self::REFUSED, __('messages.version_check_failed'))
             : $this->back($request)->with(self::SAID, __('messages.version_checked'));
     }

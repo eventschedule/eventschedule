@@ -6,9 +6,11 @@ use App\Models\BoostPartner;
 use App\Services\Accounts\SpamWatch;
 use App\Services\Promotions\BoostPartnerAdminNotifier;
 use App\Support\OldClassNames;
+use App\Support\RetiredServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Queue\CallQueuedClosure;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Laravel\SerializableClosure\SerializableClosure;
 use ReflectionClass;
@@ -98,6 +100,38 @@ class OldClassNamesTest extends TestCase
 
         $this->assertSame(BoostPartnerAdminNotifier::class, (new ReflectionFunction($closure))->getClosureScopeClass()->getName());
         $closure();
+    }
+
+    /**
+     * A release never writes bootstrap/cache, and Laravel trusts the package list it finds there,
+     * building every provider it names before any of the app's own. One cached before the update
+     * still names codedge/laravel-selfupdater, which v1.0.155 dropped: the app boots all the same,
+     * with a provider that does nothing in its place.
+     */
+    public function test_a_package_list_cached_before_the_update_still_boots(): void
+    {
+        $this->assertDirectoryDoesNotExist(base_path('vendor/codedge'), 'the package is not installed, so this proves something');
+        $cache = sys_get_temp_dir().'/old-package-list-'.bin2hex(random_bytes(6));
+        mkdir($cache);
+        $this->beforeApplicationDestroyed(fn () => File::deleteDirectory($cache));
+        file_put_contents($cache.'/packages.php', '<?php return '.var_export([
+            'codedge/laravel-selfupdater' => ['providers' => ['Codedge\Updater\UpdaterServiceProvider'], 'aliases' => ['Updater' => 'Codedge\Updater\UpdaterFacade']],
+        ], true).';');
+
+        $code = <<<'PHP'
+            require $argv[1].'/vendor/autoload.php';
+            $app = require $argv[1].'/bootstrap/app.php';
+            $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+            echo implode(',', array_keys(array_filter($app->getLoadedProviders(), fn ($loaded, $name) => str_contains($name, 'Retired') || str_contains($name, 'Codedge'), ARRAY_FILTER_USE_BOTH)));
+            PHP;
+
+        $process = new Process([PHP_BINARY, '-r', $code, '--', base_path()], null, [
+            'APP_PACKAGES_CACHE' => $cache.'/packages.php',
+            'APP_SERVICES_CACHE' => $cache.'/services.php',
+        ]);
+        $process->run();
+
+        $this->assertSame(RetiredServiceProvider::class, $process->getOutput(), $process->getErrorOutput());
     }
 
     public function test_it_is_registered_once(): void

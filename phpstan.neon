@@ -3,16 +3,18 @@
 #   vendor/bin/phpstan analyse --memory-limit=2G
 #
 # With Larastan (larastan/larastan, require-dev), which teaches PHPStan Eloquent, facades and the
-# container. It is loaded by phpstan/extension-installer, so it is not named under includes:
-# naming it as well would load it twice. Larastan BOOTS the app to answer what the container
-# holds, so the analysis needs an APP_KEY (a selfhost boot with none writes one into .env, and a
-# CI job that has no .env yet then fails: the workflow sets a dummy one) and reads the .env it
-# finds. A relation method declares its return type (`: BelongsTo`), which is how Larastan knows
-# it is a relation: without one, every `with('event')` reads as a relation that does not exist.
-# phpstan-baseline.neon lists what was there when this began and only shrinks; a new error is
-# fixed, never added to it.
+# container. It is named under includes, with Carbon's own (its macros, $date->localDate()):
+# phpstan/extension-installer, which used to load both, came only with codedge/laravel-selfupdater
+# and went with it in v1.0.155. Larastan BOOTS the app to answer what the container holds, so the
+# analysis needs an APP_KEY (a selfhost boot with none writes one into .env, and a CI job that has
+# no .env yet then fails: the workflow sets a dummy one) and reads the .env it finds. A relation
+# method declares its return type (`: BelongsTo`), which is how Larastan knows it is a relation:
+# without one, every `with('event')` reads as a relation that does not exist. phpstan-baseline.neon
+# lists what was there when this began and only shrinks; a new error is fixed, never added to it.
 
 includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/nesbot/carbon/extension.neon
     - phpstan-baseline.neon
 
 parameters:

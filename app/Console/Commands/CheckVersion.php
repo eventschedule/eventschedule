@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Services\AppUpdateService;
 use App\Services\Updates\UpdateMail;
-use Codedge\Updater\UpdaterManager;
 use Illuminate\Console\Command;
 
 /**
@@ -21,14 +20,14 @@ class CheckVersion extends Command
 
     protected $description = 'Check GitHub for the latest Event Schedule release and cache the result';
 
-    public function handle(UpdaterManager $updater, AppUpdateService $appUpdate, UpdateMail $mail): int
+    public function handle(AppUpdateService $appUpdate, UpdateMail $mail): int
     {
         // eventschedule.com deploys from git, so there is nothing here to check against.
         if (config('app.is_nexus')) {
             return self::SUCCESS;
         }
 
-        $available = $appUpdate->versionAvailable($updater, true);
+        $available = $appUpdate->versionAvailable(true);
 
         if ($available === null) {
             $this->error('Could not reach GitHub to check for a new version.');
