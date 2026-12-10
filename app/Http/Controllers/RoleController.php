@@ -14,6 +14,7 @@ use App\Http\Requests\RoleCreateRequest;
 use App\Http\Requests\RoleUpdateRequest;
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\AgendaHandoff;
 use App\Services\Events\SlugPatternUtils;
 use App\Services\Links\ShortLinks;
 use App\Services\Links\SocialPlatforms;
@@ -197,12 +198,17 @@ class RoleController extends Controller
         // owner() has just gained this schedule, so a count of one means it is their first.
         $isFirstSchedule = $user->owner()->count() === 1;
 
-        if (session('pending_request') || $isFirstSchedule) {
+        // An agenda handed over by the agenda maker (AgendaHandoff), kept while the schedule it
+        // needed was made: the event form opens with it, on a first schedule or not.
+        $agenda = session()->pull(AgendaHandoff::SESSION_KEY);
+        $agenda = AgendaHandoff::isToken($agenda) ? $agenda : null;
+
+        if (session('pending_request') || $isFirstSchedule || $agenda) {
             // Somebody who came to sell lands on the form's Tickets tab, where create() has
             // already chosen Sell tickets for a first event (the seller fast lane). The fragment
             // is the form's own way of opening a tab (resolveEventSectionHash()).
             $sellerLane = $isFirstSchedule && ! session('pending_request') && $user->arrivedToSell();
-            $redirect = redirect(route('event.create', ['subdomain' => $role->subdomain]).($sellerLane ? '#section-tickets' : ''))
+            $redirect = redirect(route('event.create', ['subdomain' => $role->subdomain] + ($agenda ? ['agenda' => $agenda] : [])).($sellerLane ? '#section-tickets' : ''))
                 ->with('message', $message);
 
             // The flash tells EventController::create() not to stamp event_form_viewed_at for a

@@ -751,7 +751,9 @@
   $eventDate = '';
   $eventStartTime = '';
   $eventEndTime = '';
-  $isMultiDay = $event->exists && $event->duration >= 24;
+  // A new event is multi-day only when the agenda maker filled in one whose times are on two of
+  // its days (AgendaHandoff), however few hours apart.
+  $isMultiDay = $event->exists ? $event->duration >= 24 : ! empty($agendaGuide['multi_day']);
   $eventEndDate = '';
   if ($oldStartsAt) {
       $localDt = \Carbon\Carbon::parse($oldStartsAt);
@@ -1979,6 +1981,11 @@
        refused save, which is somebody already filling the form in. --}}
   @if (! empty($showImportBand) && ! $errors->any())
   <x-import-options :role="$role" />
+  @endif
+
+  {{-- The agenda maker filled this form in (EventFormPage::forNew(), App\Services\Events\AgendaHandoff). --}}
+  @if (! empty($agendaGuide) && ! $errors->any())
+  @include('event.partials.agenda-guide', ['guide' => $agendaGuide, 'stacked' => $stackedForm])
   @endif
 
   <form method="POST"
@@ -6414,6 +6421,7 @@
     isHosted: @json(config('app.hosted')),
     eventParts: @json($agendaEditor->parts()),
     agendaShowTimes: @json($agendaEditor->showTimes()),
+    agendaGuide: @json(! empty($agendaGuide) && ! $errors->any()),
     agendaSetup: @json($agendaEditor->setup()),
     promoLinkBaseUrl: @json($event->exists ? $event->getGuestUrl($subdomain) : ''),
     polls: @json($pollsEditor->polls($polls)),

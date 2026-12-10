@@ -12,6 +12,7 @@ use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
 use App\Rules\ValidTurnstile;
 use App\Services\Accounts\Blocklist;
+use App\Services\Events\AgendaHandoff;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Utils\HoneypotUtils;
 use App\Utils\TurnstileUtils;
@@ -80,18 +81,7 @@ class RegisteredUserController extends Controller
             session(['signup_schedule_name' => $requestedName]);
         }
 
-        // Why they came (users.arrival_intent): the seller pages pass ?intent=, the guest page's
-        // "Create your own" card passes ?ref=gp, and the bar on an example schedule's pages
-        // ?ref=example. Kept like the type, through Google too.
-        $requestedIntent = request('intent');
-        if (request('ref') === 'gp') {
-            $requestedIntent = 'guest_page';
-        } elseif (request('ref') === 'example') {
-            $requestedIntent = 'example';
-        }
-        if (in_array($requestedIntent, User::ARRIVAL_INTENTS, true)) {
-            session(['signup_arrival_intent' => $requestedIntent]);
-        }
+        $this->keepWhyTheyCame();
 
         if (! public_registration_enabled() && config('app.url') && ! config('app.is_testing') && ! selfhost_needs_setup() && User::exists()) {
             return redirect()->route('login');
@@ -704,6 +694,32 @@ class RegisteredUserController extends Controller
      * fetch() follows a 302 on its own and hands the script the HTML of wherever it landed, which
      * it cannot tell apart from a failure. Answering JSON leaves the navigation to the page.
      */
+    /**
+     * What the sign-up page was opened to do, kept in the session like the type, through Google too.
+     */
+    private function keepWhyTheyCame(): void
+    {
+        // Why they came (users.arrival_intent): the seller pages pass ?intent=, the guest page's
+        // "Create your own" card passes ?ref=gp, and the bar on an example schedule's pages
+        // ?ref=example.
+        $requestedIntent = request('intent');
+        if (request('ref') === 'gp') {
+            $requestedIntent = 'guest_page';
+        } elseif (request('ref') === 'example') {
+            $requestedIntent = 'example';
+        }
+        if (in_array($requestedIntent, User::ARRIVAL_INTENTS, true)) {
+            session(['signup_arrival_intent' => $requestedIntent]);
+        }
+
+        // An agenda handed over by the agenda maker's "Publish as a live event"
+        // (App\Services\Events\AgendaHandoff): its token, read when the first schedule is made,
+        // which sends it on to the event form.
+        if (AgendaHandoff::isToken(request('agenda'))) {
+            session([AgendaHandoff::SESSION_KEY => request('agenda')]);
+        }
+    }
+
     private function signupRedirect(Request $request, string $url): RedirectResponse|JsonResponse
     {
         if ($request->expectsJson()) {

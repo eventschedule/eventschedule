@@ -11,6 +11,7 @@ use App\Services\Dashboard\DashboardPrompts;
 use App\Services\Dashboard\NextSteps;
 use App\Services\Dashboard\PendingActions;
 use App\Services\Dashboard\SetupGuide;
+use App\Services\Events\AgendaHandoff;
 use App\Services\Federation\FederationService;
 use App\Services\Marketing\LegacyRedirects;
 use App\Services\VendorMaps\VendorMapKinds;
@@ -171,6 +172,13 @@ class HomeController extends Controller
         // above for the same reason: their only tie to the app may be the page made for them.
         if (session()->has('pending_vendor_claim')) {
             return app(VendorSpotController::class)->completePending($request);
+        }
+
+        // An agenda from the agenda maker's "Publish as a live event", for somebody who signed in on
+        // the way rather than signing up: on to the event form of one of their schedules. Somebody
+        // who runs none keeps it for the schedule they make first (RoleController::nextPage()).
+        if (session()->has(AgendaHandoff::SESSION_KEY) && ($agendaSchedule = AgendaHandoff::scheduleFor($request->user()))) {
+            return redirect()->route('event.create', ['subdomain' => $agendaSchedule->subdomain, 'agenda' => session()->pull(AgendaHandoff::SESSION_KEY)]);
         }
 
         $subdomain = session('pending_follow');

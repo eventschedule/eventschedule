@@ -2,8 +2,9 @@
 /**
  * The free event agenda maker on /event-agenda-maker.
  *
- * Client-side only: no request is made, and the work is kept in this browser's localStorage so
- * a refresh does not lose it. The arithmetic and the text and calendar outputs are in
+ * Client-side only until the visitor presses Publish as a live event (AgendaPublish.vue), which is
+ * the one request the tool makes; the work is kept in this browser's localStorage so a refresh
+ * does not lose it. The arithmetic and the text and calendar outputs are in
  * resources/js/agenda-maker/agenda.js; the preview, drawn here and again in the copy that
  * prints, is AgendaPreview.vue.
  */
@@ -15,6 +16,7 @@ import StylePanel from '../agenda-maker/StylePanel.vue';
 import { useLook } from '../agenda-maker/look.js';
 import { paperSize } from '../agenda-maker/styles.js';
 import { trackNames } from '../agenda-maker/tracks.js';
+import AgendaPublish from './AgendaPublish.vue';
 import {
     MAX_DAYS, MAX_ROWS, STORAGE_KEY, blankRow, cleanState, emptyState, fileName,
     formatTime, resolve, sampleState, toIcs, toPlainText,
@@ -414,6 +416,7 @@ const toolButton = 'inline-flex min-h-[44px] items-center justify-center gap-2 r
 
         <!-- The preview and what to do with it -->
         <section id="am-preview" aria-labelledby="am-preview-title" class="order-2 scroll-mt-24 lg:sticky lg:top-24 lg:order-none">
+            <AgendaPublish :state="state" class="mb-4" />
             <div class="rounded-3xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/[0.04] sm:p-6">
                 <h2 id="am-preview-title" class="text-xl font-bold text-gray-900 dark:text-white">Preview</h2>
                 <div class="mt-4 flex flex-wrap gap-2">
@@ -437,7 +440,7 @@ const toolButton = 'inline-flex min-h-[44px] items-center justify-center gap-2 r
                         <AgendaPreview :state="state" :groups="groups" :look="look" :locale="locale" :logo="pictures.logo" :banner="pictures.banner" :width="sheetWidth" :min-height="paperSize(look).height" />
                     </PaperSheet>
                 </div>
-                <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">Nothing you type here is sent to us: it stays in this browser, so you can close the tab and come back to it.</p>
+                <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">Nothing you type here is sent to us unless you press Publish as a live event: it stays in this browser, so you can close the tab and come back to it.</p>
             </div>
         </section>
 

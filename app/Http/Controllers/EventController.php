@@ -15,6 +15,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Queries\Events\EventStock;
 use App\Services\Dashboard\SetupGuide;
+use App\Services\Events\AgendaHandoff;
 use App\Services\Events\ClonePayload;
 use App\Services\Events\EventUrls;
 use App\Services\Media\GalleryUtils;
@@ -128,7 +129,10 @@ class EventController extends Controller
         }
 
         $clonedData = session('cloned_event');
-        $page = (new EventFormPage)->forNew($user, $role, $subdomain, $clonedData, session('pending_request'), $request->date);
+        // An agenda from the agenda maker's "Publish as a live event" (AgendaHandoff): read, never
+        // stored, so a refresh or a refused save opens it again. A copy in progress comes first.
+        $agenda = $clonedData ? null : AgendaHandoff::find($request->query('agenda'));
+        $page = (new EventFormPage)->forNew($user, $role, $subdomain, $clonedData, session('pending_request'), $request->date, $agenda);
 
         if ($clonedData) {
             // Clear cloned data from session

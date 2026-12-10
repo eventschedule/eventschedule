@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Queries\Events\EventStock;
+use App\Services\Events\AgendaHandoff;
 use App\Services\Events\DefaultCategory;
 use App\Services\Events\EventChangeNotifier;
 use App\Services\Events\PerformerAdding;
@@ -37,8 +38,9 @@ final class EventFormPage
      *
      * @param  mixed  $pendingRequest  the session's `pending_request`: the schedule a visitor was asking
      * @param  mixed  $date  the day pressed on the calendar (the address's `date`)
+     * @param  array|null  $agenda  an agenda from the agenda maker (AgendaHandoff::find()), never with a copy
      */
-    public function forNew(User $user, Role $role, $subdomain, ?array $clonedData, $pendingRequest, $date): array
+    public function forNew(User $user, Role $role, $subdomain, ?array $clonedData, $pendingRequest, $date, ?array $agenda = null): array
     {
         $venue = $role->isVenue() ? $role : null;
 
@@ -100,6 +102,15 @@ final class EventFormPage
         // Get cloned parts if available
         $clonedParts = ($clonedData && isset($clonedData['parts'])) ? $clonedData['parts'] : [];
 
+        // The agenda maker's agenda: the name, when it starts and ends, and its items as the
+        // agenda's parts, with a short guide above the form (event/partials/agenda-guide).
+        $agendaGuide = null;
+        if ($agenda && ! $clonedData) {
+            $filled = AgendaHandoff::fillNewEvent($event, $agenda, $role);
+            $clonedParts = $filled['parts'];
+            $agendaGuide = $filled['guide'];
+        }
+
         return $this->pickers($user, $role, $event, $venue) + $this->curatorsOfCopy($clonedData) + [
             'role' => $role,
             'effectiveRole' => $role,
@@ -110,7 +121,8 @@ final class EventFormPage
             'isFirstEventRun' => $isFirstEventRun,
             // The places events can be brought in from, above the form (<x-import-options>): on
             // someone's first event, on a schedule that has none, and not over a copy.
-            'showImportBand' => $isFirstEventRun && ! $clonedData && ImportOptions::scheduleIsEmpty($role),
+            'showImportBand' => $isFirstEventRun && ! $clonedData && ! $agendaGuide && ImportOptions::scheduleIsEmpty($role),
+            'agendaGuide' => $agendaGuide,
             'presetState' => TicketPresets::formState($role, $event, $user, $presetCopiedFrom),
             'selectedVenue' => $venue,
             'selectedMembers' => $selectedMembers,

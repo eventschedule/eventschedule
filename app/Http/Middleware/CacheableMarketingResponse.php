@@ -107,6 +107,8 @@ class CacheableMarketingResponse
         'support-chat.guest.send',
         'support-chat.guest.contact',
         'support-chat.guest.read',
+        // The agenda maker's Publish (AgendaMakerController::publish()), posted by its cached page.
+        'agenda_maker.publish',
     ];
 
     /**

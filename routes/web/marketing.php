@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AgendaMakerController;
 use App\Http\Controllers\ComparisonController;
 use App\Http\Controllers\DiscoveryController;
 use App\Http\Controllers\DocsController;
@@ -198,6 +199,13 @@ if (config('app.is_nexus')) {
         Route::get('/compare', [ComparisonController::class, 'index'])->name('marketing.compare');
         Route::view('/ticket-fee-calculator', 'marketing.ticket-fee-calculator')->name('marketing.ticket_fee_calculator');
         Route::view('/event-agenda-maker', 'marketing.event-agenda-maker')->name('marketing.event_agenda_maker');
+        // Its "Publish as a live event" (AgendaMakerController::publish()). Posted by the cached page,
+        // which has no token to send, so CSRF-exempt and in CacheableMarketingResponse::STATELESS_ROUTES;
+        // named outside marketing.* so it is never marked public. Its own limit is per visitor
+        // (PageView::clientIp()), which the throttle middleware's $request->ip() is not on hosted.
+        Route::post('/event-agenda-maker/publish', [AgendaMakerController::class, 'publish'])
+            ->name('agenda_maker.publish')
+            ->withoutMiddleware(ValidateCsrfToken::class);
         // The hub of the free tools above and those to come (config/marketing_tools.php).
         Route::view('/tools', 'marketing.tools')->name('marketing.tools');
         Route::view('/add-to-calendar-generator', 'marketing.add-to-calendar-generator')->name('marketing.add_to_calendar_generator');
@@ -576,6 +584,15 @@ if (config('app.is_nexus')) {
             Route::get('/docs/api', fn () => redirect('https://'._base_domain().'/docs/developer/api', 301));
         });
     }
+
+    // Where the address the agenda maker's publish hands back leads, on the app
+    // (AgendaMakerController::start()): the event form for a signed-in person, sign-up for anybody
+    // else. Domain-less like the app's own routes, and moved to app.* by app_subdomain. It changes
+    // nothing but where the browser goes next. The agenda maker is the nexus's alone, so is this.
+    Route::get('/agenda-maker/start/{token}', [AgendaMakerController::class, 'start'])
+        ->name('agenda_maker.start')
+        ->middleware(['app_subdomain', 'throttle:60,1,agenda_maker_start'])
+        ->where('token', '[A-Za-z0-9]{40}');
 } else {
     // Non-nexus: redirect marketing URLs to home (/events) or login
     Route::get('/', fn () => redirect()->route('login'));

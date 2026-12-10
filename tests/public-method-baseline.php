@@ -45,7 +45,7 @@ return [
     'App\\Http\\Controllers\\AppointmentController::book' => 72,
     'App\\Http\\Controllers\\Auth\\NewPasswordController::store' => 123,
     'App\\Http\\Controllers\\Auth\\PhoneVerificationController::verifyCode' => 66,
-    'App\\Http\\Controllers\\Auth\\RegisteredUserController::create' => 96,
+    'App\\Http\\Controllers\\Auth\\RegisteredUserController::create' => 85,
     'App\\Http\\Controllers\\Auth\\RegisteredUserController::sendVerificationCode' => 121,
     'App\\Http\\Controllers\\Auth\\TwoFactorChallengeController::store' => 119,
     'App\\Http\\Controllers\\BackupController::upload' => 115,

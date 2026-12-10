@@ -35,11 +35,11 @@ class EventAgendaMakerPageTest extends TestCase
     {
         $html = $this->get('/event-agenda-maker')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('~<div id="event-agenda-maker" data-vue-root>~', $html);
-        preg_match('~<div id="event-agenda-maker" data-vue-root>(.*?)</section>~s', $html, $mount);
+        $this->assertMatchesRegularExpression('~<div id="event-agenda-maker" data-vue-root[ >]~', $html);
+        preg_match('~<div id="event-agenda-maker" data-vue-root[^>]*>(.*?)</section>~s', $html, $mount);
         $this->assertNotEmpty($mount, 'the mount element is missing');
         $this->assertStringNotContainsString('{{', $mount[1], 'Vue would compile a mustache inside the mount');
-        $this->assertStringNotContainsString('<form', $mount[1], 'the tool sends nothing, so it has no form');
+        $this->assertStringNotContainsString('<form', $mount[1], 'the tool posts only its Publish, by script, so it has no form');
     }
 
     public function test_the_page_carries_the_guide_the_questions_and_the_way_to_publish(): void
