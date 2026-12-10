@@ -3230,7 +3230,7 @@ return [
     'event_password_help' => 'Chiedi agli ospiti di inserire una password per vedere questo evento. Lascia vuoto per non usare una password.',
     'event_password_required' => 'Per vedere questo evento è necessaria una password.',
     'incorrect_password' => 'Password errata. Riprova.',
-    'want_to_see_your_event_here' => 'Vuoi vedere il tuo evento qui? Aggiungilo su',
+    'add_your_event_link' => 'Aggiungi il tuo evento:',
     'approved_schedules' => 'Calendari approvati',
     'approved_schedules_help' => 'Gli eventi inviati da questi calendari saranno approvati automaticamente',
     'add_schedule' => 'Aggiungi calendario',

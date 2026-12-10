@@ -3293,7 +3293,7 @@ return [
     'event_password_help' => 'اطلب من الضيوف إدخال كلمة مرور لعرض هذا الحدث. اتركه فارغًا لعدم استخدام كلمة مرور.',
     'event_password_required' => 'يتطلب هذا الحدث كلمة مرور لعرضه.',
     'incorrect_password' => 'كلمة مرور غير صحيحة. يرجى المحاولة مرة أخرى.',
-    'want_to_see_your_event_here' => 'هل تريد رؤية فعاليتك هنا؟ أضفها على',
+    'add_your_event_link' => 'أضف فعاليتك:',
     'approved_schedules' => 'الجداول المعتمدة',
     'approved_schedules_help' => 'سيتم الموافقة تلقائيًا على الأحداث المقدمة من هذه الجداول',
     'add_schedule' => 'إضافة جدول',

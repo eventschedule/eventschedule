@@ -104,7 +104,7 @@ return [
     '/features/custom-labels' => '2026-12-02',
     '/features/embed-calendar' => '2026-11-28',
     '/features/embed-tickets' => '2026-11-20',
-    '/features/event-graphics' => '2026-11-23',
+    '/features/event-graphics' => '2026-12-10',
     '/features/fan-videos' => '2026-11-23',
     '/features/feedback' => '2026-11-20',
     '/features/gift-cards' => '2026-11-20',
