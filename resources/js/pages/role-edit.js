@@ -2966,10 +2966,12 @@ document.addEventListener('DOMContentLoaded', function() {
         ].filter(Boolean);
         return on.length ? on.join(', ') : { text: words.all_off, empty: true };
     });
-    // What a new event starts as: its visibility, and its category when it has one.
+    // What a new event starts as: its visibility, its category when it has one, and that it is
+    // given no performers when that switch is off.
     kit.summary('settings:events', function() {
         var category = kit.value('#default_category_id') ? kit.chosen('#default_category_id') : '';
-        return kit.join([kit.chosen('#default_event_visibility'), category]);
+        var performersOff = byId('add_performers') && ! kit.on('add_performers') ? words.performers_off : '';
+        return kit.join([kit.chosen('#default_event_visibility'), category, performersOff]);
     });
 
     // Tickets

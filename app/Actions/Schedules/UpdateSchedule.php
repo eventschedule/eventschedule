@@ -23,6 +23,7 @@ use App\Actions\Schedules\UpdateSchedule\SaveImportLists;
 use App\Actions\Schedules\UpdateSchedule\SaveLinks;
 use App\Actions\Schedules\UpdateSchedule\SaveLogoWallOrder;
 use App\Actions\Schedules\UpdateSchedule\SaveMailSettings;
+use App\Actions\Schedules\UpdateSchedule\SaveNewEventSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveNotificationSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveSponsors;
 use App\Actions\Schedules\UpdateSchedule\SaveSubSchedules;
@@ -62,6 +63,7 @@ final class UpdateSchedule
     public function __construct(
         private readonly SaveGlossary $glossary,
         private readonly SaveTicketPresets $ticketPresets,
+        private readonly SaveNewEventSettings $newEventSettings,
         private readonly SaveGuestPageSettings $guestPageSettings,
         private readonly SaveNotificationSettings $notifications,
         private readonly SaveCustomFields $customFields,
@@ -182,6 +184,7 @@ final class UpdateSchedule
 
         // The ticket presets (SaveTicketPresets), before the image checks below can return early.
         $this->ticketPresets->handle($input, $role);
+        $this->newEventSettings->handle($input, $role);
 
         // A new shared address is sent its confirmation now, before the image checks below can
         // return early; the result is flashed at the end, in place of the success toast.

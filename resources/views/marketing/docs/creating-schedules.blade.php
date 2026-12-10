@@ -1090,7 +1090,7 @@
 
         <!-- New events -->
         <h3 id="settings-new-events" class="doc-subheading">New events</h3>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">What a new event on this schedule starts with, which you can still change on each event, and, on the hosted platform, what the AI import form asks for.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">What a new event on this schedule starts with, which you can still change on each event, whether its events are given performers, and, on the hosted platform, what the AI import form asks for.</p>
         <div class="doc-fields">
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Default visibility for new events</h4>
@@ -1104,6 +1104,10 @@
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Default category</h4>
                 <p class="text-sm text-gray-500 dark:text-gray-400">Preselect one of your <a href="#customize-categories" class="doc-link">categories</a> on every new event so you do not have to pick one each time. Once saved, an <strong class="text-gray-900 dark:text-white">Update all events</strong> button appears to apply the default to all existing events in one click. If you later remove the category, the setting is flagged so you can pick another.</p>
+            </div>
+            <div class="doc-field">
+                <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Add performers to events</h4>
+                <p class="text-sm text-gray-500 dark:text-gray-400">On unless you turn it off. When off, the event form doesn't offer performers on this schedule's events, <strong class="text-gray-900 dark:text-white">Duplicate</strong> doesn't copy them from the event you copy, and the AI import doesn't link the performers it reads to any schedule or create one for them. Useful for a curator that makes most of its events by duplicating earlier ones or by importing them, and found the wrong performers credited on them. Performers already on an event stay there and are still shown on its page: the event's Participants tab lists them with only a <strong class="text-gray-900 dark:text-white">Remove</strong> button, so you can take them off. Events of other schedules that you only list are not affected.</p>
             </div>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Default curator schedules</h4>

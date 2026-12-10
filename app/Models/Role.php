@@ -1663,6 +1663,17 @@ class Role extends Model implements MustVerifyEmail
     }
 
     /**
+     * What the schedule's new events are given (Settings > New events). No row reads as the
+     * defaults: performers may be added (App\Services\Events\PerformerAdding).
+     *
+     * @return HasOne<NewEventSetting, $this>
+     */
+    public function newEventSetting(): HasOne
+    {
+        return $this->hasOne(NewEventSetting::class)->withDefault(NewEventSetting::DEFAULTS);
+    }
+
+    /**
      * When the schedule's ticket holders are reminded of their event (Tickets > Reminders). No row
      * reads as the defaults: a day before, and on or off as optionalMailOnByDefault() says
      * (app:send-ticket-reminders). Whether they are on is ticketRemindersOn(), never `enabled`.

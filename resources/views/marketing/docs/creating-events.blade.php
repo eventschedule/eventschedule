@@ -605,6 +605,10 @@
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">When to Use</h4>
                 <p class="text-sm text-gray-500 dark:text-gray-400">Participants are most useful for event schedules and Curator schedules, where events feature specific performers, speakers, or artists. On a Venue schedule the tab is marked <strong class="text-gray-900 dark:text-white">Optional</strong>.</p>
             </div>
+            <div class="doc-field">
+                <h4 class="font-semibold text-gray-900 dark:text-white mb-2">When Adding Performers Is Off</h4>
+                <p class="text-sm text-gray-500 dark:text-gray-400">A schedule can turn off <a href="{{ route('marketing.docs.creating_schedules') }}#settings-new-events" class="doc-link">Add performers to events</a> in its settings. Its events then have no Participants tab, unless an event already has performers: the tab lists them with only <strong class="text-gray-900 dark:text-white">Remove</strong> and says that adding performers is off for this schedule.</p>
+            </div>
         </div>
     </section>
 

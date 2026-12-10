@@ -606,6 +606,14 @@
           ]) : $knownMember;
       }
   }
+  // "Add performers to events" is off on the schedule that owns this event (EventFormPage,
+  // App\Services\Events\PerformerAdding): the Participants tab is offered only while the event has
+  // performers to take off (the schedule itself, an event schedule's own, is not one), and then
+  // without the controls that add one. SaveEvent drops any that are posted all the same.
+  $addingPerformersOff = $addingPerformersOff ?? false;
+  $ownMemberKey = \App\Utils\UrlUtils::encodeId($role->id);
+  $performersOffered = ! $addingPerformersOff
+      || collect($selectedMembersNow)->contains(fn ($member) => (string) ($member['id'] ?? '') !== $ownMemberKey);
   $eventPartsNow = $event->exists ? $event->parts : ($clonedParts ?? []);
   if (session()->hasOldInput('agenda_show_times')) {
       $eventPartsNow = collect((array) old('event_parts', []))->map(fn ($postedPart) => [
@@ -2057,6 +2065,7 @@
                                 <span class="section-nav-dot" v-cloak v-show="sectionDirty['section-tickets']"></span>
                             </a>
                             @endif
+                            @if ($performersOffered)
                             <a href="#section-participants" class="section-nav-link" data-section="section-participants" {!! $moreSectionAttrs !!}>
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
@@ -2067,6 +2076,7 @@
                                 </span>
                                 <span class="section-nav-dot" v-cloak v-show="sectionDirty['section-participants']"></span>
                             </a>
+                            @endif
                             <a href="#section-agenda" class="section-nav-link" data-section="section-agenda" {!! $moreSectionAttrs !!}>
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
@@ -4765,6 +4775,10 @@
                     </div>
                 @endif
 
+                {{-- Not offered at all while the schedule that owns the event has adding performers off
+                     and the event has none to take off ($performersOffered). Left out whole, as the
+                     Tickets tab is: no members_submitted, so the save leaves the lineup as it is. --}}
+                @if ($performersOffered)
                 <button type="button" class="mobile-section-header" data-section="section-participants" {!! $moreSectionAttrs !!}>
                     <span class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
@@ -4876,16 +4890,27 @@
                                             </div>
                                         </div>
                                         <div class="event-list-actions">
+                                            @unless ($addingPerformersOff)
                                             <button v-if="!member.user_id" @click="editMember(member)" type="button" class="event-link">{{ __('messages.edit') }}</button>
+                                            @endunless
                                             <button v-if="!(roleIsTalent && member.id === roleEncodedId)" @click="removeMember(member)" type="button" class="event-link is-danger">{{ __('messages.remove') }}</button>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
+                            {{-- Remove-only while the owning schedule has adding performers off: the ones
+                                 already on the event can be taken off, and nothing adds one. Left out on
+                                 the server, so the phone field below is never there to be wired. --}}
+                            @if ($addingPerformersOff)
+                            <p id="performers-adding-off" class="event-hint mt-3">{{ __('messages.performers_adding_off') }}</p>
+                            @else
                             <div v-cloak v-if="!showMemberTypeRadio" class="mt-3">
                                 <button type="button" @click="showAddMemberForm" class="event-link">+ {{ __('messages.add_participant') }}</button>
                             </div>
+                            @endif
+
+                            @unless ($addingPerformersOff)
 
                             {{-- v-show, never v-if: the phone field inside is wired once on load. Disabled while it
                                  is closed, so what it holds is never validated when the event is saved. --}}
@@ -5008,9 +5033,11 @@
                                     </div>
                                 </div>
                             </fieldset>
+                            @endunless
                         </div>
                     </div>
                 </div>
+                @endif
 
                 <!-- Agenda Section -->
                 <button type="button" class="mobile-section-header" data-section="section-agenda" {!! $moreSectionAttrs !!}>

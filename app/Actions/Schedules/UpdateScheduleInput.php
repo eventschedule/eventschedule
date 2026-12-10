@@ -29,6 +29,8 @@ final readonly class UpdateScheduleInput
         public bool $auroraSubmitted = false,
         /** The guest page shows the next event (show_next_event); null when the switch was not on the form. */
         public ?bool $showNextEvent = null,
+        /** New events may be given performers (add_performers, Settings > New events); null when the switch was not on the form. */
+        public ?bool $addPerformers = null,
         /** Ticket holders are reminded (ticket_reminders_enabled); null when not on the form. */
         public ?bool $ticketRemindersEnabled = null,
         /** How the reminders switch was drawn (ticket_reminders_shown), to tell a switch left alone from a choice; null when not sent. */

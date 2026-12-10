@@ -20,6 +20,7 @@ use App\Queries\Schedules\ScheduleConnections;
 use App\Services\Ai\AiImageIssuance;
 use App\Services\Ai\EventParser;
 use App\Services\Events\EventUrls;
+use App\Services\Events\PerformerAdding;
 use App\Services\Imports\ImportRun;
 use App\Services\Imports\LinkImportService;
 use App\Services\Media\ImageUtils;
@@ -275,7 +276,8 @@ class EventImportController extends Controller
         try {
             $parsed = EventParser::parseEvent($role, $details, $file);
 
-            return response()->json($parsed);
+            // A schedule with adding performers off is shown none to link (PerformerAdding).
+            return response()->json(PerformerAdding::isOffFor($role) ? PerformerAdding::withoutPerformers($parsed) : $parsed);
         } catch (\Exception $e) {
             // Log the full error server-side but return generic message to user
             \Log::error('Event parsing failed: '.$e->getMessage(), [
@@ -312,7 +314,7 @@ class EventImportController extends Controller
                 $request->input('source_mode') === 'page'
             );
 
-            return response()->json($preview);
+            return response()->json(PerformerAdding::isOffFor($role) ? PerformerAdding::withoutPerformers($preview) : $preview);
         } catch (LinkImportException $e) {
             // Written for the person, already translated, and says nothing of what the server saw.
             return response()->json(['error' => $e->getMessage(), 'reason' => $e->reason()], 422);

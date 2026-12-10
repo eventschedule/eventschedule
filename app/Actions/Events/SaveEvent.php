@@ -6,6 +6,7 @@ use App\Actions\Events\Save\ApplyRecurrence;
 use App\Actions\Events\Save\EventFields;
 use App\Actions\Events\Save\KeepSoldFirstDate;
 use App\Actions\Events\Save\KeepUnsent;
+use App\Actions\Events\Save\LimitPerformers;
 use App\Actions\Events\Save\ListingChoice;
 use App\Actions\Events\Save\ParticipantsChoice;
 use App\Actions\Events\Save\RecurrenceChoice;
@@ -93,7 +94,7 @@ final class SaveEvent
     /** Whether the most recent save ignored a posted ai_flyer_image that was not issued to the schedule. */
     public bool $aiImageRejected = false;
 
-    public function __construct(private EventFlyer $flyers, private EventAnnouncer $announcer, private ResolveVenue $resolveVenue, private ResolveParticipants $resolveParticipants, private SyncTicketSetup $syncTicketSetup, private SyncListings $syncListings, private ApplyRecurrence $applyRecurrence, private KeepSoldFirstDate $keepSoldFirstDate) {}
+    public function __construct(private EventFlyer $flyers, private EventAnnouncer $announcer, private ResolveVenue $resolveVenue, private ResolveParticipants $resolveParticipants, private LimitPerformers $limitPerformers, private SyncTicketSetup $syncTicketSetup, private SyncListings $syncListings, private ApplyRecurrence $applyRecurrence, private KeepSoldFirstDate $keepSoldFirstDate) {}
 
     /**
      * Columns only the server writes: which schedule an event belongs to, its sold counter and its
@@ -368,7 +369,10 @@ final class SaveEvent
 
         $venue = $this->resolveVenue->handle($venueChoice, $currentRole, $venue, $user, $followNewRoles, $captureTimezone, $postedVenueIsGone, $wantsClaim, $mayClaimExisting, $actor);
 
-        [$roles, $roleIds, $reusedMemberIds] = $this->resolveParticipants->handle($input->participants ?? ParticipantsChoice::fromFields($fields), $currentRole, $user, $isGuestSubmission, $followNewRoles, $captureTimezone);
+        // Only the performers already on the event, when its schedule has adding them off (LimitPerformers).
+        $participants = $this->limitPerformers->handle($input->participants ?? ParticipantsChoice::fromFields($fields), $event, $currentRole);
+
+        [$roles, $roleIds, $reusedMemberIds] = $this->resolveParticipants->handle($participants, $currentRole, $user, $isGuestSubmission, $followNewRoles, $captureTimezone);
 
         // Ensure current role is included if it's not already in the list
         if ($currentRole && ! in_array($currentRole->id, $roleIds)) {

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Queries\Events\EventStock;
 use App\Services\Events\DefaultCategory;
 use App\Services\Events\EventChangeNotifier;
+use App\Services\Events\PerformerAdding;
 use App\Services\Imports\ImportOptions;
 use App\Services\Participants\ParticipantDirectory;
 use App\Services\Schedules\ScheduleAccess;
@@ -70,8 +71,15 @@ final class EventFormPage
             [$selectedMembers, $defaultPromoCodes] = $this->fillWithDefaults($event, $user, $role, $isFirstEventRun);
         }
 
+        // "Add performers to events" off (PerformerAdding): a copy or a template carries no
+        // performers, the schedule itself aside, and a visitor's request adds none.
+        $addingPerformersOff = PerformerAdding::isOffFor($role);
+        if ($addingPerformersOff) {
+            $selectedMembers = $this->onlyTheSchedule($selectedMembers, $role);
+        }
+
         // Pre-populate pending request talent as a member
-        if ($pendingRequest) {
+        if ($pendingRequest && ! $addingPerformersOff) {
             $pendingRole = Role::whereSubdomain($pendingRequest)->first();
             if ($pendingRole && $pendingRole->isTalent() && ! in_array($pendingRole->id, array_column($selectedMembers, 'id'))) {
                 $selectedMembers[] = $pendingRole->toData();
@@ -108,7 +116,8 @@ final class EventFormPage
             'selectedMembers' => $selectedMembers,
             'event_categories' => get_translated_categories($role),
             'isCloned' => $clonedData !== null,
-            'copiedLineup' => $this->copiedLineup($clonedData, $role),
+            'copiedLineup' => $addingPerformersOff ? null : $this->copiedLineup($clonedData, $role),
+            'addingPerformersOff' => $addingPerformersOff,
             'clonedParts' => $clonedParts,
             // The FAQ row (event/partials/faq-editor): a copy's questions, or none.
             'faqEditor' => (new FaqEditor($user, $role, $event, $isFirstEventRun))->state($clonedData['faqs'] ?? null),
@@ -143,6 +152,17 @@ final class EventFormPage
             ->all();
 
         return $ids === [] ? null : ['name' => $name, 'ids' => $ids];
+    }
+
+    /**
+     * The performers a new event keeps when its schedule has adding them off: none but the
+     * schedule itself (an event schedule is on its own events).
+     */
+    private function onlyTheSchedule(array $selectedMembers, Role $role): array
+    {
+        $own = UrlUtils::encodeId($role->id);
+
+        return array_values(array_filter($selectedMembers, fn ($member) => (string) ($member['id'] ?? '') === $own));
     }
 
     /**
@@ -366,6 +386,8 @@ final class EventFormPage
             'title' => $title,
             'selectedVenue' => $venue,
             'selectedMembers' => $selectedMembers,
+            // The event's own schedule has adding performers off: the tab only takes them off.
+            'addingPerformersOff' => PerformerAdding::isOffForEvent($event, $effectiveRole),
             'event_categories' => get_translated_categories($effectiveRole),
             'pendingVideos' => $pendingVideos,
             'approvedVideos' => $approvedVideos,

@@ -379,6 +379,7 @@
             'hours_24' => __('messages.settings_24_hour'),
             'past_events_hidden' => __('messages.summary_past_events_hidden'),
             'next_event_hidden' => __('messages.summary_next_event_hidden'),
+            'performers_off' => __('messages.summary_performers_off'),
             'approval_required' => __('messages.summary_approval_required'),
             'signup_panel' => __('messages.summary_signup_panel'),
             'notify_card' => __('messages.summary_notify_card'),
@@ -4541,6 +4542,17 @@
                                     @endif
                                 </div>
                                 <x-input-error class="mt-2" :messages="$errors->get('default_category_id')" />
+                            </div>
+
+                            {{-- Off: the events this schedule owns are given no new performers by the event
+                                 form, Duplicate or the AI import (App\Services\Events\PerformerAdding). Stored
+                                 beside the schedule (new_event_settings), and only from a save that carries it. --}}
+                            <div class="mb-6">
+                                <x-toggle name="add_performers"
+                                    label="{{ __('messages.add_performers_to_events') }}"
+                                    checked="{{ old('add_performers', $role->newEventSetting->add_performers) }}"
+                                    help="{{ __('messages.add_performers_to_events_help') }}" />
+                                <x-input-error class="mt-2" :messages="$errors->get('add_performers')" />
                             </div>
 
                         @if (isset($availableCurators) && $availableCurators->count() > 0 && !$role->isCurator())
