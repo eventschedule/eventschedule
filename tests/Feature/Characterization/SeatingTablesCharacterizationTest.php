@@ -53,6 +53,7 @@ class SeatingTablesCharacterizationTest extends TestCase
                 'tables' => [
                     ['id' => -50, 'label' => str_repeat('T', 60), 'shape' => 'rect', 'booking_mode' => 'whole', 'seat_count' => 100, 'x' => 100, 'y' => 120, 'rotation' => 45, 'width' => 110, 'height' => 80],
                     ['id' => -51, 'label' => '', 'shape' => 'oval', 'booking_mode' => 'nonsense', 'seat_count' => 4],
+                    ['id' => -52, 'label' => 'E', 'booking_mode' => 'either'],
                 ],
                 'seats' => [
                     ['id' => -60, 'table_id' => -50, 'seat_label' => '1', 'kind' => 'companion'],
@@ -91,6 +92,7 @@ class SeatingTablesCharacterizationTest extends TestCase
             'tables' => [
                 ['Cabaret', str_repeat('T', 50), 'rect', 64, 'whole', 100, 120, 45, 110, 80],
                 ['Cabaret', '?', 'round', 4, 'seat', 0, 0, 0, 120, 120],
+                ['Cabaret', 'E', 'round', 0, 'either', 0, 0, 0, 120, 120],
             ],
             'seats' => [
                 ['Stalls', null, 'AAAAAAAAAA', 3, '7', 26, -40, 'wheelchair', true, 4],
