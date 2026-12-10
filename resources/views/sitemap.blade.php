@@ -61,6 +61,10 @@ echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
         {!! $lastmodTag('/event-agenda-maker') !!}
     </url>
     <url>
+        <loc>{{ url('/add-to-calendar-generator') }}</loc>
+        {!! $lastmodTag('/add-to-calendar-generator') !!}
+    </url>
+    <url>
         <loc>{{ url('/eventbrite-alternative') }}</loc>
         {!! $lastmodTag('/eventbrite-alternative') !!}
     </url>

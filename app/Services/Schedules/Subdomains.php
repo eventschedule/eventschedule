@@ -100,6 +100,7 @@ final class Subdomains
         // ReservedSubdomainRoutesTest reads the route tables and fails on a word missing here.
         'accelevents-alternative',
         'accessibility',
+        'add-to-calendar-generator',
         'addevent-alternative',
         'admin-edit-event',
         'airtable-replacement',

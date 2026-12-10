@@ -46,6 +46,7 @@ Key facts:
 - [Free event planning tools](https://eventschedule.com/tools): Every free tool on one page; each runs in the browser with no account
 - [Ticket fee calculator](https://eventschedule.com/ticket-fee-calculator): What each ticketing platform takes from one event's ticket sales, at their published US rates
 - [Event agenda maker](https://eventschedule.com/event-agenda-maker): Make a printable event agenda, a day-by-day itinerary or a run of show in the browser, with no account
+- [Add to calendar link generator](https://eventschedule.com/add-to-calendar-generator): Make add to calendar links for Google, Outlook, Office 365 and Yahoo, an .ics file for Apple Calendar, and a copy-paste button, in the browser, with no account
 
 ## Documentation
 

@@ -200,6 +200,7 @@ if (config('app.is_nexus')) {
         Route::view('/event-agenda-maker', 'marketing.event-agenda-maker')->name('marketing.event_agenda_maker');
         // The hub of the free tools above and those to come (config/marketing_tools.php).
         Route::view('/tools', 'marketing.tools')->name('marketing.tools');
+        Route::view('/add-to-calendar-generator', 'marketing.add-to-calendar-generator')->name('marketing.add_to_calendar_generator');
         // A comparison or replacement page with no click in 26 weeks is a 301 to its hub, /compare
         // or /replace, which still sets that competitor or tool beside the app (2026-12-10).
         Route::get('/eventbrite-alternative', [ComparisonController::class, 'competitor'])->defaults('competitor', 'eventbrite')->name('marketing.compare_eventbrite');
@@ -461,6 +462,7 @@ if (config('app.is_nexus')) {
             Route::get('/ticket-fee-calculator', fn () => redirect('https://'._base_domain().'/ticket-fee-calculator', 301));
             Route::get('/event-agenda-maker', fn () => redirect('https://'._base_domain().'/event-agenda-maker', 301));
             Route::get('/tools', fn () => redirect('https://'._base_domain().'/tools', 301));
+            Route::get('/add-to-calendar-generator', fn () => redirect('https://'._base_domain().'/add-to-calendar-generator', 301));
             Route::get('/eventbrite-alternative', fn () => redirect('https://'._base_domain().'/eventbrite-alternative', 301));
             Route::get('/luma-alternative', fn () => redirect('https://'._base_domain().'/luma-alternative', 301));
             Route::get('/ticket-tailor-alternative', fn () => redirect('https://'._base_domain().'/ticket-tailor-alternative', 301));
@@ -679,6 +681,7 @@ if (config('app.is_nexus')) {
     Route::get('/ticket-fee-calculator', fn () => redirect()->route('home'));
     Route::get('/event-agenda-maker', fn () => redirect()->route('home'));
     Route::get('/tools', fn () => redirect()->route('home'));
+    Route::get('/add-to-calendar-generator', fn () => redirect()->route('home'));
     Route::get('/ticketleap-alternative', fn () => redirect()->route('home'));
     Route::get('/songkick-alternative', fn () => redirect()->route('home'));
     Route::get('/allevents-alternative', fn () => redirect()->route('home'));
