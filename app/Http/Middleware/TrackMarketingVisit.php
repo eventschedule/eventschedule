@@ -66,8 +66,9 @@ class TrackMarketingVisit
         'support-chat.guest.send',
         'support-chat.guest.contact',
         'support-chat.guest.read',
-        // The agenda maker's Publish (AgendaMakerController::publish()), posted by its cached page.
+        // The free tools' Publish (ToolHandoffController), posted by their cached pages.
         'agenda_maker.publish',
+        'flyer_maker.publish',
     ];
 
     public function handle(Request $request, Closure $next): Response
@@ -144,7 +145,7 @@ class TrackMarketingVisit
         // Unique visitors: dedup by a daily-salted IP+UA hash rather than a session cookie,
         // so cookieless bots (which get a fresh session per request) cannot each be counted
         // as a new visitor. Prefer Cloudflare's real client IP, matching PageView::recordView().
-        $ip = \App\Models\PageView::clientIp($request);
+        $ip = PageView::clientIp($request);
         if (PageView::isFirstDailyVisit('mkt_visit', $ip, $request->userAgent())) {
             MarketingDailyStat::record('visitors');
         }

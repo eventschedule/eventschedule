@@ -15,12 +15,12 @@ use App\Models\RoleTransfer;
 use App\Models\Sale;
 use App\Models\SaleInstallmentPlan;
 use App\Models\User;
-use App\Services\AgendaHandoff;
 use App\Services\AnalyticsService;
 use App\Services\CalendarArrival;
 use App\Services\FederationService;
 use App\Services\HomeDashboard;
 use App\Services\ScheduleRealtime;
+use App\Services\ToolHandoff;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Support\HomeSchedule;
 use App\Utils\DateUtils;
@@ -29,6 +29,7 @@ use App\Utils\MoneyUtils;
 use App\Utils\SetupGuide;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -150,11 +151,12 @@ class HomeController extends Controller
             return app(VendorSpotController::class)->completePending($request);
         }
 
-        // An agenda from the agenda maker's "Publish as a live event", for somebody who signed in on
-        // the way rather than signing up: on to the event form of one of their schedules. Somebody
-        // who runs none keeps it for the schedule they make first (RoleController::store()).
-        if (session()->has(AgendaHandoff::SESSION_KEY) && ($agendaSchedule = AgendaHandoff::scheduleFor($request->user()))) {
-            return redirect()->route('event.create', ['subdomain' => $agendaSchedule->subdomain, 'agenda' => session()->pull(AgendaHandoff::SESSION_KEY)]);
+        // An agenda or a flyer from a free tool's "Publish as a live event" (ToolHandoff), for
+        // somebody who signed in on the way rather than signing up: on to the event form of one of
+        // their schedules. Somebody who runs none keeps it for the schedule they make first
+        // (RoleController::store()).
+        if (ToolHandoff::waiting() && ($handoffSchedule = ToolHandoff::scheduleFor($request->user()))) {
+            return redirect()->route('event.create', ['subdomain' => $handoffSchedule->subdomain] + ToolHandoff::formParams(ToolHandoff::pull()));
         }
 
         $subdomain = session('pending_follow');
@@ -707,7 +709,7 @@ class HomeController extends Controller
      * event row of getPendingActionItems() links to that form. A curator that only lists an event, or a schedule
      * that declined it, has no say over it, and its row answered "You are not authorized".
      */
-    private function editableEvents(\Illuminate\Database\Eloquent\Builder $events, $roleIds): \Illuminate\Database\Eloquent\Builder
+    private function editableEvents(Builder $events, $roleIds): Builder
     {
         return $events->where(fn ($query) => $query
             ->whereExists(fn ($link) => $link->selectRaw('1')

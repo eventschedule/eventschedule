@@ -12,9 +12,9 @@ use App\Notifications\SignupVerificationCode;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
 use App\Rules\ValidTurnstile;
-use App\Services\AgendaHandoff;
 use App\Services\AuditService;
 use App\Services\Blocklist;
+use App\Services\ToolHandoff;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Utils\HeroExperiment;
 use App\Utils\HoneypotUtils;
@@ -100,12 +100,10 @@ class RegisteredUserController extends Controller
             session(['signup_arrival_intent' => $requestedIntent]);
         }
 
-        // An agenda handed over by the agenda maker's "Publish as a live event"
-        // (App\Services\AgendaHandoff): its token, kept like the type through Google too, and read
+        // An agenda or a flyer handed over by a free tool's "Publish as a live event"
+        // (App\Services\ToolHandoff): its token, kept like the type through Google too, and read
         // when the first schedule is made, which sends it on to the event form.
-        if (AgendaHandoff::isToken(request('agenda'))) {
-            session([AgendaHandoff::SESSION_KEY => request('agenda')]);
-        }
+        ToolHandoff::keepFromSignUp(request());
 
         if (! public_registration_enabled() && config('app.url') && ! config('app.is_testing') && ! selfhost_needs_setup() && User::exists()) {
             return redirect()->route('login');
@@ -149,7 +147,7 @@ class RegisteredUserController extends Controller
         // suspicious headers) and deduping by IP+UA so cookieless bots cannot recount.
         // Counted on all deployments (the /sign_up page is served on the app subdomain, not
         // the nexus, so this is not gated on is_nexus).
-        $ip = \App\Models\PageView::clientIp(request());
+        $ip = PageView::clientIp(request());
         if (! PageView::isBot(request()->userAgent())
             && ! PageView::isSuspiciousRequest(request())
             && PageView::isFirstDailyVisit('signup_view', $ip, request()->userAgent())) {
@@ -286,7 +284,7 @@ class RegisteredUserController extends Controller
         // that IP + user agent, so a guest submission suppressed a real signup request from the
         // same browser and the pair read as a conversion loss that never happened.
         if (request()->routeIs('sign_up.send_code')) {
-            $ip = \App\Models\PageView::clientIp(request());
+            $ip = PageView::clientIp(request());
             if (! PageView::isBot(request()->userAgent())
                 && ! PageView::isSuspiciousRequest(request())
                 && PageView::isFirstDailyVisit('signup_code_request', $ip, request()->userAgent())) {
@@ -299,7 +297,7 @@ class RegisteredUserController extends Controller
         // The booking form asks for a code on this route too (for the few who tick "Create an
         // account" there) and says so with `form`: those are not a stage of the submit page's funnel.
         if (request()->routeIs('event.guest_send_code') && request()->input('form') !== 'booking') {
-            $ip = \App\Models\PageView::clientIp(request());
+            $ip = PageView::clientIp(request());
             if (! PageView::isBot(request()->userAgent())
                 && ! PageView::isSuspiciousRequest(request())
                 && PageView::isFirstDailyVisit('guest_submit_code_request', $ip, request()->userAgent())) {
@@ -382,7 +380,7 @@ class RegisteredUserController extends Controller
      */
     private function recordSignupCodeInvalid(): void
     {
-        $ip = \App\Models\PageView::clientIp(request());
+        $ip = PageView::clientIp(request());
 
         if (! PageView::isBot(request()->userAgent())
             && ! PageView::isSuspiciousRequest(request())
@@ -656,7 +654,7 @@ class RegisteredUserController extends Controller
             // The bot and suspicious-request filters have to match too, for the same reason:
             // the requests side drops those and this side did not, so anything that got past
             // the wall without a plausible user agent counted here and nowhere else.
-            $ip = \App\Models\PageView::clientIp(request());
+            $ip = PageView::clientIp(request());
 
             if (! PageView::isBot(request()->userAgent())
                 && ! PageView::isSuspiciousRequest(request())

@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\DemoService;
 use App\Services\Payments\PaymentGatewayManager;
+use App\Services\ToolHandoff;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Utils\ColorUtils;
 use App\Utils\PlatformCurrency;
@@ -1276,9 +1277,9 @@ if (! function_exists('post_signup_redirect_url')) {
 
         $type = session()->pull('signup_role_type');
 
-        // An agenda from the agenda maker becomes an event, which needs a schedule: an event
+        // An agenda or a flyer from a free tool becomes an event, which needs a schedule: an event
         // schedule unless they picked a type, without the chooser in between.
-        if (! $type && session()->has(\App\Services\AgendaHandoff::SESSION_KEY)) {
+        if (! $type && ToolHandoff::waiting()) {
             $type = 'talent';
         }
 

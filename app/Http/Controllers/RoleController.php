@@ -55,7 +55,6 @@ use App\Models\VendorMapOccupant;
 use App\Notifications\AddedMemberNotification;
 use App\Notifications\DeletedRoleNotification;
 use App\Repos\EventRepo;
-use App\Services\AgendaHandoff;
 use App\Services\AnalyticsService;
 use App\Services\AppointmentHostService;
 use App\Services\AuditService;
@@ -81,6 +80,7 @@ use App\Services\ScheduleTransferService;
 use App\Services\SmsService;
 use App\Services\Stay22Service;
 use App\Services\TicketPresets;
+use App\Services\ToolHandoff;
 use App\Services\TranslationGlossary;
 use App\Services\UsageTrackingService;
 use App\Services\VendorMaps\VendorMapKinds;
@@ -5531,17 +5531,16 @@ class RoleController extends Controller
         // owner() has just gained this schedule, so a count of one means it is their first.
         $isFirstSchedule = $user->owner()->count() === 1;
 
-        // An agenda handed over by the agenda maker (AgendaHandoff), kept while the schedule it
+        // An agenda or a flyer handed over by a free tool (ToolHandoff), kept while the schedule it
         // needed was made: the event form opens with it, on a first schedule or not.
-        $agenda = session()->pull(AgendaHandoff::SESSION_KEY);
-        $agenda = AgendaHandoff::isToken($agenda) ? $agenda : null;
+        $handoff = ToolHandoff::formParams(ToolHandoff::pull());
 
-        if (session('pending_request') || $isFirstSchedule || $agenda) {
+        if (session('pending_request') || $isFirstSchedule || $handoff) {
             // Somebody who came to sell lands on the form's Tickets tab, where create() has
             // already chosen Sell tickets for a first event (the seller fast lane). The fragment
             // is the form's own way of opening a tab (resolveEventSectionHash()).
             $sellerLane = $isFirstSchedule && ! session('pending_request') && $user->arrivedToSell();
-            $redirect = redirect(route('event.create', ['subdomain' => $role->subdomain] + ($agenda ? ['agenda' => $agenda] : [])).($sellerLane ? '#section-tickets' : ''))
+            $redirect = redirect(route('event.create', ['subdomain' => $role->subdomain] + $handoff).($sellerLane ? '#section-tickets' : ''))
                 ->with('message', $message);
 
             // The flash tells EventController::create() not to stamp event_form_viewed_at for a

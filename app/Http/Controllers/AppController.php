@@ -505,6 +505,15 @@ class AppController extends Controller
                     report($e);
                 }
 
+                // The flyers the flyer maker's Publish left waiting (FlyerHandoff). Keep in sync with
+                // routes/console.php.
+                try {
+                    \Artisan::call('app:prune-tool-handoffs');
+                } catch (\Throwable $e) {
+                    \Log::error('Scheduled command app:prune-tool-handoffs failed: '.$e->getMessage());
+                    report($e);
+                }
+
                 // Run the slow one last: federation:maintain downloads images and deletes
                 // from object storage, so a timeout in it must not starve the commands above.
                 try {

@@ -2,8 +2,11 @@
 /**
  * The free event flyer and poster maker on /event-flyer-maker.
  *
- * Client-side only: no request is made with anything typed or chosen, the photo and the logo are
- * read from the visitor's own disk, and the work is kept in this browser's localStorage. The
+ * Client-side only until the visitor presses Publish as a live event (PublishLiveEvent.vue, with
+ * ../flyer-maker/publish.js), which is the one request the tool makes: it sends the flyer's
+ * details and the flyer as a picture. Until then nothing typed or chosen leaves the browser, the
+ * photo and the logo are read from the visitor's own disk, and the work is kept in this browser's
+ * localStorage. The
  * drawing is resources/js/flyer-maker/render.js (one drawing for the preview, the thumbnails, the
  * PNG and the printed page), the state and its arithmetic ./flyer.js, the type ./fonts.js (this
  * site's own copies of the faces), the pictures and the files ./images.js.
@@ -18,6 +21,8 @@ import { DESIGN_PAIRING, PAIRINGS, loadPairing, pairingFor } from '../flyer-make
 import {
     LIMITS, downloadPng, loadPicture, logoAsset, photoAsset, printFlyer, storedCopy,
 } from '../flyer-maker/images.js';
+import { canPublish, publishFlyer } from '../flyer-maker/publish.js';
+import PublishLiveEvent from './PublishLiveEvent.vue';
 
 const props = defineProps({
     fontBase: { type: String, required: true },
@@ -346,6 +351,27 @@ async function print() {
     }
 }
 
+/* Publish ----------------------------------------------------------- */
+
+function publishUrl() {
+    return document.getElementById('event-flyer-maker')?.dataset.publishUrl || '/event-flyer-maker/publish';
+}
+
+function publishCheck() {
+    return canPublish(state) ? '' : 'Give the event a name first, then publish.';
+}
+
+async function publish(honeypot) {
+    busy.value = true;
+    try {
+        await ensureFonts();
+
+        return await publishFlyer(publishUrl(), state, assets.value, pageLang, honeypot);
+    } finally {
+        busy.value = false;
+    }
+}
+
 /* Start ------------------------------------------------------------- */
 
 onMounted(async () => {
@@ -550,7 +576,7 @@ const pillOff = 'border-gray-200 text-gray-700 hover:border-gray-300 dark:border
                 </div>
 
                 <h3 class="mt-6 text-base font-bold text-gray-900 dark:text-white">Pictures</h3>
-                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">They stay on your computer: nothing is uploaded.</p>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">They stay on your computer: nothing is uploaded unless you publish the flyer as a live event.</p>
                 <div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <p :class="label" id="fm-photo-label">Photo <span :class="optional">(optional)</span></p>
@@ -630,7 +656,10 @@ const pillOff = 'border-gray-200 text-gray-700 hover:border-gray-300 dark:border
                 </div>
                 <p role="status" aria-live="polite" class="mt-2 min-h-[1.25rem] text-sm font-medium text-emerald-700 dark:text-emerald-400">{{ status }}</p>
 
-                <p class="mt-4 text-xs text-gray-500 dark:text-gray-400">Nothing you type or choose here is sent to us: it stays in this browser, so you can close the tab and come back to it.</p>
+                <PublishLiveEvent class="mt-3" title-id="fm-publish-title"
+                    lead="Creates a free event page people can follow; we'll bring your flyer and details in."
+                    note="This button sends your flyer, as a picture, and its details to Event Schedule, where you sign up or log in to finish (free). Nothing else you type or choose here is sent to us: it stays in this browser, so you can close the tab and come back to it."
+                    :check="publishCheck" :publish="publish" />
             </section>
         </div>
 

@@ -42,7 +42,7 @@
 
   // On a new event the flyer is a folded row of "Optional" too: open on load only when there is
   // already a picture to show (a copied event's, or one kept through a refused save).
-  $flyerOpenOnLoad = $stackedForm && ($event->flyer_image_url || ! empty($clonedFlyerImage) || $errors->has('flyer_image'));
+  $flyerOpenOnLoad = $stackedForm && ($event->flyer_image_url || ! empty($clonedFlyerImage) || ! empty($handoffFlyer) || $errors->has('flyer_image'));
 
   // About is folded until asked for, except when the save came back with something wrong inside it.
   $aboutOpenOnLoad = $errors->hasAny(['short_description', 'description'])
@@ -758,7 +758,7 @@
   $eventEndTime = '';
   // A new event is multi-day only when the agenda maker filled in one whose times are on two of
   // its days (AgendaHandoff), however few hours apart.
-  $isMultiDay = $event->exists ? $event->duration >= 24 : ! empty($agendaGuide['multi_day']);
+  $isMultiDay = $event->exists ? $event->duration >= 24 : ! empty($handoffGuide['multi_day']);
   $eventEndDate = '';
   if ($oldStartsAt) {
       $localDt = \Carbon\Carbon::parse($oldStartsAt);
@@ -2849,9 +2849,10 @@
   <x-import-options :role="$role" />
   @endif
 
-  {{-- The agenda maker filled this form in (EventController::create(), App\Services\AgendaHandoff). --}}
-  @if (! empty($agendaGuide) && ! $errors->any())
-  @include('event.partials.agenda-guide', ['guide' => $agendaGuide, 'stacked' => $stackedForm])
+  {{-- A free tool's "Publish as a live event" filled this form in (EventController::create(),
+       App\Services\ToolHandoff): the agenda maker or the flyer maker. --}}
+  @if (! empty($handoffGuide) && ! $errors->any())
+  @include('event.partials.handoff-guide', ['guide' => $handoffGuide, 'stacked' => $stackedForm])
   @endif
 
   <form method="POST"
@@ -7642,11 +7643,12 @@
         ticketMode: @json(old('tickets_enabled', $event->tickets_enabled) ? 'tickets' : (old('rsvp_enabled', $event->rsvp_enabled) ? 'rsvp' : 'external')),
         venues: @json($venues),
         members: @json($members ?? []),
-        venueType: "{{ count($venues) > 0 ? 'use_existing' : 'create_new' }}",
+        {{-- A venue the flyer maker named (FlyerHandoff) opens as a new one, typed in and saved only by Save. --}}
+        venueType: "{{ count($venues) > 0 && empty($handoffVenue) ? 'use_existing' : 'create_new' }}",
         memberType: "{{ 'use_existing' }}",
-        venueName: @json($selectedVenue ? $selectedVenue->name : ''),
+        venueName: @json($selectedVenue ? $selectedVenue->name : (empty($handoffVenue) ? '' : old('venue_name', $handoffVenue['name']))),
         venueEmail: @json($selectedVenue ? $selectedVenue->email : ''),
-        venueAddress1: @json($selectedVenue ? $selectedVenue->address1 : ''),
+        venueAddress1: @json($selectedVenue ? $selectedVenue->address1 : (empty($handoffVenue) ? '' : old('venue_address1', $handoffVenue['address1']))),
         venueCity: @json($selectedVenue ? $selectedVenue->city : ''),
         venueState: @json($selectedVenue ? $selectedVenue->state : ''),
         venuePostalCode: @json($selectedVenue ? $selectedVenue->postal_code : ''),
@@ -7872,10 +7874,10 @@
         // An agenda that has times opens showing them: starting from the schedule's last choice
         // opened such an event already set to remove them, which nobody had asked for.
         agendaShowTimes: @json($agendaShowTimesNow),
-        // The agenda maker's guide above a form it filled (event/partials/agenda-guide), and the
-        // steps already pressed.
-        agendaGuideOpen: @json(! empty($agendaGuide) && ! $errors->any()),
-        agendaGuideDone: [],
+        // A free tool's guide above a form it filled (event/partials/handoff-guide: the agenda maker
+        // or the flyer maker), and the steps already pressed.
+        handoffGuideOpen: @json(! empty($handoffGuide) && ! $errors->any()),
+        handoffGuideDone: [],
         agendaShowDescription: true,
         saveAgendaImage: @json($role->agenda_save_image ?? false),
         agendaImageUrl: @json($event->getAttributes()['agenda_image_url'] ?? ''),
@@ -8158,13 +8160,13 @@
         const band = document.querySelector('.import-options');
         window.scrollTo({ top: band ? band.getBoundingClientRect().bottom + window.scrollY : 0 });
       },
-      // A step of the agenda maker's guide (event/partials/agenda-guide): to the place it names,
+      // A step of a free tool's guide (event/partials/handoff-guide): to the place it names,
       // opening its section (a first event folds the agenda behind "More options").
-      agendaGuideStep(step) {
-        if (! this.agendaGuideDone.includes(step)) {
-          this.agendaGuideDone.push(step);
+      handoffGuideStep(step) {
+        if (! this.handoffGuideDone.includes(step)) {
+          this.handoffGuideDone.push(step);
         }
-        var sections = { agenda: 'section-agenda', where: 'section-details', tickets: 'section-tickets' };
+        var sections = { agenda: 'section-agenda', details: 'section-details', where: 'section-details', tickets: 'section-tickets' };
         if (sections[step]) {
           window.showEventSection(sections[step]);
         }
@@ -8173,6 +8175,7 @@
           // shows above what opened.
           var header = sections[step] && document.querySelector('.mobile-section-header[data-section="' + sections[step] + '"]');
           var target = step === 'where' ? document.getElementById('event-location')
+            : step === 'details' ? (document.getElementById('event_name') || document.getElementById('section-details'))
             : step === 'publish' ? document.querySelector('.event-save-bar .event-bar-save')
             : (header && header.offsetParent !== null ? header : document.getElementById(sections[step]));
           if (! target) {
@@ -11670,6 +11673,11 @@
         // Cloned event - use cloned data, don't load from localStorage
         this.isInPerson = !!this.selectedVenue;
         this.isOnline = !!this.event.event_url;
+      } else if (@json($handoffWhere ?? null)) {
+        // A new event the flyer maker filled in (FlyerHandoff): where the flyer says it happens,
+        // over the last event's choice.
+        this.isInPerson = @json(($handoffWhere ?? null) === 'in_person');
+        this.isOnline = @json(($handoffWhere ?? null) === 'online');
       } else {
         // New event - load from localStorage
         this.loadPreferences();
@@ -12455,6 +12463,9 @@ function deleteFlyer(url, hash, token, element) {
         if (aiInput) aiInput.remove();
         var cloneInput = document.getElementById('clone_flyer_image');
         if (cloneInput) cloneInput.remove();
+        // The flyer maker's flyer (FlyerHandoff): removed, the save does not use it.
+        var handoffInput = document.getElementById('handoff_flyer');
+        if (handoffInput) handoffInput.remove();
         var chooseSection = document.getElementById('flyer_image_choose');
         if (chooseSection) chooseSection.style.display = '';
         return;

@@ -7,10 +7,13 @@
          MAKE one, which a search answer cannot do for them.
 
          The tool is resources/js/components/FlyerMaker.vue (entry resources/js/flyer-maker.js),
-         drawing with resources/js/flyer-maker/render.js. It runs in the visitor's browser alone:
-         there is no form and no request, the photo and logo are read from the visitor's disk, and
-         the work is kept in localStorage, which the page says. Nothing typed is ever
-         server-rendered, so there is no user text inside the Vue mount to guard. The fonts it
+         drawing with resources/js/flyer-maker/render.js. It runs in the visitor's browser alone and
+         keeps the work in localStorage, which the page says; the photo and logo are read from the
+         visitor's disk. The one request it makes is "Publish as a live event" when pressed
+         (PublishLiveEvent.vue with resources/js/flyer-maker/publish.js, posting to the address in
+         data-publish-url), which hands the flyer's details and the flyer as a picture to the app's
+         event form (App\Services\FlyerHandoff); the page says that too. Nothing typed is
+         ever server-rendered here, so there is no user text inside the Vue mount to guard. The fonts it
          draws with are this site's own copies (public/vendor/fonts), never a font host.
 
          Printing: the maker draws the flyer at its full size into #fm-print-root, a child of
@@ -33,11 +36,11 @@
         $faqs = [
             [
                 'q' => 'Is the flyer maker free, and do I need an account?',
-                'a' => 'It is free and needs no account. It runs in your browser: nothing you type and no picture you add is sent to us or anyone else. Your flyer is kept in this browser, so you can close the tab and come back to it; clearing your browser data, or using another device, starts you afresh. There is no watermark on what you download.',
+                'a' => 'It is free and needs no account. It runs in your browser: nothing you type and no picture you add is sent to us or anyone else unless you press Publish as a live event, which sends that flyer, as a picture, and its details to Event Schedule to make your new event. Your flyer is kept in this browser, so you can close the tab and come back to it; clearing your browser data, or using another device, starts you afresh. There is no watermark on what you download.',
             ],
             [
                 'q' => 'Can I use my own photo and logo?',
-                'a' => 'Yes. Choose a photo and a logo from your computer or phone; they stay there and are never uploaded. Click the part of the photo that matters, like a face, and every design and size crops around it. A logo with a see-through background is placed straight on the design, with a small tile behind it when it would otherwise disappear into the color.',
+                'a' => 'Yes. Choose a photo and a logo from your computer or phone; they stay there and are never uploaded on their own. Click the part of the photo that matters, like a face, and every design and size crops around it. A logo with a see-through background is placed straight on the design, with a small tile behind it when it would otherwise disappear into the color.',
             ],
             [
                 'q' => 'How do I print the flyer or save it as a PDF?',
@@ -131,7 +134,7 @@
             </h1>
 
             <p class="es-fade-up es-d-2 mx-auto max-w-3xl text-lg text-gray-500 dark:text-gray-400 sm:text-xl">
-                Eight designs with real typography: bold, photo-led, minimal, retro, a gig poster and more. Add your photo and logo, pick a color, and download a PNG for Instagram, stories and Facebook, or print it on A4 or US Letter. No account, and nothing you add leaves your browser.
+                Eight designs with real typography: bold, photo-led, minimal, retro, a gig poster and more. Add your photo and logo, pick a color, and download a PNG for Instagram, stories and Facebook, or print it on A4 or US Letter. No account needed, and nothing you add leaves your browser unless you choose to publish it as a live event.
             </p>
         </div>
     </section>
@@ -143,7 +146,7 @@
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {{-- The Vue mount. What is here is replaced when the maker starts, so it is only seen
                  with JavaScript off. --}}
-            <div id="event-flyer-maker" data-vue-root data-font-base="{{ asset('vendor/fonts') }}" data-languages="{{ json_encode(array_keys(config('app.supported_languages'))) }}">
+            <div id="event-flyer-maker" data-vue-root data-publish-url="{{ route('flyer_maker.publish') }}" data-font-base="{{ asset('vendor/fonts') }}" data-languages="{{ json_encode(array_keys(config('app.supported_languages'))) }}">
                 <div class="rounded-3xl border border-gray-200 bg-gray-50 p-6 text-center text-gray-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-300">
                     <p class="font-semibold text-gray-900 dark:text-white">The flyer maker is loading.</p>
                     <p class="mt-2 text-sm">It needs JavaScript. If it does not appear, turn JavaScript on for this site, or use the guide below to plan your flyer.</p>
@@ -221,7 +224,7 @@
                         Make the event page <span class="text-gradient-flyer">this flyer points to</span>
                     </h2>
                     <p class="mx-auto mb-10 max-w-2xl text-lg text-gray-300 sm:text-xl">
-                        A flyer gets people to look. The page gets them in the door. On Event Schedule every event gets a free page with the date, a map, an add-to-calendar button and free registration with a guest limit if you need one, and this flyer can be the picture at the top of it. Put its link or QR code on the flyer. Selling paid tickets is part of the Pro plan, with no platform fee from us.
+                        A flyer gets people to look. The page gets them in the door. On Event Schedule every event gets a free page with the date, a map, an add-to-calendar button and free registration with a guest limit if you need one, and this flyer can be the picture at the top of it. Press Publish as a live event beside your flyer, and its details and the flyer itself are brought in for you. Put the page's link or QR code on the flyer. Selling paid tickets is part of the Pro plan, with no platform fee from us.
                     </p>
 
                     <div class="mx-auto flex max-w-2xl flex-col items-stretch justify-center gap-3 sm:flex-row">

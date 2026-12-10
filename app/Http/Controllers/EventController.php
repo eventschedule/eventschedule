@@ -45,7 +45,6 @@ use App\Repos\EventRepo;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
 use App\Rules\ValidTurnstile;
-use App\Services\AgendaHandoff;
 use App\Services\AppointmentService;
 use App\Services\AuditService;
 use App\Services\Blocklist;
@@ -53,11 +52,13 @@ use App\Services\DemoService;
 use App\Services\EmailService;
 use App\Services\EventChangeNotifier;
 use App\Services\EventLifecycleService;
+use App\Services\FlyerHandoff;
 use App\Services\GuestAccountService;
 use App\Services\LinkImportService;
 use App\Services\OneSignalService;
 use App\Services\RequestNotifier;
 use App\Services\TicketPresets;
+use App\Services\ToolHandoff;
 use App\Services\UsageTrackingService;
 use App\Utils\AiImageIssuance;
 use App\Utils\ColorUtils;
@@ -709,17 +710,14 @@ class EventController extends Controller
         // Get cloned parts if available
         $clonedParts = ($clonedData && isset($clonedData['parts'])) ? $clonedData['parts'] : [];
 
-        // An agenda from the agenda maker's "Publish as a live event" (AgendaHandoff): read from the
-        // address, never stored, so a refresh or a refused save opens it again. A copy comes first.
-        // It fills the name, when the event starts and ends, and the agenda's parts, with a short
-        // guide above the form (event/partials/agenda-guide).
-        $agendaGuide = null;
-        $agenda = $clonedData ? null : AgendaHandoff::find($request->query('agenda'));
-        if ($agenda) {
-            $filled = AgendaHandoff::fillNewEvent($event, $agenda, $role);
-            $clonedParts = $filled['parts'];
-            $agendaGuide = $filled['guide'];
-        }
+        // An agenda or a flyer from a free tool's "Publish as a live event" (ToolHandoff): read from
+        // the address, never stored, so a refresh or a refused save opens it again. A copy comes
+        // first. The agenda maker fills the name, when the event starts and ends, and the agenda's
+        // parts; the flyer maker the details, the venue and the picture; each with a short guide
+        // above the form (event/partials/handoff-guide).
+        $handoff = $clonedData ? null : ToolHandoff::forForm($request);
+        $filled = $handoff ? ToolHandoff::fillNewEvent($event, $handoff, $role, $user) : [];
+        $clonedParts = $filled['parts'] ?? $clonedParts;
 
         return view('event/edit', [
             'role' => $role,
@@ -732,8 +730,12 @@ class EventController extends Controller
             'isFirstEventRun' => $isFirstEventRun,
             // The places events can be brought in from, above the form (<x-import-options>): on
             // someone's first event, on a schedule that has none, and not over a copy.
-            'showImportBand' => $isFirstEventRun && ! $clonedData && ! $agendaGuide && ImportOptions::scheduleIsEmpty($role),
-            'agendaGuide' => $agendaGuide,
+            'showImportBand' => $isFirstEventRun && ! $clonedData && ! $filled && ImportOptions::scheduleIsEmpty($role),
+            'handoffGuide' => $filled['guide'] ?? null,
+            // The flyer maker's venue for the form's new venue fields, where it happens, and its picture.
+            'handoffVenue' => $venue ? null : ($filled['venue'] ?? null),
+            'handoffWhere' => $filled['where'] ?? null,
+            'handoffFlyer' => $filled['flyer'] ?? null,
             'presetState' => TicketPresets::formState($role, $event, $user, $presetCopiedFrom ?? null),
             'selectedVenue' => $venue,
             'venues' => $venues,
@@ -1684,7 +1686,10 @@ class EventController extends Controller
 
         $this->refuseUnsavablePreset($request, $role);
 
-        $event = $this->eventRepo->saveEvent($role, $request, null, true, $role->captureTimezone());
+        // A flyer handed over by the flyer maker (FlyerHandoff) is saved as an upload would be.
+        $handoffFlyer = FlyerHandoff::fileToSave($request);
+        $event = $this->eventRepo->saveEvent($role, $request, null, true, $role->captureTimezone(), flyer: $handoffFlyer);
+        FlyerHandoff::afterSave($request, $handoffFlyer);
 
         $gallery = $this->syncGallery($request, $role, $event);
 
