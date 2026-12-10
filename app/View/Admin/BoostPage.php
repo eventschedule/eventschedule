@@ -275,8 +275,8 @@ final class BoostPage
             }
         })->toArray();
 
-        $adSpendData = $allPeriods->map(fn ($period) => (float) ($adSpendTrend->firstWhere('period', $period)->total ?? 0))->toArray(); // @phpstan-ignore property.notFound (an alias the query selects)
-        $markupData = $allPeriods->map(fn ($period) => (float) ($markupTrend->firstWhere('period', $period)->total ?? 0))->toArray(); // @phpstan-ignore property.notFound (an alias the query selects)
+        $adSpendData = $allPeriods->map(fn ($period) => (float) ($adSpendTrend->firstWhere('period', $period)->total ?? 0))->toArray();
+        $markupData = $allPeriods->map(fn ($period) => (float) ($markupTrend->firstWhere('period', $period)->total ?? 0))->toArray();
 
         return [$trendLabels, $adSpendData, $markupData];
     }
