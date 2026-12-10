@@ -14,7 +14,6 @@ return [
     'App\\Services\\Ai\\GeminiClient::sendRequest' => 216, // Lane 18b: GeminiUtils::sendRequest() moved whole out of app/Utils (not budgeted there), not new code
     'App\\Services\\Outbound\\YouTubeSearch::searchYouTube' => 175, // Lane 18b: GeminiUtils::searchYouTube() moved whole out of app/Utils (not budgeted there), not new code
     'App\\Services\\Events\\Api\\EventApiData::toApiData' => 176, // P-B: Event::toApiData() moved whole out of the model (not budgeted there), not new code
-    'App\\Observers\\RoleObserver::normalizeAndGeocode' => 156, // P-B (P16): Role::boot()'s first saving closure, moved whole into its own observer method as rule 5(f) requires (never split one closure across methods), not new code
     'App\\Services\\Schedules\\ScheduleSaveGuard::apply' => 165, // S2.2: the prelude of RoleController::update() (1431), moved verbatim, not new code
     'App\\Http\\Controllers\\InstallmentController::pay' => 155,
     'App\\Http\\Controllers\\InvoiceNinjaController::eventPurchaseWebhook' => 198,

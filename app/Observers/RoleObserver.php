@@ -144,6 +144,15 @@ class RoleObserver
             $model->sponsor_background_color = null;
         }
 
+        $this->geocode($model);
+    }
+
+    /**
+     * The schedule's address geocoded through GeocodingService, the last of normalizeAndGeocode(): it
+     * reads the address the steps before it have normalised.
+     */
+    private function geocode(Role $model): void
+    {
         // geo_address is the address the stored geocode belongs to: the one Google last
         // resolved, or the one it last said it could not find. Recording the misses is what
         // makes this converge. It used to be written only on a hit, so a schedule whose
