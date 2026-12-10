@@ -1,31 +1,83 @@
 <script setup>
 /**
- * The agenda as it will print, in one of three layouts. Drawn twice by AgendaMaker: once beside
- * the editor (following the page's light or dark mode) and once, as `paper`, in a copy teleported
- * to <body> that only the print stylesheet shows. The paper copy carries no dark: class, so a
- * visitor in dark mode still prints black on white.
+ * The agenda as a sheet of paper, in one of four layouts and one of the styles in
+ * resources/js/agenda-maker/styles.js (the look itself is themes.css, keyed by `amx-t-<style>`).
  *
- * Everything the visitor typed reaches the page as interpolated text inside <bdi>, never as HTML.
+ * Drawn in four places from the same markup, so what prints is what the preview shows:
+ *   - `screen`, beside the editor, scaled down to fit (AgendaMaker wraps it in a sheet);
+ *   - `print`, the copy teleported to <body> that only the print stylesheet shows;
+ *   - `thumb`, the style gallery, with the first few items only;
+ *   - `export`, laid out off screen at a picture's size and drawn into a PNG
+ *     (resources/js/agenda-maker/export-image.js), which is why every rule the paper needs lives
+ *     in themes.css and none in Tailwind: the picture carries that stylesheet and nothing else.
+ *
+ * The paper is always light (it is what prints), whatever the page's dark mode. Everything the
+ * visitor typed reaches the page as interpolated text inside <bdi>, never as HTML.
  */
 import { computed } from 'vue';
 import { dayDate, formatDate, formatLength, formatTime, hasContent } from '../agenda-maker/agenda.js';
+import { headerKind, lookVars, paperDirection } from '../agenda-maker/styles.js';
+import { gridDay } from '../agenda-maker/tracks.js';
 
 const props = defineProps({
     state: { type: Object, required: true },
     groups: { type: Array, required: true },
+    look: { type: Object, required: true },
     locale: { type: String, default: 'en' },
-    paper: { type: Boolean, default: false },
+    logo: { type: String, default: '' },
+    banner: { type: String, default: '' },
+    mode: { type: String, default: 'screen' },
+    width: { type: Number, default: 0 },
+    minHeight: { type: Number, default: 0 },
+    maxItems: { type: Number, default: 0 },
+    social: { type: Boolean, default: false },
+    // Lays a wide sheet out as a column of this width in its middle (a long agenda as a square).
+    column: { type: Number, default: 0 },
 });
 
-// A light class, and its dark twin only on screen.
-const c = (light, dark) => (props.paper ? light : `${light} ${dark}`);
+const show = computed(() => props.look.show);
+const layout = computed(() => props.state.layout);
+const head = computed(() => headerKind(props.look, Boolean(props.banner)));
+const dir = computed(() => paperDirection(props.state));
 
-const visibleGroups = computed(() => props.groups
-    .map((g) => ({ ...g, rows: g.rows.filter(hasContent) }))
-    .filter((g) => g.rows.length));
+const visibleGroups = computed(() => {
+    let groups = props.groups
+        .map((g) => ({ ...g, rows: g.rows.filter(hasContent) }))
+        .filter((g) => g.rows.length);
+    if (props.maxItems) {
+        groups = groups.slice(0, 1).map((g) => ({ ...g, rows: g.rows.slice(0, props.maxItems) }));
+    }
+
+    return groups.map((g) => ({
+        ...g,
+        grid: layout.value === 'grid' ? gridDay(g.rows) : null,
+    }));
+});
 
 const multiDay = computed(() => props.state.days > 1);
 const isEmpty = computed(() => visibleGroups.value.length === 0 && !props.state.name.trim());
+
+const rootClass = computed(() => [
+    'amx',
+    `amx-t-${props.look.style}`,
+    `amx-l-${layout.value}`,
+    `amx-m-${props.mode}`,
+    `amx-h-${head.value}`,
+    props.look.density === 'compact' ? 'amx-compact' : '',
+    props.look.orientation === 'landscape' ? 'amx-landscape' : '',
+    props.look.fonts !== 'style' ? 'amx-pair' : '',
+    (props.column || props.width) && (props.column || props.width) < 700 ? 'amx-narrow' : '',
+    props.logo ? 'amx-has-logo' : 'amx-no-logo',
+    props.look.style === 'festival' ? 'amx-multi' : '',
+    props.social ? 'amx-social' : '',
+]);
+
+const rootStyle = computed(() => ({
+    ...lookVars(props.look),
+    width: props.width ? `${props.width}px` : null,
+    minHeight: props.minHeight ? `${props.minHeight}px` : null,
+    '--am-pad-x': props.column && props.width > props.column ? `${(props.width - props.column) / 2 + 36}px` : null,
+}));
 
 const dateLine = computed(() => {
     const first = formatDate(dayDate(props.state.date, 1), props.locale);
@@ -41,9 +93,14 @@ const dateLine = computed(() => {
     return first;
 });
 
-function dayLabel(day) {
-    return `Day ${day}`;
-}
+const layoutName = computed(() => ({
+    agenda: 'Agenda',
+    itinerary: 'Itinerary',
+    runofshow: 'Run of show',
+    grid: 'Program',
+}[layout.value] || 'Agenda'));
+
+const showDayHeading = computed(() => multiDay.value || layout.value === 'itinerary');
 
 function dayDateLabel(day) {
     return formatDate(dayDate(props.state.date, day), props.locale, false);
@@ -53,123 +110,165 @@ function time(minutes) {
     return formatTime(minutes, props.state.clock);
 }
 
-function range(row) {
+function pad(n) {
+    return String(n).padStart(2, '0');
+}
+
+function hasMeta(row) {
+    return (show.value.who && row.who.trim())
+        || (show.value.where && row.where.trim())
+        || (show.value.track && (row.track || '').trim() && layout.value !== 'grid');
+}
+
+function ownTime(row, slot) {
     if (row.startMin === null) {
         return '';
     }
+    if (slot && slot.endMin !== null && row.endMin === slot.endMin) {
+        return '';
+    }
+    if (row.endMin === null || !show.value.end) {
+        return '';
+    }
 
-    return row.endMin !== null ? `${time(row.startMin)} to ${time(row.endMin)}` : time(row.startMin);
+    return `${time(row.startMin)} to ${time(row.endMin)}`;
 }
 
-const layoutName = computed(() => ({
-    agenda: 'Agenda',
-    itinerary: 'Itinerary',
-    runofshow: 'Run of show',
-}[props.state.layout] || 'Agenda'));
+const rosColumns = computed(() => ({
+    who: show.value.who || show.value.where || show.value.track,
+    note: show.value.note,
+}));
 </script>
 
 <template>
-    <article :class="['am-paper text-start', paper ? 'text-gray-900' : 'text-gray-900 dark:text-gray-100']">
-        <p v-if="isEmpty" :class="c('py-10 text-center text-sm text-gray-500', 'dark:text-gray-400')">
-            Add an item on the left and it appears here.
-        </p>
+    <article :class="rootClass" :style="rootStyle" :dir="dir">
+        <p v-if="isEmpty" class="amx-empty">Add an item on the left and it appears here.</p>
 
         <template v-else>
-            <header :class="c('border-b border-gray-200 pb-4', 'dark:border-white/10')">
-                <p :class="c('text-xs font-semibold uppercase tracking-wider text-gray-500', 'dark:text-gray-400')">{{ layoutName }}</p>
-                <h3 v-if="state.name.trim()" class="mt-1 text-2xl font-bold leading-tight"><bdi>{{ state.name }}</bdi></h3>
-                <p v-if="dateLine" :class="c('mt-1 text-sm text-gray-600', 'dark:text-gray-300')">{{ dateLine }}</p>
+            <header :class="['amx-head', `amx-head-${head}`]">
+                <div v-if="head === 'image'" class="amx-banner"><img :src="banner" alt=""></div>
+                <div class="amx-head-in">
+                    <img v-if="logo" class="amx-logo" :src="logo" alt="Logo">
+                    <div class="amx-head-text">
+                        <p class="amx-kicker">{{ layoutName }}</p>
+                        <h3 v-if="state.name.trim()" class="amx-title"><bdi>{{ state.name }}</bdi></h3>
+                        <p v-if="dateLine" class="amx-date">{{ dateLine }}</p>
+                    </div>
+                </div>
+                <div class="amx-rule" aria-hidden="true"><span></span></div>
             </header>
 
-            <!-- Agenda: times on the start side, the session and who runs it beside them. -->
-            <template v-if="state.layout === 'agenda'">
-                <section v-for="group in visibleGroups" :key="'a' + group.day" class="mt-5">
-                    <h4 v-if="multiDay" :class="c('mb-2 text-sm font-bold uppercase tracking-wide text-gray-700', 'dark:text-gray-200')">
-                        {{ dayLabel(group.day) }}<span v-if="dayDateLabel(group.day)">: {{ dayDateLabel(group.day) }}</span>
+            <div class="amx-main">
+                <section v-for="group in visibleGroups" :key="'d' + group.day" class="amx-day">
+                    <h4 v-if="showDayHeading" class="amx-day-h">
+                        <span class="amx-day-n">Day {{ group.day }}</span>
+                        <span v-if="dayDateLabel(group.day)" class="amx-day-d">{{ dayDateLabel(group.day) }}</span>
                     </h4>
-                    <ol :class="c('divide-y divide-gray-100', 'dark:divide-white/10')">
-                        <li v-for="row in group.rows" :key="row.id" class="am-break grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3 py-3 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
-                            <p class="text-sm tabular-nums">
-                                <span dir="ltr" :class="c('block font-semibold text-gray-800', 'dark:text-gray-200')">{{ time(row.startMin) }}</span>
-                                <span v-if="row.endMin !== null" :class="c('block text-xs text-gray-500', 'dark:text-gray-400')">to <span dir="ltr">{{ time(row.endMin) }}</span></span>
-                            </p>
-                            <div class="min-w-0">
-                                <p class="break-words font-semibold"><bdi>{{ row.title || 'Untitled' }}</bdi></p>
-                                <p v-if="row.who || row.where" :class="c('mt-0.5 break-words text-sm text-gray-600', 'dark:text-gray-300')">
-                                    <bdi v-if="row.who">{{ row.who }}</bdi><span v-if="row.who && row.where">, </span><bdi v-if="row.where">{{ row.where }}</bdi>
+
+                    <!-- Run of show: a numbered running order for the crew. -->
+                    <table v-if="layout === 'runofshow'" class="amx-ros">
+                        <colgroup>
+                            <col class="amx-col-num">
+                            <col class="amx-col-time">
+                            <col class="amx-col-len">
+                            <col>
+                            <col v-if="rosColumns.who" class="amx-col-who">
+                            <col v-if="rosColumns.note" class="amx-col-note">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th scope="col">#</th>
+                                <th scope="col">Time</th>
+                                <th scope="col">Length</th>
+                                <th scope="col">Item</th>
+                                <th v-if="rosColumns.who" scope="col">Who and where</th>
+                                <th v-if="rosColumns.note" scope="col">Cues and notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="(row, index) in group.rows" :key="row.id" :class="`amx-c${index % 4}`">
+                                <td class="amx-ros-num">{{ index + 1 }}</td>
+                                <td class="amx-ros-time"><span class="amx-when-in" dir="ltr"><span class="amx-start">{{ time(row.startMin) }}</span><span v-if="show.end && row.endMin !== null" class="amx-end">to {{ time(row.endMin) }}</span></span></td>
+                                <td class="amx-ros-len">{{ formatLength(row.length) }}</td>
+                                <td class="amx-ros-item"><p class="amx-name"><bdi>{{ row.title || 'Untitled' }}</bdi></p></td>
+                                <td v-if="rosColumns.who" class="amx-ros-who">
+                                    <p v-if="show.track && row.track" class="amx-track"><bdi>{{ row.track }}</bdi></p>
+                                    <p v-if="show.who && row.who"><bdi>{{ row.who }}</bdi></p>
+                                    <p v-if="show.where && row.where" class="amx-ros-where"><bdi>{{ row.where }}</bdi></p>
+                                </td>
+                                <td v-if="rosColumns.note" class="amx-ros-note"><bdi>{{ row.note }}</bdi></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Conference grid: a column per track, shared sessions across them all. -->
+                    <table v-else-if="group.grid && group.grid.slots" class="amx-gt">
+                        <colgroup>
+                            <col class="amx-col-gtime">
+                            <col v-for="(track, i) in group.grid.tracks" :key="'c' + i">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th scope="col" class="amx-gt-time"><span class="amx-sr">Time</span></th>
+                                <th v-for="(track, i) in group.grid.tracks" :key="'t' + i" scope="col" :class="['amx-gt-track', `amx-c${i % 4}`]"><bdi>{{ track }}</bdi></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="slot in group.grid.slots" :key="slot.key">
+                                <th scope="row" class="amx-gt-time">
+                                    <span class="amx-when-in" dir="ltr"><span class="amx-start">{{ time(slot.startMin) }}</span><span v-if="show.end && slot.endMin !== null" class="amx-end">to {{ time(slot.endMin) }}</span></span>
+                                </th>
+                                <td v-if="slot.plenary.length" :colspan="group.grid.tracks.length" class="amx-gt-all">
+                                    <div v-for="row in slot.plenary" :key="row.id" class="amx-sess">
+                                        <p class="amx-name"><bdi>{{ row.title || 'Untitled' }}</bdi></p>
+                                        <p v-if="ownTime(row, slot)" class="amx-sess-time"><bdi dir="ltr">{{ ownTime(row, slot) }}</bdi></p>
+                                        <p v-if="hasMeta(row)" class="amx-meta">
+                                            <span v-if="show.who && row.who" class="amx-who"><bdi>{{ row.who }}</bdi></span>
+                                            <span v-if="show.where && row.where" class="amx-where"><bdi>{{ row.where }}</bdi></span>
+                                        </p>
+                                        <p v-if="show.note && row.note" class="amx-note"><bdi>{{ row.note }}</bdi></p>
+                                    </div>
+                                </td>
+                                <template v-else>
+                                    <td v-for="(cell, i) in slot.cells" :key="'s' + i" :class="[`amx-c${i % 4}`, cell.length ? '' : 'amx-gt-empty']">
+                                        <div v-for="row in cell" :key="row.id" class="amx-sess">
+                                            <p class="amx-name"><bdi>{{ row.title || 'Untitled' }}</bdi></p>
+                                            <p v-if="ownTime(row, slot)" class="amx-sess-time"><bdi dir="ltr">{{ ownTime(row, slot) }}</bdi></p>
+                                            <p v-if="hasMeta(row)" class="amx-meta">
+                                                <span v-if="show.who && row.who" class="amx-who"><bdi>{{ row.who }}</bdi></span>
+                                                <span v-if="show.where && row.where" class="amx-where"><bdi>{{ row.where }}</bdi></span>
+                                            </p>
+                                            <p v-if="show.note && row.note" class="amx-note"><bdi>{{ row.note }}</bdi></p>
+                                        </div>
+                                    </td>
+                                </template>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Agenda and itinerary (and a grid day with one track): a list. -->
+                    <ol v-else class="amx-list">
+                        <li v-for="(row, index) in group.rows" :key="row.id" :class="['amx-item', `amx-c${index % 4}`]">
+                            <span class="amx-num" aria-hidden="true">{{ pad(index + 1) }}</span>
+                            <!-- Times are English and left to right, also on a right-to-left agenda. -->
+                            <p class="amx-when"><span class="amx-when-in" dir="ltr"><span class="amx-start">{{ time(row.startMin) }}</span><span v-if="show.end && row.endMin !== null" class="amx-end">to {{ time(row.endMin) }}</span></span></p>
+                            <span class="amx-dot" aria-hidden="true"></span>
+                            <div class="amx-what">
+                                <p class="amx-name"><bdi>{{ row.title || 'Untitled' }}</bdi></p>
+                                <p v-if="hasMeta(row)" class="amx-meta">
+                                    <span v-if="show.track && row.track && layout !== 'grid'" class="amx-track"><bdi>{{ row.track }}</bdi></span>
+                                    <span v-if="show.who && row.who" class="amx-who"><bdi>{{ row.who }}</bdi></span>
+                                    <span v-if="show.where && row.where" class="amx-where">
+                                        <svg class="amx-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" /></svg>
+                                        <span class="amx-sr">Where: </span><bdi>{{ row.where }}</bdi>
+                                    </span>
                                 </p>
-                                <p v-if="row.note" :class="c('mt-1 whitespace-pre-line break-words text-sm text-gray-500', 'dark:text-gray-400')"><bdi>{{ row.note }}</bdi></p>
+                                <p v-if="show.note && row.note" class="amx-note"><bdi>{{ row.note }}</bdi></p>
                             </div>
                         </li>
                     </ol>
                 </section>
-            </template>
-
-            <!-- Itinerary: a heading for every day, and where each thing happens. -->
-            <template v-else-if="state.layout === 'itinerary'">
-                <section v-for="group in visibleGroups" :key="'i' + group.day" class="mt-6">
-                    <h4 :class="c('am-break-after mb-3 flex flex-wrap items-baseline gap-x-2 rounded-lg bg-gray-100 px-3 py-2 text-sm font-bold', 'dark:bg-white/[0.07]')">
-                        <span>{{ dayLabel(group.day) }}</span>
-                        <span v-if="dayDateLabel(group.day)" :class="c('font-medium text-gray-600', 'dark:text-gray-300')">{{ dayDateLabel(group.day) }}</span>
-                    </h4>
-                    <ol :class="c('ms-2 border-s-2 border-gray-200 ps-5', 'dark:border-white/15')">
-                        <li v-for="row in group.rows" :key="row.id" class="am-break relative pb-4 last:pb-0">
-                            <span :class="c('absolute -start-[1.625rem] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-gray-400', 'dark:border-[#16161d] dark:bg-gray-500')" aria-hidden="true"></span>
-                            <p v-if="row.startMin !== null" :class="c('text-sm font-semibold tabular-nums text-gray-700', 'dark:text-gray-300')"><span dir="ltr">{{ range(row) }}</span></p>
-                            <p class="break-words font-semibold"><bdi>{{ row.title || 'Untitled' }}</bdi></p>
-                            <p v-if="row.where" :class="c('mt-0.5 flex items-start gap-1.5 break-words text-sm text-gray-700', 'dark:text-gray-200')">
-                                <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" /></svg>
-                                <span class="sr-only">Where: </span><bdi>{{ row.where }}</bdi>
-                            </p>
-                            <p v-if="row.who" :class="c('mt-0.5 break-words text-sm text-gray-600', 'dark:text-gray-300')"><bdi>{{ row.who }}</bdi></p>
-                            <p v-if="row.note" :class="c('mt-1 whitespace-pre-line break-words text-sm text-gray-500', 'dark:text-gray-400')"><bdi>{{ row.note }}</bdi></p>
-                        </li>
-                    </ol>
-                </section>
-            </template>
-
-            <!-- Run of show: a numbered running order for the people running it. -->
-            <template v-else>
-                <section v-for="group in visibleGroups" :key="'r' + group.day" class="mt-5">
-                    <h4 v-if="multiDay" :class="c('mb-2 text-sm font-bold uppercase tracking-wide text-gray-700', 'dark:text-gray-200')">
-                        {{ dayLabel(group.day) }}<span v-if="dayDateLabel(group.day)">: {{ dayDateLabel(group.day) }}</span>
-                    </h4>
-                    <div :class="paper ? '' : 'overflow-x-auto'">
-                        <table class="w-full table-fixed border-collapse text-sm" :class="paper ? '' : 'min-w-[36rem]'">
-                            <colgroup>
-                                <col class="w-8">
-                                <col class="w-24">
-                                <col class="w-20">
-                                <col>
-                                <col class="w-[22%]">
-                                <col class="w-[24%]">
-                            </colgroup>
-                            <thead>
-                                <tr :class="c('border-b-2 border-gray-300 text-xs uppercase tracking-wide text-gray-500', 'dark:border-white/20 dark:text-gray-400')">
-                                    <th scope="col" class="w-8 py-2 pe-2 text-start font-semibold">#</th>
-                                    <th scope="col" class="py-2 pe-3 text-start font-semibold">Time</th>
-                                    <th scope="col" class="py-2 pe-3 text-start font-semibold">Length</th>
-                                    <th scope="col" class="py-2 pe-3 text-start font-semibold">Item</th>
-                                    <th scope="col" class="py-2 pe-3 text-start font-semibold">Who and where</th>
-                                    <th scope="col" class="py-2 text-start font-semibold">Cues and notes</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr v-for="(row, index) in group.rows" :key="row.id" :class="c('am-break border-b border-gray-200 align-top', 'dark:border-white/10')">
-                                    <td :class="c('py-2 pe-2 tabular-nums text-gray-500', 'dark:text-gray-400')">{{ index + 1 }}</td>
-                                    <td class="whitespace-nowrap py-2 pe-3 font-semibold tabular-nums"><span dir="ltr">{{ time(row.startMin) }}</span></td>
-                                    <td class="whitespace-nowrap py-2 pe-3 tabular-nums">{{ formatLength(row.length) }}</td>
-                                    <td class="break-words py-2 pe-3 font-semibold"><bdi>{{ row.title || 'Untitled' }}</bdi></td>
-                                    <td :class="c('break-words py-2 pe-3 text-gray-700', 'dark:text-gray-300')">
-                                        <bdi v-if="row.who">{{ row.who }}</bdi><br v-if="row.who && row.where"><bdi v-if="row.where">{{ row.where }}</bdi>
-                                    </td>
-                                    <td :class="c('whitespace-pre-line break-words py-2 text-gray-700', 'dark:text-gray-300')"><bdi>{{ row.note }}</bdi></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-            </template>
+            </div>
         </template>
     </article>
 </template>

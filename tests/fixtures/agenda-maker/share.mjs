@@ -118,7 +118,7 @@ const bad = {
         enc({ r: [], n: 5 }),
         enc({ r: [], d: '2026-13-01' }),
         enc({ r: [], d: '<img>' }),
-        enc({ r: [], l: 3 }),
+        enc({ r: [], l: (await import(`${dir}/agenda.js`)).LAYOUTS.length }),
         enc({ r: [], c: '24' }),
         enc({ r: [], z: 'javascript:alert(1)' }),
         enc({ r: [], z: 'Europe/../../etc' }),

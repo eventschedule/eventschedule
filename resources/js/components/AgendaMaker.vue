@@ -10,6 +10,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import flatpickr from 'flatpickr';
 import AgendaPreview from './AgendaPreview.vue';
+import PaperSheet from '../agenda-maker/PaperSheet.vue';
+import StylePanel from '../agenda-maker/StylePanel.vue';
+import { useLook } from '../agenda-maker/look.js';
+import { paperSize } from '../agenda-maker/styles.js';
+import { trackNames } from '../agenda-maker/tracks.js';
 import {
     MAX_DAYS, MAX_ROWS, STORAGE_KEY, blankRow, cleanState, emptyState, fileName,
     formatTime, resolve, sampleState, toIcs, toPlainText,
@@ -31,6 +36,11 @@ function load() {
 }
 
 const state = reactive(load());
+// The style, colour, paper and pictures: kept beside the agenda, see agenda-maker/look.js.
+const { look, pictures, setPicture } = useLook();
+const sheetWidth = computed(() => paperSize(look).width);
+const trackList = computed(() => trackNames(state.rows));
+const showTrack = computed(() => state.layout === 'grid' || state.rows.some((r) => (r.track || '').trim()));
 const groups = computed(() => resolve(state));
 const resolvedById = computed(() => {
     const map = {};
@@ -53,6 +63,7 @@ const layouts = [
     { value: 'agenda', label: 'Agenda', hint: 'For guests: times, sessions and who is speaking.' },
     { value: 'itinerary', label: 'Itinerary', hint: 'Day by day, with places: trips, retreats, weddings.' },
     { value: 'runofshow', label: 'Run of show', hint: 'For the crew: a numbered running order with cues.' },
+    { value: 'grid', label: 'Conference grid', hint: 'Parallel sessions: a column for each track or room.' },
 ];
 
 const noteLabel = computed(() => (state.layout === 'runofshow' ? 'Cue or note' : 'Note'));
@@ -267,6 +278,9 @@ const toolButton = 'inline-flex min-h-[44px] items-center justify-center gap-2 r
 
 <template>
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+        <!-- The styles, and what can be changed about them -->
+        <StylePanel class="order-1 lg:order-none lg:col-span-2" :state="state" :groups="groups" :look="look" :pictures="pictures" :set-picture="setPicture" :locale="locale" @say="say" />
+
         <!-- The editor -->
         <section aria-labelledby="am-edit-title" class="rounded-3xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/[0.04] sm:p-6">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -297,7 +311,7 @@ const toolButton = 'inline-flex min-h-[44px] items-center justify-center gap-2 r
 
             <fieldset class="mt-5">
                 <legend :class="label">Layout</legend>
-                <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <label v-for="option in layouts" :key="option.value"
                         :class="['flex cursor-pointer flex-col rounded-xl border p-3 transition-all duration-200 focus-within:ring-2 focus-within:ring-[#4E81FA]', state.layout === option.value ? 'border-[#4E81FA] bg-blue-50 dark:border-[#4E81FA] dark:bg-blue-500/10' : 'border-gray-200 hover:border-gray-300 dark:border-white/10 dark:hover:border-white/25']">
                         <span class="flex items-center gap-2">
@@ -323,6 +337,8 @@ const toolButton = 'inline-flex min-h-[44px] items-center justify-center gap-2 r
 
             <h2 class="mt-6 text-xl font-bold text-gray-900 dark:text-white">Items</h2>
             <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Give the first item a start time and every item a length. An item with no start time begins when the one above it ends.</p>
+            <p v-if="state.layout === 'grid'" class="mt-1 text-sm text-gray-600 dark:text-gray-400">For sessions that run side by side, give each one a track or room and the same start time. An item with no track runs across all of them.</p>
+            <datalist id="am-tracks"><option v-for="t in trackList" :key="t" :value="t"></option></datalist>
 
             <div v-for="group in editorGroups" :key="'d' + group.day" class="mt-4">
                 <h3 v-if="state.days > 1" class="mb-2 text-sm font-bold uppercase tracking-wide text-gray-700 dark:text-gray-300">Day {{ group.day }}</h3>
@@ -365,11 +381,15 @@ const toolButton = 'inline-flex min-h-[44px] items-center justify-center gap-2 r
                                     <option v-for="d in dayOptions" :key="d" :value="d">Day {{ d }}</option>
                                 </select>
                             </div>
-                            <div class="col-span-2 sm:col-span-3">
+                            <div v-if="showTrack" class="col-span-2 sm:col-span-2">
+                                <label :for="`am-track-${row.id}`" :class="label">Track or room <span class="font-normal text-gray-500 dark:text-gray-400">(optional)</span></label>
+                                <input :id="`am-track-${row.id}`" v-model="row.track" type="text" maxlength="100" dir="auto" autocomplete="off" placeholder="Main stage" list="am-tracks" :class="field">
+                            </div>
+                            <div :class="['col-span-2', showTrack ? 'sm:col-span-2' : 'sm:col-span-3']">
                                 <label :for="`am-who-${row.id}`" :class="label">Speaker or host <span class="font-normal text-gray-500 dark:text-gray-400">(optional)</span></label>
                                 <input :id="`am-who-${row.id}`" v-model="row.who" type="text" maxlength="200" dir="auto" autocomplete="off" :class="field">
                             </div>
-                            <div class="col-span-2 sm:col-span-3">
+                            <div :class="['col-span-2', showTrack ? 'sm:col-span-2' : 'sm:col-span-3']">
                                 <label :for="`am-where-${row.id}`" :class="label">Location <span class="font-normal text-gray-500 dark:text-gray-400">(optional)</span></label>
                                 <input :id="`am-where-${row.id}`" v-model="row.where" type="text" maxlength="200" dir="auto" autocomplete="off" :class="field">
                             </div>
@@ -393,7 +413,7 @@ const toolButton = 'inline-flex min-h-[44px] items-center justify-center gap-2 r
         </section>
 
         <!-- The preview and what to do with it -->
-        <section id="am-preview" aria-labelledby="am-preview-title" class="scroll-mt-24 lg:sticky lg:top-24">
+        <section id="am-preview" aria-labelledby="am-preview-title" class="order-2 scroll-mt-24 lg:sticky lg:top-24 lg:order-none">
             <div class="rounded-3xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/[0.04] sm:p-6">
                 <h2 id="am-preview-title" class="text-xl font-bold text-gray-900 dark:text-white">Preview</h2>
                 <div class="mt-4 flex flex-wrap gap-2">
@@ -412,8 +432,10 @@ const toolButton = 'inline-flex min-h-[44px] items-center justify-center gap-2 r
                 </div>
                 <p role="status" aria-live="polite" class="mt-3 min-h-[1.25rem] text-sm font-medium text-emerald-700 dark:text-emerald-400">{{ status }}</p>
 
-                <div class="mt-2 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-[#121218] sm:p-6">
-                    <AgendaPreview :state="state" :groups="groups" :locale="locale" />
+                <div class="mt-2 rounded-2xl bg-gray-100 p-3 dark:bg-black/40 sm:p-4">
+                    <PaperSheet :width="sheetWidth">
+                        <AgendaPreview :state="state" :groups="groups" :look="look" :locale="locale" :logo="pictures.logo" :banner="pictures.banner" :width="sheetWidth" :min-height="paperSize(look).height" />
+                    </PaperSheet>
                 </div>
                 <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">Nothing you type here is sent to us: it stays in this browser, so you can close the tab and come back to it.</p>
             </div>
@@ -421,7 +443,7 @@ const toolButton = 'inline-flex min-h-[44px] items-center justify-center gap-2 r
 
         <Teleport to="body">
             <div id="am-print-root" aria-hidden="true">
-                <AgendaPreview :state="state" :groups="groups" :locale="locale" paper />
+                <AgendaPreview :state="state" :groups="groups" :look="look" :locale="locale" :logo="pictures.logo" :banner="pictures.banner" mode="print" />
             </div>
         </Teleport>
     </div>

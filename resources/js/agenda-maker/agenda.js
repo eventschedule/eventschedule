@@ -13,7 +13,13 @@
 export const STORAGE_KEY = 'es-agenda-maker:v1';
 export const MAX_DAYS = 14;
 export const MAX_ROWS = 150;
-export const LAYOUTS = ['agenda', 'itinerary', 'runofshow'];
+export const LAYOUTS = ['agenda', 'itinerary', 'runofshow', 'grid'];
+
+/**
+ * What a saved agenda carries. 1 had no `version` field and no track on a row; cleanState() reads
+ * either, so an agenda saved before tracks opens as it was.
+ */
+export const STATE_VERSION = 2;
 
 let counter = 0;
 
@@ -24,16 +30,17 @@ export function newId() {
 }
 
 export function blankRow(day = 1) {
-    return { id: newId(), day, start: '', duration: '', title: '', who: '', where: '', note: '' };
+    return { id: newId(), day, start: '', duration: '', title: '', who: '', where: '', note: '', track: '' };
 }
 
 /** What a first visit opens on: a short morning, so the preview shows what the tool does. */
 export function sampleState() {
     const row = (start, duration, title, who = '', where = '', note = '') => ({
-        id: newId(), day: 1, start, duration, title, who, where, note,
+        id: newId(), day: 1, start, duration, title, who, where, note, track: '',
     });
 
     return {
+        version: STATE_VERSION,
         name: 'Community Planning Morning',
         date: '',
         days: 1,
@@ -52,6 +59,7 @@ export function sampleState() {
 
 export function emptyState(previous) {
     return {
+        version: STATE_VERSION,
         name: '',
         date: '',
         days: 1,
@@ -93,9 +101,11 @@ export function cleanState(raw) {
         who: clip(r.who, 200),
         where: clip(r.where, 200),
         note: clip(r.note, 1000),
+        track: clip(r.track, 100),
     }));
 
     return {
+        version: STATE_VERSION,
         name: clip(raw.name, 200),
         date: /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : '',
         days,
@@ -195,7 +205,7 @@ export function resolve(state) {
 }
 
 export function hasContent(row) {
-    return Boolean(row.title.trim() || row.who.trim() || row.where.trim() || row.note.trim() || row.start || row.duration);
+    return Boolean(row.title.trim() || row.who.trim() || row.where.trim() || row.note.trim() || (row.track || '').trim() || row.start || row.duration);
 }
 
 function dayHeading(state, day, locale) {
@@ -250,7 +260,7 @@ export function toPlainText(state, locale) {
                 const when = time(r);
                 lines.push(when ? `${when}  ${title}` : title);
             }
-            const detail = [r.who.trim(), r.where.trim()].filter(Boolean).join(', ');
+            const detail = [(r.track || '').trim(), r.who.trim(), r.where.trim()].filter(Boolean).join(', ');
             if (detail) {
                 lines.push(`   ${detail}`);
             }
@@ -340,8 +350,9 @@ export function toIcs(state) {
                 lines.push(`DTEND:${icsStamp(date, r.endMin)}`);
             }
             lines.push(`SUMMARY:${icsEscape(r.title.trim() || 'Untitled')}`);
-            if (r.where.trim()) {
-                lines.push(`LOCATION:${icsEscape(r.where.trim())}`);
+            const place = [r.where.trim(), (r.track || '').trim()].filter(Boolean).join(', ');
+            if (place) {
+                lines.push(`LOCATION:${icsEscape(place)}`);
             }
             if (description) {
                 lines.push(`DESCRIPTION:${icsEscape(description)}`);
