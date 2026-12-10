@@ -47,9 +47,9 @@ class AppController extends Controller
         try {
             // An update whose migrations did not run in the process that copied it is finished
             // before any tier runs, so they meet the new schema (AppUpdateService::finishUpdate(),
-            // once per installed state; it never raises). The update itself is never run here: this
-            // is a web request, as short-lived as the page's own, so an install with only this rail
-            // updates from the page (App\Services\Updates\BackgroundUpdate, the scheduler's alone).
+            // once per installed state; it never raises). An update asked for from the page is the
+            // scheduler's alone (App\Services\Updates\BackgroundUpdate); this rail runs one only for
+            // automatic updates, and only as its very last step (runAutomaticUpdate()).
             AppUpdateService::finishUpdate();
 
             // Every catch below is \Throwable, not \Exception.
@@ -105,19 +105,8 @@ class AppController extends Controller
             // Which PHP this rail runs on, for the self-updater (AppUpdateService::PHP_SEEN_KEY).
             AppUpdateService::recordPhp('http_cron');
 
-            // Dates the release, as the scheduler rail's heartbeat does (growth meta.releases).
-            try {
-                ReleaseHistory::touch();
-            } catch (\Throwable $e) {
-                report($e);
-            }
-
-            // A selfhost install's defaults, as the scheduler rail's start does (App\Support\SiteDefaults).
-            try {
-                SiteDefaults::tick();
-            } catch (\Throwable $e) {
-                report($e);
-            }
+            // What follows the chain, the automatic update last of all (runAfterTheChain()).
+            $this->runAfterTheChain();
         } finally {
             $lock->release();
         }
@@ -749,6 +738,52 @@ class AppController extends Controller
             } catch (\Throwable $e) {
                 \Log::error('Scheduled command app:update-geoip failed: '.$e->getMessage());
                 report($e);
+            }
+        }
+    }
+
+    /**
+     * After every tier and the heartbeat: the release's date, the install's defaults, and then the
+     * automatic update, which may install a release in this request and so comes last of all.
+     */
+    private function runAfterTheChain(): void
+    {
+        // Dates the release, as the scheduler rail's heartbeat does (growth meta.releases).
+        try {
+            ReleaseHistory::touch();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        // A selfhost install's defaults, as the scheduler rail's start does (App\Support\SiteDefaults).
+        try {
+            SiteDefaults::tick();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        // Last of all: it may install an update in this request (runAutomaticUpdate()).
+        $this->runAutomaticUpdate();
+    }
+
+    /**
+     * Automatic updates (App\Services\Updates\AutomaticUpdates), hourly. Where no scheduler runs here
+     * to hand it to, the update runs in this request, as the Update button's does, so this is the last
+     * thing translateData() does: the process that copies a release in still holds the old classes.
+     * Keep in sync with routes/console.php. Never on hosted.
+     */
+    private function runAutomaticUpdate(): void
+    {
+        if (! Cache::has('td_auto_update')) {
+            Cache::put('td_auto_update', true, now()->addHour());
+
+            if (! config('app.hosted')) {
+                try {
+                    \Artisan::call('app:auto-update');
+                } catch (\Throwable $e) {
+                    \Log::error('Scheduled command app:auto-update failed: '.$e->getMessage());
+                    report($e);
+                }
             }
         }
     }

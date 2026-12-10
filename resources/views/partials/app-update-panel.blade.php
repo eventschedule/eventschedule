@@ -105,4 +105,22 @@
         </div>
     </form>
     @endif
+
+    @if (($automatic_updates ?? null) && Route::has('app.update.automatic'))
+    {{-- The install's own (App\Services\Updates\AutomaticUpdates), off until an admin turns it on. --}}
+    <form method="POST" action="{{ route('app.update.automatic') }}" class="border-t border-gray-200 dark:border-gray-700 pt-4">
+        @csrf
+        <input type="hidden" name="from" value="{{ $from }}">
+        <x-toggle name="automatic_updates" id="app-update-automatic" data-auto-submit :checked="$automatic_updates['on']" :label="e(__('messages.app_update_auto_setting'))" />
+        <div class="ms-14">
+            <p class="event-hint">
+                {{ __('messages.app_update_auto_help', ['time' => sprintf('%02d:00', $automatic_updates['hour']), 'timezone' => $automatic_updates['timezone']]) }}
+                @unless ($automatic_updates['can_send'])
+                    {{ __('messages.app_update_mail_not_set_up') }}
+                @endunless
+                <x-link :href="marketing_url('/docs/selfhost/installation#automatic-updates')" target="_blank">{{ __('messages.learn_more') }}</x-link>
+            </p>
+        </div>
+    </form>
+    @endif
 </div>

@@ -116,6 +116,18 @@ Schedule::call(function () {
     Artisan::call('app:check-version');
 })->daily()->name('app-check-version')->withoutOverlapping(30)->appendOutputTo(storage_path('logs/scheduler.log'));
 
+// Automatic updates, where an admin turned them on (App\Services\Updates\AutomaticUpdates): every
+// hour it tells the admins how the last one ended, and in its hour of the night asks for the next.
+// On this rail it only ASKS: the update is run by app-run-requested-update, last in this file, in
+// the same run, because the process that copies a release in must have nothing after it to do.
+// Keep in sync with AppController::translateData() (runAutomaticUpdate(), the last thing it does).
+// Never on hosted.
+Schedule::call(function () {
+    if (! config('app.hosted')) {
+        Artisan::call('app:auto-update');
+    }
+})->hourly()->name('app-auto-update')->withoutOverlapping(30)->appendOutputTo(storage_path('logs/scheduler.log'));
+
 // Keeps the stored GitHub star count warm so the "star us" badges never make an outbound call
 // during a page render - it used to fetch inline from nine call sites, which put a blocking
 // five-second request on nearly every admin and marketing page. Keep in sync with

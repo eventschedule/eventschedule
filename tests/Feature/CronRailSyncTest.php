@@ -409,6 +409,7 @@ class CronRailSyncTest extends TestCase
         'td_exposures' => '15min',
         'td_translate' => '15min',
         'td_hourly' => 'hourly',
+        'td_auto_update' => 'hourly',
         'td_daily' => 'daily',
         'notified_pending_today' => 'daily',
         'td_monthly' => 'monthly',
