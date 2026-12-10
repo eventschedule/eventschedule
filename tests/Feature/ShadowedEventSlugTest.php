@@ -415,6 +415,34 @@ class ShadowedEventSlugTest extends TestCase
         $this->get($link)->assertOk()->assertViewIs('event.show-guest')->assertSee('Requests Night');
     }
 
+    /**
+     * A venue's event with a claimed act is linked as /{venue}/{act}, which is looked up as the next
+     * event of the two together: with a second night of the same act at the same venue, the editor's
+     * View and Copy led the later night to the earlier one. The link carries the id while another
+     * event shares that address, and stays short while it is the only one.
+     */
+    public function test_the_editor_link_of_a_second_night_of_the_same_act_at_a_venue_reaches_that_night(): void
+    {
+        $owner = $this->createOwner();
+        $venue = $this->createRole($owner, 'venue');
+        $act = $this->createRole($this->createOwner(), 'talent', ['name' => 'The Regulars']);
+        $first = $this->createEvent($venue, ['name' => 'First Night', 'creator_role_id' => $venue->id, 'starts_at' => now()->addDays(7)->setTime(20, 0)->format('Y-m-d H:i:s')]);
+        $first->roles()->attach($act->id, ['is_accepted' => true]);
+
+        $alone = $this->editorLink($owner, $venue, $first->fresh());
+        $this->assertSame(route('event.view_guest', ['subdomain' => $venue->subdomain, 'slug' => $act->subdomain]), $alone, 'one night: the short link');
+
+        $second = $this->createEvent($venue, ['name' => 'Second Night', 'creator_role_id' => $venue->id, 'starts_at' => now()->addDays(14)->setTime(20, 0)->format('Y-m-d H:i:s')]);
+        $second->roles()->attach($act->id, ['is_accepted' => true]);
+
+        foreach ([$first, $second] as $night) {
+            $link = $this->editorLink($owner, $venue, $night->fresh());
+            $this->assertStringContainsString('/'.$act->subdomain, $link, 'still the address of the two schedules');
+            $this->get($link)->assertOk()->assertViewIs('event.show-guest')
+                ->assertViewHas('event', fn ($shown) => $shown->id === $night->id);
+        }
+    }
+
     /** On selfhost the global /map-image/{id} route takes a whole schedule of that name. */
     public function test_a_schedule_cannot_be_named_map_image(): void
     {

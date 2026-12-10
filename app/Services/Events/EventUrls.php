@@ -362,15 +362,49 @@ final class EventUrls
 
     /**
      * The event's shortest guest URL, the one its editor shows and copies: /{slug} with no id, or
-     * the URL with the id when a route owns that slug (see storableSlug()). The slug here can be
+     * the URL with the id when a route owns that slug (see storableSlug()) or another event answers
+     * the same short link (sharesItsShortAddress()). The slug here can be
      * another schedule's subdomain - on a venue, its event with a claimed act takes the act's - so
      * any event can meet this, whatever it is slugged itself.
      */
     public function getShortGuestUrl($subdomain = false, $useCustomDomain = false): string
     {
-        $slug = $this->getGuestUrlData($subdomain, false, false)['slug'];
+        $data = $this->getGuestUrlData($subdomain, false, false);
+        $slug = $data['slug'];
 
-        return $this->getGuestUrl($subdomain, false, $useCustomDomain, ! is_string($slug) || self::storableSlug($slug) !== $slug);
+        return $this->getGuestUrl($subdomain, false, $useCustomDomain, ! is_string($slug) || self::storableSlug($slug) !== $slug || $this->sharesItsShortAddress($data));
+    }
+
+    /**
+     * Whether another event answers the same short link. The slug of a venue's event with a claimed
+     * act is the act's subdomain, and /{venue}/{act} is looked up as the next event of the two
+     * together (GuestEventLookup::getEvent()): with a second night of the act there, the editor's
+     * link of one night opened the other. An event's own slug is its own on a schedule (a taken one
+     * is refused), so only that pair of schedules can be shared.
+     *
+     * @param  array{subdomain: ?string, slug: ?string}  $data  getGuestUrlData() without the id
+     */
+    private function sharesItsShortAddress(array $data): bool
+    {
+        if ($data['slug'] === $this->event->slug) {
+            return false;
+        }
+
+        $pair = $this->event->roles
+            ->filter(fn ($role) => $role->subdomain === $data['subdomain'] || $role->subdomain === $data['slug'])
+            ->pluck('id')
+            ->values();
+
+        if ($pair->count() !== 2) {
+            return false;
+        }
+
+        return Event::query()
+            ->whereKeyNot($this->event->id)
+            ->where('is_draft', false)
+            ->whereHas('roles', fn ($query) => $query->where('role_id', $pair[0])->where('is_accepted', true))
+            ->whereHas('roles', fn ($query) => $query->where('role_id', $pair[1])->where('is_accepted', true))
+            ->exists();
     }
 
     /**
