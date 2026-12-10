@@ -177,6 +177,7 @@ return [
     '/saas' => '2026-12-10',
     '/sched-alternative' => '2026-12-10',
     '/search' => '2026-11-20',
+    '/seating-chart-maker' => '2026-12-10',
     '/self-hosting-terms-of-service' => '2026-10-08',
     '/selfhost' => '2026-12-10',
     '/songkick-alternative' => '2026-12-10',

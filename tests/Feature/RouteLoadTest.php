@@ -205,6 +205,7 @@ class RouteLoadTest extends TestCase
             '/compare',
             '/ticket-fee-calculator',
             '/event-agenda-maker',
+            '/seating-chart-maker',
             '/tools',
             '/add-to-calendar-generator',
             '/eventbrite-alternative',

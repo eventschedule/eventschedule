@@ -1046,6 +1046,14 @@ class MarketingController extends Controller
     }
 
     /**
+     * Seating Chart Maker page: a free tool that runs in the browser alone
+     */
+    public function seatingChartMaker()
+    {
+        return view('marketing.seating-chart-maker');
+    }
+
+    /**
      * Free tools hub: every free tool whose page exists (config/marketing_tools.php)
      */
     public function tools()

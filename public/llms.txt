@@ -47,6 +47,7 @@ Key facts:
 - [Ticket fee calculator](https://eventschedule.com/ticket-fee-calculator): What each ticketing platform takes from one event's ticket sales, at their published US rates
 - [Event agenda maker](https://eventschedule.com/event-agenda-maker): Make a printable event agenda, a day-by-day itinerary or a run of show in the browser, with no account
 - [Add to calendar link generator](https://eventschedule.com/add-to-calendar-generator): Make add to calendar links for Google, Outlook, Office 365 and Yahoo, an .ics file for Apple Calendar, and a copy-paste button, in the browser, with no account
+- [Seating chart maker](https://eventschedule.com/seating-chart-maker): Plan a wedding, gala, classroom or theater seating chart in the browser, seat guests by table, and print it or download a PNG or CSV, with no account
 
 ## Documentation
 

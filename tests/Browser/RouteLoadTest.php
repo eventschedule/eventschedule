@@ -145,6 +145,7 @@ class RouteLoadTest extends DuskTestCase
                 '/compare',
                 '/ticket-fee-calculator',
                 '/event-agenda-maker',
+                '/seating-chart-maker',
                 '/tools',
                 '/add-to-calendar-generator',
                 '/eventbrite-alternative',

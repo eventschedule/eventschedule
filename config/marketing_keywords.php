@@ -43,6 +43,7 @@ return [
     '/compare' => ['keyword' => 'compare event platforms'],
     '/ticket-fee-calculator' => ['keyword' => 'ticket fee calculator'],
     '/event-agenda-maker' => ['keyword' => 'event agenda maker'],
+    '/seating-chart-maker' => ['keyword' => 'seating chart maker'],
     '/tools' => ['keyword' => 'free event planning tools'],
     '/add-to-calendar-generator' => ['keyword' => 'add to calendar link generator'],
     '/replace' => ['keyword' => 'all-in-one event platform'],

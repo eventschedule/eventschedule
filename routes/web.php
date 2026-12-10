@@ -1610,6 +1610,7 @@ if (config('app.is_nexus')) {
         Route::get('/compare', [MarketingController::class, 'compare'])->name('marketing.compare');
         Route::get('/ticket-fee-calculator', [MarketingController::class, 'ticketFeeCalculator'])->name('marketing.ticket_fee_calculator');
         Route::get('/event-agenda-maker', [MarketingController::class, 'eventAgendaMaker'])->name('marketing.event_agenda_maker');
+        Route::get('/seating-chart-maker', [MarketingController::class, 'seatingChartMaker'])->name('marketing.seating_chart_maker');
         Route::get('/tools', [MarketingController::class, 'tools'])->name('marketing.tools');
         Route::get('/add-to-calendar-generator', [MarketingController::class, 'addToCalendarGenerator'])->name('marketing.add_to_calendar_generator');
         // A comparison or replacement page with no click in 26 weeks is a 301 to its hub, /compare
@@ -1914,6 +1915,7 @@ if (config('app.is_nexus')) {
             Route::get('/compare', [MarketingController::class, 'compare'])->name('marketing.compare');
             Route::get('/ticket-fee-calculator', [MarketingController::class, 'ticketFeeCalculator'])->name('marketing.ticket_fee_calculator');
             Route::get('/event-agenda-maker', [MarketingController::class, 'eventAgendaMaker'])->name('marketing.event_agenda_maker');
+            Route::get('/seating-chart-maker', [MarketingController::class, 'seatingChartMaker'])->name('marketing.seating_chart_maker');
             Route::get('/tools', [MarketingController::class, 'tools'])->name('marketing.tools');
             Route::get('/add-to-calendar-generator', [MarketingController::class, 'addToCalendarGenerator'])->name('marketing.add_to_calendar_generator');
             // A comparison or replacement page with no click in 26 weeks is a 301 to its hub, /compare
@@ -2163,6 +2165,7 @@ if (config('app.is_nexus')) {
             Route::get('/compare', fn () => redirect('https://'._base_domain().'/compare', 301));
             Route::get('/ticket-fee-calculator', fn () => redirect('https://'._base_domain().'/ticket-fee-calculator', 301));
             Route::get('/event-agenda-maker', fn () => redirect('https://'._base_domain().'/event-agenda-maker', 301));
+            Route::get('/seating-chart-maker', fn () => redirect('https://'._base_domain().'/seating-chart-maker', 301));
             Route::get('/tools', fn () => redirect('https://'._base_domain().'/tools', 301));
             Route::get('/add-to-calendar-generator', fn () => redirect('https://'._base_domain().'/add-to-calendar-generator', 301));
             Route::get('/eventbrite-alternative', fn () => redirect('https://'._base_domain().'/eventbrite-alternative', 301));
@@ -2381,6 +2384,7 @@ if (config('app.is_nexus')) {
     Route::get('/compare', fn () => redirect()->route('home'));
     Route::get('/ticket-fee-calculator', fn () => redirect()->route('home'));
     Route::get('/event-agenda-maker', fn () => redirect()->route('home'));
+    Route::get('/seating-chart-maker', fn () => redirect()->route('home'));
     Route::get('/tools', fn () => redirect()->route('home'));
     Route::get('/add-to-calendar-generator', fn () => redirect()->route('home'));
     Route::get('/ticketleap-alternative', fn () => redirect()->route('home'));

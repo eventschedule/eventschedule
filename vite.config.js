@@ -38,6 +38,7 @@ export default defineConfig({
                 'resources/js/vendor-map-claim.js',
                 'resources/js/agenda-maker.js',
                 'resources/js/add-to-calendar.js',
+                'resources/js/seating-chart-maker.js',
                 //'resources/js/leaflet.js',
                 'resources/css/app.css',
                 'resources/css/marketing-app.css',
