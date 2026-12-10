@@ -697,6 +697,7 @@ return [
     'app_update_last' => 'Aggiornata da :from :time.',
     'app_update_kept' => 'Il tuo file :file modificato è stato mantenuto com\'era. Questa versione non ha cambiato quel file, quindi non serve altro. La copia di questa versione si trova in :copy.',
     'app_update_kept_changed' => 'Il tuo file :file modificato è stato mantenuto com\'era, quindi non contiene le modifiche che la :version ha apportato a quel file, che potrebbero includere una correzione di sicurezza. Confrontalo con la nuova copia in :copy e aggiungi quelle modifiche al tuo.',
+    'app_update_taken_over' => 'L\'aggiornamento alla :version si è fermato a metà della copia dei suoi file e da allora non ha più dato notizie, quindi questo lo riprende e lo completa.',
     'app_update_step_queued' => 'In attesa che lo scheduler avvii l\'aggiornamento',
     'app_update_queued' => 'L\'aggiornamento parte entro un minuto o due e viene eseguito sul server: puoi lasciare questa pagina.',
     'app_update_not_picked_up' => 'Lo scheduler non ha avviato l\'aggiornamento. Premi di nuovo Aggiorna e verrà eseguito da questa pagina.',

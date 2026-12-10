@@ -72,6 +72,13 @@ class AppUpdateService
      */
     public const PHP_SEEN_KEY = 'app_update.php_seen.';
 
+    /**
+     * How long an update may say nothing while it backs up or copies before app:update takes it for
+     * killed (takeOverKilled()). Copying a whole release takes seconds; the page says it has not been
+     * heard from after as long (progressForPage()).
+     */
+    public const TAKE_OVER_AFTER_SECONDS = 600;
+
     /** The version putBackOwnersFiles() last looked at. */
     public const OWNERS_FILES_KEY = 'app_update.owners_files_checked';
 
@@ -438,6 +445,40 @@ class AppUpdateService
                 // The lock expires on its own (UPDATE_LOCK_SECONDS); the result still goes back.
             }
         }
+    }
+
+    /**
+     * An update killed while it backed up or copied (a server restarted, a `kill -9`), taken over by
+     * the command that is about to run another: its locks are let go, and the version it was
+     * installing is returned; null when no update holds them, or the one that does may still be
+     * working. Killed from outside, an update never lets go of its locks and they stand for an hour
+     * (UPDATE_LOCK_SECONDS), while half its files may be in and every page a 500; running it again
+     * completes it from what it kept (ReleaseInstaller::backUp()). Only for the command line, which
+     * somebody runs on purpose: a page that loads cannot tell a dead copy from a slow one any better.
+     */
+    public function takeOverKilled(): ?string
+    {
+        $running = Cache::lock(self::RUNNING_KEY, self::UPDATE_LOCK_SECONDS);
+
+        if ($running->get()) {
+            $running->release();
+
+            return null;
+        }
+
+        $progress = $this->progress()->current();
+
+        if ($progress === null || ! in_array($progress['step'], ['backing_up', 'copying'], true)
+            || time() - $progress['at'] < self::TAKE_OVER_AFTER_SECONDS
+            || ($progress['from'] ?? null) !== $this->versionInstalled()) {
+            return null;
+        }
+
+        $running->forceRelease();
+        Cache::lock(self::LOCK_KEY, 1)->forceRelease();
+        Cache::forget(self::RUNNING_SINCE_KEY);
+
+        return (string) ($progress['to'] ?? '');
     }
 
     /**

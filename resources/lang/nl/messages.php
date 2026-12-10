@@ -692,6 +692,7 @@ return [
     'app_update_last' => 'Bijgewerkt vanaf :from, :time.',
     'app_update_kept' => 'Je bewerkte bestand :file is behouden zoals het was. Deze versie heeft dat bestand niet gewijzigd, dus er hoeft niets anders te gebeuren. De kopie van deze versie staat in :copy.',
     'app_update_kept_changed' => 'Je bewerkte bestand :file is behouden zoals het was, dus de wijzigingen die :version in dat bestand heeft aangebracht ontbreken, en daar kan een beveiligingsfix bij zitten. Vergelijk het met de nieuwe kopie in :copy en neem die wijzigingen over in het jouwe.',
+    'app_update_taken_over' => 'De update naar :version is halverwege het kopiëren van de bestanden gestopt en heeft sindsdien niets meer laten horen, dus deze neemt hem over en maakt hem af.',
     'app_update_step_queued' => 'Wachten tot de scheduler de update start',
     'app_update_queued' => 'De update start binnen een minuut of twee en draait op de server: je kunt deze pagina verlaten.',
     'app_update_not_picked_up' => 'De scheduler heeft de update niet gestart. Druk opnieuw op Bijwerken, dan wordt die vanaf deze pagina uitgevoerd.',

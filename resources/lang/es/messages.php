@@ -1185,6 +1185,7 @@ return [
     'app_update_last' => 'Actualizada desde :from :time.',
     'app_update_kept' => 'Se ha conservado tu archivo :file editado tal como estaba. Esta versión no cambió ese archivo, así que no hace falta nada más. La copia de esta versión está en :copy.',
     'app_update_kept_changed' => 'Se ha conservado tu archivo :file editado tal como estaba, así que no tiene los cambios que :version hizo en ese archivo, que pueden incluir una corrección de seguridad. Compáralo con la nueva copia en :copy y añade esos cambios al tuyo.',
+    'app_update_taken_over' => 'La actualización a :version se detuvo a mitad de la copia de sus archivos y no ha dado señales desde entonces, así que esta la retoma y la completa.',
     'app_update_step_queued' => 'Esperando a que el programador de tareas inicie la actualización',
     'app_update_queued' => 'La actualización empieza en un minuto o dos y se ejecuta en el servidor: puedes salir de esta página.',
     'app_update_not_picked_up' => 'El programador de tareas no inició la actualización. Pulsa Actualizar otra vez y se ejecutará desde esta página.',

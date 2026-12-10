@@ -49,6 +49,12 @@ class UpdateApp extends Command
 
         $this->info('Updating app, this can take a few minutes...');
 
+        // One killed part way through its copy holds its lock for an hour, and may have left every
+        // page a 500: this command is what is run to mend it.
+        if (($killed = $appUpdate->takeOverKilled()) !== null) {
+            $this->warn(__('messages.app_update_taken_over', ['version' => $killed]));
+        }
+
         $told = 0;
         $result = $appUpdate->performUpdate($updater, forConsole: true, onStep: function (string $step, array $with) use (&$told) {
             // Every tenth of it: a silent terminal is one somebody stops.
