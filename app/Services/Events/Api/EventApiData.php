@@ -87,41 +87,7 @@ final class EventApiData
         // so a subscriber can branch on it without special-casing a missing key.
         $data->seating_plan_id = $this->event->seating_plan_id ? UrlUtils::encodeId($this->event->seating_plan_id) : null;
         if ($this->event->tickets_enabled && $this->event->relationLoaded('tickets')) {
-            $data->tickets = $this->event->tickets->map(function ($ticket) {
-                $row = [
-                    'id' => UrlUtils::encodeId($ticket->id),
-                    'type' => $ticket->type,
-                    'price' => $ticket->price,
-                    'quantity' => $ticket->quantity,
-                    'description' => $ticket->description,
-                    'sales_start_at' => $ticket->sales_start_at ? $ticket->sales_start_at->toIso8601String() : null,
-                    'sales_end_at' => $ticket->sales_end_at ? $ticket->sales_end_at->toIso8601String() : null,
-                    'volume_discount' => TicketVolumeDiscount::toGuestPayload($ticket->volume_discount),
-                    'is_pass' => (bool) $ticket->is_pass,
-                ];
-
-                // Allocated bands. `quantity` above is a derived mirror of the seat count, so a
-                // subscriber reading it alone cannot tell an 80-seat band from an 80-cap standing
-                // one, nor that the seats must be picked rather than counted.
-                if ($ticket->seating_band) {
-                    $row['seating_band'] = $ticket->seating_band;
-                    $row['is_allocated'] = $ticket->setRelation('event', $this->event)->isAllocated();
-                }
-
-                if ($ticket->is_pass) {
-                    $row['pass_usage_type'] = $ticket->pass_usage_type;
-                    $row['pass_max_uses'] = $ticket->pass_max_uses ?: null;
-                    $row['pass_valid_days'] = $ticket->pass_valid_days ?: null;
-                    $row['pass_scope'] = $ticket->pass_scope;
-                    $row['pass_allow_booking'] = (bool) $ticket->pass_allow_booking;
-                    $row['pass_admits_per_event'] = $ticket->admitsPerEvent();
-                    $row['pass_covered_count'] = $ticket->pass_scope === 'specific_events'
-                        ? count($ticket->pass_event_ids ?? [])
-                        : null;
-                }
-
-                return $row;
-            })->values();
+            $data->tickets = $this->event->tickets->map(fn ($ticket) => $this->ticketRow($ticket))->values();
 
             if ($this->event->relationLoaded('addons')) {
                 $data->addons = $this->event->addons->map(function ($addon) {
@@ -187,6 +153,46 @@ final class EventApiData
         $data->updated_at = $this->event->updated_at ? $this->event->updated_at->toIso8601String() : null;
 
         return $data;
+    }
+
+    /**
+     * A ticket type as the API lists it: an allocated band says so, and a pass carries its rules.
+     */
+    private function ticketRow($ticket): array
+    {
+        $row = [
+            'id' => UrlUtils::encodeId($ticket->id),
+            'type' => $ticket->type,
+            'price' => $ticket->price,
+            'quantity' => $ticket->quantity,
+            'description' => $ticket->description,
+            'sales_start_at' => $ticket->sales_start_at ? $ticket->sales_start_at->toIso8601String() : null,
+            'sales_end_at' => $ticket->sales_end_at ? $ticket->sales_end_at->toIso8601String() : null,
+            'volume_discount' => TicketVolumeDiscount::toGuestPayload($ticket->volume_discount),
+            'is_pass' => (bool) $ticket->is_pass,
+        ];
+
+        // Allocated bands. `quantity` above is a derived mirror of the seat count, so a
+        // subscriber reading it alone cannot tell an 80-seat band from an 80-cap standing
+        // one, nor that the seats must be picked rather than counted.
+        if ($ticket->seating_band) {
+            $row['seating_band'] = $ticket->seating_band;
+            $row['is_allocated'] = $ticket->setRelation('event', $this->event)->isAllocated();
+        }
+
+        if ($ticket->is_pass) {
+            $row['pass_usage_type'] = $ticket->pass_usage_type;
+            $row['pass_max_uses'] = $ticket->pass_max_uses ?: null;
+            $row['pass_valid_days'] = $ticket->pass_valid_days ?: null;
+            $row['pass_scope'] = $ticket->pass_scope;
+            $row['pass_allow_booking'] = (bool) $ticket->pass_allow_booking;
+            $row['pass_admits_per_event'] = $ticket->admitsPerEvent();
+            $row['pass_covered_count'] = $ticket->pass_scope === 'specific_events'
+                ? count($ticket->pass_event_ids ?? [])
+                : null;
+        }
+
+        return $row;
     }
 
     /**
