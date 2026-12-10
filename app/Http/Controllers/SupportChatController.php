@@ -278,7 +278,7 @@ class SupportChatController extends Controller
             ->orderByDesc('last_message_at')
             ->limit(self::INBOX_LIMIT)
             ->get()
-            ->map(function ($conv) {
+            ->map(function ($conv) { // @phpstan-ignore argument.unresolvableType (the callback reads aliases the query selects)
                 // One cache read per recent row, not per row: this runs every few seconds.
                 $recent = $conv->last_message_at?->gt(now()->subMinutes(self::PRESENCE_LOOKBACK_MINUTES));
                 $presence = $recent ? Cache::get($conv->presenceKey()) : null;
@@ -465,7 +465,7 @@ class SupportChatController extends Controller
         $request->validate(['blocked' => 'required|boolean']);
 
         $conversation = SupportConversation::with('install')->findOrFail(UrlUtils::decodeIdOrFail($id));
-        abort_unless($conversation->install, 404);
+        abort_unless($conversation->install !== null, 404);
 
         $conversation->install->update(['blocked_at' => $request->boolean('blocked') ? now() : null]);
 

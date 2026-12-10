@@ -52,7 +52,7 @@ final class AgendaEditor
     {
         $agendaHasTimes = collect($this->parts)->contains(fn ($part) => filled(data_get($part, 'start_time')) || filled(data_get($part, 'end_time')));
 
-        return (bool) old('agenda_show_times', $agendaHasTimes ?: ($this->role->agenda_show_times ?? true));
+        return (bool) old('agenda_show_times', $agendaHasTimes ?: ($this->role->agenda_show_times ?? true)); // @phpstan-ignore argument.type (old() hands back any default it is given)
     }
 
     public function setup(): array

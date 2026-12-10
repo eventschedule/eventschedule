@@ -1219,7 +1219,7 @@ class RealtimeDashboard
         })->values();
 
         if ($user && $user->created_at && $user->created_at->getTimestamp() >= $this->nowTs - RealtimeTracker::RETENTION_MINUTES * 60) {
-            $timeline->push([
+            $timeline->push([ // @phpstan-ignore argument.type (PHPStan narrows the list's row shape from its first row)
                 'key' => 'signed-up',
                 'at_ago' => max(0, $this->nowTs - $user->created_at->getTimestamp()),
                 'label' => __('messages.realtime_signed_up_marker'),

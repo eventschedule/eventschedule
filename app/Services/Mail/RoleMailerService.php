@@ -171,7 +171,7 @@ class RoleMailerService
                 app()->setLocale($locale);
 
                 Mail::to($editor->email)->send(
-                    new EmailSettingsFailedMail($role, $editor, $errorMessage, $role->email_settings_failed_at)
+                    new EmailSettingsFailedMail($role, $editor, $errorMessage, $role->email_settings_failed_at) // @phpstan-ignore argument.type (Larastan types a datetime cast as Carbon\Carbon; Laravel hands back Illuminate\Support\Carbon)
                 );
 
                 OneSignalService::pushToUser($editor, [

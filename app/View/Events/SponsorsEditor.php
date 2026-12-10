@@ -112,7 +112,7 @@ final class SponsorsEditor
     {
         $storedSponsors = collect($this->rows)->keyBy('logo');
         $this->rows = collect(json_decode(old('existing_event_sponsors') ?: '[]', true) ?: [])
-            ->map(fn ($s) => isset($s['logo']) && $storedSponsors->has($s['logo'])
+            ->map(fn ($s) => isset($s['logo']) && $storedSponsors->has($s['logo']) // @phpstan-ignore argument.unresolvableType (PHPStan cannot resolve the callback's row type)
                 ? array_merge($storedSponsors->get($s['logo']), ['name' => (string) ($s['name'] ?? ''), 'url' => $s['url'] ?? null, 'tier' => (string) ($s['tier'] ?? '')])
                 : null)
             ->filter()->values()->all();

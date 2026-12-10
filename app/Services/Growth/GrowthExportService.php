@@ -3890,7 +3890,7 @@ class GrowthExportService
             });
         ksort($monthly);
 
-        return [...$empty, 'rows' => $rows, 'monthly' => ['columns' => $monthlyColumns, 'rows' => array_values($monthly)]];
+        return [...$empty, 'rows' => $rows, 'monthly' => ['columns' => $monthlyColumns, 'rows' => array_values($monthly)]]; // @phpstan-ignore argument.unresolvableType (the rows carry aliases the query selects)
     }
 
     /** Activation and selling by country, from the (k-anonymised) schedule rows. */

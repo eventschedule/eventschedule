@@ -145,7 +145,7 @@ class SendEventAnnouncements extends Command
                 // otherwise a schedule that gains its first subscriber a year from now mails them
                 // everything published since.
                 if ($apply) {
-                    $this->claimWindow($role, $role->last_announced_at);
+                    $this->claimWindow($role, $role->last_announced_at); // @phpstan-ignore argument.type (Larastan types a datetime cast as Carbon\Carbon; Laravel hands back Illuminate\Support\Carbon)
                 }
 
                 continue;
@@ -167,7 +167,7 @@ class SendEventAnnouncements extends Command
                 // NewsletterService::send(). The events are not announced; they are also no longer
                 // pending, which is the honest state.
                 if ($apply) {
-                    $this->claimWindow($role, $role->last_announced_at);
+                    $this->claimWindow($role, $role->last_announced_at); // @phpstan-ignore argument.type (Larastan types a datetime cast as Carbon\Carbon; Laravel hands back Illuminate\Support\Carbon)
                 }
 
                 continue;
@@ -192,7 +192,7 @@ class SendEventAnnouncements extends Command
                 // claim in SendActivationNudges, expressed against a column instead of a table.
                 $claimedFrom = $role->last_announced_at;
 
-                if (! $this->claimWindow($role, $claimedFrom)) {
+                if (! $this->claimWindow($role, $claimedFrom)) { // @phpstan-ignore argument.type (Larastan types a datetime cast as Carbon\Carbon; Laravel hands back Illuminate\Support\Carbon)
                     $this->line("[skip] {$role->subdomain}: claimed by a concurrent run");
 
                     continue;
@@ -210,7 +210,7 @@ class SendEventAnnouncements extends Command
                     // now() here would match only while the dispatch loop finished inside the same
                     // second - so a fast failure rolled back and a slow one, which is the case that
                     // actually happens, silently did not.
-                    $this->claimWindow($role, $role->last_announced_at, $claimedFrom);
+                    $this->claimWindow($role, $role->last_announced_at, $claimedFrom); // @phpstan-ignore argument.type, argument.type (Larastan types a datetime cast as Carbon\Carbon; Laravel hands back Illuminate\Support\Carbon)
                     report($e);
                     Log::error('Event announcement dispatch failed', [
                         'role_id' => $role->id,

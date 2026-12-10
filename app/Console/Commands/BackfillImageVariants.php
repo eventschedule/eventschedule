@@ -242,8 +242,8 @@ class BackfillImageVariants extends Command
         $query->chunkById($chunk, function ($rows) use ($dryRun, $slot) {
             foreach ($rows as $row) {
                 $this->dimensionsOnly
-                    ? $this->recordDimensions($row, $dryRun, $slot)
-                    : $this->processRow($row, $dryRun, $slot);
+                    ? $this->recordDimensions($row, $dryRun, $slot) // @phpstan-ignore argument.type (the rows are the Event or Role query the command was given)
+                    : $this->processRow($row, $dryRun, $slot); // @phpstan-ignore argument.type (the rows are the Event or Role query the command was given)
 
                 if ($this->limitReached()) {
                     return false;

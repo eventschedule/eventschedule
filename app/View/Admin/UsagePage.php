@@ -210,7 +210,7 @@ final class UsagePage
             }
         }
 
-        $topRolesData = $topRoles->map(function ($row) use ($roleMap, $roleBreakdowns, $categories) {
+        $topRolesData = $topRoles->map(function ($row) use ($roleMap, $roleBreakdowns, $categories) { // @phpstan-ignore argument.unresolvableType (the callback reads aliases the query selects)
             $breakdown = $roleBreakdowns[$row->role_id] ?? [];
             $catTotals = [];
             foreach ($categories as $key => $cat) {
@@ -251,7 +251,7 @@ final class UsagePage
             ->get(['id', 'subdomain', 'email_settings', 'plan_type', 'plan_expires', 'trial_ends_at'])
             ->keyBy('id');
 
-        $topNewsletterData = $topNewsletterSenders->map(function ($row) use ($nlRoles) {
+        $topNewsletterData = $topNewsletterSenders->map(function ($row) use ($nlRoles) { // @phpstan-ignore argument.unresolvableType (the callback reads aliases the query selects)
             $role = $nlRoles->get($row->role_id);
 
             return [

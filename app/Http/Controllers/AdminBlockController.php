@@ -78,7 +78,7 @@ class AdminBlockController extends Controller
 
         return view('admin.blocked', [
             'suspects' => $suspects,
-            'spamMatches' => SpamWatch::matches($suspects->getCollection()),
+            'spamMatches' => SpamWatch::matches($suspects->getCollection()), // @phpstan-ignore argument.type (the page is of User rows)
             'spamWords' => SpamWatch::words(),
             'search' => $search,
             'found' => $found,
@@ -148,7 +148,7 @@ class AdminBlockController extends Controller
             'sameAddressCount' => $user->signup_ip ? User::where('signup_ip', $user->signup_ip)->where('id', '!=', $user->id)->count() : 0,
             // Only for an account the list could hold, so the card and its Not spam are never
             // offered for an administrator, the demo or a blocked account.
-            'spam' => SpamWatch::canBeFlagged($user) ? (SpamWatch::matches(collect([$user]), 10)[$user->id] ?? null) : null,
+            'spam' => SpamWatch::canBeFlagged($user) ? (SpamWatch::matches(collect([$user]), 10)[$user->id] ?? null) : null, // @phpstan-ignore argument.type (one User, found by its id)
             'spamClearance' => SpamWatch::clearance($user),
             // Email sending (AudienceMailGuard), hosted only: whether it is paused, and the other
             // accounts a card of this one's was used on.
@@ -219,7 +219,7 @@ class AdminBlockController extends Controller
 
         // Letting an account back in says it is not spam, so a watched word in its name does
         // not put it straight back on the list the block took it off.
-        if ((SpamWatch::matches(collect([$user]), 1)[$user->id]['total'] ?? 0) > 0) {
+        if ((SpamWatch::matches(collect([$user]), 1)[$user->id]['total'] ?? 0) > 0) { // @phpstan-ignore argument.type (one User, found by its id)
             SpamWatch::clear($user, $request->user());
         }
 

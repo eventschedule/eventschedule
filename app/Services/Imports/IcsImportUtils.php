@@ -334,7 +334,7 @@ class IcsImportUtils
                 $tzid = (string) $property['TZID'];
                 if (! array_key_exists($tzid, $zones)) {
                     try {
-                        TimeZoneUtil::getTimeZone($tzid, $calendar, true);
+                        TimeZoneUtil::getTimeZone($tzid, $calendar, true); // @phpstan-ignore argument.type (Sabre's docblock says false where it means bool; true makes an unknown zone throw)
                         $zones[$tzid] = true;
                     } catch (\Throwable $e) {
                         $zones[$tzid] = false;

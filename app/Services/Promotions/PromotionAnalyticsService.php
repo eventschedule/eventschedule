@@ -108,7 +108,7 @@ class PromotionAnalyticsService
 
         return [
             'schedule_count' => (int) $rows->sum('schedule_count'),
-            'by_type' => $rows->map(fn ($row) => [
+            'by_type' => $rows->map(fn ($row) => [ // @phpstan-ignore argument.unresolvableType (the callback reads aliases the query selects)
                 'type' => $row->role_type, // @phpstan-ignore property.notFound (an alias the query selects)
                 'schedules' => (int) $row->schedule_count, // @phpstan-ignore property.notFound (an alias the query selects)
                 'impressions' => (int) $row->impression_count, // @phpstan-ignore property.notFound (an alias the query selects)

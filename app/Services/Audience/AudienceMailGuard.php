@@ -749,7 +749,7 @@ class AudienceMailGuard
 
         if ($paid) {
             $subscription->forceFill(['last_paid_at' => now()])->save();
-            self::paymentArrived($subscription->owner);
+            self::paymentArrived($subscription->owner); // @phpstan-ignore argument.type (a subscription's owner is a Role, the one billable model)
         }
     }
 

@@ -181,7 +181,7 @@ class CheckInController extends Controller
                 $in = array_filter($slots, fn ($timestamp) => $timestamp !== null);
                 $quantity = max((int) $line->quantity, count($slots), 1);
 
-                $results->push([
+                $results->push([ // @phpstan-ignore argument.type (PHPStan narrows the list's row shape from its first row)
                     'seat' => null,
                     'name' => $line->sale?->name,
                     'ticket_type' => $line->ticket?->type,
