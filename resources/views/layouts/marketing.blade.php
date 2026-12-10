@@ -250,6 +250,12 @@
             $breadcrumbs[] = ['name' => 'Compare', 'url' => $selfUrl];
         } elseif ($path === 'replace') {
             $breadcrumbs[] = ['name' => 'Replace', 'url' => $selfUrl];
+        } elseif (\App\Services\Marketing\FreeTools::isTool(request()->route()?->getName())) {
+            // A free tool sits under its hub, as the trail above its hero says
+            // (components/marketing/tool-breadcrumb). By route name, from config/marketing_tools.php,
+            // so a tool added there is placed without a line here. The hub's name is its own crumb's.
+            $breadcrumbs[] = ['name' => 'Free Tools', 'url' => $siteUrl.'/tools'];
+            $breadcrumbs[] = ['name' => $pageName, 'url' => $selfUrl];
         } else {
             $breadcrumbs[] = ['name' => $pageName, 'url' => $selfUrl];
         }
