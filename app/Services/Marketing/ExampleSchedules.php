@@ -39,6 +39,164 @@ class ExampleSchedules
 
     public const PAGES_DIR = 'images/examples/pages/';
 
+    /** The demo schedules by kind (byCategory()). */
+    private const BY_CATEGORY = [
+        'Fitness & Wellness' => [
+            [
+                'subdomain' => 'meditationclasses',
+                'name' => 'Meditation Classes',
+                'description' => 'Daily guided sessions for mindfulness and calm',
+                'url' => 'https://meditationclasses.eventschedule.com/',
+                'profile_image_url' => 'images/examples/profile_meditationclasses.png',
+                'header_image_url' => 'images/examples/header_meditationclasses.png',
+            ],
+            [
+                'subdomain' => 'weekendyogaretreat',
+                'name' => 'Weekend Yoga Retreat',
+                'description' => 'Multi-day weekend retreat with yoga classes',
+                'url' => 'https://weekendyogaretreat.eventschedule.com/',
+                'profile_image_url' => 'images/examples/profile_weekendyogaretreat.jpg',
+                'header_image_url' => 'images/examples/header_weekendyogaretreat.jpeg',
+            ],
+            [
+                'subdomain' => 'hikingclub',
+                'name' => 'Hiking Club',
+                'description' => 'Weekly group hikes and outdoor adventures',
+                'url' => 'https://hikingclub.eventschedule.com/',
+                'profile_image_url' => 'images/examples/profile_hikingclub.png',
+                'header_image_url' => 'images/examples/header_hikingclub.png',
+            ],
+        ],
+        'Music & Entertainment' => [
+            [
+                'subdomain' => 'battleofthebands',
+                'name' => 'Battle of the Bands',
+                'description' => 'Live competition showcasing local bands',
+                'url' => 'https://battleofthebands.eventschedule.com/',
+                'profile_image_url' => 'images/examples/profile_battleofthebands.jpg',
+                'header_image_url' => 'images/examples/header_battleofthebands.jpg',
+            ],
+            [
+                'subdomain' => 'sufficientgroundscoffeemusic',
+                'name' => 'Sufficient Grounds',
+                'description' => 'Acoustic sets and open mic nights at a cafe',
+                'url' => 'https://sufficientgroundscoffeemusic.eventschedule.com/',
+                'profile_image_url' => 'images/examples/profile_sufficientgroundscoffeemusic.jpg',
+                'header_image_url' => 'images/examples/header_sufficientgroundscoffeemusic.png',
+            ],
+            [
+                'subdomain' => 'villageidiot',
+                'name' => 'Village Idiot',
+                'description' => 'Weekly live music lineup at a neighborhood pub',
+                'url' => 'https://villageidiot.eventschedule.com/',
+                'profile_image_url' => 'images/examples/profile_villageidiot.png',
+                'header_image_url' => 'images/examples/header_villageidiot.png',
+            ],
+        ],
+        'Community & Recreation' => [
+            [
+                'subdomain' => 'communityyouthgroup',
+                'name' => 'Community Youth Group',
+                'description' => 'Activities and meetups for young people',
+                'url' => 'https://communityyouthgroup.eventschedule.com/',
+                'profile_image_url' => 'images/examples/profile_communityyouthgroup.png',
+                'header_image_url' => 'images/examples/header_communityyouthgroup.png',
+            ],
+            [
+                'subdomain' => 'karateclub',
+                'name' => 'Karate Club',
+                'description' => 'Martial arts classes for all skill levels',
+                'url' => 'https://karateclub.eventschedule.com/',
+                'profile_image_url' => 'images/examples/profile_karateclub.jpg',
+                'header_image_url' => 'images/examples/header_karateclub.jpg',
+            ],
+            [
+                'subdomain' => 'countyfairgrounds',
+                'name' => 'County Fairgrounds',
+                'description' => 'Seasonal events, fairs, and community gatherings',
+                'url' => 'https://countyfairgrounds.eventschedule.com/',
+                'profile_image_url' => 'images/examples/profile_countyfairgrounds.png',
+                'header_image_url' => 'images/examples/header_countyfairgrounds.jpg',
+            ],
+        ],
+        'Creative & Workshops' => [
+            [
+                'subdomain' => 'nateswoodworkingshop',
+                'name' => "Nate's Woodworking Shop",
+                'description' => 'Hands-on woodworking classes and projects',
+                'url' => 'https://nateswoodworkingshop.eventschedule.com/',
+                'profile_image_url' => 'images/examples/profile_nateswoodworkingshop.png',
+                'header_image_url' => 'images/examples/header_nateswoodworkingshop.png',
+            ],
+            [
+                'subdomain' => 'painting',
+                'name' => 'Painting',
+                'description' => 'Painting sessions for beginners and artists',
+                'url' => 'https://painting.eventschedule.com/',
+                'profile_image_url' => 'images/examples/profile_painting.jpg',
+                'header_image_url' => 'images/examples/header_painting.jpg',
+            ],
+            [
+                'subdomain' => 'pagesbooknookshop',
+                'name' => 'Pages Book Nook Shop',
+                'description' => 'Author readings, book clubs, and signings',
+                'url' => 'https://pagesbooknookshop.eventschedule.com/',
+                'profile_image_url' => 'images/examples/profile_pagesbooknookshop.png',
+                'header_image_url' => 'images/examples/header_pagesbooknookshop.png',
+            ],
+        ],
+        'Springfield' => [
+            [
+                'subdomain' => 'simpsons',
+                'name' => 'Springfield Events',
+                'description' => 'Community events across Springfield venues',
+                'url' => 'https://simpsons.eventschedule.com/',
+                'profile_image_url' => 'images/demo/demo_profile_donuts.jpg',
+                'header_image_url' => 'images/demo/demo_header_town.jpg',
+            ],
+            [
+                'subdomain' => 'demo-moestavern',
+                'name' => "Moe's Tavern",
+                'description' => 'Live music, trivia, and open mic nights',
+                'url' => 'https://demo-moestavern.eventschedule.com/',
+                'profile_image_url' => 'images/demo/demo_profile_beer.jpg',
+                'header_image_url' => 'images/demo/demo_header_bar.jpg',
+            ],
+            [
+                'subdomain' => 'demo-amphitheater',
+                'name' => 'Springfield Amphitheater',
+                'description' => 'Outdoor concerts and performances',
+                'url' => 'https://demo-amphitheater.eventschedule.com/',
+                'profile_image_url' => 'images/demo/demo_profile_amphitheater.jpg',
+                'header_image_url' => 'images/demo/demo_header_concert.jpg',
+            ],
+            [
+                'subdomain' => 'demo-bowlarama',
+                'name' => "Barney's Bowl-A-Rama",
+                'description' => 'Bowling leagues, tournaments, and cosmic bowling nights',
+                'url' => 'https://demo-bowlarama.eventschedule.com/',
+                'profile_image_url' => 'images/demo/demo_profile_bowling.jpg',
+                'header_image_url' => 'images/demo/demo_header_bowling.jpg',
+            ],
+            [
+                'subdomain' => 'demo-aztectheater',
+                'name' => 'The Aztec Theater',
+                'description' => "Classic films and premieres at Springfield's art deco cinema",
+                'url' => 'https://demo-aztectheater.eventschedule.com/',
+                'profile_image_url' => 'images/demo/demo_profile_popcorn.jpg',
+                'header_image_url' => 'images/demo/demo_header_theater.jpg',
+            ],
+            [
+                'subdomain' => 'demo-lardlad',
+                'name' => 'Lard Lad Donuts',
+                'description' => 'Donut tastings, coffee events, and sweet celebrations',
+                'url' => 'https://demo-lardlad.eventschedule.com/',
+                'profile_image_url' => 'images/demo/demo_profile_donut_box.jpg',
+                'header_image_url' => 'images/demo/demo_header_donuts.jpg',
+            ],
+        ],
+    ];
+
     /**
      * Demo schedules by kind. Every address is on the hosted install.
      *
@@ -46,162 +204,7 @@ class ExampleSchedules
      */
     public static function byCategory(): array
     {
-        return [
-            'Fitness & Wellness' => [
-                [
-                    'subdomain' => 'meditationclasses',
-                    'name' => 'Meditation Classes',
-                    'description' => 'Daily guided sessions for mindfulness and calm',
-                    'url' => 'https://meditationclasses.eventschedule.com/',
-                    'profile_image_url' => 'images/examples/profile_meditationclasses.png',
-                    'header_image_url' => 'images/examples/header_meditationclasses.png',
-                ],
-                [
-                    'subdomain' => 'weekendyogaretreat',
-                    'name' => 'Weekend Yoga Retreat',
-                    'description' => 'Multi-day weekend retreat with yoga classes',
-                    'url' => 'https://weekendyogaretreat.eventschedule.com/',
-                    'profile_image_url' => 'images/examples/profile_weekendyogaretreat.jpg',
-                    'header_image_url' => 'images/examples/header_weekendyogaretreat.jpeg',
-                ],
-                [
-                    'subdomain' => 'hikingclub',
-                    'name' => 'Hiking Club',
-                    'description' => 'Weekly group hikes and outdoor adventures',
-                    'url' => 'https://hikingclub.eventschedule.com/',
-                    'profile_image_url' => 'images/examples/profile_hikingclub.png',
-                    'header_image_url' => 'images/examples/header_hikingclub.png',
-                ],
-            ],
-            'Music & Entertainment' => [
-                [
-                    'subdomain' => 'battleofthebands',
-                    'name' => 'Battle of the Bands',
-                    'description' => 'Live competition showcasing local bands',
-                    'url' => 'https://battleofthebands.eventschedule.com/',
-                    'profile_image_url' => 'images/examples/profile_battleofthebands.jpg',
-                    'header_image_url' => 'images/examples/header_battleofthebands.jpg',
-                ],
-                [
-                    'subdomain' => 'sufficientgroundscoffeemusic',
-                    'name' => 'Sufficient Grounds',
-                    'description' => 'Acoustic sets and open mic nights at a cafe',
-                    'url' => 'https://sufficientgroundscoffeemusic.eventschedule.com/',
-                    'profile_image_url' => 'images/examples/profile_sufficientgroundscoffeemusic.jpg',
-                    'header_image_url' => 'images/examples/header_sufficientgroundscoffeemusic.png',
-                ],
-                [
-                    'subdomain' => 'villageidiot',
-                    'name' => 'Village Idiot',
-                    'description' => 'Weekly live music lineup at a neighborhood pub',
-                    'url' => 'https://villageidiot.eventschedule.com/',
-                    'profile_image_url' => 'images/examples/profile_villageidiot.png',
-                    'header_image_url' => 'images/examples/header_villageidiot.png',
-                ],
-            ],
-            'Community & Recreation' => [
-                [
-                    'subdomain' => 'communityyouthgroup',
-                    'name' => 'Community Youth Group',
-                    'description' => 'Activities and meetups for young people',
-                    'url' => 'https://communityyouthgroup.eventschedule.com/',
-                    'profile_image_url' => 'images/examples/profile_communityyouthgroup.png',
-                    'header_image_url' => 'images/examples/header_communityyouthgroup.png',
-                ],
-                [
-                    'subdomain' => 'karateclub',
-                    'name' => 'Karate Club',
-                    'description' => 'Martial arts classes for all skill levels',
-                    'url' => 'https://karateclub.eventschedule.com/',
-                    'profile_image_url' => 'images/examples/profile_karateclub.jpg',
-                    'header_image_url' => 'images/examples/header_karateclub.jpg',
-                ],
-                [
-                    'subdomain' => 'countyfairgrounds',
-                    'name' => 'County Fairgrounds',
-                    'description' => 'Seasonal events, fairs, and community gatherings',
-                    'url' => 'https://countyfairgrounds.eventschedule.com/',
-                    'profile_image_url' => 'images/examples/profile_countyfairgrounds.png',
-                    'header_image_url' => 'images/examples/header_countyfairgrounds.jpg',
-                ],
-            ],
-            'Creative & Workshops' => [
-                [
-                    'subdomain' => 'nateswoodworkingshop',
-                    'name' => "Nate's Woodworking Shop",
-                    'description' => 'Hands-on woodworking classes and projects',
-                    'url' => 'https://nateswoodworkingshop.eventschedule.com/',
-                    'profile_image_url' => 'images/examples/profile_nateswoodworkingshop.png',
-                    'header_image_url' => 'images/examples/header_nateswoodworkingshop.png',
-                ],
-                [
-                    'subdomain' => 'painting',
-                    'name' => 'Painting',
-                    'description' => 'Painting sessions for beginners and artists',
-                    'url' => 'https://painting.eventschedule.com/',
-                    'profile_image_url' => 'images/examples/profile_painting.jpg',
-                    'header_image_url' => 'images/examples/header_painting.jpg',
-                ],
-                [
-                    'subdomain' => 'pagesbooknookshop',
-                    'name' => 'Pages Book Nook Shop',
-                    'description' => 'Author readings, book clubs, and signings',
-                    'url' => 'https://pagesbooknookshop.eventschedule.com/',
-                    'profile_image_url' => 'images/examples/profile_pagesbooknookshop.png',
-                    'header_image_url' => 'images/examples/header_pagesbooknookshop.png',
-                ],
-            ],
-            'Springfield' => [
-                [
-                    'subdomain' => 'simpsons',
-                    'name' => 'Springfield Events',
-                    'description' => 'Community events across Springfield venues',
-                    'url' => 'https://simpsons.eventschedule.com/',
-                    'profile_image_url' => 'images/demo/demo_profile_donuts.jpg',
-                    'header_image_url' => 'images/demo/demo_header_town.jpg',
-                ],
-                [
-                    'subdomain' => 'demo-moestavern',
-                    'name' => "Moe's Tavern",
-                    'description' => 'Live music, trivia, and open mic nights',
-                    'url' => 'https://demo-moestavern.eventschedule.com/',
-                    'profile_image_url' => 'images/demo/demo_profile_beer.jpg',
-                    'header_image_url' => 'images/demo/demo_header_bar.jpg',
-                ],
-                [
-                    'subdomain' => 'demo-amphitheater',
-                    'name' => 'Springfield Amphitheater',
-                    'description' => 'Outdoor concerts and performances',
-                    'url' => 'https://demo-amphitheater.eventschedule.com/',
-                    'profile_image_url' => 'images/demo/demo_profile_amphitheater.jpg',
-                    'header_image_url' => 'images/demo/demo_header_concert.jpg',
-                ],
-                [
-                    'subdomain' => 'demo-bowlarama',
-                    'name' => "Barney's Bowl-A-Rama",
-                    'description' => 'Bowling leagues, tournaments, and cosmic bowling nights',
-                    'url' => 'https://demo-bowlarama.eventschedule.com/',
-                    'profile_image_url' => 'images/demo/demo_profile_bowling.jpg',
-                    'header_image_url' => 'images/demo/demo_header_bowling.jpg',
-                ],
-                [
-                    'subdomain' => 'demo-aztectheater',
-                    'name' => 'The Aztec Theater',
-                    'description' => "Classic films and premieres at Springfield's art deco cinema",
-                    'url' => 'https://demo-aztectheater.eventschedule.com/',
-                    'profile_image_url' => 'images/demo/demo_profile_popcorn.jpg',
-                    'header_image_url' => 'images/demo/demo_header_theater.jpg',
-                ],
-                [
-                    'subdomain' => 'demo-lardlad',
-                    'name' => 'Lard Lad Donuts',
-                    'description' => 'Donut tastings, coffee events, and sweet celebrations',
-                    'url' => 'https://demo-lardlad.eventschedule.com/',
-                    'profile_image_url' => 'images/demo/demo_profile_donut_box.jpg',
-                    'header_image_url' => 'images/demo/demo_header_donuts.jpg',
-                ],
-            ],
-        ];
+        return self::BY_CATEGORY;
     }
 
     /** @return list<array<string, string>> */
