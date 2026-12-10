@@ -106,7 +106,7 @@ class StateChangingAddressTest extends TestCase
         $event = $this->createEvent($role);
 
         // No route answers a GET there any more: the address is an unknown page, or refused.
-        foreach (['/google-calendar/disconnect', '/microsoft-calendar/disconnect', '/'.$role->subdomain.'/clear-videos/'.UrlUtils::encodeId($event->id).'/'.UrlUtils::encodeId($role->id)] as $address) {
+        foreach (['/google-calendar/disconnect', '/microsoft-calendar/disconnect', '/'.$role->subdomain.'/clear-videos/'.UrlUtils::encodeId($event->id).'/'.UrlUtils::encodeId($role->id), '/'.$role->subdomain.'/participants/remove-past', '/'.$role->subdomain.'/participants/remove-past/count'] as $address) {
             $this->assertContains($this->actingAs($user)->get($address)->status(), [404, 405], $address);
         }
         $this->actingAs($user)->post('/microsoft-calendar/disconnect')->assertRedirect();

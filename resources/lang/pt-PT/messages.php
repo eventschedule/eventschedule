@@ -3046,6 +3046,8 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'participant_booking_form_hint' => 'Os detalhes de contratação que a sua equipa mantém sobre cada um estão no separador Participantes.',
     'participant_picker_narrow' => 'Escreva para filtrar a lista (mais :count)',
     'audit_participant_file_removed' => 'Ficheiro de participante removido',
+    'participant_past_removed' => 'Retirámos :performers de :events.',
+    'participant_past_confirm_text' => 'São retirados dos eventos próprios desta agenda que já terminaram. Os próximos eventos, os eventos que apenas lista, as páginas dos artistas e os seus detalhes de contratação não mudam.',
     'site_defaults_title_address' => 'O seu site tem um endereço mais curto',
     'site_defaults_title_home' => 'A sua agenda está na sua página inicial',
     'site_defaults_switched_back_title' => 'O seu site voltou ao endereço com /public',

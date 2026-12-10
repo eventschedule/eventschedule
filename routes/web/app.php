@@ -519,6 +519,10 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     // (p/) or, for one not on an event yet, by the booking itself (b/); never both shapes at one
     // depth. ParticipantBookingController asks who may see and who may change each.
     Route::post('/{subdomain}/participants', [ParticipantBookingController::class, 'add'])->name('participant_booking.add')->middleware('throttle:30,1,participant_booking_add');
+    // Remove from past events: the ticked participants off this schedule's own events that are
+    // over (PastEventRemoval). The count is what its confirm dialog says; neither is a GET.
+    Route::post('/{subdomain}/participants/remove-past/count', [ParticipantBookingController::class, 'removePastCount'])->name('participant_booking.remove_past_count')->middleware('throttle:60,1,participant_booking_remove_past_count');
+    Route::post('/{subdomain}/participants/remove-past', [ParticipantBookingController::class, 'removePast'])->name('participant_booking.remove_past')->middleware('throttle:10,1,participant_booking_remove_past');
     Route::get('/{subdomain}/participants/{by}/{ref}', [ParticipantBookingController::class, 'show'])->name('participant_booking.show')->where(['by' => 'p|b', 'ref' => '[A-Za-z0-9]+']);
     Route::post('/{subdomain}/participants/{by}/{ref}', [ParticipantBookingController::class, 'save'])->name('participant_booking.save')->where(['by' => 'p|b', 'ref' => '[A-Za-z0-9]+']);
     Route::delete('/{subdomain}/participants/{by}/{ref}', [ParticipantBookingController::class, 'clear'])->name('participant_booking.clear')->where(['by' => 'p|b', 'ref' => '[A-Za-z0-9]+']);

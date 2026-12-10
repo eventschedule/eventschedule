@@ -74,6 +74,9 @@ class AuditService
 
     const PARTICIPANT_FILE_REMOVE = 'schedule.participant_file_remove';
 
+    // Remove from past events on the Participants tab: one entry for the whole run, with counts.
+    const PARTICIPANTS_REMOVE_PAST = 'schedule.participants_remove_past';
+
     // Ownership handover. The accept entry is logged against the RECIPIENT, who is the one
     // who acted; its metadata carries the user_id it came from, so the trail reads in both
     // directions on a schedule that has changed hands more than once.

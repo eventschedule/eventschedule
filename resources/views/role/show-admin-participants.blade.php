@@ -31,6 +31,10 @@
 
         return $local->translatedFormat($local->year === now($ptZone)->year ? 'D j M' : 'j M Y');
     };
+    // Remove from past events: owners and admins tick the rows that have a participant (a booking
+    // made by name is on no event, so it has nothing to take off).
+    $ptTicks = $ptEditor && $ptList['selectable'] > 0;
+    $ptPageSelectable = count(array_filter($ptRows, fn ($row) => (bool) $row['participant_id']));
 @endphp
 
 <div class="page-head">
@@ -113,10 +117,38 @@
     @endif
 </div>
 @else
+@if ($ptTicks)
+{{-- Shown once a row is ticked. With every row of this page ticked and more on other pages, the
+     first line offers them all ("Select all"); taken up, the server works from the search (and
+     the hidden ones when they are shown), minus the rows unticked since. --}}
+<div class="participant-bulk" id="participant-bulk" hidden data-q="{{ $pt['search'] }}" data-hidden="{{ $pt['showHidden'] ? '1' : '' }}">
+    <p class="participant-bulk-line" id="participant-bulk-page" hidden>
+        <span>{{ trans_choice('messages.participant_past_page_selected', $ptPageSelectable, ['count' => number_format($ptPageSelectable)]) }}</span>
+        @if ($ptList['selectable'] > $ptPageSelectable)
+        <button type="button" class="event-link" id="participant-bulk-all">{{ trans_choice('messages.participant_past_select_all', $ptList['selectable'], ['count' => number_format($ptList['selectable'])]) }}</button>
+        @endif
+    </p>
+    <p class="participant-bulk-line" id="participant-bulk-every" hidden>
+        <span>{{ trans_choice('messages.participant_past_all_selected', $ptList['selectable'], ['count' => number_format($ptList['selectable'])]) }}</span>
+        <button type="button" class="event-link" id="participant-bulk-clear">{{ __('messages.participant_past_clear_selection') }}</button>
+    </p>
+    <div class="participant-bulk-actions">
+        <x-secondary-button type="button" id="participant-past-open" aria-haspopup="dialog" aria-controls="participant-past-dialog">
+            {{ __('messages.participant_past_remove') }}
+        </x-secondary-button>
+    </div>
+</div>
+@endif
 <div class="ap-card rounded-xl overflow-hidden">
-    <table role="table" class="page-table" id="participants-table">
+    <table role="table" class="page-table{{ $ptTicks ? ' participant-ticks' : '' }}" id="participants-table">
         <thead role="rowgroup">
             <tr role="row">
+                @if ($ptTicks)
+                <th scope="col" role="columnheader" class="c-check">
+                    <input type="checkbox" id="participant-select-all" aria-label="{{ __('messages.select_all') }}"
+                        class="h-4 w-4 rounded border-gray-300 dark:border-gray-700 dark:bg-gray-900 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)]">
+                </th>
+                @endif
                 {{-- Buttons carrying data-sort, as <x-page-sort> draws them, so the phone's
                      "Sort by" bar (partials/admin-page-script) can press them too; the
                      script below goes to the address each one names. --}}
@@ -139,6 +171,10 @@
                 $initial = mb_strtoupper(mb_substr(trim($row['name']), 0, 1));
             @endphp
             <tr role="row">
+                @if ($ptTicks)
+                {{-- No space inside an empty cell: a phone's row drops a cell only when it is truly empty. --}}
+                <td role="cell" class="c-check">@if ($row['participant_id'])<input type="checkbox" class="participant-tick h-4 w-4 rounded border-gray-300 dark:border-gray-700 dark:bg-gray-900 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)]" value="{{ \App\Utils\UrlUtils::encodeId($row['participant_id']) }}" aria-label="{{ $row['name'] }}">@endif</td>
+                @endif
                 <td role="cell" class="c-main">
                     <div class="page-person">
                         @if ($row['picture'])
@@ -181,6 +217,167 @@
     @endif
 </nav>
 @endif
+@endif
+
+@if ($ptTicks)
+{{-- The confirm for Remove from past events: its counts come from the server, for exactly what
+     the ticks name (participant_booking.remove_past_count), before anything is removed. --}}
+<dialog id="participant-past-dialog" class="participant-dialog ap-card rounded-xl" aria-labelledby="participant-past-title"
+    data-count-url="{{ route('participant_booking.remove_past_count', ['subdomain' => $role->subdomain]) }}">
+    <form method="POST" id="participant-past-form" action="{{ route('participant_booking.remove_past', ['subdomain' => $role->subdomain] + $ptQuery) }}" class="page-form-fields">
+        @csrf
+        <h2 id="participant-past-title" class="text-lg font-semibold">{{ __('messages.participant_past_confirm_title') }}</h2>
+        <p class="participant-sub" id="participant-past-loading">{{ __('messages.loading') }}</p>
+        <p class="participant-sub" id="participant-past-failed" hidden>{{ __('messages.an_error_occurred') }}</p>
+        <dl class="page-kv" id="participant-past-counts" hidden>
+            <div>
+                <dt>{{ __('messages.participant_past_count_performers') }}</dt>
+                <dd id="participant-past-performers"></dd>
+            </div>
+            <div>
+                <dt>{{ __('messages.participant_past_count_events') }}</dt>
+                <dd id="participant-past-events"></dd>
+            </div>
+        </dl>
+        <p id="participant-past-text" hidden>{{ __('messages.participant_past_confirm_text') }}</p>
+        <p id="participant-past-none" hidden>{{ __('messages.participant_past_none') }}</p>
+        <div id="participant-past-fields"></div>
+        <div class="page-form-actions">
+            <x-secondary-button type="button" id="participant-past-cancel">{{ __('messages.cancel') }}</x-secondary-button>
+            <x-danger-button type="submit" id="participant-past-submit" disabled>{{ __('messages.remove') }}</x-danger-button>
+        </div>
+    </form>
+</dialog>
+
+<script {!! nonce_attr() !!}>
+document.addEventListener('DOMContentLoaded', function () {
+    var table = document.getElementById('participants-table');
+    var bulk = document.getElementById('participant-bulk');
+    var all = document.getElementById('participant-select-all');
+    var dialog = document.getElementById('participant-past-dialog');
+    if (! table || ! bulk || ! all || ! dialog || typeof dialog.showModal !== 'function') {
+        return;
+    }
+    var boxes = Array.prototype.slice.call(table.querySelectorAll('input.participant-tick'));
+    var pageLine = document.getElementById('participant-bulk-page');
+    var everyLine = document.getElementById('participant-bulk-every');
+    var selectEvery = document.getElementById('participant-bulk-all');
+    // "Select all" on every page taken up: the server works from the search then.
+    var every = false;
+
+    var sync = function () {
+        var ticked = boxes.filter(function (box) { return box.checked; }).length;
+        if (ticked === 0) {
+            every = false;
+        }
+        all.checked = ticked > 0 && ticked === boxes.length;
+        all.indeterminate = ticked > 0 && ticked < boxes.length;
+        bulk.hidden = ticked === 0;
+        pageLine.hidden = every || ! selectEvery || ticked !== boxes.length;
+        everyLine.hidden = ! every;
+    };
+
+    table.addEventListener('change', function (e) {
+        if (e.target === all) {
+            boxes.forEach(function (box) { box.checked = all.checked; });
+        } else if (! e.target.classList.contains('participant-tick')) {
+            return;
+        }
+        sync();
+    });
+    if (selectEvery) {
+        selectEvery.addEventListener('click', function () {
+            every = true;
+            sync();
+        });
+    }
+    document.getElementById('participant-bulk-clear').addEventListener('click', function () {
+        boxes.forEach(function (box) { box.checked = false; });
+        sync();
+        all.focus();
+    });
+    // A page brought back from the browser's cache keeps the ticks, not what they showed.
+    window.addEventListener('pageshow', sync);
+
+    // What the ticks name, as the form's fields: the rows ticked, or the search and the rows
+    // unticked since "Select all" was taken up.
+    var fields = function () {
+        var out = [];
+        if (every) {
+            out.push(['scope', 'all']);
+            out.push(['q', bulk.dataset.q || '']);
+            if (bulk.dataset.hidden) {
+                out.push(['hidden', '1']);
+            }
+            boxes.forEach(function (box) {
+                if (! box.checked) {
+                    out.push(['except[]', box.value]);
+                }
+            });
+        } else {
+            out.push(['scope', 'page']);
+            boxes.forEach(function (box) {
+                if (box.checked) {
+                    out.push(['participants[]', box.value]);
+                }
+            });
+        }
+        return out;
+    };
+
+    var open = document.getElementById('participant-past-open');
+    var form = document.getElementById('participant-past-form');
+    var holder = document.getElementById('participant-past-fields');
+    var submit = document.getElementById('participant-past-submit');
+    var show = function (id, shown) { document.getElementById(id).hidden = ! shown; };
+
+    open.addEventListener('click', function () {
+        holder.textContent = '';
+        var body = new FormData();
+        body.append('_token', form.querySelector('input[name="_token"]').value);
+        fields().forEach(function (pair) {
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = pair[0];
+            input.value = pair[1];
+            holder.appendChild(input);
+            body.append(pair[0], pair[1]);
+        });
+        ['participant-past-counts', 'participant-past-text', 'participant-past-none', 'participant-past-failed'].forEach(function (id) { show(id, false); });
+        show('participant-past-loading', true);
+        submit.disabled = true;
+        dialog.showModal();
+
+        fetch(dialog.dataset.countUrl, { method: 'POST', body: body, headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(function (response) {
+                if (! response.ok) {
+                    throw new Error(String(response.status));
+                }
+                return response.json();
+            })
+            .then(function (counts) {
+                show('participant-past-loading', false);
+                document.getElementById('participant-past-performers').textContent = Number(counts.participants).toLocaleString();
+                document.getElementById('participant-past-events').textContent = Number(counts.events).toLocaleString();
+                show('participant-past-counts', true);
+                show(counts.events > 0 ? 'participant-past-text' : 'participant-past-none', true);
+                submit.disabled = ! (counts.events > 0);
+            })
+            .catch(function () {
+                show('participant-past-loading', false);
+                show('participant-past-failed', true);
+            });
+    });
+    document.getElementById('participant-past-cancel').addEventListener('click', function () {
+        dialog.close();
+        open.focus();
+    });
+    form.addEventListener('submit', function () {
+        submit.disabled = true;
+    });
+    sync();
+});
+</script>
 @endif
 
 @if ($ptEditor)
@@ -320,7 +517,15 @@ document.addEventListener('click', function (e) {
     .participant-pager { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-top: 1rem; color: rgb(var(--ap-ink-2)); }
     .participant-dialog { width: min(32rem, calc(100vw - 2rem)); padding: 1.5rem; border: 0; color: rgb(var(--ap-ink)); background: rgb(var(--ap-surface)); }
     .participant-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+    .participant-ticks .c-check { width: 1%; padding-inline-end: 0; }
+    .participant-ticks .c-check input { display: block; }
+    .participant-bulk { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 1rem; }
+    .participant-bulk[hidden], .participant-bulk-line[hidden] { display: none; }
+    .participant-bulk-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; color: rgb(var(--ap-ink-2)); }
+    .participant-bulk-actions { margin-inline-start: auto; }
     @media (max-width: 640px) {
+        .participant-ticks .c-check { flex: none; width: auto; }
+        .participant-ticks .c-main { flex: 1 1 0; }
         .participant-soon-line { flex-direction: column; gap: 0.25rem; }
         .participant-soon-when { flex-direction: row; min-width: 0; }
     }

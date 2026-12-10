@@ -11,6 +11,7 @@ use App\Services\Admin\AuditService;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Participants\ParticipantDirectory;
 use App\Services\Participants\ParticipantFiles;
+use App\Services\Participants\PastEventRemoval;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -68,6 +69,76 @@ class ParticipantBookingController extends Controller
         $booking = ParticipantBookings::createByName($role, $name);
 
         return redirect()->route('participant_booking.show', ['subdomain' => $subdomain, 'by' => 'b', 'ref' => UrlUtils::encodeId($booking->id)]);
+    }
+
+    /**
+     * POST /{subdomain}/participants/remove-past/count: what Remove from past events would do to
+     * the participants ticked on the list, for its confirm dialog. JSON; changes nothing.
+     */
+    public function removePastCount(Request $request, string $subdomain): JsonResponse
+    {
+        [$role, $editor] = $this->scheduleFor($request, $subdomain);
+        abort_unless($editor, 403);
+
+        $plan = PastEventRemoval::plan($role, $this->chosenParticipants($request, $role));
+
+        return response()->json(['events' => $plan['events'], 'participants' => $plan['participants']]);
+    }
+
+    /** POST /{subdomain}/participants/remove-past: takes them off this schedule's own past events. */
+    public function removePast(Request $request, string $subdomain)
+    {
+        [$role, $editor] = $this->scheduleFor($request, $subdomain);
+        abort_unless($editor, 403);
+
+        $back = $this->backUrl($request, $role);
+        $ids = $this->chosenParticipants($request, $role);
+        if ($ids === []) {
+            return redirect($back)->with('error', __('messages.participant_past_nothing_selected'));
+        }
+
+        try {
+            $done = PastEventRemoval::run($role, $ids, $request->user()->id);
+        } catch (QueryException $e) {
+            report($e);
+
+            return redirect($back)->with('error', __('messages.an_error_occurred'));
+        }
+
+        return redirect($back)->with('message', __('messages.participant_past_removed', [
+            'performers' => trans_choice('messages.participant_past_n_performers', $done['participants'], ['count' => number_format($done['participants'])]),
+            'events' => trans_choice('messages.participant_past_n_events', $done['events'], ['count' => number_format($done['events'])]),
+        ]));
+    }
+
+    /**
+     * The participants the list's ticks name: the ones ticked on the page, or, with "Select all"
+     * taken up (scope=all), every participant the search finds (ParticipantDirectory, as an
+     * owner's search, hidden ones included only when the list showed them) minus the rows
+     * unticked since. Ids arrive encoded; PastEventRemoval keeps talent schedules only.
+     *
+     * @return int[]
+     */
+    private function chosenParticipants(Request $request, Role $role): array
+    {
+        $request->validate([
+            'participants' => ['nullable', 'array', 'max:'.ParticipantDirectory::PER_PAGE],
+            'participants.*' => ['string', 'max:64'],
+            'except' => ['nullable', 'array', 'max:'.ParticipantDirectory::PER_PAGE],
+            'except.*' => ['string', 'max:64'],
+            'scope' => ['nullable', 'in:page,all'],
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $decode = fn ($list) => array_values(array_filter(array_map(fn ($ref) => (int) UrlUtils::decodeId((string) $ref), (array) $list)));
+
+        if ($request->input('scope') === 'all') {
+            $ids = ParticipantDirectory::matchingParticipantIds($role, trim((string) $request->input('q')), $request->boolean('hidden'));
+
+            return array_values(array_diff($ids, $decode($request->input('except', []))));
+        }
+
+        return array_values(array_unique($decode($request->input('participants', []))));
     }
 
     public function show(Request $request, string $subdomain, string $by, string $ref)

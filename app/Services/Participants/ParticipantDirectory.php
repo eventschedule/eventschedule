@@ -102,9 +102,54 @@ class ParticipantDirectory
      * file counts. $viewer limits the search to names: a contact's name or organisation would tell
      * a viewer who is hidden from them.
      *
-     * @return array{rows: array<int, array<string, mixed>>, total: int, page: int, pages: int, hidden: int}
+     * @return array{rows: array<int, array<string, mixed>>, total: int, page: int, pages: int, hidden: int, selectable: int}
      */
     public static function page(Role $role, string $search = '', string $sort = 'next', int $page = 1, bool $showHidden = false, bool $viewer = false): array
+    {
+        [$rows, $hiddenCount] = self::matching($role, $search, $showHidden, $viewer);
+
+        usort($rows, self::sorter($sort));
+
+        $total = count($rows);
+        $pages = max(1, (int) ceil($total / self::PER_PAGE));
+        $page = max(1, min($page, $pages));
+        // The rows a team can tick for Remove from past events: the ones with a participant (a
+        // booking made by name is on no event), on every page, for "Select all".
+        $selectable = count(array_filter($rows, fn ($row) => (bool) $row['participant_id']));
+        $rows = array_slice($rows, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
+
+        return [
+            'rows' => self::decorate($rows, $viewer),
+            'total' => $total,
+            'page' => $page,
+            'pages' => $pages,
+            'hidden' => $hiddenCount,
+            'selectable' => $selectable,
+            // Whether the Files column has anything to say on ANY page, so it does not come and
+            // go as the pages turn.
+            'anyFiles' => self::fileItems($role, $viewer)->exists(),
+        ];
+    }
+
+    /**
+     * The participants (schedules, never a booking made by name) the list shows for this search,
+     * on every page: what "Select all" on the list stands for when the server is handed it.
+     *
+     * @return int[]
+     */
+    public static function matchingParticipantIds(Role $role, string $search = '', bool $showHidden = false): array
+    {
+        [$rows] = self::matching($role, $search, $showHidden, false);
+
+        return array_values(array_unique(array_filter(array_map(fn ($row) => (int) $row['participant_id'], $rows))));
+    }
+
+    /**
+     * The light rows the list holds for this search, unsorted, and how many are hidden.
+     *
+     * @return array{0: array<int, array<string, mixed>>, 1: int}
+     */
+    private static function matching(Role $role, string $search, bool $showHidden, bool $viewer): array
     {
         $rows = self::lightRows($role);
 
@@ -128,23 +173,7 @@ class ParticipantDirectory
                 || ($row['booking_id'] && isset($contactBookingIds[$row['booking_id']]))));
         }
 
-        usort($rows, self::sorter($sort));
-
-        $total = count($rows);
-        $pages = max(1, (int) ceil($total / self::PER_PAGE));
-        $page = max(1, min($page, $pages));
-        $rows = array_slice($rows, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
-
-        return [
-            'rows' => self::decorate($rows, $viewer),
-            'total' => $total,
-            'page' => $page,
-            'pages' => $pages,
-            'hidden' => $hiddenCount,
-            // Whether the Files column has anything to say on ANY page, so it does not come and
-            // go as the pages turn.
-            'anyFiles' => self::fileItems($role, $viewer)->exists(),
-        ];
+        return [$rows, $hiddenCount];
     }
 
     /** @return array<int, array<string, mixed>> */
