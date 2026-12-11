@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\BusinessException;
 use App\Exceptions\EventCreationLimitException;
+use App\Http\Controllers\Traits\SpeaksRequestLanguage;
 use App\Models\AnalyticsEventsDaily;
 use App\Models\AppointmentType;
 use App\Models\Event;
@@ -37,6 +38,7 @@ use Stripe\StripeClient;
 class AppointmentController extends Controller
 {
     use ReschedulesAppointments;
+    use SpeaksRequestLanguage;
 
     public function __construct(protected AppointmentService $appointments) {}
 
@@ -44,6 +46,11 @@ class AppointmentController extends Controller
     public function showBook(Request $request, $subdomain)
     {
         $role = $this->resolveRole($subdomain);
+
+        // In the schedule's language, as its guest page is, or the one ?lang= asks for.
+        if ($elsewhere = $this->speakRequestLanguage($role, $request->lang)) {
+            return $elsewhere;
+        }
 
         $types = $this->bookableTypes($role);
         if ($types->isEmpty()) {
@@ -67,6 +74,10 @@ class AppointmentController extends Controller
     public function showBookType(Request $request, $subdomain, $typeSlug)
     {
         $role = $this->resolveRole($subdomain);
+
+        if ($elsewhere = $this->speakRequestLanguage($role, $request->lang)) {
+            return $elsewhere;
+        }
 
         // A real, published slug that is simply not taking bookings renders an explanatory page
         // rather than a 404. Deliberately says nothing about plans: the guest is the schedule
