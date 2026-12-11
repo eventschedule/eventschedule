@@ -7,6 +7,7 @@ use App\Models\AnalyticsReferrersDaily;
 use App\Models\AppointmentType;
 use App\Models\Event;
 use App\Models\EventFeedback;
+use App\Models\EventPart;
 use App\Models\NewsletterSegment;
 use App\Models\ParticipantBooking;
 use App\Models\ParticipantBookingContact;
@@ -1124,5 +1125,116 @@ class PageScriptsJourneyTest extends DuskTestCase
             $browser->waitUsing(10, 100, fn () => $browser->script('return document.getElementById("feedback-table").children.length > 0;')[0], 'The feedback was never fetched.');
             $this->assertNoErrors($browser, 'sales without a waitlist');
         });
+    }
+
+    /**
+     * The agenda scanner (event/scan-agenda, its Vue app). A test browser has no camera and the
+     * picture would be read by an outside service, so both are stood in for in the browser before
+     * the page loads: the camera is a drawn canvas, and the request that reads the picture answers
+     * from here, first "too many requests" and then two parts. What is held is the app's own path:
+     * the camera starts, a picture is taken and sent with the event and the schedule's prompt, the
+     * refusal is said and the camera offered again, the parts come back as rows, one is added by
+     * hand, and Save stores them on the event at the server.
+     */
+    public function test_the_agenda_scanner_reads_a_picture_and_saves_its_parts(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $role = $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+        $role->agenda_ai_prompt = 'Read the timetable';
+        $role->save();
+        [$event] = $this->salesEvent($owner, $role);
+        Cache::flush();
+
+        $this->browse(function (Browser $browser) use ($owner, $event) {
+            $this->watchErrors($browser);
+            $browser->driver->executeCustomCommand('/session/:sessionId/goog/cdp/execute', 'POST', [
+                'cmd' => 'Page.addScriptToEvaluateOnNewDocument',
+                'params' => ['source' => <<<'JS'
+                    (function () {
+                        var canvas = null;
+                        function picture() {
+                            if (! canvas) {
+                                canvas = document.createElement('canvas');
+                                canvas.width = 320; canvas.height = 240;
+                                setInterval(function () {
+                                    var ctx = canvas.getContext('2d');
+                                    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 320, 240);
+                                    ctx.fillStyle = '#000'; ctx.fillText('19:00 Opening act ' + Date.now(), 20, 40);
+                                }, 50);
+                            }
+                            return canvas.captureStream(10);
+                        }
+                        if (navigator.mediaDevices) {
+                            navigator.mediaDevices.getUserMedia = function () { return Promise.resolve(picture()); };
+                            navigator.mediaDevices.enumerateDevices = function () {
+                                return Promise.resolve([{ kind: 'videoinput', deviceId: 'lanei-camera', label: 'Test camera', groupId: 'g' }]);
+                            };
+                        }
+                        var sent = window.__laneIParse = [];
+                        var realFetch = window.fetch;
+                        window.fetch = function (url, options) {
+                            if (String(url).indexOf('/parse-event-parts') === -1) {
+                                return realFetch.apply(this, arguments);
+                            }
+                            var seen = {};
+                            options.body.forEach(function (value, key) { seen[key] = typeof value === 'string' ? value : 'file:' + value.size; });
+                            sent.push(seen);
+                            if (sent.length === 1) {
+                                return Promise.resolve(new Response('{}', { status: 429, headers: { 'Content-Type': 'application/json' } }));
+                            }
+                            return Promise.resolve(new Response(JSON.stringify({ parts: [
+                                { name: 'Opening act', description: 'Warm up', start_time: '19:00', end_time: '19:30' },
+                                { name: 'Main set', start_time: '19:45', end_time: '21:00' },
+                            ] }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+                        };
+                    })();
+                JS],
+            ]);
+
+            $press = fn (string $text) => $browser->script('Array.prototype.find.call(document.querySelectorAll("#scan-agenda-app button"), function (b) { return b.textContent.indexOf('.json_encode($text).') !== -1; }).click();');
+            $videoReady = 'var v = document.querySelector("#scan-agenda-app video"); return !! (v && v.videoWidth > 0);';
+
+            $browser->loginAs($owner)->visit('/lisasimpson/scan-agenda')->waitFor('#scan-agenda-app button', 10);
+            $this->assertStringContainsString('Jazz Night', $browser->script('return document.getElementById("scan-agenda-app").textContent;')[0], 'the event is chosen');
+
+            $press(__('messages.start_camera'));
+            $browser->waitUsing(10, 100, fn () => $browser->script($videoReady)[0], 'The camera never started.');
+            $press(__('messages.capture_photo'));
+
+            // Refused for now: said in the page, and the camera is offered again.
+            $browser->waitForText(__('messages.ai_rate_limit'), 10);
+            $this->assertSame(['console.error: Parse error: Error: '.__('messages.ai_rate_limit')], array_map(fn ($e) => preg_replace('/\n.*/s', '', $e), $browser->script('return window.__laneIErrors;')[0]), 'the refusal is the only error, logged as the page logs it');
+            $browser->script('window.__laneIErrors.length = 0;');
+
+            $press(__('messages.start_camera'));
+            $browser->waitUsing(10, 100, fn () => $browser->script($videoReady)[0], 'The camera never started again.');
+            $press(__('messages.capture_photo'));
+            $browser->waitUsing(10, 100, fn () => in_array('Main set', $browser->script('return Array.prototype.map.call(document.querySelectorAll("#scan-agenda-app input[type=text]"), function (i) { return i.value; });')[0], true), 'The parts never came back as rows.');
+
+            $sent = $browser->script('return window.__laneIParse;')[0];
+            $this->assertCount(2, $sent);
+            $this->assertSame(UrlUtils::encodeId($event->id), $sent[1]['event_id']);
+            $this->assertSame('Read the timetable', $sent[1]['ai_prompt']);
+            $this->assertStringStartsWith('file:', $sent[1]['parts_image']);
+
+            // One more, typed.
+            $press('+ '.__('messages.add'));
+            $browser->script('
+                var names = document.querySelectorAll("#scan-agenda-app input[placeholder=\"'.__('messages.name').'\"]");
+                var last = names[names.length - 1];
+                last.value = "Encore"; last.dispatchEvent(new Event("input", { bubbles: true }));
+            ');
+            $browser->pause(100);
+            $this->assertNoErrors($browser, 'agenda scanner');
+
+            $press(__('messages.save'));
+            $browser->waitUsing(15, 200, fn () => EventPart::query()->where('event_id', $event->id)->count() === 3, 'Save never stored the parts.');
+            $browser->waitUsing(10, 100, fn () => str_contains($browser->driver->getCurrentURL(), '#gp-agenda'), 'Save never went on to the event\'s agenda.');
+        });
+
+        $parts = EventPart::query()->where('event_id', $event->id)->orderBy('sort_order')->get();
+        $this->assertSame(['Opening act', 'Main set', 'Encore'], $parts->pluck('name')->all());
+        $this->assertSame('Warm up', $parts[0]->description);
+        $this->assertSame('19:00', substr((string) $parts[0]->start_time, 0, 5));
     }
 }
