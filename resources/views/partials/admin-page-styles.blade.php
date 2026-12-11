@@ -349,6 +349,12 @@
       font-size: 0.875rem !important;
       line-height: 1.25rem !important;
     }
+    /* The appointment editor's time menus are as wide as their text, and the layout's padding on
+       every select takes back the room at the end the arrow is drawn in: "9:00 AM" ran under it. */
+    #appt-editor-form select.range-start,
+    #appt-editor-form select.range-end {
+      padding-inline-end: 2.25rem !important;
+    }
     .page-table select {
       min-width: 8rem;
       padding-block: 0.4rem !important;
