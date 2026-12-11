@@ -1240,4 +1240,50 @@ class PageScriptsJourneyTest extends DuskTestCase
         $this->assertSame('Warm up', $parts[0]->description);
         $this->assertSame('19:00', substr((string) $parts[0]->start_time, 0, 5));
     }
+
+    /**
+     * A type that already has a date override opens in the Appointments tab's editor
+     * (role/partials/appointment-editor) with that date in the same date picker a new override
+     * row gets ("M j, Y" shown, Y-m-d posted), and Save keeps it. The editor's script ran while
+     * the page was being read, before app.js had brought flatpickr, so the saved dates were left
+     * plain text boxes holding "2027-03-01" while an added row had a calendar.
+     */
+    public function test_a_saved_override_date_opens_with_its_date_picker(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $role = $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+        $type = new AppointmentType;
+        $type->role_id = $role->id;
+        $type->name = 'Saxophone lesson';
+        $type->slug = 'saxophone-lesson';
+        $type->duration_minutes = 30;
+        $type->weekly_windows = array_fill_keys(['1', '2', '3', '4', '5'], [['start' => '09:00', 'end' => '17:00']]);
+        $type->date_overrides = ['2027-03-01' => [], '2027-03-02' => [['start' => '10:00', 'end' => '12:00']]];
+        $type->price = 0;
+        $type->payment_method = 'cash';
+        $type->is_active = true;
+        $type->save();
+        $url = '/lisasimpson/appointments?edit='.$type->hashedId();
+
+        $this->browse(function (Browser $browser) use ($owner, $url) {
+            $this->watchErrors($browser);
+            $browser->loginAs($owner)->visit($url)->waitFor('#appt-editor-form');
+            // Once the page has finished loading, so a picker given late is still counted. A row's
+            // first date box is the one Save reads; the picker draws a second, which shows the date.
+            $browser->waitUsing(10, 100, fn () => $browser->script('return document.readyState === "complete" && typeof window.flatpickr === "function";')[0], 'The page never finished loading.');
+
+            $dates = fn () => $browser->script('return Array.prototype.map.call(document.querySelectorAll("#date-overrides .override-row"), function (r) { var i = r.querySelector(".appt-override-date"); return [i.value, !! i._flatpickr, i._flatpickr && i._flatpickr.altInput ? i._flatpickr.altInput.value : null]; });')[0];
+            $this->assertSame([['2027-03-01', true, 'Mar 1, 2027'], ['2027-03-02', true, 'Mar 2, 2027']], $dates(), 'A saved override date has no date picker.');
+
+            $browser->script('document.getElementById("add-override").click();');
+            $added = $dates()[2] ?? null;
+            $this->assertSame(['', true], $added ? [$added[0], $added[1]] : null, 'An added override row has no date picker.');
+
+            $this->assertNoErrors($browser, 'appointment editor');
+            $browser->script('document.querySelector("#appt-editor-form button[type=submit]").click();');
+            $browser->waitUsing(15, 200, fn () => ! str_contains($browser->driver->getCurrentURL(), 'edit='), 'Save never left the editor.');
+        });
+
+        $this->assertEquals(['2027-03-01' => [], '2027-03-02' => [['start' => '10:00', 'end' => '12:00']]], $type->fresh()->date_overrides);
+    }
 }

@@ -551,6 +551,9 @@
     </div>
 </template>
 
+{{-- The dates a type already has are given their picker on DOMContentLoaded: flatpickr comes with
+     app.js, a module, which runs once the page has been read, after this script. Given it at once,
+     they were left plain text boxes while a date added by hand had a calendar. --}}
 <script {!! nonce_attr() !!}>
     (function () {
         var form = document.getElementById('appt-editor-form');
@@ -572,7 +575,7 @@
                 dateFormat: "Y-m-d",
             }, fpLocale ? { locale: fpLocale } : {}));
         }
-        form.querySelectorAll('.appt-override-date').forEach(initOverrideDate);
+        document.addEventListener('DOMContentLoaded', function () { form.querySelectorAll('.appt-override-date').forEach(initOverrideDate); });
 
         // A day can only be copied FROM when it actually has hours in effect. Otherwise the copy is
         // both meaningless and destructive - it would clear every other day - so the control is
