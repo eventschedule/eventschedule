@@ -1479,6 +1479,11 @@ if (EventEditConfig.saveAsTemplate) {
             try { ticket.custom_fields = JSON.parse(row.custom_fields || '{}') || {}; } catch (err) { ticket.custom_fields = {}; }
             try { ticket.volume_discount = row.volume_discount ? JSON.parse(row.volume_discount) : null; } catch (err) { ticket.volume_discount = null; }
           });
+          // The codes' rows are drawn by their place, so a picker left on a row would show the
+          // expiry of the code that row held before: each code is given a picker of its own.
+          document.querySelectorAll('.datepicker-promo-date').forEach(function (field) {
+            if (field._flatpickr) { field._flatpickr.destroy(); field._flatpickr = undefined; }
+          });
           this.promoCodes = (input.promo_codes || []).map(function (code) {
             return {
               id: null, code: code.code || '', type: code.type || 'percentage',
@@ -1486,6 +1491,7 @@ if (EventEditConfig.saveAsTemplate) {
               expires_at_date: '', expires_at_time: '', is_active: !! code.is_active, ticket_ids: [],
             };
           });
+          this.$nextTick(() => { this.initAllPromoDatePickers(); });
           this.addons = (input.addons || []).map(function (addon, i) {
             return {
               id: null, _key: 'preset_' + Date.now() + '_' + i, type: addon.type || '', quantity: addon.quantity ?? null,

@@ -288,6 +288,22 @@ class EventFormJourneyTest extends DuskTestCase
     }
 
     /**
+     * A date field as a person meets it: the text it shows, and whether pressing it opens a
+     * calendar. The picker's own field is hidden; what is shown is the one it draws.
+     */
+    private function datePickerField(Browser $browser, string $selector): array
+    {
+        $browser->script('document.querySelectorAll(".flatpickr-calendar.open").forEach(function (c) { c.classList.remove("open"); });');
+        $shown = $browser->script('var el = document.querySelector('.json_encode($selector.':not([type=hidden])').'); el.scrollIntoView({ block: "center" }); return el.value;')[0];
+        $browser->click($selector.':not([type=hidden])')->pause(300);
+        $opened = $browser->script('return !! document.querySelector(".flatpickr-calendar.open");')[0];
+        $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::ESCAPE);
+        $browser->pause(200);
+
+        return [$shown, $opened];
+    }
+
+    /**
      * Removing a row (an included date, a ticket type, a promo code) took the date picker off every
      * row left: flatpickr's destroy() leaves the instance on its field, and the pickers are built
      * again only on a field that has none. The dates left could not be changed any more, and an
@@ -309,19 +325,7 @@ class EventFormJourneyTest extends DuskTestCase
         $newEnd = now()->addDays(5)->format('Y-m-d');
         $newExpiry = now()->addDays(6)->format('Y-m-d');
 
-        // The field a person sees and presses, and whether pressing it opens a calendar.
-        $field = function (Browser $browser, string $selector): array {
-            $browser->script('document.querySelectorAll(".flatpickr-calendar.open").forEach(function (c) { c.classList.remove("open"); });');
-            $shown = $browser->script('var el = document.querySelector('.json_encode($selector.':not([type=hidden])').'); el.scrollIntoView({ block: "center" }); return el.value;')[0];
-            $browser->click($selector.':not([type=hidden])')->pause(300);
-            $opened = $browser->script('return !! document.querySelector(".flatpickr-calendar.open");')[0];
-            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::ESCAPE);
-            $browser->pause(200);
-
-            return [$shown, $opened];
-        };
-
-        $this->browse(function (Browser $browser) use ($event, $field, $includeB, $excludeB, $salesEnd, $expires, $newInclude, $newEnd, $newExpiry) {
+        $this->browse(function (Browser $browser) use ($event, $includeB, $excludeB, $salesEnd, $expires, $newInclude, $newEnd, $newExpiry) {
             $this->openExisting($browser, $event);
             $browser->waitUntil('!! document.querySelector("#recurring-include-dates-items input.datepicker-include-date")', 10)->pause(500);
             $this->assertTrue($browser->script('return document.querySelector("#recurring-include-dates-items > div:nth-child(1) button").offsetParent !== null;')[0], 'sanity check: the included dates are on screen');
@@ -329,13 +333,13 @@ class EventFormJourneyTest extends DuskTestCase
             // The first included date goes; the second is the one shown, and it can be changed.
             $browser->script('document.querySelector("#recurring-include-dates-items > div:nth-child(1)").scrollIntoView({ block: "center" });');
             $browser->click('#recurring-include-dates-items > div:nth-child(1) button')->pause(500);
-            $this->assertSame([Carbon::parse($includeB)->format('M j, Y'), true], $field($browser, '#recurring-include-dates-items input.datepicker-include-date'));
+            $this->assertSame([Carbon::parse($includeB)->format('M j, Y'), true], $this->datePickerField($browser, '#recurring-include-dates-items input.datepicker-include-date'));
             $browser->script('document.querySelector("#recurring-include-dates-items input.datepicker-include-date")._flatpickr.setDate("'.$newInclude.'", true);');
 
             // And the first excluded date.
             $browser->script('document.querySelector("#recurring-exclude-dates-items > div:nth-child(1)").scrollIntoView({ block: "center" });');
             $browser->click('#recurring-exclude-dates-items > div:nth-child(1) button')->pause(500);
-            $this->assertSame([Carbon::parse($excludeB)->format('M j, Y'), true], $field($browser, '#recurring-exclude-dates-items input.datepicker-exclude-date'));
+            $this->assertSame([Carbon::parse($excludeB)->format('M j, Y'), true], $this->datePickerField($browser, '#recurring-exclude-dates-items input.datepicker-exclude-date'));
 
             // VIP goes; General keeps a sales end that can be changed.
             $this->openTickets($browser);
@@ -344,14 +348,14 @@ class EventFormJourneyTest extends DuskTestCase
             $this->assertSame(['VIP', 'General'], $browser->script('return window.vueApp.tickets.map(function (ticket) { return ticket.type; });')[0]);
             $browser->script('window.vueApp.removeTicket(0);');
             $browser->pause(500);
-            $this->assertSame([Carbon::parse($salesEnd)->format('M j, Y'), true], $field($browser, 'input.datepicker-ticket-sales-end'));
+            $this->assertSame([Carbon::parse($salesEnd)->format('M j, Y'), true], $this->datePickerField($browser, 'input.datepicker-ticket-sales-end'));
             $browser->script('document.querySelector("input.datepicker-ticket-sales-end")._flatpickr.setDate("'.$newEnd.'", true);');
 
             // EARLY goes; FRIENDS keeps an expiry that can be changed.
             $this->press($browser, '.ticket-tab[data-tab="promo_codes"]');
             $browser->script('document.querySelector("[data-ticket-pane=promo_codes] .mb-6 > div:nth-of-type(1) button.ms-auto").scrollIntoView({ block: "center" });');
             $browser->click('[data-ticket-pane="promo_codes"] .mb-6 > div:nth-of-type(1) button.ms-auto')->pause(500);
-            $this->assertSame([Carbon::parse($expires)->format('M j, Y'), true], $field($browser, '[data-ticket-pane="promo_codes"] input.datepicker-promo-date'));
+            $this->assertSame([Carbon::parse($expires)->format('M j, Y'), true], $this->datePickerField($browser, '[data-ticket-pane="promo_codes"] input.datepicker-promo-date'));
             $browser->script('document.querySelector("[data-ticket-pane=promo_codes] input.datepicker-promo-date")._flatpickr.setDate("'.$newExpiry.'", true);');
             $browser->pause(300);
 
@@ -364,6 +368,45 @@ class EventFormJourneyTest extends DuskTestCase
         $this->assertSame([$newEnd.' 20:00:00'], Ticket::where('event_id', $event->id)->where('is_deleted', false)->where('is_addon', false)->get()->map(fn ($ticket) => Carbon::parse($ticket->sales_end_at)->format('Y-m-d H:i:s'))->all());
         $this->assertSame(['FRIENDS'], PromoCode::where('event_id', $event->id)->pluck('code')->all());
         $this->assertSame($newExpiry.' 12:00:00', $friends->fresh()->expires_at->format('Y-m-d H:i:s'));
+    }
+
+    /**
+     * A preset replaces the promo codes, and the codes' rows are drawn by their place: the first of
+     * the preset's codes kept the date picker of the code it replaced, showing that code's expiry
+     * while it sent none, and a code past the number there were had no date picker at all.
+     */
+    public function test_a_preset_over_dated_promo_codes_gives_each_code_its_own_date_picker(): void
+    {
+        $event = $this->ticketEvent();
+        PromoCode::create(['event_id' => $event->id, 'code' => 'EARLY', 'type' => 'percentage', 'value' => 10, 'is_active' => true, 'expires_at' => now()->addDays(2)->format('Y-m-d').' 12:00:00']);
+        $preset = TicketPreset::create(['role_id' => $this->talent->id, 'name' => 'Festival', 'kind' => 'tickets', 'is_default' => false, 'sort_order' => 2, 'settings' => [
+            'currency_code' => 'USD', 'payment_method' => 'cash',
+            'tickets' => [['type' => 'Day pass', 'price' => 30]],
+            'promo_codes' => [['code' => 'FEST10', 'type' => 'percentage', 'value' => 10, 'is_active' => true], ['code' => 'FEST20', 'type' => 'percentage', 'value' => 20, 'is_active' => true]],
+        ]]);
+        $expiry = now()->addDays(8)->format('Y-m-d');
+
+        $this->browse(function (Browser $browser) use ($event, $preset, $expiry) {
+            $this->openExisting($browser, $event);
+            $this->openTickets($browser);
+            $browser->script('window.confirm = function () { return true; };');
+            $this->press($browser, '[data-preset-chip="'.$preset->encodeId().'"]');
+            $browser->pause(800);
+            $this->press($browser, '.ticket-tab[data-tab="promo_codes"]');
+
+            $row = '[data-ticket-pane="promo_codes"] .mb-6 > div:nth-of-type(%d) input.datepicker-promo-date';
+            $this->assertSame(['', true], $this->datePickerField($browser, sprintf($row, 1)), 'no date left over from the code it replaced');
+            $this->assertSame(['', true], $this->datePickerField($browser, sprintf($row, 2)), 'and a calendar for the second code too');
+            $browser->script('document.querySelector('.json_encode(sprintf($row, 2)).')._flatpickr.setDate("'.$expiry.'", true);');
+            $browser->pause(300);
+
+            $this->save($browser);
+        });
+
+        $codes = PromoCode::where('event_id', $event->id)->orderBy('code')->get();
+        $this->assertSame(['FEST10', 'FEST20'], $codes->pluck('code')->all());
+        $this->assertNull($codes[0]->expires_at);
+        $this->assertSame($expiry.' 23:59:00', $codes[1]->expires_at->format('Y-m-d H:i:s'));
     }
 
     public function test_a_preset_chip_fills_the_tab_and_a_hand_edit_puts_it_out(): void
