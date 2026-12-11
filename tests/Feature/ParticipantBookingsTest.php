@@ -117,6 +117,9 @@ class ParticipantBookingsTest extends TestCase
         $this->followRole($viewer, $venue, 'viewer');
 
         $html = $this->actingAs($viewer)->get($this->cardUrl($venue, $act))->assertOk()->getContent();
+        // The card's script is a Vite module the page names on the request, its values one island (lane I).
+        $this->assertContains('resources/js/pages/participant-booking.js', app('request')->attributes->get('page_vite_entries', []));
+        $this->assertStringContainsString('window.ParticipantBookingConfig = {', $html);
         $this->assertStringContainsString('Stage plot', $html);
         $this->assertStringNotContainsString('Contract terms', $html);
         $this->assertStringNotContainsString('SECRET FEE 900', $html);

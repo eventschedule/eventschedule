@@ -58,6 +58,7 @@ export default defineConfig({
                 'resources/js/pages/newsletter-import.js',
                 'resources/js/pages/eventbrite-import.js',
                 'resources/js/pages/event-rsvp.js',
+                'resources/js/pages/participant-booking.js',
                 //'resources/js/leaflet.js',
                 'resources/css/app.css',
                 'resources/css/marketing-app.css',

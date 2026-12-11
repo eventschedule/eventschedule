@@ -48,7 +48,6 @@ return [
     'resources/views/profile/partials/update-profile-information-form.blade.php' => 277,
     'resources/views/role/edit.blade.php' => 266, // the schedule form's data island (window.RoleEditConfig), values not code: its stage B gives them to the components
     'resources/views/role/partials/appointment-editor.blade.php' => 268,
-    'resources/views/role/participant-booking.blade.php' => 460,
     'resources/views/ticket/import_attendees.blade.php' => 514,
     'resources/views/ticket/sales.blade.php' => 689,
     'resources/views/ticket/scan.blade.php' => 524,
