@@ -5,6 +5,7 @@ namespace Tests\Browser;
 use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\EventPoll;
+use App\Models\ParticipantBooking;
 use App\Models\PromoCode;
 use App\Models\Role;
 use App\Models\Ticket;
@@ -673,6 +674,261 @@ class EventFormSectionsJourneyTest extends DuskTestCase
     private const ADD_PART = '#section-agenda > div > div.mt-3 > button.event-link';
 
     private const SHOW_TIMES = '#section-agenda .event-tab-title button[role=switch]';
+
+    /** Another schedule of the owner's, which the Lineup's picker offers. */
+    private function ownSchedule(string $subdomain, string $name, ?User $owner = null): Role
+    {
+        $owner ??= $this->owner;
+        $role = new Role;
+        $role->subdomain = $subdomain;
+        $role->user_id = $owner->id;
+        $role->type = 'talent';
+        $role->name = $name;
+        $role->email = $subdomain.'@gmail.com';
+        $role->timezone = 'America/New_York';
+        $role->email_verified_at = now();
+        $role->save();
+        $role->users()->attach($owner->id, ['level' => 'owner']);
+
+        return $role->fresh();
+    }
+
+    /** The names on the Lineup, in order (not the "Matching schedules" under the add form). */
+    private function lineupNames(Browser $browser): array
+    {
+        return $browser->script('return Array.prototype.map.call(document.querySelectorAll("#section-participants .event-list-row:not(.is-centered) .event-list-name"), function (el) { return el.childNodes[0].textContent.trim() || el.innerText.trim(); });')[0];
+    }
+
+    /** "+ Add participant", found by its words: once a new row is there, its Edit is an .event-link too. */
+    private function addParticipant(Browser $browser): void
+    {
+        $browser->script('
+            document.querySelectorAll("[data-net-add]").forEach(function (el) { el.removeAttribute("data-net-add"); });
+            var add = Array.prototype.find.call(document.querySelectorAll("#section-participants button.event-link"), function (el) { return el.textContent.trim() === '.json_encode('+ '.__('messages.add_participant')).'; });
+            if (add) { add.setAttribute("data-net-add", "1"); }
+        ');
+        $this->press($browser, '[data-net-add]');
+    }
+
+    private function pickerOptions(Browser $browser): array
+    {
+        return $browser->script('return Array.prototype.map.call(document.querySelectorAll("#selected_member option"), function (o) { return o.value === "" ? "" : (o.parentNode.tagName === "OPTGROUP" ? o.parentNode.label + ": " : "") + o.textContent.replace(/\s+/g, " ").trim(); });')[0];
+    }
+
+    private function displayed(Browser $browser, string $selector): bool
+    {
+        return (bool) $browser->script('var el = document.querySelector('.json_encode($selector).'); return !! el && el.offsetParent !== null;')[0];
+    }
+
+    /** The members[...] pairs the form would send, with a new row's key made the same each run. */
+    private function postedMembers(Browser $browser): array
+    {
+        return array_map(fn ($pair) => preg_replace('/^members\[new_\d+\]/', 'members[new]', $pair), $this->posted($browser, 'members['));
+    }
+
+    private function lineup(Event $event): array
+    {
+        return Event::findOrFail($event->id)->roles()->where('roles.type', 'talent')->orderBy('roles.name')->get()
+            ->map(fn ($role) => [$role->name, $role->email, $role->phone ?: null])->all();
+    }
+
+    /** Someone new, typed with every field, edited, and saved: the person stored is the one on the screen. */
+    public function test_a_participant_added_on_the_form_is_saved_with_what_was_typed(): void
+    {
+        $event = $this->makeEvent();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-participants');
+            $this->assertSame('No unsaved changes', $this->barText($browser));
+            $this->assertSame(['Sections Quartet'], $this->lineupNames($browser), 'the schedule itself');
+            $this->assertSame(['members_submitted=1'], $this->posted($browser, 'members_submitted'));
+
+            $this->addParticipant($browser);
+            $browser->waitFor('#member_name', 5)->pause(300);
+            $this->assertSame('member_name', $browser->script('return document.activeElement && document.activeElement.id;')[0], 'nobody to pick from: the caret is in Name');
+            $this->typeIn($browser, '#member_name', 'Bleeding Gums Murphy');
+            // An address that is not one is not added.
+            $this->typeIn($browser, '#member_email', 'murphy@');
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::ENTER);
+            $browser->pause(400);
+            $this->assertSame(['Sections Quartet'], $this->lineupNames($browser));
+            $this->typeIn($browser, '#member_email', 'murphy@gmail.com');
+            $this->press($browser, '#section-participants .event-links .event-link');
+            $this->typeIn($browser, '#member_phone_input', '2015550123');
+            // Enter in a field of the add form adds; it is never Save.
+            $browser->keys('#member_name', '{enter}')->pause(400);
+            $this->assertStringContainsString('edit-event', $browser->driver->getCurrentURL());
+            $this->assertSame(['Sections Quartet', 'Bleeding Gums Murphy'], $this->lineupNames($browser));
+            $this->assertStringContainsString(__('messages.participants'), $this->barText($browser));
+            $this->assertSame('', $browser->value('#member_name'), 'the form is emptied');
+            $this->assertFalse($this->displayed($browser, '#member_name'), 'and closed');
+            $this->assertSame([
+                'members[new][email]=murphy@gmail.com', 'members[new][phone]=+12015550123',
+                'members[new][name]=Bleeding Gums Murphy', 'members[new][email]=murphy@gmail.com', 'members[new][youtube_url]=',
+            ], array_values(array_filter($this->postedMembers($browser), fn ($pair) => str_starts_with($pair, 'members[new]'))));
+
+            // Edited: a new name and number; Cancel on a second edit puts back what Done kept.
+            $row = '#section-participants .event-list-row:nth-child(2)';
+            $this->press($browser, $row.' .event-list-actions .event-link:not(.is-danger)');
+            $this->typeIn($browser, $row.' input[id^="edit_member_name_"]', 'Bleeding Gums');
+            $this->typeIn($browser, $row.' input[id^="edit_member_phone_"]', '2015550199');
+            $this->press($browser, $row.' .mt-3 button:not(.event-link)');
+            $this->assertSame(['Sections Quartet', 'Bleeding Gums'], $this->lineupNames($browser));
+            $this->press($browser, $row.' .event-list-actions .event-link:not(.is-danger)');
+            $this->typeIn($browser, $row.' input[id^="edit_member_name_"]', 'Somebody Else');
+            $this->press($browser, $row.' .mt-3 .event-link');
+            $this->assertSame(['Sections Quartet', 'Bleeding Gums'], $this->lineupNames($browser));
+            $this->assertContains('members[new][phone]=+12015550199', $this->postedMembers($browser));
+            $this->save($browser);
+        });
+
+        $this->assertSame([['Bleeding Gums', 'murphy@gmail.com', '+12015550199'], ['Sections Quartet', 'sectionstalent@gmail.com', null]], $this->lineup($event));
+    }
+
+    /** One of the owner's own schedules, picked from the list, taken off and picked again. */
+    public function test_a_schedule_is_picked_from_the_list_and_taken_off(): void
+    {
+        $this->ownSchedule('sectionsother', 'Other Band');
+        $this->ownSchedule('sectionsthird', 'Third Band');
+        $event = $this->makeEvent();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-participants');
+            $this->addParticipant($browser);
+            $browser->waitFor('#selected_member', 5);
+            $this->assertSame(['', 'Other Band (sectionsother@gmail.com)', 'Third Band (sectionsthird@gmail.com)'], $this->pickerOptions($browser));
+            // Typed into, as a person does (a script's select() fires change with no input first).
+            $browser->click('#selected_member')->keys('#selected_member', 'Third', '{enter}')->pause(400);
+            $this->assertSame(['Sections Quartet', 'Third Band'], $this->lineupNames($browser));
+            $this->assertFalse($this->displayed($browser, '#selected_member'), 'the picker closes');
+            $this->assertStringContainsString(__('messages.participants'), $this->barText($browser));
+
+            $this->addParticipant($browser);
+            $browser->waitFor('#selected_member', 5);
+            $this->assertSame(['', 'Other Band (sectionsother@gmail.com)'], $this->pickerOptions($browser), 'one on the event is not offered again');
+            $this->assertSame(0, $browser->script('return document.getElementById("selected_member").selectedIndex;')[0], 'it starts on "Please select" again');
+            $browser->click('#selected_member')->keys('#selected_member', 'Other', '{enter}')->pause(400);
+            $this->assertSame(['Sections Quartet', 'Third Band', 'Other Band'], $this->lineupNames($browser));
+            // The one pressed goes, from the middle of the list.
+            $this->press($browser, '#section-participants .event-list-row:nth-child(2) .event-link.is-danger');
+            $this->assertSame(['Sections Quartet', 'Other Band'], $this->lineupNames($browser));
+            $this->assertSame(0, count($browser->elements('#section-participants .event-list-row:nth-child(1) .event-link.is-danger')), 'the schedule itself cannot be taken off');
+            $this->assertSame([], array_values(array_filter($this->postedMembers($browser), fn ($pair) => str_contains($pair, UrlUtils::encodeId(Role::where('subdomain', 'sectionsthird')->value('id'))))), 'nothing of it is sent');
+            $this->save($browser);
+        });
+
+        $this->assertSame(['Other Band', 'Sections Quartet'], array_column($this->lineup($event), 0));
+    }
+
+    /** A booking of the schedule's own (the Participants tab), picked by name: no address to edit, linked on save. */
+    public function test_a_booking_is_picked_from_the_list_and_linked_when_saved(): void
+    {
+        $booking = new ParticipantBooking(['name' => 'Booked Act']);
+        $booking->role_id = $this->talent->id;
+        $booking->save();
+        $event = $this->makeEvent();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-participants');
+            $this->addParticipant($browser);
+            $browser->waitFor('#selected_member', 5);
+            $this->assertSame(['', __('messages.participant_booking_not_on_event').': Booked Act'], $this->pickerOptions($browser));
+            $browser->click('#selected_member')->keys('#selected_member', 'Booked', '{enter}')->pause(400);
+            $this->assertSame(['Sections Quartet', 'Booked Act'], $this->lineupNames($browser));
+
+            $row = '#section-participants .event-list-row:nth-child(2)';
+            $this->press($browser, $row.' .event-list-actions .event-link:not(.is-danger)');
+            $this->assertSame(0, count($browser->elements($row.' input[id^="edit_member_email_"]')), 'a booking has no address here');
+            $this->assertFalse($this->displayed($browser, $row.' input[id^="edit_member_phone_"]'));
+            $this->typeIn($browser, $row.' input[id^="edit_member_name_"]', 'Booked Act Live');
+            $this->press($browser, $row.' .mt-3 button:not(.event-link)');
+            $this->save($browser);
+        });
+
+        $this->assertSame(['Booked Act Live', 'Sections Quartet'], array_column($this->lineup($event), 0));
+        $this->assertNotNull($booking->fresh()->participant_id, 'the booking is linked to the participant it made');
+    }
+
+    /** Past fifteen schedules the picker is a search box: typed, moved through and taken with Enter. */
+    public function test_a_long_list_of_schedules_is_searched(): void
+    {
+        foreach (range(1, 16) as $n) {
+            $this->ownSchedule('sectionsband'.$n, 'Band '.str_pad((string) $n, 2, '0', STR_PAD_LEFT));
+        }
+        $event = $this->makeEvent();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-participants');
+            $this->addParticipant($browser);
+            $browser->waitFor('#member_combobox', 5);
+            $this->assertSame(0, count($browser->elements('#selected_member')), 'no dropdown');
+            $this->typeIn($browser, '#member_combobox', 'Band 1');
+            $this->assertSame(['Band 10', 'Band 11', 'Band 12', 'Band 13', 'Band 14', 'Band 15', 'Band 16'], $browser->script('return Array.prototype.map.call(document.querySelectorAll("#member_combobox_list li bdi"), function (el) { return el.textContent; });')[0]);
+            $this->assertSame('member_combo_opt_0', $browser->attribute('#member_combobox', 'aria-activedescendant'), 'the first match is the one Enter takes');
+            $browser->driver->getKeyboard()->sendKeys([WebDriverKeys::ARROW_DOWN, WebDriverKeys::ENTER]);
+            $browser->pause(400);
+            $this->assertSame(['Sections Quartet', 'Band 11'], $this->lineupNames($browser));
+            $this->assertSame('', $browser->value('#member_combobox'), 'the box is emptied');
+            $this->save($browser);
+        });
+
+        $this->assertSame(['Band 11', 'Sections Quartet'], array_column($this->lineup($event), 0));
+    }
+
+    /** An address typed into the add form finds a schedule somebody else runs, which is picked rather than made again. */
+    public function test_a_schedule_found_by_its_address_is_selected(): void
+    {
+        $other = User::factory()->create(['email_verified_at' => now()]);
+        $this->ownSchedule('sectionskrusty', 'Krusty Band', $other);
+        $event = $this->makeEvent();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-participants');
+            $this->addParticipant($browser);
+            $browser->waitFor('#member_email', 5);
+            $this->typeIn($browser, '#member_email', 'sectionskrusty@gmail.com');
+            $this->press($browser, '#member_name');
+            $browser->waitFor('#section-participants .event-list-row.is-centered', 10);
+            $this->assertSame('Krusty Band', $this->text($browser, '#section-participants .event-list-row.is-centered .event-list-name'));
+            $this->press($browser, '#section-participants .event-list-row.is-centered button');
+            $this->assertSame(['Sections Quartet', 'Krusty Band'], $this->lineupNames($browser));
+            $this->assertSame('', $browser->value('#member_email'), 'the form is emptied');
+            $this->assertSame(0, count($browser->elements('#section-participants .event-list-row.is-centered')));
+            $this->save($browser);
+        });
+
+        $this->assertContains('Krusty Band', array_column($this->lineup($event), 0));
+    }
+
+    /** After a refused save the Lineup is on the screen as it was left. */
+    public function test_a_lineup_is_on_screen_as_it_was_left_after_a_refused_save(): void
+    {
+        $this->ownSchedule('sectionsother', 'Other Band');
+        $event = $this->makeEvent();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-participants');
+            $this->addParticipant($browser);
+            $browser->waitFor('#selected_member', 5);
+            $browser->click('#selected_member')->keys('#selected_member', 'Other', '{enter}')->pause(400);
+            $this->addParticipant($browser);
+            $browser->waitFor('#member_name', 5);
+            $this->typeIn($browser, '#member_name', 'Lisa Simpson');
+            $this->typeIn($browser, '#member_email', 'lisa@gmail.com');
+            $this->press($browser, '#add-member-btn');
+            $this->assertSame(['Sections Quartet', 'Other Band', 'Lisa Simpson'], $this->lineupNames($browser), 'Add adds');
+            $this->refuseOverTheName($browser);
+
+            $browser->script('window.showEventSection("section-participants");');
+            $browser->pause(400);
+            $this->assertSame(['Sections Quartet', 'Other Band', 'Lisa Simpson'], $this->lineupNames($browser));
+            $this->assertFalse($this->displayed($browser, '#member_name'), 'the add form is closed');
+            $this->assertContains('lisa@gmail.com', $this->values($browser, '#section-participants input[name$="[email]"]'));
+            $this->save($browser);
+        });
+
+        $this->assertSame([['Lisa Simpson', 'lisa@gmail.com', null], ['Other Band', 'sectionsother@gmail.com', null], ['Sections Quartet', 'sectionstalent@gmail.com', null]], $this->lineup($event));
+    }
 
     private function partRow(int $n): string
     {
