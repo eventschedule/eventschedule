@@ -162,7 +162,7 @@
                             <input type="checkbox" :value="index" v-model="selectedImportIndices"
                                 class="mt-1 rounded border-gray-300 dark:border-gray-600 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)]">
                             <div>
-                                <span class="text-sm font-medium text-gray-900 dark:text-gray-100">@{{ schedule.name }} <span class="text-gray-400">(@{{ schedule.type }})</span></span>
+                                <span class="text-sm font-medium text-gray-900 dark:text-gray-100">@{{ schedule.name }} <span class="text-gray-400">(@{{ schedule.type_label }})</span></span>
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                     @{{ schedule.events }} {{ strtolower(__('messages.events')) }}
                                     &middot; @{{ schedule.tickets }} {{ strtolower(__('messages.tickets')) }}
@@ -265,7 +265,7 @@ $roleData = $editorRoles->map(function($role) {
     return [
         'id' => $role->id,
         'name' => $role->name,
-        'type_label' => ucfirst($role->type),
+        'type_label' => \App\Services\Schedules\ScheduleTypeLabel::for($role->type),
         'checked' => true,
     ];
 })->values();

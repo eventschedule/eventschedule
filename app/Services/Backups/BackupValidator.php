@@ -2,6 +2,7 @@
 
 namespace App\Services\Backups;
 
+use App\Services\Schedules\ScheduleTypeLabel;
 use Carbon\Carbon;
 
 /**
@@ -81,6 +82,7 @@ final class BackupValidator
                 'subdomain' => $role['subdomain'] ?? 'unknown',
                 'name' => $role['name'] ?? __('messages.unknown'),
                 'type' => $role['type'] ?? 'talent',
+                'type_label' => ScheduleTypeLabel::for($role['type'] ?? 'talent'),
                 'events' => count($events),
                 'tickets' => $ticketCount,
                 'sales' => $salesCount,
