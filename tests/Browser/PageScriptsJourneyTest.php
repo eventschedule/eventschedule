@@ -1216,6 +1216,9 @@ class PageScriptsJourneyTest extends DuskTestCase
             $this->assertSame(UrlUtils::encodeId($event->id), $sent[1]['event_id']);
             $this->assertSame('Read the timetable', $sent[1]['ai_prompt']);
             $this->assertStringStartsWith('file:', $sent[1]['parts_image']);
+            // The schedule keeps no picture of its agendas (agenda_save_image unset), so none is asked for.
+            // (The driver hands the object back with its keys sorted.)
+            $this->assertSame(['ai_prompt', 'event_id', 'parts_image'], array_keys($sent[1]));
 
             // One more, typed.
             $press('+ '.__('messages.add'));

@@ -118,4 +118,26 @@ class AgendaSettingsTest extends TestCase
         $this->assertNull($fresh->end_time);
         $this->assertSame('Bar opens', $fresh->description);
     }
+
+    /**
+     * The agenda scanner's app is compiled by Vue from a template the server writes, so an event's
+     * name or the schedule's prompt printed INTO that template would run as an expression
+     * (CLAUDE.md, "Guard user data inside Vue mounts"). They are data: printed once, JSON-encoded,
+     * and drawn by Vue's own mustaches.
+     */
+    public function test_the_agenda_scanner_prints_event_names_and_the_prompt_only_as_data(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        DB::table('roles')->where('id', $role->id)->update(['agenda_ai_prompt' => 'Prompt {{ 6*6 }} <i>Okapi</i>']);
+        $this->createEvent($role, ['name' => 'Zebra {{ 7*7 }} <b>Quartz</b>']);
+
+        $html = $this->actingAs($owner)->get(route('event.scan_agenda', ['subdomain' => $role->subdomain]))->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'Quartz'), 'the name is printed once');
+        $this->assertStringContainsString('"name":"Zebra {{ 7*7 }} \u003Cb\u003EQuartz\u003C\/b\u003E"', $html);
+        $this->assertSame(1, substr_count($html, 'Okapi'), 'the prompt is printed once');
+        $this->assertStringContainsString('"Prompt {{ 6*6 }} \u003Ci\u003EOkapi\u003C\/i\u003E"', $html);
+        $this->assertStringContainsString('{{ selectedEvent.name }}', $html, 'the picker draws the name with a Vue mustache');
+    }
 }
