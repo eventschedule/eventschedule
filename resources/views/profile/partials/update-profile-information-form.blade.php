@@ -235,284 +235,30 @@
     </form>
 </section>
 
+{{-- The card's script is resources/js/pages/profile-card.js, named on the request so layouts/app
+     loads it ahead of app.js; what the server tells it is this island. --}}
+@php
+    request()->attributes->set('page_vite_entries', array_merge(request()->attributes->get('page_vite_entries', []), ['resources/js/pages/profile-card.js']));
+    $profileCardConfig = [
+        'savedPhone' => (string) $user->phone,
+        'csrf' => csrf_token(),
+        'sendCodeUrl' => route('phone.send_code'),
+        'verifyCodeUrl' => route('phone.verify_code'),
+        't' => [
+            'imageSizeWarning' => __('messages.image_size_warning'),
+            'imageNotSquare' => __('messages.image_not_square'),
+            'areYouSure' => __('messages.are_you_sure'),
+            'failedToDeleteImage' => __('messages.failed_to_delete_image'),
+            'clickToVerifyPhone' => __('messages.click_here_to_verify_phone'),
+            'savePhoneFirst' => __('messages.settings_save_phone_first'),
+            'anErrorOccurred' => __('messages.an_error_occurred'),
+            'hour24' => __('messages.settings_24_hour'),
+            'hour12' => __('messages.settings_12_hour'),
+        ],
+    ];
+@endphp
 <script {!! nonce_attr() !!}>
-document.addEventListener('DOMContentLoaded', function() {
-    // The warning about a picked image (too large, not square) is the page's amber panel.
-    function setImageWarning(text) {
-        var panel = document.getElementById('profile_image_size_warning');
-        if (! panel) {
-            return;
-        }
-        panel.querySelector('[data-notice-text]').textContent = text || '';
-        panel.hidden = ! text;
-    }
-
-    function previewImage(input, previewId) {
-        var preview = document.getElementById(previewId);
-        var clearBtn = document.getElementById(previewId + '_clear');
-
-        if (!input || !input.files || !input.files[0]) {
-            if (preview) preview.src = '';
-            if (clearBtn) clearBtn.style.display = 'none';
-            setImageWarning('');
-            return;
-        }
-
-        var file = input.files[0];
-        var reader = new FileReader();
-
-        reader.onloadend = function () {
-            if (!reader.result) return;
-
-            // Show preview immediately
-            preview.src = reader.result;
-            preview.style.display = '';
-            if (clearBtn) clearBtn.style.display = 'inline-block';
-
-            // Check dimensions/size asynchronously (for warnings only)
-            var img = new Image();
-            img.onload = function() {
-                var width = this.width;
-                var height = this.height;
-                var fileSize = file.size / 1024 / 1024;
-                var warningMessage = '';
-
-                if (fileSize > 2.5) {
-                    warningMessage += @json(__('messages.image_size_warning'), JSON_UNESCAPED_UNICODE);
-                }
-
-                if (width !== height) {
-                    if (warningMessage) warningMessage += ' ';
-                    warningMessage += @json(__('messages.image_not_square'), JSON_UNESCAPED_UNICODE);
-                }
-
-                setImageWarning(warningMessage);
-            };
-            img.src = reader.result;
-        };
-
-        reader.readAsDataURL(file);
-    }
-
-    function clearProfileFileInput(inputId, previewId, filenameId) {
-        var input = document.getElementById(inputId);
-        if (input) input.value = '';
-        var preview = document.getElementById(previewId);
-        var clearBtn = document.getElementById(previewId + '_clear');
-        var filenameSpan = document.getElementById(filenameId);
-        if (preview) {
-            preview.src = '';
-            preview.style.display = 'none';
-        }
-        if (clearBtn) clearBtn.style.display = 'none';
-        if (filenameSpan) filenameSpan.textContent = '';
-        setImageWarning('');
-    }
-
-    function deleteProfileImage(url, token, element) {
-        if (!confirm(@json(__('messages.are_you_sure'), JSON_UNESCAPED_UNICODE))) {
-            return;
-        }
-
-        fetch(url, {
-            method: 'DELETE',
-            headers: {
-                'X-CSRF-TOKEN': token,
-                'Accept': 'application/json'
-            }
-        }).then(function(response) {
-            if (response.ok) {
-                if (element) {
-                    var showTarget = element.dataset.showOnDelete;
-                    element.remove();
-                    if (showTarget) {
-                        var target = document.getElementById(showTarget);
-                        if (target) target.style.display = '';
-                    }
-                } else {
-                    location.reload();
-                }
-            } else {
-                showImageError();
-            }
-        }).catch(showImageError);
-    }
-
-    function showImageError() {
-        var error = document.getElementById('profile_image_error');
-        if (error) {
-            error.textContent = @json(__('messages.failed_to_delete_image'), JSON_UNESCAPED_UNICODE);
-            error.hidden = false;
-        }
-    }
-
-    // Delegated click handler
-    document.addEventListener('click', function(e) {
-        // Trigger file input buttons
-        var triggerBtn = e.target.closest('[data-trigger-file-input]');
-        if (triggerBtn) {
-            var fileInput = document.getElementById(triggerBtn.dataset.triggerFileInput);
-            if (fileInput) {
-                fileInput.value = null;
-                fileInput.click();
-            }
-            return;
-        }
-
-        // Clear file input buttons
-        var clearBtn = e.target.closest('[data-clear-file-input]');
-        if (clearBtn) {
-            clearProfileFileInput(clearBtn.dataset.clearFileInput, clearBtn.dataset.clearPreview, clearBtn.dataset.clearFilename);
-            return;
-        }
-
-        // Delete image buttons
-        var deleteBtn = e.target.closest('[data-delete-image-url]');
-        if (deleteBtn) {
-            deleteProfileImage(deleteBtn.dataset.deleteImageUrl, deleteBtn.dataset.deleteImageToken, deleteBtn.parentElement);
-            return;
-        }
-    });
-
-    // Phone verification
-    var sendCodeBtn = document.getElementById('phone-send-code-btn');
-    var verifyCodeBtn = document.getElementById('phone-verify-code-btn');
-
-    if (sendCodeBtn) {
-        var sendCodeLabel = @json(__('messages.click_here_to_verify_phone'), JSON_UNESCAPED_UNICODE);
-        var showPhoneMessage = function(text, good) {
-            var msgEl = document.getElementById('phone-verify-message');
-            msgEl.textContent = text;
-            msgEl.className = good ? 'mt-2 event-status is-on' : 'mt-2 text-sm text-red-600 dark:text-red-400';
-            msgEl.style.display = '';
-        };
-
-        sendCodeBtn.addEventListener('click', function() {
-            // The code goes to the number that is SAVED. With a different one typed in the field
-            // the server refused, and its answer read "code invalid" before any code was sent.
-            var savedPhone = @json((string) $user->phone);
-            var typedPhone = document.getElementById('phone_hidden') ? document.getElementById('phone_hidden').value : savedPhone;
-            if (typedPhone && typedPhone !== savedPhone) {
-                showPhoneMessage(@json(__('messages.settings_save_phone_first'), JSON_UNESCAPED_UNICODE), false);
-                return;
-            }
-
-            sendCodeBtn.disabled = true;
-            sendCodeBtn.textContent = '...';
-
-            fetch('{{ route("phone.send_code") }}', {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Accept': 'application/json',
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ phone: document.getElementById('phone_hidden').value })
-            }).then(function(r) { return r.json(); }).then(function(data) {
-                if (data.success) {
-                    document.getElementById('phone-code-input').style.display = '';
-                    sendCodeBtn.style.display = 'none';
-                    showPhoneMessage(data.message, true);
-                    var codeField = document.getElementById('phone-verification-code');
-                    if (codeField) {
-                        codeField.focus();
-                    }
-                } else {
-                    showPhoneMessage(data.message, false);
-                    sendCodeBtn.disabled = false;
-                    sendCodeBtn.textContent = sendCodeLabel;
-                }
-            }).catch(function() {
-                // A request that never got an answer said nothing at all.
-                showPhoneMessage(@json(__('messages.an_error_occurred'), JSON_UNESCAPED_UNICODE), false);
-                sendCodeBtn.disabled = false;
-                sendCodeBtn.textContent = sendCodeLabel;
-            });
-        });
-    }
-
-    if (verifyCodeBtn) {
-        verifyCodeBtn.addEventListener('click', function() {
-            var code = document.getElementById('phone-verification-code').value;
-            verifyCodeBtn.disabled = true;
-
-            fetch('{{ route("phone.verify_code") }}', {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Accept': 'application/json',
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ code: code })
-            }).then(function(r) { return r.json(); }).then(function(data) {
-                var msgEl = document.getElementById('phone-verify-message');
-                if (data.success) {
-                    msgEl.textContent = data.message;
-                    msgEl.className = 'mt-2 event-status is-on';
-                    msgEl.style.display = '';
-                    document.getElementById('phone-code-input').style.display = 'none';
-                    document.getElementById('phone-verify-ui').style.display = 'none';
-                    var section = document.getElementById('phone-verify-section');
-                    if (section) {
-                        var p = document.createElement('p');
-                        p.className = 'event-status is-on';
-                        p.textContent = data.message;
-                        section.innerHTML = '';
-                        section.appendChild(p);
-                    }
-                } else {
-                    msgEl.textContent = data.message;
-                    msgEl.className = 'mt-2 text-sm text-red-600 dark:text-red-400';
-                    msgEl.style.display = '';
-                    verifyCodeBtn.disabled = false;
-                }
-            }).catch(function() {
-                verifyCodeBtn.disabled = false;
-            });
-        });
-    }
-
-    // File input change handler (delegated)
-    document.addEventListener('change', function(e) {
-        var el = e.target.closest('[data-file-trigger]');
-        if (!el) return;
-
-        var filenameTarget = el.dataset.filenameTarget;
-        if (filenameTarget) {
-            var filenameEl = document.getElementById(filenameTarget);
-            if (filenameEl) {
-                filenameEl.textContent = el.files[0] ? el.files[0].name : '';
-            }
-        }
-
-        var previewTarget = el.dataset.previewTarget;
-        if (previewTarget) {
-            previewImage(el, previewTarget);
-        }
-    });
-
-    // The rows under the fields. Localization says what the form holds as it is edited; Appearance
-    // reads the picker, whose choice lives in this browser and is not part of the form.
-    FormKit.summary('profile:localization', function() {
-        return FormKit.join([
-            FormKit.chosen('#language_code'),
-            FormKit.value('#timezone').split('/').pop().replace(/_/g, ' '),
-            FormKit.on('use_24_hour_time') ? @json(__('messages.settings_24_hour'), JSON_UNESCAPED_UNICODE) : @json(__('messages.settings_12_hour'), JSON_UNESCAPED_UNICODE)
-        ]);
-    });
-    FormKit.summary('profile:appearance', function() {
-        var pane = document.getElementById('profile-tab-appearance');
-        var labels = [];
-        pane.querySelectorAll('.js-theme-mode-btn[aria-checked="true"] .tp-label, .js-theme-variant-btn[aria-checked="true"] .tp-label').forEach(function(label) {
-            labels.push(label.textContent.trim());
-        });
-        return FormKit.join(labels);
-    });
-    FormKit.refresh();
-    document.getElementById('profile-tab-appearance').addEventListener('click', function() {
-        setTimeout(FormKit.refresh, 0);
-    });
-});
+window.ProfileCardConfig = @json($profileCardConfig);
 </script>
 
 <script {!! nonce_attr() !!}>

@@ -846,9 +846,13 @@ class SettingsPageTest extends TestCase
     {
         $profile = $this->section($this->page($this->createOwner()), 'section-profile');
 
+        // The card's script is a Vite module and its sentences one island (lane I).
+        $card = file_get_contents(resource_path('js/pages/profile-card.js'));
         $this->assertStringNotContainsString('alert(', $profile);
-        $this->assertStringContainsString('function showImageError()', $profile);
-        $this->assertStringContainsString(json_encode(__('messages.settings_save_phone_first'), JSON_UNESCAPED_UNICODE), $profile);
+        $this->assertStringNotContainsString('alert(', $card);
+        $this->assertStringContainsString('function showImageError()', $card);
+        $this->assertStringContainsString('showPhoneMessage(ProfileCardConfig.t.savePhoneFirst, false);', $card);
+        $this->assertStringContainsString('"savePhoneFirst":'.json_encode(__('messages.settings_save_phone_first')), $profile);
     }
 
     /** "Are you sure?" did not say what would stop. Each connection says it, in one word for undoing. */

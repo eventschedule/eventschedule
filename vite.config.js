@@ -62,6 +62,7 @@ export default defineConfig({
                 'resources/js/pages/attendee-import.js',
                 'resources/js/pages/ticket-scan.js',
                 'resources/js/pages/backup-restore.js',
+                'resources/js/pages/profile-card.js',
                 //'resources/js/leaflet.js',
                 'resources/css/app.css',
                 'resources/css/marketing-app.css',
