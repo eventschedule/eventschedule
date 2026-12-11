@@ -5,15 +5,18 @@ namespace Tests\Browser;
 use App\Models\AnalyticsDaily;
 use App\Models\AnalyticsReferrersDaily;
 use App\Models\AppointmentType;
+use App\Models\Event;
 use App\Models\NewsletterSegment;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\Setting;
+use App\Models\TicketWaitlist;
 use App\Models\TranslationOverride;
 use App\Models\TranslationSuggestion;
 use App\Models\User;
 use App\Services\Translation\TranslationOverrideService;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -527,6 +530,84 @@ class PageScriptsJourneyTest extends DuskTestCase
             $this->assertSame('import', $sent[1][0] ?? null);
             $this->assertSame(['101', 'Jazz Night', 'secret-token'], [$sent[1][1]['eventbrite_id'], $sent[1][1]['name'], $sent[1][1]['token']]);
             $this->assertNoErrors($browser, 'eventbrite import');
+        });
+    }
+
+    /**
+     * The sign-up form on an event page (event/rsvp, its Vue app): two guests chosen draws a form for
+     * each, a multi-choice answer is ticked, and the sign-up makes a sale for each guest with the
+     * answer kept. That fills the event, so the next visitor gets the waitlist, which posts by fetch
+     * and says it worked in the page. Without the app the native form would still post, so what is
+     * held is what only the app does: the guests' forms, the joined answer, the waitlist.
+     */
+    public function test_the_rsvp_form_signs_up_two_guests_and_then_offers_the_waitlist(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $role = $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+
+        $event = new Event;
+        $event->user_id = $owner->id;
+        $event->creator_role_id = $role->id;
+        $event->name = 'Jazz Night';
+        $event->slug = 'jazz-night';
+        $event->starts_at = Carbon::now()->addDays(10)->setTime(19, 0)->format('Y-m-d H:i:s');
+        $event->duration = 2;
+        $event->rsvp_enabled = true;
+        $event->rsvp_limit = 2;
+        $event->individual_tickets = true;
+        $event->custom_fields = ['f1' => ['name' => 'Snacks', 'type' => 'multiselect', 'options' => 'Popcorn,Pretzels,Nachos', 'required' => false, 'index' => 1]];
+        $event->save();
+        $event->roles()->attach($role->id, ['is_accepted' => true]);
+        $event = $event->fresh();
+        $path = parse_url($event->getGuestUrl('lisasimpson'), PHP_URL_PATH);
+        Cache::flush();
+
+        $this->browse(function (Browser $browser) use ($path) {
+            $this->watchErrors($browser);
+            $browser->visit($path.'?rsvp=true')
+                ->waitFor('#rsvp-form #rsvp_quantity');
+
+            // One guest: the single form, no per-guest forms.
+            $this->assertSame([true, false], $browser->script('return [!! document.getElementById("name"), !! document.getElementById("guest_name_0")];')[0]);
+
+            $browser->select('#rsvp_quantity', '2')
+                ->waitFor('#guest_name_1');
+            $this->assertFalse($browser->script('return !! document.getElementById("name");')[0], 'the single form gives way to the guests\' forms');
+
+            $browser->type('#guest_name_0', 'Ned Flanders')
+                ->type('#guest_email_0', 'ned@gmail.com')
+                ->type('#guest_name_1', 'Rod Flanders')
+                ->type('#guest_email_1', 'rod@gmail.com');
+            // One press at a time, as a person makes them: two in one task both read the list Vue
+            // last drew, so the second would undo the first.
+            $browser->script('document.querySelector("#rsvp-form input[type=checkbox][value=Popcorn]").click();');
+            $browser->pause(100);
+            $browser->script('document.querySelector("#rsvp-form input[type=checkbox][value=Nachos]").click();');
+            $browser->pause(100);
+            $this->assertSame('Popcorn, Nachos', $browser->script('return document.querySelector("#rsvp-form input[name=\"event_custom_values[f1]\"]").value;')[0]);
+            $this->assertNoErrors($browser, 'rsvp form');
+
+            $browser->script('document.querySelector("#rsvp-form button[type=submit]").click();');
+            $browser->waitUsing(15, 200, fn () => Sale::query()->count() === 2, 'The sign-up never made its two sales.');
+        });
+
+        $sales = Sale::query()->orderBy('id')->get();
+        $this->assertSame([['Ned Flanders', 'ned@gmail.com'], ['Rod Flanders', 'rod@gmail.com']], $sales->map(fn ($s) => [$s->name, $s->email])->all());
+        $this->assertSame('Popcorn, Nachos', $sales[0]->custom_value1);
+        $this->assertSame($sales[0]->id, $sales[1]->group_id);
+
+        $this->browse(function (Browser $browser) use ($path, $event) {
+            $browser->driver->manage()->deleteAllCookies();
+            $browser->visit($path.'?rsvp=true&full='.uniqid())
+                ->waitFor('#rsvp-form #waitlist_name')
+                ->type('#waitlist_name', 'Maude Flanders')
+                ->type('#waitlist_email', 'maude@gmail.com');
+            $label = __('messages.join_waitlist');
+            $browser->script('Array.prototype.find.call(document.querySelectorAll("#rsvp-form button"), function (b) { return b.textContent.trim() === '.json_encode($label).'; }).click();');
+            $browser->waitForText(__('messages.waitlist_rsvp_joined'), 10);
+            $this->assertNoErrors($browser, 'waitlist');
+
+            $this->assertSame([['Maude Flanders', 'maude@gmail.com', $event->id]], TicketWaitlist::query()->get()->map(fn ($w) => [$w->name, $w->email, $w->event_id])->all());
         });
     }
 }
