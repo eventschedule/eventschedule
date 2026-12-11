@@ -21,6 +21,12 @@ final class ReleaseInstaller
     /** Where the version is said; the last file to be replaced. */
     private const VERSION_FILE = 'config/self-update.php';
 
+    /** backUp() says it is still at work after this many files kept. */
+    public const HEARD_EVERY = 100;
+
+    /** Told every HEARD_EVERY files backUp() keeps. */
+    private ?\Closure $heard = null;
+
     /** @var list<array{path: string, replaces: bool}>|null the files to write, in order */
     private ?array $plan = null;
 
@@ -141,9 +147,15 @@ final class ReleaseInstaller
      *
      * An update that was killed half way left its own: those are the files that were there before
      * it, so they are kept, and what it had already copied in is never taken for the old version's.
+     *
+     * A large release on a slow disk takes minutes to keep, and an update that says nothing for long
+     * is taken for killed (AppUpdateService::takeOverKilled()): $heard is told every HEARD_EVERY files.
+     *
+     * @param  \Closure(): void|null  $heard
      */
-    public function backUp(string $from, string $to): void
+    public function backUp(string $from, string $to, ?\Closure $heard = null): void
     {
+        $this->heard = $heard;
         $name = preg_replace('/[^A-Za-z0-9._-]/', '', $from) ?: 'previous';
         $this->backup = $this->backups.'/'.$name;
         $this->record = ['from' => $from, 'to' => $to, 'at' => date('c'), 'done' => false, 'replaced' => [], 'added' => []];
@@ -204,10 +216,15 @@ final class ReleaseInstaller
         $this->makeFolder($this->backup);
         $replaced = array_flip($this->record['replaced']);
         $added = array_flip($this->record['added']);
+        $kept = 0;
 
         foreach ($this->plan() as ['path' => $path, 'replaces' => $replaces]) {
             if (isset($replaced[$path]) || isset($added[$path])) {
                 continue;
+            }
+
+            if ($this->heard !== null && ++$kept % self::HEARD_EVERY === 0) {
+                ($this->heard)();
             }
 
             if ($replaces) {

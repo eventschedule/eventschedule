@@ -46,6 +46,17 @@ class UpdateProgress
         }
     }
 
+    /** Still at work on the same step (a long backup): `at` moves on, and the listener is not told again. */
+    public function heard(): void
+    {
+        if ($this->state === []) {
+            return;
+        }
+
+        $this->state['at'] = time();
+        $this->store();
+    }
+
     /** Bytes of the release that have arrived: stored once a second, not for every few kilobytes. */
     public function downloaded(int $done, int $total): void
     {

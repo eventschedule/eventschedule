@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Services\AppUpdateService;
 use App\Services\Updates\ReleaseInstaller;
 use App\Services\Updates\UpdateProgress;
+use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\Feature\Concerns\UpdatesAScratchInstall;
@@ -73,6 +75,36 @@ class AppUpdateTakeOverTest extends TestCase
 
         $this->assertSame($before, $this->installedFiles());
         $this->assertNotContains('download', $this->asked);
+    }
+
+    /**
+     * Keeping a copy of every file the update will replace said nothing until it was done, so a
+     * backup on a slow disk that went on for ten minutes was taken for killed, and the command that
+     * took it over deleted the folder it was still writing. It is heard from as it goes, still
+     * naming the versions takeOverKilled() compares.
+     */
+    public function test_a_backup_is_heard_from_as_it_goes(): void
+    {
+        $many = [];
+        for ($i = 0; $i < 250; $i++) {
+            $many['app/Many/File'.$i.'.php'] = '<?php // v1.0.100';
+        }
+        $this->scratchInstall($many);
+        $this->publishRelease('v1.0.101', array_map(fn () => '<?php // v1.0.101', $many));
+
+        $heard = [];
+        Event::listen(KeyWritten::class, function (KeyWritten $written) use (&$heard) {
+            if ($written->key === UpdateProgress::KEY && ($written->value['step'] ?? null) === 'backing_up') {
+                $heard[] = $written->value;
+            }
+        });
+
+        $this->assertSame('updated', $this->runUpdate()['status']);
+
+        $this->assertGreaterThanOrEqual(3, count($heard), 'told it began, and twice more on the way');
+        foreach ($heard as $progress) {
+            $this->assertSame(['v1.0.100', 'v1.0.101'], [$progress['from'] ?? null, $progress['to'] ?? null]);
+        }
     }
 
     /** An update still downloading has copied nothing: it is not one to take over, however quiet. */

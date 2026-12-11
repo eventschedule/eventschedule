@@ -731,7 +731,7 @@ class AppUpdateService
             // Unless every file is already in (a server that still reads the old version ran it
             // again): what the first time kept is the version before, and stays.
             if ($installer->plan() !== []) {
-                $installer->backUp($this->versionInstalled(), $version);
+                $installer->backUp($this->versionInstalled(), $version, fn () => $this->progress()->heard());
             }
         } catch (\Throwable $e) {
             throw new UpdateStopped('messages.app_update_backup_failed', 'The installed version could not be kept in '.storage_path('app/update-backup').' first: '.$e->getMessage());
