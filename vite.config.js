@@ -63,6 +63,7 @@ export default defineConfig({
                 'resources/js/pages/ticket-scan.js',
                 'resources/js/pages/backup-restore.js',
                 'resources/js/pages/profile-card.js',
+                'resources/js/pages/settings-page.js',
                 'resources/js/pages/sales.js',
                 'resources/js/pages/scan-agenda.js',
                 'resources/js/pages/appointment-editor.js',
