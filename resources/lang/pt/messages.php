@@ -701,6 +701,7 @@ return [
     'app_update_last' => 'Atualizado de :from :time.',
     'app_update_kept' => 'Seu arquivo :file editado foi mantido como estava. Esta versão não alterou esse arquivo, então não é preciso fazer mais nada. A cópia desta versão está em :copy.',
     'app_update_kept_changed' => 'Seu arquivo :file editado foi mantido como estava, então ele não tem as alterações que a :version fez nesse arquivo, que podem incluir uma correção de segurança. Compare-o com a nova cópia em :copy e adicione essas alterações ao seu.',
+    'app_update_put_back_failed' => 'A atualização substituiu seu arquivo :file editado, e não foi possível restaurar sua cópia. Ela está em :copy: copie-a manualmente sobre :file, ou torne :file gravável e ela será restaurada em até uma hora.',
     'app_update_taken_over' => 'A atualização para a :version parou no meio da cópia dos arquivos e não deu sinal desde então, então esta a assume e a conclui.',
     'app_update_step_queued' => 'Aguardando o agendador iniciar a atualização',
     'app_update_queued' => 'A atualização começa em um ou dois minutos e roda no servidor: você pode sair desta página.',

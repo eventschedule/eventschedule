@@ -1181,6 +1181,7 @@ return [
     'app_update_last' => 'Aktualisiert von :from, :time.',
     'app_update_kept' => 'Ihre bearbeitete Datei :file wurde unverändert beibehalten. Diese Version hat die Datei nicht geändert, es ist also nichts weiter zu tun. Die Kopie dieser Version liegt in :copy.',
     'app_update_kept_changed' => 'Ihre bearbeitete Datei :file wurde unverändert beibehalten und enthält daher nicht die Änderungen, die :version an dieser Datei vorgenommen hat, darunter möglicherweise eine Sicherheitskorrektur. Vergleichen Sie sie mit der neuen Kopie in :copy und übernehmen Sie diese Änderungen in Ihre Datei.',
+    'app_update_put_back_failed' => 'Das Update hat Ihre bearbeitete Datei :file ersetzt, und Ihre Kopie konnte nicht zurückgelegt werden. Sie liegt in :copy: Kopieren Sie sie von Hand über :file, oder machen Sie :file beschreibbar, dann wird sie innerhalb einer Stunde zurückgelegt.',
     'app_update_taken_over' => 'Das Update auf :version wurde mitten beim Kopieren seiner Dateien abgebrochen und hat sich seitdem nicht mehr gemeldet, daher übernimmt dieses es und schließt es ab.',
     'app_update_step_queued' => 'Warten, bis der Scheduler das Update startet',
     'app_update_queued' => 'Das Update startet in ein bis zwei Minuten und läuft auf dem Server: Sie können diese Seite verlassen.',

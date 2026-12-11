@@ -1228,6 +1228,7 @@ return [
     'app_update_last' => 'Värskendatud versioonilt :from :time.',
     'app_update_kept' => 'Teie muudetud fail :file jäeti alles nii, nagu see oli. See versioon seda faili ei muutnud, seega pole muud vaja teha. Selle versiooni koopia asub asukohas :copy.',
     'app_update_kept_changed' => 'Teie muudetud fail :file jäeti alles nii, nagu see oli, seega puuduvad sellest muudatused, mille versioon :version selles failis tegi ja mis võivad sisaldada turvaparandust. Võrrelge seda uue koopiaga asukohas :copy ja lisage need muudatused oma faili.',
+    'app_update_put_back_failed' => 'Uuendus asendas teie muudetud faili :file ja teie koopiat ei õnnestunud tagasi panna. See asub asukohas :copy: kopeerige see käsitsi faili :file asemele või tehke :file kirjutatavaks ja see pannakse tagasi tunni jooksul.',
     'app_update_taken_over' => 'Uuendus versioonile :version peatus poole failide kopeerimise pealt ega ole sellest ajast andnud märku, seega võtab see uuendus selle üle ja viib lõpuni.',
     'app_update_step_queued' => 'Ootame, kuni ajasti värskenduse käivitab',
     'app_update_queued' => 'Värskendus algab minuti või kahe jooksul ja toimub serveris: võite sellelt lehelt lahkuda.',

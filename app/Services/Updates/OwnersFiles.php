@@ -117,7 +117,7 @@ final class OwnersFiles
      * What the update that put $version in kept of the owner's files, for the App Update page; empty
      * when it kept nothing, or the version here is another.
      *
-     * @return list<array{path: string, changed: bool, copy: string}>
+     * @return list<array{path: string, changed: bool, copy: string, failed?: true}>
      */
     public static function lastKept(string $backups, string $version): array
     {
@@ -135,15 +135,23 @@ final class OwnersFiles
      * beside the backup, and says so. The caller asks it once a version (AppUpdateService); a
      * record of what it put back for this version also stops it.
      *
-     * @return list<array{path: string, changed: bool, copy: string}> what was put back
+     * One that could not be put back (a file this process may not write) is said too, `failed`, with
+     * `copy` the owner's own copy in the backup, and is tried again on the next call: the record
+     * stops it only once nothing in it failed.
+     *
+     * @return list<array{path: string, changed: bool, copy: string, failed?: true}> what was put back, or could not be
      */
     public static function restoreAfterOldUpdater(string $base, string $backups, string $version): array
     {
         $done = json_decode((string) @file_get_contents($backups.'/'.self::RECORD), true);
+        $earlier = is_array($done) && ($done['version'] ?? null) === $version && is_array($done['files'] ?? null) ? $done['files'] : null;
 
-        if ($version === '' || (is_array($done) && ($done['version'] ?? null) === $version)) {
+        if ($version === '' || ($earlier !== null && array_filter($earlier, fn ($file) => is_array($file) && ! empty($file['failed'])) === [])) {
             return [];
         }
+
+        // What an earlier call put back stays said; what failed is asked again below.
+        $putBack = array_values(array_filter($earlier ?? [], fn ($file) => is_array($file) && empty($file['failed'])));
 
         foreach (glob($backups.'/*.json') ?: [] as $file) {
             $update = json_decode((string) @file_get_contents($file), true);
@@ -169,11 +177,15 @@ final class OwnersFiles
                 // copy() over a file keeps its mode, so what the update left is read as before.
                 if (@copy($installed, $copy) && @copy($kept.'/'.$path, $installed)) {
                     $said[] = ['path' => $path, 'changed' => $owners->changedSince($path, $copy, (string) $update['from']), 'copy' => self::relative($copy)];
+                } else {
+                    $said[] = ['path' => $path, 'changed' => $owners->changedSince($path, $installed, (string) $update['from']), 'copy' => self::relative($kept.'/'.$path), 'failed' => true];
                 }
             }
 
-            if ($said !== []) {
-                self::writeRecord($backups, $version, $said);
+            // Written even when nothing is left to say: a failure said before, and mended since by
+            // hand, is no longer said.
+            if ($said !== [] || $earlier !== null) {
+                self::writeRecord($backups, $version, [...$putBack, ...$said]);
             }
 
             return $said;
@@ -182,7 +194,7 @@ final class OwnersFiles
         return [];
     }
 
-    /** @param  list<array{path: string, changed: bool, copy: string}>  $files */
+    /** @param  list<array{path: string, changed: bool, copy: string, failed?: true}>  $files */
     private static function writeRecord(string $backups, string $version, array $files): void
     {
         if (! is_dir($backups)) {

@@ -1348,6 +1348,10 @@ class AppUpdateService
      * The owner's edited .htaccess and public/.user.ini that the updater of the version before this
      * one replaced, put back (OwnersFiles::restoreAfterOldUpdater()); once, and only where this
      * install's updates are its own: a git checkout keeps no backups to put back from.
+     *
+     * A file that could not be put back is said where a kept file is (OwnersFiles::lastKept(), the
+     * App Update pages) and in PHP's log, and tried again an hour later; only a call that left
+     * nothing failed marks the version done.
      */
     private static function putBackOwnersFiles(): void
     {
@@ -1357,12 +1361,20 @@ class AppUpdateService
             return;
         }
 
-        // Asked once a version: what an update kept lists every file it replaced.
-        Cache::forever(self::OWNERS_FILES_KEY, $version);
+        $failed = false;
 
         foreach (OwnersFiles::restoreAfterOldUpdater(base_path(), storage_path('app/update-backup'), $version) as $file) {
-            @error_log('Event Schedule: the update replaced your edited '.$file['path'].', so it was put back; the new version\'s copy is in '.$file['copy'].'.');
+            if (! empty($file['failed'])) {
+                $failed = true;
+                @error_log('Event Schedule: the update replaced your edited '.$file['path'].', and it could not be put back; your copy is in '.$file['copy'].'.');
+            } else {
+                @error_log('Event Schedule: the update replaced your edited '.$file['path'].', so it was put back; the new version\'s copy is in '.$file['copy'].'.');
+            }
         }
+
+        // Asked once a version: what an update kept lists every file it replaced. A failure an hour
+        // later again, not on every tick, whose log it would fill.
+        Cache::put(self::OWNERS_FILES_KEY, $version, $failed ? 3600 : null);
     }
 
     private static function finish(bool $fromPage): void

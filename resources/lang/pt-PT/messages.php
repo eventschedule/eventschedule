@@ -3167,6 +3167,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'app_update_last' => 'Atualizada a partir de :from :time.',
     'app_update_kept' => 'O seu ficheiro :file editado foi mantido como estava. Esta versão não alterou esse ficheiro, por isso não é preciso fazer mais nada. A cópia desta versão está em :copy.',
     'app_update_kept_changed' => 'O seu ficheiro :file editado foi mantido como estava, por isso não tem as alterações que a :version fez nesse ficheiro, que podem incluir uma correção de segurança. Compare-o com a nova cópia em :copy e acrescente essas alterações ao seu.',
+    'app_update_put_back_failed' => 'A atualização substituiu o seu ficheiro :file editado, e não foi possível repor a sua cópia. Está em :copy: copie-a manualmente para :file, ou torne :file gravável e será reposta dentro de uma hora.',
     'app_update_taken_over' => 'A atualização para a :version parou a meio da cópia dos ficheiros e não deu sinal desde então, por isso esta assume-a e conclui-a.',
     'ticket_price_max_needs_min' => 'Introduza primeiro o preço mais baixo.',
     'agenda_handoff_expired' => 'Esta ligação da agenda expirou. Carregue novamente em "Publicar como evento ao vivo" no criador de agendas.',

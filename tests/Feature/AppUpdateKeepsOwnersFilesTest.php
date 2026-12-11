@@ -236,6 +236,57 @@ class AppUpdateKeepsOwnersFilesTest extends TestCase
         $this->assertSame(self::SHIPPED_NEW, file_get_contents($base.'/public/.htaccess'));
     }
 
+    /**
+     * The owner's copy could not be put back (the file is not this process's to write): it used to
+     * be marked done all the same, before it was tried, so it was never tried again and nothing said
+     * so. It is said where a kept file is, and tried again an hour later.
+     */
+    public function test_an_owners_file_that_could_not_be_put_back_is_said_and_tried_again(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('root may write anything');
+        }
+
+        $errorLog = ini_set('error_log', '/dev/null');
+        $this->beforeApplicationDestroyed(fn () => ini_set('error_log', (string) $errorLog));
+
+        $base = $this->scratchInstall([
+            'config/self-update.php' => $this->versionFile('v1.0.101'),
+            'public/.htaccess' => self::SHIPPED_NEW,
+            self::MANIFEST => $this->manifest(true),
+            'storage/app/update-backup/v1.0.100/public/.htaccess' => self::EDITED,
+            'storage/app/update-backup/v1.0.100.json' => json_encode(['from' => 'v1.0.100', 'to' => 'v1.0.101', 'at' => date('c'), 'done' => true, 'replaced' => ['public/.htaccess'], 'added' => []]),
+        ]);
+        config(['self-update.version_installed' => 'v1.0.101']);
+        chmod($base.'/public/.htaccess', 0444);
+        $this->beforeApplicationDestroyed(fn () => @chmod($base.'/public/.htaccess', 0644));
+
+        AppUpdateService::finishUpdate();
+
+        $this->assertSame(self::SHIPPED_NEW, file_get_contents($base.'/public/.htaccess'));
+        $this->assertSame([['path' => 'public/.htaccess', 'changed' => true, 'copy' => 'storage/app/update-backup/v1.0.100/public/.htaccess', 'failed' => true]], OwnersFiles::lastKept(storage_path('app/update-backup'), 'v1.0.101'));
+        Cache::forget(UpdateProgress::KEY);
+        $this->appUpdatePage()
+            ->assertSee(__('messages.app_update_put_back_failed', ['file' => $this->ltr('public/.htaccess'), 'copy' => $this->ltr('storage/app/update-backup/v1.0.100/public/.htaccess')]), false);
+
+        // Within the hour it is not tried again (every tick would otherwise write PHP's log); after it, it is.
+        chmod($base.'/public/.htaccess', 0644);
+        AppUpdateService::finishUpdate();
+        $this->assertSame(self::SHIPPED_NEW, file_get_contents($base.'/public/.htaccess'));
+
+        $this->travel(61)->minutes();
+        AppUpdateService::finishUpdate();
+
+        $this->assertSame(self::EDITED, file_get_contents($base.'/public/.htaccess'));
+        $this->assertSame([['path' => 'public/.htaccess', 'changed' => true, 'copy' => 'storage/app/update-backup/new-files/public/.htaccess']], OwnersFiles::lastKept(storage_path('app/update-backup'), 'v1.0.101'));
+
+        // And then once only, as before.
+        file_put_contents($base.'/public/.htaccess', self::SHIPPED_NEW);
+        $this->travel(2)->hours();
+        AppUpdateService::finishUpdate();
+        $this->assertSame(self::SHIPPED_NEW, file_get_contents($base.'/public/.htaccess'));
+    }
+
     public function test_a_file_an_older_updater_replaced_that_nobody_edited_stays_replaced(): void
     {
         $base = $this->scratchInstall([
