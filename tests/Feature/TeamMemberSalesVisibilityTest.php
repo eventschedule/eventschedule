@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Sale;
 use App\Models\TicketWaitlist;
 use App\Models\User;
+use App\Services\Analytics\AnalyticsService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -140,9 +141,11 @@ class TeamMemberSalesVisibilityTest extends TestCase
         // renders as an empty picker, which is the symptom being fixed.
         $selected = 'selectedEventId: "'.$hash.'"';
 
-        // canScanEvent() admits viewers, so the picker that feeds it must too.
-        $this->actingAs($admin)->get(route('ticket.scan'))->assertOk()->assertSee($hash)->assertSee($selected, false);
-        $this->actingAs($viewer)->get(route('ticket.scan'))->assertOk()->assertSee($hash)->assertSee($selected, false);
+        // canScanEvent() admits viewers, so the picker that feeds it must too. The scanner's script is a
+        // Vite module (lane I), so its list and choice are in the page's island.
+        $scanSelected = '"selectedEventId":"'.$hash.'"';
+        $this->actingAs($admin)->get(route('ticket.scan'))->assertOk()->assertSee($hash)->assertSee($scanSelected, false);
+        $this->actingAs($viewer)->get(route('ticket.scan'))->assertOk()->assertSee($hash)->assertSee($scanSelected, false);
 
         // checkin/stats is guarded by canViewEventData(), which does not admit viewers.
         $this->actingAs($admin)->get(route('checkin.index'))->assertOk()->assertSee($hash)->assertSee($selected, false);
@@ -234,7 +237,7 @@ class TeamMemberSalesVisibilityTest extends TestCase
         $event->update(['ticket_currency_code' => 'USD']);
         $admin = $this->createOwner();
         $this->followRole($admin, $role, 'admin');
-        $analytics = fn () => app(\App\Services\Analytics\AnalyticsService::class);
+        $analytics = fn () => app(AnalyticsService::class);
         [$start, $end] = [now()->subDays(29)->startOfDay(), now()->endOfDay()];
 
         // Positive control: while the schedule is Enterprise its admin reads its figures.
