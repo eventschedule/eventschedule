@@ -12,6 +12,7 @@ use App\Models\ParticipantBookingContact;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\Setting;
+use App\Models\Ticket;
 use App\Models\TicketWaitlist;
 use App\Models\TranslationOverride;
 use App\Models\TranslationSuggestion;
@@ -707,5 +708,82 @@ class PageScriptsJourneyTest extends DuskTestCase
         $this->assertSame(['Big agency', 'dana@agency.test', '+1 555 0100', 'https://agency.test'], [ucfirst(strtolower($moe->organisation)), $moe->email_address, $moe->phone, $moe->website]);
         $booking = ParticipantBooking::query()->where('participant_id', $act->id)->firstOrFail();
         $this->assertSame([['link', 'Stage plot', 'https://example.com/plot']], $booking->items()->get()->map(fn ($i) => [$i->kind, $i->label, $i->url])->all());
+    }
+
+    /**
+     * Import attendees (ticket/import_attendees, its Vue app): a CSV read in the browser fills the
+     * form's rows through the column mapping, a row is typed beside them, and Import posts them all
+     * as sales of the chosen ticket type.
+     */
+    public function test_the_attendee_import_reads_a_csv_and_imports_the_rows(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $role = $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+
+        $event = new Event;
+        $event->user_id = $owner->id;
+        $event->creator_role_id = $role->id;
+        $event->name = 'Jazz Night';
+        $event->slug = 'jazz-night';
+        $event->starts_at = Carbon::now()->addDays(10)->setTime(19, 0)->format('Y-m-d H:i:s');
+        $event->duration = 2;
+        $event->tickets_enabled = true;
+        $event->ticket_currency_code = 'USD';
+        $event->save();
+        $event->roles()->attach($role->id, ['is_accepted' => true]);
+
+        $ticket = new Ticket;
+        $ticket->event_id = $event->id;
+        $ticket->type = 'Balcony';
+        $ticket->quantity = 50;
+        $ticket->price = 0;
+        $ticket->save();
+        Cache::flush();
+
+        $url = '/sales/import?role_id='.UrlUtils::encodeId($role->id).'&event_id='.UrlUtils::encodeId($event->id);
+
+        $this->browse(function (Browser $browser) use ($owner, $url) {
+            $this->watchErrors($browser);
+            $browser->loginAs($owner)->visit($url)
+                ->waitFor('#import-tab-csv')
+                ->waitUntil('! document.querySelector("#import-attendees-app[v-cloak]")', 10);
+
+            $browser->click('#import-tab-csv');
+            $browser->script('
+                var input = document.querySelector("#import-pane-csv input[type=file]");
+                var data = new DataTransfer();
+                data.items.add(new File(["Full name,E-mail\nMaude Flanders,maude@gmail.com\nNed Flanders,ned@gmail.com\n"], "guests.csv", { type: "text/csv" }));
+                input.files = data.files;
+                input.dispatchEvent(new Event("change", { bubbles: true }));
+            ');
+            $browser->waitFor('#import-pane-csv select');
+            $browser->script('
+                var selects = document.querySelectorAll("#import-pane-csv select");
+                selects[0].value = "name"; selects[0].dispatchEvent(new Event("change", { bubbles: true }));
+                selects[1].value = "email"; selects[1].dispatchEvent(new Event("change", { bubbles: true }));
+            ');
+            $browser->pause(100);
+            $browser->script('Array.prototype.find.call(document.querySelectorAll("#import-pane-csv button"), function (b) { return b.textContent.trim() === '.json_encode(__('messages.next')).'; }).click();');
+            $browser->waitUsing(10, 100, fn () => $browser->script('return Array.prototype.map.call(document.querySelectorAll("#import-pane-form input[type=email]"), function (i) { return i.value; }).indexOf("ned@gmail.com") !== -1;')[0], 'The CSV never filled the form.');
+
+            // One more row, typed.
+            $browser->script('Array.prototype.find.call(document.querySelectorAll("#import-pane-form button"), function (b) { return b.textContent.indexOf('.json_encode(__('messages.add_attendee_row')).') !== -1; }).click();');
+            $browser->pause(100);
+            $browser->script('
+                var names = document.querySelectorAll("#import-pane-form input[type=text][aria-label=\"'.__('messages.name').'\"]");
+                var emails = document.querySelectorAll("#import-pane-form input[type=email]");
+                var n = names[names.length - 1], e = emails[emails.length - 1];
+                n.value = "Rod Flanders"; n.dispatchEvent(new Event("input", { bubbles: true }));
+                e.value = "rod@gmail.com"; e.dispatchEvent(new Event("input", { bubbles: true }));
+            ');
+            $browser->pause(100);
+            $this->assertNoErrors($browser, 'attendee import');
+
+            $browser->script('Array.prototype.find.call(document.querySelectorAll("#import-attendees-app button"), function (b) { return b.textContent.trim() === '.json_encode(__('messages.save_n_attendees')).'; }).click();');
+            $browser->waitUsing(15, 200, fn () => Sale::query()->count() === 3, 'The import never made its three sales.');
+        });
+
+        $this->assertSame(['maude@gmail.com', 'ned@gmail.com', 'rod@gmail.com'], Sale::query()->orderBy('email')->pluck('email')->all());
+        $this->assertSame(['Maude Flanders', 'Ned Flanders', 'Rod Flanders'], Sale::query()->orderBy('email')->pluck('name')->all());
     }
 }
