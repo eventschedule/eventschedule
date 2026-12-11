@@ -791,6 +791,71 @@ class PageScriptsJourneyTest extends DuskTestCase
     }
 
     /**
+     * A recurring event's attendee import (ticket/import_attendees) offers its dates in a date picker,
+     * and the date chosen there is the one the sales are recorded for. The app mounted before app.js
+     * had brought flatpickr and skipped the picker, so the box was plain text nothing read and every
+     * import went to the series' first date (found in the v1.0.155 review).
+     */
+    public function test_a_recurring_events_import_records_the_date_chosen(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $role = $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+
+        $event = new Event;
+        $event->user_id = $owner->id;
+        $event->creator_role_id = $role->id;
+        $event->name = 'Jazz Night';
+        $event->slug = 'jazz-night';
+        $event->starts_at = Carbon::now()->subDays(3)->setTime(19, 0)->format('Y-m-d H:i:s');
+        $event->duration = 2;
+        $event->days_of_week = '1111111';
+        $event->tickets_enabled = true;
+        $event->ticket_currency_code = 'USD';
+        $event->save();
+        $event->roles()->attach($role->id, ['is_accepted' => true]);
+
+        $ticket = new Ticket;
+        $ticket->event_id = $event->id;
+        $ticket->type = 'Balcony';
+        $ticket->quantity = 50;
+        $ticket->price = 0;
+        $ticket->save();
+        Cache::flush();
+
+        $url = '/sales/import?role_id='.UrlUtils::encodeId($role->id).'&event_id='.UrlUtils::encodeId($event->id);
+        $chosen = null;
+
+        $this->browse(function (Browser $browser) use ($owner, $url, &$chosen) {
+            $this->watchErrors($browser);
+            $browser->loginAs($owner)->visit($url)
+                ->waitUntil('! document.querySelector("#import-attendees-app[v-cloak]")', 10);
+            $browser->waitUsing(10, 100, fn () => $browser->script('return document.readyState === "complete";')[0], 'The page never finished loading.');
+
+            $picker = $browser->script('var i = document.querySelector("#import-attendees-app .page-filters input"); return i && i._flatpickr ? i._flatpickr.config.enable.length : null;')[0];
+            $this->assertNotNull($picker, 'A recurring event\'s date has no date picker.');
+
+            // The second date the picker offers.
+            $chosen = $browser->script('var fp = document.querySelector("#import-attendees-app .page-filters input")._flatpickr; var d = fp.config.enable[1]; var s = typeof d === "string" ? d : fp.formatDate(d, "Y-m-d"); fp.setDate(s, true); return s;')[0];
+            $browser->pause(100);
+
+            $browser->script('
+                var n = document.querySelector("#import-pane-form input[type=text][aria-label=\"'.__('messages.name').'\"]");
+                var e = document.querySelector("#import-pane-form input[type=email]");
+                n.value = "Rod Flanders"; n.dispatchEvent(new Event("input", { bubbles: true }));
+                e.value = "rod@gmail.com"; e.dispatchEvent(new Event("input", { bubbles: true }));
+            ');
+            $browser->pause(100);
+            $this->assertNoErrors($browser, 'attendee import, recurring');
+
+            $browser->script('Array.prototype.find.call(document.querySelectorAll("#import-attendees-app button"), function (b) { return b.textContent.trim() === '.json_encode(__('messages.save_n_attendees')).'; }).click();');
+            $browser->waitUsing(15, 200, fn () => Sale::query()->count() === 1, 'The import never made its sale.');
+        });
+
+        $this->assertNotNull($chosen);
+        $this->assertSame($chosen, Sale::query()->value('event_date'));
+    }
+
+    /**
      * The door scanner (ticket/scan, its Vue app). A test browser has no camera, so the code a camera
      * would read is handed to the app's own decode step: it takes the event and the secret out of the
      * ticket's address, asks the server, and shows the verdict; the ticket is checked in. A code that

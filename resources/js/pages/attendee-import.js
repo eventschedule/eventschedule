@@ -493,18 +493,33 @@ const ImportAttendeesConfig = window.ImportAttendeesConfig;
                     },
                 },
                 mounted() {
-                    if (this.isRecurring && this.$refs.eventDatePicker && window.flatpickr) {
+                    // A recurring event's date gets its picker. This app mounts before app.js has
+                    // brought flatpickr (layouts/app loads a page's module first), so it is given
+                    // on DOMContentLoaded when it is not there yet; it used to be skipped, the box
+                    // stayed plain text nothing read, and every import went to the first date.
+                    if (this.isRecurring && this.$refs.eventDatePicker) {
                         const vm = this;
-                        flatpickr(this.$refs.eventDatePicker, {
-                            dateFormat: 'Y-m-d',
-                            altInput: true,
-                            altFormat: 'M j, Y',
-                            defaultDate: this.eventDate,
-                            enable: this.eventDates.length ? this.eventDates : undefined,
-                            onChange(dates, str) {
-                                vm.eventDate = str;
-                            },
-                        });
+                        const picker = () => {
+                            if (! window.flatpickr || ! vm.$refs.eventDatePicker || vm.$refs.eventDatePicker._flatpickr) {
+                                return;
+                            }
+                            window.flatpickr(vm.$refs.eventDatePicker, {
+                                dateFormat: 'Y-m-d',
+                                altInput: true,
+                                altFormat: 'M j, Y',
+                                defaultDate: vm.eventDate,
+                                enable: vm.eventDates.length ? vm.eventDates : undefined,
+                                onChange(dates, str) {
+                                    vm.eventDate = str;
+                                },
+                            });
+                        };
+                        if (window.flatpickr) {
+                            picker();
+                        } else {
+                            document.addEventListener('DOMContentLoaded', picker, { once: true });
+                            window.addEventListener('load', picker, { once: true });
+                        }
                     }
                     // Initialize iti for already-rendered phone inputs
                     if (this.showPhone) {
