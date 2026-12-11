@@ -500,7 +500,7 @@ class PageScriptsJourneyTest extends DuskTestCase
                             var u = String(url);
                             if (/\/import\/eventbrite\/connect$/.test(u)) {
                                 sent.push(['connect', JSON.parse(options.body)]);
-                                return answer({ user_name: 'Lisa', events: [{ eventbrite_id: '101', name: 'Jazz Night', status: 'live', start_local: '2030-01-05 20:00:00', duration: 2, tickets: [], venue: null, is_online: false }] });
+                                return answer({ user_name: 'Lisa', events: [{ eventbrite_id: '101', name: 'Jazz Night', status: 'live', is_upcoming: true, start_local: '2030-01-05 20:00:00', duration: 2, tickets: [], venue: null, is_online: false }] });
                             }
                             if (/\/import\/eventbrite\/import$/.test(u)) {
                                 sent.push(['import', JSON.parse(options.body)]);
