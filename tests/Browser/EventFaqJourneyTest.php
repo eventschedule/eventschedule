@@ -224,7 +224,7 @@ class EventFaqJourneyTest extends DuskTestCase
     public function test_questions_are_added_moved_removed_and_saved_in_their_order(): void
     {
         $event = $this->makeEvent();
-        EventFaq::forceCreate(['event_id' => $event->id, 'question' => 'Is there parking?', 'answer' => 'Yes, on Pier Street.', 'anchor' => 'is-there-parking', 'sort_order' => 0]);
+        $saved = EventFaq::forceCreate(['event_id' => $event->id, 'question' => 'Is there parking?', 'answer' => 'Yes, on Pier Street.', 'anchor' => 'is-there-parking', 'sort_order' => 0]);
 
         $this->browse(function (Browser $browser) use ($event) {
             $this->openEvent($browser, $event);
@@ -262,6 +262,9 @@ class EventFaqJourneyTest extends DuskTestCase
             $this->press($browser, '.faq-undo');
             $this->assertStringNotContainsString(__('messages.faq_saving_removes'), $this->barText($browser));
 
+            // The saved question reworded: still the stored row, so the link shared to it still answers.
+            $this->type($browser, $this->row(3).' input[id^="faq_q_"]', 'Where do I park?');
+
             $this->assertSame(['faqs_submitted=1'], $this->posted($browser, 'faqs_submitted'));
             $this->assertSame([
                 'faqs[0][id]=', 'faqs[0][question]=Is it all ages?', 'faqs[0][answer]=Eighteen and over.',
@@ -270,7 +273,9 @@ class EventFaqJourneyTest extends DuskTestCase
             $this->save($browser);
         });
 
-        $this->assertSame([['Is it all ages?', 'Eighteen and over.'], ['Can I bring a camera?', 'Phones only.'], ['Is there parking?', 'Yes, on Pier Street.']], $this->stored($event));
+        $this->assertSame([['Is it all ages?', 'Eighteen and over.'], ['Can I bring a camera?', 'Phones only.'], ['Where do I park?', 'Yes, on Pier Street.']], $this->stored($event));
+        // The saved question is the same row, moved and reworded, never deleted and written again.
+        $this->assertSame([$saved->id, 'is-there-parking'], EventFaq::where('event_id', $event->id)->where('question', 'Where do I park?')->get(['id', 'anchor'])->map(fn ($faq) => [$faq->id, $faq->anchor])->first());
     }
 
     /** An answer under no question: the browser's own check holds Save and the row says why. */
@@ -289,9 +294,11 @@ class EventFaqJourneyTest extends DuskTestCase
             $browser->script('document.getElementById("event-faq").click();');
             $browser->pause(300);
 
-            $browser->script('document.getElementById("edit-form").requestSubmit();');
+            $browser->script('window.__heldHere = true; document.getElementById("edit-form").requestSubmit();');
             $browser->pause(800);
             $this->assertStringContainsString('edit-event', $browser->driver->getCurrentURL(), 'the save was held');
+            // Held by the browser's own check, not refused by the server and drawn again.
+            $this->assertTrue($browser->script('return window.__heldHere === true;')[0], 'the page was not sent');
             $this->assertTrue($browser->script('return document.getElementById("event-faq-body").offsetParent !== null;')[0], 'the row opened');
             $this->assertSame(__('messages.faq_question_needed'), trim($browser->script('return document.querySelector(".faq-item .faq-error").innerText;')[0]));
 
