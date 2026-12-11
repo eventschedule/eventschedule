@@ -582,14 +582,19 @@ class SettingsPageTest extends TestCase
         // The backup tool's two rows are its own (a Vue app), so the pattern above does not see
         // them: each has a place in the guide too, and an address that names one opens it.
         $backup = $this->section($html, 'section-backup');
+        // The tool's script is a Vite module (lane I): the address it was opened with is kept by
+        // its island as the page is parsed, because the page rewrites it before the tool mounts.
+        $this->assertStringContainsString('window.BackupRestoreConfig.initialHash = window.location.hash;', $backup);
+        $tool = file_get_contents(resource_path('js/pages/backup-restore.js'));
+        $this->assertStringContainsString('openNamedRow(BackupRestoreConfig.initialHash);', $tool);
         foreach (['export', 'import'] as $tab) {
             $this->assertStringContainsString('<div id="backup-tab-'.$tab.'"', $backup);
             $this->assertArrayHasKey('backup-tab-'.$tab, $anchors, "the {$tab} row of the backup tool has no Help page");
-            $this->assertStringContainsString("hash === '#backup-tab-{$tab}'", $backup, "an address can open the {$tab} row");
+            $this->assertStringContainsString("hash === '#backup-tab-{$tab}'", $tool, "an address can open the {$tab} row");
         }
 
         // ...also when the address changes with the page already open, which no reload follows.
-        $this->assertStringContainsString('openNamedRow(new URL(event.newURL).hash)', $backup);
+        $this->assertStringContainsString('openNamedRow(new URL(event.newURL).hash)', $tool);
 
         // The place each key points at is in the guide.
         $guide = file_get_contents(resource_path('views/marketing/docs/account-settings.blade.php'));

@@ -44,7 +44,6 @@ return [
     'resources/views/partials/support-chat-widget.blade.php' => 205,
     'resources/views/partials/support-presence.blade.php' => 300,
     'resources/views/profile/edit.blade.php' => 273,
-    'resources/views/profile/partials/backup-restore-form.blade.php' => 306,
     'resources/views/profile/partials/update-profile-information-form.blade.php' => 277,
     'resources/views/role/edit.blade.php' => 266, // the schedule form's data island (window.RoleEditConfig), values not code: its stage B gives them to the components
     'resources/views/role/partials/appointment-editor.blade.php' => 268,
