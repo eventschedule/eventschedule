@@ -161,6 +161,20 @@ class AgendaMakerPublishTest extends TestCase
 
     // ---- Signed in -------------------------------------------------------------------------
 
+    /**
+     * "Nobody runs this schedule" is ! hasRealOwner(), never ! isClaimed() (CLAUDE.md): on hosted every
+     * change of email clears the schedule's stamp, and its owner was sent to make a second schedule.
+     */
+    public function test_the_owner_of_a_schedule_whose_email_is_unverified_is_sent_to_its_form(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent', ['email_verified_at' => null]);
+        $token = $this->publish();
+
+        $this->actingAs($owner)->get('/agenda-maker/start/'.$token)
+            ->assertRedirect(route('event.create', ['subdomain' => $role->subdomain, 'agenda' => $token]));
+    }
+
     public function test_signed_in_it_opens_the_event_form_filled_in(): void
     {
         $owner = $this->createOwner();

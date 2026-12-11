@@ -193,6 +193,14 @@ final class FlyerHandoff
             return null;
         }
 
+        // afterSave() removes it once the event has it; a save that is refused or throws never
+        // reaches that, so the copy is also removed when the request ends.
+        app()->terminating(static function () use ($local) {
+            if (is_file($local)) {
+                @unlink($local);
+            }
+        });
+
         return new UploadedFile($local, 'flyer.'.pathinfo($path, PATHINFO_EXTENSION), null, null, true);
     }
 

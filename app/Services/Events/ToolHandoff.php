@@ -151,7 +151,7 @@ final class ToolHandoff
     public static function scheduleFor(User $user): ?Role
     {
         $editable = $user->editor()->get()
-            ->filter(fn (Role $role) => $role->isClaimed() && $user->planAllowsTeamAccess($role))
+            ->filter(fn (Role $role) => $role->hasRealOwner() && $user->planAllowsTeamAccess($role))
             ->values();
 
         if ($editable->isEmpty()) {
