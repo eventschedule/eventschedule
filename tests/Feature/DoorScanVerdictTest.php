@@ -375,10 +375,15 @@ class DoorScanVerdictTest extends TestCase
         $this->assertSame(1, substr_count($html, '<div id="reader"'));
         $this->assertStringContainsString(json_encode(__('messages.scan_could_not_check')), $html);
         $this->assertStringNotContainsString('HTTP Error', $html);
+        // The page's script is a Vite module the page names on the request (lane I); read there.
+        $this->assertContains('resources/js/pages/ticket-scan.js', app('request')->attributes->get('page_vite_entries', []));
+        $script = file_get_contents(resource_path('js/pages/ticket-scan.js'));
+        $this->assertStringContainsString('async postScan() {', $script, 'fixture: this is the scanner\'s script');
+        $this->assertStringNotContainsString('HTTP Error', $script);
         // The old page showed a failed request's own text ("Failed to fetch", "HTTP Error: 419").
-        $this->assertStringNotContainsString('errorMessage = error', $html);
+        $this->assertStringNotContainsString('errorMessage = error', $script);
         // The library's own UI is gone: the page drives the camera itself.
-        $this->assertStringNotContainsString('new Html5QrcodeScanner', $html);
+        $this->assertStringNotContainsString('new Html5QrcodeScanner', $script);
     }
 
     /** @return array<string, mixed> */
