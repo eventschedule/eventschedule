@@ -1606,4 +1606,115 @@ class PageScriptsJourneyTest extends DuskTestCase
             $this->assertNoErrors($browser, 'settings page');
         });
     }
+
+    /**
+     * The embed dialog every tab of a schedule carries (components/embed-modal): Embed Schedule in
+     * the actions menu opens it on the calendar with its address, its code and its preview built
+     * from the pickers; each picker rewrites all three; the signup form shows its own parts, its
+     * own code and a preview the form sizes; Copy copies and says so; Escape, a press outside and
+     * Close shut it; an address ending in #embed opens it named for what the setup guide asked,
+     * now or later, and closing it takes the #embed off; the Followers tab opens it on the form.
+     */
+    public function test_the_embed_dialog_builds_its_code_from_the_pickers(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+        $base = 'http://127.0.0.1:8000/lisasimpson?embed=true';
+
+        $this->browse(function (Browser $browser) use ($owner, $base) {
+            $this->watchErrors($browser);
+            $run = fn (string $js) => $browser->script($js)[0] ?? null;
+            $state = fn () => $run('var m = document.getElementById("embed-modal"); var f = document.getElementById("embed-preview-iframe"); var shown = []; Array.prototype.forEach.call(m.querySelectorAll("[data-embed-for]"), function (e) { var v = e.getAttribute("data-embed-for"); if (! e.hidden && shown.indexOf(v) === -1) shown.push(v); }); return { open: ! m.classList.contains("hidden"), widget: document.getElementById("embed-widget").value, url: document.getElementById("embed-url").value, code: document.getElementById("iframe-code").value, preview: f.getAttribute("src") || "", height: f.getAttribute("height"), box: document.getElementById("embed-preview-box").style.height, shown: shown, overflow: document.body.style.overflow };');
+            $pick = function (string $id, string $value) use ($run) {
+                $run('var s = document.getElementById("'.$id.'"); s.value = "'.$value.'"; s.dispatchEvent(new Event("change", { bubbles: true }));');
+            };
+            $ready = 'document.readyState === "complete"';
+
+            $browser->loginAs($owner)->visit('/lisasimpson/schedule')->waitFor('#admin-tabs')->waitUntil($ready, 10);
+            $this->assertFalse($state()['open']);
+
+            // Embed Schedule: the calendar, shown on the website by default.
+            $run('document.getElementById("embed-schedule-link").click();');
+            $s = $state();
+            $this->assertTrue($s['open']);
+            $this->assertSame(['calendar', $base.'&events=onsite', $base.'&events=onsite', '800', '300px', ['calendar'], 'hidden'], [$s['widget'], $s['url'], $s['preview'], $s['height'], $s['box'], $s['shown'], $s['overflow']]);
+            $this->assertStringStartsWith('<iframe src="'.$base.'&events=onsite" title="', $s['code']);
+            $this->assertStringContainsString("</iframe>\n<script src=\"http://127.0.0.1:8000/embed.js\" async></script>", $s['code']);
+
+            // Each picker rewrites the address, the code and the preview.
+            $pick('embed-layout', 'list');
+            $this->assertSame([$base.'&layout=list&events=onsite', $base.'&layout=list&events=onsite'], [$state()['url'], $state()['preview']]);
+            $pick('embed-events', '');
+            $s = $state();
+            $this->assertSame($base.'&layout=list', $s['url']);
+            $this->assertStringNotContainsString('embed.js', $s['code'], 'Events opened in a new tab need no script beside the frame.');
+            $pick('embed-theme', 'dark');
+            $this->assertSame($base.'&layout=list&dark=true', $state()['url']);
+            $pick('embed-theme', 'light');
+            $this->assertSame($base.'&layout=list&dark=false', $state()['url']);
+
+            // The signup form: its own parts, code and preview, which the form sizes itself.
+            $pick('embed-widget', 'subscribe');
+            $s = $state();
+            $this->assertSame([$base.'&form=subscribe&dark=false', '520', 'auto', ['subscribe']], [$s['url'], $s['height'], $s['box'], $s['shown']]);
+            $this->assertStringContainsString('height="520"', $s['code']);
+            $this->assertStringContainsString('e.data.type!=="eventschedule:resize"', $s['code']);
+            $browser->waitUsing(15, 200, fn () => (bool) preg_match('/^\d+px$/', (string) $run('return document.getElementById("embed-preview-iframe").style.height;')), 'The signup form never sized its preview.');
+            $pick('embed-widget', 'calendar');
+            $this->assertSame(['', '800', '300px'], [$run('return document.getElementById("embed-preview-iframe").style.height;'), $state()['height'], $state()['box']]);
+
+            // Copy copies, and its button says so for a moment.
+            $run('Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: function (t) { window.__copied = t; return Promise.resolve(); } } });');
+            $run('document.getElementById("embed-url-btn").click();');
+            $browser->waitUsing(5, 100, fn () => $run('return window.__copied;') === $base.'&layout=list&dark=false', 'The address was not copied.');
+            $this->assertStringContainsString('M4.5 12.75l6 6 9-13.5', $run('return document.getElementById("embed-url-btn").innerHTML;'));
+            $run('document.getElementById("iframe-code-btn").click();');
+            $browser->waitUsing(5, 100, fn () => $run('return window.__copied;') === $state()['code'], 'The code was not copied.');
+
+            // Escape shuts it and gives the page its scroll back.
+            $run('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));');
+            $this->assertSame([false, 'auto'], [$state()['open'], $state()['overflow']]);
+
+            // Opened again with nothing changed, the preview is not fetched again.
+            $browser->waitUsing(15, 200, fn () => $run('var f = document.getElementById("embed-preview-iframe"); try { return f.contentWindow.location.href === f.src && f.contentDocument.readyState === "complete"; } catch (e) { return false; }'), 'The preview never loaded.');
+            $run('document.getElementById("embed-preview-iframe").contentWindow.__laneIMark = 1;');
+            $run('document.getElementById("embed-schedule-link").click();');
+            $browser->pause(1500);
+            $this->assertSame(1, $run('var w = document.getElementById("embed-preview-iframe").contentWindow; return w.__laneIMark || null;'), 'The preview was fetched again.');
+            $run('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));');
+
+            // Opened again after the signup form was picked: Embed Schedule always means the calendar.
+            $run('document.getElementById("embed-schedule-link").click();');
+            $pick('embed-widget', 'subscribe');
+            $run('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));');
+            $run('document.getElementById("embed-schedule-link").click();');
+            $this->assertSame([true, 'calendar', ['calendar']], [$state()['open'], $state()['widget'], $state()['shown']]);
+            // A press inside the dialog leaves it open; one outside it shuts it.
+            $run('document.getElementById("embed-url").click();');
+            $this->assertTrue($state()['open']);
+            $run('document.getElementById("admin-tabs").click();');
+            $this->assertFalse($state()['open']);
+
+            // #embed (the setup guide's link): opened on load, named for what was asked, with the
+            // copy button's words; Close takes the #embed off so the same link opens it again.
+            $browser->visit('/lisasimpson/schedule?v=2#embed')->waitFor('#admin-tabs')->waitUntil($ready, 10);
+            $s = $state();
+            $this->assertSame([true, 'calendar'], [$s['open'], $s['widget']]);
+            $this->assertSame(__('messages.import_panel_embed'), $run('return document.querySelector("#modal-title [data-embed-for=\'calendar\']").textContent;'));
+            $this->assertSame(__('messages.setup_guide_copy_code'), $run('var l = document.querySelector("#iframe-code-btn [data-embed-copy-label]"); return l ? l.textContent : null;'));
+            $run('document.querySelector("#embed-modal .js-close-embed-modal").click();');
+            $this->assertSame([false, ''], [$state()['open'], $run('return window.location.hash;')]);
+            $run('window.location.hash = "#embed";');
+            $browser->waitUsing(5, 100, fn () => $state()['open'], 'A changed address did not open the dialog.');
+            $this->assertSame(1, $run('return document.querySelectorAll("#iframe-code-btn [data-embed-copy-label]").length;'), 'The copy button\'s words are added once.');
+            $this->assertNoErrors($browser, 'embed dialog');
+
+            // The Followers tab, with nobody following yet: its button opens the signup form.
+            $browser->visit('/lisasimpson/followers')->waitFor('.js-open-subscribe-embed')->waitUntil($ready, 10);
+            $run('document.querySelector(".js-open-subscribe-embed").click();');
+            $s = $state();
+            $this->assertSame([true, 'subscribe', ['subscribe'], $base.'&form=subscribe'], [$s['open'], $s['widget'], $s['shown'], $s['url']]);
+            $this->assertNoErrors($browser, 'embed dialog from the Followers tab');
+        });
+    }
 }
