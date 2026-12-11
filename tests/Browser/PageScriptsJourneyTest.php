@@ -11,6 +11,7 @@ use App\Models\ParticipantBooking;
 use App\Models\ParticipantBookingContact;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Models\SaleTicket;
 use App\Models\Setting;
 use App\Models\Ticket;
 use App\Models\TicketWaitlist;
@@ -785,5 +786,85 @@ class PageScriptsJourneyTest extends DuskTestCase
 
         $this->assertSame(['maude@gmail.com', 'ned@gmail.com', 'rod@gmail.com'], Sale::query()->orderBy('email')->pluck('email')->all());
         $this->assertSame(['Maude Flanders', 'Ned Flanders', 'Rod Flanders'], Sale::query()->orderBy('email')->pluck('name')->all());
+    }
+
+    /**
+     * The door scanner (ticket/scan, its Vue app). A test browser has no camera, so the code a camera
+     * would read is handed to the app's own decode step: it takes the event and the secret out of the
+     * ticket's address, asks the server, and shows the verdict; the ticket is checked in. A code that
+     * is not a ticket's address is refused in the page. What is held is the app's own path from a
+     * code to a verdict, which a script that never starts or that lost a value the server wrote into
+     * it would break.
+     */
+    public function test_the_scanner_checks_in_a_ticket_it_is_handed(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $role = $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+        $role->timezone = 'UTC';
+        $role->save();
+
+        $event = new Event;
+        $event->user_id = $owner->id;
+        $event->creator_role_id = $role->id;
+        $event->name = 'Jazz Night';
+        $event->slug = 'jazz-night';
+        $event->starts_at = Carbon::now('UTC')->format('Y-m-d H:i:s');
+        $event->duration = 3;
+        $event->tickets_enabled = true;
+        $event->ticket_currency_code = 'USD';
+        $event->save();
+        $event->roles()->attach($role->id, ['is_accepted' => true]);
+
+        $ticket = new Ticket;
+        $ticket->event_id = $event->id;
+        $ticket->type = 'Balcony';
+        $ticket->quantity = 50;
+        $ticket->price = 0;
+        $ticket->save();
+
+        $sale = new Sale;
+        $sale->event_id = $event->id;
+        $sale->subdomain = 'lisasimpson';
+        $sale->name = 'Ned Flanders';
+        $sale->email = 'ned@gmail.com';
+        $sale->event_date = $event->fresh()->saleEventDateFromStartsAt();
+        $sale->status = 'paid';
+        $sale->payment_method = 'cash';
+        $sale->payment_amount = 0;
+        $sale->secret = strtolower(Str::random(32));
+        $sale->save();
+        $line = new SaleTicket;
+        $line->sale_id = $sale->id;
+        $line->ticket_id = $ticket->id;
+        $line->quantity = 1;
+        $line->seats = json_encode([1 => null]);
+        $line->save();
+        Cache::flush();
+
+        $code = route('ticket.view', ['event_id' => UrlUtils::encodeId($event->id), 'secret' => $sale->secret]);
+
+        $this->browse(function (Browser $browser) use ($owner, $code) {
+            $this->watchErrors($browser);
+            $browser->loginAs($owner)->visit('/scan')
+                ->waitFor('#app .scan-stage')
+                ->waitUntil('document.getElementById("app").__vue_app__ !== undefined', 10);
+
+            // The root component, as the production build leaves it on the mounted element.
+            $vm = 'document.getElementById("app")._vnode.component.proxy';
+            $browser->script($vm.'.onDecode("not a ticket");');
+            $browser->waitUntil($vm.'.result && '.$vm.'.result.state === "done"', 10);
+            $this->assertSame(['error', 'error'], $browser->script('return ['.$vm.'.result.verdict, '.$vm.'.tone];')[0], 'a code that is not a ticket\'s address');
+            // Cleared by hand: Scan again would start the camera, which a test browser does not have.
+            $browser->script($vm.'.result = null;');
+
+            $browser->script($vm.'.onDecode('.json_encode($code).');');
+            $browser->waitUntil($vm.'.result && '.$vm.'.result.state === "done"', 15);
+            $this->assertSame(['checked_in', 'success'], $browser->script('return ['.$vm.'.result.verdict, '.$vm.'.tone];')[0]);
+            $this->assertStringContainsString('Ned Flanders', $browser->script('return document.getElementById("app").textContent;')[0]);
+            $this->assertNoErrors($browser, 'scanner');
+        });
+
+        $seats = json_decode((string) SaleTicket::query()->where('sale_id', $sale->id)->value('seats'), true);
+        $this->assertNotNull($seats[1] ?? null, 'the ticket is checked in');
     }
 }
