@@ -323,10 +323,13 @@ class EmbedEventViewTest extends TestCase
         $this->assertStringContainsString('<script src="'.app_url('/embed.js').'" async></script>', $snippet);
 
         // And the script that rebuilds it on every change: no script and no parameter for a new tab.
-        $this->assertStringContainsString("selectedEmbedValue('embed-events') === 'onsite'", $html);
-        $this->assertStringContainsString("params.push('events=onsite');", $html);
-        $this->assertStringContainsString("(onsite ? '\\n<script src=\"' + embedScriptUrl + '\" async><' + '/script>' : '')", $html);
-        $this->assertStringContainsString("'embed-events'].includes(event.target.id)", $html);
+        // It is a Vite module (lane I), named on the request.
+        $this->assertContains('resources/js/pages/embed-modal.js', app('request')->attributes->get('page_vite_entries', []));
+        $script = file_get_contents(resource_path('js/pages/embed-modal.js'));
+        $this->assertStringContainsString("selectedEmbedValue('embed-events') === 'onsite'", $script);
+        $this->assertStringContainsString("params.push('events=onsite');", $script);
+        $this->assertStringContainsString("(onsite ? '\\n<script src=\"' + embedScriptUrl + '\" async><' + '/script>' : '')", $script);
+        $this->assertStringContainsString("'embed-events'].includes(event.target.id)", $script);
 
         // The preview has the same script beside it, so a click in it does what the code will do.
         $this->assertStringContainsString('<script src="'.app_url('/embed.js').'" async', $html);

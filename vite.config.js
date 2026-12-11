@@ -64,6 +64,7 @@ export default defineConfig({
                 'resources/js/pages/backup-restore.js',
                 'resources/js/pages/profile-card.js',
                 'resources/js/pages/settings-page.js',
+                'resources/js/pages/embed-modal.js',
                 'resources/js/pages/sales.js',
                 'resources/js/pages/scan-agenda.js',
                 'resources/js/pages/appointment-editor.js',
