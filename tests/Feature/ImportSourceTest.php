@@ -178,7 +178,10 @@ class ImportSourceTest extends TestCase
     public function test_the_eventbrite_import_stamps_its_own_source(): void
     {
         Http::fake(['www.eventbriteapi.com/*' => Http::response(['description' => '<p>From Eventbrite</p>'])]);
-        $this->get(route('event.show_import_eventbrite', ['subdomain' => $this->role->subdomain]))->assertOk();
+        $page = $this->get(route('event.show_import_eventbrite', ['subdomain' => $this->role->subdomain]))->assertOk();
+        // Its script is a Vite module the page names on the request, its values one island (lane I).
+        $this->assertContains('resources/js/pages/eventbrite-import.js', app('request')->attributes->get('page_vite_entries', []));
+        $this->assertStringContainsString('"importUrl":'.json_encode(route('event.eventbrite_import', ['subdomain' => $this->role->subdomain])), $page->getContent());
         $batch = session('import_run.'.$this->role->id)['batch'];
 
         $this->postJson(route('event.eventbrite_import', ['subdomain' => $this->role->subdomain]), [

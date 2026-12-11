@@ -223,210 +223,29 @@
         </div>
     </div>
 
-    <script {!! nonce_attr() !!}>
-        const { createApp } = Vue;
-
-        const app = createApp({
-            data() {
-                return {
-                    step: 'connect',
-                    token: '',
-                    showToken: false,
-                    connecting: false,
-                    errorMessage: '',
-                    userName: '',
-                    events: [],
-                    selectedIds: [],
-                    showPastEvents: false,
-                    importingId: null,
-                    importProgress: 0,
-                    importTotal: 0,
-                    importResults: {},
-                    importComplete: false,
-                    lastVenue: null,
-                    connectingText: @json(__('messages.eventbrite_connecting')),
-                    connectText: @json(__('messages.eventbrite_connect')),
-                    ticketSingular: @json(__('messages.ticket')),
-                    ticketPlural: @json(__('messages.tickets')),
-                };
-            },
-            computed: {
-                selectAll: {
-                    get() {
-                        return this.filteredEvents.length > 0
-                            && this.filteredEvents.every(e => this.selectedIds.includes(e.eventbrite_id));
-                    },
-                    set(val) {
-                        const filteredIds = this.filteredEvents.map(e => e.eventbrite_id);
-                        if (val) {
-                            const combined = new Set([...this.selectedIds, ...filteredIds]);
-                            this.selectedIds = [...combined];
-                        } else {
-                            this.selectedIds = this.selectedIds.filter(id => !filteredIds.includes(id));
-                        }
-                    },
-                },
-                filteredEvents() {
-                    if (this.showPastEvents) {
-                        return this.events;
-                    }
-                    return this.events.filter(e => e.is_upcoming);
-                },
-                selectedEvents() {
-                    return this.events.filter(e => this.selectedIds.includes(e.eventbrite_id));
-                },
-                connectedAsText() {
-                    return @json(__('messages.eventbrite_connected_as', ['name' => ':name'])).replace(':name', this.userName);
-                },
-                importButtonText() {
-                    return @json(__('messages.eventbrite_import_selected', ['count' => ':count'])).replace(':count', this.selectedIds.length);
-                },
-                importProgressText() {
-                    return @json(__('messages.eventbrite_import_progress', ['current' => ':current', 'total' => ':total']))
-                        .replace(':current', this.importProgress)
-                        .replace(':total', this.importTotal);
-                },
-            },
-            methods: {
-                async connectToEventbrite() {
-                    if (!this.token.trim() || this.connecting) return;
-
-                    this.connecting = true;
-                    this.errorMessage = '';
-
-                    try {
-                        const response = await fetch(@json(route('event.eventbrite_connect', ['subdomain' => $role->subdomain])), {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                                'Accept': 'application/json',
-                            },
-                            body: JSON.stringify({ token: this.token }),
-                        });
-
-                        const data = await response.json();
-
-                        if (!response.ok) {
-                            this.errorMessage = data.error || @json(__('messages.eventbrite_connection_failed'));
-                            return;
-                        }
-
-                        this.userName = data.user_name;
-                        this.events = data.events;
-                        this.step = 'select';
-                    } catch (error) {
-                        this.errorMessage = @json(__('messages.eventbrite_connection_failed'));
-                    } finally {
-                        this.connecting = false;
-                    }
-                },
-
-                disconnect() {
-                    this.step = 'connect';
-                    this.events = [];
-                    this.selectedIds = [];
-                    this.userName = '';
-                    this.errorMessage = '';
-                },
-
-                formatDate(dateStr) {
-                    if (!dateStr) return '';
-                    const date = new Date(dateStr.replace(' ', 'T'));
-                    return date.toLocaleDateString(undefined, {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                    });
-                },
-
-                async startImport() {
-                    if (this.selectedIds.length === 0) return;
-
-                    this.step = 'importing';
-                    this.importTotal = this.selectedIds.length;
-                    this.importProgress = 0;
-                    this.importResults = {};
-                    this.importComplete = false;
-                    this.lastVenue = null;
-
-                    for (const event of this.selectedEvents) {
-                        this.importingId = event.eventbrite_id;
-
-                        try {
-                            const body = {
-                                token: this.token,
-                                eventbrite_id: event.eventbrite_id,
-                                name: event.name,
-                                start_local: event.start_local,
-                                duration: event.duration,
-                                category_id: event.category_id,
-                                currency: event.currency,
-                                image_url: event.image_url,
-                                is_online: event.is_online,
-                                tickets: event.tickets,
-                            };
-
-                            // Handle venue deduplication
-                            if (event.venue) {
-                                if (this.lastVenue && this.lastVenue.name === event.venue.name
-                                    && (this.lastVenue.city || '') === (event.venue.city || '')) {
-                                    body.venue_id = this.lastVenue.id;
-                                } else {
-                                    body.venue = event.venue;
-                                }
-                            }
-
-                            const response = await fetch(@json(route('event.eventbrite_import', ['subdomain' => $role->subdomain])), {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                                    'Accept': 'application/json',
-                                },
-                                body: JSON.stringify(body),
-                            });
-
-                            const data = await response.json();
-
-                            if (response.ok && data.success) {
-                                this.importResults = { ...this.importResults, [event.eventbrite_id]: {
-                                    success: true,
-                                    view_url: data.event.view_url,
-                                    edit_url: data.event.edit_url,
-                                }};
-
-                                // Track venue for deduplication
-                                if (data.venue) {
-                                    this.lastVenue = data.venue;
-                                }
-                            } else {
-                                this.importResults = { ...this.importResults, [event.eventbrite_id]: {
-                                    success: false,
-                                    error: data.error,
-                                }};
-                            }
-                        } catch (error) {
-                            this.importResults = { ...this.importResults, [event.eventbrite_id]: {
-                                success: false,
-                                error: error.message,
-                            }};
-                        }
-
-                        this.importProgress++;
-                        this.importingId = null;
-                    }
-
-                    this.importComplete = true;
-                },
-            },
-        });
-
-        app.mount('#eventbrite-app');
-        document.getElementById('eventbrite-app').classList.add('loaded');
-    </script>
-
     </div>
+
+    {{-- The page's script is resources/js/pages/eventbrite-import.js, named on the request so
+         layouts/app loads it ahead of app.js; what the server tells it is this island, printed
+         after the app's element so it is no part of the template Vue compiles. --}}
+    @php
+        request()->attributes->set('page_vite_entries', array_merge(request()->attributes->get('page_vite_entries', []), ['resources/js/pages/eventbrite-import.js']));
+        $eventbriteImportConfig = [
+            't' => [
+                'connecting' => __('messages.eventbrite_connecting'),
+                'connect' => __('messages.eventbrite_connect'),
+                'ticket' => __('messages.ticket'),
+                'tickets' => __('messages.tickets'),
+                'connectedAs' => __('messages.eventbrite_connected_as', ['name' => ':name']),
+                'importSelected' => __('messages.eventbrite_import_selected', ['count' => ':count']),
+                'importProgress' => __('messages.eventbrite_import_progress', ['current' => ':current', 'total' => ':total']),
+                'connectionFailed' => __('messages.eventbrite_connection_failed'),
+            ],
+            'connectUrl' => route('event.eventbrite_connect', ['subdomain' => $role->subdomain]),
+            'importUrl' => route('event.eventbrite_import', ['subdomain' => $role->subdomain]),
+        ];
+    @endphp
+    <script {!! nonce_attr() !!}>
+        window.EventbriteImportConfig = @json($eventbriteImportConfig);
+    </script>
 </x-app-admin-layout>
