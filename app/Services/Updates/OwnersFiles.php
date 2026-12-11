@@ -117,7 +117,7 @@ final class OwnersFiles
      * What the update that put $version in kept of the owner's files, for the App Update page; empty
      * when it kept nothing, or the version here is another.
      *
-     * @return list<array{path: string, changed: bool, copy: string, failed?: true}>
+     * @return list<array{path: string, changed: bool, copy: string, failed?: true, put_back?: true}>
      */
     public static function lastKept(string $backups, string $version): array
     {
@@ -135,11 +135,12 @@ final class OwnersFiles
      * beside the backup, and says so. The caller asks it once a version (AppUpdateService); a
      * record of what it put back for this version also stops it.
      *
-     * One that could not be put back (a file this process may not write) is said too, `failed`, with
+     * One put back is marked `put_back`, so the page says it was replaced and then put back rather
+     * than kept as it was. One that could not be put back (a file this process may not write) is said too, `failed`, with
      * `copy` the owner's own copy in the backup, and is tried again on the next call: the record
      * stops it only once nothing in it failed.
      *
-     * @return list<array{path: string, changed: bool, copy: string, failed?: true}> what was put back, or could not be
+     * @return list<array{path: string, changed: bool, copy: string, failed?: true, put_back?: true}> what was put back, or could not be
      */
     public static function restoreAfterOldUpdater(string $base, string $backups, string $version): array
     {
@@ -176,7 +177,7 @@ final class OwnersFiles
 
                 // copy() over a file keeps its mode, so what the update left is read as before.
                 if (@copy($installed, $copy) && @copy($kept.'/'.$path, $installed)) {
-                    $said[] = ['path' => $path, 'changed' => $owners->changedSince($path, $copy, (string) $update['from']), 'copy' => self::relative($copy)];
+                    $said[] = ['path' => $path, 'changed' => $owners->changedSince($path, $copy, (string) $update['from']), 'copy' => self::relative($copy), 'put_back' => true];
                 } else {
                     $said[] = ['path' => $path, 'changed' => $owners->changedSince($path, $installed, (string) $update['from']), 'copy' => self::relative($kept.'/'.$path), 'failed' => true];
                 }
@@ -194,7 +195,7 @@ final class OwnersFiles
         return [];
     }
 
-    /** @param  list<array{path: string, changed: bool, copy: string, failed?: true}>  $files */
+    /** @param  list<array{path: string, changed: bool, copy: string, failed?: true, put_back?: true}>  $files */
     private static function writeRecord(string $backups, string $version, array $files): void
     {
         if (! is_dir($backups)) {

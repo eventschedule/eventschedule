@@ -228,7 +228,18 @@ class AppUpdateKeepsOwnersFilesTest extends TestCase
         $this->assertSame(self::EDITED, file_get_contents($base.'/public/.htaccess'));
         $this->assertSame(self::SHIPPED_NEW, file_get_contents($this->newCopy('public/.htaccess')));
         $this->assertSame(self::INI, file_get_contents($base.'/public/.user.ini'), 'only what that update replaced');
-        $this->assertSame([['path' => 'public/.htaccess', 'changed' => true, 'copy' => 'storage/app/update-backup/new-files/public/.htaccess']], OwnersFiles::lastKept(storage_path('app/update-backup'), 'v1.0.101'));
+        $this->assertSame([['path' => 'public/.htaccess', 'changed' => true, 'copy' => 'storage/app/update-backup/new-files/public/.htaccess', 'put_back' => true]], OwnersFiles::lastKept(storage_path('app/update-backup'), 'v1.0.101'));
+
+        // Said as what happened: replaced, then put back. "Kept as it was" read as though the update
+        // had left it alone, for a file that had been gone until this tick.
+        Cache::forget(UpdateProgress::KEY);
+        $this->appUpdatePage()
+            ->assertSee(__('messages.app_update_put_back_changed', ['file' => $this->ltr('public/.htaccess'), 'version' => $this->ltr('v1.0.101'), 'copy' => $this->ltr('storage/app/update-backup/new-files/public/.htaccess')]), false)
+            ->assertDontSee(__('messages.app_update_kept_changed', ['file' => $this->ltr('public/.htaccess'), 'version' => $this->ltr('v1.0.101'), 'copy' => $this->ltr('storage/app/update-backup/new-files/public/.htaccess')]), false);
+
+        // And one this release did not change is a note, said the same way.
+        $note = view('partials.app-update-kept', ['version_installed' => 'v1.0.101', 'kept_files' => [['path' => '.htaccess', 'changed' => false, 'copy' => 'storage/app/update-backup/new-files/.htaccess', 'put_back' => true]]])->render();
+        $this->assertStringContainsString(__('messages.app_update_put_back', ['file' => $this->ltr('.htaccess'), 'copy' => $this->ltr('storage/app/update-backup/new-files/.htaccess')]), $note);
 
         // Once: a later edit of the owner's is theirs, and a later tick leaves it.
         file_put_contents($base.'/public/.htaccess', self::SHIPPED_NEW);
@@ -278,7 +289,7 @@ class AppUpdateKeepsOwnersFilesTest extends TestCase
         AppUpdateService::finishUpdate();
 
         $this->assertSame(self::EDITED, file_get_contents($base.'/public/.htaccess'));
-        $this->assertSame([['path' => 'public/.htaccess', 'changed' => true, 'copy' => 'storage/app/update-backup/new-files/public/.htaccess']], OwnersFiles::lastKept(storage_path('app/update-backup'), 'v1.0.101'));
+        $this->assertSame([['path' => 'public/.htaccess', 'changed' => true, 'copy' => 'storage/app/update-backup/new-files/public/.htaccess', 'put_back' => true]], OwnersFiles::lastKept(storage_path('app/update-backup'), 'v1.0.101'));
 
         // And then once only, as before.
         file_put_contents($base.'/public/.htaccess', self::SHIPPED_NEW);

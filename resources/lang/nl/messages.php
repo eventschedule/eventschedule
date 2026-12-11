@@ -696,6 +696,8 @@ return [
     'app_update_last' => 'Bijgewerkt vanaf :from, :time.',
     'app_update_kept' => 'Je bewerkte bestand :file is behouden zoals het was. Deze versie heeft dat bestand niet gewijzigd, dus er hoeft niets anders te gebeuren. De kopie van deze versie staat in :copy.',
     'app_update_kept_changed' => 'Je bewerkte bestand :file is behouden zoals het was, dus de wijzigingen die :version in dat bestand heeft aangebracht ontbreken, en daar kan een beveiligingsfix bij zitten. Vergelijk het met de nieuwe kopie in :copy en neem die wijzigingen over in het jouwe.',
+    'app_update_put_back' => 'De update heeft je bewerkte bestand :file vervangen door zijn eigen kopie, en het jouwe is teruggezet. Deze versie heeft dat bestand niet gewijzigd, dus er hoeft niets anders te gebeuren. De kopie van deze versie staat in :copy.',
+    'app_update_put_back_changed' => 'De update heeft je bewerkte bestand :file vervangen door zijn eigen kopie, en het jouwe is teruggezet, dus de wijzigingen die :version in dat bestand heeft aangebracht ontbreken, en daar kan een beveiligingsfix bij zitten. Vergelijk het met de nieuwe kopie in :copy en neem die wijzigingen over in het jouwe.',
     'app_update_put_back_failed' => 'De update heeft je bewerkte bestand :file vervangen, en je eigen kopie kon niet worden teruggezet. Die staat in :copy: kopieer hem zelf over :file, of maak :file schrijfbaar, dan wordt hij binnen een uur teruggezet.',
     'app_update_taken_over' => 'De update naar :version is halverwege het kopiëren van de bestanden gestopt en heeft sindsdien niets meer laten horen, dus deze neemt hem over en maakt hem af.',
     'app_update_step_queued' => 'Wachten tot de scheduler de update start',

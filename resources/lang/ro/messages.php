@@ -1233,6 +1233,8 @@ return [
     'app_update_last' => 'Actualizată de la :from, :time.',
     'app_update_kept' => 'Fișierul :file pe care l-ați editat a fost păstrat așa cum era. Această versiune nu a modificat fișierul, deci nu mai trebuie făcut nimic. Copia acestei versiuni se află în :copy.',
     'app_update_kept_changed' => 'Fișierul :file pe care l-ați editat a fost păstrat așa cum era, deci nu conține modificările aduse acestui fișier de :version, care pot include o remediere de securitate. Comparați-l cu noua copie din :copy și adăugați acele modificări în fișierul dumneavoastră.',
+    'app_update_put_back' => 'Actualizarea a înlocuit fișierul :file pe care l-ați editat cu propria copie, iar fișierul dumneavoastră a fost pus la loc. Această versiune nu a modificat fișierul, deci nu mai trebuie făcut nimic. Copia acestei versiuni se află în :copy.',
+    'app_update_put_back_changed' => 'Actualizarea a înlocuit fișierul :file pe care l-ați editat cu propria copie, iar fișierul dumneavoastră a fost pus la loc, deci nu conține modificările aduse acestui fișier de :version, care pot include o remediere de securitate. Comparați-l cu noua copie din :copy și adăugați acele modificări în fișierul dumneavoastră.',
     'app_update_put_back_failed' => 'Actualizarea a înlocuit fișierul :file pe care l-ați editat, iar copia dumneavoastră nu a putut fi pusă la loc. Se află în :copy: copiați-o manual peste :file sau faceți :file inscriptibil și va fi pusă la loc în decurs de o oră.',
     'app_update_taken_over' => 'Actualizarea la :version s-a oprit la jumătatea copierii fișierelor și nu a mai dat niciun semn de atunci, așa că aceasta o preia și o finalizează.',
     'app_update_step_queued' => 'Se așteaptă ca planificatorul să pornească actualizarea',

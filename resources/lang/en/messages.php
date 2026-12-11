@@ -1568,6 +1568,8 @@ return [
     'app_update_last' => 'Updated from :from :time.',
     'app_update_kept' => 'Your edited :file was kept as it was. This version did not change that file, so nothing else is needed. This version\'s copy is in :copy.',
     'app_update_kept_changed' => 'Your edited :file was kept as it was, so it does not have the changes :version made to that file, which may include a security fix. Compare it with the new copy in :copy and add those changes to yours.',
+    'app_update_put_back' => 'The update replaced your edited :file with its own copy, and yours was put back. This version did not change that file, so nothing else is needed. This version\'s copy is in :copy.',
+    'app_update_put_back_changed' => 'The update replaced your edited :file with its own copy, and yours was put back, so it does not have the changes :version made to that file, which may include a security fix. Compare it with the new copy in :copy and add those changes to yours.',
     'app_update_put_back_failed' => 'The update replaced your edited :file, and your copy could not be put back. It is in :copy: copy it over :file by hand, or make :file writable and it is put back within the hour.',
     'app_update_taken_over' => 'The update to :version stopped part way through copying its files and has not been heard from since, so this one takes it over and completes it.',
     'app_update_step_queued' => 'Waiting for the scheduler to start the update',

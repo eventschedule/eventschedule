@@ -1189,6 +1189,8 @@ return [
     'app_update_last' => 'Actualizada desde :from :time.',
     'app_update_kept' => 'Se ha conservado tu archivo :file editado tal como estaba. Esta versión no cambió ese archivo, así que no hace falta nada más. La copia de esta versión está en :copy.',
     'app_update_kept_changed' => 'Se ha conservado tu archivo :file editado tal como estaba, así que no tiene los cambios que :version hizo en ese archivo, que pueden incluir una corrección de seguridad. Compáralo con la nueva copia en :copy y añade esos cambios al tuyo.',
+    'app_update_put_back' => 'La actualización reemplazó tu archivo :file editado por su propia copia, y se restauró el tuyo. Esta versión no cambió ese archivo, así que no hace falta nada más. La copia de esta versión está en :copy.',
+    'app_update_put_back_changed' => 'La actualización reemplazó tu archivo :file editado por su propia copia, y se restauró el tuyo, así que no tiene los cambios que :version hizo en ese archivo, que pueden incluir una corrección de seguridad. Compáralo con la nueva copia en :copy y añade esos cambios al tuyo.',
     'app_update_put_back_failed' => 'La actualización reemplazó tu archivo :file editado y no se pudo restaurar tu copia. Está en :copy: cópiala sobre :file a mano, o haz que :file se pueda escribir y se restaurará en menos de una hora.',
     'app_update_taken_over' => 'La actualización a :version se detuvo a mitad de la copia de sus archivos y no ha dado señales desde entonces, así que esta la retoma y la completa.',
     'app_update_step_queued' => 'Esperando a que el programador de tareas inicie la actualización',
