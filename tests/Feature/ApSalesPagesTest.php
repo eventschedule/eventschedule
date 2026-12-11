@@ -88,7 +88,10 @@ class ApSalesPagesTest extends TestCase
         // Orders go through the one status mark, not a pill drawn here.
         $this->assertSame(1, preg_match_all('/<span class="event-status is-on">\s*'.preg_quote(__('messages.paid'), '/').'/', $html));
         // The page is plain DOM script: the phone cards were the last Alpine on it.
-        $table = substr($html, strpos($html, 'id="sales-table"'), 20000);
+        // The list runs to its pager (the page's script, which used to follow it within 20,000
+        // characters, is a module now, and the next Vue template down the page is the support chat's).
+        $start = strpos($html, 'id="sales-table"');
+        $table = substr($html, $start, strpos($html, 'id="sales-pager"') - $start);
         $this->assertStringNotContainsString('x-data', $table);
         $this->assertStringNotContainsString('@click', $table);
     }
@@ -262,6 +265,47 @@ class ApSalesPagesTest extends TestCase
         // The figures are the kit's strip, not four hand-made cards with icons.
         $this->assertSame(0, substr_count($html, 'dashboard-icon'));
         $this->assertSame(4, substr_count($html, 'class="page-stat"'));
+    }
+
+    /**
+     * The page's script is a Vite module (lane I3) that one island tells which of its parts run:
+     * the server used to leave the tabs' code out of the page, and inside it the Waitlist and
+     * Feedback parts, and the flags keep each part's start-up where it ran. A free schedule on
+     * hosted with someone waiting has tabs and a Waitlist but no Feedback tab, a state a selfhost
+     * browser test cannot reach (every schedule there is Pro).
+     */
+    public function test_the_script_is_a_module_told_which_tabs_the_page_has(): void
+    {
+        $flags = function (string $html): array {
+            $this->assertSame(1, preg_match('/window\.SalesConfig = (\{.*\});/', $html, $island));
+            $config = json_decode($island[1], true);
+
+            return array_intersect_key($config, array_flip(['hasTabs', 'giftCardActions', 'hasWaitlist', 'hasPro']));
+        };
+
+        [$owner] = $this->scheduleWithASale();
+        $html = $this->salesPage($owner);
+        $this->assertContains('resources/js/pages/sales.js', app('request')->attributes->get('page_vite_entries', []));
+        $this->assertSame(0, substr_count($html, 'var salesSortBy'), 'the script is not in the page');
+        $this->assertSame(['hasTabs' => true, 'giftCardActions' => true, 'hasWaitlist' => false, 'hasPro' => true], $flags($html));
+        $this->assertStringContainsString('"waitlistRemoveUrl":'.json_encode(url('/waitlist/remove')), $html);
+
+        $free = $this->createFreeRole(null, 'venue', ['name' => 'Corner Cafe']);
+        $this->assertFalse($free->isPro());
+        $event = $this->createEvent($free, ['tickets_enabled' => true, 'creator_role_id' => $free->id, 'starts_at' => '2026-07-01 23:00:00']);
+        TicketWaitlist::create([
+            'event_id' => $event->id, 'event_date' => '2026-07-01', 'name' => 'Trillian',
+            'email' => 'trillian@gmail.com', 'subdomain' => $free->subdomain, 'status' => 'waiting',
+        ]);
+        $html = $this->salesPage(User::find($free->user_id));
+        $this->assertSame(1, substr_count($html, 'id="tab-waitlist"'));
+        $this->assertSame(0, substr_count($html, 'id="tab-feedback"'));
+        $this->assertSame(['hasTabs' => true, 'giftCardActions' => false, 'hasWaitlist' => true, 'hasPro' => false], $flags($html));
+
+        // The Feedback tab's start-up runs only where the page has that tab.
+        $module = file_get_contents(resource_path('js/pages/sales.js'));
+        $this->assertSame(1, substr_count($module, "if (SalesConfig.hasTabs && SalesConfig.hasPro) {\ndocument.getElementById('tab-feedback')"));
+        $this->assertSame(1, substr_count($module, "if (SalesConfig.hasWaitlist) {\ndocument.getElementById('tab-waitlist')"));
     }
 
     public function test_the_import_page_hangs_from_sales_and_gates_a_free_schedule_by_name(): void
