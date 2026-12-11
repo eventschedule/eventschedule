@@ -472,4 +472,61 @@ class PageScriptsJourneyTest extends DuskTestCase
         $segment = NewsletterSegment::query()->where('name', 'Springfield neighbours')->firstOrFail();
         $this->assertSame(['maude@gmail.com', 'ned@gmail.com'], $segment->segmentUsers()->pluck('email')->map(fn ($e) => strtolower($e))->sort()->values()->all());
     }
+
+    /**
+     * Import from Eventbrite (event/import-eventbrite, its Vue app): a token connects, the events
+     * it lists can be ticked, and Import sends each one and shows its links. Both requests the page
+     * makes would reach Eventbrite through this server, so the browser answers them itself (and
+     * keeps what was sent): what is held is the page's own flow, not Eventbrite's.
+     */
+    public function test_the_eventbrite_import_connects_lists_and_imports(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+        Cache::flush();
+
+        $this->browse(function (Browser $browser) use ($owner) {
+            $this->watchErrors($browser);
+            $browser->driver->executeCustomCommand('/session/:sessionId/goog/cdp/execute', 'POST', [
+                'cmd' => 'Page.addScriptToEvaluateOnNewDocument',
+                'params' => ['source' => <<<'JS'
+                    (function () {
+                        var sent = window.__laneIEventbrite = [];
+                        var real = window.fetch;
+                        var answer = function (body) {
+                            return Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+                        };
+                        window.fetch = function (url, options) {
+                            var u = String(url);
+                            if (/\/import\/eventbrite\/connect$/.test(u)) {
+                                sent.push(['connect', JSON.parse(options.body)]);
+                                return answer({ user_name: 'Lisa', events: [{ eventbrite_id: '101', name: 'Jazz Night', status: 'live', start_local: '2030-01-05 20:00:00', duration: 2, tickets: [], venue: null, is_online: false }] });
+                            }
+                            if (/\/import\/eventbrite\/import$/.test(u)) {
+                                sent.push(['import', JSON.parse(options.body)]);
+                                return answer({ success: true, event: { view_url: '/lisasimpson/jazz-night', edit_url: '/lisasimpson/edit-event/x' } });
+                            }
+                            return real.apply(this, arguments);
+                        };
+                    })();
+                JS],
+            ]);
+
+            $browser->loginAs($owner)->visit('/lisasimpson/import/eventbrite')
+                ->waitFor('#eventbrite-app.loaded #eventbrite-token')
+                ->type('#eventbrite-token', 'secret-token');
+            $browser->script('document.getElementById("eventbrite-token").dispatchEvent(new KeyboardEvent("keyup", { key: "Enter", bubbles: true }));');
+            $browser->waitForText('Jazz Night', 10);
+            $browser->script('document.querySelector("#eventbrite-app input[type=checkbox][value=\"101\"]").click();');
+            $label = __('messages.eventbrite_import_selected', ['count' => 1]);
+            $browser->script('Array.prototype.find.call(document.querySelectorAll("#eventbrite-app button"), function (b) { return b.textContent.trim() === '.json_encode($label).'; }).click();');
+            $browser->waitFor('#eventbrite-app a[href$="/lisasimpson/jazz-night"]', 10);
+
+            $sent = $browser->script('return window.__laneIEventbrite;')[0];
+            $this->assertSame([['connect', ['token' => 'secret-token']]], array_slice($sent, 0, 1));
+            $this->assertSame('import', $sent[1][0] ?? null);
+            $this->assertSame(['101', 'Jazz Night', 'secret-token'], [$sent[1][1]['eventbrite_id'], $sent[1][1]['name'], $sent[1][1]['token']]);
+            $this->assertNoErrors($browser, 'eventbrite import');
+        });
+    }
 }
