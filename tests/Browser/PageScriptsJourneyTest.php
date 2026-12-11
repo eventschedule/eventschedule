@@ -7,6 +7,8 @@ use App\Models\AnalyticsReferrersDaily;
 use App\Models\AppointmentType;
 use App\Models\Event;
 use App\Models\NewsletterSegment;
+use App\Models\ParticipantBooking;
+use App\Models\ParticipantBookingContact;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\Setting;
@@ -609,5 +611,101 @@ class PageScriptsJourneyTest extends DuskTestCase
 
             $this->assertSame([['Maude Flanders', 'maude@gmail.com', $event->id]], TicketWaitlist::query()->get()->map(fn ($w) => [$w->name, $w->email, $w->event_id])->all());
         });
+    }
+
+    /**
+     * A participant's booking card (role/participant-booking): Add contact draws a numbered row from
+     * the template, an agency named on another booking fills in its details, the promo text opens,
+     * and the files and links (a Vue app of its own) add a link through the server. Save keeps the
+     * contact with what was filled in for it.
+     */
+    public function test_the_participant_booking_card_adds_a_contact_and_a_link(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $venue = $this->role($owner, 'venue', 'springfieldhall', 'Springfield Hall');
+
+        $act = new Role;
+        $act->subdomain = 'theband'.strtolower(Str::random(6));
+        $act->type = 'talent';
+        $act->name = 'The Band';
+        $act->timezone = 'America/New_York';
+        $act->save();
+        $owner->roles()->attach($act->id, ['level' => 'follower']);
+
+        $event = new Event;
+        $event->user_id = $owner->id;
+        $event->creator_role_id = $venue->id;
+        $event->name = 'Jazz Night';
+        $event->slug = 'jazz-night';
+        $event->starts_at = Carbon::now()->addDays(10)->setTime(19, 0)->format('Y-m-d H:i:s');
+        $event->duration = 2;
+        $event->save();
+        $event->roles()->attach($venue->id, ['is_accepted' => true]);
+        $event->roles()->attach($act->id, ['is_accepted' => null]);
+
+        // Another booking of the venue's, whose agency the new contact names.
+        $other = new ParticipantBooking(['name' => 'Other Act']);
+        $other->role_id = $venue->id;
+        $other->save();
+        $agent = new ParticipantBookingContact(['label' => 'Agent', 'name' => 'Dana', 'organisation' => 'Big Agency', 'email_address' => 'dana@agency.test', 'phone' => '+1 555 0100', 'website' => 'https://agency.test']);
+        $agent->participant_booking_id = $other->id;
+        $agent->save();
+        Cache::flush();
+
+        $url = route('participant_booking.show', ['subdomain' => 'springfieldhall', 'by' => 'p', 'ref' => UrlUtils::encodeId($act->id)], false);
+
+        $this->browse(function (Browser $browser) use ($owner, $url) {
+            $this->watchErrors($browser);
+            $browser->loginAs($owner)->visit($url)
+                ->waitFor('#participant-add-link')
+                ->waitUntil('! document.querySelector("#participant-items-app[v-cloak]")', 10);
+
+            $rows = fn () => $browser->script('return Array.prototype.map.call(document.querySelectorAll("#participant-contacts .participant-contact legend"), function (l) { return l.textContent.trim(); });')[0];
+            $before = count($rows());
+            $browser->script('document.getElementById("participant-contact-add").scrollIntoView({ block: "center" });');
+            $browser->click('#participant-contact-add');
+            $legends = $rows();
+            $this->assertCount($before + 1, $legends, 'Add contact draws a row');
+            $this->assertSame(__('messages.participant_booking_contact').' '.count($legends), end($legends), 'and numbers it');
+
+            // The agency from the other booking fills in what this row left empty.
+            $browser->script('
+                var rows = document.querySelectorAll("#participant-contacts .participant-contact");
+                var row = rows[rows.length - 1];
+                row.querySelector("input[name$=\"[name]\"]").value = "Moe";
+                var org = row.querySelector("[data-contact-organisation]");
+                org.value = "big agency";
+                org.dispatchEvent(new Event("change", { bubbles: true }));
+            ');
+            $this->assertSame(['dana@agency.test', '+1 555 0100', 'https://agency.test'], $browser->script('
+                var rows = document.querySelectorAll("#participant-contacts .participant-contact");
+                var row = rows[rows.length - 1];
+                return ["email_address", "phone", "website"].map(function (f) { return row.querySelector("[data-contact-field=" + f + "]").value; });
+            ')[0]);
+            $this->assertSame(__('messages.participant_booking_filled_from'), $browser->text('#participant-org-filled'));
+
+            // The promo text opens in place of its button.
+            $browser->script('document.getElementById("participant-promo-open").scrollIntoView({ block: "center" });');
+            $browser->click('#participant-promo-open');
+            $this->assertSame([false, false], $browser->script('return [document.getElementById("participant-promo-body").hidden, !! document.getElementById("participant-promo-open")];')[0]);
+
+            // A link, through the files and links app and the server.
+            $browser->script('document.getElementById("participant-add-link").scrollIntoView({ block: "center" });');
+            $browser->click('#participant-add-link')
+                ->waitFor('#participant-item-url')
+                ->type('#participant-item-label', 'Stage plot')
+                ->type('#participant-item-url', 'https://example.com/plot');
+            $browser->script('Array.prototype.find.call(document.querySelectorAll("#participant-items-app button"), function (b) { return b.textContent.trim() === '.json_encode(__('messages.add')).'; }).click();');
+            $browser->waitFor('#participant-items-app a[href="https://example.com/plot"]', 10);
+            $this->assertNoErrors($browser, 'participant booking');
+
+            $browser->script('document.getElementById("participant-booking-form").requestSubmit();');
+            $browser->waitUsing(15, 200, fn () => ParticipantBookingContact::query()->where('name', 'Moe')->exists(), 'The save never kept the contact.');
+        });
+
+        $moe = ParticipantBookingContact::query()->where('name', 'Moe')->firstOrFail();
+        $this->assertSame(['Big agency', 'dana@agency.test', '+1 555 0100', 'https://agency.test'], [ucfirst(strtolower($moe->organisation)), $moe->email_address, $moe->phone, $moe->website]);
+        $booking = ParticipantBooking::query()->where('participant_id', $act->id)->firstOrFail();
+        $this->assertSame([['link', 'Stage plot', 'https://example.com/plot']], $booking->items()->get()->map(fn ($i) => [$i->kind, $i->label, $i->url])->all());
     }
 }
