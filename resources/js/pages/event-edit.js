@@ -2408,10 +2408,10 @@ if (EventEditConfig.saveAsTemplate) {
       removeTicket(index) {
         // Destroy flatpickr instances before removing
         document.querySelectorAll('.datepicker-ticket-sales-start').forEach(input => {
-          if (input._flatpickr) input._flatpickr.destroy();
+          if (input._flatpickr) { input._flatpickr.destroy(); input._flatpickr = undefined; }
         });
         document.querySelectorAll('.datepicker-ticket-sales-end').forEach(input => {
-          if (input._flatpickr) input._flatpickr.destroy();
+          if (input._flatpickr) { input._flatpickr.destroy(); input._flatpickr = undefined; }
         });
         this.tickets.splice(index, 1);
         if (this.tickets.length > 0) {
@@ -2443,7 +2443,7 @@ if (EventEditConfig.saveAsTemplate) {
       removePromoCode(index) {
         // Destroy flatpickr instances before removing
         document.querySelectorAll('.datepicker-promo-date').forEach(input => {
-          if (input._flatpickr) input._flatpickr.destroy();
+          if (input._flatpickr) { input._flatpickr.destroy(); input._flatpickr = undefined; }
         });
         this.promoCodes.splice(index, 1);
         if (this.promoCodes.length > 0) {
@@ -2856,7 +2856,7 @@ if (EventEditConfig.saveAsTemplate) {
       },
       removeIncludeDate(index) {
         document.querySelectorAll('#recurring-include-dates-items .datepicker-include-date').forEach(input => {
-          if (input._flatpickr) input._flatpickr.destroy();
+          if (input._flatpickr) { input._flatpickr.destroy(); input._flatpickr = undefined; }
         });
         this.recurringIncludeDates.splice(index, 1);
         if (this.recurringIncludeDates.length > 0) {
@@ -2877,7 +2877,7 @@ if (EventEditConfig.saveAsTemplate) {
       },
       removeExcludeDate(index) {
         document.querySelectorAll('#recurring-exclude-dates-items .datepicker-exclude-date').forEach(input => {
-          if (input._flatpickr) input._flatpickr.destroy();
+          if (input._flatpickr) { input._flatpickr.destroy(); input._flatpickr = undefined; }
         });
         this.recurringExcludeDates.splice(index, 1);
         if (this.recurringExcludeDates.length > 0) {
