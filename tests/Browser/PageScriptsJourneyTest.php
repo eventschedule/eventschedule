@@ -20,6 +20,7 @@ use App\Models\TicketWaitlist;
 use App\Models\TranslationOverride;
 use App\Models\TranslationSuggestion;
 use App\Models\User;
+use App\Models\Webhook;
 use App\Services\Translation\TranslationOverrideService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -1513,5 +1514,94 @@ class PageScriptsJourneyTest extends DuskTestCase
         $this->assertSame([20.0, 'USD', 'cash'], [(float) $type->price, $type->currency_code, $type->payment_method]);
         $this->assertSame([true, true], [(bool) $type->ask_phone, (bool) $type->require_phone]);
         $this->assertSame($owner->id, (int) $type->host_user_id);
+    }
+
+    /**
+     * The settings page's own script (profile/edit): with nothing stored it opens the first
+     * section and writes it into the address, holding the page at the top while it loads; a
+     * section pressed (in the list or a phone's header) is shown alone, marked in both, written
+     * into the address and remembered for the next visit; an address changed in place opens what
+     * it names; ?tab= opens a row of the profile and ?highlight= rings the field it names; a
+     * [data-reveal] link shows and hides what it names and puts the cursor in it; a form saved
+     * from inside a row opens that row again on the next page, once, and a save called off is
+     * not remembered. What ProfileTest holds already (an address naming a row, a field or a
+     * block, a refused save, the dots) is not repeated here.
+     */
+    public function test_the_settings_page_opens_remembers_and_reopens_its_sections(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+        Webhook::create(['user_id' => $owner->id, 'url' => 'https://hooks.example.org/in', 'secret' => 's1', 'is_active' => true]);
+
+        $this->browse(function (Browser $browser) use ($owner) {
+            $this->watchErrors($browser);
+            $run = fn (string $js) => $browser->script($js)[0] ?? null;
+            $settled = 'window._settingsLoading === false';
+            $open = function (string $query) use ($browser, $settled) {
+                $browser->visit('/settings?'.$query)->waitUntil('document.readyState === "complete" && '.$settled, 10);
+            };
+            $shown = fn () => $run('return Array.prototype.filter.call(document.querySelectorAll(".section-content"), function (s) { return s.style.display === "block"; }).map(function (s) { return s.id; });');
+            $marked = fn () => $run('return [".section-nav-link.nav-active", ".mobile-section-header.active"].map(function (q) { return Array.prototype.map.call(document.querySelectorAll(q), function (a) { return a.dataset.section; }).join(); });');
+
+            $browser->loginAs($owner)->visit('/settings?v=clear')->waitUntil('document.readyState === "complete" && '.$settled, 10);
+            // The two keys rows used to be remembered by are cleared, since rows start closed.
+            $run('localStorage.removeItem("lastSettingsSection"); sessionStorage.removeItem("settingsOpenRow"); localStorage.setItem("profileActiveTab", "localization"); localStorage.setItem("paymentActiveTab", "payment-url");');
+
+            // Nothing stored: the first section, named in the address, the page at the top, the
+            // profile's save bar with it.
+            $open('v=1');
+            $this->assertSame(['section-profile'], $shown());
+            $this->assertSame(['section-profile', 'section-profile'], $marked());
+            $this->assertSame(['#section-profile', 0, false], $run('return [window.location.hash, window.scrollY, document.getElementById("profile-save-bar-wrap").hidden];'));
+            $this->assertSame([null, null], $run('return [localStorage.getItem("profileActiveTab"), localStorage.getItem("paymentActiveTab")];'));
+
+            // A section pressed in the list: shown alone, marked, in the address, remembered.
+            $run('document.querySelector(".section-nav-link[data-section=\'section-security\']").click();');
+            $this->assertSame(['section-security'], $shown());
+            $this->assertSame(['section-security', 'section-security'], $marked());
+            $this->assertSame(['#section-security', 'section-security', true], $run('return [window.location.hash, localStorage.getItem("lastSettingsSection"), document.getElementById("profile-save-bar-wrap").hidden];'));
+            $open('v=2');
+            $this->assertSame(['section-security'], $shown(), 'The section visited last was not opened again.');
+
+            // A phone's header, and an address changed in place.
+            $run('document.querySelector(".mobile-section-header[data-section=\'section-developers\']").click();');
+            $this->assertSame(['section-developers'], $shown());
+            $this->assertSame(['section-developers', 'section-developers'], $marked());
+            $run('window.location.hash = "#section-payment-methods";');
+            $browser->waitUsing(5, 100, fn () => $shown() === ['section-payment-methods'], 'A changed address did not open its section.');
+
+            // ?tab= opens a row of the profile; ?highlight= rings the field it names.
+            $open('tab=localization');
+            $this->assertSame(['section-profile'], $shown());
+            $browser->assertAttribute('button.profile-tab[data-tab="localization"]', 'aria-expanded', 'true');
+            $open('highlight=suggestions');
+            $this->assertSame(['section-profile'], $shown());
+            $this->assertTrue($run('return document.getElementById("suggestions-field").classList.contains("ring-2");'), 'The field was not ringed.');
+
+            // A [data-reveal] link shows what it names, with the cursor in it, and hides it again.
+            $browser->visit('/settings?v=3#section-webhooks')->waitFor('#section-webhooks', 10)->waitUntil($settled, 10);
+            $reveal = fn () => $run('var f = document.getElementById("webhook-add-form"); var b = document.querySelector("[data-reveal=\'webhook-add-form\']"); return [f.hidden, b.getAttribute("aria-expanded"), document.activeElement ? document.activeElement.id : null];');
+            $this->assertSame([true, 'false'], array_slice($reveal(), 0, 2));
+            $run('document.querySelector("[data-reveal=\'webhook-add-form\']").click();');
+            $this->assertSame([false, 'true', 'webhook_url_new'], $reveal());
+            $run('document.querySelector("[data-reveal=\'webhook-add-form\']").click();');
+            $this->assertSame([true, 'false'], array_slice($reveal(), 0, 2));
+
+            // A form saved from inside a row: that row opens again on the next page, once. A submit
+            // event is dispatched, not a real one, so nothing is posted; one called off is not kept.
+            $browser->visit('/settings?v=4#payment-tab-payment-url')->waitFor('#payment_url', 10)->waitUntil($settled, 10);
+            $run('var f = document.querySelector("#payment-tab-payment-url form"); f.addEventListener("submit", function (e) { e.preventDefault(); }, { once: true }); f.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));');
+            $this->assertNull($run('return sessionStorage.getItem("settingsOpenRow");'), 'A save called off was remembered.');
+            $run('document.querySelector("#payment-tab-payment-url form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));');
+            $this->assertSame('payment:payment-url', $run('return sessionStorage.getItem("settingsOpenRow");'));
+            $open('v=5');
+            $this->assertSame(['section-payment-methods'], $shown());
+            $browser->assertAttribute('button.payment-tab[data-tab="payment-url"]', 'aria-expanded', 'true');
+            $this->assertNull($run('return sessionStorage.getItem("settingsOpenRow");'));
+            $open('v=6');
+            $browser->assertAttribute('button.payment-tab[data-tab="payment-url"]', 'aria-expanded', 'false');
+
+            $this->assertNoErrors($browser, 'settings page');
+        });
     }
 }
