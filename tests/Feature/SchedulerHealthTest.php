@@ -69,15 +69,21 @@ class SchedulerHealthTest extends TestCase
      * the worker died inside it at midnight while ten daily tasks sat below it: none of them ran
      * either day. Only the feed reads and an app update, each for a reason of its own, may follow it;
      * the update is the very last, because it replaces the files the process is running from.
+     *
+     * The automatic update asks for an update (app-auto-update) right before the entry that runs
+     * it, with nothing between. Asked at the top of the hour with every hourly entry still to come,
+     * a long batch let the five-minute request lapse before the same process got to it, or another
+     * minute's process took it and copied the release in while this one went on through its hourly
+     * entries on the old classes.
      */
     public function test_the_demo_reset_runs_after_everything_but_the_feeds_and_an_app_update(): void
     {
         $names = collect($this->events())->map(fn ($event) => $event->description)->values();
 
         $this->assertSame(
-            ['app-setup-demo', 'app-import-feeds', 'app-run-requested-update'],
-            $names->slice(-3)->values()->all(),
-            'app-setup-demo must be third to last in routes/console.php, followed only by app-import-feeds and, last of all, app-run-requested-update'
+            ['app-setup-demo', 'app-import-feeds', 'app-auto-update', 'app-run-requested-update'],
+            $names->slice(-4)->values()->all(),
+            'app-setup-demo must be fourth to last in routes/console.php, followed only by app-import-feeds, app-auto-update and, last of all, app-run-requested-update'
         );
     }
 
