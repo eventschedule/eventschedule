@@ -29,7 +29,12 @@ class GuestSmallTruthsTest extends TestCase
             'creator_role_id' => $role->id,
         ]);
 
-        $html = $this->get($event->fresh()->getGuestUrl($role->subdomain))->assertOk()->getContent();
+        $this->get($event->fresh()->getGuestUrl($role->subdomain))->assertOk();
+
+        // The form's script is a Vite module the page names (lane I); its notes are left out, one of
+        // which says why there is no password.
+        $this->assertContains('resources/js/pages/event-rsvp.js', app('request')->attributes->get('page_vite_entries', []));
+        $html = preg_replace('#^\s*//.*$#m', '', file_get_contents(resource_path('js/pages/event-rsvp.js')));
 
         $save = strpos($html, 'saveFormState() {');
         $restore = strpos($html, 'restoreFormState() {', $save);

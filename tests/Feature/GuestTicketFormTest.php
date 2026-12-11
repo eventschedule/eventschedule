@@ -101,6 +101,10 @@ class GuestTicketFormTest extends TestCase
             $this->assertStringNotContainsString('strtoupper(__(', $source, $view.' says its buttons as the language file has them');
             $this->assertStringNotContainsString('.toUpperCase()', $source, $view.' does not shout a label in script either');
         }
+        // The sign-up form's script is a Vite module since lane I.
+        $module = file_get_contents(resource_path('js/pages/event-rsvp.js'));
+        $this->assertSame(0, preg_match('/(?<![.\w])(?:window\.)?alert\(/', $module), 'the sign-up form\'s script has no alert()');
+        $this->assertStringNotContainsString('.toUpperCase()', $module);
     }
 
     public function test_the_actions_are_one_bar_and_a_ticket_has_no_stripe_down_its_side(): void
@@ -215,6 +219,9 @@ class GuestTicketFormTest extends TestCase
         $page = $this->get($signUp->fresh()->getGuestUrl($role->subdomain).'?rsvp=true')->assertOk()->getContent();
         $this->assertStringContainsString('id="rsvp-problem"', $page, 'fixture: the sign-up form is on the page');
         $this->assertStringContainsString('#rsvp-form [v-cloak] { display: none; }', $page);
+        // Its script is a Vite module the page names on the request, its values one island (lane I).
+        $this->assertContains('resources/js/pages/event-rsvp.js', app('request')->attributes->get('page_vite_entries', []));
+        $this->assertStringContainsString('"waitlistUrl":'.json_encode(route('waitlist.join', ['subdomain' => $role->subdomain])), $page);
     }
 
     public function test_checkout_can_be_pressed_again_after_coming_back_with_the_back_button(): void
