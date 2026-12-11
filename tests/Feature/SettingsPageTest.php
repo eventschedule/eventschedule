@@ -629,6 +629,21 @@ class SettingsPageTest extends TestCase
     }
 
     /**
+     * The page is held at the top while it loads (the browser's own jump to the address's
+     * fragment would otherwise land before the page has chosen a section), and the browser tests
+     * wait on the flag that says when it lets go. Both are set by an inline script AS THE PAGE IS
+     * PARSED, where the page's main script stands: a script that started only once the page had
+     * been parsed would hold nothing before it. The page lets go on window load.
+     */
+    public function test_the_page_is_held_at_the_top_from_the_moment_it_is_parsed(): void
+    {
+        $html = $this->page($this->createOwner());
+
+        $this->assertSame(1, preg_match('/<script nonce="[^"]+">\s*var _scrollGuard = function\(\) \{ window\.scrollTo\(0, 0\); \};\s*window\.addEventListener\(\'scroll\', _scrollGuard\);\s*window\._settingsLoading = true;/', $html), 'the guard and the flag are set inline, as the page is parsed');
+        $this->assertGreaterThan(strpos($html, 'id="section-profile"'), strpos($html, 'var _scrollGuard'), 'after the sections, where the page\'s script stands');
+    }
+
+    /**
      * What the page's script is built on. Which section an address opens is driven in the browser
      * tests; these pin that the two old habits are gone from the page that is served.
      */
