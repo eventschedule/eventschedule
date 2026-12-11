@@ -893,4 +893,45 @@ class PageScriptsJourneyTest extends DuskTestCase
             $this->assertSame([true], $browser->script('return Array.prototype.map.call(document.querySelectorAll("#backup-app input[type=checkbox][value]"), function (b) { return b.checked; }).slice(0, 1);')[0] ?? null);
         });
     }
+
+    /**
+     * The settings page's profile card (profile/partials/update-profile-information-form): a picture
+     * picked for the profile is named and shown before it is saved, and one that is not square says
+     * so in the page's notice; the Localization row says what it holds. These run from the card's own
+     * script, which starts beside the settings page's start-up and must not depend on its order.
+     */
+    public function test_the_profile_card_previews_a_picked_picture_and_says_what_its_rows_hold(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+
+        $this->browse(function (Browser $browser) use ($owner) {
+            $this->watchErrors($browser);
+            $browser->loginAs($owner)->visit('/settings#section-profile')
+                ->waitFor('#name', 10)
+                ->waitUntil('window.FormKit && window.FormKit.isArmed()', 10);
+
+            $summary = trim($browser->script('return document.querySelector(\'button.profile-tab[data-tab="localization"] .event-row-summary\').textContent;')[0]);
+            $this->assertNotSame('', $summary, 'the Localization row says what it holds');
+
+            $browser->script('
+                var canvas = document.createElement("canvas");
+                canvas.width = 40; canvas.height = 20;
+                canvas.getContext("2d").fillRect(0, 0, 40, 20);
+                var bytes = atob(canvas.toDataURL("image/png").split(",")[1]);
+                var array = new Uint8Array(bytes.length);
+                for (var i = 0; i < bytes.length; i++) { array[i] = bytes.charCodeAt(i); }
+                var data = new DataTransfer();
+                data.items.add(new File([array], "wide.png", { type: "image/png" }));
+                var input = document.getElementById("profile_image");
+                input.files = data.files;
+                input.dispatchEvent(new Event("change", { bubbles: true }));
+            ');
+            $browser->waitUntil('! document.getElementById("profile_image_size_warning").hidden', 10);
+            $this->assertSame('wide.png', trim($browser->script('return document.getElementById("profile_image_filename").textContent;')[0]));
+            $this->assertStringStartsWith('data:image/png', $browser->script('return document.getElementById("profile_image_preview").src;')[0]);
+            $this->assertStringContainsString(__('messages.image_not_square'), $browser->script('return document.getElementById("profile_image_size_warning").textContent;')[0]);
+            $this->assertNoErrors($browser, 'profile card');
+        });
+    }
 }
