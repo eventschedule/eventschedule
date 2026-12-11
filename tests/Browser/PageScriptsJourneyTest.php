@@ -867,4 +867,30 @@ class PageScriptsJourneyTest extends DuskTestCase
         $seats = json_decode((string) SaleTicket::query()->where('sale_id', $sale->id)->value('seats'), true);
         $this->assertNotNull($seats[1] ?? null, 'the ticket is checked in');
     }
+
+    /**
+     * The backup tool on the settings page (profile/partials/backup-restore-form, a Vue app of its
+     * own): an address that names one of its two rows opens that row, which is where the Help link
+     * and the user guide point. The page's own start-up rewrites the address to the section's, so
+     * the tool must read the address it was opened with, not the one it finds later.
+     */
+    public function test_the_backup_tool_opens_the_row_an_address_names(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+
+        $this->browse(function (Browser $browser) use ($owner) {
+            $this->watchErrors($browser);
+            foreach (['export' => 'import', 'import' => 'export'] as $tab => $other) {
+                $browser->loginAs($owner)->visit('/settings?row='.$tab.'#backup-tab-'.$tab)
+                    ->waitFor('#backup-tab-'.$tab, 10)
+                    ->assertAttribute('#backup-app button.event-subrow[data-tab="'.$tab.'"]', 'aria-expanded', 'true')
+                    ->assertAttribute('#backup-app button.event-subrow[data-tab="'.$other.'"]', 'aria-expanded', 'false')
+                    ->assertMissing('#backup-tab-'.$other);
+                $this->assertNoErrors($browser, 'backup '.$tab);
+            }
+            // The export row lists the account's schedule, ticked.
+            $this->assertSame([true], $browser->script('return Array.prototype.map.call(document.querySelectorAll("#backup-app input[type=checkbox][value]"), function (b) { return b.checked; }).slice(0, 1);')[0] ?? null);
+        });
+    }
 }
