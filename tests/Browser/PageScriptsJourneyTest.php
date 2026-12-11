@@ -6,6 +6,7 @@ use App\Models\AnalyticsDaily;
 use App\Models\AnalyticsReferrersDaily;
 use App\Models\AppointmentType;
 use App\Models\Event;
+use App\Models\EventFeedback;
 use App\Models\NewsletterSegment;
 use App\Models\ParticipantBooking;
 use App\Models\ParticipantBookingContact;
@@ -932,6 +933,196 @@ class PageScriptsJourneyTest extends DuskTestCase
             $this->assertStringStartsWith('data:image/png', $browser->script('return document.getElementById("profile_image_preview").src;')[0]);
             $this->assertStringContainsString(__('messages.image_not_square'), $browser->script('return document.getElementById("profile_image_size_warning").textContent;')[0]);
             $this->assertNoErrors($browser, 'profile card');
+        });
+    }
+
+    /** A ticketed event on the schedule, with one ticket type, for the sales page's journeys. */
+    private function salesEvent(User $owner, Role $role): array
+    {
+        $event = new Event;
+        $event->user_id = $owner->id;
+        $event->creator_role_id = $role->id;
+        $event->name = 'Jazz Night';
+        $event->slug = 'jazz-night';
+        $event->starts_at = Carbon::now()->addDays(10)->setTime(19, 0)->format('Y-m-d H:i:s');
+        $event->duration = 2;
+        $event->tickets_enabled = true;
+        $event->ticket_currency_code = 'USD';
+        $event->save();
+        $event->roles()->attach($role->id, ['is_accepted' => true]);
+
+        $ticket = new Ticket;
+        $ticket->event_id = $event->id;
+        $ticket->type = 'Balcony';
+        $ticket->quantity = 500;
+        $ticket->price = 0;
+        $ticket->save();
+
+        return [$event->fresh(), $ticket];
+    }
+
+    private function salesSale(Event $event, Ticket $ticket, string $name, array $extra = []): Sale
+    {
+        $sale = new Sale;
+        $sale->forceFill($extra + [
+            'event_id' => $event->id,
+            'subdomain' => 'lisasimpson',
+            'name' => $name,
+            'email' => Str::slug($name).'@gmail.com',
+            'event_date' => $event->saleEventDateFromStartsAt(),
+            'status' => 'paid',
+            'payment_method' => 'cash',
+            'payment_amount' => 0,
+            'secret' => strtolower(Str::random(32)),
+        ]);
+        $sale->save();
+        $line = new SaleTicket;
+        $line->sale_id = $sale->id;
+        $line->ticket_id = $ticket->id;
+        $line->quantity = 1;
+        $line->seats = json_encode([1 => null]);
+        $line->save();
+
+        return $sale;
+    }
+
+    /** The text of the rows of one list on the sales page, each row's first cell. */
+    private function firstCells(Browser $browser, string $table): array
+    {
+        return $browser->script('return Array.prototype.map.call(document.querySelectorAll("'.$table.' table.page-table tbody tr"), function (r) { var c = r.querySelector("td"); return c ? c.textContent.trim() : ""; });')[0];
+    }
+
+    /**
+     * The sales page (ticket/sales) with all of its tabs: the Waitlist and Feedback panes are
+     * fetched the first time their tab is pressed, sorted by a heading (the page's sort handler,
+     * which sits outside the tabs' own code and calls their loaders), paged by their own links,
+     * and act on a row (Remove someone waiting, Resend a feedback request). An address that names
+     * a tab opens it as the page loads.
+     */
+    public function test_the_sales_page_tabs_load_sort_page_and_act(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $role = $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+        [$event, $ticket] = $this->salesEvent($owner, $role);
+        $date = $event->saleEventDateFromStartsAt();
+
+        // 51 waiting, one page and one more: the oldest is the one the second page holds.
+        TicketWaitlist::forceCreate(['event_id' => $event->id, 'event_date' => $date, 'name' => 'Zelda Oldest', 'email' => 'zelda@gmail.com',
+            'subdomain' => 'lisasimpson', 'status' => 'waiting', 'locale' => 'en', 'created_at' => now()->subHours(5), 'updated_at' => now()]);
+        foreach (range(1, 50) as $i) {
+            TicketWaitlist::forceCreate(['event_id' => $event->id, 'event_date' => $date, 'name' => sprintf('Waiter %02d', $i), 'email' => 'waiter'.$i.'@gmail.com',
+                'subdomain' => 'lisasimpson', 'status' => 'waiting', 'locale' => 'en', 'created_at' => now()->subMinutes(60 - $i), 'updated_at' => now()]);
+        }
+
+        // 51 answers, the same shape, and one guest asked who has not answered.
+        foreach (array_merge(['Oldest Rater'], array_map(fn ($i) => sprintf('Rater %02d', $i), range(1, 50))) as $n => $name) {
+            $sale = $this->salesSale($event, $ticket, $name, ['feedback_sent_at' => now()->subDays(2)]);
+            $feedback = new EventFeedback;
+            $feedback->forceFill(['event_id' => $event->id, 'sale_id' => $sale->id, 'event_date' => $date, 'rating' => 4, 'comment' => 'Lovely '.$name,
+                'created_at' => now()->subMinutes(120 - $n), 'updated_at' => now()]);
+            $feedback->save();
+        }
+        $this->salesSale($event, $ticket, 'Awaiting Buyer', ['feedback_sent_at' => now()->subDay()]);
+        Cache::flush();
+
+        $this->browse(function (Browser $browser) use ($owner) {
+            $this->watchErrors($browser);
+            $browser->loginAs($owner)->visit('/sales')->waitFor('#sales-tabs');
+            $browser->script('window.confirm = function () { return true; };');
+
+            // Waitlist: pressed, fetched, newest first.
+            $browser->click('#tab-waitlist');
+            $browser->waitUsing(10, 100, fn () => count($this->firstCells($browser, '#waitlist-table')) === 50, 'The waitlist was never fetched.');
+            $browser->assertAttribute('#tab-waitlist', 'aria-selected', 'true');
+            $this->assertFalse($browser->script('return document.getElementById("waitlist-panel").hidden;')[0]);
+            $this->assertStringContainsString('Waiter 50', $this->firstCells($browser, '#waitlist-table')[0]);
+
+            // Sorted by name: the page's sort handler asks the waitlist again.
+            $browser->script('document.querySelector("#waitlist-table [data-sort=\"name\"]").click();');
+            $browser->waitUsing(10, 100, fn () => str_contains($this->firstCells($browser, '#waitlist-table')[0] ?? '', 'Waiter 01'), 'The waitlist was never sorted.');
+
+            // Its second page, fetched in place, holds the one left.
+            $browser->script('Array.prototype.find.call(document.querySelectorAll("#waitlist-table nav[role=navigation] a"), function (a) { return /[?&]page=2/.test(a.href); }).click();');
+            $browser->waitUsing(10, 100, fn () => count($this->firstCells($browser, '#waitlist-table')) === 1, 'The waitlist\'s second page never came.');
+            $this->assertStringContainsString('Zelda Oldest', $this->firstCells($browser, '#waitlist-table')[0]);
+            $this->assertStringContainsString('/sales', $browser->driver->getCurrentURL(), 'paged in place');
+
+            // Removed: the row's own button, the server, a toast, the list asked again.
+            $browser->script('document.querySelector("#waitlist-table .js-waitlist-remove").click();');
+            $browser->waitUsing(10, 100, fn () => TicketWaitlist::query()->count() === 50, 'Remove never reached the server.');
+            $browser->waitUsing(10, 100, fn () => str_contains($browser->script('return Array.prototype.map.call(document.querySelectorAll(".toastify"), function (t) { return t.textContent; }).join(" ");')[0], __('messages.waitlist_removed')), 'No toast said it was removed.');
+            $this->assertNoErrors($browser, 'waitlist tab');
+
+            // Feedback: pressed, fetched, newest first, with the guest still to answer.
+            $browser->click('#tab-feedback');
+            $browser->waitFor('#feedback-table [data-resend-feedback]', 10);
+            $this->assertTrue($browser->script('return document.getElementById("waitlist-panel").hidden;')[0]);
+            $this->assertStringContainsString('Rater 50', $browser->script('return document.getElementById("feedback-table").textContent;')[0]);
+
+            // Sorted by who answered, then its second page: the last name in that order.
+            $browser->script('document.querySelector("#feedback-table [data-sort=\"attendee_name\"]").click();');
+            $browser->waitUsing(10, 100, fn () => str_contains(implode('|', $this->firstCells($browser, '#feedback-table')), 'Oldest Rater'), 'The feedback was never sorted.');
+            $browser->script('Array.prototype.find.call(document.querySelectorAll("#feedback-table nav[role=navigation] a"), function (a) { return /feedback_page=2/.test(a.href); }).click();');
+            $browser->waitUsing(10, 100, fn () => ! str_contains($browser->script('return document.getElementById("feedback-table").textContent;')[0], 'Rater 49'), 'The feedback\'s second page never came.');
+            $this->assertStringContainsString('Lovely Rater 50', $browser->script('return document.getElementById("feedback-table").textContent;')[0]);
+
+            // Resend: the server answers (sent, or this install sends no mail) and the page says so.
+            $browser->script('document.querySelectorAll(".toastify").forEach(function (t) { t.remove(); });');
+            $browser->script('document.querySelector("#feedback-table [data-resend-feedback]").click();');
+            $browser->waitUsing(10, 100, function () use ($browser) {
+                $said = $browser->script('return Array.prototype.map.call(document.querySelectorAll(".toastify"), function (t) { return t.textContent; }).join(" ");')[0];
+
+                return str_contains($said, __('messages.email_not_configured')) || str_contains($said, __('messages.email_sent_successfully'));
+            }, 'Resend never said what happened.');
+            $this->assertNoErrors($browser, 'feedback tab');
+
+            // An address that names a tab opens it on arrival.
+            $browser->visit('/sales?tab=feedback')->waitFor('#feedback-table [data-resend-feedback]', 10)
+                ->assertAttribute('#tab-feedback', 'aria-selected', 'true')
+                ->assertAttribute('#tab-sales', 'aria-selected', 'false');
+            $this->assertNoErrors($browser, 'feedback by address');
+        });
+    }
+
+    /**
+     * The sales page as an account that runs no schedule (no tabs at all: the page's tab code is
+     * left out) and as an owner with no one waiting (tabs, but no Waitlist tab): the list's own
+     * controls still answer, and the parts left out do not run.
+     */
+    public function test_the_sales_page_without_tabs_or_a_waitlist(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $role = $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+        [$event, $ticket] = $this->salesEvent($owner, $role);
+        $this->salesSale($event, $ticket, 'Ned Flanders');
+        $buyer = $this->person('Bart Simpson', 'bart@gmail.com');
+        Cache::flush();
+
+        $this->browse(function (Browser $browser) use ($owner, $buyer) {
+            $this->watchErrors($browser);
+
+            $browser->loginAs($buyer)->visit('/sales')->waitFor('#filter')
+                ->assertMissing('#sales-tabs')
+                ->assertMissing('#export-sales');
+            $this->assertTrue($browser->script('return document.getElementById("clear-filter").hidden;')[0]);
+            $browser->type('#filter', 'Ned');
+            $this->assertFalse($browser->script('return document.getElementById("clear-filter").hidden;')[0], 'typing shows Clear');
+            $browser->script('document.getElementById("clear-filter").click();');
+            $this->assertTrue($browser->script('return document.getElementById("clear-filter").hidden;')[0]);
+            $this->assertSame('', $browser->value('#filter'));
+            $this->assertNoErrors($browser, 'sales without tabs');
+
+            $browser->logout();
+            $browser->loginAs($owner)->visit('/sales')->waitFor('#sales-tabs')
+                ->assertMissing('#tab-waitlist')
+                ->assertPresent('#tab-feedback');
+            $browser->waitForText('Ned Flanders', 10);
+            // The filter asks the server again: a name nobody has empties the list.
+            $browser->type('#filter', 'Nobody Here');
+            $browser->waitUsing(10, 100, fn () => ! str_contains($browser->script('return document.getElementById("sales-table").textContent;')[0], 'Ned Flanders'), 'The filter never asked again.');
+            $browser->click('#tab-feedback');
+            $browser->waitUsing(10, 100, fn () => $browser->script('return document.getElementById("feedback-table").children.length > 0;')[0], 'The feedback was never fetched.');
+            $this->assertNoErrors($browser, 'sales without a waitlist');
         });
     }
 }
