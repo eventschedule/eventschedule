@@ -1286,4 +1286,139 @@ class PageScriptsJourneyTest extends DuskTestCase
 
         $this->assertEquals(['2027-03-01' => [], '2027-03-02' => [['start' => '10:00', 'end' => '12:00']]], $type->fresh()->date_overrides);
     }
+
+    /**
+     * A new type in the Appointments tab's editor (role/partials/appointment-editor), every control
+     * its script drives: a duration chip writes the minutes and a typed number lights its chip; a
+     * day gets a second range, is copied onto the week, and a day switched off can no longer be
+     * copied from; an override date is opened, given hours and a second one left closed; the
+     * location type shows its own field only; Paid shows the amount and the methods and Free posts
+     * a zero; asking for a phone offers requiring it; the host names the hours; a change arms the
+     * leave guard. Save stores what the page showed.
+     */
+    public function test_the_appointment_editor_sets_up_a_type_and_saves_it(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $role = $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+
+        $this->browse(function (Browser $browser) use ($owner) {
+            $this->watchErrors($browser);
+            $browser->loginAs($owner)->visit('/lisasimpson/appointments?new=1')->waitFor('#appt-editor-form');
+            $browser->waitUsing(10, 100, fn () => $browser->script('return document.readyState === "complete";')[0], 'The page never finished loading.');
+            $run = fn (string $js) => $browser->script($js)[0] ?? null;
+            $leaveAsks = fn () => $run('var e = new Event("beforeunload", { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented;');
+            $this->assertFalse($leaveAsks(), 'The leave guard asked before anything changed.');
+            // A change event alone arms it, and so does an input event alone; saving disarms it
+            // (a submit event that is not a real one runs the page's listeners without leaving).
+            $saved = fn () => $run('document.getElementById("appt-editor-form").dispatchEvent(new Event("submit", { cancelable: true }));');
+            $run('document.getElementById("slot_interval_minutes").dispatchEvent(new Event("change", { bubbles: true }));');
+            $this->assertTrue($leaveAsks(), 'A change event did not arm the leave guard.');
+            $saved();
+            $this->assertFalse($leaveAsks(), 'Saving left the leave guard armed.');
+            $run('document.getElementById("appt_name").dispatchEvent(new Event("input", { bubbles: true }));');
+            $this->assertTrue($leaveAsks(), 'An input event did not arm the leave guard.');
+            $saved();
+
+            // Duration: a chip writes the number, a typed number lights its chip.
+            $pressed = fn () => $run('return Array.prototype.filter.call(document.querySelectorAll(".duration-chip"), function (c) { return c.classList.contains("bg-white"); }).map(function (c) { return c.dataset.duration; });');
+            $this->assertSame(['30'], $pressed());
+            $run('document.querySelector(".duration-chip[data-duration=\'60\']").click();');
+            $this->assertSame('60', $run('return document.getElementById("duration_minutes").value;'));
+            $this->assertSame(['60'], $pressed());
+            $run('var d = document.getElementById("duration_minutes"); d.value = "45"; d.dispatchEvent(new Event("input", { bubbles: true }));');
+            $this->assertSame(['45'], $pressed());
+
+            // Weekly hours: Monday gets a second range and is copied onto the week.
+            $day = fn (string $n) => 'document.querySelector("#weekly-hours .day-row[data-day=\''.$n.'\']")';
+            $copyOff = fn () => $run('return Array.prototype.map.call(document.querySelectorAll("#weekly-hours .day-row"), function (r) { return r.dataset.day + ":" + (r.querySelector(".copy-to-days").disabled ? "off" : "on"); });');
+            $this->assertSame(['1:on', '2:on', '3:on', '4:on', '5:on', '6:off', '0:off'], $copyOff());
+            // A range added to a day that is off switches the day on.
+            $run($day('0').'.querySelector(".add-range").click();');
+            $this->assertSame([true, 1], $run('var r = '.$day('0').'; return [r.querySelector(".day-enabled").checked, r.querySelectorAll(".range-row").length];'));
+            $this->assertSame(['1:on', '2:on', '3:on', '4:on', '5:on', '6:off', '0:on'], $copyOff());
+            $run($day('1').'.querySelector(".add-range").click();');
+            $run('var rows = '.$day('1').'.querySelectorAll(".range-row"); rows[0].querySelector(".range-end").value = "12:00"; rows[1].querySelector(".range-start").value = "18:00"; rows[1].querySelector(".range-end").value = "20:00";');
+            $run($day('1').'.querySelector(".copy-to-days").click();');
+            $this->assertSame(['1:on', '2:on', '3:on', '4:on', '5:on', '6:on', '0:on'], $copyOff());
+            $run($day('6').'.querySelector(".day-enabled").click();');
+            $this->assertSame(['1:on', '2:on', '3:on', '4:on', '5:on', '6:off', '0:on'], $copyOff());
+            $run($day('2').'.querySelectorAll(".remove-range")[1].click();');
+
+            // Date overrides: one with hours, one closed, one added and removed.
+            $run('var b = document.getElementById("add-override"); b.click(); b.click(); b.click();');
+            $this->assertSame(3, $run('return document.querySelectorAll("#date-overrides .override-row").length;'));
+            $run('document.querySelectorAll("#date-overrides .override-row")[2].querySelector(".remove-override").click();');
+            $this->assertSame(2, $run('return document.querySelectorAll("#date-overrides .override-row").length;'));
+            $run('var rows = document.querySelectorAll("#date-overrides .override-row"); rows[0].querySelector(".appt-override-date")._flatpickr.setDate("2027-04-05", true); rows[1].querySelector(".appt-override-date")._flatpickr.setDate("2027-04-06", true);');
+            $first = 'document.querySelectorAll("#date-overrides .override-row")[0]';
+            $closedParts = fn () => $run('var r = '.$first.'; return [r.querySelector(".ranges").classList.contains("hidden"), r.querySelector(".add-range").classList.contains("hidden")];');
+            $this->assertSame([true, true], $closedParts());
+            $run($first.'.querySelector(".override-closed").click();');
+            $this->assertSame([false, false], $closedParts());
+            $run($first.'.querySelector(".add-range").click();');
+            $run('var rr = '.$first.'.querySelector(".range-row"); rr.querySelector(".range-start").value = "13:00"; rr.querySelector(".range-end").value = "15:00";');
+            // The second is given hours and closed again: closed posts no hours, whatever is under it.
+            $second = 'document.querySelectorAll("#date-overrides .override-row")[1]';
+            $run($second.'.querySelector(".override-closed").click(); '.$second.'.querySelector(".add-range").click(); '.$second.'.querySelector(".override-closed").click();');
+            $this->assertSame([1, true], $run('var r = '.$second.'; return [r.querySelectorAll(".range-row").length, r.querySelector(".ranges").classList.contains("hidden")];'));
+
+            // Location: the chosen type's field only, the others switched off.
+            $locs = fn () => $run('return ["location_address", "location_url", "location_phone"].map(function (id) { var f = document.getElementById(id); return id + ":" + (f.disabled ? "off" : "on") + ":" + f.closest(".loc-group").style.display; });');
+            $this->assertSame(['location_address:on:block', 'location_url:off:none', 'location_phone:off:none'], $locs());
+            $run('document.querySelector("input[name=location_type][value=online]").click();');
+            $this->assertSame(['location_address:off:none', 'location_url:on:block', 'location_phone:off:none'], $locs());
+            $run('document.getElementById("location_url").value = "https://meet.example.com/lisa";');
+
+            // Price: Paid shows the amount and the methods, Free posts a zero and hides them.
+            $priceShown = fn () => $run('return [document.getElementById("price-fields").style.display, document.getElementById("payment-methods").style.display, Array.prototype.filter.call(document.querySelectorAll(".price-mode-chip"), function (c) { return c.classList.contains("bg-white"); }).map(function (c) { return c.dataset.priceMode; }).join()];');
+            $this->assertSame(['none', 'none', 'free'], $priceShown());
+            $run('document.querySelector(".price-mode-chip[data-price-mode=paid]").click();');
+            $this->assertSame(['', '', 'paid'], $priceShown());
+            $run('document.getElementById("price_input").value = "20";');
+            $run('document.querySelector(".price-mode-chip[data-price-mode=free]").click();');
+            $this->assertSame(['none', 'none', 'free'], $priceShown());
+            $this->assertSame('0', $run('return document.getElementById("price_input").value;'));
+            $run('document.querySelector(".price-mode-chip[data-price-mode=paid]").click(); document.getElementById("price_input").value = "20"; document.getElementById("currency_code").value = "USD";');
+
+            // The phone: requiring it is offered once it is asked for.
+            $this->assertTrue($run('return document.getElementById("require-phone-row").classList.contains("hidden");'));
+            $run('document.getElementById("ask_phone").click();');
+            $this->assertFalse($run('return document.getElementById("require-phone-row").classList.contains("hidden");'));
+            $run('document.getElementById("require_phone").click();');
+
+            // The host names the hours, the help line and what guests see.
+            $this->assertSame(__('messages.appointments_weekly_hours'), $run('return document.getElementById("appt-hours-heading").textContent;'));
+            $run('var s = document.getElementById("host_user_id"); s.value = '.json_encode(UrlUtils::encodeId($owner->id)).'; s.dispatchEvent(new Event("change", { bubbles: true }));');
+            $this->assertSame([
+                __('messages.appointments_host_hours', ['name' => 'Lisa Simpson']),
+                __('messages.appointments_host_help', ['name' => 'Lisa Simpson']),
+                __('messages.appointments_host_guests_see', ['text' => __('messages.appointments_with_host', ['name' => 'Lisa Simpson'])]),
+                false,
+            ], $run('return [document.getElementById("appt-hours-heading").textContent, document.getElementById("appt-host-help").textContent, document.getElementById("appt-host-guests").textContent, document.getElementById("appt-host-more").classList.contains("hidden")];'));
+
+            $this->assertTrue($leaveAsks(), 'A change did not arm the leave guard.');
+            // Cancel leaves through the app-wide flag, and saving disarms the guard: a submit event
+            // that is not a real one runs the page's listeners without leaving it.
+            $run('window._skipUnsavedWarning = true;');
+            $this->assertFalse($leaveAsks(), 'The leave guard asked after Cancel.');
+            $run('window._skipUnsavedWarning = false;');
+            $run('document.getElementById("appt-editor-form").dispatchEvent(new Event("submit", { cancelable: true }));');
+            $this->assertFalse($leaveAsks(), 'Saving left the leave guard armed.');
+            $this->assertNoErrors($browser, 'appointment editor');
+            $run('document.querySelector("#appt-editor-form button[type=submit]").click();');
+            $browser->waitUsing(15, 200, fn () => ! str_contains($browser->driver->getCurrentURL(), 'new=1'), 'Save never left the editor.');
+        });
+
+        $type = AppointmentType::query()->where('role_id', $role->id)->sole();
+        $both = [['start' => '09:00', 'end' => '12:00'], ['start' => '18:00', 'end' => '20:00']];
+        $windows = $type->weekly_windows;
+        ksort($windows);
+        $this->assertEquals([0 => $both, 1 => $both, 2 => [$both[0]], 3 => $both, 4 => $both, 5 => $both, 6 => []], $windows);
+        $this->assertEquals(['2027-04-05' => [['start' => '13:00', 'end' => '15:00']], '2027-04-06' => []], $type->date_overrides);
+        $this->assertSame(45, (int) $type->duration_minutes);
+        $this->assertSame(['online', 'https://meet.example.com/lisa', null], [$type->location_type, $type->location_url, $type->location_address]);
+        $this->assertSame([20.0, 'USD', 'cash'], [(float) $type->price, $type->currency_code, $type->payment_method]);
+        $this->assertSame([true, true], [(bool) $type->ask_phone, (bool) $type->require_phone]);
+        $this->assertSame($owner->id, (int) $type->host_user_id);
+    }
 }
