@@ -6,8 +6,10 @@ use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
 use App\Models\TicketWaitlist;
 use App\Models\User;
+use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -37,7 +39,7 @@ class ApSalesPagesTest extends TestCase
         // No page here may reach the network: the suite loads the developer's .env, where real
         // tokens live, and a page that asks an outside service (the Domains page asked
         // DigitalOcean) would do it for real on every run. A request nothing faked throws.
-        \Illuminate\Support\Facades\Http::preventStrayRequests();
+        Http::preventStrayRequests();
 
         // The Sales list hides past events by default; the fixtures stay ahead of this clock.
         $this->travelTo('2026-06-15 12:00:00');
@@ -180,7 +182,7 @@ class ApSalesPagesTest extends TestCase
         $this->assertStringNotContainsString('page-title', $fetched);
         $this->assertSame(1, substr_count($fetched, 'Slartibartfast'));
         $this->assertSame(1, substr_count($fetched, 'js-waitlist-remove'), 'one Remove per person, for every width');
-        $this->assertSame(1, substr_count($fetched, 'data-id="'.\App\Utils\UrlUtils::encodeId($entry->id).'"'));
+        $this->assertSame(1, substr_count($fetched, 'data-id="'.UrlUtils::encodeId($entry->id).'"'));
 
         // Nobody waiting for something still to come: the list says so, and where the rest are.
         $this->travelTo('2026-08-01 12:00:00');
@@ -269,7 +271,7 @@ class ApSalesPagesTest extends TestCase
         [$owner, $role, $event] = $this->scheduleWithASale();
 
         $html = $this->actingAs($owner)
-            ->get(route('sales.import', ['role_id' => \App\Utils\UrlUtils::encodeId($role->id), 'event_id' => \App\Utils\UrlUtils::encodeId($event->id)]))
+            ->get(route('sales.import', ['role_id' => UrlUtils::encodeId($role->id), 'event_id' => UrlUtils::encodeId($event->id)]))
             ->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($html, 'class="page-title"'));
@@ -278,12 +280,15 @@ class ApSalesPagesTest extends TestCase
         // The Vue apps and what the form posts are as they were.
         $this->assertSame(1, substr_count($html, 'id="event-picker-app"'));
         $this->assertSame(1, substr_count($html, 'id="import-attendees-app"'));
+        // Its script is a Vite module the page names on the request, its values one island (lane I).
+        $this->assertContains('resources/js/pages/attendee-import.js', app('request')->attributes->get('page_vite_entries', []));
+        $this->assertStringContainsString('"submitUrl":'.json_encode(route('sales.import_store')), $html);
 
         $free = $this->createFreeRole($owner, 'venue', ['name' => 'Corner Cafe']);
         $this->assertFalse($free->fresh()->isPro());
 
         $gated = $this->actingAs($owner->fresh())
-            ->get(route('sales.import', ['role_id' => \App\Utils\UrlUtils::encodeId($free->id)]))
+            ->get(route('sales.import', ['role_id' => UrlUtils::encodeId($free->id)]))
             ->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($gated, 'id="role-filter"'), 'another schedule can still be chosen');
