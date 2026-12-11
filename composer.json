@@ -25,6 +25,7 @@
         "stripe/stripe-php": "^16.4"
     },
     "require-dev": {
+        "baer-software/larabeacon": "^3.6",
         "barryvdh/laravel-debugbar": "^3.13",
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.14",
