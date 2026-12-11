@@ -19,7 +19,7 @@ return [
     'resources/views/boost/create-advanced.blade.php' => 346,
     'resources/views/boost/create.blade.php' => 235,
     'resources/views/components/ai-generate-modal.blade.php' => 562,
-    'resources/views/event/edit.blade.php' => 253, // the event form's data island (window.EventEditConfig), values not code: lane B2 shrinks it as stage B gives each section's values to its component. 249 -> 250 by hand: the agenda maker's Publish hands the form one more value (48f5e9017); 250 -> 253, the flyer maker's three (6121458ed)
+    'resources/views/event/edit.blade.php' => 248, // the event form's data island (window.EventEditConfig), values not code: lane B2 shrinks it as stage B gives each section's values to its component. 249 -> 250 by hand: the agenda maker's Publish hands the form one more value (48f5e9017); 250 -> 253, the flyer maker's three (6121458ed); 253 -> 248, the Lineup's values to its component (lane B3)
     'resources/views/event/partials/booking-request-script.blade.php' => 690,
     'resources/views/event/partials/guest-submit-script.blade.php' => 1244,
     'resources/views/event/tickets.blade.php' => 1315,

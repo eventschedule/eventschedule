@@ -214,6 +214,7 @@ class AddPerformersSettingTest extends TestCase
         $this->assertSame([UrlUtils::encodeId($act->id)], array_column(json_decode($seed[1], true), 'id'));
         $this->assertStringContainsString('data-section="section-participants"', $html);
         $this->assertStringNotContainsString('id="performers-adding-off"', $html);
+        $this->assertFalse($this->lineupSetup($html)['addingOff']);
     }
 
     public function test_off_an_event_with_performers_offers_them_to_be_removed_only(): void
@@ -230,10 +231,21 @@ class AddPerformersSettingTest extends TestCase
         $this->assertStringContainsString('name="members_submitted"', $html, 'a removal is still saved');
         $this->assertStringContainsString('id="performers-adding-off"', $html);
         $this->assertStringContainsString(e(__('messages.performers_adding_off')), $html);
-        $this->assertStringNotContainsString('id="add-member-btn"', $html, 'nothing adds one');
-        $this->assertStringNotContainsString('id="member_name"', $html);
-        $this->assertStringNotContainsString('@click="showAddMemberForm"', $html);
-        $this->assertStringContainsString('@click="removeMember(member)"', $html);
+        // The Lineup (EventLineup.vue) is told so, and draws its rows' Remove and nothing that adds one.
+        $this->assertTrue($this->lineupSetup($html)['addingOff'], 'nothing adds one');
+        $lineup = file_get_contents(resource_path('js/pages/event-edit/EventLineup.vue'));
+        $this->assertStringContainsString('<button v-if="! setup.addingOff && !member.user_id" @click="editMember(member)"', $lineup);
+        $this->assertStringContainsString('<div v-if="! setup.addingOff && !showMemberTypeRadio" class="mt-3">', $lineup);
+        $this->assertStringContainsString('<fieldset v-if="! setup.addingOff"', $lineup);
+        $this->assertStringContainsString('<button v-if="!(roleIsTalent && member.id === roleEncodedId)" @click="removeMember(member)"', $lineup);
+    }
+
+    /** The Lineup's settings as the page's data island hands them to EventLineup.vue. */
+    private function lineupSetup(string $html): array
+    {
+        $this->assertSame(1, preg_match('/^\s*lineupSetup: (.*),\s*$/m', $html, $seed));
+
+        return json_decode($seed[1], true);
     }
 
     public function test_off_a_new_event_has_no_participants_tab(): void

@@ -20,7 +20,9 @@ import EventPolls from './event-edit/EventPolls.vue';
 import EventSponsors from './event-edit/EventSponsors.vue';
 import EventAgenda from './event-edit/EventAgenda.vue';
 import EventFaq from './event-edit/EventFaq.vue';
+import EventLineup from './event-edit/EventLineup.vue';
 import { TIME_STEP_MINUTES, formatMinutesToTime, formatPartTime, initPartTimePicker, parseTimeToMinutes, typedText } from './event-edit/times.js';
+import * as phoneInputs from './event-edit/phone.js';
 import { faqEditorMixin } from './event-faq-editor.js';
 
 const EventEditConfig = window.EventEditConfig;
@@ -855,7 +857,6 @@ if (EventEditConfig.saveAsTemplate) {
         externalChosen: EventEditConfig.externalChosen,
         externalStash: null,
         sponsorFormOpen: EventEditConfig.sponsorFormOpen,
-        memberMoreOpen: false,
         sponsorsSetup: EventEditConfig.sponsorsSetup,
         engagementSettings: EventEditConfig.engagementSettings,
         engagementInherited: EventEditConfig.engagementInherited,
@@ -920,16 +921,7 @@ if (EventEditConfig.saveAsTemplate) {
         // error is, not on the saved one.
         ticketMode: EventEditConfig.ticketMode,
         venues: EventEditConfig.venues,
-        members: EventEditConfig.members,
-        // This schedule's booking details about the participants already on the event, by their
-        // encoded id: the Lineup row links to them (EventController, ParticipantDirectory).
-        participantBookingLinks: EventEditConfig.participantBookingLinks,
-        memberPickerSearchFrom: 15,
-        memberComboQuery: '',
-        memberComboOpen: false,
-        memberComboActive: -1,
         venueType: EventEditConfig.venueType,
-        memberType: EventEditConfig.memberType,
         venueName: EventEditConfig.venueName,
         venueEmail: EventEditConfig.venueEmail,
         venueAddress1: EventEditConfig.venueAddress1,
@@ -947,17 +939,8 @@ if (EventEditConfig.saveAsTemplate) {
         selectedMembers: EventEditConfig.selectedMembers,
         // "Keep them" on the copied-lineup notice (copiedLineupNotice). Saves nothing.
         copiedLineupKept: false,
-        memberSearchResults: [],
-        selectedMember: "",
-        editMemberId: "",
-        editMemberOriginalPhone: "",
-        editMemberSnapshot: null,
-        editMemberOriginalEmail: "",
-        memberEmail: "",
-        memberName: "",
-        memberPhone: "",
-        memberYoutubeUrl: "",
-        showMemberTypeRadio: EventEditConfig.showMemberTypeRadio,
+        // The Lineup's words, what its picker offers and whether anything may be added (EventLineup.vue).
+        lineupSetup: EventEditConfig.lineupSetup,
         showVenueAddressFields: false,
         isInPerson: false,
         isOnline: false,
@@ -1116,11 +1099,7 @@ if (EventEditConfig.saveAsTemplate) {
         recurringIncludeDates: EventEditConfig.recurringIncludeDates,
         recurringExcludeDates: EventEditConfig.recurringExcludeDates,
         sendEmailToVenue: false,
-        sendEmailToMembers: {},
-        sendEmailToNewMember: false,
         sendSmsToVenue: false,
-        sendSmsToMembers: {},
-        sendSmsToNewMember: false,
         venuePhone: EventEditConfig.venuePhone,
         smsConfigured: EventEditConfig.smsConfigured,
         isHosted: EventEditConfig.isHosted,
@@ -1861,370 +1840,11 @@ if (EventEditConfig.saveAsTemplate) {
         return (this.venueType === 'use_existing' && this.selectedVenue && ! this.selectedVenue.user_id) 
             || this.venueType === 'create_new';
       },
-      searchMembers() {
-        if (! this.memberEmail) {
-          return;
-        }
-
-        const emailInput = document.getElementById('member_email');
-
-        if (!emailInput.checkValidity()) {
-          emailInput.reportValidity();
-          return;
-        }
-
-        this.searchMember(this.memberEmail);
-      },
-      searchByPhone() {
-        if (!this.memberPhone || this.memberPhone.length < 8) {
-          return;
-        }
-
-        this.searchMember(this.memberPhone);
-      },
-      searchMember(search) {
-        fetch(`${EventEditConfig.searchRolesUrl}?type=member&search=${encodeURIComponent(search)}`, {
-          headers: {
-            'X-Requested-With': 'XMLHttpRequest',
-            'Accept': 'application/json',
-          }
-        })
-        .then(response => {
-          if (!response.ok) throw new Error('Request failed');
-          return response.json();
-        })
-        .then(data => {
-          this.memberSearchResults = data;
-        })
-        .catch(error => {
-          console.error('Error searching members:', error);
-        });
-      },
-      selectMember(member) {
-        if (! this.selectedMembers.some(m => m.id === member.id)) {
-          this.selectedMembers.push(member);
-          if (!member.user_id) {
-            if (member.email) {
-              this.sendEmailToMembers[member.email] = false;
-            } else if (member.phone) {
-              this.sendSmsToMembers[member.phone] = false;
-            }
-          }
-        }
-        this.memberSearchResults = [];
-        this.memberEmail = "";
-        this.memberName = "";
-        this.memberPhone = "";
-        this.memberYoutubeUrl = "";
-        this.sendEmailToNewMember = false;
-        this.sendSmsToNewMember = false;
-        this.clearNewMemberPhone();
-        this.memberMoreOpen = false;
-        this.showMemberTypeRadio = false;
-      },
-      removeMember(member) {
-        if (this.roleIsTalent && member.id === this.roleEncodedId) {
-          return;
-        }
-        if (this.editMemberId === member.id) {
-          this.destroyPhoneInput('edit_member_phone_' + member.id);
-          this.editMemberId = "";
-        }
-        this.selectedMembers = this.selectedMembers.filter(m => m.id !== member.id);
-        // Remove from sendEmailToMembers/sendSmsToMembers
-        if (member.email && this.sendEmailToMembers[member.email] !== undefined) {
-          delete this.sendEmailToMembers[member.email];
-        }
-        if (member.phone && this.sendSmsToMembers[member.phone] !== undefined) {
-          delete this.sendSmsToMembers[member.phone];
-        }
-        if (this.selectedMembers.length === 0) {
-          this.showMemberTypeRadio = true;
-        }
-      },
-      migrateEditedMemberPreferences() {
-        var editedMember = this.selectedMembers.find(m => m.id === this.editMemberId);
-        if (!editedMember) return;
-        if (this.editMemberOriginalPhone && editedMember.phone !== this.editMemberOriginalPhone) {
-          if (this.sendSmsToMembers[this.editMemberOriginalPhone] !== undefined) {
-            if (editedMember.phone) {
-              this.sendSmsToMembers[editedMember.phone] = this.sendSmsToMembers[this.editMemberOriginalPhone];
-            }
-            delete this.sendSmsToMembers[this.editMemberOriginalPhone];
-          }
-        }
-        if (this.editMemberOriginalEmail && editedMember.email !== this.editMemberOriginalEmail) {
-          if (this.sendEmailToMembers[this.editMemberOriginalEmail] !== undefined) {
-            if (editedMember.email) {
-              this.sendEmailToMembers[editedMember.email] = this.sendEmailToMembers[this.editMemberOriginalEmail];
-            }
-            delete this.sendEmailToMembers[this.editMemberOriginalEmail];
-          }
-        }
-      },
-      editMember(member) {
-        if (member) {
-          if (this.editMemberId && this.editMemberId !== member.id) {
-            this.closeMemberEdit();
-          }
-          // The add form closes for the edit, unless something is typed into it: that stays, and
-          // Save still adds it.
-          if (! this.pendingMember) {
-            this.showMemberTypeRadio = false;
-          }
-          this.editMemberId = member.id;
-          this.editMemberSnapshot = { name: member.name, email: member.email, phone: member.phone, youtube_url: member.youtube_url };
-          this.editMemberOriginalPhone = member.phone || "";
-          this.editMemberOriginalEmail = member.email || "";
-          this.$nextTick(() => {
-            const memberNameInput = document.getElementById(`edit_member_name_${member.id}`);
-            if (memberNameInput) {
-              memberNameInput.focus();
-            }
-            var editPhoneId = 'edit_member_phone_' + member.id;
-            var memberData = this.selectedMembers.find(m => m.id === member.id);
-            this.initPhoneInput(editPhoneId, (number) => { memberData.phone = number; }, memberData.phone);
-          });
-        } else {
-           const memberNameInput = document.getElementById(`edit_member_name_${this.editMemberId}`);
-           if (memberNameInput && !memberNameInput.checkValidity()) {
-            memberNameInput.reportValidity();
-            return;
-          }
-
-          const emailInput = document.getElementById(`edit_member_email_${this.editMemberId}`);
-          if (emailInput && emailInput.value && !emailInput.checkValidity()) {
-            emailInput.reportValidity();
-            return;
-          }
-
-          const youtubeInput = document.getElementById(`edit_member_youtube_url_${this.editMemberId}`);
-          if (youtubeInput && youtubeInput.value && !youtubeInput.checkValidity()) {
-            youtubeInput.reportValidity();
-            return;
-          }
-
-          this.closeMemberEdit();
-        }
-      },
-      // Close the row being edited, keeping what was typed. A name left empty goes back to what it
-      // was: the field is only required while its row is open, so an empty one could be posted by
-      // pressing another row's Edit.
-      closeMemberEdit() {
-        var member = this.selectedMembers.find(m => m.id === this.editMemberId);
-        if (member && ! (member.name || '').trim() && this.editMemberSnapshot) {
-          member.name = this.editMemberSnapshot.name;
-        }
-        this.migrateEditedMemberPreferences();
-        this.destroyPhoneInput('edit_member_phone_' + this.editMemberId);
-        this.editMemberId = "";
-        this.editMemberSnapshot = null;
-      },
-      // Leave the row being edited as it was before Edit was pressed.
-      cancelEditMember() {
-        var member = this.selectedMembers.find(m => m.id === this.editMemberId);
-        if (member && this.editMemberSnapshot) {
-          Object.assign(member, this.editMemberSnapshot);
-        }
-        this.destroyPhoneInput('edit_member_phone_' + this.editMemberId);
-        this.editMemberId = "";
-        this.editMemberSnapshot = null;
-      },
-      isBookingKey(id) {
-        return typeof id === 'string' && id.indexOf(EventEditConfig.pickerKeyPrefix) === 0;
-      },
-      memberComboMove(step) {
-        const count = this.memberComboShown.length;
-        if (! count) {
-          return;
-        }
-        this.memberComboOpen = true;
-        this.memberComboActive = (this.memberComboActive + step + count) % count;
-      },
-      // Typing highlights the first match, so Enter takes what is shown highlighted; an empty
-      // box highlights nothing.
-      memberComboInput() {
-        this.memberComboOpen = true;
-        this.memberComboActive = (this.memberComboQuery || '').trim() && this.memberComboShown.length ? 0 : -1;
-      },
-      // Enter adds only the highlighted schedule: in an empty box, or after Escape, it adds nothing.
-      memberComboEnter() {
-        if (this.memberComboOpen && this.memberComboActive >= 0) {
-          this.memberComboPick();
-        }
-      },
-      memberComboEscape() {
-        if (this.memberComboOpen) {
-          this.memberComboOpen = false;
-        } else {
-          this.memberComboQuery = '';
-        }
-        this.memberComboActive = -1;
-      },
-      // Taken on the explicit choice (a click or Enter), never on the box's input.
-      memberComboPick(member) {
-        const chosen = member || this.memberComboShown[this.memberComboActive];
-        if (! chosen) {
-          return;
-        }
-        this.selectedMember = chosen;
-        this.addExistingMember();
-        this.memberComboQuery = '';
-        this.memberComboActive = -1;
-        this.memberComboOpen = false;
-      },
-      addExistingMember() {
-        if (this.selectedMember && !this.selectedMembers.some(m => m.id === this.selectedMember.id)) {
-          this.selectedMembers.push(this.selectedMember);
-          // Initialize sendEmailToMembers/sendSmsToMembers for selected member
-          if (!this.selectedMember.user_id) {
-            if (this.selectedMember.email) {
-              this.sendEmailToMembers[this.selectedMember.email] = false;
-            } else if (this.selectedMember.phone) {
-              this.sendSmsToMembers[this.selectedMember.phone] = false;
-            }
-          }
-          this.$nextTick(() => {
-            this.selectedMember = "";
-          });
-          this.showMemberTypeRadio = false;
-        }
-      },
-      addMember() {
-        // Check if name is empty (since we can't use HTML required attribute)
-        if (!this.memberName.trim()) {
-          const nameInput = document.getElementById('member_name');
-          nameInput.focus();
-          return false;
-        }
-
-        const nameInput = document.getElementById('member_name');
-        if (!nameInput.checkValidity()) {
-          nameInput.reportValidity();
-          return false;
-        }
-
-        const emailInput = document.getElementById('member_email');    
-        if (!emailInput.checkValidity()) {
-          emailInput.reportValidity();
-          return false;
-        }
-
-        const youtubeInput = document.getElementById('member_youtube_url');
-        if (youtubeInput && youtubeInput.value && !youtubeInput.checkValidity()) {
-          youtubeInput.reportValidity();
-          return false;
-        }
-
-        const newMember = {
-          id: 'new_' + Date.now(),
-          name: this.memberName,
-          email: this.memberEmail,
-          phone: this.memberPhone,
-          youtube_url: this.memberYoutubeUrl,
-        };
-
-        this.selectedMembers.push(newMember);
-        // Initialize sendEmailToMembers/sendSmsToMembers for new member using the checkbox value
-        if (newMember.email) {
-          this.sendEmailToMembers[newMember.email] = this.sendEmailToNewMember;
-        } else if (newMember.phone) {
-          this.sendSmsToMembers[newMember.phone] = this.sendSmsToNewMember;
-        }
-        this.memberSearchResults = [];
-        this.memberName = "";
-        this.memberEmail = "";
-        this.memberPhone = "";
-        this.memberYoutubeUrl = "";
-        this.sendEmailToNewMember = false;
-        this.sendSmsToNewMember = false;
-        this.clearNewMemberPhone();
-        this.memberMoreOpen = false;
-        this.showMemberTypeRadio = false;
-        this.markTabDirty('section-participants');
-
-        return true;
-      },
-      // The add form's phone field is wired once and kept (it sits under v-show): emptied, never
-      // destroyed. Destroying and rewiring it per state is how it came to be unwired in three.
-      clearNewMemberPhone() {
-        var instance = this.phoneInputInstances['member_phone_input'];
-        if (instance) {
-          instance.iti.setNumber('');
-        }
-        this.memberPhone = "";
-      },
-
-      setFocusBasedOnMemberType() {
-        this.$nextTick(() => {
-          if (this.memberType === 'create_new') {
-            const nameInput = document.getElementById('member_name');
-            if (nameInput) {
-              nameInput.focus();
-            }
-          }
-        });
-      },
-      cancelAddMember() {
-        this.memberName = "";
-        this.memberEmail = "";
-        this.memberYoutubeUrl = "";
-        this.memberSearchResults = [];
-        this.sendEmailToNewMember = false;
-        this.sendSmsToNewMember = false;
-        this.clearNewMemberPhone();
-        this.memberMoreOpen = false;
-        this.showMemberTypeRadio = false;
-      },
-      showAddMemberForm() {
-        if (this.editMemberId) {
-          this.closeMemberEdit();
-        }
-        this.showMemberTypeRadio = true;
-        if (this.filteredMembers.length === 0) {
-          this.memberType = 'create_new';
-        }
-        this.setFocusBasedOnMemberType();
-      },
       initPhoneInput(inputId, callback, initialValue) {
-        var input = document.getElementById(inputId);
-        if (!input || this.phoneInputInstances[inputId]) return;
-        var iti = window.intlTelInput(input, {
-          utilsScript: EventEditConfig.utilsScript,
-          initialCountry: EventEditConfig.initialCountry,
-          separateDialCode: true,
-          strictMode: true,
-          nationalMode: false,
-          autoPlaceholder: 'off',
-        });
-        var wrapper = input.closest('.iti');
-        if (wrapper) {
-          wrapper.style.setProperty('display', 'block', 'important');
-          wrapper.style.setProperty('width', '100%', 'important');
-        }
-        if (initialValue) {
-          iti.setNumber(initialValue);
-        }
-        var updateFn = function() {
-          callback(iti.getNumber() || '');
-        };
-        input.addEventListener('change', updateFn);
-        input.addEventListener('input', updateFn);
-        input.addEventListener('countrychange', updateFn);
-        this.phoneInputInstances[inputId] = { iti: iti, updateFn: updateFn };
+        phoneInputs.initPhoneInput(this.phoneInputInstances, inputId, callback, initialValue);
       },
       destroyPhoneInput(inputId) {
-        var instance = this.phoneInputInstances[inputId];
-        if (instance) {
-          var input = document.getElementById(inputId);
-          if (input && instance.updateFn) {
-            input.removeEventListener('change', instance.updateFn);
-            input.removeEventListener('input', instance.updateFn);
-            input.removeEventListener('countrychange', instance.updateFn);
-          }
-          instance.iti.destroy();
-          delete this.phoneInputInstances[inputId];
-        }
+        phoneInputs.destroyPhoneInput(this.phoneInputInstances, inputId);
       },
       clearEventUrl() {
         this.event.event_url = "";
@@ -2410,9 +2030,10 @@ if (EventEditConfig.saveAsTemplate) {
         // word. One with a name is added now, and the save goes again once its fields are
         // on the page: that covers the button, Ctrl+S and every scripted submit alike. One with
         // no name is shown, with the caret where the name goes.
-        if (this.pendingMember) {
+        var lineup = this.$refs.lineupEditor;
+        if (lineup && lineup.pendingMember) {
           event.preventDefault();
-          if (this.memberName.trim() && this.addMember()) {
+          if (lineup.memberName.trim() && lineup.addMember()) {
             this.sendOnceAdded();
           } else {
             this.goToTab('section-participants');
@@ -4068,35 +3689,6 @@ if (EventEditConfig.saveAsTemplate) {
         if (new Date(this.startsAt) <= new Date()) return EventEditConfig.t.boost_past_event;
         return '';
       },
-      filteredMembers() {
-        return this.members.filter(member => !this.selectedMembers.some(selected => selected.id === member.id));
-      },
-      filteredPeople() {
-        return this.filteredMembers.filter(member => ! member.is_booking);
-      },
-      filteredBookings() {
-        return this.filteredMembers.filter(member => member.is_booking);
-      },
-      // The list as the page was drawn, never what is left to pick: picking one would otherwise
-      // turn the search box back into a dropdown under the person using it.
-      memberPickerIsSearch() {
-        return this.members.length > this.memberPickerSearchFrom;
-      },
-      memberComboMatches() {
-        const query = (this.memberComboQuery || '').trim().toLocaleLowerCase();
-        const list = this.filteredPeople.concat(this.filteredBookings);
-        return query ? list.filter(member => (member.name || '').toLocaleLowerCase().includes(query)) : list;
-      },
-      memberComboShown() {
-        return this.memberComboMatches.slice(0, 50);
-      },
-      memberComboMore() {
-        return Math.max(0, this.memberComboMatches.length - 50);
-      },
-      memberComboMoreText() {
-        const n = this.memberComboMore;
-        return EventEditConfig.t.participant_picker_narrow.replace(':count', n.toLocaleString());
-      },
       hasLimitedPaidTickets() {
         return this.tickets.some(ticket => ticket.price > 0 && ticket.quantity > 0);
       },
@@ -4183,13 +3775,6 @@ if (EventEditConfig.saveAsTemplate) {
         return this.event.sponsor_mode === 'custom'
           && !! ((this.sponsorForm.name || '').trim() || (this.sponsorForm.url || '').trim() || this.sponsorForm.file);
       },
-      // Something typed into the add form and not added yet. The form shows for "someone new" and
-      // also when there is nobody to pick from, which leaves memberType on its first value.
-      pendingMember() {
-        return !! (this.showMemberTypeRadio &&
-          (this.memberType === 'create_new' || this.filteredMembers.length === 0) &&
-          (this.memberName.trim() || this.memberEmail.trim() || this.memberPhone.trim() || this.memberYoutubeUrl.trim()));
-      },
     },
     watch: {
       // Growth funnel: the first time this person is shown the paid-ticket paywall. Immediate,
@@ -4244,18 +3829,6 @@ if (EventEditConfig.saveAsTemplate) {
             this.bindVenueCountryChange();
             this.initPhoneInput('venue_phone_input', (number) => { this.venuePhone = number; });
         });
-      },
-      memberType() {
-        this.memberSearchResults = [];
-        this.setFocusBasedOnMemberType();
-      },
-      memberPhone(newValue) {
-        clearTimeout(this._phoneSearchTimeout);
-        if (newValue && newValue.length >= 8) {
-          this._phoneSearchTimeout = setTimeout(() => {
-            this.searchByPhone();
-          }, 400);
-        }
       },
       venuePhone(newValue) {
         clearTimeout(this._venuePhoneSearchTimeout);
@@ -4318,21 +3891,6 @@ if (EventEditConfig.saveAsTemplate) {
           if (!this.eventName && newValue.length === 1) {
             this.eventName = newValue[0].name;
           }
-          
-          // Clean up sendEmailToMembers/sendSmsToMembers for removed members
-          if (oldValue && Array.isArray(oldValue)) {
-            oldValue.forEach(oldMember => {
-              const newMember = newValue.find(m => m.id === oldMember.id);
-              if (!newMember) {
-                if (oldMember.email && this.sendEmailToMembers[oldMember.email] !== undefined) {
-                  delete this.sendEmailToMembers[oldMember.email];
-                }
-                if (oldMember.phone && this.sendSmsToMembers[oldMember.phone] !== undefined) {
-                  delete this.sendSmsToMembers[oldMember.phone];
-                }
-              }
-            });
-          }
         },
         deep: true
       },
@@ -4367,7 +3925,6 @@ if (EventEditConfig.saveAsTemplate) {
       },
     },
     mounted() {
-      this.showMemberTypeRadio = this.selectedMembers.length === 0;
       setTimeout(() => {
         this.presetArmed = true;
       }, 800);
@@ -4382,8 +3939,6 @@ if (EventEditConfig.saveAsTemplate) {
         }
         this.event[field.id] = field._easyMDE.value();
       });
-      // The add form's phone field, wired once: its element is always on the page.
-      this.$nextTick(() => this.initPhoneInput('member_phone_input', (number) => { this.memberPhone = number; }));
       this.$nextTick(() => updateRecurringFieldVisibility());
 
       const isCloned = EventEditConfig.isCloned;
@@ -4468,17 +4023,6 @@ if (EventEditConfig.saveAsTemplate) {
         });
       }
 
-      // Initialize sendEmailToMembers/sendSmsToMembers for existing selectedMembers
-      this.selectedMembers.forEach(member => {
-        if ((member.id && member.id.toString().startsWith('new_')) || !member.user_id) {
-          if (member.email) {
-            this.sendEmailToMembers[member.email] = false;
-          } else if (member.phone) {
-            this.sendSmsToMembers[member.phone] = false;
-          }
-        }
-      });
-
       // Unsaved changes warning
       var dirtyForm = document.querySelector('form[enctype]');
       if (dirtyForm) {
@@ -4540,6 +4084,7 @@ if (EventEditConfig.saveAsTemplate) {
   app.component('event-sponsors', EventSponsors);
   app.component('event-agenda', EventAgenda);
   app.component('event-faq', EventFaq);
+  app.component('event-lineup', EventLineup);
   app.directive('typed-text', typedText);
   const vueInstance = app.mount('#app');
 

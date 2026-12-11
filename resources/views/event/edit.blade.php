@@ -589,31 +589,16 @@
   foreach (['fan_comments_enabled' => true, 'fan_photos_enabled' => true, 'fan_videos_enabled' => true, 'feedback_enabled' => false] as $engagementField => $engagementDefault) {
       $engagementInherited[$engagementField] = (bool) ($engagementSchedule->$engagementField ?? $engagementDefault);
   }
-  // A save the server refused gives the lists back as they were being edited, not as they are
-  // stored. Each is read only when its own tab was part of that post (its marker field).
-  $selectedMembersNow = $selectedMembers ?? [];
-  if (old('members_submitted')) {
-      $knownMembers = collect($selectedMembers ?? [])->merge($members ?? [])->keyBy('id');
-      $selectedMembersNow = [];
-      foreach ((array) old('members', []) as $postedId => $postedMember) {
-          $knownMember = (array) ($knownMembers->get((string) $postedId) ?? ['id' => (string) $postedId, 'user_id' => null, 'url' => null]);
-          // Only an unclaimed participant's details are editable here; a claimed schedule's are its own.
-          $selectedMembersNow[] = empty($knownMember['user_id']) ? array_merge($knownMember, [
-              'name' => (string) ($postedMember['name'] ?? ($knownMember['name'] ?? '')),
-              'email' => (string) ($postedMember['email'] ?? ''),
-              'phone' => (string) ($postedMember['phone'] ?? ''),
-              'youtube_url' => (string) ($postedMember['youtube_url'] ?? ''),
-          ]) : $knownMember;
-      }
-  }
   // "Add performers to events" is off on the schedule that owns this event (EventFormPage,
   // App\Services\Events\PerformerAdding): the Participants tab is offered only while the event has
   // performers to take off (the schedule itself, an event schedule's own, is not one), and then
   // without the controls that add one. SaveEvent drops any that are posted all the same.
   $addingPerformersOff = $addingPerformersOff ?? false;
+  // The Lineup's rows, or what a refused save sent of them (EventLineup.vue).
+  $lineupEditor = new \App\View\Events\LineupEditor($selectedMembers ?? null, $members ?? null, $participantBookingLinks ?? new \stdClass, $addingPerformersOff);
   $ownMemberKey = \App\Utils\UrlUtils::encodeId($role->id);
   $performersOffered = ! $addingPerformersOff
-      || collect($selectedMembersNow)->contains(fn ($member) => (string) ($member['id'] ?? '') !== $ownMemberKey);
+      || collect($lineupEditor->rows())->contains(fn ($member) => (string) ($member['id'] ?? '') !== $ownMemberKey);
   $agendaEditor = new \App\View\Events\AgendaEditor($event, $role, $subdomain, $clonedParts ?? []);
   // A refused save gives the ticket types, promo codes and add-ons back as they were typed. The
   // choice of "Sell tickets" already came back (old('tickets_enabled')) and these did not: the
@@ -4825,224 +4810,14 @@
                         <p class="event-hint">{{ __('messages.participants_help') }}@if (! empty($participantBookingLinks) || collect($members ?? [])->contains(fn ($m) => ! empty($m['is_booking']))) {{ __('messages.participant_booking_form_hint') }}@endif</p>
 
                         <div>
-                            <div v-cloak v-if="selectedMembers && selectedMembers.length > 0" class="event-list">
-                                <div v-for="member in selectedMembers" :key="member.id" class="event-list-row">
-                                    <input type="hidden" v-bind:name="'members[' + member.id + '][email]'" v-bind:value="member.email" />
-                                    <input type="hidden" v-bind:name="'members[' + member.id + '][phone]'" v-bind:value="member.phone" />
-                                    <div v-show="editMemberId === member.id" class="w-full">
-                                        <div class="event-grid2">
-                                            <div>
-                                                <x-input-label :value="__('messages.name')" />
-                                                <x-text-input v-bind:id="'edit_member_name_' + member.id"
-                                                    v-bind:name="'members[' + member.id + '][name]'" type="text" class="mt-1 block w-full"
-                                                    v-model="selectedMembers.find(m => m.id === member.id).name" v-bind:required="editMemberId === member.id"
-                                                    @keydown.enter.prevent="editMember()" autocomplete="off" />
-                                            </div>
-                                            <div v-if="! isBookingKey(member.id)">
-                                                <x-input-label :value="__('messages.email')" optional />
-                                                <x-text-input v-bind:id="'edit_member_email_' + member.id"
-                                                    v-bind:name="'members[' + member.id + '][email]'" type="email" class="mt-1 block w-full"
-                                                    v-model="selectedMembers.find(m => m.id === member.id).email" @keydown.enter.prevent="editMember()" autocomplete="off" />
-                                            </div>
-                                            <div v-show="! isBookingKey(member.id)">
-                                                <x-input-label :value="__('messages.phone_number')" optional />
-                                                <input type="tel" :id="'edit_member_phone_' + member.id" class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm"
-                                                    @keydown.enter.prevent="editMember()" autocomplete="off" />
-                                            </div>
-                                            <div>
-                                                <x-input-label :value="__('messages.youtube_video_url')" optional />
-                                                <x-text-input v-bind:id="'edit_member_youtube_url_' + member.id"
-                                                    v-bind:name="'members[' + member.id + '][youtube_url]'" type="url" class="mt-1 block w-full"
-                                                    v-model="selectedMembers.find(m => m.id === member.id).youtube_url" @keydown.enter.prevent="editMember()" autocomplete="off" />
-                                            </div>
-                                        </div>
-                                        <div class="mt-3 flex items-center gap-3">
-                                            <button type="button" class="event-link event-link-quiet" @click="cancelEditMember()">{{ __('messages.cancel') }}</button>
-                                            <x-secondary-button @click="editMember()">{{ __('messages.done') }}</x-secondary-button>
-                                        </div>
-                                    </div>
-                                    <div v-show="editMemberId !== member.id" class="flex items-center gap-3 w-full min-w-0">
-                                        <span class="event-avatar" aria-hidden="true" v-text="(member.name || '?').trim().charAt(0).toUpperCase()"></span>
-                                        <div class="min-w-0 flex-1">
-                                            <div class="event-list-name truncate">
-                                                <a v-if="member.url" :href="member.url" target="_blank" class="hover:underline">@{{ member.name }}</a>
-                                                <template v-else>@{{ member.name }}</template>
-                                                <span class="event-chip" v-if="roleIsTalent && member.id === roleEncodedId">{{ __('messages.this_schedule') }}</span>
-                                            </div>
-                                            {{-- This schedule's private booking details about them (the Participants tab),
-                                                 in a new tab so the event's unsaved edits stay where they are. --}}
-                                            <div class="event-list-sub" v-if="participantBookingLinks[member.id]">
-                                                <a :href="participantBookingLinks[member.id].url" target="_blank" class="event-link">{{ __('messages.participant_booking_details') }}</a>
-                                                <template v-if="participantBookingLinks[member.id].files > 0">
-                                                    <span aria-hidden="true"> &middot; </span>
-                                                    <a :href="participantBookingLinks[member.id].url + '#participant-items-app'" target="_blank" class="event-link" v-text="participantBookingLinks[member.id].filesLabel"></a>
-                                                </template>
-                                            </div>
-                                            <div class="event-list-sub truncate" v-if="! (roleIsTalent && member.id === roleEncodedId) && (member.email || member.phone || member.youtube_url)">
-                                                <a v-if="member.email" :href="'mailto:' + member.email" class="hover:underline">@{{ member.email }}</a>
-                                                <template v-else-if="member.phone">@{{ member.phone }}</template>
-                                                <template v-if="member.youtube_url"><span v-if="member.email || member.phone" aria-hidden="true"> &middot; </span><a :href="member.youtube_url" target="_blank" class="hover:underline">{{ __('messages.video_link') }}</a></template>
-                                            </div>
-                                            <div v-if="((member.id && member.id.toString().startsWith('new_')) || (!member.user_id)) && ((member.email && isHosted) || (member.phone && smsConfigured))" class="mt-1.5">
-                                                <div class="flex items-center">
-                                                    <template v-if="member.email && isHosted">
-                                                        <input type="checkbox" :id="'send_email_to_member_' + member.id" :name="'send_email_to_members[' + member.email + ']'" v-model="sendEmailToMembers[member.email]"
-                                                            class="h-4 w-4 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] border-gray-300 rounded">
-                                                        <label :for="'send_email_to_member_' + member.id" class="ms-2 block text-sm text-gray-700 dark:text-gray-300">{{ __('messages.send_email_to_notify_them') }}</label>
-                                                    </template>
-                                                    <template v-else-if="member.phone && smsConfigured && ! String(member.phone).trim().startsWith('+1')">
-                                                        <input type="checkbox" :id="'send_sms_to_member_' + member.id" :name="'send_sms_to_members[' + member.phone + ']'" v-model="sendSmsToMembers[member.phone]"
-                                                            class="h-4 w-4 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] border-gray-300 rounded">
-                                                        <label :for="'send_sms_to_member_' + member.id" class="ms-2 block text-sm text-gray-700 dark:text-gray-300">{{ __('messages.send_sms_to_notify_them') }}</label>
-                                                    </template>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="event-list-actions">
-                                            @unless ($addingPerformersOff)
-                                            <button v-if="!member.user_id" @click="editMember(member)" type="button" class="event-link">{{ __('messages.edit') }}</button>
-                                            @endunless
-                                            <button v-if="!(roleIsTalent && member.id === roleEncodedId)" @click="removeMember(member)" type="button" class="event-link is-danger">{{ __('messages.remove') }}</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                            <event-lineup ref="lineupEditor" :selected-members="selectedMembers" :setup="lineupSetup" :role-is-talent="roleIsTalent" :role-encoded-id="roleEncodedId" :is-hosted="isHosted" :sms-configured="smsConfigured" @changed="markTabDirty('section-participants')"></event-lineup>
 
                             {{-- Remove-only while the owning schedule has adding performers off: the ones
                                  already on the event can be taken off, and nothing adds one. Left out on
-                                 the server, so the phone field below is never there to be wired. --}}
+                                 the server (LineupEditor: addingOff), so the phone field is never there to be wired. --}}
                             @if ($addingPerformersOff)
                             <p id="performers-adding-off" class="event-hint mt-3">{{ __('messages.performers_adding_off') }}</p>
-                            @else
-                            <div v-cloak v-if="!showMemberTypeRadio" class="mt-3">
-                                <button type="button" @click="showAddMemberForm" class="event-link">+ {{ __('messages.add_participant') }}</button>
-                            </div>
                             @endif
-
-                            @unless ($addingPerformersOff)
-
-                            {{-- v-show, never v-if: the phone field inside is wired once on load. Disabled while it
-                                 is closed, so what it holds is never validated when the event is saved. --}}
-                            <fieldset v-cloak v-show="showMemberTypeRadio" :disabled="! showMemberTypeRadio" class="event-fieldset event-add-box">
-                                <div v-if="memberType === 'use_existing' && filteredMembers.length > 0">
-                                    <div class="flex items-center justify-between gap-3">
-                                        <label :for="memberPickerIsSearch ? 'member_combobox' : 'selected_member'" class="block font-medium text-sm text-gray-700 dark:text-gray-300">{{ __('messages.your_schedules') }}</label>
-                                        <button type="button" class="event-link" @click="memberType = 'create_new'">{{ __('messages.someone_new') }}</button>
-                                    </div>
-                                    {{-- A short list is a native dropdown, the better control on a phone. Past
-                                         15 schedules (memberPickerSearchFrom) it is a search box over the same list,
-                                         browsable while empty. The count is the list as the page was drawn, never
-                                         what is left to pick, or the control would change under the person
-                                         picking. Bookings not on an event yet (the Participants tab) are their
-                                         own group. --}}
-                                    <select v-if="! memberPickerIsSearch" v-model="selectedMember" @change="addExistingMember" id="selected_member" class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
-                                        <option value="" disabled selected>{{ __('messages.please_select') }}</option>
-                                        <option v-for="member in filteredPeople" :key="member.id" :value="member">
-                                            @{{ member.name }} <template v-if="member.email">(@{{ member.email }})</template>
-                                        </option>
-                                        <optgroup v-if="filteredBookings.length" label="{{ __('messages.participant_booking_not_on_event') }}">
-                                            <option v-for="member in filteredBookings" :key="member.id" :value="member">@{{ member.name }}</option>
-                                        </optgroup>
-                                    </select>
-                                    <div v-else class="member-combobox">
-                                        <input id="member_combobox" type="text" role="combobox" aria-autocomplete="list" autocomplete="off" data-no-dirty
-                                            :aria-expanded="memberComboOpen && memberComboShown.length ? 'true' : 'false'" aria-controls="member_combobox_list"
-                                            :aria-activedescendant="memberComboActive >= 0 ? 'member_combo_opt_' + memberComboActive : null"
-                                            v-model="memberComboQuery" placeholder="{{ __('messages.search') }}"
-                                            @focus="memberComboOpen = true" @click="memberComboOpen = true" @input="memberComboInput"
-                                            @keydown.down.prevent="memberComboMove(1)" @keydown.up.prevent="memberComboMove(-1)"
-                                            @keydown.enter.prevent="memberComboEnter" @keydown.escape.prevent="memberComboEscape"
-                                            @blur="memberComboOpen = false"
-                                            class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
-                                        <ul id="member_combobox_list" role="listbox" class="member-combobox-list" v-show="memberComboOpen && memberComboShown.length" aria-label="{{ __('messages.your_schedules') }}">
-                                            <li v-for="(member, index) in memberComboShown" :key="member.id" :id="'member_combo_opt_' + index" role="option"
-                                                :aria-selected="index === memberComboActive ? 'true' : 'false'"
-                                                :class="{ 'is-active': index === memberComboActive }"
-                                                @mousedown.prevent="memberComboPick(member)">
-                                                <bdi v-text="member.name"></bdi>
-                                                <span v-if="member.is_booking" class="event-chip">{{ __('messages.participant_booking_not_on_event') }}</span>
-                                            </li>
-                                        </ul>
-                                        <p class="event-hint mt-1" v-if="memberComboOpen && memberComboQuery && ! memberComboMatches.length">{{ __('messages.no_results_found') }}</p>
-                                        <p class="event-hint mt-1" v-if="memberComboOpen && memberComboMore > 0" v-text="memberComboMoreText"></p>
-                                    </div>
-                                    <div class="mt-3" v-if="selectedMembers.length > 0">
-                                        <button type="button" class="event-link event-link-quiet" @click="cancelAddMember">{{ __('messages.cancel') }}</button>
-                                    </div>
-                                </div>
-
-                                <div v-show="memberType === 'create_new' || filteredMembers.length === 0">
-                                    <div class="event-grid2">
-                                        <div>
-                                            <div class="flex items-center justify-between gap-3">
-                                                <x-input-label for="member_name" :value="__('messages.name')" />
-                                            </div>
-                                            <x-text-input id="member_name" @keydown.enter.prevent="addMember"
-                                                v-model="memberName" type="text" class="mt-1 block w-full" :required="false" autocomplete="off" />
-                                        </div>
-                                        <div>
-                                            <div class="flex items-center justify-between gap-3">
-                                                <x-input-label for="member_email" :value="__('messages.email')" optional />
-                                                <button type="button" class="event-link" v-if="filteredMembers.length > 0" @click="memberType = 'use_existing'">{{ __('messages.pick_from_your_schedules') }}</button>
-                                            </div>
-                                            <x-text-input id="member_email" type="email" class="mt-1 block w-full"
-                                                @keydown.enter.prevent="addMember" @blur="searchMembers" v-model="memberEmail" autocomplete="off" />
-                                            <x-input-error class="mt-2" :messages="$errors->get('member_email')" />
-                                        </div>
-                                    </div>
-                                    <div class="event-links" v-if="! memberMoreOpen && ! memberYoutubeUrl">
-                                        <button type="button" class="event-link" @click="memberMoreOpen = true">+ {{ __('messages.phone_or_video_link') }}</button>
-                                    </div>
-                                    <div class="event-grid2 mt-3" v-show="memberMoreOpen || memberYoutubeUrl">
-                                        <div>
-                                            <x-input-label for="member_phone_input" :value="__('messages.phone_number')" optional />
-                                            <input type="hidden" v-model="memberPhone">
-                                            <input type="tel" id="member_phone_input" ref="memberPhoneInput" class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm"
-                                                @keydown.enter.prevent="addMember" autocomplete="off" />
-                                        </div>
-                                        <div>
-                                            <x-input-label for="member_youtube_url" :value="__('messages.youtube_video_url')" optional />
-                                            <x-text-input id="member_youtube_url" @keydown.enter.prevent="addMember"
-                                                v-model="memberYoutubeUrl" type="url" class="mt-1 block w-full" autocomplete="off" />
-                                        </div>
-                                    </div>
-
-                                    <div v-if="(memberEmail && isHosted) || (memberPhone && smsConfigured)" class="mt-3">
-                                        <div class="flex items-center">
-                                            <template v-if="memberEmail && isHosted">
-                                                <input id="send_email_to_new_member" type="checkbox" v-model="sendEmailToNewMember"
-                                                    class="h-4 w-4 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] border-gray-300 rounded">
-                                                <label for="send_email_to_new_member" class="ms-2 block text-sm text-gray-700 dark:text-gray-300">{{ __('messages.send_email_to_notify_them') }}</label>
-                                            </template>
-                                            <template v-else-if="memberPhone && smsConfigured">
-                                                <input id="send_sms_to_new_member" type="checkbox" v-model="sendSmsToNewMember"
-                                                    class="h-4 w-4 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] border-gray-300 rounded">
-                                                <label for="send_sms_to_new_member" class="ms-2 block text-sm text-gray-700 dark:text-gray-300">{{ __('messages.send_sms_to_notify_them') }}</label>
-                                            </template>
-                                        </div>
-                                    </div>
-
-                                    <div v-if="memberSearchResults.length" class="mt-3">
-                                        <p class="event-group-label">{{ __('messages.matching_schedules') }}</p>
-                                        <div class="event-list">
-                                            <div v-for="member in memberSearchResults" :key="member.id" class="event-list-row is-centered">
-                                                <span class="event-avatar" aria-hidden="true" v-text="(member.name || '?').trim().charAt(0).toUpperCase()"></span>
-                                                <div class="min-w-0 flex-1">
-                                                    <div class="event-list-name truncate"><a :href="member.url" target="_blank" class="hover:underline">@{{ member.name }}</a></div>
-                                                    <div class="event-list-sub truncate" v-if="member.email">@{{ member.email }}</div>
-                                                </div>
-                                                <x-secondary-button type="button" @click="selectMember(member)">{{ __('messages.select') }}</x-secondary-button>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="mt-4 flex items-center gap-3">
-                                        <button v-if="selectedMembers.length > 0" type="button" class="event-link event-link-quiet" @click="cancelAddMember">{{ __('messages.cancel') }}</button>
-                                        <x-secondary-button id="add-member-btn" @click="addMember">{{ __('messages.add') }}</x-secondary-button>
-                                    </div>
-                                </div>
-                            </fieldset>
-                            @endunless
                         </div>
                     </div>
                 </div>
@@ -6256,7 +6031,6 @@
       due_today: @json(__('messages.due_today')),
       boost_requires_name_and_date: @json(__('messages.boost_requires_name_and_date')),
       boost_past_event: @json(__('messages.boost_past_event')),
-      participant_picker_narrow: @json(__('messages.participant_picker_narrow')),
       confirm_remove_microsoft_calendar: @json(__('messages.confirm_remove_microsoft_calendar')),
       confirm_remove_google_calendar: @json(__('messages.confirm_remove_google_calendar')),
       searching: @json(__('messages.searching')),
@@ -6360,11 +6134,8 @@
     savedIndividualTicketsSold: @json($event->exists && $event->tickets_enabled && $event->individual_tickets),
     ticketMode: @json(old('tickets_enabled', $event->tickets_enabled) ? 'tickets' : (old('rsvp_enabled', $event->rsvp_enabled) ? 'rsvp' : 'external')),
     venues: @json($venues),
-    members: @json($members ?? []),
-    participantBookingLinks: @json($participantBookingLinks ?? new \stdClass),
     {{-- A venue the flyer maker named (FlyerHandoff) opens as a new one, typed in and saved only by Save. --}}
     venueType: "{{ count($venues) > 0 && empty($handoffVenue) ? 'use_existing' : 'create_new' }}",
-    memberType: "{{ 'use_existing' }}",
     venueName: @json($selectedVenue ? $selectedVenue->name : (empty($handoffVenue) ? '' : old('venue_name', $handoffVenue['name']))),
     venueEmail: @json($selectedVenue ? $selectedVenue->email : ''),
     venueAddress1: @json($selectedVenue ? $selectedVenue->address1 : (empty($handoffVenue) ? '' : old('venue_address1', $handoffVenue['address1']))),
@@ -6377,9 +6148,9 @@
     roleIsVenue: {{ $role->isVenue() ? 'true' : 'false' }},
     roleIsTalent: {{ $role->isTalent() ? 'true' : 'false' }},
     roleEncodedId: '{{ \App\Utils\UrlUtils::encodeId($role->id) }}',
-    selectedMembers: @json($selectedMembersNow),
+    selectedMembers: @json($lineupEditor->rows()),
+    lineupSetup: @json($lineupEditor->setup()),
     copiedLineup: @json($copiedLineup ?? null),
-    showMemberTypeRadio: @json(empty($selectedMembers)),
     eventName: @json($eventNameNow, $scriptSafe),
     refusedEventName: @json(old('name')),
     startsAt: @json($oldStartsAt ?? ''),
@@ -6432,7 +6203,6 @@
     pollsSetup: @json($pollsEditor->setup()),
     eventExists: @json($event->exists),
     get searchRolesUrl() { return `{{ url('/search-roles') }}`; },
-    get pickerKeyPrefix() { return @json(\App\Services\Participants\ParticipantBookings::PICKER_KEY_PREFIX); },
     get utilsScript() { return '{{ asset('vendor/intl-tel-input/js/utils.js') }}'; },
     get initialCountry() { return '{{ strtolower($role->country_code ?? 'us') }}'; },
     get eventExists() { return @json($event->exists); },

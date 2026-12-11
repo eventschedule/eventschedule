@@ -1073,7 +1073,7 @@ class EventFormJourneyTest extends DuskTestCase
             $this->openExisting($browser, $event, '#section-participants');
             $browser->waitUntil('document.getElementById("section-participants").style.display === "block"', 10);
 
-            $browser->script('window.vueApp.showAddMemberForm();');
+            $browser->script('window.vueApp.$refs.lineupEditor.showAddMemberForm();');
             $browser->waitFor('#member_name', 5)
                 ->type('#member_name', 'Bleeding Gums Murphy')
                 ->type('#member_email', 'murphy@gmail.com')
@@ -1084,8 +1084,8 @@ class EventFormJourneyTest extends DuskTestCase
             $browser->pause(300);
             $state = $browser->script('return {
                 moved: document.getElementById("section-agenda").style.display,
-                name: window.vueApp.memberName,
-                phoneWired: !! window.vueApp.phoneInputInstances["member_phone_input"],
+                name: window.vueApp.$refs.lineupEditor.memberName,
+                phoneWired: !! window.vueApp.$refs.lineupEditor.phoneInputInstances["member_phone_input"],
             };')[0];
             $this->assertSame('block', $state['moved']);
             $this->assertSame('Bleeding Gums Murphy', $state['name']);
@@ -1106,7 +1106,7 @@ class EventFormJourneyTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($event) {
             $this->openExisting($browser, $event, '#section-participants');
-            $browser->script('window.vueApp.showAddMemberForm();');
+            $browser->script('window.vueApp.$refs.lineupEditor.showAddMemberForm();');
             $browser->waitFor('#member_email', 5)->type('#member_email', 'noname@gmail.com')->pause(200);
 
             $browser->script('window.showEventSection("section-details"); window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
@@ -1116,7 +1116,7 @@ class EventFormJourneyTest extends DuskTestCase
                 onForm: window.location.pathname.includes("edit-event"),
                 tab: document.getElementById("section-participants").style.display,
                 focused: document.activeElement && document.activeElement.id,
-                email: window.vueApp.memberEmail,
+                email: window.vueApp.$refs.lineupEditor.memberEmail,
             };')[0];
             $this->assertTrue($state['onForm'], 'the save waited');
             $this->assertSame('block', $state['tab']);
