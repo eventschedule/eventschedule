@@ -1574,6 +1574,8 @@ class PageScriptsJourneyTest extends DuskTestCase
             $open('tab=localization');
             $this->assertSame(['section-profile'], $shown());
             $browser->assertAttribute('button.profile-tab[data-tab="localization"]', 'aria-expanded', 'true');
+            // With another section remembered, so the profile is shown only because the field is in it.
+            $run('document.querySelector(".section-nav-link[data-section=\'section-security\']").click();');
             $open('highlight=suggestions');
             $this->assertSame(['section-profile'], $shown());
             $this->assertTrue($run('return document.getElementById("suggestions-field").classList.contains("ring-2");'), 'The field was not ringed.');
