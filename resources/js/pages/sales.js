@@ -684,7 +684,8 @@ function resendEmail(saleId) {
         }
     })
     .then(response => {
-        if (!response.ok) throw new Error('Request failed');
+        // A 422 carries the reason (this install sends no mail), shown as resendFeedbackEmail() shows it.
+        if (!response.ok && response.status !== 422) throw new Error('Request failed');
         return response.json();
     })
     .then(data => {

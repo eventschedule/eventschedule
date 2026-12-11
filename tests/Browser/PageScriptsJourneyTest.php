@@ -1193,6 +1193,34 @@ class PageScriptsJourneyTest extends DuskTestCase
     }
 
     /**
+     * An order's menu has Send email, which mails the buyer their tickets again. On an install that
+     * sends no mail the server answers 422 with the reason ("set up email first"), as the Feedback
+     * tab's resend shows it; this one threw on any answer that was not 200, so it said only "Failed
+     * to send email" and put "Request failed" in the console.
+     */
+    public function test_the_order_menus_send_email_says_what_the_server_said(): void
+    {
+        $owner = $this->person('Lisa Simpson', 'lisa@gmail.com');
+        $role = $this->role($owner, 'talent', 'lisasimpson', 'Lisa Simpson Quartet');
+        [$event, $ticket] = $this->salesEvent($owner, $role);
+        $sale = $this->salesSale($event, $ticket, 'Ned Flanders');
+        Cache::flush();
+
+        $this->browse(function (Browser $browser) use ($owner, $sale) {
+            $this->watchErrors($browser);
+            $browser->loginAs($owner)->visit('/sales')->waitForText('Ned Flanders', 10);
+            $id = UrlUtils::encodeId($sale->id);
+            $browser->script('document.querySelector("[data-resend-email=\"'.$id.'\"]").click();');
+
+            $toasts = fn () => $browser->script('return Array.prototype.map.call(document.querySelectorAll(".toastify"), function (t) { return t.textContent; }).join(" ");')[0];
+            $browser->waitUsing(10, 100, fn () => $toasts() !== '', 'Send email never said anything.');
+            $said = $toasts();
+            $this->assertTrue(str_contains($said, __('messages.email_not_configured')) || str_contains($said, __('messages.email_sent_successfully')), 'Send email said: '.$said);
+            $this->assertNoErrors($browser, 'send email');
+        });
+    }
+
+    /**
      * The agenda scanner (event/scan-agenda, its Vue app). A test browser has no camera and the
      * picture would be read by an outside service, so both are stood in for in the browser before
      * the page loads: the camera is a drawn canvas, and the request that reads the picture answers
