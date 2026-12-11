@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\AppUpdateService;
 use App\Services\Demo\DemoService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
@@ -30,6 +31,11 @@ use Illuminate\Support\Facades\Mail;
  * While they are on, the daily check does not send its "vX is available" mail (UpdateMail::send()):
  * the night's mail says what happened. One that says why it did not happen is followed by the
  * available mail, which is still owed.
+ *
+ * What stops it is told once for each version and reason (TOLD_SETTING), whether it stopped before
+ * it began or part way. And a version that did not go through is not tried again for a week
+ * (FAILED_SETTING, RETRY_AFTER_DAYS): a reason that stands (a file it may not write) failed the same
+ * way every night, the release downloaded again each time. A newer release is tried at once.
  */
 class AutomaticUpdates
 {
@@ -39,13 +45,19 @@ class AutomaticUpdates
     /** The update begun automatically and not yet told: {"from", "to", "at"}. */
     public const ATTEMPT_SETTING = 'app_update_automatic_attempt';
 
-    /** "version|reason" of the last refusal mailed, so one that stands is told once. */
+    /** "version|reason" of the last refusal or failure mailed, so one that stands is told once. */
     public const TOLD_SETTING = 'app_update_automatic_told';
 
     /** The hour, in the install's own time zone, an update may start in. */
     public const HOUR = 3;
 
     public const TRIED_KEY = 'app_update.automatic_tried.';
+
+    /** "version|date" of the last automatic update that did not go through, and the night it was begun. */
+    public const FAILED_SETTING = 'app_update_automatic_failed';
+
+    /** The nights a version that did not go through waits before it is tried again. */
+    public const RETRY_AFTER_DAYS = 7;
 
     /** An update begun this long ago and still not in is told as one that did not finish. */
     public const GIVE_UP_SECONDS = 10800;
@@ -108,9 +120,13 @@ class AutomaticUpdates
         $to = (string) $this->updates->cachedVersionAvailable();
 
         if (($refused = $this->refusal()) !== null) {
-            $this->tellRefusal($from, $to, ...$refused);
+            $this->tellOnce($from, $to, ...$refused);
 
             return 'refused: '.$refused[0];
+        }
+
+        if ($this->waitingAfterFailure($to)) {
+            return 'waiting after a failed update to '.$to;
         }
 
         Setting::set(self::ATTEMPT_SETTING, (string) json_encode(['from' => $from, 'to' => $to, 'at' => now()->timestamp]));
@@ -160,11 +176,23 @@ class AutomaticUpdates
         Setting::set(self::ATTEMPT_SETTING, null);
 
         if ($done) {
+            Setting::set(self::FAILED_SETTING, null);
             $this->mail(new AppAutoUpdated((string) $attempt['from'], (string) $attempt['to'], true, unfinished: $this->updates->unfinishedUpdate() !== null));
         } else {
-            $this->mail(new AppAutoUpdated((string) $attempt['from'], (string) $attempt['to'], false, ...$this->whyItStopped()));
-            $this->sendOwedAvailableMail();
+            $begun = Carbon::createFromTimestamp((int) ($attempt['at'] ?? now()->timestamp), config('app.timezone'))->toDateString();
+            Setting::set(self::FAILED_SETTING, $attempt['to'].'|'.$begun);
+            $why = $this->whyItStopped();
+            $this->tellOnce((string) $attempt['from'], (string) $attempt['to'], $why['reason'], $why['reasonWith']);
         }
+    }
+
+    /** Whether $to did not go through less than RETRY_AFTER_DAYS nights ago. */
+    private function waitingAfterFailure(string $to): bool
+    {
+        [$version, $begun] = explode('|', (string) Setting::get(self::FAILED_SETTING), 2) + ['', ''];
+
+        return $version === $to && $begun !== ''
+            && now()->toDateString() < Carbon::parse($begun, config('app.timezone'))->addDays(self::RETRY_AFTER_DAYS)->toDateString();
     }
 
     /**
@@ -189,8 +217,12 @@ class AutomaticUpdates
         };
     }
 
-    /** @param  array<string, mixed>  $with */
-    private function tellRefusal(string $from, string $to, string $reason, array $with): void
+    /**
+     * Why it did not update, mailed unless the same reason was the last told for the same version.
+     *
+     * @param  array<string, mixed>  $with
+     */
+    private function tellOnce(string $from, string $to, string $reason, array $with): void
     {
         if (Setting::get(self::TOLD_SETTING) === $to.'|'.$reason) {
             return;

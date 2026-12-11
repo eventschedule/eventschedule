@@ -340,6 +340,60 @@ class AutomaticUpdatesTest extends TestCase
         Mail::assertSent(AppUpdateAvailable::class, 1);
     }
 
+    /**
+     * An update that fails for a reason that stands (a file it may not write) failed the same way
+     * every night: the release downloaded again each time, and the same mail every morning. It is
+     * told once for the version and the reason, and that version is tried again a week later; a
+     * newer one at once.
+     */
+    public function test_a_failure_that_stands_is_told_once_and_tried_again_a_week_later(): void
+    {
+        $this->createOwner(true);
+        $this->turnOn();
+        $night = function (string $date, ?string $fails) {
+            $this->travelTo(Carbon::parse($date.' 03:10:00', 'UTC'));
+            $said = $this->tick();
+
+            if ($fails !== null) {
+                app(UpdateProgress::class)->end('failed', $fails, ['user' => 'www-data']);
+            }
+
+            $this->travelTo(Carbon::parse($date.' 04:00:00', 'UTC'));
+            $this->tick();
+
+            return $said;
+        };
+
+        $this->assertSame('queued', $night('2026-12-11', 'messages.app_update_files_not_writable'));
+        Mail::assertSent(AppAutoUpdated::class, 1);
+
+        // The next six nights the same version is not started again, and nothing more is mailed.
+        foreach (['2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17'] as $date) {
+            $this->assertSame('waiting after a failed update to v1.0.101', $night($date, null), $date);
+        }
+        $this->assertSame(['v1.0.101'], $this->updates->started);
+        Mail::assertSent(AppAutoUpdated::class, 1);
+
+        // A week on it is tried again; failing the same way, it is not told again.
+        $this->assertSame('queued', $night('2026-12-18', 'messages.app_update_files_not_writable'));
+        $this->assertSame(['v1.0.101', 'v1.0.101'], $this->updates->started);
+        Mail::assertSent(AppAutoUpdated::class, 1);
+        Mail::assertSent(AppUpdateAvailable::class, 1);
+
+        // A newer release is tried the next night, and its failure is told.
+        $this->updates->latest = 'v1.0.102';
+        $this->assertSame('queued', $night('2026-12-19', 'messages.app_update_files_not_writable'));
+        $this->assertSame(['v1.0.101', 'v1.0.101', 'v1.0.102'], $this->updates->started);
+        Mail::assertSent(AppAutoUpdated::class, 2);
+        Mail::assertSent(AppAutoUpdated::class, fn (AppAutoUpdated $mail) => $mail->toVersion === 'v1.0.102' && ! $mail->updated);
+
+        // Tried again a week later and failing for another reason, that reason is told.
+        $this->assertSame('waiting after a failed update to v1.0.102', $night('2026-12-25', null));
+        $this->assertSame('queued', $night('2026-12-26', 'messages.app_update_no_room'));
+        Mail::assertSent(AppAutoUpdated::class, 3);
+        Mail::assertSent(AppAutoUpdated::class, fn (AppAutoUpdated $mail) => $mail->reason === 'messages.app_update_no_room');
+    }
+
     public function test_one_still_running_is_waited_for_and_then_given_up_on(): void
     {
         $this->createOwner(true);
