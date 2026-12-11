@@ -1285,6 +1285,7 @@ return [
     'app_update_auto_mail_failed_subject' => 'لم يحدّث :host نفسه إلى الإصدار :version',
     'app_update_auto_mail_failed_intro' => 'حاول موقعك :host تثبيت الإصدار :version بنفسه ولم ينجح. لا يزال يعمل بالإصدار :from.',
     'app_update_auto_mail_reason' => 'السبب',
+    'app_update_auto_mail_retry' => 'سيحاول تثبيت الإصدار :version من تلقاء نفسه مرة أخرى في :date. لتجربة ذلك في وقت أقرب، استخدم زر التحديث في صفحة تحديث التطبيق.',
     'app_update_auto_mail_why' => 'تصلك هذه الرسالة لأن التحديثات التلقائية مفعّلة في :host وأنت أحد مشرفيه.',
     'app_update_auto_mail_stop' => 'إيقاف التحديثات التلقائية',
     'no_new_version_available' => 'لا يوجد إصدار جديد متاح',

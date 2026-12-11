@@ -624,6 +624,7 @@ return [
     'app_update_auto_mail_failed_subject' => ':host לא עודכן מעצמו לגרסה :version',
     'app_update_auto_mail_failed_intro' => 'האתר שלך, :host, ניסה להתקין את גרסה :version מעצמו ולא הצליח. הוא עדיין רץ על :from.',
     'app_update_auto_mail_reason' => 'למה',
+    'app_update_auto_mail_retry' => 'הוא ינסה שוב להתקין את :version מעצמו ב-:date. כדי לנסות מוקדם יותר, השתמשו בכפתור העדכון בדף עדכון אפליקציה.',
     'app_update_auto_mail_why' => 'המייל הזה נשלח כי העדכונים האוטומטיים מופעלים ב-:host ויש לך הרשאת ניהול בו.',
     'app_update_auto_mail_stop' => 'כיבוי העדכונים האוטומטיים',
     'no_new_version_available' => 'גרסה חדשה אינה זמינה',

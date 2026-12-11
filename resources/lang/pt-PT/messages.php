@@ -3162,6 +3162,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'app_update_auto_mail_unfinished' => 'Os últimos passos ainda não foram executados. A página Atualização da aplicação mostra em que ponto está.',
     'app_update_auto_mail_failed_intro' => 'O seu site, :host, tentou instalar a :version sozinho e não conseguiu. Continua a usar a :from.',
     'app_update_auto_mail_reason' => 'Porquê',
+    'app_update_auto_mail_retry' => 'Voltará a tentar instalar a :version sozinho a :date. Para tentar mais cedo, use o botão Atualizar na página Atualização da Aplicação.',
     'app_update_auto_mail_why' => 'Recebe este e-mail porque as atualizações automáticas estão ativadas em :host e é um dos seus administradores.',
     'app_update_mail_intro' => 'O seu site, :host, usa a versão :installed. A página Atualização da aplicação tem tudo o que é preciso para o atualizar.',
     'app_update_last' => 'Atualizada a partir de :from :time.',

@@ -1239,6 +1239,7 @@ return [
     'app_update_auto_mail_failed_subject' => ':host ne s\'est pas mis à jour en :version',
     'app_update_auto_mail_failed_intro' => 'Votre site, :host, a tenté d\'installer :version de lui-même, sans y parvenir. Il utilise toujours :from.',
     'app_update_auto_mail_reason' => 'Pourquoi',
+    'app_update_auto_mail_retry' => 'Il réessaiera d\'installer :version de lui-même le :date. Pour essayer plus tôt, utilisez le bouton Mettre à jour sur la page Mise à jour de l\'application.',
     'app_update_auto_mail_why' => 'Vous recevez cet e-mail parce que les mises à jour automatiques sont activées pour :host et que vous en êtes administrateur.',
     'app_update_auto_mail_stop' => 'Désactiver les mises à jour automatiques',
     'no_new_version_available' => 'Aucune nouvelle version disponible',

@@ -747,6 +747,7 @@ return [
     'app_update_auto_mail_failed_subject' => ':host non si è aggiornato da solo alla :version',
     'app_update_auto_mail_failed_intro' => 'Il tuo sito, :host, ha provato a installare la :version da solo e non ci è riuscito. Usa ancora la :from.',
     'app_update_auto_mail_reason' => 'Perché',
+    'app_update_auto_mail_retry' => 'Riproverà a installare la :version da solo il :date. Per provare prima, usa il pulsante Aggiorna nella pagina Aggiornamento App.',
     'app_update_auto_mail_why' => 'Ricevi questa email perché gli aggiornamenti automatici sono attivi per :host e sei uno dei suoi amministratori.',
     'app_update_auto_mail_stop' => 'Disattiva gli aggiornamenti automatici',
     'no_new_version_available' => 'Nessuna nuova versione disponibile',

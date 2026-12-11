@@ -7,6 +7,10 @@
 @elseif (! $updated)
 
 {!! __('messages.app_update_auto_mail_reason') !!}: {!! $why !!}
+@if ($retry !== '')
+
+{!! $retry !!}
+@endif
 @endif
 
 {!! __('messages.app_update') !!}: {!! $updateUrl !!}

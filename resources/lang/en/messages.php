@@ -1614,6 +1614,7 @@ return [
     'app_update_auto_mail_failed_subject' => ':host did not update itself to :version',
     'app_update_auto_mail_failed_intro' => 'Your site, :host, tried to install :version by itself and did not. It still runs :from.',
     'app_update_auto_mail_reason' => 'Why',
+    'app_update_auto_mail_retry' => 'It will try :version again by itself on :date. To try sooner, use the Update button on the App update page.',
     'app_update_auto_mail_why' => 'You get this email because automatic updates are on for :host, and you are one of its admins.',
     'app_update_auto_mail_stop' => 'Turn off automatic updates',
     'no_new_version_available' => 'No new version available',

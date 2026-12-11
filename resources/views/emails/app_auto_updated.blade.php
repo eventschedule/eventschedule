@@ -8,6 +8,9 @@
 <x-email.callout tone="warning">{{ __('messages.app_update_auto_mail_unfinished') }}</x-email.callout>
 @elseif (! $updated)
 <x-email.callout tone="warning" :title="__('messages.app_update_auto_mail_reason')">{{ $why }}</x-email.callout>
+@if ($retry !== '')
+<x-email.text>{{ $retry }}</x-email.text>
+@endif
 @endif
 
 <x-email.button :href="$updateUrl">{{ __('messages.app_update') }}</x-email.button>

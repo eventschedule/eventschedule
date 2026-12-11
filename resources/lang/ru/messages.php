@@ -1335,6 +1335,7 @@ return [
     'app_update_auto_mail_failed_subject' => ':host не смог сам обновиться до версии :version',
     'app_update_auto_mail_failed_intro' => 'Ваш сайт :host попытался сам установить версию :version, но не смог. Он по-прежнему работает на версии :from.',
     'app_update_auto_mail_reason' => 'Почему',
+    'app_update_auto_mail_retry' => 'Он сам попробует установить версию :version снова :date. Чтобы попробовать раньше, нажмите кнопку «Обновить» на странице «Обновление приложения».',
     'app_update_auto_mail_why' => 'Вы получаете это письмо, потому что для :host включены автоматические обновления, а вы один из его администраторов.',
     'app_update_auto_mail_stop' => 'Отключить автоматические обновления',
     'no_new_version_available' => 'Новая версия недоступна',

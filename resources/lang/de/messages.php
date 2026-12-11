@@ -1227,6 +1227,7 @@ return [
     'app_update_auto_mail_failed_subject' => ':host hat sich nicht selbst auf :version aktualisiert',
     'app_update_auto_mail_failed_intro' => 'Ihre Website :host hat versucht, :version selbst zu installieren, und es ist nicht gelungen. Sie läuft weiter mit :from.',
     'app_update_auto_mail_reason' => 'Warum',
+    'app_update_auto_mail_retry' => 'Am :date versucht sie :version von selbst erneut. Wenn Sie es früher versuchen möchten, nutzen Sie die Schaltfläche Aktualisieren auf der Seite App-Aktualisierung.',
     'app_update_auto_mail_why' => 'Sie erhalten diese E-Mail, weil automatische Updates für :host eingeschaltet sind und Sie dort Administrator sind.',
     'app_update_auto_mail_stop' => 'Automatische Updates ausschalten',
     'no_new_version_available' => 'Keine neue Version verfügbar',

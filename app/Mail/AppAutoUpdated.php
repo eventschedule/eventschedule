@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -26,6 +27,8 @@ class AppAutoUpdated extends Mailable
         /** Why it did not: a lang key, said in the admin's own language. */
         public string $reason = '',
         public array $reasonWith = [],
+        /** The day (Y-m-d) it is tried again by itself, when it did not go through; null for a refusal, tried each night. */
+        public ?string $retryOn = null,
     ) {}
 
     public function envelope(): Envelope
@@ -43,6 +46,12 @@ class AppAutoUpdated extends Mailable
                 'heading' => $this->envelope()->subject,
                 'intro' => __($this->updated ? 'messages.app_update_auto_mail_updated_intro' : 'messages.app_update_auto_mail_failed_intro', ['host' => $this->host(), 'version' => $this->toVersion, 'from' => $this->fromVersion]),
                 'why' => $this->updated ? '' : __($this->reason ?: 'messages.app_update_failed', $this->reasonWith),
+                // A reason such as "Try again in a few minutes" is said to a person, who can press
+                // Update; the automatic one waits a week (AutomaticUpdates::RETRY_AFTER_DAYS).
+                'retry' => $this->updated || $this->retryOn === null ? '' : __('messages.app_update_auto_mail_retry', [
+                    'version' => $this->toVersion,
+                    'date' => Carbon::parse($this->retryOn)->locale(app()->getLocale())->isoFormat('LL'),
+                ]),
                 'updateUrl' => app_url(route('admin.app_update', [], false)),
             ],
         );

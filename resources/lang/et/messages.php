@@ -1274,6 +1274,7 @@ return [
     'app_update_auto_mail_failed_subject' => ':host ei värskendanud end versioonile :version',
     'app_update_auto_mail_failed_intro' => 'Teie sait :host proovis versiooni :version ise paigaldada, kuid see ei õnnestunud. See kasutab endiselt versiooni :from.',
     'app_update_auto_mail_reason' => 'Miks',
+    'app_update_auto_mail_retry' => 'See proovib versiooni :version ise uuesti paigaldada :date. Kui soovite varem proovida, kasutage lehel Rakenduse värskendus nuppu Värskenda.',
     'app_update_auto_mail_why' => 'Saate selle e-kirja, sest saidil :host on automaatsed värskendused sisse lülitatud ja olete selle administraator.',
     'app_update_auto_mail_stop' => 'Lülita automaatsed värskendused välja',
     'no_new_version_available' => 'Uut versiooni pole saadaval',

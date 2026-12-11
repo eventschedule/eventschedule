@@ -182,7 +182,8 @@ class AutomaticUpdates
             $begun = Carbon::createFromTimestamp((int) ($attempt['at'] ?? now()->timestamp), config('app.timezone'))->toDateString();
             Setting::set(self::FAILED_SETTING, $attempt['to'].'|'.$begun);
             $why = $this->whyItStopped();
-            $this->tellOnce((string) $attempt['from'], (string) $attempt['to'], $why['reason'], $why['reasonWith']);
+            $this->tellOnce((string) $attempt['from'], (string) $attempt['to'], $why['reason'], $why['reasonWith'],
+                Carbon::parse($begun, config('app.timezone'))->addDays(self::RETRY_AFTER_DAYS)->toDateString());
         }
     }
 
@@ -222,14 +223,14 @@ class AutomaticUpdates
      *
      * @param  array<string, mixed>  $with
      */
-    private function tellOnce(string $from, string $to, string $reason, array $with): void
+    private function tellOnce(string $from, string $to, string $reason, array $with, ?string $retryOn = null): void
     {
         if (Setting::get(self::TOLD_SETTING) === $to.'|'.$reason) {
             return;
         }
 
         Setting::set(self::TOLD_SETTING, $to.'|'.$reason);
-        $this->mail(new AppAutoUpdated($from, $to, false, reason: $reason, reasonWith: $with));
+        $this->mail(new AppAutoUpdated($from, $to, false, reason: $reason, reasonWith: $with, retryOn: $retryOn));
         $this->sendOwedAvailableMail();
     }
 

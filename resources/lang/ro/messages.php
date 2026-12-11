@@ -1279,6 +1279,7 @@ return [
     'app_update_auto_mail_failed_subject' => ':host nu s-a actualizat singur la :version',
     'app_update_auto_mail_failed_intro' => 'Site-ul dvs., :host, a încercat să instaleze singur :version și nu a reușit. Rulează în continuare :from.',
     'app_update_auto_mail_reason' => 'De ce',
+    'app_update_auto_mail_retry' => 'Va încerca din nou singur să instaleze :version pe :date. Pentru a încerca mai devreme, folosiți butonul Actualizează de pe pagina Actualizare Aplicație.',
     'app_update_auto_mail_why' => 'Primiți acest e-mail deoarece actualizările automate sunt activate pentru :host și sunteți unul dintre administratorii săi.',
     'app_update_auto_mail_stop' => 'Dezactivează actualizările automate',
     'no_new_version_available' => 'Nicio versiune nouă disponibilă',

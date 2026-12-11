@@ -277,6 +277,15 @@ class AutomaticUpdatesTest extends TestCase
         $this->tick();
 
         Mail::assertSent(AppAutoUpdated::class, fn (AppAutoUpdated $mail) => ! $mail->updated && $mail->reason === 'messages.app_update_files_not_writable' && $mail->reasonWith === ['user' => 'www-data']);
+
+        // It says when it is tried again by itself, a week on, and how to try it sooner: a reason
+        // such as "Try again in a few minutes" read as though the site would, and it waits a week.
+        Mail::assertSent(AppAutoUpdated::class, function (AppAutoUpdated $mail) {
+            $html = $mail->render();
+            $text = view('emails.app_auto_updated_text', $mail->content()->with + ['updated' => false, 'unfinished' => false])->render();
+
+            return str_contains($html, 'December 18, 2026') && str_contains($text, 'December 18, 2026');
+        });
     }
 
     /**
@@ -428,12 +437,13 @@ class AutomaticUpdatesTest extends TestCase
         foreach (['en', 'he', 'de'] as $locale) {
             app()->setLocale($locale);
 
-            foreach ([new AppAutoUpdated('v1.0.100', 'v1.0.101', true, unfinished: true), new AppAutoUpdated('v1.0.100', 'v1.0.101', false, reason: 'messages.app_update_needs_newer_php', reasonWith: ['version' => 'v1.0.101', 'required' => '9.0.0', 'current' => '8.2.0'])] as $mail) {
+            foreach ([new AppAutoUpdated('v1.0.100', 'v1.0.101', true, unfinished: true), new AppAutoUpdated('v1.0.100', 'v1.0.101', false, reason: 'messages.app_update_needs_newer_php', reasonWith: ['version' => 'v1.0.101', 'required' => '9.0.0', 'current' => '8.2.0'], retryOn: '2026-12-18')] as $mail) {
                 $html = $mail->render();
                 $this->assertStringContainsString('v1.0.101', $html);
                 $this->assertStringNotContainsString('messages.', $html, $locale);
                 $this->assertStringNotContainsString(':host', $html);
                 $this->assertStringNotContainsString(':version', $html);
+                $this->assertStringNotContainsString(':date', $html);
             }
         }
 

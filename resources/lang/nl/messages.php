@@ -742,6 +742,7 @@ return [
     'app_update_auto_mail_failed_subject' => ':host heeft zichzelf niet bijgewerkt naar :version',
     'app_update_auto_mail_failed_intro' => 'Je site, :host, probeerde :version zelf te installeren en dat is niet gelukt. Hij draait nog op :from.',
     'app_update_auto_mail_reason' => 'Waarom',
+    'app_update_auto_mail_retry' => 'Hij probeert :version op :date zelf opnieuw. Wil je het eerder proberen, gebruik dan de knop Bijwerken op de pagina App-update.',
     'app_update_auto_mail_why' => 'Je krijgt deze e-mail omdat automatische updates aan staan voor :host en je een van de beheerders bent.',
     'app_update_auto_mail_stop' => 'Automatische updates uitzetten',
     'no_new_version_available' => 'Geen nieuwe versie beschikbaar',
