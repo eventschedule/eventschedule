@@ -41,4 +41,25 @@ class SidebarSingleScheduleTest extends TestCase
         $this->assertStringContainsString(__('messages.talent_schedules'), $content);
         $this->assertStringContainsString('class="schedule-badge', $content);
     }
+
+    /**
+     * The badge is the name's first LETTER. It was its first byte, so a schedule named in Hebrew (two
+     * bytes a letter) drew half a character, which the browser shows as a replacement mark, in each
+     * of the three lists.
+     */
+    public function test_the_badge_is_the_first_letter_of_a_name_in_any_script(): void
+    {
+        $owner = $this->createOwner();
+        $this->createRole($owner, 'talent', ['name' => 'להקת הכליזמר']);
+        $this->createRole($owner, 'venue', ['name' => 'אולם ספרינגפילד']);
+        $this->createRole($owner, 'curator', ['name' => 'émile live']);
+
+        $content = $this->actingAs($owner)->get('/dashboard')->assertOk()->getContent();
+
+        preg_match_all('/class="schedule-badge[^"]*">([^<]*)<\/span>/', $content, $badges);
+        $letters = array_values(array_unique($badges[1]));
+        sort($letters);
+        $this->assertSame(['É', 'א', 'ל'], $letters);
+        $this->assertTrue(mb_check_encoding($content, 'UTF-8'), 'the page is whole UTF-8');
+    }
 }

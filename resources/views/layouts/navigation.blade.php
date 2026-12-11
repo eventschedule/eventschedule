@@ -114,7 +114,7 @@
                         <a href="{{ route('role.view_admin', ['subdomain' => $each->subdomain, 'tab' => $each->subdomain == request()->subdomain ? 'schedule' : ($navScheduleTab ?: 'schedule')]) }}"
                             class="flex gap-x-4 items-center min-w-0 flex-1">
                             <span
-                                class="schedule-badge flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium group-hover:text-white {{ request()->is($each->subdomain) || request()->is($each->subdomain . '/*') ? 'text-white' : 'text-gray-400' }}">{{ strtoupper(substr($each->name, 0, 1)) }}</span>
+                                class="schedule-badge flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium group-hover:text-white {{ request()->is($each->subdomain) || request()->is($each->subdomain . '/*') ? 'text-white' : 'text-gray-400' }}">{{ mb_strtoupper(mb_substr(trim((string) $each->name), 0, 1)) }}</span>
                             <span class="truncate">{{ $each->name }}</span>
                         </a>
                         <div class="hidden group-hover:flex items-center gap-1 shrink-0">
@@ -147,7 +147,7 @@
                         <a href="{{ route('role.view_admin', ['subdomain' => $venue->subdomain, 'tab' => $venue->subdomain == request()->subdomain ? 'schedule' : ($navScheduleTab ?: 'schedule')]) }}"
                             class="flex gap-x-4 items-center min-w-0 flex-1">
                             <span
-                                class="schedule-badge flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium group-hover:text-white {{ request()->is($venue->subdomain) || request()->is($venue->subdomain . '/*') ? 'text-white' : 'text-gray-400' }}">{{ strtoupper(substr($venue->name, 0, 1)) }}</span>
+                                class="schedule-badge flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium group-hover:text-white {{ request()->is($venue->subdomain) || request()->is($venue->subdomain . '/*') ? 'text-white' : 'text-gray-400' }}">{{ mb_strtoupper(mb_substr(trim((string) $venue->name), 0, 1)) }}</span>
                             <span class="truncate">{{ $venue->name }}</span>
                         </a>
                         <div class="hidden group-hover:flex items-center gap-1 shrink-0">
@@ -180,7 +180,7 @@
                         <a href="{{ route('role.view_admin', ['subdomain' => $curator->subdomain, 'tab' => $curator->subdomain == request()->subdomain ? 'schedule' : ($navScheduleTab ?: 'schedule')]) }}"
                             class="flex gap-x-4 items-center min-w-0 flex-1">
                             <span
-                                class="schedule-badge flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium group-hover:text-white {{ request()->is($curator->subdomain) || request()->is($curator->subdomain . '/*') ? 'text-white' : 'text-gray-400' }}">{{ strtoupper(substr($curator->name, 0, 1)) }}</span>
+                                class="schedule-badge flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium group-hover:text-white {{ request()->is($curator->subdomain) || request()->is($curator->subdomain . '/*') ? 'text-white' : 'text-gray-400' }}">{{ mb_strtoupper(mb_substr(trim((string) $curator->name), 0, 1)) }}</span>
                             <span class="truncate">{{ $curator->name }}</span>
                         </a>
                         <div class="hidden group-hover:flex items-center gap-1 shrink-0">

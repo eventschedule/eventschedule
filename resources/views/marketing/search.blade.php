@@ -664,7 +664,7 @@
                                     <img src="{{ $schedule->profile_image_url }}" alt="{{ $schedule->name }}" class="h-12 w-12 rounded-full object-cover" width="48" height="48" loading="lazy" decoding="async">
                                 @else
                                     <div class="es-look-avatar flex h-12 w-12 flex-none items-center justify-center rounded-full text-lg font-bold" aria-hidden="true">
-                                        {{ strtoupper(substr($schedule->name, 0, 1)) }}
+                                        {{ mb_strtoupper(mb_substr(trim((string) $schedule->name), 0, 1)) }}
                                     </div>
                                 @endif
                                 <div class="min-w-0 flex-1">
