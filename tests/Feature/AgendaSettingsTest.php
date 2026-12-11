@@ -140,4 +140,25 @@ class AgendaSettingsTest extends TestCase
         $this->assertStringContainsString('"Prompt {{ 6*6 }} \u003Ci\u003EOkapi\u003C\/i\u003E"', $html);
         $this->assertStringContainsString('{{ selectedEvent.name }}', $html, 'the picker draws the name with a Vue mustache');
     }
+
+    /**
+     * The scanner's script is resources/js/pages/scan-agenda.js; the page names it and hands it the
+     * schedule's agenda settings, and the app's template, in its island.
+     */
+    public function test_the_agenda_scanner_names_its_module_and_hands_it_the_settings(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent', ['agenda_show_times' => false, 'agenda_show_description' => true, 'agenda_save_image' => true]);
+        $this->createEvent($role, ['name' => 'Agenda Night']);
+
+        $html = $this->actingAs($owner)->get(route('event.scan_agenda', ['subdomain' => $role->subdomain]))->assertOk()->getContent();
+
+        $this->assertContains('resources/js/pages/scan-agenda.js', app('request')->attributes->get('page_vite_entries', []));
+        $this->assertSame(1, preg_match('/window\.ScanAgendaConfig = (\{.*\});/', $html, $island));
+        $config = json_decode($island[1], true);
+        $this->assertSame([false, true, true], [$config['showTimes'], $config['showDescription'], $config['saveAgendaImage']]);
+        $this->assertSame(['Agenda Night'], array_column($config['events'], 'name'));
+        $this->assertStringStartsWith("\n<div>\n", $config['template']);
+        $this->assertSame(1, substr_count($config['template'], 'class="ap-foot-bar '));
+    }
 }

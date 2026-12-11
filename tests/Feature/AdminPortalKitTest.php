@@ -611,7 +611,7 @@ class AdminPortalKitTest extends TestCase
         $foot = $this->declared($kit, '.ap-foot-bar');
         $this->assertSame([null, '(min-width: 1024px)'], array_column($foot, 0));
         $this->assertStringContainsString('inset-inline-start: 18rem;', $foot[1][1]);
-        $this->assertSame(1, substr_count(file_get_contents(resource_path('views/event/scan-agenda.blade.php')), 'class="ap-foot-bar '));
+        $this->assertSame(1, substr_count(file_get_contents(resource_path('views/event/partials/scan-agenda-template.blade.php')), 'class="ap-foot-bar '));
 
         // A usage bar that is a panel of its own keeps to the form measure; the compact one
         // inside another panel takes the width it is given.
