@@ -71,7 +71,12 @@ class AppUpdateTakeOverTest extends TestCase
         $this->killedMidCopy(60);
         $before = $this->installedFiles();
 
-        $this->artisan('app:update')->expectsOutputToContain('Another update is already running')->assertFailed();
+        // It says when running it again would take the update over: "wait for it to finish" alone
+        // left somebody looking at a site that was down with nothing to do for an hour.
+        // (One expectation: two that match the same line are met by it only once.)
+        $this->artisan('app:update')
+            ->expectsOutputToContain('Another update is already running. Nothing was changed; wait for it to finish. If it has stopped part way through installing its files (every page an error, and its process gone), run php artisan app:update again in 9 minutes')
+            ->assertFailed();
 
         $this->assertSame($before, $this->installedFiles());
         $this->assertNotContains('download', $this->asked);
@@ -115,7 +120,11 @@ class AppUpdateTakeOverTest extends TestCase
         Cache::lock(AppUpdateService::RUNNING_KEY, AppUpdateService::UPDATE_LOCK_SECONDS)->get();
         Cache::put(UpdateProgress::KEY, ['step' => 'downloading', 'at' => time() - 3000, 'from' => 'v1.0.100', 'to' => 'v1.0.101'], UpdateProgress::KEEP_SECONDS);
 
-        $this->artisan('app:update')->expectsOutputToContain('Another update is already running')->assertFailed();
+        // Nothing to take over, so nothing is promised.
+        $this->artisan('app:update')
+            ->expectsOutputToContain('Another update is already running')
+            ->doesntExpectOutputToContain('again in')
+            ->assertFailed();
         $this->assertSame('<?php // v1.0.100', file_get_contents($base.'/routes/web.php'));
     }
 }

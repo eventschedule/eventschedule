@@ -392,7 +392,7 @@ class AppUpdateService
 
         try {
             if (! $running->get()) {
-                return ['status' => 'error', 'message' => __('messages.app_update_already_running'), 'detail' => 'Another update is already running. Nothing was changed; wait for it to finish.'];
+                return ['status' => 'error', 'message' => __('messages.app_update_already_running'), 'detail' => $this->alreadyRunningDetail()];
             }
 
             Cache::put(self::RUNNING_SINCE_KEY, now()->timestamp, self::UPDATE_LOCK_SECONDS);
@@ -427,6 +427,27 @@ class AppUpdateService
                 // The lock expires on its own (UPDATE_LOCK_SECONDS); the result still goes back.
             }
         }
+    }
+
+    /**
+     * What the command line is told when another update holds the lock: wait, and, where that one
+     * is installing files and could be one killed part way (takeOverKilled()), when running this
+     * again would take it over, since such a one leaves every page a 500 and never ends by itself.
+     */
+    private function alreadyRunningDetail(): string
+    {
+        $said = 'Another update is already running. Nothing was changed; wait for it to finish.';
+        $progress = $this->progress()->current();
+
+        if ($progress === null || ! in_array($progress['step'], ['backing_up', 'copying'], true) || ($progress['from'] ?? null) !== $this->versionInstalled()) {
+            return $said;
+        }
+
+        $minutes = max(1, (int) ceil(($progress['at'] + self::TAKE_OVER_AFTER_SECONDS - time()) / 60));
+
+        return $said.' If it has stopped part way through installing its files (every page an error, and its process gone), '
+            .'run php artisan app:update again in '.$minutes.' '.($minutes === 1 ? 'minute' : 'minutes')
+            .': once nothing has been heard from it for '.(self::TAKE_OVER_AFTER_SECONDS / 60).' minutes, this command takes it over and completes it.';
     }
 
     /**
