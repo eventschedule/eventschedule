@@ -3860,7 +3860,7 @@ return [
     'duplicate_guest_emails' => 'Ogni ospite deve avere un indirizzo email univoco.',
     'registration_confirmation' => 'Conferma di registrazione',
     'view_registration' => 'Visualizza registrazione',
-    'spots_remaining' => ':count posti rimanenti',
+    'spots_remaining' => '{1} :count posto rimanente|[0,*] :count posti rimanenti',
     'registered' => 'Registrato',
     'you_are_registered' => 'Sei registrato!',
     'you_have_tickets' => 'Hai :count biglietto|Hai :count biglietti',

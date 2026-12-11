@@ -3858,7 +3858,7 @@ return [
     'duplicate_guest_emails' => 'Igal külalisel peab olema unikaalne e-posti aadress.',
     'registration_confirmation' => 'Registreerimise kinnitus',
     'view_registration' => 'Vaata registreerimist',
-    'spots_remaining' => ':count kohta jäänud',
+    'spots_remaining' => '{1} :count koht jäänud|[0,*] :count kohta jäänud',
     'registered' => 'Registreeritud',
     'you_are_registered' => 'Oled registreeritud!',
     'you_have_tickets' => 'Sul on :count pilet|Sul on :count piletit',

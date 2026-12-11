@@ -3918,7 +3918,7 @@ return [
     'duplicate_guest_emails' => 'לכל אורח חייבת להיות כתובת אימייל ייחודית.',
     'registration_confirmation' => 'אישור הרשמה',
     'view_registration' => 'צפה בהרשמה',
-    'spots_remaining' => ':count מקומות נותרו',
+    'spots_remaining' => '{1} נותר מקום אחד|[0,*] :count מקומות נותרו',
     'registered' => 'רשום',
     'you_are_registered' => 'אתה רשום!',
     'you_have_tickets' => '{1} יש לך כרטיס אחד|[2,*] יש לך :count כרטיסים',

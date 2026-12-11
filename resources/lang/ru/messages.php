@@ -3921,7 +3921,7 @@ return [
     'duplicate_guest_emails' => 'У каждого гостя должен быть уникальный адрес электронной почты.',
     'registration_confirmation' => 'Подтверждение регистрации',
     'view_registration' => 'Просмотр регистрации',
-    'spots_remaining' => ':count мест осталось',
+    'spots_remaining' => '{1} Осталось :count место|[0,*] Осталось мест: :count',
     'registered' => 'Зарегистрирован',
     'you_are_registered' => 'Вы зарегистрированы!',
     'you_have_tickets' => 'У вас :count билет|У вас :count билета|У вас :count билетов',

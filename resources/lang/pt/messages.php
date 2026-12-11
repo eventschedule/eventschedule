@@ -3861,7 +3861,7 @@ return [
     'duplicate_guest_emails' => 'Cada convidado deve ter um endereço de e-mail único.',
     'registration_confirmation' => 'Confirmação de inscrição',
     'view_registration' => 'Ver inscrição',
-    'spots_remaining' => ':count vagas restantes',
+    'spots_remaining' => '{1} :count vaga restante|[0,*] :count vagas restantes',
     'registered' => 'Inscrito',
     'you_are_registered' => 'Você está inscrito!',
     'you_have_tickets' => 'Você tem :count ingresso|Você tem :count ingressos',

@@ -3879,7 +3879,7 @@ return [
     'duplicate_guest_emails' => 'Fiecare invitat trebuie să aibă o adresă de e-mail unică.',
     'registration_confirmation' => 'Confirmare înregistrare',
     'view_registration' => 'Vizualizare înregistrare',
-    'spots_remaining' => ':count locuri rămase',
+    'spots_remaining' => '{1} :count loc rămas|[0,*] Locuri rămase: :count',
     'registered' => 'Înregistrat',
     'you_are_registered' => 'Ești înregistrat!',
     'you_have_tickets' => '{1} Ai un bilet|Ai :count bilete|Ai :count bilete|Ai :count de bilete',

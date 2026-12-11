@@ -3923,7 +3923,7 @@ return [
     'duplicate_guest_emails' => 'يجب أن يكون لكل ضيف عنوان بريد إلكتروني فريد.',
     'registration_confirmation' => 'تأكيد التسجيل',
     'view_registration' => 'عرض التسجيل',
-    'spots_remaining' => ':count أماكن متبقية',
+    'spots_remaining' => '{1} مكان واحد متبقٍ|[0,*] الأماكن المتبقية: :count',
     'registered' => 'مسجّل',
     'you_are_registered' => 'أنت مسجّل!',
     'you_have_tickets' => '{1} لديك تذكرة واحدة|{2} لديك تذكرتان|[3,10] لديك :count تذاكر|[11,*] لديك :count تذكرة',

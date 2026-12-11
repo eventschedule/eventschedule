@@ -145,7 +145,7 @@
         @if ($event->rsvp_limit)
         @php $remaining = (new \App\Queries\Events\EventStock($event))->rsvpRemaining($date ?? $event->saleEventDateFromStartsAt()); @endphp
         <div class="mb-6 text-sm gk-rsvp-mute">
-            {{ __('messages.spots_remaining', ['count' => $remaining]) }}
+            {{ trans_choice('messages.spots_remaining', $remaining, ['count' => $remaining]) }}
         </div>
         @endif
 

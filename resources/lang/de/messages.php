@@ -3861,7 +3861,7 @@ return [
     'duplicate_guest_emails' => 'Jeder Gast muss eine eindeutige E-Mail-Adresse haben.',
     'registration_confirmation' => 'Registrierungsbestätigung',
     'view_registration' => 'Registrierung anzeigen',
-    'spots_remaining' => ':count Plätze verbleibend',
+    'spots_remaining' => '{1} :count Platz verbleibend|[0,*] :count Plätze verbleibend',
     'registered' => 'Registriert',
     'you_are_registered' => 'Du bist registriert!',
     'you_have_tickets' => 'Du hast :count Ticket|Du hast :count Tickets',

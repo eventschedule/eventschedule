@@ -4303,7 +4303,7 @@ return [
     'register' => 'Register',
     'registration_confirmation' => 'Registration confirmation',
     'view_registration' => 'View registration',
-    'spots_remaining' => ':count spots remaining',
+    'spots_remaining' => '{1} :count spot remaining|[0,*] :count spots remaining',
     'registered' => 'Registered',
     'you_are_registered' => 'You\'re registered!',
     'you_have_tickets' => 'You have :count ticket|You have :count tickets',

@@ -3861,7 +3861,7 @@ return [
     'duplicate_guest_emails' => 'Elke gast moet een uniek e-mailadres hebben.',
     'registration_confirmation' => 'Registratiebevestiging',
     'view_registration' => 'Registratie bekijken',
-    'spots_remaining' => ':count plaatsen beschikbaar',
+    'spots_remaining' => '{1} :count plaats beschikbaar|[0,*] :count plaatsen beschikbaar',
     'registered' => 'Geregistreerd',
     'you_are_registered' => 'Je bent geregistreerd!',
     'you_have_tickets' => 'Je hebt :count ticket|Je hebt :count tickets',

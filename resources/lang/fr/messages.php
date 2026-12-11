@@ -3862,7 +3862,7 @@ return [
     'duplicate_guest_emails' => 'Chaque invité doit avoir une adresse e-mail unique.',
     'registration_confirmation' => 'Confirmation d\'inscription',
     'view_registration' => 'Voir l\'inscription',
-    'spots_remaining' => ':count places restantes',
+    'spots_remaining' => '{1} :count place restante|[0,*] :count places restantes',
     'registered' => 'Inscrit',
     'you_are_registered' => 'Vous êtes inscrit !',
     'you_have_tickets' => 'Vous avez :count billet|Vous avez :count billets',
