@@ -605,6 +605,7 @@
       || collect($lineupEditor->rows())->contains(fn ($member) => (string) ($member['id'] ?? '') !== $ownMemberKey);
   $agendaEditor = new \App\View\Events\AgendaEditor($event, $role, $subdomain, $clonedParts ?? []);
   $ticketExtrasEditor = new \App\View\Events\TicketExtrasEditor($event->exists ? $event->getGuestUrl($subdomain) : '');
+  $ticketRulesEditor = new \App\View\Events\TicketRulesEditor($role, $errors);
   // A refused save gives the ticket types, promo codes and add-ons back as they were typed. The
   // choice of "Sell tickets" already came back (old('tickets_enabled')) and these did not: the
   // page showed one blank row, and the next save published it as one free, unlimited ticket.
@@ -4133,165 +4134,14 @@
                                     <svg class="event-row-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                                 </button>
                                 <div id="ticket-pane-checkout" v-show="activeTicketTab === 'checkout'" data-ticket-pane="checkout" class="event-subrow-body">
-
-                                <!-- Donations (Event::offersDonations()): on free registration they need a ticket, so the pane says how. -->
-                                <div class="mb-6" v-if="event.rsvp_enabled && isPro">
-                                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('messages.donations_need_tickets') }}</p>
-                                </div>
-                                {{-- Disabled with tickets off ("Tickets elsewhere", "Not needed"): the row is hidden then, and a
-                                     field nobody can see must never refuse the save. --}}
-                                <fieldset class="mb-6" v-else-if="! event.rsvp_enabled" :disabled="! event.tickets_enabled">
-                                    {{-- Below Pro the switch is locked on its way ON only: a schedule that left Pro can still switch donations off. --}}
-                                    <div class="flex items-center gap-3" :class="(isPro || event.donations_enabled) ? '' : 'opacity-60'">
-                                        <label class="relative w-11 h-6 flex-shrink-0" :class="(isPro || event.donations_enabled) ? 'cursor-pointer' : 'cursor-not-allowed'">
-                                            <input id="donations_enabled_checkbox" type="checkbox"
-                                                :checked="event.donations_enabled"
-                                                @change="event.donations_enabled = $event.target.checked"
-                                                :disabled="! isPro && ! event.donations_enabled"
-                                                class="sr-only peer">
-                                            <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 rounded-full peer-checked:bg-[var(--brand-button-bg)] transition-colors"></div>
-                                            <div class="absolute top-0.5 ltr:left-0.5 rtl:right-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200 peer-checked:ltr:translate-x-5 peer-checked:rtl:-translate-x-5"></div>
-                                        </label>
-                                        <label for="donations_enabled_checkbox" class="text-sm font-medium text-gray-700 dark:text-gray-300" :class="(isPro || event.donations_enabled) ? 'cursor-pointer' : 'cursor-not-allowed'">
-                                            {{ __('messages.donations_toggle') }}
-                                        </label>
-                                        <template v-if="! isPro"><x-lock-badge tier="pro" /></template>
-                                    </div>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 ms-14">{{ __('messages.donations_help') }}</p>
-                                    <input type="hidden" name="donations_enabled" :value="event.donations_enabled ? 1 : 0">
-                                    <input type="hidden" name="donation_custom" :value="event.donation_custom ? 1 : 0">
-
-                                    <div v-if="event.donations_enabled" class="mt-3 ms-14 space-y-4">
-                                        <div v-if="! donationGatewayOk" class="flex items-start gap-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3">
-                                            <svg class="w-5 h-5 flex-shrink-0 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
-                                            <p class="text-sm text-amber-800 dark:text-amber-200">
-                                                {{ __('messages.donations_need_online_payment') }}
-                                                <button type="button" class="event-link ms-2" @click="activeTicketTab = 'payment'">{{ __('messages.payment') }}</button>
-                                            </p>
-                                        </div>
-                                        <div>
-                                            <x-input-label :value="__('messages.donation_suggested_amounts')" />
-                                            <div class="mt-1 grid grid-cols-3 gap-2 max-w-xs">
-                                                <input v-for="(amount, index) in event.donation_amounts" :key="'donation-' + index"
-                                                    type="text" inputmode="decimal" name="donation_amounts[]"
-                                                    v-model="event.donation_amounts[index]"
-                                                    :placeholder="donationPlaceholders[index]"
-                                                    :aria-label='@json(__('messages.donation_suggested_amounts')) + " " + (index + 1)'
-                                                    class="block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-md shadow-sm">
-                                            </div>
-                                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ __('messages.donation_suggested_amounts_help') }}</p>
-                                            <x-input-error class="mt-2" :messages="$errors->get('donation_amounts.*')" />
-                                        </div>
-                                        <div class="flex items-center gap-3">
-                                            <label class="relative w-11 h-6 flex-shrink-0 cursor-pointer">
-                                                <input id="donation_custom_checkbox" type="checkbox" :checked="event.donation_custom" @change="event.donation_custom = $event.target.checked" class="sr-only peer">
-                                                <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 rounded-full peer-checked:bg-[var(--brand-button-bg)] transition-colors"></div>
-                                                <div class="absolute top-0.5 ltr:left-0.5 rtl:right-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200 peer-checked:ltr:translate-x-5 peer-checked:rtl:-translate-x-5"></div>
-                                            </label>
-                                            <label for="donation_custom_checkbox" class="text-sm text-gray-700 dark:text-gray-300 cursor-pointer">{{ __('messages.donation_custom') }}</label>
-                                        </div>
-                                        <div class="max-w-md">
-                                            <x-input-label for="donation_line" :value="__('messages.donation_line')" optional />
-                                            <x-text-input id="donation_line" name="donation_line" type="text" maxlength="120" class="mt-1 block w-full"
-                                                v-model="event.donation_line" :placeholder="__('messages.donation_line_placeholder')" />
-                                            <x-input-error class="mt-2" :messages="$errors->get('donation_line')" />
-                                        </div>
-                                    </div>
-                                </fieldset>
-
-                                <!-- Phone Number -->
-                                <div class="mb-6">
-                                    <div class="flex items-center gap-3">
-                                        <label class="relative w-11 h-6 cursor-pointer flex-shrink-0">
-                                            <input id="ask_phone_checkbox" type="checkbox"
-                                                v-model="event.ask_phone"
-                                                class="sr-only peer"
-                                                @change="event.ask_phone || (event.require_phone = false, event.country_code_phone = false)">
-                                            <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 rounded-full peer-checked:bg-[var(--brand-button-bg)] transition-colors"></div>
-                                            <div class="absolute top-0.5 ltr:left-0.5 rtl:right-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200 peer-checked:ltr:translate-x-5 peer-checked:rtl:-translate-x-5"></div>
-                                        </label>
-                                        <label for="ask_phone_checkbox" class="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">
-                                            {{ __('messages.ask_for_phone_number') }}
-                                        </label>
-                                    </div>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 ms-14">{{ __('messages.ask_for_phone_number_help') }}</p>
-                                    <div class="flex items-center gap-4 mt-2 ms-14" v-if="event.ask_phone">
-                                        <div class="flex items-center">
-                                            <input type="checkbox" v-model="event.require_phone" id="require_phone_checkbox" class="h-4 w-4 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] border-gray-300 rounded">
-                                            <label for="require_phone_checkbox" class="ms-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">{{ __('messages.field_required') }}</label>
-                                        </div>
-                                        <div class="flex items-center">
-                                            <input type="checkbox" v-model="event.country_code_phone" id="country_code_phone_checkbox" class="h-4 w-4 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] border-gray-300 rounded">
-                                            <label for="country_code_phone_checkbox" class="ms-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">{{ __('messages.country_code') }}</label>
-                                        </div>
-                                    </div>
-                                    <input type="hidden" name="ask_phone" :value="event.ask_phone ? 1 : 0">
-                                    <input type="hidden" name="require_phone" :value="event.require_phone ? 1 : 0">
-                                    <input type="hidden" name="country_code_phone" :value="event.country_code_phone ? 1 : 0">
-                                </div>
-
-                                <!-- Event-level Custom Fields -->
-                                <template v-if="isPro">
-                                <div class="mb-6">
-                                    <x-input-label :value="__('messages.custom_fields') . ' (' . __('messages.per_order') . ')'" />
-                                    <p class="event-hint mb-3">{{ __('messages.order_fields_help') }}</p>
-
-                                    <div v-if="eventCustomFields && Object.keys(eventCustomFields).length > 0" id="event-custom-fields-sortable">
-                                        <div v-for="(field, fieldKey) in eventCustomFields" :key="fieldKey" :data-event-field-key="fieldKey" class="mt-2 p-3 border border-gray-200 dark:border-gray-600 rounded-lg flex items-start gap-2">
-                                            <div v-show="Object.keys(eventCustomFields).length > 1" class="custom-field-drag-handle cursor-grab text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 flex-shrink-0 mt-1">
-                                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path d="M7 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM13 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM13 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM13 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>
-                                                </svg>
-                                            </div>
-                                            <div class="flex-1 min-w-0">
-                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                                <div>
-                                                    <x-input-label :value="__('messages.field_name')" class="text-xs" />
-                                                    <x-text-input type="text" v-model="field.name" class="mt-1 block w-full text-sm" v-bind:required="event.tickets_enabled || event.rsvp_enabled" v-bind:class="{ 'border-red-500': formSubmitAttempted && !field.name }" />
-                                                    <p v-if="formSubmitAttempted && !field.name" class="mt-1 text-xs text-red-600">{{ __('messages.field_name_required') }}</p>
-                                                </div>
-                                                <div>
-                                                    <x-input-label :value="__('messages.field_type')" class="text-xs" />
-                                                    <select v-model="field.type" class="mt-1 block w-full text-sm border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
-                                                        <option value="string">{{ __('messages.type_string') }}</option>
-                                                        <option value="multiline_string">{{ __('messages.type_multiline_string') }}</option>
-                                                        <option value="switch">{{ __('messages.type_switch') }}</option>
-                                                        <option value="date">{{ __('messages.type_date') }}</option>
-                                                        <option value="dropdown">{{ __('messages.type_dropdown') }}</option>
-                                                        <option value="multiselect">{{ __('messages.type_multiselect') }}</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            @if($role->language_code !== 'en')
-                                            <div class="mt-2">
-                                                <x-input-label :value="__('messages.english_name')" class="text-xs" />
-                                                <x-text-input type="text" v-model="field.name_en" class="mt-1 block w-full text-sm" placeholder="{{ __('messages.auto_translated_placeholder') }}" />
-                                            </div>
-                                            @endif
-                                            <div class="mt-2" v-if="field.type === 'dropdown' || field.type === 'multiselect'">
-                                                <x-input-label :value="__('messages.field_options')" class="text-xs" />
-                                                <x-text-input type="text" v-model="field.options" class="mt-1 block w-full text-sm" placeholder="{{ __('messages.options_placeholder') }}" />
-                                            </div>
-                                            <div class="mt-2 flex items-center justify-between">
-                                                <div class="flex items-center">
-                                                    <input type="checkbox" v-model="field.required" :id="`event_field_required_${fieldKey}`" class="h-4 w-4 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] border-gray-300 rounded">
-                                                    <label :for="`event_field_required_${fieldKey}`" class="ms-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">{{ __('messages.field_required') }}</label>
-                                                </div>
-                                                <button type="button" @click="removeEventCustomField(fieldKey)" class="text-red-600 hover:text-red-800 dark:text-red-400 text-sm">
-                                                    {{ __('messages.remove') }}
-                                                </button>
-                                            </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <input type="hidden" name="custom_fields" :value="JSON.stringify(eventCustomFields || {})">
-                                    <button type="button" @click="addEventCustomField" class="mt-2 text-sm text-[var(--brand-blue)] hover:text-[var(--brand-blue-dark)]" v-if="getEventCustomFieldCount() < 10">
-                                        + {{ __('messages.add_field') }}
-                                    </button>
-                                </div>
-                                </template>
-                                @unless ($isFirstEventRun)
-                                <template v-else>
+                                {{-- The event's fields and the per-order questions are the form's (the row's summary, the
+                                     presets and the save read them); EventCheckout.vue draws and edits them. The upsell
+                                     below Pro is a Blade component, so it is handed in. --}}
+                                <event-checkout :event="event" v-model:event-custom-fields="eventCustomFields" :is-pro="isPro" :form-submit-attempted="formSubmitAttempted"
+                                    :individual-tickets-on="individualTicketsOn" :individual-tickets-plan-locked="individualTicketsPlanLocked" :has-pass-ticket="hasPassTicket"
+                                    :setup="ticketRulesSetup.checkout" @open="activeTicketTab = $event">
+                                    @unless ($isFirstEventRun)
+                                    <template #upgrade>
                                 <x-upgrade-prompt tier="pro" :learnMoreUrl="marketing_url('/features/ticketing')" :subdomain="$subdomain" class="mb-6">
                                     <x-slot:icon>
                                         <svg class="h-7 w-7 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -4304,82 +4154,9 @@
                                     <span v-if="eventExists && Object.keys(eventCustomFields || {}).length">{{ __('messages.order_fields_kept_below_pro') }}</span>
                                     <span v-else>{{ __('messages.order_fields_pro_only') }}</span>
                                 </x-upgrade-prompt>
-                                </template>
-                                @endunless
-
-                                <!-- Individual Tickets -->
-                                {{-- Free on free registration (no money is taken), Pro with tickets, which is the
-                                     rule SaveEvent applies. Below Pro with tickets the control carries
-                                     its own lock: disabled rather than hidden, so a free organizer can see the
-                                     feature exists instead of turning it on and watching saveEvent() silently scrub
-                                     it back off. One a lapsed Pro event already sells with is kept, as the server
-                                     keeps it (individualTicketsOn). --}}
-                                {{-- A pass is one redeemable unit per order, so SaveEvent turns this
-                                     off whenever a ticket type is a pass. While one is, the switch is drawn off and
-                                     locked with the reason under it, and posts 0; the stored choice is left alone
-                                     (not v-model), so taking the pass off again shows it as it was. --}}
-                                <div class="mb-6">
-                                    <div class="flex items-center gap-3" :class="(!individualTicketsPlanLocked && !hasPassTicket) ? '' : 'opacity-60'">
-                                        <label class="relative w-11 h-6 flex-shrink-0" :class="(!individualTicketsPlanLocked && !hasPassTicket) ? 'cursor-pointer' : 'cursor-not-allowed'">
-                                            <input id="individual_tickets_checkbox" type="checkbox"
-                                                :checked="individualTicketsOn"
-                                                @change="event.individual_tickets = $event.target.checked"
-                                                :disabled="individualTicketsPlanLocked || hasPassTicket"
-                                                class="sr-only peer">
-                                            <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 rounded-full peer-checked:bg-[var(--brand-button-bg)] transition-colors"></div>
-                                            <div class="absolute top-0.5 ltr:left-0.5 rtl:right-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200 peer-checked:ltr:translate-x-5 peer-checked:rtl:-translate-x-5"></div>
-                                        </label>
-                                        <label for="individual_tickets_checkbox" class="text-sm font-medium text-gray-700 dark:text-gray-300" :class="(!individualTicketsPlanLocked && !hasPassTicket) ? 'cursor-pointer' : 'cursor-not-allowed'">
-                                            {{ __('messages.individual_tickets') }}
-                                        </label>
-                                        <template v-if="individualTicketsPlanLocked"><x-lock-badge tier="pro" /></template>
-                                    </div>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 ms-14">{{ __('messages.individual_tickets_description') }}</p>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 ms-14" v-if="hasPassTicket" data-individual-tickets-pass-note>{{ __('messages.individual_tickets_off_for_passes') }}</p>
-                                    <p class="text-xs mt-1 ms-14" v-if="individualTicketsPlanLocked">
-                                        <button type="button" data-modal-open="upgrade-tickets" class="font-medium text-[var(--brand-blue)] hover:underline">{{ __('messages.ticket_see_pro') }}</button>
-                                    </p>
-                                    <input type="hidden" name="individual_tickets" :value="individualTicketsOn ? 1 : 0">
-
-                                    <!-- Individual Ticket Fields sub-toggle -->
-                                    <div v-show="individualTicketsOn" class="mt-3 ms-14">
-                                        <div class="flex items-center gap-3">
-                                            <label class="relative w-11 h-6 cursor-pointer flex-shrink-0">
-                                                <input id="individual_ticket_fields_checkbox" type="checkbox"
-                                                    v-model="event.individual_ticket_fields"
-                                                    class="sr-only peer">
-                                                <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 rounded-full peer-checked:bg-[var(--brand-button-bg)] transition-colors"></div>
-                                                <div class="absolute top-0.5 ltr:left-0.5 rtl:right-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200 peer-checked:ltr:translate-x-5 peer-checked:rtl:-translate-x-5"></div>
-                                            </label>
-                                            <label for="individual_ticket_fields_checkbox" class="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">
-                                                {{ __('messages.individual_ticket_fields') }}
-                                            </label>
-                                        </div>
-                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 ms-14">{{ __('messages.individual_ticket_fields_description') }}</p>
-                                        <input type="hidden" name="individual_ticket_fields" :value="event.individual_ticket_fields ? 1 : 0">
-                                    </div>
-                                </div>
-
-                                <div class="mb-6" v-show="event.tickets_enabled">
-                                    <x-input-label for="terms_url" :value="__('messages.terms_url')" optional />
-                                    <x-text-input id="terms_url" name="terms_url" type="url" class="mt-1 block w-full"
-                                        :value="old('terms_url', $event->terms_url)"
-                                        v-model="event.terms_url" />
-                                    <x-input-error class="mt-2" :messages="$errors->get('terms_url')" />
-                                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                                        {{ __('messages.terms_url_help') }}
-                                    </p>
-                                </div>
-
-                                <div class="mb-6">
-                                    <x-input-label for="ticket_notes" v-show="event.tickets_enabled" :value="__('messages.ticket_notes')" optional />
-                                    <x-input-label for="ticket_notes" v-show="!event.tickets_enabled" :value="__('messages.registration_notes')" optional />
-                                    <textarea id="ticket_notes" name="ticket_notes" v-model="event.ticket_notes" rows="4" data-content-dir="{{ content_dir($role) }}"
-                                        class="html-editor mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm"></textarea>
-                                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.ticket_notes_help') }}</p>
-                                    <x-link href="{{ marketing_url('/docs/creating-schedules#available-variables') }}" target="_blank" class="text-sm mt-1 inline-block">{{ __('messages.show_available_variables') }}</x-link>
-                                </div>
-
+                                    </template>
+                                    @endunless
+                                </event-checkout>
                                 </div>
 
                                 {{-- How sales run. Every switch here is off until somebody turns it on, so it comes
@@ -4391,73 +4168,10 @@
                                     <svg class="event-row-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                                 </button>
                                 <div id="ticket-pane-sales_rules" v-show="activeTicketTab === 'sales_rules' && event.tickets_enabled" data-ticket-pane="sales_rules" class="event-subrow-body">
-                                <p class="event-hint mb-4">{{ __('messages.sales_dates_on_ticket_types', ['button' => __('messages.add_sales_dates')]) }}</p>
-
-                                <div v-show="event.tickets_enabled" class="mb-6">
-                                    <div class="flex items-center gap-3">
-                                        <label class="relative w-11 h-6 cursor-pointer flex-shrink-0">
-                                            <input id="sell_after_start_checkbox" type="checkbox"
-                                                v-model="event.sell_after_start"
-                                                class="sr-only peer">
-                                            <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 rounded-full peer-checked:bg-[var(--brand-button-bg)] transition-colors"></div>
-                                            <div class="absolute top-0.5 ltr:left-0.5 rtl:right-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200 peer-checked:ltr:translate-x-5 peer-checked:rtl:-translate-x-5"></div>
-                                        </label>
-                                        <label for="sell_after_start_checkbox" class="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">
-                                            {{ __('messages.sell_after_start') }}
-                                        </label>
-                                    </div>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 ms-14">{{ __('messages.sell_after_start_help') }}</p>
-                                    <input type="hidden" name="sell_after_start" :value="event.sell_after_start ? 1 : 0">
-                                </div>
-
-                                <div v-show="event.tickets_enabled" class="mb-6">
-                                    <div class="flex items-center gap-3">
-                                        <label class="relative w-11 h-6 cursor-pointer flex-shrink-0">
-                                            <input id="show_unavailable_tickets_checkbox" type="checkbox"
-                                                v-model="event.show_unavailable_tickets"
-                                                class="sr-only peer">
-                                            <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 rounded-full peer-checked:bg-[var(--brand-button-bg)] transition-colors"></div>
-                                            <div class="absolute top-0.5 ltr:left-0.5 rtl:right-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200 peer-checked:ltr:translate-x-5 peer-checked:rtl:-translate-x-5"></div>
-                                        </label>
-                                        <label for="show_unavailable_tickets_checkbox" class="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">
-                                            {{ __('messages.show_unavailable_tickets') }}
-                                        </label>
-                                    </div>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 ms-14">{{ __('messages.show_unavailable_tickets_help') }}</p>
-                                    <input type="hidden" name="show_unavailable_tickets" :value="event.show_unavailable_tickets ? 1 : 0">
-                                </div>
-
-                                <div v-if="hasLimitedPaidTickets" v-show="event.tickets_enabled">
-                                    <div class="mb-6">
-                                        <div class="flex items-center gap-3">
-                                            <label class="relative w-11 h-6 cursor-pointer flex-shrink-0">
-                                                <input id="expire_unpaid_tickets_checkbox" name="expire_unpaid_tickets_checkbox" type="checkbox"
-                                                    v-model="showExpireUnpaid"
-                                                    class="sr-only peer"
-                                                    @change="toggleExpireUnpaid">
-                                                <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 rounded-full peer-checked:bg-[var(--brand-button-bg)] transition-colors"></div>
-                                                <div class="absolute top-0.5 ltr:left-0.5 rtl:right-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200 peer-checked:ltr:translate-x-5 peer-checked:rtl:-translate-x-5"></div>
-                                            </label>
-                                            <label for="expire_unpaid_tickets_checkbox" class="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">
-                                                {{ __('messages.expire_unpaid_tickets') }}
-                                            </label>
-                                        </div>
-                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 ms-14">{{ __('messages.expire_unpaid_tickets_help') }}</p>
-                                    </div>
-
-                                    <div class="mb-6" v-if="showExpireUnpaid">
-                                        <x-input-label for="expire_unpaid_tickets" :value="__('messages.after_number_of_hours')" />
-                                        <x-text-input id="expire_unpaid_tickets" name="expire_unpaid_tickets" type="number" class="mt-1 block w-full"
-                                            :value="old('expire_unpaid_tickets', $event->expire_unpaid_tickets)"
-                                            v-model="event.expire_unpaid_tickets"
-                                            autocomplete="off" />
-                                        <x-input-error class="mt-2" :messages="$errors->get('expire_unpaid_tickets')" />
-                                    </div>
-                                    <div v-else>
-                                        <input type="hidden" name="expire_unpaid_tickets" value="0"/>
-                                    </div>
-                                </div>
-
+                                {{-- The event's fields and whether unpaid tickets expire are the form's (the row's summary and
+                                     the presets read them); EventSalesRules.vue draws and edits them. --}}
+                                <event-sales-rules :event="event" v-model:show-expire-unpaid="showExpireUnpaid" :has-limited-paid-tickets="hasLimitedPaidTickets"
+                                    :setup="ticketRulesSetup.salesRules"></event-sales-rules>
                                 </div>
 
                                 <button type="button" class="event-subrow ticket-tab" data-tab="promo_codes" v-cloak v-show="event.tickets_enabled" @click="toggleTicketRow('promo_codes')"
@@ -6027,8 +5741,7 @@
 @endif
     get venueTypeForInPerson() { return '{{ (count($venues) > 0 ? 'use_existing' : 'create_new'); }}'; },
     get newEventAtSelectedVenue() { return @json(! $event->exists && $selectedVenue); },
-    get donationGateways() { return @json(\App\Models\Event::DONATION_GATEWAYS); },
-    get defaultDonationAmounts() { return @json(\App\Services\Ticketing\EventSelling::allDefaultDonationAmounts()); },
+    ticketRulesSetup: @json($ticketRulesEditor->setup()),
     get defaultCountry() { return "{{ $role && $role->country_code ? $role->country_code : '' }}"; },
     get isCloned() { return @json($isCloned ?? false); },
     get microsoftSyncEventUrl() { return `{{ url('/microsoft-calendar/sync-event') }}`; },

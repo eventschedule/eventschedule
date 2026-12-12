@@ -2,11 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
 use App\Models\Event;
 use App\Models\PromoCode;
 use App\Models\Role;
+use App\Models\Ticket;
 use App\Models\User;
-use App\Actions\Events\SaveEvent;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
@@ -43,7 +44,7 @@ class EventTicketSetupProtectionTest extends TestCase
         config(['app.hosted' => true]);
     }
 
-    /** @return array{0: User, 1: Role, 2: Event, 3: \App\Models\Ticket, 4: User, 5: Role} */
+    /** @return array{0: User, 1: Role, 2: Event, 3: Ticket, 4: User, 5: Role} */
     private function listedEvent(): array
     {
         $owner = $this->createOwner();
@@ -224,10 +225,18 @@ class EventTicketSetupProtectionTest extends TestCase
         $html = $this->editPage($owner, $venue, $event);
 
         $this->assertSame(1, preg_match('/id="section-tickets"(.*?)id="section-[a-z-]+"/s', $html, $panel), 'the Tickets panel was found');
+        // The rows the panel draws through components post fields the page itself does not hold.
+        $components = ['EventPromoCodes.vue', 'EventAddons.vue', 'EventCheckout.vue', 'EventSalesRules.vue'];
+        foreach ($components as $component) {
+            $this->assertStringContainsString('<'.strtolower(preg_replace('/(?<!^)[A-Z]/', '-$0', basename($component, '.vue'))), $panel[1], "{$component} is drawn in the panel");
+        }
+        $panelText = $panel[1].implode('', array_map(fn ($file) => file_get_contents(resource_path('js/pages/event-edit/'.$file)), $components));
+        // A component's slot has a name too, and is no field.
+        $panelText = preg_replace('/<slot\b[^>]*>/', '', $panelText);
 
         // Static names, and Vue-bound ones written as a template string: `tickets[${i}][type]`.
-        preg_match_all('/(?<![:\w-])name="([a-z_]+)/', $panel[1], $static);
-        preg_match_all('/(?::|v-bind:)name="`([a-z_]+)/', $panel[1], $bound);
+        preg_match_all('/(?<![:\w-])name="([a-z_]+)/', $panelText, $static);
+        preg_match_all('/(?::|v-bind:)name="`([a-z_]+)/', $panelText, $bound);
         $names = array_values(array_unique(array_merge($static[1], $bound[1])));
 
         // Radios that only drive the panel's own display; the server never reads them.

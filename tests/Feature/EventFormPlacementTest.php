@@ -7,7 +7,9 @@ use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
 use App\Utils\UrlUtils;
+use App\View\Events\TicketRulesEditor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\ViewErrorBag;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -69,18 +71,24 @@ class EventFormPlacementTest extends TestCase
         $event = $this->createEvent($this->role, ['creator_role_id' => $this->role->id, 'tickets_enabled' => true]);
         $html = $this->page($this->editUrl($event, $this->role));
 
-        $checkout = $this->slice($html, 'data-ticket-pane="checkout"', 'data-tab="sales_rules"');
-        $salesRules = $this->slice($html, 'data-ticket-pane="sales_rules"', 'data-tab="promo_codes"');
+        // The two rows are components (resources/js/pages/event-edit/EventCheckout.vue and
+        // EventSalesRules.vue): each pane holds its tag, and the component draws the fields.
+        $this->assertStringContainsString('<event-checkout ', $this->slice($html, 'data-ticket-pane="checkout"', 'data-tab="sales_rules"'));
+        $this->assertStringContainsString('<event-sales-rules ', $this->slice($html, 'data-ticket-pane="sales_rules"', 'data-tab="promo_codes"'));
+        $this->assertSame(1, substr_count($html, '<event-checkout '));
+        $this->assertSame(1, substr_count($html, '<event-sales-rules '));
+        $this->assertGreaterThan(strpos($html, 'id="edit-form"'), strpos($html, '<event-checkout '), 'inside the form, which posts its fields');
+        $checkout = file_get_contents(resource_path('js/pages/event-edit/EventCheckout.vue'));
+        $salesRules = file_get_contents(resource_path('js/pages/event-edit/EventSalesRules.vue'));
         foreach (['id="ask_phone_checkbox"', 'name="custom_fields"', 'id="individual_tickets_checkbox"', 'name="terms_url"', 'name="ticket_notes"'] as $field) {
-            $this->assertStringContainsString($field, $checkout, "{$field} is asked in Checkout");
+            $this->assertSame(1, substr_count($checkout, $field), "{$field} is asked in Checkout, once");
             $this->assertStringNotContainsString($field, $salesRules);
+            $this->assertStringNotContainsString($field, $html, "{$field} is drawn by the row, not by the page");
         }
         foreach (['id="sell_after_start_checkbox"', 'id="show_unavailable_tickets_checkbox"', 'id="expire_unpaid_tickets_checkbox"'] as $field) {
-            $this->assertStringContainsString($field, $salesRules, "{$field} is a sales rule");
+            $this->assertSame(1, substr_count($salesRules, $field), "{$field} is a sales rule, once");
             $this->assertStringNotContainsString($field, $checkout);
-        }
-        foreach (['id="ask_phone_checkbox"', 'id="sell_after_start_checkbox"', 'id="individual_tickets_checkbox"', 'name="terms_url"'] as $field) {
-            $this->assertSame(1, substr_count($html, $field), "{$field} is on the page once");
+            $this->assertStringNotContainsString($field, $html);
         }
         // The switch that showed every type's dates at once is gone; each type opens its own.
         $this->assertStringNotContainsString('show_sales_dates_checkbox', $html);
@@ -282,10 +290,12 @@ class EventFormPlacementTest extends TestCase
         $event = $this->createEvent($this->role, ['creator_role_id' => $this->role->id, 'tickets_enabled' => true]);
         $html = $this->page($this->editUrl($event, $this->role));
 
-        $checkout = $this->slice($html, 'data-ticket-pane="checkout"', 'data-tab="sales_rules"');
+        $this->assertStringContainsString(':individual-tickets-on="individualTicketsOn" :individual-tickets-plan-locked="individualTicketsPlanLocked" :has-pass-ticket="hasPassTicket"', $this->slice($html, 'data-ticket-pane="checkout"', 'data-tab="sales_rules"'));
+        $checkout = file_get_contents(resource_path('js/pages/event-edit/EventCheckout.vue'));
         $this->assertStringContainsString(':checked="individualTicketsOn"', $checkout);
         $this->assertStringContainsString(':disabled="individualTicketsPlanLocked || hasPassTicket"', $checkout);
-        $this->assertStringContainsString('v-if="hasPassTicket" data-individual-tickets-pass-note>'.e(__('messages.individual_tickets_off_for_passes')).'</p>', $checkout);
+        $this->assertStringContainsString('v-if="hasPassTicket" data-individual-tickets-pass-note>{{ words.individual_tickets_off_for_passes }}</p>', $checkout);
+        $this->assertSame(e(__('messages.individual_tickets_off_for_passes')), e((new TicketRulesEditor($this->role, new ViewErrorBag))->setup()['checkout']['words']['individual_tickets_off_for_passes']));
         $this->assertStringContainsString('name="individual_tickets" :value="individualTicketsOn ? 1 : 0"', $checkout);
 
         $view = file_get_contents(resource_path('views/event/edit.blade.php')).file_get_contents(resource_path('js/pages/event-edit.js'));
@@ -309,7 +319,8 @@ class EventFormPlacementTest extends TestCase
         $rsvp = $this->createEvent($free, ['creator_role_id' => $free->id, 'rsvp_enabled' => true, 'individual_tickets' => true]);
         $html = $this->page($this->editUrl($rsvp, $free));
 
-        $checkout = $this->slice($html, 'data-ticket-pane="checkout"', 'data-tab="sales_rules"');
+        $this->assertStringContainsString(':individual-tickets-plan-locked="individualTicketsPlanLocked"', $this->slice($html, 'data-ticket-pane="checkout"', 'data-tab="sales_rules"'));
+        $checkout = file_get_contents(resource_path('js/pages/event-edit/EventCheckout.vue'));
         $this->assertStringContainsString(':disabled="individualTicketsPlanLocked || hasPassTicket"', $checkout);
         $this->assertStringContainsString('<template v-if="individualTicketsPlanLocked">', $checkout, 'the Pro badge follows the plan lock, not the plan alone');
         $this->assertStringNotContainsString('!isPro', $this->slice($checkout, 'id="individual_tickets_checkbox"', 'name="individual_tickets"'));

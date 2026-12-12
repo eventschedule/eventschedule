@@ -23,6 +23,8 @@ import EventFaq from './event-edit/EventFaq.vue';
 import EventLineup from './event-edit/EventLineup.vue';
 import EventPromoCodes from './event-edit/EventPromoCodes.vue';
 import EventAddons from './event-edit/EventAddons.vue';
+import EventCheckout from './event-edit/EventCheckout.vue';
+import EventSalesRules from './event-edit/EventSalesRules.vue';
 import { TIME_STEP_MINUTES, formatMinutesToTime, formatPartTime, initPartTimePicker, parseTimeToMinutes, typedText } from './event-edit/times.js';
 import { forgetDatePicker, initRowDatePicker, rowDateField } from './event-edit/dates.js';
 import * as phoneInputs from './event-edit/phone.js';
@@ -1138,6 +1140,9 @@ if (EventEditConfig.saveAsTemplate) {
         // The promo codes' and the add-ons' words, and where a code's share link starts
         // (EventPromoCodes.vue, EventAddons.vue).
         ticketExtrasSetup: EventEditConfig.ticketExtrasSetup,
+        // The Checkout (Registration form) and Sales rules rows' words and values
+        // (EventCheckout.vue, EventSalesRules.vue).
+        ticketRulesSetup: EventEditConfig.ticketRulesSetup,
         polls: EventEditConfig.polls,
         pollsSetup: EventEditConfig.pollsSetup,
         eventExists: EventEditConfig.eventExists,
@@ -2518,33 +2523,6 @@ if (EventEditConfig.saveAsTemplate) {
           event.target.value = '';
         }
       },
-      getNextAvailableEventFieldIndex() {
-        const usedIndices = Object.values(this.eventCustomFields || {}).map(f => f.index).filter(i => i);
-        for (let i = 1; i <= 10; i++) {
-          if (!usedIndices.includes(i)) {
-            return i;
-          }
-        }
-        return null;
-      },
-      addEventCustomField() {
-        const fieldCount = Object.keys(this.eventCustomFields || {}).length;
-        if (fieldCount >= 10) return;
-        const fieldKey = 'field' + Date.now();
-        const fieldIndex = this.getNextAvailableEventFieldIndex();
-        this.eventCustomFields = {
-          ...this.eventCustomFields,
-          [fieldKey]: { name: '', name_en: '', type: 'string', required: false, index: fieldIndex }
-        };
-      },
-      removeEventCustomField(fieldKey) {
-        const newFields = { ...this.eventCustomFields };
-        delete newFields[fieldKey];
-        this.eventCustomFields = newFields;
-      },
-      getEventCustomFieldCount() {
-        return Object.keys(this.eventCustomFields || {}).length;
-      },
       getNextAvailableTicketFieldIndex(ticket) {
         const usedIndices = Object.values(ticket.custom_fields || {}).map(f => f.index).filter(i => i);
         for (let i = 1; i <= 10; i++) {
@@ -2591,17 +2569,6 @@ if (EventEditConfig.saveAsTemplate) {
         delete newFields[fieldKey];
         ticket.custom_fields = newFields;
       },
-      reorderEventCustomFields(container) {
-        const items = container.querySelectorAll('[data-event-field-key]');
-        const newFields = {};
-        items.forEach(item => {
-          const key = item.dataset.eventFieldKey;
-          if (this.eventCustomFields[key]) {
-            newFields[key] = this.eventCustomFields[key];
-          }
-        });
-        this.eventCustomFields = newFields;
-      },
       reorderTicketCustomFields(ticketIndex) {
         const container = document.querySelector(`#ticket-${ticketIndex}-custom-fields`);
         if (!container) return;
@@ -2620,17 +2587,6 @@ if (EventEditConfig.saveAsTemplate) {
         const self = this;
         if (typeof Sortable === 'undefined') return;
 
-        const eventFieldsContainer = document.querySelector('#event-custom-fields-sortable');
-        if (eventFieldsContainer && !eventFieldsContainer._sortableInitialized) {
-          Sortable.create(eventFieldsContainer, {
-            handle: '.custom-field-drag-handle',
-            animation: 150,
-            ghostClass: 'opacity-50',
-            onEnd: () => self.reorderEventCustomFields(eventFieldsContainer),
-          });
-          eventFieldsContainer._sortableInitialized = true;
-        }
-
         this.tickets.forEach((ticket, index) => {
           const ticketContainer = document.querySelector(`#ticket-${index}-custom-fields`);
           if (ticketContainer && !ticketContainer._sortableInitialized) {
@@ -2647,13 +2603,6 @@ if (EventEditConfig.saveAsTemplate) {
       getTicketCustomFieldCount(ticketIndex) {
         const ticket = this.tickets[ticketIndex];
         return Object.keys(ticket.custom_fields || {}).length;
-      },
-      toggleExpireUnpaid() {
-        if (! this.event.expire_unpaid_tickets) {
-          this.event.expire_unpaid_tickets = 24;
-        } else {
-          this.event.expire_unpaid_tickets = 0;
-        }
       },
       toggleCuratorGroupSelection(curatorId) {
         const groupSelection = document.getElementById(`curator_group_${curatorId}`);
@@ -3003,16 +2952,6 @@ if (EventEditConfig.saveAsTemplate) {
         return this.tickets.some(function (ticket) { return parseFloat(ticket.price) > 0; })
           // A free ticket with a donation takes money too, so it needs a way to pay as much.
           || (!! this.event.donations_enabled && ! this.event.rsvp_enabled);
-      },
-      // Donations are paid only through a gateway that charges the whole order online
-      // (Event::DONATION_GATEWAYS).
-      donationGatewayOk() {
-        return EventEditConfig.donationGateways.indexOf(this.event.payment_method) !== -1;
-      },
-      // The amounts checkout offers when none are typed, for the currency chosen on this page.
-      donationPlaceholders() {
-        const defaults = EventEditConfig.defaultDonationAmounts;
-        return defaults[String(this.event.ticket_currency_code || 'USD').toUpperCase()] || defaults.USD;
       },
       // EventRepo::saveEvent() turns Individual tickets off when any ticket type is a pass.
       hasPassTicket() {
@@ -3921,6 +3860,8 @@ if (EventEditConfig.saveAsTemplate) {
   app.component('event-lineup', EventLineup);
   app.component('event-promo-codes', EventPromoCodes);
   app.component('event-addons', EventAddons);
+  app.component('event-checkout', EventCheckout);
+  app.component('event-sales-rules', EventSalesRules);
   app.directive('typed-text', typedText);
   const vueInstance = app.mount('#app');
 

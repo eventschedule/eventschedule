@@ -45,6 +45,8 @@ const GLOBALS = new Set([
     'window', 'CustomEvent', 'Event', 'KeyboardEvent', 'MouseEvent', 'PointerEvent', 'WheelEvent',
     'FormData', 'URL', 'URLSearchParams', 'Intl', 'ResizeObserver', 'IntersectionObserver',
     'MutationObserver', 'AbortController', 'Blob', 'DataTransfer', 'FileReader', 'Image',
+    // SortableJS, loaded by the page as a script of its own (public/vendor).
+    'Sortable',
     'if', 'for', 'while', 'switch', 'catch', 'return', 'typeof', 'function', 'await', 'super',
     // Vue compiler macros: available in <script setup> without an import.
     'defineProps', 'defineEmits', 'defineExpose', 'defineOptions', 'defineModel', 'withDefaults',
