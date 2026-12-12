@@ -626,6 +626,8 @@
           $base = ! empty($typed['id']) && $stored->has((int) $typed['id']) ? $stored->get((int) $typed['id'])->toArray() : [];
           $row = array_merge($base, [
               'id' => $base['id'] ?? null,
+              // The key a promo code names this type by until it is saved.
+              'key' => is_string($typed['key'] ?? null) ? $typed['key'] : null,
               'type' => (string) ($typed['type'] ?? ''),
               'quantity' => $typedOr($typed, 'quantity'),
               'price' => $typedOr($typed, 'price'),
@@ -3380,6 +3382,9 @@
                                         <h4 v-if="tickets.length === 1" class="event-ticket-card-title" v-text="{{ \Illuminate\Support\Js::from(__('messages.ticket_type_number', ['number' => '__N__'])) }}.replace('__N__', index + 1)"></h4>
                                         <div v-show="tickets.length === 1 || ticketIsOpen(ticket, index)" class="event-ticket-body">
                                         <input type="hidden" v-bind:name="`tickets[${index}][id]`" v-model="ticket.id">
+                                        {{-- A type not saved yet is named by this key where a promo code is limited to it
+                                             (SyncTicketSetup gives the code the type's new id). --}}
+                                        <input v-if="! ticket.id" type="hidden" v-bind:name="`tickets[${index}][key]`" :value="ticket.key">
                                         {{-- The name, then the price and the quantity, under small labels of their own (the
                                              2026-11 design): on a new event's narrow column the three share a line. --}}
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 event-ticket-grid">

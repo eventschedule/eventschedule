@@ -81,13 +81,13 @@
                         {{ words.all_tickets }}
                     </label>
                     <label class="flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
-                        <input type="radio" :name="`promo_ticket_mode_${pcIndex}`" value="specific" :checked="promoCode.ticket_ids && promoCode.ticket_ids.length > 0" @change="promoCode.ticket_ids = promoCode.ticket_ids && promoCode.ticket_ids.length > 0 ? promoCode.ticket_ids : [tickets[0]?.id]" class="text-[var(--brand-blue)] focus:ring-[var(--brand-blue)]">
+                        <input type="radio" :name="`promo_ticket_mode_${pcIndex}`" value="specific" :checked="promoCode.ticket_ids && promoCode.ticket_ids.length > 0" @change="promoCode.ticket_ids = promoCode.ticket_ids && promoCode.ticket_ids.length > 0 ? promoCode.ticket_ids : [ticketRef(tickets[0])]" class="text-[var(--brand-blue)] focus:ring-[var(--brand-blue)]">
                         {{ words.specific_tickets }}
                     </label>
                 </div>
                 <div v-if="promoCode.ticket_ids && promoCode.ticket_ids.length > 0" class="mt-2 ms-6 space-y-1">
                     <label v-for="ticket in tickets" :key="ticket.uid" class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 cursor-pointer">
-                        <input type="checkbox" :value="ticket.id" v-model="promoCode.ticket_ids" class="h-4 w-4 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] border-gray-300 rounded">
+                        <input type="checkbox" :value="ticketRef(ticket)" v-model="promoCode.ticket_ids" class="h-4 w-4 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] border-gray-300 rounded">
                         <span v-text="ticket.type || words.ticket"></span>
                     </label>
                 </div>
@@ -161,6 +161,12 @@ function keep(elements, key, el) {
     } else {
         elements.delete(key);
     }
+}
+
+// What a code's "Specific tickets" names a type by: its id, or the key of a type not saved yet
+// (posted with the type; the save gives the code the new id).
+function ticketRef(ticket) {
+    return ticket ? (ticket.id || ticket.key) : undefined;
 }
 
 function addPromoCode() {

@@ -30,6 +30,14 @@ import { faqEditorMixin } from './event-faq-editor.js';
 
 const EventEditConfig = window.EventEditConfig;
 
+// A ticket type that is not saved yet has no id, so a promo code limited to it names it by a key
+// of this page's (posted as tickets[i][key]; SyncTicketSetup gives the code the new id). The
+// page's own stamp keeps a new type's key apart from one a refused save gave back.
+const ticketKeyStamp = Date.now().toString(36);
+function newTicketKey(uid) {
+  return 'new-' + ticketKeyStamp + '-' + uid;
+}
+
 // The shared helpers: the date pickers' setup, the event's own time pickers, the address check
 // and the flyer and link helpers the main script calls. They ran in the page's head, ahead of the
 // form. How a time is read and written, and the list it opens, is ./event-edit/times.js; a row's
@@ -970,6 +978,9 @@ if (EventEditConfig.saveAsTemplate) {
         tickets: EventEditConfig.tickets.map((ticket, i) => ({
           uid: i,
           ...ticket,
+          // What a promo code names a type by until it is saved (newTicketKey()); one a refused save
+          // gave back is kept, because the codes it came back with name it.
+          key: ticket.key || newTicketKey(i),
           volume_discount: ticket.volume_discount && typeof ticket.volume_discount === 'object' ? ticket.volume_discount : null,
           max_per_order: ticket.max_per_order ?? null,
           seating_band: ticket.seating_band ?? '',
@@ -2379,8 +2390,10 @@ if (EventEditConfig.saveAsTemplate) {
       },
       addTicket() {
         var newIndex = this.tickets.length;
+        var uid = this.ticketUidCounter++;
         this.tickets.push({
-            uid: this.ticketUidCounter++,
+            uid: uid,
+            key: newTicketKey(uid),
             id: null,
             type: '',
             quantity: null,

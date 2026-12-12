@@ -1801,6 +1801,130 @@ class EventFormSectionsJourneyTest extends DuskTestCase
         });
     }
 
+    /** The box on promo code row $row for the ticket type named $type, marked so it can be pressed. */
+    private function promoBox(Browser $browser, int $row, string $type): string
+    {
+        $found = $browser->script('
+            var hit = Array.prototype.find.call(document.querySelectorAll('.json_encode($this->promoRow($row).' label').'), function (label) {
+                return label.querySelector("input[type=checkbox]") && label.innerText.trim() === '.json_encode($type).';
+            });
+            if (! hit) { return null; }
+            var box = hit.querySelector("input[type=checkbox]");
+            box.setAttribute("data-b5-box", '.json_encode($row.'-'.$type).');
+            return box.value;
+        ')[0];
+        $this->assertNotNull($found, 'a box for '.$type.' on code '.$row);
+
+        return '[data-b5-box="'.$row.'-'.$type.'"]';
+    }
+
+    /**
+     * A code limited to ticket types that are not saved yet (a new event's, from the default
+     * preset, and one added on the page): each type's box is its own, and the code is stored for
+     * the type that was ticked. Every unsaved type used to be the same box (its id, null), and the
+     * code was saved for no ticket at all.
+     */
+    public function test_a_code_for_ticket_types_not_saved_yet_is_saved_for_the_type_ticked(): void
+    {
+        TicketPreset::create(['role_id' => $this->talent->id, 'name' => 'Usual', 'kind' => 'tickets', 'is_default' => true, 'sort_order' => 0, 'settings' => [
+            'currency_code' => 'USD', 'payment_method' => 'cash',
+            'tickets' => [['type' => 'VIP', 'price' => 50, 'quantity' => 20], ['type' => 'General', 'price' => 10, 'quantity' => 100]],
+        ]]);
+
+        $this->browse(function (Browser $browser) {
+            $browser->script('window._skipUnsavedWarning = true;');
+            $browser->loginAs($this->owner)
+                ->visit('/sectionstalent/add-event?visit='.uniqid())
+                ->waitFor('#edit-form', 15)
+                ->waitUntil('window.vueApp !== undefined && window.vueApp.dirtyArmed', 15)
+                ->pause(500);
+            $browser->script('
+                var set = function (el, value) { el.value = value; el.dispatchEvent(new Event("input", { bubbles: true })); };
+                set(document.getElementById("event_name"), "Gala Night");
+                document.getElementById("event_date")._flatpickr.setDate("'.now()->addDays(5)->format('Y-m-d').'", true);
+                set(document.getElementById("start_time"), "8:00 PM");
+                document.getElementById("start_time").dispatchEvent(new Event("change", { bubbles: true }));
+                document.getElementById("start_time").dispatchEvent(new Event("blur", { bubbles: true }));
+            ');
+            $browser->pause(300);
+            $browser->script('window.showEventSection("section-tickets");');
+            $browser->pause(300);
+
+            // A third type, added on the page.
+            $this->press($browser, '#section-tickets button.event-ticket-add');
+            $this->typeIn($browser, 'input[name="tickets[2][type]"]', 'Student');
+            $this->typeIn($browser, 'input[name="tickets[2][price]"]', '5');
+
+            $this->press($browser, '.ticket-tab[data-tab="promo_codes"]');
+            $this->pressWords($browser, self::PROMOS, '+ '.__('messages.add_promo_code'));
+            $this->typeIn($browser, $this->promoRow(1).' input[maxlength="50"]', 'door');
+            $this->retype($browser, $this->promoRow(1).' input[type=number][step="0.01"]', '20');
+            $this->pressWords($browser, self::PROMOS, '+ '.__('messages.add_promo_code'));
+            $this->typeIn($browser, $this->promoRow(2).' input[maxlength="50"]', 'kids');
+            $this->retype($browser, $this->promoRow(2).' input[type=number][step="0.01"]', '50');
+
+            // DOOR: General alone. The first type, VIP, is ticked to start with.
+            $this->press($browser, $this->promoRow(1).' input[value=specific]');
+            $vip = $this->promoBox($browser, 1, 'VIP');
+            $general = $this->promoBox($browser, 1, 'General');
+            $this->promoBox($browser, 1, 'Student');
+            $ticked = $this->promoRow(1).' input[type=checkbox]:checked:not(.sr-only)';
+            $values = $this->values($browser, $this->promoRow(1).' input[type=checkbox]:not(.sr-only)');
+            $this->assertCount(3, array_unique(array_filter($values)), 'each unsaved type has a box of its own');
+            $this->assertSame($this->values($browser, $vip), $this->values($browser, $ticked));
+            $this->press($browser, $general);
+            $this->press($browser, $vip);
+            $this->assertSame($this->values($browser, $general), $this->values($browser, $ticked), 'the box ticked is the one that sticks');
+
+            // KIDS: the type added on the page alone.
+            $this->press($browser, $this->promoRow(2).' input[value=specific]');
+            $this->press($browser, $this->promoBox($browser, 2, 'Student'));
+            $this->press($browser, $this->promoBox($browser, 2, 'VIP'));
+
+            $keys = array_map(fn ($pair) => substr($pair, strpos($pair, '=') + 1), array_values(array_filter(
+                $this->posted($browser, 'tickets['),
+                fn ($pair) => preg_match('/^tickets\[\d+\]\[key\]=/', $pair) === 1
+            )));
+            $this->assertCount(3, array_unique(array_filter($keys)), 'each unsaved type posts a key of its own');
+            $this->assertSame(['promo_codes[0][ticket_ids]='.json_encode([$keys[1]])], $this->posted($browser, 'promo_codes[0][ticket_ids]'));
+            $this->assertSame(['promo_codes[1][ticket_ids]='.json_encode([$keys[2]])], $this->posted($browser, 'promo_codes[1][ticket_ids]'));
+
+            // Refused by the server: the types come back with their keys, and the codes still name them.
+            $browser->script('
+                window.__beforeRefusal = true;
+                var name = document.getElementById("event_name");
+                name.value = "x".repeat(300);
+                name.dispatchEvent(new Event("input", { bubbles: true }));
+            ');
+            $browser->pause(200);
+            $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
+            $browser->waitUntil('window.__beforeRefusal === undefined && window.vueApp !== undefined && window.location.pathname.includes("add-event")', 25);
+            $browser->pause(800);
+            $browser->script('var name = document.getElementById("event_name"); name.value = "Gala Night"; name.dispatchEvent(new Event("input", { bubbles: true }));');
+            $this->assertSame(['promo_codes[0][ticket_ids]='.json_encode([$keys[1]])], $this->posted($browser, 'promo_codes[0][ticket_ids]'));
+            $this->assertSame(['promo_codes[1][ticket_ids]='.json_encode([$keys[2]])], $this->posted($browser, 'promo_codes[1][ticket_ids]'));
+            $browser->script('window.showEventSection("section-tickets");');
+            $browser->pause(300);
+            $this->press($browser, '.ticket-tab[data-tab="promo_codes"]');
+            $this->promoBox($browser, 1, 'General');
+            $this->assertSame([$keys[1]], $this->values($browser, $this->promoRow(1).' input[type=checkbox]:checked:not(.sr-only)'), 'General is still the one ticked');
+            // A type added after the refusal has a key of its own.
+            $this->press($browser, '#section-tickets button.event-ticket-add');
+            $added = array_values(array_filter($this->posted($browser, 'tickets[3][key]')));
+            $this->assertCount(1, $added);
+            $this->assertNotContains(substr($added[0], strlen('tickets[3][key]=')), $keys);
+            $browser->script('window.vueApp.removeTicket(3);');
+            $browser->pause(300);
+
+            $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
+            $browser->waitUntil('! window.location.pathname.includes("add-event")', 25);
+        });
+
+        $event = Event::where('name', 'Gala Night')->firstOrFail();
+        $this->assertSame([$this->ticketId($event, 'General')], PromoCode::where('event_id', $event->id)->where('code', 'DOOR')->firstOrFail()->ticket_ids);
+        $this->assertSame([$this->ticketId($event, 'Student')], PromoCode::where('event_id', $event->id)->where('code', 'KIDS')->firstOrFail()->ticket_ids);
+    }
+
     /** A preset's codes and add-ons take the rows' place, and are what is sent. */
     public function test_a_preset_fills_the_promo_codes_and_add_ons(): void
     {

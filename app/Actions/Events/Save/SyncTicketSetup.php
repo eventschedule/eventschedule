@@ -25,15 +25,23 @@ final class SyncTicketSetup
 {
     public function handle(TicketSetup $setup, Event $event, $currentRole, bool $mayEditTickets, bool $ticketExtrasAllowed, bool $seatingAllowed): void
     {
-        $this->syncTickets($setup, $event, $currentRole, $mayEditTickets, $ticketExtrasAllowed, $seatingAllowed);
+        $savedKeys = $this->syncTickets($setup, $event, $currentRole, $mayEditTickets, $ticketExtrasAllowed, $seatingAllowed);
 
         $this->syncAddons($setup, $event, $mayEditTickets, $ticketExtrasAllowed);
 
-        $this->syncPromoCodes($setup, $event, $mayEditTickets, $ticketExtrasAllowed);
+        $this->syncPromoCodes($setup, $event, $mayEditTickets, $ticketExtrasAllowed, $savedKeys);
     }
 
-    private function syncTickets(TicketSetup $setup, Event $event, $currentRole, bool $mayEditTickets, bool $ticketExtrasAllowed, bool $seatingAllowed): void
+    /**
+     * Saves the ticket types, and answers each posted key (tickets[i][key]) with the id its type
+     * was saved under. The form gives a type that is not saved yet a key of its own, and a promo
+     * code limited to that type names the key, because the type has no id to name until now.
+     *
+     * @return array<string, int>
+     */
+    private function syncTickets(TicketSetup $setup, Event $event, $currentRole, bool $mayEditTickets, bool $ticketExtrasAllowed, bool $seatingAllowed): array
     {
+        $savedKeys = [];
         if (! $mayEditTickets) {
             // Not theirs to change: see $mayEditTickets at the top.
         } elseif ($event->tickets_enabled) {
@@ -97,6 +105,10 @@ final class SyncTicketSetup
                     ], $passAttributes));
                     $ticketIds[] = $ticket->id;
                 }
+
+                if ($ticket && $ticket->event_id == $event->id && isset($data['key']) && is_string($data['key']) && $data['key'] !== '') {
+                    $savedKeys[$data['key']] = $ticket->id;
+                }
             }
 
             $event->tickets()
@@ -120,6 +132,8 @@ final class SyncTicketSetup
         } else {
             $event->tickets()->update(['is_deleted' => true]);
         }
+
+        return $savedKeys;
     }
 
     private function ticketCustomFields($data, $currentRole)
@@ -518,7 +532,8 @@ final class SyncTicketSetup
         }
     }
 
-    private function syncPromoCodes(TicketSetup $setup, Event $event, bool $mayEditTickets, bool $ticketExtrasAllowed): void
+    /** @param  array<string, int>  $savedKeys  a new ticket type's posted key => its id (syncTickets()) */
+    private function syncPromoCodes(TicketSetup $setup, Event $event, bool $mayEditTickets, bool $ticketExtrasAllowed, array $savedKeys): void
     {
         // Save promo codes (Pro; see $ticketExtrasAllowed)
         if (! $mayEditTickets) {
@@ -536,6 +551,10 @@ final class SyncTicketSetup
                 if (! empty($data['ticket_ids'])) {
                     $decoded = is_string($data['ticket_ids']) ? json_decode($data['ticket_ids'], true) : $data['ticket_ids'];
                     $ticketIds = ! empty($decoded) ? $decoded : null;
+                    // A type saved in this same post is named by its key: it is given its id.
+                    if (is_array($ticketIds)) {
+                        $ticketIds = array_map(fn ($ref) => is_string($ref) && isset($savedKeys[$ref]) ? $savedKeys[$ref] : $ref, $ticketIds);
+                    }
                 }
 
                 $promoFields = [
