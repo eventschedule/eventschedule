@@ -2476,4 +2476,511 @@ class EventFormSectionsJourneyTest extends DuskTestCase
         $this->assertSame([true, true, true, 5, 'https://example.com/gala-terms'], [$saved->ask_phone, $saved->individual_tickets, $saved->sell_after_start, (int) $saved->expire_unpaid_tickets, $saved->terms_url]);
         $this->assertSame(['Table'], array_column($this->questions($saved->custom_fields), 'name'));
     }
+
+    // ------------------------------------------------------------ Payment, and Tickets elsewhere
+
+    private const PAYMENT = '[data-ticket-pane="payment"]';
+
+    private const ELSEWHERE = '#section-tickets fieldset.event-fieldset';
+
+    /** The names the Payment row posts, in the order the form sends them. */
+    private const PAYMENT_FIELDS = [
+        'payment_method', 'ticket_currency_code', 'payment_instructions',
+        'installments_enabled', 'installment_count', 'installment_final_days_before', 'installment_min_order_amount',
+    ];
+
+    /** The names "Tickets elsewhere" posts (its currency is the Payment row's field too). */
+    private const ELSEWHERE_FIELDS = ['registration_url', 'ticket_price', 'ticket_price_max', 'coupon_code', 'coupon_discount_type', 'coupon_discount'];
+
+    /** The owner's own payment link and a PayPal account in test mode: with cash, three methods. */
+    private function connectGateways(): void
+    {
+        $this->owner->forceFill([
+            'payment_url' => 'https://pay.example.com/jazz',
+            'paypal_client_id' => 'AaBbCc-client-id', 'paypal_client_secret' => 'super-secret', 'paypal_sandbox' => true,
+        ])->save();
+    }
+
+    /** What the form would send for these names, in order. */
+    private function postedOf(Browser $browser, array $names): array
+    {
+        return $browser->script('
+            var names = '.json_encode($names).';
+            return Array.from(new FormData(document.getElementById("edit-form"))).filter(function (pair) {
+                return names.indexOf(pair[0]) !== -1;
+            }).map(function (pair) { return pair[0] + "=" + pair[1]; });
+        ')[0];
+    }
+
+    /** The payment method's choices, value => what it says. */
+    private function methodOptions(Browser $browser): ?array
+    {
+        return $browser->script('var s = document.getElementById("payment_method"); if (! s) return null; var o = {}; Array.prototype.forEach.call(s.options, function (opt) { o[opt.value] = opt.textContent.replace(/\s+/g, " ").trim(); }); return o;')[0];
+    }
+
+    /**
+     * Picked from a list as a person types into it. Waited out after, or the browser's type-ahead
+     * (about a second) runs the next letters on from these.
+     */
+    private function typeInList(Browser $browser, string $selector, string $typed): void
+    {
+        $browser->keys($selector, $typed);
+        $browser->pause(1200);
+    }
+
+    /** A leaf inside $scope that says exactly $words, on screen. */
+    private function says(Browser $browser, string $scope, string $words): bool
+    {
+        return (bool) $browser->script('
+            return Array.prototype.some.call(document.querySelectorAll('.json_encode($scope.' *').'), function (el) {
+                return el.children.length === 0 && el.offsetParent !== null && el.textContent.replace(/\s+/g, " ").trim() === '.json_encode($words).';
+            });
+        ')[0];
+    }
+
+    /** A currency picked from its searchable list (public/js/searchable-select.js): typed, then Enter. */
+    private function pickCurrency(Browser $browser, string $scope, string $typed): void
+    {
+        // Focused by script: a click lands on its Clear button where the box is narrow.
+        $input = $scope.' input[role=combobox]';
+        $this->center($browser, $input);
+        $browser->script('var el = document.querySelector('.json_encode($input).'); el.focus(); el.select();');
+        $browser->driver->getKeyboard()->sendKeys($typed);
+        $browser->pause(300);
+        $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::ENTER);
+        $browser->pause(300);
+    }
+
+    private function instructionsText(Browser $browser): ?string
+    {
+        return $browser->script('var cm = document.querySelector('.json_encode(self::PAYMENT.' .CodeMirror').'); return cm ? cm.CodeMirror.getValue() : null;')[0];
+    }
+
+    private function typeInInstructions(Browser $browser, string $text): void
+    {
+        $this->center($browser, self::PAYMENT.' .CodeMirror');
+        $browser->click(self::PAYMENT.' .CodeMirror');
+        $browser->script('var cm = document.querySelector('.json_encode(self::PAYMENT.' .CodeMirror').').CodeMirror; cm.focus(); cm.setCursor(cm.lineCount(), 0);');
+        $browser->driver->getKeyboard()->sendKeys($text);
+        $browser->pause(250);
+    }
+
+    /** What the installments' preview says, and whether it says it as a warning. */
+    private function installmentPreview(Browser $browser): array
+    {
+        return $browser->script('
+            var box = document.getElementById("installment_count");
+            box = box ? box.closest(".mt-4").querySelector(":scope > .pl-4.mt-4") : null;
+            if (! box) return null;
+            var warn = box.querySelector(".bg-amber-50");
+            return [box.innerText.replace(/\s+/g, " ").trim(), !! warn && warn.offsetParent !== null];
+        ')[0];
+    }
+
+    /**
+     * The Payment row picked and typed by hand: the method from its list (cash, the owner's own
+     * payment link, PayPal in test mode, which says so), the currency from its searchable list,
+     * the instructions in their editor. Sent as shown, saved as sent, drawn again from what was saved.
+     */
+    public function test_the_payment_row_picked_and_typed_is_what_is_saved(): void
+    {
+        $this->connectGateways();
+        $event = $this->sellingEvent();
+        $gateways = payment_gateways();
+        $owner = $this->owner->fresh();
+        $paypal = $gateways->get('paypal')->label($owner);
+
+        $this->browse(function (Browser $browser) use ($event, $gateways, $owner, $paypal) {
+            $this->openTicketRow($browser, $event, 'payment');
+
+            $this->assertSame([
+                'cash' => __('messages.cash'),
+                'payment_url' => $gateways->get('payment_url')->label($owner),
+                'paypal' => $paypal,
+            ], $this->methodOptions($browser));
+            $this->assertSame(['payment_method=cash', 'ticket_currency_code=USD', 'payment_instructions=', 'installments_enabled=0'], $this->postedOf($browser, self::PAYMENT_FIELDS));
+            $this->assertSame(__('messages.cash').' · USD', $this->rowSummary($browser, 'payment'));
+            $this->assertTrue($this->displayed($browser, self::PAYMENT.' .CodeMirror'), 'cash is paid as the instructions say');
+            $this->assertFalse($this->displayed($browser, '#installments_enabled'), 'installments are Stripe\'s');
+            $this->assertFalse($this->says($browser, self::PAYMENT, __('messages.paypal_test_mode_warning')));
+            $this->assertFalse($this->says($browser, self::PAYMENT, __('messages.connect_stripe_to_get_paid')), 'connected, so no setup card');
+            $links = $browser->script('return Array.prototype.map.call(document.querySelectorAll('.json_encode(self::PAYMENT.' a[href*="#section-payment-methods"]').'), function (a) { return [a.getAttribute("href"), a.getAttribute("target"), a.textContent.replace(/\s+/g, " ").trim(), a.offsetParent !== null]; });')[0];
+            $this->assertSame([[route('profile.edit').'#section-payment-methods', '_blank', __('messages.manage_payment_methods'), true]], $links);
+
+            $this->typeInInstructions($browser, 'Pay at the door.');
+            $this->assertStringContainsString('Pay at the door.', (string) $browser->script('return window.vueApp.event.payment_instructions;')[0]);
+            $this->assertTrue($browser->script('return window.vueApp.isDirty;')[0]);
+
+            // Picked from the list, as a person types into it.
+            $this->typeInList($browser, '#payment_method', 'payp');
+            $this->assertSame('paypal', $browser->script('return window.vueApp.event.payment_method;')[0]);
+            $this->assertTrue($this->says($browser, self::PAYMENT, __('messages.paypal_test_mode_warning')), 'PayPal in test mode says so');
+            $this->assertFalse($this->displayed($browser, self::PAYMENT.' .CodeMirror'), 'PayPal is paid online');
+            $this->assertSame($paypal.' · USD', $this->rowSummary($browser, 'payment'));
+            $this->typeInList($browser, '#payment_method', 'payme');
+            $this->assertSame('payment_url', $browser->script('return window.vueApp.event.payment_method;')[0]);
+            $this->assertFalse($this->says($browser, self::PAYMENT, __('messages.paypal_test_mode_warning')));
+            $this->typeInList($browser, '#payment_method', 'payp');
+
+            $this->pickCurrency($browser, self::PAYMENT, 'EUR - ');
+            $this->assertSame('EUR', $browser->script('return window.vueApp.event.ticket_currency_code;')[0]);
+            $this->assertSame('EUR - Euro', $browser->script('return document.querySelector('.json_encode(self::PAYMENT.' input[role=combobox]').').value;')[0]);
+            $posted = $this->postedOf($browser, self::PAYMENT_FIELDS);
+            $this->assertSame(['payment_method=paypal', 'ticket_currency_code=EUR', 'installments_enabled=0'], array_values(array_filter($posted, fn ($p) => ! str_starts_with($p, 'payment_instructions='))), 'one currency is sent: the one under "Tickets elsewhere" is switched off');
+            $this->assertSame($paypal.' · EUR', $this->rowSummary($browser, 'payment'));
+
+            $this->save($browser);
+        });
+
+        $saved = $event->fresh();
+        $this->assertSame(['paypal', 'EUR'], [$saved->payment_method, $saved->ticket_currency_code]);
+        $this->assertStringContainsString('Pay at the door.', (string) $saved->payment_instructions);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openTicketRow($browser, $event, 'payment');
+            $this->assertSame('paypal', $browser->script('return document.getElementById("payment_method").value;')[0]);
+            $this->assertSame('EUR - Euro', $browser->script('return document.querySelector('.json_encode(self::PAYMENT.' input[role=combobox]').').value;')[0]);
+            $this->assertTrue($this->says($browser, self::PAYMENT, __('messages.paypal_test_mode_warning')));
+            $this->assertStringContainsString('Pay at the door.', (string) $this->instructionsText($browser));
+            $this->assertFalse($browser->script('return window.vueApp.isDirty;')[0], 'opening the row changes nothing');
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
+
+    /**
+     * Installments, Stripe's alone. Dusk has no Stripe account, so the event is one saved on Stripe
+     * that this owner can no longer offer: its method is still drawn (marked so) and chosen, and the
+     * switch, the three fields and the live preview are the ones a Stripe seller has.
+     */
+    public function test_installments_switched_on_typed_and_off_are_what_is_saved(): void
+    {
+        $event = $this->sellingEvent();
+        $event->forceFill(['payment_method' => 'stripe', 'starts_at' => Carbon::now()->addDays(400)->setTime(18, 0)->format('Y-m-d H:i:s')])->save();
+        $preview = explode(':last', strtr(__('messages.installment_preview'), [':first' => __('messages.due_today'), ':count' => 5]))[0];
+        $tooLate = explode(':last', strtr(__('messages.installments_does_not_fit'), [':count' => 12]))[0];
+
+        $this->browse(function (Browser $browser) use ($event, $preview, $tooLate) {
+            $this->openTicketRow($browser, $event, 'payment');
+
+            $this->assertSame(['cash' => __('messages.cash'), 'stripe' => 'Stripe - '.__('messages.payment_method_unavailable')], $this->methodOptions($browser));
+            $this->assertSame('stripe', $browser->script('return document.getElementById("payment_method").value;')[0]);
+            $this->assertFalse($this->displayed($browser, self::PAYMENT.' .CodeMirror'), 'Stripe is paid online');
+            $this->assertTrue($this->displayed($browser, '#installments_enabled'));
+            $this->assertSame('false', $browser->attribute('#installments_enabled', 'aria-checked'));
+            $this->assertSame(['installments_enabled=0'], array_values(array_filter($this->postedOf($browser, self::PAYMENT_FIELDS), fn ($p) => str_starts_with($p, 'install'))));
+
+            $this->press($browser, '#installments_enabled');
+            $this->assertSame('true', $browser->attribute('#installments_enabled', 'aria-checked'));
+            $this->assertSame(['installments_enabled=1', 'installment_count=4', 'installment_final_days_before=14', 'installment_min_order_amount='], array_values(array_filter($this->postedOf($browser, self::PAYMENT_FIELDS), fn ($p) => str_starts_with($p, 'install'))));
+            $this->assertTrue($browser->script('return window.vueApp.isDirty;')[0]);
+
+            $this->typeInList($browser, '#installment_count', '6');
+            $this->retype($browser, '#installment_final_days_before', '30');
+            $this->retype($browser, '#installment_min_order_amount', '50');
+            [$text, $warns] = $this->installmentPreview($browser);
+            $this->assertStringStartsWith($preview, $text, 'six payments: today, then five more');
+            $this->assertFalse($warns);
+
+            // Twelve payments ending a hundred days before the doors open do not fit, and it says so.
+            $this->typeInList($browser, '#installment_count', '12');
+            $this->retype($browser, '#installment_final_days_before', '100');
+            [$text, $warns] = $this->installmentPreview($browser);
+            $this->assertStringStartsWith($tooLate, $text);
+            $this->assertTrue($warns);
+            $this->typeInList($browser, '#installment_count', '6');
+            $this->retype($browser, '#installment_final_days_before', '30');
+
+            $this->assertSame(['installments_enabled=1', 'installment_count=6', 'installment_final_days_before=30', 'installment_min_order_amount=50'], array_values(array_filter($this->postedOf($browser, self::PAYMENT_FIELDS), fn ($p) => str_starts_with($p, 'install'))));
+            $this->save($browser);
+        });
+
+        $saved = $event->fresh();
+        $this->assertSame([true, 6, 30, 50.0], [(bool) $saved->installments_enabled, (int) $saved->installment_count, (int) $saved->installment_final_days_before, (float) $saved->installment_min_order_amount]);
+        $this->assertSame('stripe', $saved->payment_method);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openTicketRow($browser, $event, 'payment');
+            $this->assertSame('true', $browser->attribute('#installments_enabled', 'aria-checked'));
+            $this->assertSame([6.0, 30.0, 50.0], array_map('floatval', [$browser->value('#installment_count'), $browser->value('#installment_final_days_before'), $browser->value('#installment_min_order_amount')]));
+
+            $this->press($browser, '#installments_enabled');
+            $this->assertFalse($this->displayed($browser, '#installment_count'));
+            $this->assertSame(['installments_enabled=0'], array_values(array_filter($this->postedOf($browser, self::PAYMENT_FIELDS), fn ($p) => str_starts_with($p, 'install'))));
+            $this->save($browser);
+        });
+
+        $this->assertFalse((bool) $event->fresh()->installments_enabled);
+    }
+
+    /**
+     * What the row says follows what the owner has connected: nothing (a card that says how, its
+     * heading dropped while the band above the ticket types says it), a Stripe account still being
+     * verified, an account that cannot take this currency (named), and Razorpay with test keys.
+     */
+    public function test_the_payment_rows_notices_follow_what_the_owner_has_connected(): void
+    {
+        $event = $this->makeEvent(['tickets_enabled' => true, 'ticket_currency_code' => 'USD', 'payment_method' => 'cash']);
+        $ticket = new Ticket;
+        $ticket->forceFill(['event_id' => $event->id, 'type' => 'Free', 'price' => 0, 'quantity' => 50])->save();
+        $rupees = $this->makeEvent(['slug' => 'rupee-night', 'tickets_enabled' => true, 'ticket_currency_code' => 'INR', 'payment_method' => 'cash']);
+        $ticket = new Ticket;
+        $ticket->forceFill(['event_id' => $rupees->id, 'type' => 'General', 'price' => 500, 'quantity' => 50])->save();
+
+        $this->browse(function (Browser $browser) use ($event, $rupees) {
+            // Nothing connected: the card, and no method to pick.
+            $this->openTicketRow($browser, $event, 'payment');
+            $this->assertNull($this->methodOptions($browser));
+            $this->assertTrue($this->says($browser, self::PAYMENT, __('messages.connect_stripe_to_get_paid')), 'a free ticket raises no band, so the card has its heading');
+            $this->assertTrue($this->says($browser, self::PAYMENT, __('messages.connect_stripe_to_get_paid_body')));
+            $this->assertTrue($this->says($browser, self::PAYMENT, __('messages.connect_stripe_reload_hint')));
+            $links = $browser->script('return Array.prototype.map.call(document.querySelectorAll('.json_encode(self::PAYMENT.' a[href*="#section-payment-methods"]').'), function (a) { return [a.getAttribute("href"), a.getAttribute("target"), a.textContent.replace(/\s+/g, " ").trim()]; });')[0];
+            $this->assertSame([
+                [route('profile.edit').'#section-payment-methods', '_blank', __('messages.connect_stripe')],
+                [route('profile.edit').'#section-payment-methods', '_blank', __('messages.manage_payment_methods')],
+            ], $links);
+            $this->assertSame(['ticket_currency_code=USD', 'payment_instructions=', 'installments_enabled=0'], $this->postedOf($browser, self::PAYMENT_FIELDS), 'no method is sent');
+            // A price typed: the band says it, and the card keeps only the how.
+            $this->retype($browser, '#section-tickets [name="tickets[0][price]"]', '15');
+            $this->assertFalse($this->says($browser, self::PAYMENT, __('messages.connect_stripe_to_get_paid')));
+            $this->assertTrue($this->says($browser, self::PAYMENT, __('messages.connect_stripe_to_get_paid_body')));
+
+            // A payment link and a Stripe account still being verified.
+            $this->owner->forceFill(['payment_url' => 'https://pay.example.com/jazz', 'stripe_account_id' => 'acct_test', 'stripe_completed_at' => null])->save();
+            $this->openTicketRow($browser, $event, 'payment');
+            $this->assertTrue($this->says($browser, self::PAYMENT, __('messages.stripe_verifying')));
+            $this->assertFalse($this->says($browser, self::PAYMENT, __('messages.connect_stripe_to_get_paid_body')));
+            $this->assertSame(['cash', 'payment_url'], array_keys($this->methodOptions($browser)));
+
+            // Only Razorpay, which takes rupees alone: on a dollar event that is named.
+            $this->owner->forceFill(['payment_url' => null, 'stripe_account_id' => null, 'razorpay_key_id' => 'rzp_test_abc123', 'razorpay_key_secret' => 'secret'])->save();
+            $this->openTicketRow($browser, $event, 'payment');
+            $this->assertTrue($this->says($browser, self::PAYMENT, __('messages.no_payment_method_for_currency', ['currency' => 'USD'])));
+            $this->assertTrue($this->says($browser, self::PAYMENT, __('messages.no_payment_method_for_currency_body', ['currency' => 'USD'])));
+            $this->assertFalse($this->says($browser, self::PAYMENT, __('messages.stripe_verifying')));
+            $this->assertSame(['cash'], array_keys($this->methodOptions($browser)));
+
+            // On a rupee event Razorpay is offered, and says when its keys are test keys.
+            $this->openTicketRow($browser, $rupees, 'payment');
+            $this->assertSame(['cash', 'razorpay'], array_keys($this->methodOptions($browser)));
+            $this->assertFalse($this->says($browser, self::PAYMENT, __('messages.razorpay_test_mode_warning')));
+            $this->typeInList($browser, '#payment_method', 'raz');
+            $this->assertSame('razorpay', $browser->script('return window.vueApp.event.payment_method;')[0]);
+            $this->assertTrue($this->says($browser, self::PAYMENT, __('messages.razorpay_test_mode_warning')));
+            $this->assertFalse($this->says($browser, self::PAYMENT, __('messages.no_payment_method_for_currency', ['currency' => 'INR'])));
+            $this->typeInList($browser, '#payment_method', 'cas');
+            $this->assertFalse($this->says($browser, self::PAYMENT, __('messages.razorpay_test_mode_warning')));
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
+
+    /**
+     * "Tickets elsewhere" typed by hand: the link, a price range with its currency, a coupon worth
+     * a percentage. The browser holds the range's two rules. Kept, as hidden fields, while tickets
+     * are sold here; "Not needed" empties them all.
+     */
+    public function test_tickets_elsewhere_typed_is_what_is_saved_and_kept_while_selling(): void
+    {
+        $event = $this->makeEvent(['ticket_currency_code' => 'USD']);
+        $elsewhere = fn (Browser $browser) => $this->postedOf($browser, array_merge(self::ELSEWHERE_FIELDS, ['ticket_currency_code']));
+
+        $this->browse(function (Browser $browser) use ($event, $elsewhere) {
+            $this->open($browser, $event, '#section-tickets');
+            $this->assertSame([
+                'registration_url=', 'ticket_price=', 'ticket_price_max=', 'coupon_code=', 'coupon_discount_type=fixed', 'coupon_discount=', 'ticket_currency_code=USD',
+            ], $elsewhere($browser), 'not chosen: the hidden fields only');
+            $this->press($browser, '#ticket_choice_external');
+            $this->assertTrue($this->displayed($browser, '#registration_url'));
+            $this->assertSame([
+                'registration_url=', 'ticket_currency_code=USD', 'ticket_price=', 'ticket_price_max=', 'coupon_code=', 'coupon_discount_type=fixed', 'coupon_discount=', 'ticket_currency_code=USD',
+            ], $elsewhere($browser), 'chosen: the fields themselves');
+
+            $this->typeIn($browser, '#registration_url', 'https://tickets.example.org/jazz');
+            $this->retype($browser, self::ELSEWHERE.' input[name="ticket_price"]', '20');
+            $this->retype($browser, '#ticket_price_max', '35');
+            $this->pickCurrency($browser, self::ELSEWHERE, 'GBP');
+            $this->typeIn($browser, '#coupon_code', 'JAZZ10');
+            $this->assertSame(['GBP', '%'], $browser->script('return Array.prototype.map.call(document.querySelectorAll("select[name=coupon_discount_type] option"), function (o) { return o.textContent.trim(); });')[0], 'a fixed discount is in the currency picked');
+            $this->typeInList($browser, self::ELSEWHERE.' select[name="coupon_discount_type"]', '%');
+            $this->retype($browser, '#coupon_discount', '10');
+            $this->assertTrue($browser->script('return document.getElementById("edit-form").checkValidity();')[0]);
+
+            // A top needs a price, and is not below it.
+            $this->retype($browser, self::ELSEWHERE.' input[name="ticket_price"]', '');
+            $this->assertFalse($browser->script('return document.getElementById("edit-form").checkValidity();')[0], 'a top with no price');
+            $this->retype($browser, self::ELSEWHERE.' input[name="ticket_price"]', '40');
+            $this->assertFalse($browser->script('return document.getElementById("edit-form").checkValidity();')[0], 'a top below the price');
+            $this->retype($browser, self::ELSEWHERE.' input[name="ticket_price"]', '20');
+            $this->assertTrue($browser->script('return document.getElementById("edit-form").checkValidity();')[0]);
+
+            $this->assertSame([
+                'registration_url=https://tickets.example.org/jazz', 'ticket_currency_code=GBP', 'ticket_price=20', 'ticket_price_max=35',
+                'coupon_code=JAZZ10', 'coupon_discount_type=percentage', 'coupon_discount=10', 'ticket_currency_code=GBP',
+            ], $elsewhere($browser));
+            $this->save($browser);
+        });
+
+        $saved = $event->fresh();
+        $this->assertSame(['https://tickets.example.org/jazz', 'GBP', 20.0, 35.0, 'JAZZ10', 'percentage', 10.0], [
+            $saved->registration_url, $saved->ticket_currency_code, (float) $saved->ticket_price, (float) $saved->ticket_price_max,
+            $saved->coupon_code, $saved->coupon_discount_type, (float) $saved->coupon_discount,
+        ]);
+
+        $this->browse(function (Browser $browser) use ($event, $elsewhere) {
+            $this->open($browser, $event, '#section-tickets');
+            $this->assertSame('external', $browser->script('return window.vueApp.ticketChoice;')[0]);
+            $this->assertSame(['https://tickets.example.org/jazz', 'JAZZ10', 'percentage'], [$browser->value('#registration_url'), $browser->value('#coupon_code'), $browser->value(self::ELSEWHERE.' select[name="coupon_discount_type"]')]);
+            $drawn = $elsewhere($browser);
+
+            // Selling here: the fields are off, and what was saved rides in their place.
+            $this->press($browser, '#ticket_choice_tickets');
+            $this->assertFalse($this->displayed($browser, '#registration_url'));
+            $this->assertTrue($browser->script('return document.getElementById("registration_url").matches(":disabled") && document.getElementById("coupon_code").matches(":disabled");')[0]);
+            $standIns = $elsewhere($browser);
+            $this->assertSame(array_values(array_filter($drawn, fn ($p) => ! str_starts_with($p, 'ticket_currency_code='))), array_values(array_filter($standIns, fn ($p) => ! str_starts_with($p, 'ticket_currency_code='))));
+            $this->assertSame(['ticket_currency_code=GBP'], array_values(array_filter($standIns, fn ($p) => str_starts_with($p, 'ticket_currency_code='))), 'the Payment row\'s currency alone');
+            $this->press($browser, '#ticket_choice_external');
+            $this->assertSame($drawn, $elsewhere($browser), 'chosen again: as it was');
+
+            // "Not needed" empties them.
+            $this->press($browser, '#ticket_choice_none');
+            $this->assertSame([
+                'registration_url=', 'ticket_price=', 'ticket_price_max=', 'coupon_code=', 'coupon_discount_type=percentage', 'coupon_discount=', 'ticket_currency_code=GBP',
+            ], $elsewhere($browser));
+            $this->save($browser);
+        });
+
+        $saved = $event->fresh();
+        $this->assertSame([null, null, null, null], [$saved->registration_url ?: null, $saved->ticket_price, $saved->ticket_price_max, $saved->coupon_code ?: null]);
+    }
+
+    /** The Payment row and "Tickets elsewhere" as they were typed, after a save the server refused. */
+    public function test_payment_and_tickets_elsewhere_typed_before_a_refused_save_come_back(): void
+    {
+        $this->connectGateways();
+        $event = $this->sellingEvent();
+        $stripe = $this->sellingEvent();
+        $stripe->forceFill(['slug' => 'stripe-night', 'payment_method' => 'stripe', 'starts_at' => Carbon::now()->addDays(400)->setTime(18, 0)->format('Y-m-d H:i:s')])->save();
+        $outside = $this->makeEvent(['slug' => 'outside-night', 'ticket_currency_code' => 'USD']);
+
+        $this->browse(function (Browser $browser) use ($event, $stripe, $outside) {
+            $this->openTicketRow($browser, $event, 'payment');
+            $this->typeInList($browser, '#payment_method', 'payme');
+            $this->typeInList($browser, '#payment_method', 'cas');
+            $this->typeInInstructions($browser, 'Bring exact change.');
+            $this->pickCurrency($browser, self::PAYMENT, 'EUR - ');
+            $typed = $this->postedOf($browser, self::PAYMENT_FIELDS);
+            $this->refuseOverTheName($browser);
+            $this->assertSame($typed, $this->postedOf($browser, self::PAYMENT_FIELDS));
+            $browser->script('window.showEventSection("section-tickets");');
+            $browser->pause(300);
+            $this->press($browser, '.ticket-tab[data-tab="payment"]');
+            $this->assertSame(['cash', 'EUR - Euro'], [$browser->value('#payment_method'), $browser->script('return document.querySelector('.json_encode(self::PAYMENT.' input[role=combobox]').').value;')[0]]);
+            $this->assertStringContainsString('Bring exact change.', (string) $this->instructionsText($browser));
+
+            $this->openTicketRow($browser, $stripe, 'payment');
+            $this->press($browser, '#installments_enabled');
+            $this->typeInList($browser, '#installment_count', '8');
+            $this->retype($browser, '#installment_final_days_before', '21');
+            $this->retype($browser, '#installment_min_order_amount', '75');
+            $typed = $this->postedOf($browser, self::PAYMENT_FIELDS);
+            $this->refuseOverTheName($browser);
+            $this->assertSame($typed, $this->postedOf($browser, self::PAYMENT_FIELDS));
+            $browser->script('window.showEventSection("section-tickets");');
+            $browser->pause(300);
+            $this->press($browser, '.ticket-tab[data-tab="payment"]');
+            $this->assertSame('true', $browser->attribute('#installments_enabled', 'aria-checked'));
+            $this->assertSame(['8', '21', '75'], [$browser->value('#installment_count'), $browser->value('#installment_final_days_before'), $browser->value('#installment_min_order_amount')]);
+
+            $this->open($browser, $outside, '#section-tickets');
+            $this->press($browser, '#ticket_choice_external');
+            $this->typeIn($browser, '#registration_url', 'https://tickets.example.org/later');
+            $this->retype($browser, self::ELSEWHERE.' input[name="ticket_price"]', '12');
+            $this->retype($browser, '#ticket_price_max', '18');
+            $this->typeIn($browser, '#coupon_code', 'EARLY');
+            $this->retype($browser, '#coupon_discount', '3');
+            $typed = $this->postedOf($browser, array_merge(self::ELSEWHERE_FIELDS, ['ticket_currency_code']));
+            $this->refuseOverTheName($browser);
+            $this->assertSame($typed, $this->postedOf($browser, array_merge(self::ELSEWHERE_FIELDS, ['ticket_currency_code'])));
+            $browser->script('window.showEventSection("section-tickets");');
+            $browser->pause(300);
+            $this->assertSame(['https://tickets.example.org/later', '12', '18', 'EARLY', '3'], [
+                $browser->value('#registration_url'), $browser->value(self::ELSEWHERE.' input[name="ticket_price"]'), $browser->value('#ticket_price_max'),
+                $browser->value('#coupon_code'), $browser->value('#coupon_discount'),
+            ]);
+            $this->assertTrue($this->displayed($browser, '#registration_url'));
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
+
+    /**
+     * A preset fills the Payment row (its method where this account offers it, its currency, its
+     * instructions in their editor) and empties "Tickets elsewhere"; a method the account does not
+     * offer is left as it was, and the presets say so.
+     */
+    public function test_a_preset_fills_the_payment_row_and_empties_tickets_elsewhere(): void
+    {
+        $this->connectGateways();
+        $event = $this->makeEvent(['ticket_currency_code' => 'USD', 'registration_url' => 'https://tickets.example.org/jazz', 'ticket_price' => 20, 'coupon_code' => 'OLD']);
+        $usual = TicketPreset::create(['role_id' => $this->talent->id, 'name' => 'Usual', 'kind' => 'tickets', 'is_default' => false, 'sort_order' => 0, 'settings' => [
+            'currency_code' => 'EUR', 'payment_method' => 'payment_url', 'payment_instructions' => 'Pay by the link.',
+            'tickets' => [['type' => 'Seat', 'price' => 30, 'quantity' => 80]],
+        ]]);
+        $card = TicketPreset::create(['role_id' => $this->talent->id, 'name' => 'Card', 'kind' => 'tickets', 'is_default' => false, 'sort_order' => 1, 'settings' => [
+            'currency_code' => 'GBP', 'payment_method' => 'stripe', 'installments_enabled' => true, 'installment_count' => 3,
+            'tickets' => [['type' => 'Seat', 'price' => 30, 'quantity' => 80]],
+        ]]);
+
+        $this->browse(function (Browser $browser) use ($event, $usual, $card) {
+            $this->open($browser, $event, '#section-tickets');
+            $browser->script('window.confirm = function () { return true; };');
+            $this->press($browser, '[data-preset-chip="'.$usual->encodeId().'"]');
+            $browser->pause(600);
+            $this->assertSame('tickets', $browser->script('return window.vueApp.ticketChoice;')[0]);
+            $this->assertSame(['registration_url=', 'ticket_price=', 'ticket_price_max=', 'coupon_code=', 'coupon_discount=', 'ticket_currency_code=EUR'], array_values(array_filter(
+                $this->postedOf($browser, array_merge(self::ELSEWHERE_FIELDS, ['ticket_currency_code'])), fn ($p) => ! str_starts_with($p, 'coupon_discount_type='))));
+            $this->press($browser, '.ticket-tab[data-tab="payment"]');
+            $this->assertSame(['payment_url', 'EUR - Euro'], [$browser->value('#payment_method'), $browser->script('return document.querySelector('.json_encode(self::PAYMENT.' input[role=combobox]').').value;')[0]]);
+            $this->assertSame('Pay by the link.', $this->instructionsText($browser));
+
+            // Stripe is not this account's: the method stays, the currency and the rest are the preset's.
+            $this->press($browser, '[data-preset-chip="'.$card->encodeId().'"]');
+            $browser->pause(600);
+            $this->assertSame('payment_url', $browser->value('#payment_method'));
+            $this->assertSame('GBP', $browser->script('return window.vueApp.event.ticket_currency_code;')[0]);
+            $this->assertNotSame('', (string) $browser->script('return window.vueApp.presetMethodNote;')[0]);
+
+            $this->press($browser, '[data-preset-chip="'.$usual->encodeId().'"]');
+            $browser->pause(600);
+            $this->save($browser);
+        });
+
+        $saved = $event->fresh();
+        $this->assertSame(['payment_url', 'EUR', 'Pay by the link.'], [$saved->payment_method, $saved->ticket_currency_code, trim((string) $saved->payment_instructions)]);
+        $this->assertSame([null, null, null], [$saved->registration_url ?: null, $saved->ticket_price, $saved->coupon_code ?: null]);
+    }
+
+    /** Tickets off: the Payment row is not offered, and its method is still sent as it was. */
+    public function test_the_payment_row_with_tickets_off(): void
+    {
+        $this->connectGateways();
+        $event = $this->sellingEvent();
+        $event->forceFill(['payment_method' => 'payment_url'])->save();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openTicketRow($browser, $event, 'payment');
+            $this->assertTrue($this->displayed($browser, '#payment_method'));
+            $browser->script('window.confirm = function () { return true; };');
+            $this->press($browser, '#ticket_choice_none');
+            $this->assertFalse($this->displayed($browser, '.ticket-tab[data-tab="payment"]'));
+            $this->assertFalse($this->displayed($browser, '#payment_method'));
+            $this->assertSame(['payment_method=payment_url', 'ticket_currency_code=USD', 'payment_instructions=', 'installments_enabled=0'], $this->postedOf($browser, self::PAYMENT_FIELDS));
+            $this->press($browser, '#ticket_choice_rsvp');
+            $this->assertFalse($this->displayed($browser, '.ticket-tab[data-tab="payment"]'));
+            $this->press($browser, '#ticket_choice_tickets');
+            $this->assertTrue($this->displayed($browser, '.ticket-tab[data-tab="payment"]'));
+            $this->press($browser, '.ticket-tab[data-tab="payment"]');
+            $this->assertSame('payment_url', $browser->value('#payment_method'));
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
 }
