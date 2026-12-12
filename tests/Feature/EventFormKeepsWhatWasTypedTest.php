@@ -578,6 +578,42 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
         $this->assertTrue($this->pageData($html, 'showExpireUnpaid'), 'and its switch is on to show it');
     }
 
+    /**
+     * The Checkout row's per-order questions came back as stored: one typed before the refusal was
+     * gone from the page, one removed was back, and the next save stored what the page showed.
+     */
+    public function test_per_order_questions_come_back_as_they_were_being_edited(): void
+    {
+        $event = $this->createEvent($this->role, ['tickets_enabled' => true, 'ticket_currency_code' => 'USD', 'custom_fields' => [
+            'field1' => ['name' => 'Company', 'type' => 'string', 'required' => false, 'index' => 1],
+        ]]);
+        $ticket = $this->createTicket($event, ['type' => 'General', 'price' => 20]);
+        $typed = ['field2' => ['name' => 'Diet', 'name_en' => '', 'type' => 'dropdown', 'options' => 'Meat, Veg', 'required' => true, 'index' => 2]];
+
+        $html = $this->refused($event, [
+            'tickets_enabled' => 1, 'rsvp_enabled' => 0,
+            'tickets' => [['id' => (string) $ticket->id, 'type' => 'General', 'price' => '20', 'is_pass' => '0']],
+            'custom_fields' => json_encode($typed),
+        ]);
+
+        $this->assertSame($typed, $this->seeded($html, '/^\s*eventCustomFields: (.*),$/m'));
+    }
+
+    /** Questions the post did not carry (a plan without them draws no field) stay as stored. */
+    public function test_per_order_questions_not_posted_stay_as_stored(): void
+    {
+        $stored = ['field1' => ['name' => 'Company', 'type' => 'string', 'required' => false, 'index' => 1]];
+        $event = $this->createEvent($this->role, ['tickets_enabled' => true, 'ticket_currency_code' => 'USD', 'custom_fields' => $stored]);
+        $ticket = $this->createTicket($event, ['type' => 'General', 'price' => 20]);
+
+        $html = $this->refused($event, [
+            'tickets_enabled' => 1, 'rsvp_enabled' => 0,
+            'tickets' => [['id' => (string) $ticket->id, 'type' => 'General', 'price' => '20', 'is_pass' => '0']],
+        ]);
+
+        $this->assertSame($stored, $this->seeded($html, '/^\s*eventCustomFields: (.*),$/m'));
+    }
+
     /** Nothing typed, nothing laid over: an ordinary load is exactly what is stored. */
     public function test_an_ordinary_load_lays_nothing_over_the_stored_event(): void
     {

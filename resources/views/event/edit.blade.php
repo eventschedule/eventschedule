@@ -573,6 +573,10 @@
   $externalChosenNow = $canSeeTicketData
       && (filled($ticketFieldNow('registration_url')) || filled($ticketFieldNow('ticket_price')) || filled($ticketFieldNow('coupon_code')));
   $showExpireUnpaidNow = $ticketFieldNow('expire_unpaid_tickets') > 0;
+  // The Checkout row's per-order questions, as a refused save sent them (a plan without them
+  // draws no field, so a post that did not carry them keeps what is stored).
+  $typedQuestions = $ticketPanelPosted && is_string(old('custom_fields')) ? json_decode(old('custom_fields'), true) : null;
+  $eventCustomFieldsNow = $canSeeTicketData ? (is_array($typedQuestions) ? $typedQuestions : ($event->custom_fields ?? [])) : [];
   // The "tickets elsewhere" fields as the event holds them, which a half-typed one falls back to
   // when another choice is made (chooseTickets). What is SAVED, so never from the typed fields.
   // Nothing of the ticket setup goes to someone refused the Tickets panel, who has no such fields.
@@ -5972,7 +5976,7 @@
     tickets: @json($ticketsNow),
     get ticketPassCoverage() { return @json($ticketPassCoverage); },
     ticketUidCounter: @json(max(1, count($ticketsNow))),
-    eventCustomFields: @json($canSeeTicketData ? ($event->custom_fields ?? []) : []),
+    eventCustomFields: @json($eventCustomFieldsNow),
     showExpireUnpaid: @json($showExpireUnpaidNow),
     isInvoiceNinjaPaymentLink: @json($user->invoiceninja_api_key && $user->invoiceninja_mode === 'payment_link'),
     activeTicketTab: @json($ticketTabOnError ?? 'tickets'),
