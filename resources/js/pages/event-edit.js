@@ -22,6 +22,7 @@ import EventAgenda from './event-edit/EventAgenda.vue';
 import EventFaq from './event-edit/EventFaq.vue';
 import EventLineup from './event-edit/EventLineup.vue';
 import { TIME_STEP_MINUTES, formatMinutesToTime, formatPartTime, initPartTimePicker, parseTimeToMinutes, typedText } from './event-edit/times.js';
+import { forgetDatePicker, initRowDatePicker, rowDateField } from './event-edit/dates.js';
 import * as phoneInputs from './event-edit/phone.js';
 import { faqEditorMixin } from './event-faq-editor.js';
 
@@ -29,7 +30,8 @@ const EventEditConfig = window.EventEditConfig;
 
 // The shared helpers: the date pickers' setup, the event's own time pickers, the address check
 // and the flyer and link helpers the main script calls. They ran in the page's head, ahead of the
-// form. How a time is read and written, and the list it opens, is ./event-edit/times.js.
+// form. How a time is read and written, and the list it opens, is ./event-edit/times.js; a row's
+// date picker (a ticket type's sales dates, a promo code's expiry) is ./event-edit/dates.js.
 
     document.addEventListener('DOMContentLoaded', function() {
         var fpLocale = window.flatpickrLocales ? window.flatpickrLocales[window.appLocale] : null;
@@ -1465,7 +1467,7 @@ if (EventEditConfig.saveAsTemplate) {
         }
         if (input.tickets_enabled) {
           document.querySelectorAll('.datepicker-ticket-sales-start, .datepicker-ticket-sales-end').forEach(function (field) {
-            if (field._flatpickr) { field._flatpickr.destroy(); }
+            forgetDatePicker(field);
           });
           this.tickets = [];
           (input.tickets || []).forEach(function (row) {
@@ -1482,7 +1484,7 @@ if (EventEditConfig.saveAsTemplate) {
           // The codes' rows are drawn by their place, so a picker left on a row would show the
           // expiry of the code that row held before: each code is given a picker of its own.
           document.querySelectorAll('.datepicker-promo-date').forEach(function (field) {
-            if (field._flatpickr) { field._flatpickr.destroy(); field._flatpickr = undefined; }
+            forgetDatePicker(field);
           });
           this.promoCodes = (input.promo_codes || []).map(function (code) {
             return {
@@ -2414,10 +2416,10 @@ if (EventEditConfig.saveAsTemplate) {
       removeTicket(index) {
         // Destroy flatpickr instances before removing
         document.querySelectorAll('.datepicker-ticket-sales-start').forEach(input => {
-          if (input._flatpickr) { input._flatpickr.destroy(); input._flatpickr = undefined; }
+          forgetDatePicker(input);
         });
         document.querySelectorAll('.datepicker-ticket-sales-end').forEach(input => {
-          if (input._flatpickr) { input._flatpickr.destroy(); input._flatpickr = undefined; }
+          forgetDatePicker(input);
         });
         this.tickets.splice(index, 1);
         if (this.tickets.length > 0) {
@@ -2449,7 +2451,7 @@ if (EventEditConfig.saveAsTemplate) {
       removePromoCode(index) {
         // Destroy flatpickr instances before removing
         document.querySelectorAll('.datepicker-promo-date').forEach(input => {
-          if (input._flatpickr) { input._flatpickr.destroy(); input._flatpickr = undefined; }
+          forgetDatePicker(input);
         });
         this.promoCodes.splice(index, 1);
         if (this.promoCodes.length > 0) {
@@ -2533,29 +2535,12 @@ if (EventEditConfig.saveAsTemplate) {
       },
       initPromoDatePicker(pcIndex) {
         this.$nextTick(() => {
-          var inputs = document.querySelectorAll('.datepicker-promo-date');
-          var input = null;
-          inputs.forEach(function(el) {
-            if (el.getAttribute('data-pc-index') == pcIndex) input = el;
-          });
+          var input = rowDateField('.datepicker-promo-date', 'data-pc-index', pcIndex);
           if (!input || input._flatpickr) return;
-          var defaultDate = this.promoCodes[pcIndex].expires_at_date || null;
-          if (defaultDate) input.removeAttribute('value');
-          var fpLocale = window.flatpickrLocales ? window.flatpickrLocales[window.appLocale] : null;
-          var localeConfig = fpLocale ? { locale: fpLocale } : {};
           var self = this;
-          var f = flatpickr(input, Object.assign({
-            allowInput: true,
-            enableTime: false,
-            altInput: true,
-            altFormat: "M j, Y",
-            dateFormat: "Y-m-d",
-            defaultDate: defaultDate,
-            onChange: function(selectedDates, dateStr) {
-              self.promoCodes[pcIndex].expires_at_date = dateStr;
-            },
-          }, localeConfig));
-          if (f._input) f._input.onkeydown = () => false;
+          initRowDatePicker(input, this.promoCodes[pcIndex].expires_at_date || null, function (dateStr) {
+            self.promoCodes[pcIndex].expires_at_date = dateStr;
+          });
         });
       },
       initAllPromoDatePickers() {
@@ -2586,29 +2571,12 @@ if (EventEditConfig.saveAsTemplate) {
       },
       initTicketSalesStartDatePicker(ticketIndex) {
         this.$nextTick(() => {
-          var inputs = document.querySelectorAll('.datepicker-ticket-sales-start');
-          var input = null;
-          inputs.forEach(function(el) {
-            if (el.getAttribute('data-ticket-index') == ticketIndex) input = el;
-          });
+          var input = rowDateField('.datepicker-ticket-sales-start', 'data-ticket-index', ticketIndex);
           if (!input || input._flatpickr) return;
-          var defaultDate = this.tickets[ticketIndex].sales_start_at_date || null;
-          if (defaultDate) input.removeAttribute('value');
-          var fpLocale = window.flatpickrLocales ? window.flatpickrLocales[window.appLocale] : null;
-          var localeConfig = fpLocale ? { locale: fpLocale } : {};
           var self = this;
-          var f = flatpickr(input, Object.assign({
-            allowInput: true,
-            enableTime: false,
-            altInput: true,
-            altFormat: "M j, Y",
-            dateFormat: "Y-m-d",
-            defaultDate: defaultDate,
-            onChange: function(selectedDates, dateStr) {
-              self.tickets[ticketIndex].sales_start_at_date = dateStr;
-            },
-          }, localeConfig));
-          if (f._input) f._input.onkeydown = () => false;
+          initRowDatePicker(input, this.tickets[ticketIndex].sales_start_at_date || null, function (dateStr) {
+            self.tickets[ticketIndex].sales_start_at_date = dateStr;
+          });
         });
       },
       initAllTicketSalesStartDatePickers() {
@@ -2639,29 +2607,12 @@ if (EventEditConfig.saveAsTemplate) {
       },
       initTicketSalesEndDatePicker(ticketIndex) {
         this.$nextTick(() => {
-          var inputs = document.querySelectorAll('.datepicker-ticket-sales-end');
-          var input = null;
-          inputs.forEach(function(el) {
-            if (el.getAttribute('data-ticket-index') == ticketIndex) input = el;
-          });
+          var input = rowDateField('.datepicker-ticket-sales-end', 'data-ticket-index', ticketIndex);
           if (!input || input._flatpickr) return;
-          var defaultDate = this.tickets[ticketIndex].sales_end_at_date || null;
-          if (defaultDate) input.removeAttribute('value');
-          var fpLocale = window.flatpickrLocales ? window.flatpickrLocales[window.appLocale] : null;
-          var localeConfig = fpLocale ? { locale: fpLocale } : {};
           var self = this;
-          var f = flatpickr(input, Object.assign({
-            allowInput: true,
-            enableTime: false,
-            altInput: true,
-            altFormat: "M j, Y",
-            dateFormat: "Y-m-d",
-            defaultDate: defaultDate,
-            onChange: function(selectedDates, dateStr) {
-              self.tickets[ticketIndex].sales_end_at_date = dateStr;
-            },
-          }, localeConfig));
-          if (f._input) f._input.onkeydown = () => false;
+          initRowDatePicker(input, this.tickets[ticketIndex].sales_end_at_date || null, function (dateStr) {
+            self.tickets[ticketIndex].sales_end_at_date = dateStr;
+          });
         });
       },
       initAllTicketSalesEndDatePickers() {
@@ -2862,7 +2813,7 @@ if (EventEditConfig.saveAsTemplate) {
       },
       removeIncludeDate(index) {
         document.querySelectorAll('#recurring-include-dates-items .datepicker-include-date').forEach(input => {
-          if (input._flatpickr) { input._flatpickr.destroy(); input._flatpickr = undefined; }
+          forgetDatePicker(input);
         });
         this.recurringIncludeDates.splice(index, 1);
         if (this.recurringIncludeDates.length > 0) {
@@ -2883,7 +2834,7 @@ if (EventEditConfig.saveAsTemplate) {
       },
       removeExcludeDate(index) {
         document.querySelectorAll('#recurring-exclude-dates-items .datepicker-exclude-date').forEach(input => {
-          if (input._flatpickr) { input._flatpickr.destroy(); input._flatpickr = undefined; }
+          forgetDatePicker(input);
         });
         this.recurringExcludeDates.splice(index, 1);
         if (this.recurringExcludeDates.length > 0) {
