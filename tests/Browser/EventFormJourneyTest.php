@@ -675,7 +675,7 @@ class EventFormJourneyTest extends DuskTestCase
             $this->openExisting($browser, $event);
             $this->openTickets($browser);
 
-            $browser->script('window.vueApp.addPromoCode();');
+            $browser->script('window.vueApp.$refs.promoCodesEditor.addPromoCode();');
             $browser->pause(300);
             $this->assertFalse($browser->script('return document.getElementById("edit-form").checkValidity();')[0], 'sanity check: while tickets are on, the empty code is a required field');
 
@@ -700,7 +700,7 @@ class EventFormJourneyTest extends DuskTestCase
 
             // On the Event tab, with every row of the Tickets tab closed.
             $browser->script('
-                window.vueApp.addPromoCode();
+                window.vueApp.$refs.promoCodesEditor.addPromoCode();
                 window.vueApp.isDirty = true;
                 window._skipUnsavedWarning = true;
             ');

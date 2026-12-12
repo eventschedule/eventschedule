@@ -21,6 +21,8 @@ import EventSponsors from './event-edit/EventSponsors.vue';
 import EventAgenda from './event-edit/EventAgenda.vue';
 import EventFaq from './event-edit/EventFaq.vue';
 import EventLineup from './event-edit/EventLineup.vue';
+import EventPromoCodes from './event-edit/EventPromoCodes.vue';
+import EventAddons from './event-edit/EventAddons.vue';
 import { TIME_STEP_MINUTES, formatMinutesToTime, formatPartTime, initPartTimePicker, parseTimeToMinutes, typedText } from './event-edit/times.js';
 import { forgetDatePicker, initRowDatePicker, rowDateField } from './event-edit/dates.js';
 import * as phoneInputs from './event-edit/phone.js';
@@ -1122,7 +1124,9 @@ if (EventEditConfig.saveAsTemplate) {
         handoffGuideOpen: EventEditConfig.handoffGuide,
         handoffGuideDone: [],
         agendaSetup: EventEditConfig.agendaSetup,
-        promoLinkBaseUrl: EventEditConfig.promoLinkBaseUrl,
+        // The promo codes' and the add-ons' words, and where a code's share link starts
+        // (EventPromoCodes.vue, EventAddons.vue).
+        ticketExtrasSetup: EventEditConfig.ticketExtrasSetup,
         polls: EventEditConfig.polls,
         pollsSetup: EventEditConfig.pollsSetup,
         eventExists: EventEditConfig.eventExists,
@@ -1493,7 +1497,7 @@ if (EventEditConfig.saveAsTemplate) {
               expires_at_date: '', expires_at_time: '', is_active: !! code.is_active, ticket_ids: [],
             };
           });
-          this.$nextTick(() => { this.initAllPromoDatePickers(); });
+          this.$nextTick(() => { if (this.$refs.promoCodesEditor) { this.$refs.promoCodesEditor.initAllPromoDatePickers(); } });
           this.addons = (input.addons || []).map(function (addon, i) {
             return {
               id: null, _key: 'preset_' + Date.now() + '_' + i, type: addon.type || '', quantity: addon.quantity ?? null,
@@ -2427,146 +2431,6 @@ if (EventEditConfig.saveAsTemplate) {
             this.initAllTicketSalesStartDatePickers();
             this.initAllTicketSalesEndDatePickers();
           });
-        }
-      },
-      addPromoCode() {
-        this.promoCodes.push({
-            id: null,
-            code: '',
-            type: 'percentage',
-            value: null,
-            max_uses: null,
-            times_used: 0,
-            expires_at_date: '',
-            expires_at_time: '',
-            is_active: true,
-            ticket_ids: [],
-        });
-        this.$nextTick(() => {
-          this.$nextTick(() => {
-            this.initPromoDatePicker(this.promoCodes.length - 1);
-          });
-        });
-      },
-      removePromoCode(index) {
-        // Destroy flatpickr instances before removing
-        document.querySelectorAll('.datepicker-promo-date').forEach(input => {
-          forgetDatePicker(input);
-        });
-        this.promoCodes.splice(index, 1);
-        if (this.promoCodes.length > 0) {
-          this.$nextTick(() => { this.initAllPromoDatePickers(); });
-        }
-      },
-      addAddon() {
-        this.addons.push({
-          id: null,
-          _key: 'new_' + Date.now() + '_' + this.addons.length,
-          type: '',
-          quantity: null,
-          max_per_order: null,
-          price: null,
-          description: '',
-          image_url: null,
-          url: '',
-          remove_image: false,
-        });
-      },
-      removeAddon(index) {
-        this.addons.splice(index, 1);
-      },
-      addAddonMaxPerOrder(addonIndex) {
-        this.addons[addonIndex].max_per_order = 1;
-      },
-      removeAddonMaxPerOrder(addonIndex) {
-        this.addons[addonIndex].max_per_order = null;
-      },
-      removeAddonImage(aIndex) {
-        if (!confirm(EventEditConfig.t.are_you_sure)) return;
-        this.addons[aIndex].remove_image = true;
-        this.addons[aIndex].image_url = null;
-        var ref = this.$refs['addon_image_' + aIndex];
-        var fileInput = Array.isArray(ref) ? ref[0] : ref;
-        if (fileInput) fileInput.value = '';
-      },
-      onAddonFileChange(aIndex, event) {
-        var file = event.target.files[0];
-        if (file) {
-          this.addons[aIndex].remove_image = false;
-
-          var reader = new FileReader();
-          var self = this;
-          reader.onload = (e) => {
-            var img = new Image();
-            img.onload = () => {
-              var maxDim = 1200;
-              var w = img.width;
-              var h = img.height;
-              if (w > maxDim || h > maxDim) {
-                if (w > h) {
-                  h = Math.round(h * maxDim / w);
-                  w = maxDim;
-                } else {
-                  w = Math.round(w * maxDim / h);
-                  h = maxDim;
-                }
-              }
-              var canvas = document.createElement('canvas');
-              canvas.width = w;
-              canvas.height = h;
-              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-              self.addons[aIndex].image_url = canvas.toDataURL('image/jpeg', 0.85);
-            };
-            img.src = e.target.result;
-          };
-          reader.readAsDataURL(file);
-        }
-      },
-      copyPromoLink(promoCode) {
-        if (!promoCode.code) return;
-        if (!this.promoLinkBaseUrl) {
-            alert(EventEditConfig.t.save_event_first);
-            return;
-        }
-        const url = this.promoLinkBaseUrl + '?promo=' + encodeURIComponent(promoCode.code.trim().toUpperCase());
-        navigator.clipboard.writeText(url);
-        promoCode._copied = true;
-        setTimeout(() => { promoCode._copied = false; }, 2000);
-      },
-      initPromoDatePicker(pcIndex) {
-        this.$nextTick(() => {
-          var input = rowDateField('.datepicker-promo-date', 'data-pc-index', pcIndex);
-          if (!input || input._flatpickr) return;
-          var self = this;
-          initRowDatePicker(input, this.promoCodes[pcIndex].expires_at_date || null, function (dateStr) {
-            self.promoCodes[pcIndex].expires_at_date = dateStr;
-          });
-        });
-      },
-      initAllPromoDatePickers() {
-        for (var i = 0; i < this.promoCodes.length; i++) {
-          this.initPromoDatePicker(i);
-        }
-      },
-      initPromoTimePickerOnFocus(event, pcIndex) {
-        var inputEl = event.target;
-        var dropdownRef = 'promo_time_dropdown_' + pcIndex;
-        var dropdownEl = this.$refs[dropdownRef];
-        if (Array.isArray(dropdownEl)) dropdownEl = dropdownEl[0];
-        if (dropdownEl && !inputEl._timepickerInit) {
-          initPartTimePicker(inputEl, dropdownEl);
-        }
-      },
-      onPromoTimeChange(pcIndex, event) {
-        var minutes = parseTimeToMinutes(event.target.value);
-        if (minutes !== null) {
-          var h = Math.floor(minutes / 60);
-          var m = minutes % 60;
-          this.promoCodes[pcIndex].expires_at_time = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
-          event.target.value = formatMinutesToTime(minutes);
-        } else {
-          this.promoCodes[pcIndex].expires_at_time = '';
-          event.target.value = '';
         }
       },
       initTicketSalesStartDatePicker(ticketIndex) {
@@ -3962,8 +3826,8 @@ if (EventEditConfig.saveAsTemplate) {
         if (self.isRecurring && (self.recurringIncludeDates.length > 0 || self.recurringExcludeDates.length > 0)) {
           self.initAllRecurringDatePickers();
         }
-        if (self.promoCodes.length > 0) {
-          self.initAllPromoDatePickers();
+        if (self.promoCodes.length > 0 && self.$refs.promoCodesEditor) {
+          self.$refs.promoCodesEditor.initAllPromoDatePickers();
         }
         self.initAllTicketSalesStartDatePickers();
         self.initAllTicketSalesEndDatePickers();
@@ -4042,6 +3906,8 @@ if (EventEditConfig.saveAsTemplate) {
   app.component('event-agenda', EventAgenda);
   app.component('event-faq', EventFaq);
   app.component('event-lineup', EventLineup);
+  app.component('event-promo-codes', EventPromoCodes);
+  app.component('event-addons', EventAddons);
   app.directive('typed-text', typedText);
   const vueInstance = app.mount('#app');
 

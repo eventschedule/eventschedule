@@ -600,6 +600,7 @@
   $performersOffered = ! $addingPerformersOff
       || collect($lineupEditor->rows())->contains(fn ($member) => (string) ($member['id'] ?? '') !== $ownMemberKey);
   $agendaEditor = new \App\View\Events\AgendaEditor($event, $role, $subdomain, $clonedParts ?? []);
+  $ticketExtrasEditor = new \App\View\Events\TicketExtrasEditor($event->exists ? $event->getGuestUrl($subdomain) : '');
   // A refused save gives the ticket types, promo codes and add-ons back as they were typed. The
   // choice of "Sell tickets" already came back (old('tickets_enabled')) and these did not: the
   // page showed one blank row, and the next save published it as one free, unlimited ticket.
@@ -4479,131 +4480,10 @@
                                     {{ __('messages.plan_gate_promo_body') }}
                                 </x-plan-gate>
                                 @else
-                                <div class="mb-6">
-                                    <div v-for="(promoCode, pcIndex) in promoCodes" :key="pcIndex" class="mt-4 p-4 border border-gray-300 dark:border-gray-700 rounded-lg">
-                                        <input type="hidden" v-bind:name="`promo_codes[${pcIndex}][id]`" :value="promoCode.id">
-
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                            <div>
-                                                <x-input-label :value="__('messages.promo_code')" class="text-xs" />
-                                                <x-text-input type="text" v-bind:name="`promo_codes[${pcIndex}][code]`" v-model="promoCode.code" class="mt-1 block w-full text-sm" required maxlength="50" style="text-transform: uppercase" />
-                                            </div>
-                                            <div>
-                                                <x-input-label :value="__('messages.discount_type')" class="text-xs" />
-                                                <select v-bind:name="`promo_codes[${pcIndex}][type]`" v-model="promoCode.type" class="mt-1 block w-full text-sm border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
-                                                    <option value="percentage">{{ __('messages.percentage') }}</option>
-                                                    <option value="fixed">{{ __('messages.fixed_amount') }}</option>
-                                                </select>
-                                            </div>
-                                        </div>
-
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
-                                            <div>
-                                                <x-input-label :value="__('messages.discount_value')" class="text-xs" />
-                                                {{-- Left to right: a number field writes its number from the left whatever the
-                                                     page's direction, and in Hebrew the sign at its end sat on it. --}}
-                                                <div class="relative mt-1" dir="ltr">
-                                                    <x-text-input type="number" step="0.01" min="0.01" v-bind:max="promoCode.type === 'percentage' ? 100 : undefined" v-bind:name="`promo_codes[${pcIndex}][value]`" v-model="promoCode.value" class="block w-full text-sm pe-14 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" required />
-                                                    <span class="absolute inset-y-0 end-0 flex items-center pe-3 text-gray-400 text-sm">@{{ promoCode.type === 'percentage' ? '%' : event.ticket_currency_code }}</span>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <x-input-label :value="__('messages.max_uses')" class="text-xs" optional />
-                                                <x-text-input type="number" min="1" v-bind:name="`promo_codes[${pcIndex}][max_uses]`" v-model="promoCode.max_uses" class="mt-1 block w-full text-sm" :placeholder="__('messages.unlimited')" />
-                                            </div>
-                                        </div>
-
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
-                                            <div>
-                                                <x-input-label :value="__('messages.expires_at')" class="text-xs" optional />
-                                                <div class="flex items-center gap-2 mt-1">
-                                                    <input type="text"
-                                                        :class="'datepicker-promo-date flex-1 min-w-[110px] border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm text-sm'"
-                                                        :data-pc-index="pcIndex"
-                                                        :value="promoCode.expires_at_date"
-                                                        autocomplete="off" />
-                                                    <div class="relative w-28">
-                                                        <input type="text"
-                                                            class="promo-time-input w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm text-sm"
-                                                            :data-pc-index="pcIndex"
-                                                            v-typed-text="formatPartTime(promoCode.expires_at_time)"
-                                                            @focus="initPromoTimePickerOnFocus($event, pcIndex)"
-                                                            @change="onPromoTimeChange(pcIndex, $event)"
-                                                            autocomplete="off" placeholder="{{ __('messages.time') }}" />
-                                                        <div class="time-dropdown" :ref="'promo_time_dropdown_' + pcIndex"></div>
-                                                    </div>
-                                                </div>
-                                                <input type="hidden" v-bind:name="`promo_codes[${pcIndex}][expires_at]`" :value="promoCode.expires_at_date && promoCode.expires_at_time ? promoCode.expires_at_date + ' ' + promoCode.expires_at_time + ':00' : (promoCode.expires_at_date ? promoCode.expires_at_date + ' 23:59:00' : '')" />
-                                            </div>
-                                            <div class="flex items-end pb-1 gap-4">
-                                                <div class="flex items-center gap-3">
-                                                    <label class="relative w-11 h-6 cursor-pointer flex-shrink-0">
-                                                        <input type="checkbox" :checked="promoCode.is_active"
-                                                            @change="promoCode.is_active = $event.target.checked"
-                                                            class="sr-only peer">
-                                                        <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 rounded-full peer-checked:bg-[var(--brand-button-bg)] transition-colors"></div>
-                                                        <div class="absolute top-0.5 ltr:left-0.5 rtl:right-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200 peer-checked:ltr:translate-x-5 peer-checked:rtl:-translate-x-5"></div>
-                                                    </label>
-                                                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('messages.active') }}</span>
-                                                </div>
-                                                <input type="hidden" v-bind:name="`promo_codes[${pcIndex}][is_active]`" :value="promoCode.is_active ? 1 : 0">
-                                                <span v-if="promoCode.times_used > 0" class="text-xs text-gray-500 dark:text-gray-400">
-                                                    {{ __('messages.times_used') }}: @{{ promoCode.times_used }}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div class="mt-3" v-if="tickets.length > 1 && !(isInvoiceNinjaPaymentLink && event.payment_method === 'invoiceninja')">
-                                            <x-input-label :value="__('messages.applies_to')" class="text-xs" />
-                                            <div class="mt-1 flex items-center gap-3">
-                                                <label class="flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
-                                                    <input type="radio" :name="`promo_ticket_mode_${pcIndex}`" value="all" :checked="!promoCode.ticket_ids || promoCode.ticket_ids.length === 0" @change="promoCode.ticket_ids = []" class="text-[var(--brand-blue)] focus:ring-[var(--brand-blue)]">
-                                                    {{ __('messages.all_tickets') }}
-                                                </label>
-                                                <label class="flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
-                                                    <input type="radio" :name="`promo_ticket_mode_${pcIndex}`" value="specific" :checked="promoCode.ticket_ids && promoCode.ticket_ids.length > 0" @change="promoCode.ticket_ids = promoCode.ticket_ids && promoCode.ticket_ids.length > 0 ? promoCode.ticket_ids : [tickets[0]?.id]" class="text-[var(--brand-blue)] focus:ring-[var(--brand-blue)]">
-                                                    {{ __('messages.specific_tickets') }}
-                                                </label>
-                                            </div>
-                                            <div v-if="promoCode.ticket_ids && promoCode.ticket_ids.length > 0" class="mt-2 ms-6 space-y-1">
-                                                <label v-for="ticket in tickets" :key="ticket.uid" class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 cursor-pointer">
-                                                    <input type="checkbox" :value="ticket.id" v-model="promoCode.ticket_ids" class="h-4 w-4 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] border-gray-300 rounded">
-                                                    <span v-text="ticket.type || '{{ __('messages.ticket') }}'"></span>
-                                                </label>
-                                            </div>
-                                            <input type="hidden" v-bind:name="`promo_codes[${pcIndex}][ticket_ids]`" :value="JSON.stringify(promoCode.ticket_ids || [])">
-                                        </div>
-
-                                        <div class="mt-3 flex items-center gap-1.5">
-                                            <template v-if="promoCode.code && promoLinkBaseUrl">
-                                                <span class="text-xs text-gray-500 dark:text-gray-400 flex-none">{{ __('messages.promo_share_link') }}</span>
-                                                <div class="flex items-center gap-1 min-w-0 w-fit">
-                                                    <a :href="promoLinkBaseUrl + '?promo=' + promoCode.code.trim().toUpperCase()"
-                                                       target="_blank"
-                                                       class="text-xs text-gray-500 dark:text-gray-400 hover:text-[var(--brand-blue)] truncate flex-shrink"
-                                                       :title="promoLinkBaseUrl + '?promo=' + promoCode.code.trim().toUpperCase()">@{{ (promoLinkBaseUrl + '?promo=' + promoCode.code.trim().toUpperCase()).replace(/^https?:\/\//, '') }}</a>
-                                                    <button type="button" @click="copyPromoLink(promoCode)" class="inline-flex items-center justify-center flex-shrink-0 text-gray-400 hover:text-[var(--brand-blue)] transition-colors" :title="promoCode._copied ? '{{ __('messages.copied') }}' : '{{ __('messages.copy_link') }}'">
-                                                        <svg v-if="!promoCode._copied" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9.75a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184" />
-                                                        </svg>
-                                                        <svg v-else xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-green-500">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                                                        </svg>
-                                                    </button>
-                                                </div>
-                                            </template>
-                                            <button type="button" @click="removePromoCode(pcIndex)" class="ms-auto text-red-600 hover:text-red-800 dark:text-red-400 text-sm flex-shrink-0">
-                                                {{ __('messages.remove') }}
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <button type="button" @click="addPromoCode"
-                                        v-show="!(isInvoiceNinjaPaymentLink && event.payment_method === 'invoiceninja' && promoCodes.length >= 1)"
-                                        class="mt-2 text-sm text-[var(--brand-blue)] hover:text-[var(--brand-blue-dark)]">
-                                        + {{ __('messages.add_promo_code') }}
-                                    </button>
-                                </div>
+                                {{-- The codes are the form's (promoCodes: the row's summary, the presets and the save read
+                                     them); EventPromoCodes.vue draws and edits them. --}}
+                                <event-promo-codes ref="promoCodesEditor" :promo-codes="promoCodes" :tickets="tickets" :currency-code="event.ticket_currency_code"
+                                    :invoice-ninja-link="isInvoiceNinjaPaymentLink && event.payment_method === 'invoiceninja'" :setup="ticketExtrasSetup.promoCodes"></event-promo-codes>
                                 @endif
                                 </div>
 
@@ -4637,86 +4517,9 @@
                                     @else
                                     <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">{{ __('messages.add_ons_help') }}</p>
 
-                                    <div v-for="(addon, aIndex) in addons" :key="addon._key" class="mb-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                            <div>
-                                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('messages.name') }}</label>
-                                                <input type="text" v-model="addon.type" :name="`addons[${aIndex}][type]`" required
-                                                    class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] text-sm">
-                                            </div>
-                                            <div>
-                                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('messages.price') }}</label>
-                                                <input type="number" v-model="addon.price" :name="`addons[${aIndex}][price]`" step="0.01" min="0"
-                                                    class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] text-sm">
-                                            </div>
-                                            <div>
-                                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('messages.quantity') }}</label>
-                                                <input type="number" v-model="addon.quantity" :name="`addons[${aIndex}][quantity]`" min="0" :placeholder="'{{ __('messages.unlimited') }}'"
-                                                    class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] text-sm">
-                                            </div>
-                                        </div>
-                                        <div class="mt-3">
-                                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('messages.description') }}</label>
-                                            <textarea v-model="addon.description" :name="`addons[${aIndex}][description]`" rows="2"
-                                                class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] text-sm"></textarea>
-                                        </div>
-                                        <div class="mt-3">
-                                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('messages.url') }}</label>
-                                            <input type="url" v-model="addon.url" :name="`addons[${aIndex}][url]`" placeholder="https://..."
-                                                class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] text-sm" />
-                                        </div>
-                                        <div class="mt-3">
-                                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('messages.image') }}</label>
-                                            <div v-if="addon.image_url" class="mb-2 relative inline-block">
-                                                <img :src="addon.image_url" :alt="addon.type" style="max-height: 80px" class="rounded-lg border border-gray-200 dark:border-gray-600" />
-                                                <button type="button" @click="removeAddonImage(aIndex)" style="width: 20px; height: 20px; min-width: 20px; min-height: 20px;" class="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center">
-                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                                                </button>
-                                            </div>
-                                            <div v-if="!addon.image_url">
-                                                <button type="button" @click="(Array.isArray($refs['addon_image_' + aIndex]) ? $refs['addon_image_' + aIndex][0] : $refs['addon_image_' + aIndex]).click()"
-                                                    class="inline-flex items-center px-3 py-1.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 text-sm font-medium rounded-lg transition-colors border border-gray-300 dark:border-gray-600">
-                                                    <svg class="w-4 h-4 ltr:mr-1.5 rtl:ml-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                                                    </svg>
-                                                    {{ __('messages.choose_file') }}
-                                                </button>
-                                            </div>
-                                            <input type="file" :ref="'addon_image_' + aIndex"
-                                                accept="image/png, image/jpeg, image/gif, image/webp" class="hidden"
-                                                @change="onAddonFileChange(aIndex, $event)" />
-                                            <input type="hidden" v-if="addon.image_url && addon.image_url.startsWith('data:')" :name="`addon_image_data[${aIndex}]`" :value="addon.image_url">
-                                            <input type="hidden" :name="`addons[${aIndex}][remove_image]`" :value="addon.remove_image ? 1 : 0" />
-                                        </div>
-                                        <div v-if="addon.max_per_order !== null && addon.max_per_order !== undefined" class="mt-3">
-                                            <x-input-label :value="__('messages.max_per_order')" />
-                                            <div class="mt-2 p-3 border border-gray-200 dark:border-gray-600 rounded-lg">
-                                                <x-text-input type="number" min="1" step="1" v-model.number="addon.max_per_order" class="block w-full sm:w-48" />
-                                                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('messages.max_per_order_help') }}</p>
-                                                <div class="mt-2 flex justify-end">
-                                                    <button type="button" @click="removeAddonMaxPerOrder(aIndex)" class="text-red-600 hover:text-red-800 dark:text-red-400 text-sm">
-                                                        {{ __('messages.remove') }}
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <input type="hidden" :name="`addons[${aIndex}][max_per_order]`" :value="(addon.max_per_order === null || addon.max_per_order === undefined || addon.max_per_order === '') ? '' : addon.max_per_order">
-                                        <div class="mt-2 flex justify-between items-center">
-                                            <input type="hidden" :name="`addons[${aIndex}][id]`" :value="addon.id">
-                                            <button type="button" @click="addAddonMaxPerOrder(aIndex)" class="text-sm text-[var(--brand-blue)] hover:text-[var(--brand-blue-dark)]" v-if="addon.max_per_order === null || addon.max_per_order === undefined">
-                                                + {{ __('messages.add_limit') }}
-                                            </button>
-                                            <div v-else></div>
-                                            <button type="button" @click="removeAddon(aIndex)" class="text-red-600 hover:text-red-800 dark:text-red-400 text-sm">
-                                                {{ __('messages.remove') }}
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <button type="button" @click="addAddon"
-                                        class="mt-2 text-sm text-[var(--brand-blue)] hover:text-[var(--brand-blue-dark)]">
-                                        + {{ __('messages.add_add_on') }}
-                                    </button>
+                                    {{-- The add-ons are the form's (addons: the row's summary, the presets, the save bar and
+                                         the save read them); EventAddons.vue draws and edits them. --}}
+                                    <event-addons :addons="addons" :setup="ticketExtrasSetup.addons"></event-addons>
                                     @endif
                                 </div>
 
@@ -6198,7 +6001,7 @@
     // The flyer maker's place (FlyerHandoff): in person or online, over the last event's choice.
     handoffWhere: @json($handoffWhere ?? null),
     agendaSetup: @json($agendaEditor->setup()),
-    promoLinkBaseUrl: @json($event->exists ? $event->getGuestUrl($subdomain) : ''),
+    ticketExtrasSetup: @json($ticketExtrasEditor->setup()),
     polls: @json($pollsEditor->polls($polls)),
     pollsSetup: @json($pollsEditor->setup()),
     eventExists: @json($event->exists),
