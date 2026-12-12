@@ -1622,6 +1622,11 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $browser->script('document.querySelector('.json_encode($this->addonRow(3).' input[type=file]').').classList.remove("hidden");');
             $browser->attach($this->addonRow(3).' input[type=file]', public_path(self::PICTURE));
             $browser->waitUntil('!! document.querySelector('.json_encode($this->addonRow(3).' img').')', 10);
+            // Taken off and the same file chosen again: the field was emptied, so it is heard.
+            $this->press($browser, $this->addonRow(3).' .relative.inline-block > button');
+            $this->assertSame('', $browser->value($this->addonRow(3).' input[type=file]'), 'the file field is emptied with the picture');
+            $browser->attach($this->addonRow(3).' input[type=file]', public_path(self::PICTURE));
+            $browser->waitUntil('!! document.querySelector('.json_encode($this->addonRow(3).' img').')', 10);
 
             $this->assertSame([
                 'addons[0][type]=Parking', 'addons[0][price]=12', 'addons[0][quantity]=50', 'addons[0][description]=Lot B', 'addons[0][url]=https://example.com/parking', 'addons[0][remove_image]=0', 'addons[0][max_per_order]=', 'addons[0][id]='.$parking->id,
