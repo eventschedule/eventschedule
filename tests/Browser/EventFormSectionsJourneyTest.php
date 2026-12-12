@@ -2217,6 +2217,7 @@ class EventFormSectionsJourneyTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($event) {
             $this->openTicketRow($browser, $event, 'sales_rules');
             $this->assertSame(__('messages.none'), $this->rowSummary($browser, 'sales_rules'));
+            $this->assertStringContainsString(__('messages.sales_dates_on_ticket_types', ['button' => __('messages.add_sales_dates')]), $this->text($browser, self::RULES), 'the row says where the sales dates are');
             $this->assertFalse($this->displayed($browser, '#expire_unpaid_tickets'));
 
             $this->press($browser, 'label[for="sell_after_start_checkbox"]');
@@ -2370,6 +2371,28 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $this->assertFalse($this->displayed($browser, 'label[for="individual_ticket_fields_checkbox"]'));
             $this->assertSame(['individual_tickets=0'], array_values(array_filter($this->rowsPosted($browser), fn ($p) => str_starts_with($p, 'individual_tickets='))));
             $this->assertStringNotContainsString(__('messages.individual_tickets'), $this->rowSummary($browser, 'checkout'));
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
+
+    /**
+     * A saved event's questions can be dragged as soon as the row opens, before anything on it has
+     * changed; and donations paid through an online gateway need no note about one.
+     */
+    public function test_checkout_as_saved_drags_its_questions_and_takes_donations_online(): void
+    {
+        $event = $this->checkoutEvent(['payment_method' => 'stripe', 'donations_enabled' => true, 'custom_fields' => [
+            'field1' => ['name' => 'Company', 'type' => 'string', 'required' => false, 'index' => 1],
+            'field2' => ['name' => 'Size', 'type' => 'string', 'required' => false, 'index' => 2],
+        ]]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openTicketRow($browser, $event, 'checkout');
+            $this->assertTrue($this->displayed($browser, 'input[name="donation_amounts[]"]'));
+            $this->assertFalse($this->displayed($browser, self::CHECKOUT.' .bg-amber-50'), 'Stripe takes donations');
+            $this->dragQuestion($browser, 2, 1);
+            $this->assertSame(['Size', 'Company'], array_column($this->postedQuestions($browser), 'name'));
+            $this->assertSame(['Size', 'Company'], $this->values($browser, '#event-custom-fields-sortable > div .grid > div:first-child input'));
             $browser->script('window._skipUnsavedWarning = true;');
         });
     }

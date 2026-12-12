@@ -599,6 +599,24 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
         $this->assertSame($typed, $this->seeded($html, '/^\s*eventCustomFields: (.*),$/m'));
     }
 
+    /** What the server refused in the Checkout and Sales rules rows is said under the field, by the rows' components. */
+    public function test_a_checkout_field_the_server_refused_says_why_under_it(): void
+    {
+        $event = $this->createEvent($this->role, ['tickets_enabled' => true, 'ticket_currency_code' => 'USD']);
+        $ticket = $this->createTicket($event, ['type' => 'General', 'price' => 20]);
+
+        $html = $this->refused($event, [
+            'tickets_enabled' => 1, 'rsvp_enabled' => 0,
+            'tickets' => [['id' => (string) $ticket->id, 'type' => 'General', 'price' => '20', 'is_pass' => '0']],
+            'terms_url' => 'https://example.org/'.str_repeat('t', 300),
+        ]);
+
+        $setup = $this->seeded($html, '/^\s*ticketRulesSetup: (\{.*\}),$/m');
+        $this->assertCount(1, $setup['checkout']['errors']['terms_url']);
+        $this->assertStringContainsString('255', $setup['checkout']['errors']['terms_url'][0]);
+        $this->assertSame([], $setup['salesRules']['errors']['expire_unpaid_tickets']);
+    }
+
     /** Questions the post did not carry (a plan without them draws no field) stay as stored. */
     public function test_per_order_questions_not_posted_stay_as_stored(): void
     {

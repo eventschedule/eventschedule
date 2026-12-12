@@ -77,6 +77,11 @@ class EventFormPlacementTest extends TestCase
         $this->assertStringContainsString('<event-sales-rules ', $this->slice($html, 'data-ticket-pane="sales_rules"', 'data-tab="promo_codes"'));
         $this->assertSame(1, substr_count($html, '<event-checkout '));
         $this->assertSame(1, substr_count($html, '<event-sales-rules '));
+        // What the form hands each row, as the rows read it.
+        $this->assertStringContainsString('<event-checkout :event="event" v-model:event-custom-fields="eventCustomFields" :is-pro="isPro" :form-submit-attempted="formSubmitAttempted"', $html);
+        $this->assertStringContainsString(':individual-tickets-on="individualTicketsOn" :individual-tickets-plan-locked="individualTicketsPlanLocked" :has-pass-ticket="hasPassTicket"', $html);
+        $this->assertStringContainsString(':setup="ticketRulesSetup.checkout" @open="activeTicketTab = $event">', $html);
+        $this->assertStringContainsString('<event-sales-rules :event="event" v-model:show-expire-unpaid="showExpireUnpaid" :has-limited-paid-tickets="hasLimitedPaidTickets"', $html);
         $this->assertGreaterThan(strpos($html, 'id="edit-form"'), strpos($html, '<event-checkout '), 'inside the form, which posts its fields');
         $checkout = file_get_contents(resource_path('js/pages/event-edit/EventCheckout.vue'));
         $salesRules = file_get_contents(resource_path('js/pages/event-edit/EventSalesRules.vue'));
