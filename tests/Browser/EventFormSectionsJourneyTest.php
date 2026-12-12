@@ -1984,4 +1984,417 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $browser->script('window._skipUnsavedWarning = true;');
         });
     }
+
+    private const CHECKOUT = '[data-ticket-pane="checkout"]';
+
+    private const RULES = '[data-ticket-pane="sales_rules"]';
+
+    /** The names the Checkout and Sales rules rows post, in the order the form sends them. */
+    private const ROW_FIELDS = [
+        'donations_enabled', 'donation_custom', 'donation_amounts[]', 'donation_line', 'ask_phone', 'require_phone', 'country_code_phone',
+        'custom_fields', 'individual_tickets', 'individual_ticket_fields', 'terms_url', 'ticket_notes',
+        'sell_after_start', 'show_unavailable_tickets', 'expire_unpaid_tickets',
+    ];
+
+    /** What the form would send for these names, in order, the per-order questions read as a list. */
+    private function rowsPosted(Browser $browser): array
+    {
+        $pairs = $browser->script('
+            var names = '.json_encode(self::ROW_FIELDS).';
+            return Array.from(new FormData(document.getElementById("edit-form"))).filter(function (pair) {
+                return names.indexOf(pair[0]) !== -1;
+            }).map(function (pair) { return [pair[0], pair[1]]; });
+        ')[0];
+
+        return array_map(fn ($pair) => $pair[0] === 'custom_fields' ? $pair[0].'='.json_encode($this->questions(json_decode($pair[1], true))) : $pair[0].'='.$pair[1], $pairs);
+    }
+
+    /** Per-order questions in order, without the keys the page makes up for them. */
+    private function questions(?array $fields): array
+    {
+        $order = ['name', 'name_en', 'type', 'options', 'required', 'index'];
+
+        return array_values(array_map(fn ($field) => array_filter(array_merge(array_fill_keys($order, null), array_intersect_key($field, array_flip($order))), fn ($value) => $value !== null), $fields ?? []));
+    }
+
+    /** The per-order questions the form would send, as a list. */
+    private function postedQuestions(Browser $browser): array
+    {
+        return $this->questions(json_decode((string) $browser->script('return new FormData(document.getElementById("edit-form")).get("custom_fields");')[0], true));
+    }
+
+    private function question(int $n): string
+    {
+        return '#event-custom-fields-sortable > div:nth-of-type('.$n.')';
+    }
+
+    /** A per-order question dragged by its handle onto the far side of another (Sortable, as in dragSponsor()). */
+    private function dragQuestion(Browser $browser, int $from, int $to): void
+    {
+        $this->center($browser, '#event-custom-fields-sortable');
+        $browser->driver->manage()->timeouts()->setScriptTimeout(20);
+        $browser->driver->executeAsyncScript(<<<'JS'
+            var from = arguments[0] - 1, to = arguments[1] - 1, done = arguments[2];
+            var rows = Array.from(document.querySelectorAll('#event-custom-fields-sortable > div'));
+            var item = rows[from], handle = item.querySelector('.custom-field-drag-handle'), data = new DataTransfer();
+            var fire = function (el, type, part, Kind) {
+                var box = el.getBoundingClientRect();
+                el.dispatchEvent(new (Kind || DragEvent)(type, {
+                    bubbles: true, cancelable: true, composed: true, button: 0, buttons: 1, pointerType: 'mouse',
+                    clientX: box.left + 20, clientY: box.top + box.height * part, dataTransfer: data,
+                }));
+            };
+            fire(handle, 'pointerdown', 0.5, PointerEvent);
+            fire(item, 'dragstart', 0.5);
+            var step = to > from ? 1 : -1, at = from;
+            setTimeout(function next() {
+                if (at !== to) {
+                    at += step;
+                    fire(rows[at], 'dragover', step > 0 ? 0.9 : 0.1);
+                    return setTimeout(next, 250);
+                }
+                fire(item, 'drop', 0.5);
+                fire(item, 'dragend', 0.5);
+                setTimeout(done, 500);
+            }, 250);
+        JS, [$from, $to]);
+    }
+
+    private function notesText(Browser $browser): ?string
+    {
+        return $browser->script('var cm = document.querySelector('.json_encode(self::CHECKOUT.' .CodeMirror').'); return cm ? cm.CodeMirror.getValue() : null;')[0];
+    }
+
+    private function typeInNotes(Browser $browser, string $text): void
+    {
+        $this->center($browser, self::CHECKOUT.' .CodeMirror');
+        $browser->click(self::CHECKOUT.' .CodeMirror');
+        $browser->script('var cm = document.querySelector('.json_encode(self::CHECKOUT.' .CodeMirror').').CodeMirror; cm.focus(); cm.setCursor(cm.lineCount(), 0);');
+        $browser->driver->getKeyboard()->sendKeys($text);
+        $browser->pause(250);
+    }
+
+    /** An event that sells a limited paid ticket, so every Sales rules switch is on the row. */
+    private function checkoutEvent(array $attrs = []): Event
+    {
+        $event = $this->makeEvent($attrs + ['tickets_enabled' => true, 'ticket_currency_code' => 'USD', 'payment_method' => 'cash']);
+        $ticket = new Ticket;
+        $ticket->event_id = $event->id;
+        $ticket->type = 'General';
+        $ticket->price = 25;
+        $ticket->quantity = 100;
+        $ticket->save();
+
+        return $event->fresh();
+    }
+
+    /**
+     * Checkout typed and pressed by hand: the phone switches, donations with their amounts, the
+     * per-order questions (added, typed, a type picked from its list, required, one removed, one
+     * dragged), Individual tickets, the terms and the notes. Sent as shown, saved as sent.
+     */
+    public function test_checkout_typed_and_pressed_is_what_is_saved(): void
+    {
+        $event = $this->checkoutEvent();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openTicketRow($browser, $event, 'checkout');
+
+            $this->assertSame([
+                'donations_enabled=0', 'donation_custom=1', 'ask_phone=0', 'require_phone=0', 'country_code_phone=0', 'custom_fields=[]',
+                'individual_tickets=0', 'individual_ticket_fields=0', 'terms_url=', 'ticket_notes=',
+                'sell_after_start=0', 'show_unavailable_tickets=0', 'expire_unpaid_tickets=0',
+            ], $this->rowsPosted($browser));
+            $this->assertSame(__('messages.none'), $this->rowSummary($browser, 'checkout'));
+
+            // The phone: asked, then required and with its country code; off again clears both.
+            $this->press($browser, 'label[for="ask_phone_checkbox"]');
+            $this->press($browser, '#require_phone_checkbox');
+            $this->press($browser, '#country_code_phone_checkbox');
+            $this->assertSame(['ask_phone=1', 'require_phone=1', 'country_code_phone=1'], array_values(array_filter($this->rowsPosted($browser), fn ($p) => str_contains($p, 'phone'))));
+            $this->press($browser, 'label[for="ask_phone_checkbox"]');
+            $this->assertSame(['ask_phone=0', 'require_phone=0', 'country_code_phone=0'], array_values(array_filter($this->rowsPosted($browser), fn ($p) => str_contains($p, 'phone'))));
+            $this->assertFalse($this->displayed($browser, '#require_phone_checkbox'));
+            $this->press($browser, 'label[for="ask_phone_checkbox"]');
+            $this->press($browser, '#require_phone_checkbox');
+
+            // Donations: three amounts, any amount, a line. Paid at the door here, so the row says a
+            // gateway is needed, and its button opens Payment.
+            $this->press($browser, 'label[for="donations_enabled_checkbox"]');
+            $this->assertSame(['', '', ''], $this->values($browser, 'input[name="donation_amounts[]"]'));
+            $this->assertSame(['5', '10', '20'], $browser->script('return Array.prototype.map.call(document.querySelectorAll("input[name=\'donation_amounts[]\']"), function (el) { return el.placeholder; });')[0]);
+            $this->typeIn($browser, 'input[name="donation_amounts[]"]:nth-of-type(1)', '4');
+            $this->typeIn($browser, 'input[name="donation_amounts[]"]:nth-of-type(2)', '8');
+            $this->typeIn($browser, 'input[name="donation_amounts[]"]:nth-of-type(3)', '15');
+            $this->press($browser, 'label[for="donation_custom_checkbox"]');
+            $this->press($browser, 'label[for="donation_custom_checkbox"]');
+            $this->typeIn($browser, '#donation_line', 'Keep the lights on');
+            $this->pressWords($browser, self::CHECKOUT, __('messages.payment'));
+            $this->assertSame('payment', $browser->script('return window.vueApp.activeTicketTab;')[0]);
+            $this->press($browser, '.ticket-tab[data-tab="checkout"]');
+
+            // Three questions: one removed, one a list with its options, the first required, then
+            // the last dragged to the top.
+            $this->pressWords($browser, self::CHECKOUT, '+ '.__('messages.add_field'));
+            $this->pressWords($browser, self::CHECKOUT, '+ '.__('messages.add_field'));
+            $this->pressWords($browser, self::CHECKOUT, '+ '.__('messages.add_field'));
+            $this->typeIn($browser, $this->question(1).' .grid input', 'Company');
+            $this->typeIn($browser, $this->question(2).' .grid input', 'Dropped');
+            $this->typeIn($browser, $this->question(3).' .grid input', 'Diet');
+            // Typed, as a person picks from a list: "Date" comes before "Dropdown".
+            $browser->keys($this->question(3).' select', 'dro');
+            $browser->pause(200);
+            $this->typeIn($browser, $this->question(3).' .mt-2 input[type=text]', 'Meat, Veg');
+            $this->press($browser, $this->question(1).' input[type=checkbox]');
+            $this->pressWords($browser, $this->question(2), __('messages.remove'));
+            $this->assertSame([
+                ['name' => 'Company', 'type' => 'string', 'required' => true, 'index' => 1],
+                ['name' => 'Diet', 'type' => 'dropdown', 'options' => 'Meat, Veg', 'required' => false, 'index' => 3],
+            ], array_map(fn ($q) => array_diff_key($q, ['name_en' => 1]), $this->postedQuestions($browser)));
+            $this->dragQuestion($browser, 2, 1);
+            $this->assertSame(['Diet', 'Company'], array_column($this->postedQuestions($browser), 'name'), 'sent in the order dropped');
+            $this->assertSame(['Diet', 'Company'], $this->values($browser, '#event-custom-fields-sortable > div .grid > div:first-child input'), 'drawn in the order dropped');
+
+            // One ticket each, with their own questions.
+            $this->press($browser, 'label[for="individual_tickets_checkbox"]');
+            $this->assertTrue($this->displayed($browser, '#individual_ticket_fields_checkbox'));
+            $this->press($browser, 'label[for="individual_ticket_fields_checkbox"]');
+
+            $this->typeIn($browser, '#terms_url', 'https://example.com/terms');
+            $this->typeInNotes($browser, 'Doors at seven.');
+
+            $this->assertSame([
+                'donations_enabled=1', 'donation_custom=1', 'donation_amounts[]=4', 'donation_amounts[]=8', 'donation_amounts[]=15', 'donation_line=Keep the lights on',
+                'ask_phone=1', 'require_phone=1', 'country_code_phone=0',
+            ], array_slice($this->rowsPosted($browser), 0, 9));
+            $this->assertSame(['individual_tickets=1', 'individual_ticket_fields=1', 'terms_url=https://example.com/terms'], array_slice($this->rowsPosted($browser), 10, 3));
+            $this->assertSame(implode(', ', [
+                __('messages.summary_phone_number'), __('messages.donations'), __('messages.checkout_custom_fields'),
+                __('messages.individual_tickets'), __('messages.summary_terms'), __('messages.ticket_notes'),
+            ]), $this->rowSummary($browser, 'checkout'));
+            $this->assertTrue($browser->script('return window.vueApp.isDirty;')[0]);
+
+            $this->save($browser);
+        });
+
+        $saved = $event->fresh();
+        $this->assertSame([true, true, false], [$saved->ask_phone, $saved->require_phone, $saved->country_code_phone]);
+        $this->assertSame([true, true, 'Keep the lights on'], [$saved->donations_enabled, $saved->donation_custom, $saved->donation_line]);
+        $this->assertEquals([4, 8, 15], $saved->donation_amounts);
+        $this->assertSame(['Diet', 'Company'], array_column($this->questions($saved->custom_fields), 'name'));
+        $this->assertSame([true, true], [$saved->individual_tickets, $saved->individual_ticket_fields]);
+        $this->assertSame('https://example.com/terms', $saved->terms_url);
+        $this->assertStringContainsString('Doors at seven.', (string) $saved->ticket_notes);
+
+        // Opened again, the row is drawn from what was saved.
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openTicketRow($browser, $event, 'checkout');
+            $drawn = $browser->script('return {
+                switches: ["ask_phone_checkbox", "donations_enabled_checkbox", "donation_custom_checkbox", "individual_tickets_checkbox", "individual_ticket_fields_checkbox"].map(function (id) { return document.getElementById(id).checked; }),
+                required: document.getElementById("require_phone_checkbox").checked,
+                line: document.getElementById("donation_line").value,
+                terms: document.getElementById("terms_url").value,
+            };')[0];
+            $this->assertSame([[true, true, true, true, true], true, 'Keep the lights on', 'https://example.com/terms'], [$drawn['switches'], $drawn['required'], $drawn['line'], $drawn['terms']]);
+            $this->assertSame(['4', '8', '15'], $this->values($browser, 'input[name="donation_amounts[]"]'));
+            $this->assertSame(['Diet', 'Company'], $this->values($browser, '#event-custom-fields-sortable > div .grid > div:first-child input'));
+            $this->assertSame('Meat,Veg', $this->values($browser, $this->question(1).' .mt-2 input[type=text]')[0]);
+            $this->assertStringContainsString('Doors at seven.', (string) $this->notesText($browser));
+            $this->assertFalse($browser->script('return window.vueApp.isDirty;')[0], 'opening the row changes nothing');
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
+
+    /** Sales rules pressed by hand: the two switches, and unpaid tickets expiring after the hours typed. */
+    public function test_sales_rules_pressed_are_what_is_saved(): void
+    {
+        $event = $this->checkoutEvent();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openTicketRow($browser, $event, 'sales_rules');
+            $this->assertSame(__('messages.none'), $this->rowSummary($browser, 'sales_rules'));
+            $this->assertFalse($this->displayed($browser, '#expire_unpaid_tickets'));
+
+            $this->press($browser, 'label[for="sell_after_start_checkbox"]');
+            $this->press($browser, 'label[for="show_unavailable_tickets_checkbox"]');
+            $this->press($browser, 'label[for="expire_unpaid_tickets_checkbox"]');
+            $this->assertSame(['24'], $this->values($browser, '#expire_unpaid_tickets'), 'a day to start with');
+            $this->retype($browser, '#expire_unpaid_tickets', '6');
+            $this->assertSame(['sell_after_start=1', 'show_unavailable_tickets=1', 'expire_unpaid_tickets=6'], array_slice($this->rowsPosted($browser), -3));
+            $this->assertSame(implode(', ', [__('messages.summary_sales_after_start'), __('messages.summary_unavailable_shown'), __('messages.summary_unpaid_expire')]), $this->rowSummary($browser, 'sales_rules'));
+
+            // Off, the hours go, and 0 is sent; on again, a day.
+            $this->press($browser, 'label[for="expire_unpaid_tickets_checkbox"]');
+            $this->assertSame(['expire_unpaid_tickets=0'], array_slice($this->rowsPosted($browser), -1));
+            $this->press($browser, 'label[for="expire_unpaid_tickets_checkbox"]');
+            $this->assertSame(['24'], $this->values($browser, '#expire_unpaid_tickets'));
+            $this->retype($browser, '#expire_unpaid_tickets', '12');
+            $this->press($browser, 'label[for="show_unavailable_tickets_checkbox"]');
+
+            $this->save($browser);
+        });
+
+        $saved = $event->fresh();
+        $this->assertSame([true, false, 12], [$saved->sell_after_start, $saved->show_unavailable_tickets, (int) $saved->expire_unpaid_tickets]);
+
+        // A free ticket, or one with no limit, never expires: the switch is not on the row, and nothing is sent for it.
+        Ticket::where('event_id', $event->id)->update(['quantity' => null]);
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openTicketRow($browser, $event, 'sales_rules');
+            $this->assertSame([true, false], [$this->displayed($browser, 'label[for="sell_after_start_checkbox"]'), $this->displayed($browser, 'label[for="expire_unpaid_tickets_checkbox"]')]);
+            $this->assertSame(['sell_after_start=1', 'show_unavailable_tickets=0'], array_slice($this->rowsPosted($browser), -2));
+            $this->assertSame(__('messages.summary_sales_after_start'), $this->rowSummary($browser, 'sales_rules'));
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
+
+    /** Free registration: the row is the Registration form, Sales rules is not offered, donations say why not. */
+    public function test_the_registration_form_of_free_registration_is_what_is_saved(): void
+    {
+        $event = $this->makeEvent(['rsvp_enabled' => true, 'rsvp_limit' => 40]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openTicketRow($browser, $event, 'checkout');
+            $this->assertSame(__('messages.ticket_row_registration_form'), $this->text($browser, '.event-subrow[data-tab=checkout] .event-row-title'));
+            $this->assertFalse($this->displayed($browser, '.event-subrow[data-tab=sales_rules]'));
+            $this->assertStringContainsString(__('messages.donations_need_tickets'), $this->text($browser, self::CHECKOUT));
+            $this->assertFalse($this->displayed($browser, '#terms_url'));
+            $this->assertSame(__('messages.registration_notes'), trim(str_replace(__('messages.label_optional_suffix'), '', $this->text($browser, self::CHECKOUT.' label[for=ticket_notes]:not([style*="none"])'))));
+
+            $this->press($browser, 'label[for="ask_phone_checkbox"]');
+            $this->pressWords($browser, self::CHECKOUT, '+ '.__('messages.add_field'));
+            $this->typeIn($browser, $this->question(1).' .grid input', 'Seat preference');
+            $this->press($browser, 'label[for="individual_tickets_checkbox"]');
+            $this->typeInNotes($browser, 'Bring a friend.');
+            $this->assertSame(implode(', ', [__('messages.summary_phone_number'), __('messages.checkout_custom_fields'), __('messages.individual_tickets'), __('messages.registration_notes')]), $this->rowSummary($browser, 'checkout'));
+            $this->assertSame(['ask_phone=1', 'require_phone=0', 'country_code_phone=0'], array_slice($this->rowsPosted($browser), 0, 3), 'no donation fields on free registration');
+
+            $this->save($browser);
+        });
+
+        $saved = $event->fresh();
+        $this->assertSame([true, true], [$saved->ask_phone, $saved->individual_tickets]);
+        $this->assertSame(['Seat preference'], array_column($this->questions($saved->custom_fields), 'name'));
+        $this->assertStringContainsString('Bring a friend.', (string) $saved->ticket_notes);
+    }
+
+    /** Both rows typed, then refused by the server: everything comes back as it was typed. */
+    public function test_checkout_and_sales_rules_typed_before_a_refused_save_come_back(): void
+    {
+        $event = $this->checkoutEvent();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openTicketRow($browser, $event, 'checkout');
+            $this->press($browser, 'label[for="ask_phone_checkbox"]');
+            $this->press($browser, '#country_code_phone_checkbox');
+            $this->press($browser, 'label[for="donations_enabled_checkbox"]');
+            $this->typeIn($browser, 'input[name="donation_amounts[]"]:nth-of-type(2)', '9');
+            $this->typeIn($browser, '#donation_line', 'Thanks');
+            $this->pressWords($browser, self::CHECKOUT, '+ '.__('messages.add_field'));
+            $this->typeIn($browser, $this->question(1).' .grid input', 'Company');
+            $this->press($browser, $this->question(1).' input[type=checkbox]');
+            $this->press($browser, 'label[for="individual_tickets_checkbox"]');
+            $this->typeIn($browser, '#terms_url', 'https://example.com/t');
+            $this->press($browser, '.ticket-tab[data-tab="sales_rules"]');
+            $this->press($browser, 'label[for="sell_after_start_checkbox"]');
+            $this->press($browser, 'label[for="expire_unpaid_tickets_checkbox"]');
+            $this->retype($browser, '#expire_unpaid_tickets', '3');
+            $typed = $this->rowsPosted($browser);
+
+            $this->refuseOverTheName($browser);
+
+            $this->assertSame($typed, $this->rowsPosted($browser));
+            $browser->script('window.showEventSection("section-tickets");');
+            $browser->pause(300);
+            $this->press($browser, '.ticket-tab[data-tab="checkout"]');
+            $this->assertSame([true, false, true, true], $browser->script('return ["ask_phone_checkbox", "require_phone_checkbox", "donations_enabled_checkbox", "individual_tickets_checkbox"].map(function (id) { return document.getElementById(id).checked; });')[0]);
+            $this->assertSame(['', '9', ''], $this->values($browser, 'input[name="donation_amounts[]"]'));
+            $this->assertSame(['Company'], $this->values($browser, '#event-custom-fields-sortable > div .grid > div:first-child input'));
+            $this->press($browser, '.ticket-tab[data-tab="sales_rules"]');
+            $this->assertSame(['3'], $this->values($browser, '#expire_unpaid_tickets'));
+
+            $this->save($browser);
+        });
+
+        $saved = $event->fresh();
+        $this->assertSame([true, true, true, 3, 'https://example.com/t'], [$saved->ask_phone, $saved->donations_enabled, $saved->sell_after_start, (int) $saved->expire_unpaid_tickets, $saved->terms_url]);
+        $this->assertSame([['name' => 'Company', 'type' => 'string', 'required' => true, 'index' => 1]], array_map(fn ($q) => array_diff_key($q, ['name_en' => 1]), $this->questions($saved->custom_fields)));
+    }
+
+    /** A question with no name holds the save, opens the Checkout row and marks the field. */
+    public function test_a_question_with_no_name_opens_the_checkout_row(): void
+    {
+        $event = $this->checkoutEvent(['custom_fields' => ['field1' => ['name' => 'Company', 'type' => 'string', 'required' => false, 'index' => 1]]]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openTicketRow($browser, $event, 'checkout');
+            $this->pressWords($browser, self::CHECKOUT, '+ '.__('messages.add_field'));
+            $this->press($browser, '.ticket-tab[data-tab="promo_codes"]');
+            $browser->script('window.__alerted = null; window.alert = function (text) { window.__alerted = text; };');
+            $this->saveHeld($browser);
+            $this->assertSame('checkout', $browser->script('return window.vueApp.activeTicketTab;')[0]);
+            $this->assertTrue($this->displayed($browser, $this->question(2)));
+            $this->assertTrue($browser->script('return document.querySelector('.json_encode($this->question(2).' .grid input').').classList.contains("border-red-500");')[0]);
+            $this->assertSame(['Company', ''], $this->values($browser, '#event-custom-fields-sortable > div .grid > div:first-child input'));
+            $this->assertNotNull($browser->script('return window.__alerted;')[0]);
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
+
+    /** A schedule not in English asks for each question's English name too, and sends it. */
+    public function test_a_question_on_a_schedule_not_in_english_has_its_english_name(): void
+    {
+        $this->talent->language_code = 'es';
+        $this->talent->save();
+        $event = $this->checkoutEvent();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openTicketRow($browser, $event, 'checkout');
+            $this->pressWords($browser, self::CHECKOUT, '+ '.__('messages.add_field'));
+            $this->typeIn($browser, $this->question(1).' .grid input', 'Empresa');
+            $this->typeIn($browser, $this->question(1).' > .flex-1 > .mt-2 input[type=text]', 'Company');
+            $this->assertSame([['name' => 'Empresa', 'name_en' => 'Company', 'type' => 'string', 'required' => false, 'index' => 1]], $this->postedQuestions($browser));
+
+            $this->save($browser);
+        });
+
+        $this->assertSame([['name' => 'Empresa', 'name_en' => 'Company', 'type' => 'string', 'required' => false, 'index' => 1]], $this->questions($event->fresh()->custom_fields));
+    }
+
+    /** A preset's checkout and sales rules take the rows' place. */
+    public function test_a_preset_fills_checkout_and_sales_rules(): void
+    {
+        $event = $this->checkoutEvent();
+        $preset = TicketPreset::create(['role_id' => $this->talent->id, 'name' => 'Gala', 'kind' => 'tickets', 'is_default' => false, 'sort_order' => 0, 'settings' => [
+            'currency_code' => 'USD', 'payment_method' => 'cash',
+            'tickets' => [['type' => 'Seat', 'price' => 40, 'quantity' => 80]],
+            'ask_phone' => true, 'require_phone' => true, 'individual_tickets' => true, 'sell_after_start' => true, 'expire_unpaid_tickets' => 5,
+            'terms_url' => 'https://example.com/gala-terms', 'ticket_notes' => 'Black tie.',
+            'custom_fields' => ['f1' => ['name' => 'Table', 'type' => 'string', 'required' => true, 'index' => 1]],
+        ]]);
+
+        $this->browse(function (Browser $browser) use ($event, $preset) {
+            $this->open($browser, $event, '#section-tickets');
+            $browser->script('window.confirm = function () { return true; };');
+            $this->press($browser, '[data-preset-chip="'.$preset->encodeId().'"]');
+            $browser->pause(600);
+            $this->assertSame([
+                'donations_enabled=0', 'donation_custom=1', 'ask_phone=1', 'require_phone=1', 'country_code_phone=0',
+                'custom_fields='.json_encode([['name' => 'Table', 'type' => 'string', 'required' => true, 'index' => 1]]),
+                'individual_tickets=1', 'individual_ticket_fields=0', 'terms_url=https://example.com/gala-terms', 'ticket_notes=Black tie.',
+                'sell_after_start=1', 'show_unavailable_tickets=0', 'expire_unpaid_tickets=5',
+            ], $this->rowsPosted($browser));
+            $this->press($browser, '.ticket-tab[data-tab="checkout"]');
+            $this->assertSame(['Table'], $this->values($browser, '#event-custom-fields-sortable > div .grid > div:first-child input'));
+            $this->assertSame('Black tie.', $this->notesText($browser));
+            $this->press($browser, '.ticket-tab[data-tab="sales_rules"]');
+            $this->assertSame(['5'], $this->values($browser, '#expire_unpaid_tickets'));
+
+            $this->save($browser);
+        });
+
+        $saved = $event->fresh();
+        $this->assertSame([true, true, true, 5, 'https://example.com/gala-terms'], [$saved->ask_phone, $saved->individual_tickets, $saved->sell_after_start, (int) $saved->expire_unpaid_tickets, $saved->terms_url]);
+        $this->assertSame(['Table'], array_column($this->questions($saved->custom_fields), 'name'));
+    }
 }
