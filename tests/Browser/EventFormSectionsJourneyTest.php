@@ -1439,11 +1439,12 @@ class EventFormSectionsJourneyTest extends DuskTestCase
         $vip = $this->ticketId($event, 'VIP');
         $expires = now()->addDays(2)->format('Y-m-d');
         $newDate = now()->addDays(5)->format('Y-m-d');
+        $groupDate = now()->addDays(7)->format('Y-m-d');
         $early = PromoCode::create(['event_id' => $event->id, 'code' => 'EARLY', 'type' => 'percentage', 'value' => 10, 'max_uses' => 5, 'times_used' => 3, 'is_active' => true, 'expires_at' => $expires.' 12:00:00']);
         $middle = PromoCode::create(['event_id' => $event->id, 'code' => 'FRIENDS', 'type' => 'fixed', 'value' => 5, 'is_active' => true, 'ticket_ids' => [$vip]]);
         $last = PromoCode::create(['event_id' => $event->id, 'code' => 'GROUP', 'type' => 'percentage', 'value' => 20, 'is_active' => false]);
 
-        $this->browse(function (Browser $browser) use ($event, $early, $middle, $last, $general, $vip, $expires, $newDate) {
+        $this->browse(function (Browser $browser) use ($event, $early, $middle, $last, $general, $vip, $expires, $newDate, $groupDate) {
             $this->openTicketRow($browser, $event, 'promo_codes');
 
             // As stored.
@@ -1481,8 +1482,14 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $this->press($browser, $this->promoRow(1).' a[target=_blank] + button');
             $this->assertSame([$drawn['href'], true], $browser->script('return [window.__copied, !! document.querySelector('.json_encode($this->promoRow(1).' a[target=_blank] + button svg.text-green-500').')];')[0]);
 
-            // EARLY: a new value. FRIENDS, the one in the middle, goes.
+            // EARLY: a new value, and a time that is no time typed over its own: the date is kept, to the
+            // end of its day. FRIENDS, the one in the middle, goes.
             $this->retype($browser, $this->promoRow(1).' input[type=number][step="0.01"]', '15');
+            $this->typeIn($browser, '.promo-time-input[data-pc-index="0"]', 'late');
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
+            $browser->pause(300);
+            $this->assertSame('', $this->promoTimeShown($browser, 0));
+            $this->assertSame(['promo_codes[0][expires_at]='.$expires.' 23:59:00'], $this->posted($browser, 'promo_codes[0][expires_at]'));
             $this->pressWords($browser, $this->promoRow(2), __('messages.remove'));
             $this->assertSame(Carbon::parse($expires)->format('M j, Y'), $this->promoDateShown($browser, 0), 'the rows left keep their dates');
             $this->assertSame('', $this->promoDateShown($browser, 1));
@@ -1496,6 +1503,16 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $this->assertSame([(string) $vip], $this->values($browser, $this->promoRow(2).' input[type=checkbox]:checked:not(.sr-only)'), 'a type is ticked to start with');
             $this->press($browser, $this->promoRow(2).' input[type=checkbox][value="'.$general.'"]');
             $this->press($browser, $this->promoRow(2).' input[type=checkbox][value="'.$vip.'"]');
+            // A date with no time is the end of that day; a time picked from the list joins it.
+            $this->pickPromoDate($browser, 1, $groupDate);
+            $this->assertSame(['promo_codes[1][expires_at]='.$groupDate.' 23:59:00'], $this->posted($browser, 'promo_codes[1][expires_at]'));
+            $this->press($browser, '.promo-time-input[data-pc-index="1"]');
+            $browser->driver->getKeyboard()->sendKeys([WebDriverKeys::ARROW_DOWN]);
+            $browser->driver->getKeyboard()->sendKeys([WebDriverKeys::ENTER]);
+            $browser->pause(300);
+            $this->assertSame('9:15 AM', $this->promoTimeShown($browser, 1));
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
+            $browser->pause(200);
 
             // A new one: typed, dated, timed, switched off, for VIP alone.
             $this->pressWords($browser, self::PROMOS, '+ '.__('messages.add_promo_code'));
@@ -1510,10 +1527,15 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $this->press($browser, $this->promoRow(3).' input[value=specific]');
             $this->press($browser, $this->promoRow(3).' input[type=checkbox][value="'.$general.'"]');
             $this->press($browser, $this->promoRow(3).' input[type=checkbox][value="'.$general.'"]');
+            // Its link names it in capitals, as the code is stored, and so does what is copied.
+            $link = $browser->script('return document.querySelector('.json_encode($this->promoRow(3).' a[target=_blank]').').getAttribute("href");')[0];
+            $this->assertStringEndsWith('?promo=SUMMER', $link);
+            $this->press($browser, $this->promoRow(3).' a[target=_blank] + button');
+            $this->assertSame($link, $browser->script('return window.__copied;')[0]);
 
             $this->assertSame([
-                'promo_codes[0][id]='.$early->id, 'promo_codes[0][code]=EARLY', 'promo_codes[0][type]=percentage', 'promo_codes[0][value]=15', 'promo_codes[0][max_uses]=5', 'promo_codes[0][expires_at]='.$expires.' 12:00:00', 'promo_codes[0][is_active]=1', 'promo_codes[0][ticket_ids]=[]',
-                'promo_codes[1][id]='.$last->id, 'promo_codes[1][code]=GROUP', 'promo_codes[1][type]=fixed', 'promo_codes[1][value]=20', 'promo_codes[1][max_uses]=', 'promo_codes[1][expires_at]=', 'promo_codes[1][is_active]=1', 'promo_codes[1][ticket_ids]=['.$general.']',
+                'promo_codes[0][id]='.$early->id, 'promo_codes[0][code]=EARLY', 'promo_codes[0][type]=percentage', 'promo_codes[0][value]=15', 'promo_codes[0][max_uses]=5', 'promo_codes[0][expires_at]='.$expires.' 23:59:00', 'promo_codes[0][is_active]=1', 'promo_codes[0][ticket_ids]=[]',
+                'promo_codes[1][id]='.$last->id, 'promo_codes[1][code]=GROUP', 'promo_codes[1][type]=fixed', 'promo_codes[1][value]=20', 'promo_codes[1][max_uses]=', 'promo_codes[1][expires_at]='.$groupDate.' 09:15:00', 'promo_codes[1][is_active]=1', 'promo_codes[1][ticket_ids]=['.$general.']',
                 'promo_codes[2][id]=', 'promo_codes[2][code]=summer', 'promo_codes[2][type]=percentage', 'promo_codes[2][value]=7', 'promo_codes[2][max_uses]=20', 'promo_codes[2][expires_at]='.$newDate.' 21:30:00', 'promo_codes[2][is_active]=0', 'promo_codes[2][ticket_ids]=['.$vip.']',
             ], $this->posted($browser, 'promo_codes'));
             $this->assertSame([Carbon::parse($newDate)->format('M j, Y'), '9:30 PM'], [$this->promoDateShown($browser, 2), $this->promoTimeShown($browser, 2)]);
@@ -1528,8 +1550,8 @@ class EventFormSectionsJourneyTest extends DuskTestCase
         $this->assertSame(['EARLY', 'GROUP', 'SUMMER'], $saved->pluck('code')->all());
         $this->assertNull(PromoCode::find($middle->id), 'the code removed on the form is gone');
         $this->assertEquals(15, (float) $saved[0]->value);
-        $this->assertSame([5, $expires.' 12:00:00', true, null], [$saved[0]->max_uses, $saved[0]->expires_at->format('Y-m-d H:i:s'), $saved[0]->is_active, $saved[0]->ticket_ids]);
-        $this->assertSame(['fixed', true, [$general]], [$saved[1]->type, $saved[1]->is_active, $saved[1]->ticket_ids]);
+        $this->assertSame([5, $expires.' 23:59:00', true, null], [$saved[0]->max_uses, $saved[0]->expires_at->format('Y-m-d H:i:s'), $saved[0]->is_active, $saved[0]->ticket_ids]);
+        $this->assertSame(['fixed', true, [$general], $groupDate.' 09:15:00'], [$saved[1]->type, $saved[1]->is_active, $saved[1]->ticket_ids, $saved[1]->expires_at->format('Y-m-d H:i:s')]);
         $this->assertEquals(7, (float) $saved[2]->value);
         $this->assertSame(['percentage', 20, $newDate.' 21:30:00', false, [$vip]], [$saved[2]->type, $saved[2]->max_uses, $saved[2]->expires_at->format('Y-m-d H:i:s'), $saved[2]->is_active, $saved[2]->ticket_ids]);
     }
@@ -1571,6 +1593,11 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $this->assertSame(__('messages.are_you_sure'), $browser->script('return window._asked;')[0]);
             $this->assertSame([false, true], $browser->script('return [!! document.querySelector('.json_encode($this->addonRow(1).' img').'), !! document.querySelector('.json_encode($this->addonRow(1).' .mt-3 button.inline-flex').')];')[0]);
             $this->pressWords($browser, $this->addonRow(1).' .p-3', __('messages.remove'));
+            // And another picture chosen for it: it is no longer taken off.
+            $this->assertSame(['addons[0][remove_image]=1'], $this->posted($browser, 'addons[0][remove_image]'));
+            $browser->script('document.querySelector('.json_encode($this->addonRow(1).' input[type=file]').').classList.remove("hidden");');
+            $browser->attach($this->addonRow(1).' input[type=file]', public_path(self::PICTURE));
+            $browser->waitUntil('!! document.querySelector('.json_encode($this->addonRow(1).' img').')', 10);
 
             // Shirt, the one in the middle, goes; Poster is given a limit.
             $this->pressWords($browser, $this->addonRow(2), __('messages.remove'));
@@ -1597,13 +1624,14 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $browser->waitUntil('!! document.querySelector('.json_encode($this->addonRow(3).' img').')', 10);
 
             $this->assertSame([
-                'addons[0][type]=Parking', 'addons[0][price]=12', 'addons[0][quantity]=50', 'addons[0][description]=Lot B', 'addons[0][url]=https://example.com/parking', 'addons[0][remove_image]=1', 'addons[0][max_per_order]=', 'addons[0][id]='.$parking->id,
+                'addons[0][type]=Parking', 'addons[0][price]=12', 'addons[0][quantity]=50', 'addons[0][description]=Lot B', 'addons[0][url]=https://example.com/parking', 'addons[0][remove_image]=0', 'addons[0][max_per_order]=', 'addons[0][id]='.$parking->id,
                 'addons[1][type]=Poster', 'addons[1][price]=5.000', 'addons[1][quantity]=', 'addons[1][description]=', 'addons[1][url]=', 'addons[1][remove_image]=0', 'addons[1][max_per_order]=3', 'addons[1][id]='.$poster->id,
                 'addons[2][type]=Program', 'addons[2][price]=3', 'addons[2][quantity]=40', 'addons[2][description]=Signed by the band', 'addons[2][url]=https://example.com/program', 'addons[2][remove_image]=0', 'addons[2][max_per_order]=', 'addons[2][id]=',
             ], $this->posted($browser, 'addons'));
             $pictures = $this->posted($browser, 'addon_image_data');
-            $this->assertCount(1, $pictures);
-            $this->assertStringStartsWith('addon_image_data[2]=data:image/jpeg;base64,', $pictures[0]);
+            $this->assertCount(2, $pictures);
+            $this->assertStringStartsWith('addon_image_data[0]=data:image/jpeg;base64,', $pictures[0]);
+            $this->assertStringStartsWith('addon_image_data[2]=data:image/jpeg;base64,', $pictures[1]);
             $this->assertSame('Parking, Poster, Program', $this->rowSummary($browser, 'add_ons'));
 
             $this->save($browser);
@@ -1611,7 +1639,8 @@ class EventFormSectionsJourneyTest extends DuskTestCase
 
         $this->assertTrue((bool) $shirt->fresh()->is_deleted, 'the add-on removed on the form is gone');
         $parking = $parking->fresh();
-        $this->assertSame(['Parking', '12.000', 50, null, 'Lot B', 'https://example.com/parking', null], [$parking->type, (string) $parking->price, (int) $parking->quantity, $parking->max_per_order, $parking->description, $parking->url, $parking->getAttributes()['image_url']]);
+        $this->assertSame(['Parking', '12.000', 50, null, 'Lot B', 'https://example.com/parking'], [$parking->type, (string) $parking->price, (int) $parking->quantity, $parking->max_per_order, $parking->description, $parking->url]);
+        $this->assertMatchesRegularExpression('/^addon_[a-z0-9]{32}\.jpg$/', (string) $parking->getAttributes()['image_url'], 'the picture chosen after the old one was taken off');
         $this->assertSame(3, (int) $poster->fresh()->max_per_order);
         $program = Ticket::where('event_id', $event->id)->where('type', 'Program')->firstOrFail();
         $this->assertSame([true, '3.000', 40, 'Signed by the band', 'https://example.com/program', null], [(bool) $program->is_addon, (string) $program->price, (int) $program->quantity, $program->description, $program->url, $program->max_per_order]);
@@ -1657,7 +1686,7 @@ class EventFormSectionsJourneyTest extends DuskTestCase
         $event = $this->sellingEvent();
         $vip = $this->ticketId($event, 'VIP');
         PromoCode::create(['event_id' => $event->id, 'code' => 'EARLY', 'type' => 'percentage', 'value' => 10, 'is_active' => true]);
-        $parking = $this->makeAddon($event, 'Parking', ['price' => 10]);
+        $parking = $this->makeAddon($event, 'Parking', ['price' => 10, 'image_url' => 'addon_parkingpicture.png']);
         $newDate = now()->addDays(6)->format('Y-m-d');
 
         $this->browse(function (Browser $browser) use ($event, $newDate) {
@@ -1672,9 +1701,16 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
             $this->press($browser, $this->promoRow(2).' label.relative');
             $this->press($browser, $this->promoRow(2).' input[value=specific]');
+            // All tickets again empties the list, and Specific starts it over.
+            $this->press($browser, $this->promoRow(2).' input[value=all]');
+            $this->assertSame(['promo_codes[1][ticket_ids]=[]'], $this->posted($browser, 'promo_codes[1][ticket_ids]'));
+            $this->assertSame(0, $browser->script('return document.querySelectorAll('.json_encode($this->promoRow(2).' .ms-6 input').').length;')[0]);
+            $this->press($browser, $this->promoRow(2).' input[value=specific]');
 
             $this->press($browser, '.ticket-tab[data-tab="add_ons"]');
             $this->typeIn($browser, $this->addonRow(1).' input[type=text]', 'Parking lot');
+            $browser->script('window.confirm = function () { return true; };');
+            $this->press($browser, $this->addonRow(1).' .relative.inline-block > button');
             $this->pressWords($browser, self::ADDONS, '+ '.__('messages.add_add_on'));
             $this->typeIn($browser, $this->addonRow(2).' input[type=text]', 'Program');
             $this->retype($browser, $this->addonRow(2).' input[step="0.01"]', '3');
@@ -1685,6 +1721,7 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $browser->waitUntil('!! document.querySelector('.json_encode($this->addonRow(2).' img').')', 10);
 
             $sent = [$this->posted($browser, 'promo_codes'), $this->posted($browser, 'addons'), $this->posted($browser, 'addon_image_data')];
+            $this->assertContains('addons[0][remove_image]=1', $sent[1]);
             $this->assertCount(16, $sent[0]);
             $this->assertCount(1, $sent[2]);
 
@@ -1704,6 +1741,7 @@ class EventFormSectionsJourneyTest extends DuskTestCase
         $this->assertEquals(12, (float) $codes[0]->value);
         $this->assertSame(['fixed', $newDate.' 21:30:00', false, [$vip]], [$codes[1]->type, $codes[1]->expires_at->format('Y-m-d H:i:s'), $codes[1]->is_active, $codes[1]->ticket_ids]);
         $this->assertSame('Parking lot', $parking->fresh()->type);
+        $this->assertNull($parking->fresh()->getAttributes()['image_url'], 'the picture taken off before the refusal is still off');
         $program = Ticket::where('event_id', $event->id)->where('type', 'Program')->firstOrFail();
         $this->assertSame(4, (int) $program->max_per_order);
         $this->assertMatchesRegularExpression('/^addon_[a-z0-9]{32}\.jpg$/', (string) DB::table('tickets')->where('id', $program->id)->value('image_url'));
@@ -1717,6 +1755,7 @@ class EventFormSectionsJourneyTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($event) {
             $this->openTicketRow($browser, $event, 'add_ons');
             $this->pressWords($browser, self::ADDONS, '+ '.__('messages.add_add_on'));
+            $this->assertSame(['addons[0][remove_image]=0', 'addons[0][max_per_order]=', 'addons[0][id]='], array_slice($this->posted($browser, 'addons'), 5));
             $this->press($browser, '.ticket-tab[data-tab="add_ons"]');
             $browser->script('window.showEventSection("section-details");');
             $browser->pause(300);
@@ -1786,5 +1825,34 @@ class EventFormSectionsJourneyTest extends DuskTestCase
 
         $this->assertSame(['FEST10'], PromoCode::where('event_id', $event->id)->pluck('code')->all());
         $this->assertSame(['Cushion'], Ticket::where('event_id', $event->id)->where('is_addon', true)->where('is_deleted', false)->pluck('type')->all());
+    }
+
+    /** A new event starts on the schedule's default preset: its codes and add-ons are the rows. */
+    public function test_a_new_event_starts_on_the_default_presets_promo_codes_and_add_ons(): void
+    {
+        TicketPreset::create(['role_id' => $this->talent->id, 'name' => 'Usual', 'kind' => 'tickets', 'is_default' => true, 'sort_order' => 0, 'settings' => [
+            'currency_code' => 'USD', 'payment_method' => 'cash',
+            'tickets' => [['type' => 'Entry', 'price' => 12]],
+            'promo_codes' => [['code' => 'USUAL5', 'type' => 'percentage', 'value' => 5, 'max_uses' => 8, 'is_active' => true]],
+            'addons' => [['type' => 'Program', 'price' => 3, 'quantity' => 40]],
+        ]]);
+
+        $this->browse(function (Browser $browser) {
+            $browser->script('window._skipUnsavedWarning = true;');
+            $browser->loginAs($this->owner)
+                ->visit('/sectionstalent/add-event?visit='.uniqid())
+                ->waitFor('#edit-form', 15)
+                ->waitUntil('window.vueApp !== undefined && window.vueApp.dirtyArmed', 15)
+                ->pause(500);
+            $browser->script('window.showEventSection("section-tickets");');
+            $browser->pause(300);
+            $this->press($browser, '.ticket-tab[data-tab="promo_codes"]');
+            $this->assertSame([
+                'promo_codes[0][id]=', 'promo_codes[0][code]=USUAL5', 'promo_codes[0][type]=percentage', 'promo_codes[0][value]=5', 'promo_codes[0][max_uses]=8', 'promo_codes[0][expires_at]=', 'promo_codes[0][is_active]=1',
+            ], $this->posted($browser, 'promo_codes'));
+            $this->assertSame('', $this->promoDateShown($browser, 0), 'with a date picker of its own');
+            $this->assertSame(['USUAL5', 'Program'], [$this->rowSummary($browser, 'promo_codes'), $this->rowSummary($browser, 'add_ons')]);
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
     }
 }
