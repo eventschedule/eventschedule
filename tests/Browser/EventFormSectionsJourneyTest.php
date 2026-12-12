@@ -2126,7 +2126,9 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $this->typeIn($browser, 'input[name="donation_amounts[]"]:nth-of-type(1)', '4');
             $this->typeIn($browser, 'input[name="donation_amounts[]"]:nth-of-type(2)', '8');
             $this->typeIn($browser, 'input[name="donation_amounts[]"]:nth-of-type(3)', '15');
+            // Any amount is offered unless switched off: off, then on again.
             $this->press($browser, 'label[for="donation_custom_checkbox"]');
+            $this->assertSame(['donation_custom=0'], array_values(array_filter($this->rowsPosted($browser), fn ($p) => str_starts_with($p, 'donation_custom='))));
             $this->press($browser, 'label[for="donation_custom_checkbox"]');
             $this->typeIn($browser, '#donation_line', 'Keep the lights on');
             $this->pressWords($browser, self::CHECKOUT, __('messages.payment'));
@@ -2151,11 +2153,13 @@ class EventFormSectionsJourneyTest extends DuskTestCase
                 ['name' => 'Company', 'type' => 'string', 'required' => true, 'index' => 1],
                 ['name' => 'Diet', 'type' => 'dropdown', 'options' => 'Meat, Veg', 'required' => false, 'index' => 3],
             ], array_map(fn ($q) => array_diff_key($q, ['name_en' => 1]), $this->postedQuestions($browser)));
+            $this->assertSame([true, true], [$this->displayed($browser, $this->question(1).' .custom-field-drag-handle'), $this->displayed($browser, $this->question(2).' .custom-field-drag-handle')], 'two questions can be dragged');
             $this->dragQuestion($browser, 2, 1);
             $this->assertSame(['Diet', 'Company'], array_column($this->postedQuestions($browser), 'name'), 'sent in the order dropped');
             $this->assertSame(['Diet', 'Company'], $this->values($browser, '#event-custom-fields-sortable > div .grid > div:first-child input'), 'drawn in the order dropped');
 
             // One ticket each, with their own questions.
+            $this->assertFalse($this->displayed($browser, 'label[for="individual_ticket_fields_checkbox"]'), 'their questions only once each has a ticket');
             $this->press($browser, 'label[for="individual_tickets_checkbox"]');
             $this->assertTrue($this->displayed($browser, '#individual_ticket_fields_checkbox'));
             $this->press($browser, 'label[for="individual_ticket_fields_checkbox"]');
@@ -2259,11 +2263,13 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $this->assertFalse($this->displayed($browser, '.event-subrow[data-tab=sales_rules]'));
             $this->assertStringContainsString(__('messages.donations_need_tickets'), $this->text($browser, self::CHECKOUT));
             $this->assertFalse($this->displayed($browser, '#terms_url'));
+            $this->assertFalse($this->displayed($browser, 'label[for="donations_enabled_checkbox"]'), 'no donations on free registration');
             $this->assertSame(__('messages.registration_notes'), trim(str_replace(__('messages.label_optional_suffix'), '', $this->text($browser, self::CHECKOUT.' label[for=ticket_notes]:not([style*="none"])'))));
 
             $this->press($browser, 'label[for="ask_phone_checkbox"]');
             $this->pressWords($browser, self::CHECKOUT, '+ '.__('messages.add_field'));
             $this->typeIn($browser, $this->question(1).' .grid input', 'Seat preference');
+            $this->assertFalse($this->displayed($browser, $this->question(1).' .custom-field-drag-handle'), 'one question has nothing to be dragged past');
             $this->press($browser, 'label[for="individual_tickets_checkbox"]');
             $this->typeInNotes($browser, 'Bring a friend.');
             $this->assertSame(implode(', ', [__('messages.summary_phone_number'), __('messages.checkout_custom_fields'), __('messages.individual_tickets'), __('messages.registration_notes')]), $this->rowSummary($browser, 'checkout'));
@@ -2321,6 +2327,53 @@ class EventFormSectionsJourneyTest extends DuskTestCase
         $this->assertSame([['name' => 'Company', 'type' => 'string', 'required' => true, 'index' => 1]], array_map(fn ($q) => array_diff_key($q, ['name_en' => 1]), $this->questions($saved->custom_fields)));
     }
 
+    /**
+     * Tickets off ("Not needed"): the donation fields, which sit in a fieldset disabled while
+     * tickets are off, are not sent, and Sales rules is not on screen; on again, both are back.
+     */
+    public function test_checkout_and_sales_rules_with_tickets_off(): void
+    {
+        $event = $this->checkoutEvent(['donations_enabled' => true, 'donation_custom' => false, 'donation_line' => 'Kept']);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openTicketRow($browser, $event, 'checkout');
+            $this->assertSame([true, false], $browser->script('return [document.getElementById("donations_enabled_checkbox").checked, document.getElementById("donation_custom_checkbox").checked];')[0], 'drawn as stored');
+            $this->press($browser, '.ticket-tab[data-tab="sales_rules"]');
+            $this->assertTrue($this->displayed($browser, self::RULES));
+            $this->press($browser, '#ticket_choice_none');
+            $this->assertFalse($this->displayed($browser, self::RULES), 'the row it was open on is gone, and so is its body');
+            $this->assertSame([], array_values(array_filter($this->rowsPosted($browser), fn ($p) => str_starts_with($p, 'donation'))), 'no donation field is sent');
+            $this->press($browser, '#ticket_choice_tickets');
+            $this->assertSame(['donations_enabled=1', 'donation_custom=0', 'donation_line=Kept'], array_values(array_filter($this->rowsPosted($browser), fn ($p) => str_starts_with($p, 'donation') && ! str_starts_with($p, 'donation_amounts'))));
+            // Free registration keeps the rows on screen, and Sales rules is not one of them.
+            if ($browser->script('return window.vueApp.activeTicketTab;')[0] !== 'sales_rules') {
+                $this->press($browser, '.ticket-tab[data-tab="sales_rules"]');
+            }
+            $this->assertTrue($this->displayed($browser, self::RULES));
+            $this->press($browser, '#ticket_choice_rsvp');
+            $this->assertTrue($this->displayed($browser, '.event-subrow[data-tab=checkout]'));
+            $this->assertFalse($this->displayed($browser, self::RULES), 'no Sales rules on free registration');
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
+
+    /** A pass is one per order: while a type is one, Individual tickets is drawn off, locked, says why and sends 0. */
+    public function test_a_pass_turns_individual_tickets_off_in_checkout(): void
+    {
+        $event = $this->checkoutEvent(['individual_tickets' => true]);
+        Ticket::where('event_id', $event->id)->update(['is_pass' => true, 'pass_usage_type' => 'total', 'pass_max_uses' => 5]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openTicketRow($browser, $event, 'checkout');
+            $this->assertSame([false, true], $browser->script('var box = document.getElementById("individual_tickets_checkbox"); return [box.checked, box.disabled];')[0]);
+            $this->assertTrue($this->displayed($browser, '[data-individual-tickets-pass-note]'));
+            $this->assertFalse($this->displayed($browser, 'label[for="individual_ticket_fields_checkbox"]'));
+            $this->assertSame(['individual_tickets=0'], array_values(array_filter($this->rowsPosted($browser), fn ($p) => str_starts_with($p, 'individual_tickets='))));
+            $this->assertStringNotContainsString(__('messages.individual_tickets'), $this->rowSummary($browser, 'checkout'));
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
+
     /** A question with no name holds the save, opens the Checkout row and marks the field. */
     public function test_a_question_with_no_name_opens_the_checkout_row(): void
     {
@@ -2328,7 +2381,9 @@ class EventFormSectionsJourneyTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($event) {
             $this->openTicketRow($browser, $event, 'checkout');
+            $this->assertFalse($browser->script('return window.vueApp.isDirty;')[0]);
             $this->pressWords($browser, self::CHECKOUT, '+ '.__('messages.add_field'));
+            $this->assertSame([true, true], $browser->script('return [window.vueApp.isDirty, !! window.vueApp.sectionDirty["section-tickets"]];')[0], 'a question added by its button is a change');
             $this->press($browser, '.ticket-tab[data-tab="promo_codes"]');
             $browser->script('window.__alerted = null; window.alert = function (text) { window.__alerted = text; };');
             $this->saveHeld($browser);
@@ -2337,6 +2392,7 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $this->assertTrue($browser->script('return document.querySelector('.json_encode($this->question(2).' .grid input').').classList.contains("border-red-500");')[0]);
             $this->assertSame(['Company', ''], $this->values($browser, '#event-custom-fields-sortable > div .grid > div:first-child input'));
             $this->assertNotNull($browser->script('return window.__alerted;')[0]);
+            $this->assertSame([false, true], $browser->script('var name = document.querySelector('.json_encode($this->question(2).' .grid input').'); return [name.checkValidity(), document.querySelector('.json_encode($this->question(1).' .grid input').').checkValidity()];')[0], 'the browser holds a question with no name too');
             $browser->script('window._skipUnsavedWarning = true;');
         });
     }
