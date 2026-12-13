@@ -12,6 +12,7 @@ use App\Services\Outbound\LinkPreview;
 use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleCustomFields;
+use App\Services\Venues\StreetLine;
 use App\Utils\CountryUtils;
 use App\Utils\TextUtils;
 use App\Utils\UrlUtils;
@@ -232,7 +233,7 @@ final class EventParser
             'event_date_time' => 'YYYY-MM-DD HH:MM',
             'event_duration' => 'in hours',
             'event_details' => 'In original language, using markdown formatting with as much accurate text as possible describing the event',
-            'event_address' => 'Just the street address, do not include the city or state',
+            'event_address' => 'Only the street line: the building number and street name, and a unit or floor if given. Never include the city, state or region, postal code or country, which have their own fields',
             'event_address_en' => 'English translation, only if the event address is not English',
             'event_city' => '',
             'event_city_en' => 'English translation, only if the event city is not English',
@@ -350,6 +351,8 @@ final class EventParser
                 }
             }
 
+            $data[$key] = self::streetLineOnly($data[$key]);
+
             // Convert category name to category ID
             if (! empty($item['category_name'])) {
                 $categoryName = trim($item['category_name']);
@@ -411,6 +414,31 @@ final class EventParser
         }
 
         return $data;
+    }
+
+    /**
+     * The street field without the city, state, postal code and country that came in their own
+     * fields (StreetLine), from every source: the model, a page's event data, a feed.
+     */
+    private static function streetLineOnly(array $row): array
+    {
+        $city = (string) ($row['event_city'] ?? '');
+        $state = (string) ($row['event_state'] ?? '');
+        $postal = (string) ($row['event_postal_code'] ?? '');
+        $country = (string) ($row['event_country_code'] ?? '');
+
+        if (is_string($row['event_address'] ?? null)) {
+            $row['event_address'] = StreetLine::strip($row['event_address'], $city, $state, $postal, $country);
+        }
+
+        // The English line may name the place in English or as written.
+        if (is_string($row['event_address_en'] ?? null) && $row['event_address_en'] !== '') {
+            $english = StreetLine::strip($row['event_address_en'], (string) ($row['event_city_en'] ?? '') ?: $city,
+                (string) ($row['event_state_en'] ?? '') ?: $state, $postal, $country);
+            $row['event_address_en'] = StreetLine::strip($english, $city, $state, $postal, $country);
+        }
+
+        return $row;
     }
 
     /**
