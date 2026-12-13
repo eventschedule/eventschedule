@@ -329,6 +329,24 @@ class GuestSocialImageTest extends TestCase
     }
 
     /**
+     * The home-screen icon is the schedule's on every plan (the guide says so), and iOS reads
+     * only apple-touch-icon: a free schedule saved to an iPhone used to get a letter. Without
+     * an image it is the manifest's plain calendar glyph, never our logo.
+     */
+    public function test_the_home_screen_icon_is_the_schedules_on_every_plan(): void
+    {
+        $free = $this->role(['profile_image_url' => 'profile_bluenote.png', 'plan_type' => 'free']);
+        $content = $this->get('/'.$free->subdomain)->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<link rel="apple-touch-icon" href="[^"]*profile_bluenote\.png">/', $content);
+        $this->assertStringContainsString('images/favicon.png', $content);
+
+        $bare = $this->role(['profile_image_url' => null, 'plan_type' => 'free']);
+        $content = $this->get('/'.$bare->subdomain)->assertOk()->getContent();
+        $this->assertStringContainsString('<link rel="apple-touch-icon" href="/images/schedule-icon.png">', $content);
+        $this->assertStringNotContainsString('images/apple-touch-icon.png', $content);
+    }
+
+    /**
      * A built-in header is stock art, not the owner's picture. With nothing uploaded the page
      * still advertises no image - even though an upload from before they picked the built-in one
      * is still stored.

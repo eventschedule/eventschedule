@@ -8,7 +8,7 @@
 @php
     $needsEditors = (bool) request()->attributes->get('page_editors');
 @endphp
-<x-app-layout :light-scripts="! $needsEditors" :title="$guestTitle()" :icon="$role->isPro() && $role->profile_image_url ? $role->profile_image_url : null" realtime-surface="gp" :realtime-role="$role" :realtime-event="$event" :force-mode="request()->embed ? null : \App\Services\GuestPages\GuestTheme::pageMode($role, $otherRole ?? null, $event ?? null)" :mode-chosen="! request()->embed && \App\Services\GuestPages\GuestTheme::pagePalette($role, $otherRole ?? null, $event ?? null) !== null" :carry-hosts="request()->embed ? [] : \App\Services\GuestPages\GuestTheme::carryHosts($role, $otherRole ?? null, $event ?? null)">
+<x-app-layout :light-scripts="! $needsEditors" :title="$guestTitle()" :icon="$role->isPro() && $role->profile_image_url ? $role->profile_image_url : null" :touch-icon="$role->profile_image_url ?: '/images/schedule-icon.png'" realtime-surface="gp" :realtime-role="$role" :realtime-event="$event" :force-mode="request()->embed ? null : \App\Services\GuestPages\GuestTheme::pageMode($role, $otherRole ?? null, $event ?? null)" :mode-chosen="! request()->embed && \App\Services\GuestPages\GuestTheme::pagePalette($role, $otherRole ?? null, $event ?? null) !== null" :carry-hosts="request()->embed ? [] : \App\Services\GuestPages\GuestTheme::carryHosts($role, $otherRole ?? null, $event ?? null)">
 
     <noscript>
       <div class="bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 p-4 text-center text-base">
@@ -369,7 +369,10 @@
         @endif
 
         {{-- The schedule's logo is the favicon on its guest pages (Pro/Enterprise): the :icon on
-             x-app-layout above, which prints it instead of ours rather than after it. --}}
+             x-app-layout above, which prints it instead of ours rather than after it. 
+             Its home-screen icon (:touch-icon) is not plan-gated: the guide promises it on every
+             plan, and iOS reads only apple-touch-icon, so without it a free schedule saved to an
+             iPhone got a letter. No image: the manifest's calendar glyph, never our logo. --}}
 
         {{-- This schedule's own manifest, never the platform one. Not plan-gated, unlike the
              favicon above: that gate chooses between a tenant's logo and a neutral default,
