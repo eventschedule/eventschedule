@@ -38,6 +38,7 @@ class GuestCalendarEvents
      * the events at one of those venues (the City filter of a list too long to load whole).
      *
      * @param  int[]|null  $venueIds
+     * @return EventCollection<int, Event>
      */
     public function upcoming(Carbon $fromUtc, int $limit, ?array $venueIds = null): EventCollection
     {
@@ -50,7 +51,11 @@ class GuestCalendarEvents
             ->get();
     }
 
-    /** The one-off events over before $beforeUtc, latest first, at most $limit. */
+    /**
+     * The one-off events over before $beforeUtc, latest first, at most $limit.
+     *
+     * @return EventCollection<int, Event>
+     */
     public function past(Carbon $beforeUtc, int $limit): EventCollection
     {
         return $this->withCardRelations($this->listed(Event::query()->fullyPast($beforeUtc)))
