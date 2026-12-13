@@ -766,6 +766,41 @@ class EventFormJourneyTest extends DuskTestCase
     }
 
     /**
+     * The ticket status of an event sold elsewhere (ElsewhereSaleState) is a radiogroup: a press is
+     * heard on `change`, saved, and drawn again as picked; and "Starting price" shows only while a
+     * price is typed and "Up to" is empty.
+     */
+    public function test_a_ticket_status_picked_under_tickets_elsewhere_is_saved_and_comes_back(): void
+    {
+        $event = $this->makeEvent(['registration_url' => 'https://tickets.example.org/jazz', 'ticket_price' => 60, 'ticket_currency_code' => 'GBP']);
+        $notYet = '#section-tickets input[name="external_sale_state"][value="not_started"] + span';
+
+        $this->browse(function (Browser $browser) use ($event, $notYet) {
+            $this->openExisting($browser, $event);
+            $this->openTickets($browser);
+
+            $this->assertSame('', $browser->script('return document.querySelector(\'#section-tickets input[name="external_sale_state"]:checked\').value;')[0], 'On sale by default');
+            $this->assertTrue($browser->script('return !! document.getElementById("ticket_price_from");')[0], 'a price and no top: Starting price is offered');
+
+            $this->press($browser, $notYet);
+            $this->assertSame('not_started', $browser->script('return window.vueApp.event.external_sale_state;')[0]);
+            $this->assertTrue($browser->script('return window.vueApp.isDirty;')[0], 'a press is a change');
+            $this->save($browser);
+        });
+
+        $this->assertSame('not_started', Event::findOrFail($event->id)->external_sale_state);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openExisting($browser, $event);
+            $this->openTickets($browser);
+            $this->assertSame('not_started', $browser->script('return document.querySelector(\'#section-tickets input[name="external_sale_state"]:checked\').value;')[0], 'still picked after a reload');
+
+            $browser->type('#ticket_price_max', '100')->pause(300);
+            $this->assertFalse($browser->script('return !! document.getElementById("ticket_price_from");')[0], 'a top makes it a range: no Starting price');
+        });
+    }
+
+    /**
      * Saving with tickets off removes the event's ticket types. With people already signed up that
      * is not something a slip of the finger should do.
      */

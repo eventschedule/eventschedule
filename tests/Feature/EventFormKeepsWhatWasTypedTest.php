@@ -479,10 +479,14 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
         $html = $this->refused($event, [
             'tickets_enabled' => 0, 'rsvp_enabled' => 0,
             'registration_url' => 'https://tickets.example.org/jazz', 'ticket_price' => '12.50',
+            'ticket_price_from' => '1', 'external_sale_state' => 'not_started',
             'coupon_code' => 'EARLY', 'coupon_discount_type' => 'percentage', 'coupon_discount' => '10',
         ]);
 
         $this->assertSame(1, preg_match('/ticketMode: "external"/', $html));
+        // "Starting price" and the ticket status, both drawn by EventTicketsElsewhere.vue.
+        $this->assertTrue($this->eventField($html, 'ticket_price_from'));
+        $this->assertSame('not_started', $this->eventField($html, 'external_sale_state'));
         $this->assertTrue($this->pageData($html, 'externalChosen'), '"Tickets elsewhere" is the choice on screen');
         $this->assertSame('https://tickets.example.org/jazz', $this->eventField($html, 'registration_url'));
         $this->assertSame(12.5, $this->eventField($html, 'ticket_price'));

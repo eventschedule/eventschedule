@@ -131,6 +131,7 @@ class Event extends Model
         'ticket_price',
         'ticket_price_max',
         'ticket_price_from',
+        'external_sale_state',
         'coupon_code',
         'coupon_discount',
         'coupon_discount_type',

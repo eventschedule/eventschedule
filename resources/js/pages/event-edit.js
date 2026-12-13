@@ -1442,6 +1442,7 @@ if (EventEditConfig.saveAsTemplate) {
           e.ticket_price = null;
           e.ticket_price_max = null;
           e.ticket_price_from = false;
+          e.external_sale_state = '';
           e.coupon_code = '';
           e.coupon_discount = null;
         }
@@ -1551,7 +1552,7 @@ if (EventEditConfig.saveAsTemplate) {
         var e = this.event;
         if (was === 'external') {
           // Kept aside, so pressing the tile again brings them back.
-          this.externalStash = { registration_url: e.registration_url, ticket_price: e.ticket_price, ticket_price_max: e.ticket_price_max, ticket_price_from: e.ticket_price_from, coupon_code: e.coupon_code, coupon_discount: e.coupon_discount };
+          this.externalStash = { registration_url: e.registration_url, ticket_price: e.ticket_price, ticket_price_max: e.ticket_price_max, ticket_price_from: e.ticket_price_from, external_sale_state: e.external_sale_state, coupon_code: e.coupon_code, coupon_discount: e.coupon_discount };
           // The other choices send these along from hidden fields the browser does not check, so
           // one left half-typed here ("not a link") goes back to what the event was saved with:
           // nobody could see it there to fix it. The tile brings what was typed back.
@@ -1577,6 +1578,7 @@ if (EventEditConfig.saveAsTemplate) {
             e.ticket_price = null;
             e.ticket_price_max = null;
             e.ticket_price_from = false;
+            e.external_sale_state = '';
             e.coupon_code = '';
             e.coupon_discount = null;
           }
@@ -3226,6 +3228,13 @@ if (EventEditConfig.saveAsTemplate) {
           warn: this.fanContentPending > 0,
         };
       },
+      // "Tickets elsewhere" saved as Not on sale yet and switched to On sale: Save makes the "tickets
+      // are on sale" mail due for everyone who asked and was not told yet (TicketPaymentEditor).
+      elsewhereWillEmail() {
+        var interest = this.ticketPaymentSetup.elsewhere.interest;
+        return this.ticketChoice === 'external' && interest.savedState === 'not_started'
+          && ! this.event.external_sale_state && interest.willEmail ? interest.willEmail : '';
+      },
       // What the save bar says. It answers one question: what will Save do, or what is in its way.
       barStatus() {
         var L = this.tabLabels;
@@ -3278,8 +3287,9 @@ if (EventEditConfig.saveAsTemplate) {
         } else if (this.savedSponsorCount > 0 && this.event.sponsor_mode !== 'custom') {
           removes.push(L.saving_removes_sponsors);
         }
-        // Not a removal: a correction kept while its original changes (translationStays).
-        standing = [standing, this.translationStays, this.faqStanding].filter(Boolean).join(' ');
+        // Not a removal: a correction kept while its original changes (translationStays), and the
+        // mail a ticket status moved from Not on sale yet to On sale sends (elsewhereWillEmail).
+        standing = [standing, this.translationStays, this.faqStanding, this.elsewhereWillEmail].filter(Boolean).join(' ');
         var withStanding = function (text) { return [text, standing].filter(Boolean).join(' '); };
         if (removes.length) {
           return { kind: 'text', text: withStanding(removes.join(' ')), strong: true };

@@ -25,6 +25,7 @@ use App\Services\Mail\RoleMailerService;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\SchedulePlan;
+use App\Services\Ticketing\ElsewhereSaleState;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\MarkdownUtils;
 use App\Utils\UrlUtils;
@@ -1751,11 +1752,16 @@ class NewsletterService
     /**
      * The price an owner typed under "Tickets elsewhere", as the event page's price line says it
      * and behind the same gate (event/show-guest): a link to the other site, no tickets sold here,
-     * no sign-up. One price, a range ("₪60 - ₪80", EventPrices::elsewherePriceText()) or Free.
+     * no sign-up. One price, a range ("₪60 - ₪80", EventPrices::elsewherePriceText()) or Free; Sold
+     * out where its organizer says the other site has sold out (ElsewhereSaleState).
      */
     private function elsewherePriceLine(Event $event): ?string
     {
-        if (! $event->registrationHref() || $event->ticket_price === null || $event->tickets_enabled || $event->rsvp_enabled) {
+        $selling = new EventSelling($event);
+        if ($selling->elsewhereSaleState() === ElsewhereSaleState::SOLD_OUT) {
+            return __('messages.sold_out');
+        }
+        if (! $selling->soldElsewhere() || $event->ticket_price === null) {
             return null;
         }
 

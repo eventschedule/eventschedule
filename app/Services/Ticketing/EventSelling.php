@@ -119,7 +119,13 @@ final class EventSelling
     {
         $creator = $this->event->creatorRole;
 
-        return ! $this->event->is_draft
+        // An event sold on another site offers the card only while its organizer says tickets are
+        // not on sale yet (ElsewhereSaleState): on sale, the visitor's next step is the other site,
+        // and sold out, there is nothing to be told about. Every other event is as it always was.
+        $elsewhere = $this->elsewhereSaleState();
+
+        return ($elsewhere === null || $elsewhere === ElsewhereSaleState::NOT_STARTED)
+            && ! $this->event->is_draft
             && ! $this->event->is_private
             && ! $this->event->is_cancelled
             && ! $this->event->is_hidden_from_discovery
@@ -127,6 +133,42 @@ final class EventSelling
             && $creator
             && $creator->show_event_interest
             && ! is_demo_role($creator);
+    }
+
+    /**
+     * Whether the event is in "Tickets elsewhere" mode: a link to the other site, no tickets sold
+     * here and no sign-up. The only mode in which its ticket status (ElsewhereSaleState) means
+     * anything.
+     */
+    public function soldElsewhere(): bool
+    {
+        return (bool) $this->event->registrationHref() && ! $this->event->tickets_enabled && ! $this->event->rsvp_enabled;
+    }
+
+    /**
+     * The ticket status its organizer set for an event sold elsewhere: ElsewhereSaleState::ON_SALE,
+     * NOT_STARTED or SOLD_OUT. Null for an event in any other mode, which ignores the column. The
+     * one reader for the card (offersInterestCapture()), the page's labels, the list, JSON-LD and
+     * the "tickets are on sale" mail.
+     */
+    public function elsewhereSaleState(): ?string
+    {
+        if (! $this->soldElsewhere()) {
+            return null;
+        }
+
+        $state = $this->event->external_sale_state;
+
+        return in_array($state, ElsewhereSaleState::STORED, true) ? $state : ElsewhereSaleState::ON_SALE;
+    }
+
+    /**
+     * Sold on another site, said to be On sale, and the occurrence not begun: what makes the
+     * "tickets are on sale" mail due for an event that never canSellTickets() here.
+     */
+    public function onSaleElsewhere($date = null): bool
+    {
+        return $this->elsewhereSaleState() === ElsewhereSaleState::ON_SALE && $this->passesSellingWindow($date);
     }
 
     public function canSellTickets($date = null)

@@ -186,7 +186,7 @@ class ElsewherePriceRangeTest extends TestCase
         $event = $this->external(['ticket_price_max' => null]);
 
         $this->assertSame(MoneyUtils::format(60, 'ILS'), (new EventPrices($event))->elsewherePriceText(true));
-        $this->assertSame(['ticket_price' => $event->ticket_price, 'ticket_price_label' => null], (new EventPrices($event))->elsewhereCardFields());
+        $this->assertSame(['ticket_price' => $event->ticket_price, 'ticket_price_label' => null, 'sold_out_elsewhere' => false], (new EventPrices($event))->elsewhereCardFields());
         $this->assertSame('60', (string) EventTextGenerator::getPrice($event));
     }
 

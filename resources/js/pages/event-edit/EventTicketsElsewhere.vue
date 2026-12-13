@@ -9,6 +9,7 @@
     <input type="hidden" name="ticket_price" :value="event.ticket_price === null || event.ticket_price === undefined ? '' : event.ticket_price">
     <input type="hidden" name="ticket_price_max" :value="event.ticket_price_max === null || event.ticket_price_max === undefined ? '' : event.ticket_price_max">
     <input type="hidden" name="ticket_price_from" :value="event.ticket_price_from ? 1 : 0">
+    <input type="hidden" name="external_sale_state" :value="event.external_sale_state || ''">
     <input type="hidden" name="coupon_code" :value="event.coupon_code || ''">
     <input type="hidden" name="coupon_discount_type" :value="event.coupon_discount_type || 'fixed'">
     <input type="hidden" name="coupon_discount" :value="event.coupon_discount === null || event.coupon_discount === undefined ? '' : event.coupon_discount">
@@ -74,6 +75,31 @@
     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ words.external_price_help }}</p>
 </fieldset>
 
+<!-- Ticket status: what the organizer says of the other site, which the app cannot see
+     (ElsewhereSaleState). Not on sale yet offers the "Tell me when tickets go on sale" card, and
+     switching to On sale later emails everyone who asked; On sale and Sold out offer no card. A
+     radio says what was chosen with `change`, which the form's listener hears. -->
+<fieldset class="mb-6 event-fieldset" v-show="ticketChoice === 'external'" :disabled="ticketChoice !== 'external'">
+    <div v-if="interest.waiting" class="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-700 dark:bg-blue-900/20">
+        <p class="text-sm font-medium text-blue-800 dark:text-blue-300">{{ interest.waiting }}</p>
+    </div>
+    <span class="block font-semibold text-sm text-gray-900 dark:text-gray-100" id="external_sale_state_label">{{ words.ticket_status }}</span>
+    <div class="mt-1 grid grid-cols-3 sm:inline-grid gap-1 rounded-xl bg-gray-100 dark:bg-gray-800 p-1 event-seg w-full sm:w-auto" role="radiogroup" aria-labelledby="external_sale_state_label">
+        <label v-for="choice in statusChoices" :key="choice.value">
+            <input type="radio" class="sr-only peer" name="external_sale_state" :value="choice.value" v-model="event.external_sale_state">
+            <span class="flex h-full min-h-[44px] items-center justify-center text-center rounded-lg px-3 py-1.5 text-sm font-medium transition-all duration-200 cursor-pointer text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 peer-checked:bg-white dark:peer-checked:bg-gray-900 peer-checked:text-gray-900 dark:peer-checked:text-white peer-checked:shadow-[inset_0_2px_4px_rgba(0,0,0,0.08)] peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--brand-blue)]">{{ choice.label }}</span>
+        </label>
+    </div>
+    <ul v-if="errors.external_sale_state && errors.external_sale_state.length" class="text-sm text-red-600 dark:text-red-400 space-y-1 mt-2"><li v-for="(message, i) in errors.external_sale_state" :key="i">{{ message }}</li></ul>
+    <!-- Help only while Not on sale yet, and by the creator schedule's switch: it is that switch
+         the card asks (EventSelling::offersInterestCapture()). -->
+    <p v-if="event.external_sale_state === 'not_started' && interest.cardOn" class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ words.ticket_status_not_yet_help }}</p>
+    <p v-else-if="event.external_sale_state === 'not_started'" class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+        {{ words.ticket_status_card_off_help }}
+        <a v-if="interest.settingsUrl" :href="interest.settingsUrl" class="font-medium text-[var(--brand-blue)] hover:underline">{{ words.announce_list_link }}</a>
+    </p>
+</fieldset>
+
 <fieldset class="mb-6 event-fieldset" v-show="ticketChoice === 'external'" :disabled="ticketChoice !== 'external'">
     <label class="block font-semibold text-sm text-gray-900 dark:text-gray-100" for="coupon_code">{{ words.coupon_code }} <span class="font-normal text-gray-600 dark:text-gray-400">{{ words.label_optional_suffix }}</span></label>
     <input class="border-[rgb(var(--ap-border-strong))] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-0 rounded-xl mt-1 block w-full" dir="auto" autocomplete="off" id="coupon_code" name="coupon_code" type="text"
@@ -102,7 +128,7 @@
 import { computed } from 'vue';
 
 // What a switched-off choice of the Tickets tab holds, still sent as hidden fields, and the fields
-// of "Tickets elsewhere" (a link, a price range or a starting price, a coupon). Moved from event/edit (Tickets step 3
+// of "Tickets elsewhere" (a link, a price range or a starting price, the ticket status, a coupon). Moved from event/edit (Tickets step 3
 // of stage B). The event's fields and the choice are the form's: the tiles, the presets and the
 // summaries read them, so the event is edited in place.
 const props = defineProps({
@@ -118,6 +144,17 @@ const props = defineProps({
 const words = props.setup.words;
 const errors = props.setup.errors;
 const currencyLocked = props.setup.currencyLocked;
+const interest = props.setup.interest;
+
+// On sale is stored as null and chosen as '', which a radio can hold.
+if (props.event.external_sale_state === null || props.event.external_sale_state === undefined) {
+    props.event.external_sale_state = '';
+}
+const statusChoices = [
+    { value: '', label: words.ticket_status_on_sale },
+    { value: 'not_started', label: words.ticket_status_not_yet },
+    { value: 'sold_out', label: words.sold_out },
+];
 
 const filled = (value) => value !== '' && value !== null && value !== undefined;
 

@@ -3,6 +3,7 @@
 namespace App\View\Events;
 
 use App\Models\Event;
+use App\Models\EventInterest;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Payments\PaymentGatewayDriver;
@@ -39,8 +40,11 @@ final class TicketPaymentEditor
     /** @var array<string, array<string, bool>> */
     public readonly array $gatewayCapabilities;
 
-    /** @param  array<int, object>  $currencies  storage/currencies.json, as EventFormPage reads it */
-    public function __construct(private Event $event, private User $user, private Role $role, private ViewErrorBag $errors, private array $currencies, private bool $currencyLocked)
+    /**
+     * @param  array<int, object>  $currencies  storage/currencies.json, as EventFormPage reads it
+     * @param  int  $interestCount  how many asked to be told when tickets go on sale (EventFormPage)
+     */
+    public function __construct(private Event $event, private User $user, private Role $role, private ViewErrorBag $errors, private array $currencies, private bool $currencyLocked, private int $interestCount = 0)
     {
         $event = $this->event;
         $user = $this->user;
@@ -168,11 +172,49 @@ final class TicketPaymentEditor
                 'ticket_currency_code' => $this->errors->get('ticket_currency_code'),
                 'coupon_code' => $this->errors->get('coupon_code'),
                 'coupon_discount' => $this->errors->get('coupon_discount'),
+                'external_sale_state' => $this->errors->get('external_sale_state'),
             ],
+            'interest' => $this->interest(),
             'words' => $this->words([
                 'registration_url', 'registration_url_help', 'price', 'ticket_price_max', 'ticket_price_max_placeholder',
-                'ticket_price_from', 'ticket_price_from_help', 'external_price_help', 'coupon_code', 'label_optional_suffix', 'discount', 'coupon_discount_help',
+                'ticket_price_from', 'ticket_price_from_help', 'external_price_help',
+                'ticket_status', 'ticket_status_on_sale', 'ticket_status_not_yet', 'sold_out',
+                'ticket_status_not_yet_help', 'ticket_status_card_off_help', 'announce_list_link', 'coupon_code', 'label_optional_suffix', 'discount', 'coupon_discount_help',
             ]) + ($this->currencyLocked ? $this->words(['currency_locked_after_sales']) : []),
+        ];
+    }
+
+    /**
+     * What the Ticket status row of "Tickets elsewhere" says about the "Tell me when tickets go on
+     * sale" card: whether the creator schedule's switch is on (EventSelling::offersInterestCapture()
+     * reads the CREATOR's), where it is when this person may change it, how many are waiting, and how
+     * many the "on sale" mail would reach when the status moves from Not on sale yet to On sale
+     * (those not yet told; app:send-event-interest-mail).
+     */
+    private function interest(): array
+    {
+        $creator = $this->event->creatorRole ?? $this->role;
+        $waiting = null;
+        $willEmail = null;
+        if ($this->event->exists && $this->interestCount > 0) {
+            $waiting = trans_choice('messages.event_interest_waiting_count', $this->interestCount, ['count' => $this->interestCount]);
+            $untold = EventInterest::where('event_id', $this->event->id)->confirmed()->whereNull('tickets_notified_at')->distinct()->count('email');
+            $willEmail = $untold > 0 ? trans_choice('messages.ticket_status_will_email', $untold, ['count' => $untold]) : null;
+        }
+
+        $cardOn = (bool) $creator?->show_event_interest;
+
+        return [
+            'cardOn' => $cardOn,
+            // Where the switch is, said only while it is off and only to someone who may turn it on
+            // (the form's own schedule is one the person edits: EventController asked).
+            'settingsUrl' => ! $cardOn && $creator && $creator->subdomain
+                && ($creator->id === $this->role->id || $this->user->isEditor($creator->subdomain))
+                ? route('role.edit', ['subdomain' => $creator->subdomain]).'#engagement-tab-mailing-list' : null,
+            // The status the event was saved with ('' is On sale), which the save bar measures against.
+            'savedState' => (string) ($this->event->exists ? $this->event->getOriginal('external_sale_state') : ''),
+            'waiting' => $waiting,
+            'willEmail' => $willEmail,
         ];
     }
 

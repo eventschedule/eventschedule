@@ -241,6 +241,9 @@ class GuestSectionIdTest extends TestCase
             'agenda_image_url' => 'https://images.test/agenda.jpg',
             'registration_url' => 'https://tickets.test/buy',
             'ticket_price' => 0,
+            // Sold elsewhere and not on sale yet, the one state of such an event that offers the
+            // "Tell me when tickets go on sale" card (ElsewhereSaleState), so gp-event-interest draws.
+            'external_sale_state' => 'not_started',
             'custom_field_values' => ['new_0' => 'The Cellar'],
             'custom_field_values_role_id' => $role->id,
         ]);

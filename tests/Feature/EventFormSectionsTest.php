@@ -294,7 +294,7 @@ class EventFormSectionsTest extends TestCase
         // A choice that is not the one chosen has its fields switched off, so that a value left in
         // one cannot refuse the save from where nobody can see it, and what they hold is sent by a
         // hidden stand-in instead: one of the two is live at a time, never both.
-        $this->assertSame(4, substr_count($elsewhere, '<fieldset class="mb-6 event-fieldset" v-show="ticketChoice === \'external\'" :disabled="ticketChoice !== \'external\'">'));
+        $this->assertSame(5, substr_count($elsewhere, '<fieldset class="mb-6 event-fieldset" v-show="ticketChoice === \'external\'" :disabled="ticketChoice !== \'external\'">'));
         $this->assertMatchesRegularExpression('/<template v-if="ticketChoice !== \'external\'">\s*<input type="hidden" name="registration_url" :value="event\.registration_url \|\| \'\'">/', $elsewhere);
         $this->assertStringContainsString('v-model="event.rsvp_limit" v-bind:disabled="ticketChoice !== \'rsvp\'"', $panel);
         $this->assertStringContainsString('<input type="hidden" name="rsvp_limit" v-if="ticketChoice !== \'rsvp\'"', $elsewhere);

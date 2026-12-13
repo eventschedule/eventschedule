@@ -238,6 +238,7 @@ trait CalendarDataTrait
         $data['venue_guest_url'] = null;
         $data['venue_city'] = $data['venue_city_key'] = $data['venue_country'] = null;
         $data['ticket_price'] = $data['ticket_price_label'] = null;
+        $data['sold_out_elsewhere'] = false;
         $data['registration_url'] = null;
         $data['coupon_code'] = null;
         $data['coupon_discount_label'] = null;

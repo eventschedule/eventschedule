@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Services\Events\EventTranslationEdits;
 use App\Services\Events\EventUrls;
 use App\Services\Ticketing\ElsewherePrice;
+use App\Services\Ticketing\ElsewhereSaleState;
 use App\Utils\MoneyUtils;
 use App\Utils\SlugUtils;
 use App\Utils\UrlUtils;
@@ -102,7 +103,7 @@ class EventUpdateRequest extends FormRequest
         ], $this->couponDiscountRules($this->input('coupon_discount_type'), $this->storedCouponDiscountType()),
             $this->venueFieldRules(), $this->eventCustomFieldRules(),
             // A correction to the automatic translation (the Translation row under About).
-            EventTranslationEdits::rules(), FaqRows::rules(), ElsewherePrice::rules());
+            EventTranslationEdits::rules(), FaqRows::rules(), ElsewherePrice::rules(), ElsewhereSaleState::rules());
     }
 
     public function messages(): array

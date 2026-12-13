@@ -16,13 +16,15 @@
     // A series' occurrence that has begun is no longer selling (EventSelling::passesSellingWindow()).
     // An event on one date needs no such test: its facts are already empty by then.
     $chipOver = $chipEvent->days_of_week && $chipDate && ! (new \App\Services\Ticketing\EventSelling($chipEvent))->passesSellingWindow($chipDate);
-    $chipGone = ! $chipOver && in_array($chipDate, $chipFacts['sold_out_dates'], true);
+    // Sold out here on the day, or on the other site, as its organizer says (ElsewhereSaleState).
+    $chipSoldOutElsewhere = (new \App\Services\Ticketing\EventSelling($chipEvent))->elsewhereSaleState() === \App\Services\Ticketing\ElsewhereSaleState::SOLD_OUT;
+    $chipGone = ! $chipOver && (in_array($chipDate, $chipFacts['sold_out_dates'], true) || $chipSoldOutElsewhere);
     $chipFree = ($chipFacts['ticket_free'] && ! $chipOver) || $chipEvent->rsvp_enabled;
     $chipPrice = $chipOver ? null : $chipFacts['ticket_from'];
     $chipLow = ! $chipOver && in_array($chipDate, $chipFacts['low_stock_dates'], true);
     // Sold somewhere else, at a price the owner typed: not beside a price of our own.
     $chipElsewhere = $chipEvent->registrationHref() && $chipEvent->ticket_price !== null
-        && ! $chipFacts['ticket_free'] && ! $chipEvent->rsvp_enabled && ! $chipFacts['ticket_from'];
+        && ! $chipFacts['ticket_free'] && ! $chipEvent->rsvp_enabled && ! $chipFacts['ticket_from'] && ! $chipSoldOutElsewhere;
 @endphp
 @if ($chipGone || $chipFree || $chipPrice || $chipElsewhere)
 <span class="gk-row-chips">

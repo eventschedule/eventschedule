@@ -13,6 +13,7 @@ use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Ticketing\ElsewherePrice;
+use App\Services\Ticketing\ElsewhereSaleState;
 use App\Services\Venues\StreetLine;
 use App\Utils\CountryUtils;
 use App\Utils\TextUtils;
@@ -246,6 +247,7 @@ final class EventParser
             'ticket_price' => 'Price of admission (numeric value only, no currency symbol); the lowest price when several are given',
             'ticket_price_max' => 'Highest price, only when admission is a range or several prices (e.g. 80 for "60-80"); numeric value only, otherwise empty',
             'ticket_price_from' => 'yes only when the source gives a starting price with no top ("from £60", "£60+"), otherwise empty',
+            'ticket_status' => 'sold_out, not_started, or empty when tickets are on sale or it is not said',
             'ticket_currency' => 'Currency code (e.g., USD, EUR, ILS) if price is mentioned',
             'venue_name' => '',
             'venue_name_en' => 'English translation, only if the venue name is not English',
@@ -364,6 +366,12 @@ final class EventParser
 
             // Process ticket price - extract numeric values, a range ("60-80") into both ends
             $data[$key] = self::readTicketPrice($data[$key], $item);
+
+            // The ticket status of an event sold elsewhere (ElsewhereSaleState), as the form stores it.
+            unset($data[$key]['ticket_status']);
+            if ($state = ElsewhereSaleState::fromSource($item['ticket_status'] ?? '')) {
+                $data[$key]['external_sale_state'] = $state;
+            }
 
             // Process ticket currency - normalize to uppercase code
             if (! empty($item['ticket_currency'])) {

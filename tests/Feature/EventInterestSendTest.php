@@ -208,6 +208,24 @@ class EventInterestSendTest extends TestCase
         $this->assertSame(0, $this->queuedCount());
     }
 
+    public function test_an_event_sold_elsewhere_that_was_never_not_on_sale_yet_mails_nobody(): void
+    {
+        // On sale on another site from the start (the default ticket status): the card is never
+        // offered, a sign-up is refused, and the "on sale" mail has nobody to go to.
+        $this->event->forceFill(['registration_url' => 'https://tickets.example.org/e/1', 'tickets_enabled' => false])->save();
+
+        $this->postJson(route('event.interest.join', ['subdomain' => $this->role->subdomain]), [
+            'email' => 'fan@fans.test',
+            'event_id' => UrlUtils::encodeId($this->event->id),
+            'event_date' => $this->event->getStartDateTime(null, true, $this->event->scheduleTimezone())->format('Y-m-d'),
+        ])->assertOk()->assertJson(['success' => false]);
+
+        $this->artisan('app:send-event-interest-mail', ['--kind' => 'tickets', '--apply' => true])->assertSuccessful();
+
+        $this->assertSame(0, EventInterest::count());
+        $this->assertSame(0, $this->queuedCount());
+    }
+
     public function test_running_twice_sends_once(): void
     {
         $this->capture();

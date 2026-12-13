@@ -314,7 +314,13 @@ class SendEventInterestMail extends Command
             // skips all its date checks for a dateless event and can return true, and both mail
             // views then call getStartDateTime(), which has no null guard and THROWS - poisoning
             // the job with the claim column already stamped, so that person never hears.
-            return $event->starts_at && $event->canSellTickets($date);
+            //
+            // An event sold on another site is never canSellTickets(): it is due once its organizer
+            // says its tickets are On sale (ElsewhereSaleState), while the night is still ahead.
+            // Rows asked before the status existed were marked as told by its migration, and a
+            // capture on one already on sale is pre-stamped (EventInterestController), so only the
+            // people who asked while it was Not on sale yet are mailed.
+            return $event->starts_at && ($event->canSellTickets($date) || (new EventSelling($event))->onSaleElsewhere($date));
         }
 
         if (! $event->starts_at) {

@@ -175,12 +175,12 @@ class EventInterestController extends Controller
                 'confirmed_at' => now(),
                 'token' => EventInterest::newToken(),
                 'ip_address' => $request->ip(),
-                // Pre-claimed when the event ALREADY sells. This is the watermark
-                // SendEventAnnouncements needs a whole column on roles for, and here it falls out
-                // of the row itself: "tickets are now on sale" is only news to somebody who asked
-                // BEFORE they were, and telling everyone else about something already on the page
-                // they just used is the mailshot this guard exists to prevent.
-                'tickets_notified_at' => $event->canSellTickets($eventDate ?: null) ? now() : null,
+                // Pre-claimed when the event ALREADY sells (here, or elsewhere and said to be On
+                // sale). This is the watermark SendEventAnnouncements needs a whole column on roles
+                // for, and here it falls out of the row itself: "tickets are now on sale" is only
+                // news to somebody who asked BEFORE they were, and telling everyone else about
+                // something already on the page they just used is what this guard prevents.
+                'tickets_notified_at' => $event->canSellTickets($eventDate ?: null) || (new EventSelling($event))->onSaleElsewhere($eventDate ?: null) ? now() : null,
             ]);
         } catch (QueryException $e) {
             // Lost a race with a concurrent identical submit, or the same person asking twice.

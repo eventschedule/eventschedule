@@ -60,6 +60,7 @@ use App\Services\Schedules\SponsorUtils;
 use App\Services\Seating\SeatingMapService;
 use App\Services\Storage\StoredFiles;
 use App\Services\Ticketing\ElsewherePrice;
+use App\Services\Ticketing\ElsewhereSaleState;
 use App\Services\Ticketing\EventSelling;
 use App\Services\Ticketing\InstallmentService;
 use App\Services\Ticketing\TicketPresets;
@@ -123,7 +124,7 @@ final class SaveEvent
      */
     public const TICKET_PANEL_FIELDS = [
         'tickets_enabled', 'rsvp_enabled', 'rsvp_limit',
-        'registration_url', 'ticket_currency_code', 'ticket_price', 'ticket_price_max', 'ticket_price_from',
+        'registration_url', 'ticket_currency_code', 'ticket_price', 'ticket_price_max', 'ticket_price_from', 'external_sale_state',
         'coupon_code', 'coupon_discount_type', 'coupon_discount',
         'payment_method', 'payment_instructions',
         'installments_enabled', 'installment_count', 'installment_final_days_before', 'installment_min_order_amount',
@@ -965,6 +966,8 @@ final class SaveEvent
 
         // A price range under "Tickets elsewhere": a top equal to the price, or with no price, is none.
         ElsewherePrice::settle($event);
+        // The ticket status of an event sold elsewhere, cleared in any other mode.
+        ElsewhereSaleState::settle($event);
     }
 
     private function applyVisibility(Event $event, $currentRole): void

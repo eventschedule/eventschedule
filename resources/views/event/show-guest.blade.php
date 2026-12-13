@@ -107,6 +107,14 @@
     // link whose sign-up had closed got the button and no sheet behind it, and an event whose
     // ticket sales had ended or not started got neither (a laptop got Add to calendar).
     $externalLink = $event->registrationHref() && (! $event->tickets_enabled || (new \App\Services\Ticketing\EventSelling($event))->blockedByPlanOnly($date)) && ! $event->rsvp_enabled;
+    // What the organizer of an event sold on another site says of its tickets (ElsewhereSaleState):
+    // 'on_sale', 'not_started' or 'sold_out', null for any other event. Not on sale yet and Sold out
+    // are said beside "View event", which stays: the other site may hold a waitlist or resale.
+    $elsewhereState = (new \App\Services\Ticketing\EventSelling($event))->elsewhereSaleState();
+    $elsewhereStateLabel = [
+        'not_started' => __('messages.sales_not_started'),
+        'sold_out' => __('messages.sold_out'),
+    ][$elsewhereState] ?? null;
     $phoneBar = $event->is_cancelled ? 'cancelled'
         : ((new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date) ? 'rsvp'
         : ($event->canSellTickets($date) ? ($saleOffersForm ? 'tickets' : 'unavailable')
@@ -1104,7 +1112,10 @@
              sibling after that element while the buy form is open, which is why the subscribe panel
              at the foot of the page vanishes during checkout. --}}
         @php
-          $showNotBuying = $showInterestCapture && ($event->canSellTickets($date) || (new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date));
+          // And under "View event" of an event sold elsewhere whose tickets are not on sale yet: the
+          // card is offered only then (EventSelling::offersInterestCapture()).
+          $showNotBuying = $showInterestCapture && ($event->canSellTickets($date) || (new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date)
+              || $elsewhereState === 'not_started');
           // "Questions? Read the FAQ" where the FAQ is far down the page: an agenda comes before
           // it, or it is long itself. Never in a frame.
           $showFaqPointer = ! $embedEvent && $guestFaqs->isNotEmpty()
@@ -1115,9 +1126,10 @@
         @if ($showNotBuying)
         <a href="#gp-event-interest" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:underline">
             {{-- "Not buying today?" only where buying today is possible. --}}
-            {{ ((new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date) || $saleState === 'open')
+            {{ $elsewhereState === 'not_started' ? __('messages.event_interest_cta')
+                : (((new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date) || $saleState === 'open')
                 ? __('messages.event_interest_not_ready')
-                : ($saleState === 'not_started' ? __('messages.event_interest_cta') : __('messages.event_interest_cta_changes')) }}
+                : ($saleState === 'not_started' ? __('messages.event_interest_cta') : __('messages.event_interest_cta_changes'))) }}
         </a>
         @endif
         @if ($showFaqPointer)
@@ -1209,6 +1221,9 @@
               @endif
             </button>
           @else
+            @if ($elsewhereStateLabel)
+            <span class="text-base font-semibold text-gray-700 dark:text-gray-200" data-sale-state="{{ $elsewhereState }}">{{ $elsewhereStateLabel }}</span>
+            @endif
             <a href="{{ $event->registrationHref() }}" target="_blank" rel="noopener noreferrer nofollow"
               @if ($event->payment_method === 'payment_url' && $event->user && $event->user->paymentUrlMobileOnly() && ! is_mobile())
                 class="payment-mobile-only-link"
@@ -2932,6 +2947,9 @@
             @endif
           </button>
         @else
+          @if ($elsewhereStateLabel)
+          <span class="flex-shrink-0 text-center text-base font-semibold text-gray-700 dark:text-gray-200 py-3 px-1" data-sale-state="{{ $elsewhereState }}">{{ $elsewhereStateLabel }}</span>
+          @endif
           <a href="{{ $event->registrationHref() }}" target="_blank" rel="noopener noreferrer nofollow"
             @if ($event->payment_method === 'payment_url' && $event->user && $event->user->paymentUrlMobileOnly() && ! is_mobile())
               class="payment-mobile-only-link flex-1"

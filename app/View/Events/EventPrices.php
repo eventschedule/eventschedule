@@ -5,6 +5,7 @@ namespace App\View\Events;
 use App\Models\Event;
 use App\Queries\Events\EventStock;
 use App\Services\Graphics\EventTextGenerator;
+use App\Services\Ticketing\ElsewhereSaleState;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
@@ -191,8 +192,10 @@ final class EventPrices
      * `ticket_price_label`, the words of a RANGE or a starting price in the chip's narrow style
      * ("From ₪60", "Free - ₪80"), null for one price, which the list's script formats itself. The same two
      * fields in every builder of a card (CalendarDataTrait and role/partials/calendar).
+     * `sold_out_elsewhere`: its organizer says the other site has sold out (ElsewhereSaleState),
+     * which the list says as it says Sold out for tickets sold here (rowSoldOut()).
      *
-     * @return array{ticket_price: mixed, ticket_price_label: ?string}
+     * @return array{ticket_price: mixed, ticket_price_label: ?string, sold_out_elsewhere: bool}
      */
     public function elsewhereCardFields(): array
     {
@@ -203,6 +206,7 @@ final class EventPrices
             'ticket_price_label' => $price && ($price['range'] || $price['open'])
                 ? self::priceText($price['says'], $price['min'], $price['max'], $price['currency'], false)
                 : null,
+            'sold_out_elsewhere' => (new EventSelling($this->event))->elsewhereSaleState() === ElsewhereSaleState::SOLD_OUT,
         ];
     }
 

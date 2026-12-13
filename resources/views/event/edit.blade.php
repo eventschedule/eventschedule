@@ -467,7 +467,7 @@
   // The Payment row's reckoning (which gateways this owner has connected, which of them can take this
   // event's currency, what the row says when none can) is TicketPaymentEditor's. The band above the
   // ticket types reads its warning, and the presets its gateways.
-  $ticketPayment = new \App\View\Events\TicketPaymentEditor($event, $user, $role, $errors, $currencies, (bool) ($currencyLocked ?? false));
+  $ticketPayment = new \App\View\Events\TicketPaymentEditor($event, $user, $role, $errors, $currencies, (bool) ($currencyLocked ?? false), (int) ($interestCount ?? 0));
   $selectableGateways = $ticketPayment->selectableGateways;
   $paymentRowWarning = $ticketPayment->paymentRowWarning;
 
@@ -518,9 +518,10 @@
   if ($ticketPanelPosted) {
       $postedNow = (array) session()->getOldInput();
       $choiceCameBack = old('tickets_enabled') ? 'tickets' : (old('rsvp_enabled') ? 'rsvp' : 'external');
-      $elsewhereFields = ['registration_url', 'ticket_price', 'ticket_price_max', 'ticket_price_from', 'coupon_code', 'coupon_discount_type', 'coupon_discount'];
+      $elsewhereFields = ['registration_url', 'ticket_price', 'ticket_price_max', 'ticket_price_from', 'external_sale_state', 'coupon_code', 'coupon_discount_type', 'coupon_discount'];
       $typedKinds = [
           'rsvp_limit' => 'number', 'registration_url' => 'text', 'ticket_price' => 'number', 'ticket_price_max' => 'number', 'ticket_price_from' => 'switch',
+          'external_sale_state' => 'text',
           'coupon_code' => 'text', 'coupon_discount_type' => 'choice', 'coupon_discount' => 'number',
           'ticket_currency_code' => 'choice', 'payment_method' => 'choice', 'payment_instructions' => 'text',
           'total_tickets_mode' => 'choice', 'seating_plan_id' => 'text',
@@ -575,6 +576,7 @@
       'ticket_price' => $event->ticket_price,
       'ticket_price_max' => $event->ticket_price_max,
       'ticket_price_from' => (bool) $event->ticket_price_from,
+      'external_sale_state' => (string) $event->external_sale_state,
       'coupon_code' => (string) $event->coupon_code,
       'coupon_discount' => $event->coupon_discount,
   ] : new \stdClass;

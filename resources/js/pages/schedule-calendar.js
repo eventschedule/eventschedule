@@ -3726,9 +3726,11 @@ const calendarApp = createApp({
             const two = number => String(number).padStart(2, '0');
             return now >= end.getFullYear() + '-' + two(end.getMonth() + 1) + '-' + two(end.getDate()) + ' ' + two(end.getHours()) + ':' + two(end.getMinutes());
         },
+        // Sold out here on the row's day, or sold out on the other site, as its organizer says
+        // (sold_out_elsewhere, EventPrices::elsewhereCardFields()).
         rowSoldOut(event) {
             const date = this.rowDate(event);
-            return !!date && !this.rowSalesOver(event) && (event.sold_out_dates || []).includes(date);
+            return !!date && !this.rowSalesOver(event) && (!!event.sold_out_elsewhere || (event.sold_out_dates || []).includes(date));
         },
         rowLow(event) {
             const date = this.rowDate(event);
@@ -3756,7 +3758,7 @@ const calendarApp = createApp({
         // Sold somewhere else, at a price the owner typed: not beside a price of our own.
         rowSoldElsewhere(event) {
             return !!(event.registration_url && event.ticket_price != null && !event.is_password_protected
-                && !event.ticket_free && !event.rsvp_enabled && !event.ticket_from);
+                && !event.ticket_free && !event.rsvp_enabled && !event.ticket_from && !event.sold_out_elsewhere);
         },
         // What a row's button says (role/partials/guest-row): 'register', 'get_tickets',
         // 'tickets' or 'details'. Tickets sold somewhere else at a price the owner typed are
