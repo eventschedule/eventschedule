@@ -498,7 +498,9 @@
     }
     .an-card-unit { color: rgb(var(--ap-ink-3)); white-space: nowrap; }
 
-    .an-rows { display: grid; gap: 0.75rem; margin: 0; }
+    /* One column that may be narrower than its rows' words: with the implicit auto column,
+       Firefox sized it to a long event name and ran the rows and bars out of the card (#149). */
+    .an-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin: 0; }
     .an-row-in {
       flex-wrap: wrap;
       gap: 0 0.625rem;
