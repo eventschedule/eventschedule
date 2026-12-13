@@ -20,7 +20,7 @@ return [
     'ticketing_description' => 'Verkaufe Tickets über deine Veranstaltungsseite ohne Plattformgebühren. Zahlung per Stripe oder PayPal, volle oder teilweise Erstattungen und QR-Check-in per Handy.',
 
     'ai_title' => 'KI-Veranstaltungsimport: vom Flyer zur Veranstaltung | Event Schedule',
-    'ai_description' => 'Text einfügen oder Flyer ablegen, und die KI füllt die Veranstaltungsdaten aus: Datum, Ort, Künstler, Preis. In jedem Tarif kostenlos, mit Übersetzung in 13 Sprachen.',
+    'ai_description' => 'Text einfügen oder Flyer ablegen, und die KI füllt die Veranstaltungsdaten aus: Datum, Ort, Künstler, Preis. In jedem Tarif kostenlos, mit Übersetzung in 14 Sprachen.',
 
     'calendar_sync_title' => 'Zwei-Wege-Kalender-Sync mit Google Kalender, Outlook und CalDAV',
     'calendar_sync_description' => 'Zwei-Wege-Sync mit Google Kalender, dazu Outlook und CalDAV: Veranstaltungen gehen beim Speichern raus, neue oder geänderte werden automatisch importiert. In jedem Tarif kostenlos.',

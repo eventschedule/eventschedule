@@ -1102,6 +1102,7 @@ return [
     'estonian' => 'אסטונית',
     'romanian' => 'רומנית',
     'russian' => 'רוּסִי',
+    'turkish' => 'טורקית',
     'sun' => 'א',
     'mon' => 'ב',
     'tue' => 'ג',

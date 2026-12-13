@@ -283,7 +283,7 @@
         <div class="doc-fields">
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Language</h4>
-                <p class="text-sm text-gray-500 dark:text-gray-400">The language you write your schedule and events in, which also sets the interface language on your schedule page. Thirteen languages are supported: Arabic, Dutch, English, Estonian, French, German, Hebrew, Italian, Portuguese (Brazil), Portuguese (Portugal), Romanian, Russian, and Spanish. Portuguese (Portugal) is European Portuguese, a language of its own beside Portuguese (Brazil): pick it for an audience in Portugal, both for the language you write in and for the one you <a href="#details-translation" class="doc-link">translate into</a>, and the translation follows Portugal's spelling and vocabulary.</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">The language you write your schedule and events in, which also sets the interface language on your schedule page. Fourteen languages are supported: Arabic, Dutch, English, Estonian, French, German, Hebrew, Italian, Portuguese (Brazil), Portuguese (Portugal), Romanian, Russian, Spanish, and Turkish. Portuguese (Portugal) is European Portuguese, a language of its own beside Portuguese (Brazil): pick it for an audience in Portugal, both for the language you write in and for the one you <a href="#details-translation" class="doc-link">translate into</a>, and the translation follows Portugal's spelling and vocabulary.</p>
             </div>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Offer a second language to visitors</h4>

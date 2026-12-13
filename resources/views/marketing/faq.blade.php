@@ -883,7 +883,7 @@
                     ],
                     [
                         'q' => 'What languages does Event Schedule support?',
-                        'a' => 'Thirteen: Arabic, Dutch, English, Estonian, French, German, Hebrew, Italian, Portuguese (Brazil), Portuguese (Portugal), Romanian, Russian and Spanish. The right-to-left languages are laid out right to left rather than bolted onto a left-to-right page.',
+                        'a' => 'Fourteen: Arabic, Dutch, English, Estonian, French, German, Hebrew, Italian, Portuguese (Brazil), Portuguese (Portugal), Romanian, Russian, Spanish and Turkish. The right-to-left languages are laid out right to left rather than bolted onto a left-to-right page.',
                     ],
                     [
                         'q' => 'Does Event Schedule support multiple languages?',

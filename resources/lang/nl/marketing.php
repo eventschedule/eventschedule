@@ -20,7 +20,7 @@ return [
     'ticketing_description' => 'Verkoop tickets vanaf je evenementpagina zonder platformkosten. Betalen met Stripe of PayPal, volledige of gedeeltelijke terugbetaling en QR-check-in per telefoon.',
 
     'ai_title' => 'AI-evenementimport: van flyer naar evenement | Event Schedule',
-    'ai_description' => 'Plak de tekst of sleep een flyer erin en AI vult de evenementgegevens in: datum, locatie, artiesten, prijs. Gratis in elk abonnement, met vertaling in 13 talen.',
+    'ai_description' => 'Plak de tekst of sleep een flyer erin en AI vult de evenementgegevens in: datum, locatie, artiesten, prijs. Gratis in elk abonnement, met vertaling in 14 talen.',
 
     'calendar_sync_title' => 'Tweerichtingssync met Google Agenda, Outlook en CalDAV',
     'calendar_sync_description' => 'Tweerichtingssync met Google Agenda, plus Outlook en CalDAV: evenementen gaan mee zodra je opslaat, en nieuwe of gewijzigde komen automatisch terug. Gratis in elk abonnement.',

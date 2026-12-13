@@ -20,7 +20,7 @@ return [
     'ticketing_description' => 'Vendi biglietti dalla pagina del tuo evento senza commissioni di piattaforma. Pagamenti con Stripe o PayPal, rimborsi totali o parziali e registrazione con QR.',
 
     'ai_title' => 'Importazione eventi con l\'AI: dalla locandina all\'evento | Event Schedule',
-    'ai_description' => 'Incolla il testo o trascina una locandina e l\'AI compila i dati dell\'evento: data, luogo, artisti e prezzo. Gratis in tutti i piani, con traduzione in 13 lingue.',
+    'ai_description' => 'Incolla il testo o trascina una locandina e l\'AI compila i dati dell\'evento: data, luogo, artisti e prezzo. Gratis in tutti i piani, con traduzione in 14 lingue.',
 
     'calendar_sync_title' => 'Sincronizzazione bidirezionale con Google Calendar, Outlook e CalDAV',
     'calendar_sync_description' => 'Sincronizzazione bidirezionale con Google Calendar, più Outlook e CalDAV: gli eventi partono al salvataggio, quelli nuovi o modificati vengono importati da soli. Gratis in tutti i piani.',

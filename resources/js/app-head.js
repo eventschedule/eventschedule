@@ -21,6 +21,7 @@ import { Hebrew } from 'flatpickr/dist/l10n/he.js';
 import { Dutch } from 'flatpickr/dist/l10n/nl.js';
 import { Arabic } from 'flatpickr/dist/l10n/ar.js';
 import { Russian } from 'flatpickr/dist/l10n/ru.js';
+import { Turkish } from 'flatpickr/dist/l10n/tr.js';
 
 // Map Laravel locale codes to flatpickr locale objects
 window.flatpickrLocales = {
@@ -34,7 +35,8 @@ window.flatpickrLocales = {
     he: Hebrew,
     nl: Dutch,
     ar: Arabic,
-    ru: Russian
+    ru: Russian,
+    tr: Turkish
 };
 
 //import Toastify from 'toastify-js';

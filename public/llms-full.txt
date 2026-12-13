@@ -24,7 +24,7 @@ Every account organizes events under one or more **schedules**. There are three 
 - **Zero platform fees**: Event Schedule charges no percentage on ticket sales. You only pay standard payment processor fees.
 - **Unlimited free registration**: RSVPs and zero-price ticket types are uncapped on every plan, with QR scanning at the door included. Selling tickets that carry a price is a Pro or Enterprise feature.
 - **Open source**: Full source code available. Selfhost on your own infrastructure.
-- **AI-powered**: Gemini-powered event parsing from text/images, auto-translation across the 13 supported languages.
+- **AI-powered**: Gemini-powered event parsing from text/images, auto-translation across the 14 supported languages.
 - **API-first**: Complete REST API with OpenAPI 3.0 spec and agents.json for AI agent integration.
 
 ---
@@ -2013,7 +2013,7 @@ Beyond the API endpoints documented above, Event Schedule includes these platfor
 - **Custom fields** (Pro): Custom data fields on events, each of which can also be asked on the public event request form, offered as a filter on the schedule, and shown on the public event page (off by default).
 - **Fan content**: YouTube videos, photos and comments on events, with an approval workflow.
 - **Embedding**: Responsive iframe calendar embed for any website, with light/dark mode support; an embeddable ticket widget on Pro.
-- **AI features**: Gemini-powered event parsing from text/images (50 a day, 100 on Enterprise, 10 while a schedule is on its trial), auto-translation across the 13 supported languages, and bulk import.
+- **AI features**: Gemini-powered event parsing from text/images (50 a day, 100 on Enterprise, 10 while a schedule is on its trial), auto-translation across the 14 supported languages, and bulk import.
 - **Recurring events**: Six frequency patterns (daily, weekly, every N weeks, monthly by date/weekday, yearly) with flexible end conditions and date exceptions.
 - **Pages for acts and venues**: Naming a performer or venue who is not on Event Schedule creates a public page for them, kept out of search engines until they claim it by signing in with the email address on it.
 - **Team collaboration**: One team member per schedule on every plan; multiple members with admin and viewer access on Enterprise.
@@ -2148,7 +2148,7 @@ Event Schedule charges no percentage-based fees on ticket sales. You only pay th
 
 ## Localization
 
-Event Schedule supports 13 languages:
+Event Schedule supports 14 languages:
 
 | Code | Language | Direction |
 |------|----------|-----------|
@@ -2165,6 +2165,7 @@ Event Schedule supports 13 languages:
 | pt-PT | Portuguese (Portugal) | LTR |
 | ro | Romanian | LTR |
 | ru | Russian | LTR |
+| tr | Turkish | LTR |
 
 - **RTL support**: Full right-to-left layout support for Arabic and Hebrew.
 - **Auto-translation**: When a Gemini API key is configured, events are automatically translated to all supported languages.
