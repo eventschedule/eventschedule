@@ -153,6 +153,7 @@
                 'venue_name' => $venueName,
                 'venue_dir' => content_dir_for_language($venueName, $event->venue?->language_code ?: $dirLang),
                 'venue_subdomain' => $event->venue?->subdomain ?: null,
+                ...\App\Queries\Events\GuestCalendarEvents::venueCityFields($event, $displayLang),
                 'is_free' => (new \App\Services\Ticketing\EventSelling($event))->isFree(),
                 'starts_at' => $event->starts_at,
                 'days_of_week' => $event->days_of_week,
@@ -387,6 +388,13 @@
         }
     }
     $initialCustomFilters = (object) $initialCustomFilters;
+
+    // ?city=, the City filter of a shared link ("what's on in Manchester"), the guest page's and
+    // an embed's alike: its key, as the payload keys an event (GuestCalendarEvents::cityKey()),
+    // and the spelling it came in, which labels it until an event in that city is loaded.
+    $cityParam = is_string(request()->query('city')) ? mb_scrub(mb_substr(request()->query('city'), 0, 255), 'UTF-8') : '';
+    $initialCity = \App\Queries\Events\GuestCalendarEvents::cityKey($cityParam);
+    $initialCityLabel = $initialCity === '' ? '' : trim(preg_replace('/\s+/u', ' ', $cityParam) ?? '');
     $initialCustomFilterLabels = (object) $initialCustomFilterLabels;
     $searchableCustomFields = (object) $searchableCustomFields;
 
@@ -406,6 +414,9 @@
         'schedule' => $label('schedule'),
         'category' => $label('category'),
         'venue' => $label('venue'),
+        // The City filter's words are the app's own: the owner's custom labels do not name it.
+        'city' => __('messages.city'),
+        'all_cities' => __('messages.all_cities'),
         'free_entry' => $label('free_entry'),
         'online' => $label('online'),
         'remove' => __('messages.remove'),
@@ -2168,6 +2179,8 @@
             </div>
         </div>
 
+        @include('role/partials/filter-city', ['cityId' => 'm'])
+
         {{-- Venue Filter --}}
         <div v-if="uniqueVenues.length > 1" class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
             <label for="filter-venue-m" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ $label('venue') }}</label>
@@ -2333,6 +2346,8 @@
                 </div>
             </div>
 
+            @include('role/partials/filter-city', ['cityId' => 'd'])
+
             {{-- Venue Filter --}}
             <div v-if="uniqueVenues.length > 1" class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
                 <label for="filter-venue-d" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ $label('venue') }}</label>
@@ -2482,6 +2497,8 @@ window.ScheduleCalendarConfig = {
     filterCustomFields: @json($filterCustomFields),
     searchableCustomFields: @json($searchableCustomFields),
     selectedCustomFields: @json($initialCustomFilters),
+    selectedCity: @json($initialCity),
+    initialCityLabel: @json($initialCityLabel),
     initialCustomFilterLabels: @json($initialCustomFilterLabels),
     filterShareBaseUrl: @json($filterShareBaseUrl),
     filterParamMaxLength: {{ \App\Services\CustomFields\CustomFieldUtils::FILTER_PARAM_MAX_LENGTH }},

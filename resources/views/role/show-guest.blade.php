@@ -428,7 +428,7 @@ html[data-es-view="list"] #gp-calendar {
         // that narrows by anything else (a shared "Room B" link, ?custom_1=...) gets none: it
         // would name the schedule's next event whatever room it is in.
         $leadNarrowed = collect(request()->query())->contains(
-            fn ($value, $key) => str_starts_with((string) $key, 'custom_') && $value !== null && $value !== '' && $value !== []
+            fn ($value, $key) => (str_starts_with((string) $key, 'custom_') || $key === 'city') && $value !== null && $value !== '' && $value !== []
         );
         // Not in an embed, which is the list alone, nor in the picture ?graphic=1 renders, nor
         // where the owner turned it off (Style > Events).

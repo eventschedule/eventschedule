@@ -9572,4 +9572,5 @@ return [
     'flyer_guide_tickets_link' => 'Sinu flaieri link on täidetud piletimüügi kohana. Müü pileteid hoopis siin või võta vastu tasuta registreerumisi.',
     'flyer_guide_tickets_price' => 'Sinu flaieril on kirjas „:price“. Müü pileteid siin, lisa link sinna, kus neid müüakse, või vali „Pileteid pole“.',
     'flyer_guide_tickets_free' => 'Sinu flaieri järgi on üritus tasuta. Võta külalisnimekirja jaoks vastu tasuta registreerumisi või jäta valikuks „Pileteid pole“.',
+    'all_cities' => 'Kõik linnad',
 ];

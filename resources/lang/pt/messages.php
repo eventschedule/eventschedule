@@ -9572,4 +9572,5 @@ return [
     'flyer_guide_tickets_link' => 'O link do seu flyer está preenchido como o lugar onde os ingressos são vendidos. Venda-os aqui no lugar, ou aceite inscrições gratuitas.',
     'flyer_guide_tickets_price' => 'O seu flyer diz ":price". Venda ingressos aqui, coloque um link para onde são vendidos ou escolha "Nenhum ingresso".',
     'flyer_guide_tickets_free' => 'O seu flyer diz que é gratuito. Aceite inscrições gratuitas para ter uma lista de convidados ou deixe em "Nenhum ingresso".',
+    'all_cities' => 'Todas as cidades',
 ];

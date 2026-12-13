@@ -9570,4 +9570,5 @@ return [
     'flyer_guide_tickets_link' => 'Il link del tuo volantino è compilato come il luogo in cui si vendono i biglietti. Vendili qui invece, oppure accetta registrazioni gratuite.',
     'flyer_guide_tickets_price' => 'Il tuo volantino dice «:price». Vendi i biglietti qui, inserisci il link a dove sono in vendita, oppure scegli «Nessun biglietto».',
     'flyer_guide_tickets_free' => 'Il tuo volantino dice che è gratuito. Accetta registrazioni gratuite per avere una lista degli ospiti, oppure lascia «Nessun biglietto».',
+    'all_cities' => 'Tutte le città',
 ];

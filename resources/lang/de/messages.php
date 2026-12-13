@@ -9571,4 +9571,5 @@ return [
     'flyer_guide_tickets_link' => 'Der Link von deinem Flyer ist als Ort für den Ticketverkauf eingetragen. Verkaufe die Tickets stattdessen hier oder nimm kostenlose Anmeldungen an.',
     'flyer_guide_tickets_price' => 'Auf deinem Flyer steht „:price“. Verkaufe Tickets hier, verlinke den Ort, an dem sie verkauft werden, oder wähle „Keine Tickets“.',
     'flyer_guide_tickets_free' => 'Laut deinem Flyer ist der Eintritt frei. Nimm kostenlose Anmeldungen für eine Gästeliste an oder belasse es bei „Keine Tickets“.',
+    'all_cities' => 'Alle Städte',
 ];

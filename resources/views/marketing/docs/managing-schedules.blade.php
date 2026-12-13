@@ -214,12 +214,16 @@
                         <td>On your public schedule's list only: <strong>Today</strong>, <strong>Tomorrow</strong>, <strong>This weekend</strong> (Thursday to Saturday on a schedule in Hebrew, Friday and Saturday in Arabic, Friday to Sunday otherwise), <strong>Next 7 days</strong>, or <strong>Choose dates</strong>, a calendar where one day pressed shows that day and a second one ends the range. Days are your schedule's own, whatever the visitor's clock says</td>
                     </tr>
                     <tr>
+                        <td><strong>City</strong></td>
+                        <td>Offered when your upcoming events are at venues in two or more cities: each city with how many events it has, A to Z, and choosing one narrows the venue list to the venues there. It is kept in the address as <code>?city=</code>, so a link such as <code>?city=manchester</code> opens your schedule (or an <a href="{{ route('marketing.docs.sharing') }}#embed" class="doc-link">embed</a> of it) on that city's events, ready for a menu on your own website. A schedule with more upcoming events than the list loads at once still offers every city, and finds a city's events however far ahead they are</td>
+                    </tr>
+                    <tr>
                         <td><strong>Filters</strong></td>
                         <td>Sub-schedule, category, venue, any custom field set to <a href="{{ route('marketing.docs.creating_schedules') }}#customize-custom-fields" class="doc-link">Show as Filter</a> (Pro), and switches for free entry and online events. Only the ones that apply to the events in view are offered</td>
                     </tr>
                     <tr>
                         <td><strong>Copy Link</strong></td>
-                        <td>Offered once a category or custom field filter is chosen. It copies your schedule's public address with that filter applied, ready to share or turn into a QR code</td>
+                        <td>Offered once a category, city or custom field filter is chosen. It copies your schedule's public address with that filter applied, ready to share or turn into a QR code</td>
                     </tr>
                 </tbody>
             </table>

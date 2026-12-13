@@ -9573,4 +9573,5 @@ return [
     'flyer_guide_tickets_link' => 'De link van je flyer is ingevuld als de plek waar tickets worden verkocht. Verkoop ze in plaats daarvan hier, of neem gratis aanmeldingen aan.',
     'flyer_guide_tickets_price' => 'Op je flyer staat ‘:price’. Verkoop hier tickets, link naar waar ze worden verkocht, of kies ‘Geen tickets’.',
     'flyer_guide_tickets_free' => 'Volgens je flyer is het gratis. Neem gratis aanmeldingen aan voor een gastenlijst, of laat het op ‘Geen tickets’.',
+    'all_cities' => 'Alle steden',
 ];

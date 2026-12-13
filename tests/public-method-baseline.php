@@ -122,8 +122,6 @@ return [
     'App\\Http\\Controllers\\RoleAiController::generateStyleImage' => 87,
     'App\\Http\\Controllers\\RoleAiController::generateStyleImageNew' => 76,
     'App\\Http\\Controllers\\RoleAiController::generateStyleNew' => 84,
-    'App\\Http\\Controllers\\RoleCalendarController::calendarEvents' => 136,
-    'App\\Http\\Controllers\\RoleCalendarController::listPastEvents' => 90,
     'App\\Http\\Controllers\\RoleController::testImport' => 94,
     'App\\Http\\Controllers\\RoleFollowController::following' => 83,
     'App\\Http\\Controllers\\RoleGuestController::request' => 112,

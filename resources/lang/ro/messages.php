@@ -9591,4 +9591,5 @@ return [
     'flyer_guide_tickets_link' => 'Linkul de pe afișul dvs. este completat ca locul unde se vând biletele. Vindeți-le aici în schimb sau acceptați înscrieri gratuite.',
     'flyer_guide_tickets_price' => 'Pe afișul dvs. scrie „:price”. Vindeți bilete aici, puneți un link spre locul unde se vând sau alegeți „Niciun bilet”.',
     'flyer_guide_tickets_free' => 'Pe afișul dvs. scrie că intrarea este gratuită. Acceptați înscrieri gratuite pentru o listă de invitați sau lăsați „Niciun bilet”.',
+    'all_cities' => 'Toate orașele',
 ];

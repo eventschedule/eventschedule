@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Traits;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Events\GuestCalendarEvents;
 use App\Services\CustomFields\CustomFieldDisplay;
 use App\Services\GuestPages\ListWording;
 use App\Services\Links\YouTubeLinks;
@@ -72,6 +73,9 @@ trait CalendarDataTrait
             'venue_name' => $venueName,
             'venue_dir' => content_dir_for_language($venueName, $event->venue?->language_code ?: $dirLang),
             'venue_subdomain' => $event->venue?->subdomain ?: null,
+            // The City filter's (role/partials/filter-city): the city as read here, the one it is
+            // compared by, and its country, which tells two Parises apart.
+            ...GuestCalendarEvents::venueCityFields($event, $displayLang),
             'is_free' => (new EventSelling($event))->isFree(),
             'starts_at' => $event->starts_at,
             'days_of_week' => $event->days_of_week,
@@ -232,6 +236,7 @@ trait CalendarDataTrait
         $data['venue_name'] = null;
         $data['venue_dir'] = null;
         $data['venue_guest_url'] = null;
+        $data['venue_city'] = $data['venue_city_key'] = $data['venue_country'] = null;
         $data['ticket_price'] = $data['ticket_price_label'] = null;
         $data['registration_url'] = null;
         $data['coupon_code'] = null;
@@ -311,7 +316,7 @@ trait CalendarDataTrait
         return [$events->take($cap)->values(), $events->count() > $cap];
     }
 
-    protected function buildCalendarResponse($events, $pastEvents, bool $hasMorePastEvents, ?Role $role, ?string $subdomain, int $month, int $year, int $firstDayOfWeek = 0, bool $guestView = false, ?string $displayLang = null, bool $truncated = false): JsonResponse
+    protected function buildCalendarResponse($events, $pastEvents, bool $hasMorePastEvents, ?Role $role, ?string $subdomain, int $month, int $year, int $firstDayOfWeek = 0, bool $guestView = false, ?string $displayLang = null, bool $truncated = false, array $extra = []): JsonResponse
     {
         $month = DateUtils::normalizeMonth($month);
         $year = DateUtils::normalizeYear($year);
@@ -365,6 +370,9 @@ trait CalendarDataTrait
             'filterMeta' => $filterMeta,
             // True when the row cap cut the list: later events exist that this payload lacks.
             'truncated' => $truncated,
+            // Where the list is too long to load whole: every city its events are in, and the one
+            // this payload was narrowed to (RoleCalendarController::calendarEvents()).
+            ...$extra,
         ]);
     }
 }
