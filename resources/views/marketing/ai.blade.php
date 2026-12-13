@@ -38,7 +38,8 @@
            text and the image it was handed. LinkImportService changed it.
            An editor's pasted link is now opened: a calendar feed and a
            page's own event data (JSON-LD) are read directly with no model
-           call, and any other page has its text read by the parser. What
+           call (bar one that copies the description of a page's single
+           event when its data carries only a summary), and any other page has its text read by the parser. What
            still does not cross is a page behind a sign-in (Facebook and
            Instagram are refused before any request is made), a private
            calendar, and a page that fills in its events with script. The
@@ -659,15 +660,15 @@
         $faqs = [
             [
                 'q' => 'What can the AI parser read?',
-                'a' => 'Text you paste or type, one image you drop, paste from the clipboard or pick from a file dialog, and a link you paste on your own import screen. Images can be JPEG, PNG, GIF or WebP, so a photo of a poster, a screenshot of a message and an exported flyer all work. A link to a calendar feed, or to a page that publishes its events as data, is read directly and uses no AI at all. Any other page has its text read by the parser, as if you had pasted it yourself. What it cannot read is a page behind a sign-in, which includes Facebook and Instagram, or a page that only loads its events after it opens. For those, add a screenshot instead.',
+                'a' => 'Text you paste or type, one image you drop, paste from the clipboard or pick from a file dialog, and a link you paste on your own import screen. Images can be JPEG, PNG, GIF or WebP, so a photo of a poster, a screenshot of a message and an exported flyer all work. A link to a calendar feed, or to a page that publishes its events as data, is read directly with no AI, except that when a page about one event gives only a short summary in its data, the AI copies the full description from the page. Any other page has its text read by the parser, as if you had pasted it yourself. What it cannot read is a page behind a sign-in, which includes Facebook and Instagram, or a page that only loads its events after it opens. For those, add a screenshot instead.',
             ],
             [
                 'q' => 'How accurate is AI event import?',
-                'a' => 'As accurate as the source is legible, and it shows its work before anything is saved. A calendar feed, or a page that publishes its events as data, is copied exactly with no AI involved. Text and images are read by a model, and the mistakes it makes are mostly defaults standing in for missing facts: 8:00 PM when no time is given, a blank end time, a blank date where the date would be more than three days past. Every event comes back as an editable card, rows that look like duplicates start unticked, and nothing is added until you add it.',
+                'a' => 'As accurate as the source is legible, and it shows its work before anything is saved. A calendar feed, or a page that publishes its events as data, is copied exactly with no AI involved, apart from a full description the AI copies word for word when the data gives only a summary. Text and images are read by a model, and the mistakes it makes are mostly defaults standing in for missing facts: 8:00 PM when no time is given, a blank end time, a blank date where the date would be more than three days past. Every event comes back as an editable card, rows that look like duplicates start unticked, and nothing is added until you add it.',
             ],
             [
                 'q' => 'What is sent to the AI provider when I import?',
-                'a' => 'Only what the read needs: the text you pasted, the image you added or the text of the page behind your link, with your schedule\'s category and custom field names so the answer fits your schedule. Never your password or payment details. A calendar feed or a page\'s own event data is read directly, so none of it goes to a provider. The import box says when what you add will be read by an AI service, and the privacy policy names the provider this service uses. On a selfhosted install it goes to whichever provider\'s API key you configured.',
+                'a' => 'Only what the read needs: the text you pasted, the image you added or the text of the page behind your link, with your schedule\'s category and custom field names so the answer fits your schedule. Never your password or payment details. A calendar feed or a page\'s own event data is read directly, so none of it goes to a provider, unless a page about one event gives only a summary in its data: then the page\'s text goes to the provider so the full description can be copied from it. The import box says when what you add will be read by an AI service, and the privacy policy names the provider this service uses. On a selfhosted install it goes to whichever provider\'s API key you configured.',
             ],
             [
                 // EventController::guestParse: the same EventParser::parseEvent call, on the
@@ -945,7 +946,7 @@
                 </div>
                 <div class="es-spark-card p-7" data-reveal="panel">
                     <h3 class="es-spark-ink mb-3 text-lg font-bold">When a page gives up only some of its events</h3>
-                    <p class="es-spark-muted text-sm">A page's own event data does not always cover everything printed on it. When that happens, Missing some? Read the whole page reads its text with AI instead. A page that loads its events only after it opens, or sits behind a sign-in, gives up nothing: paste its text or add a screenshot.</p>
+                    <p class="es-spark-muted text-sm">A page's own event data does not always cover everything printed on it. When that happens, Missing events or details? Read the whole page reads its text with AI instead. A page that loads its events only after it opens, or sits behind a sign-in, gives up nothing: paste its text or add a screenshot.</p>
                 </div>
             </div>
         </div>
@@ -1171,7 +1172,7 @@
                 </div>
                 <div class="es-spark-card flex flex-col p-7" data-reveal="panel">
                     <h4 class="es-spark-ink mb-3 text-lg font-bold">What the AI provider is sent</h4>
-                    <p class="es-spark-muted text-sm">Only what the read needs: the text you pasted, the image you added or the text of the page behind your link, with your schedule's category and custom field names so the answer fits your schedule. Never your password or payment details. A calendar feed, or a page's own event data, is read without AI, so nothing from it goes to a provider. A line above the import box says when what you add will be read by an AI service.</p>
+                    <p class="es-spark-muted text-sm">Only what the read needs: the text you pasted, the image you added or the text of the page behind your link, with your schedule's category and custom field names so the answer fits your schedule. Never your password or payment details. A calendar feed, or a page's own event data, is read without AI, so nothing from it goes to a provider, unless a page about one event gives only a summary in its data: then the page's text goes to the provider so the full description can be copied from it. A line above the import box says when what you add will be read by an AI service.</p>
                     <p class="mt-auto pt-4">
                         <x-link href="{{ policy_url('privacy') }}">Privacy policy</x-link>
                     </p>

@@ -43,7 +43,7 @@
         <p class="text-gray-600 dark:text-gray-300 mb-6">The page has one box, which takes a <a href="#link-import" class="doc-link">link</a>, <a href="#text-import" class="doc-link">text</a> or an <a href="#image-import" class="doc-link">image</a>; its button says which it will read. Under the box, <strong class="text-gray-900 dark:text-white">Other ways to bring events in</strong> holds <a href="#google-import" class="doc-link">Google Calendar</a>, for the schedule's owner, and <a href="#eventbrite-import" class="doc-link">Import from Eventbrite</a> <x-doc-badge plan="pro" />. The link above the page's title, named after your schedule, goes back to it; if you have added events it takes you to the <a href="#undo-import" class="doc-link">panel that lists them</a>, and it asks first when there are events you read and did not add.</p>
 
         <h3 class="doc-subheading">Where AI Is Used</h3>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">Text, images and pages without event data are read by Google Gemini or by OpenAI, whichever is configured, and a line above the box says that what you add there is read by an AI service. A calendar link, or a page that publishes its events as data, is read directly and involves no AI. On the hosted service everything is ready to use. On a selfhosted install with neither <code class="doc-inline-code">GEMINI_API_KEY</code> nor <code class="doc-inline-code">OPENAI_API_KEY</code> set, the box takes links only, and an installation admin sees a <strong class="text-gray-900 dark:text-white">Get API key</strong> panel marked <em>Optional</em>, see <a href="{{ route('marketing.docs.selfhost.ai') }}" class="doc-link">AI Setup</a>.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Text, images and pages without event data are read by Google Gemini or by OpenAI, whichever is configured, and a line above the box says that what you add there is read by an AI service. A calendar link, or a page that publishes its events as data, is read directly and involves no AI, except to copy the full description of a page's one event when its data gives only a summary (see <a href="#link-import" class="doc-link">Descriptions</a>). On the hosted service everything is ready to use. On a selfhosted install with neither <code class="doc-inline-code">GEMINI_API_KEY</code> nor <code class="doc-inline-code">OPENAI_API_KEY</code> set, the box takes links only, and an installation admin sees a <strong class="text-gray-900 dark:text-white">Get API key</strong> panel marked <em>Optional</em>, see <a href="{{ route('marketing.docs.selfhost.ai') }}" class="doc-link">AI Setup</a>.</p>
 
         <h3 class="doc-subheading">What You Can Send</h3>
         <ul class="doc-list mb-6">
@@ -54,7 +54,7 @@
         </ul>
 
         <h3 id="daily-limits" class="doc-subheading">Daily Limits</h3>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">Each text or image submission counts as one AI request, whether it is text, an image or both, and one request can return several events. A link counts only when the AI has to read the page: a calendar feed, or a page that publishes its events as data, is read directly and uses none of the allowance. The allowance is counted per schedule per day on the hosted service. When it runs out the page asks you to try again tomorrow.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Each text or image submission counts as one AI request, whether it is text, an image or both, and one request can return several events. A link counts only when the AI has to read the page: a calendar feed, or a page that publishes its events as data, is read directly and uses none of the allowance. The one exception is a page about a single event whose data gives only a short summary: when the page has more text and the allowance has room, the AI copies the full description from it, which counts as one request. The allowance is counted per schedule per day on the hosted service. When it runs out the page asks you to try again tomorrow.</p>
         <div class="doc-table-wrap">
             <table class="doc-table">
                 <thead>
@@ -157,8 +157,12 @@
                 <p class="text-sm text-gray-500 dark:text-gray-400">A read returns up to 100 events and says how many more there are. Add those, then read the link again for the rest.</p>
             </div>
             <div class="doc-field">
-                <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Missing some?</h4>
-                <p class="text-sm text-gray-500 dark:text-gray-400">When a page's event data does not cover everything on the page, <strong class="text-gray-900 dark:text-white">Missing some? Read the whole page</strong> reads the page's text with AI instead.</p>
+                <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Descriptions</h4>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Many ticket sites put only a sentence or two in a page's event data and keep the full description on the page. For a page about one event, the import takes the full description from the page: from its markup when it carries one, and otherwise by having the AI copy it word for word, which counts as one request. A description is always copied from the page, never written. When a short summary is all the page has, the row says <em>Only a short summary was on this page</em>: paste the full description, or add a screenshot of the page instead.</p>
+            </div>
+            <div class="doc-field">
+                <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Missing events or details?</h4>
+                <p class="text-sm text-gray-500 dark:text-gray-400">When a page's event data does not cover everything on the page, <strong class="text-gray-900 dark:text-white">Missing events or details? Read the whole page</strong> reads the page's text with AI instead.</p>
             </div>
         </div>
 

@@ -3194,4 +3194,5 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'flyer_guide_tickets_link' => 'A ligação do seu flyer está preenchida como o sítio onde os bilhetes são vendidos. Venda-os antes aqui, ou aceite inscrições gratuitas.',
     'flyer_guide_tickets_price' => 'O seu flyer diz ":price". Venda bilhetes aqui, coloque uma ligação para onde são vendidos ou escolha "Nenhum bilhete".',
     'flyer_guide_tickets_free' => 'O seu flyer diz que é gratuito. Aceite inscrições gratuitas para ter uma lista de convidados ou deixe em "Nenhum bilhete".',
+    'import_summary_only' => 'Esta página só tinha um resumo curto. Cole a descrição completa ou arraste uma captura de ecrã da página.',
 ]);

@@ -88,10 +88,13 @@ class LinkImportService
             $read = JsonLdEventUtils::read($fetched['body'], $fetched['url'], $timezone, $keepLocalClock);
 
             if ($read['rows']) {
+                // A page about one event may mark up only a summary of it: look for the rest.
+                $describe = count($read['rows']) === 1 ? fn (array $rows) => $this->describeFully($role, $rows, $fetched['body']) : null;
+
                 // The page may list more than it marks up. Offer the whole-page read when one is possible.
                 return $this->finish($role, $read, Event::IMPORT_PAGE, $host, $timezone, [
                     'can_read_whole_page' => $this->hasAi(),
-                ]);
+                ], refine: $describe);
             }
         }
 
@@ -273,6 +276,10 @@ class LinkImportService
             throw $this->refusal('no_events');
         }
 
+        if (count($rows) === 1) {
+            $rows[0]['summary_only'] = FullDescription::isSummaryOnly((string) ($rows[0]['event_details'] ?? ''));
+        }
+
         return [
             'parsed' => array_slice($rows, 0, self::MAX_EVENTS),
             'meta' => [
@@ -295,7 +302,7 @@ class LinkImportService
      * named, what the schedule already has dropped, the count capped, pictures fetched, and the
      * same matching a parsed flyer gets.
      */
-    private function finish(Role $role, array $read, string $source, string $host, string $timezone, array $extra = [], string $emptyReason = 'no_events'): array
+    private function finish(Role $role, array $read, string $source, string $host, string $timezone, array $extra = [], string $emptyReason = 'no_events', ?\Closure $refine = null): array
     {
         $rows = $read['rows'];
 
@@ -313,6 +320,11 @@ class LinkImportService
         $rows = $this->dropAlreadyOnSchedule($role, $rows, $timezone);
         $alreadyOnSchedule = $found - $this->countEvents($rows);
         $rows = $this->renumber($this->cap($rows));
+
+        // After what the schedule already has is left out, so nothing is spent on that.
+        if ($refine && $rows) {
+            $rows = $refine($rows);
+        }
 
         $rows = $this->fetchImages($rows);
         $rows = EventParser::enrichParsedEvents($role, $rows, ['source' => $source, 'timezone' => $timezone]);
@@ -343,6 +355,39 @@ class LinkImportService
                 'import_token' => self::token($source, $role, (int) auth()->id()),
             ], $extra),
         ];
+    }
+
+    /**
+     * The one event of a page, with the description the page gives in full when its event data
+     * gave a summary (FullDescription): from the markup first, and only then from one model call,
+     * made when AI is set up, the schedule has allowance left and the page has more text than the
+     * summary. The row says when a summary is all there was, for the preview to say so.
+     */
+    private function describeFully(Role $role, array $rows, string $html): array
+    {
+        if (count($rows) !== 1) {
+            return $rows;
+        }
+
+        $current = trim((string) ($rows[0]['event_details'] ?? ''));
+
+        if (FullDescription::isThin($current)) {
+            $better = FullDescription::fromMarkup($html, $current);
+
+            if ($better === null && $this->hasAi() && (new ScheduleLimits($role))->canMakeAiParseRequest()) {
+                [$text] = $this->pageText($html);
+
+                if (mb_strlen($text) >= mb_strlen($current) + FullDescription::MORE_TEXT) {
+                    $better = FullDescription::fromModel($role, (string) $rows[0]['event_name'], $current, $text);
+                }
+            }
+
+            $rows[0]['event_details'] = $better ?? $rows[0]['event_details'];
+        }
+
+        $rows[0]['summary_only'] = FullDescription::isSummaryOnly((string) $rows[0]['event_details']);
+
+        return $rows;
     }
 
     /** Events, not rows: the dates of one listed series are one event to the person. */
@@ -519,7 +564,7 @@ class LinkImportService
 
     /**
      * A page's readable text, for the model: the main content when the page marks one, without
-     * scripts, navigation and forms, one line per block.
+     * scripts, navigation and form controls, one line per block.
      *
      * @return array{0: string, 1: bool} the text, and whether it had to be cut
      */
@@ -542,18 +587,29 @@ class LinkImportService
             }
         }
 
-        foreach (iterator_to_array($xpath->query('//script|//style|//noscript|//template|//svg|//iframe|//nav|//header|//footer|//form|//aside|//head')) as $node) {
+        // A form's controls, not the form: a site built on ASP.NET WebForms wraps its whole page
+        // in one, and removing it removed every word the page had.
+        foreach (iterator_to_array($xpath->query('//script|//style|//noscript|//template|//svg|//iframe|//nav|//head|//input|//select|//textarea|//button')) as $node) {
             $node->parentNode?->removeChild($node);
         }
 
         // Prefer what the page itself calls its main content, when that is not just a stub.
-        $root = $document->getElementsByTagName('body')->item(0) ?? $document->documentElement;
+        $body = $document->getElementsByTagName('body')->item(0) ?? $document->documentElement;
+        $root = $body;
         foreach (['//main', '//*[@role="main"]', '//article'] as $query) {
             $candidate = $xpath->query($query)->item(0);
             if ($candidate && mb_strlen(trim($candidate->textContent)) > 500) {
                 $root = $candidate;
 
                 break;
+            }
+        }
+
+        // The page's own header, footer and sidebars go; one inside the main content stays (an
+        // article's header is where an event's introduction often is).
+        foreach (iterator_to_array($xpath->query('//header|//footer|//aside')) as $node) {
+            if ($root === $body || ! $this->isInside($node, $root)) {
+                $node->parentNode?->removeChild($node);
             }
         }
 
@@ -570,6 +626,17 @@ class LinkImportService
         $lastBreak = mb_strrpos($cut, "\n");
 
         return [$lastBreak > self::MAX_TEXT / 2 ? mb_substr($cut, 0, $lastBreak) : $cut, true];
+    }
+
+    private function isInside(\DOMNode $node, ?\DOMNode $ancestor): bool
+    {
+        for ($parent = $node->parentNode; $parent !== null; $parent = $parent->parentNode) {
+            if ($parent === $ancestor) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Text with a line break after each block element, so a list of events stays a list. */
