@@ -187,7 +187,12 @@ class GuestCalendarEvents
             ]);
     }
 
-    /** The events this schedule lists, and of them the ones this visitor may see. */
+    /**
+     * The events this schedule lists, and of them the ones this visitor may see.
+     *
+     * @param  Builder<Event>  $query
+     * @return Builder<Event>
+     */
     private function listed(Builder $query): Builder
     {
         $role = $this->role;
@@ -219,7 +224,12 @@ class GuestCalendarEvents
             });
     }
 
-    /** What a card reads of each event, loaded with the rows. */
+    /**
+     * What a card reads of each event, loaded with the rows.
+     *
+     * @param  Builder<Event>  $query
+     * @return Builder<Event>
+     */
     private function withCardRelations(Builder $query): Builder
     {
         return $query

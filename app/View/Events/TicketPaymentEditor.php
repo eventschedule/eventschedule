@@ -193,6 +193,7 @@ final class TicketPaymentEditor
      */
     private function interest(): array
     {
+        /** @var Role|null $creator */
         $creator = $this->event->creatorRole ?? $this->role;
         $waiting = null;
         $willEmail = null;
