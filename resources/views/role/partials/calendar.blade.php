@@ -933,8 +933,10 @@
                 </button>
                 <div id="mobileEventsList" :data-list-anim="activeListAnimation !== 'none' ? activeListAnimation : null" :data-list-rtl="isRtl ? '' : null" style="--es-accent: {{ $accentColor }}" class="space-y-6">
                     <template v-for="(group, groupIndex) in eventsGroupedByDate" :key="'date-' + group.date">
-                        {{-- Date Header --}}
-                        <div class="sticky top-0 z-10 {{ $stickyBleedClass }} bg-white/95 backdrop-blur-sm dark:bg-gray-900/95"
+                        {{-- Date Header. No backdrop-blur here, on the cards below or on the list
+                             view's: a blur on every date and every event (95% opaque, so it was all
+                             but invisible) made a phone scroll a long schedule slowly in Firefox. --}}
+                        <div class="sticky top-0 z-10 {{ $stickyBleedClass }} bg-white/95 dark:bg-gray-900/95"
                             :class="isPastEvent(group.date) ? 'past-event hidden' : ''">
                             <div class="pb-5 pt-3 px-4 flex items-center gap-4">
                                 <div class="flex-1 h-px bg-gray-200 dark:bg-gray-600"></div>
@@ -949,7 +951,7 @@
                                      v-list-reveal:a="event.uniqueKey"
                                      @click="navigateToEvent(event, $event)"
                                      class="block cursor-pointer">
-                                    <div class="event-item bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden transition-all duration-200 hover:shadow-lg hover:bg-gray-50/95 dark:hover:bg-gray-800/95"
+                                    <div class="event-item bg-white/95 dark:bg-gray-900/95 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden transition-all duration-200 hover:shadow-lg hover:bg-gray-50/95 dark:hover:bg-gray-800/95"
                                         :class="isEventPast(event) ? 'past-event hidden' : ''">
                                         <div class="flex" :class="isRtl ? 'flex-row-reverse' : ''">
                                             @include('role/partials/mobile-event-card')
@@ -1086,7 +1088,7 @@
                              class="flex items-center gap-4"
                              role="heading" aria-level="2">
                             <div class="flex-1 h-px bg-gray-200 dark:bg-gray-600"></div>
-                            <div class="rounded-xl bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm px-5 py-2.5 text-center" {{ rtl_class($role ?? null, 'dir=rtl', '', $ownPage) }}>
+                            <div class="rounded-xl bg-white/95 dark:bg-gray-900/95 px-5 py-2.5 text-center" {{ rtl_class($role ?? null, 'dir=rtl', '', $ownPage) }}>
                                 @if ($guestRows)
                                 <span v-if="dayWord(group.date)" class="me-2 text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400" v-text="dayWord(group.date)"></span>
                                 @endif
@@ -1100,7 +1102,7 @@
                         {{-- Cards for this date --}}
                         <template v-for="event in group.events" :key="'list-d-' + event.uniqueKey">
                     <div v-list-reveal:d="event.uniqueKey" @click="navigateToEvent(event, $event)" class="block cursor-pointer">
-                        <div class="rounded-2xl shadow-sm overflow-hidden transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm">
+                        <div class="rounded-2xl shadow-sm overflow-hidden transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 bg-white/95 dark:bg-gray-900/95">
                             {{-- Side-by-side layout when flyer image exists --}}
                             <template v-if="event.flyer_url">
                                 <div class="flex flex-col md:flex-row" :class="isRtl ? 'md:flex-row-reverse' : ''">
