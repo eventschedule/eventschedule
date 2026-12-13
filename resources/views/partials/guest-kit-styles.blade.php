@@ -244,8 +244,8 @@
     {{-- The pills that open a section of the filter panel (Dates, City), first in the row, and
          the hairline that parts them from the sub-schedule or category pills. --}}
     .gk-pill-menu { gap: .375rem; padding-inline: .75rem .625rem; }
-    .gk-pill-menu svg { width: 1rem; height: 1rem; flex: none; }
-    .gk-pill-menu svg.gk-pill-chev { width: .875rem; height: .875rem; opacity: .7; }
+    .gk-pill-icon { width: 1rem; height: 1rem; flex: none; }
+    .gk-pill-chev { width: .875rem; height: .875rem; flex: none; opacity: .7; }
     .gk-pill-sep { flex: none; align-self: stretch; width: 1px; margin: .375rem .125rem; background: var(--gk-line); }
 
     {{-- The schedule's list on a phone, and the days under a phone's month: one column of days,

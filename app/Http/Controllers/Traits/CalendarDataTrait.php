@@ -340,10 +340,10 @@ trait CalendarDataTrait
         // and its owner for the demo check). Read lazily that was up to two queries for EVERY
         // schedule a curator lists, on each load of its list.
         $creators = self::creatorPlanRelations();
-        if (method_exists($events, 'loadMissing')) {
+        if ($events instanceof \Illuminate\Database\Eloquent\Collection) {
             $events->loadMissing($creators);
         }
-        if (method_exists($pastEvents, 'loadMissing')) {
+        if ($pastEvents instanceof \Illuminate\Database\Eloquent\Collection) {
             $pastEvents->loadMissing($creators);
         }
 

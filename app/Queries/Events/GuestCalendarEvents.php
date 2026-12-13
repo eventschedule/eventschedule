@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EventCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -38,7 +39,7 @@ class GuestCalendarEvents
      *
      * @param  int[]|null  $venueIds
      */
-    public function upcoming(Carbon $fromUtc, int $limit, ?array $venueIds = null): Collection
+    public function upcoming(Carbon $fromUtc, int $limit, ?array $venueIds = null): EventCollection
     {
         return $this->withCardRelations($this->listed(Event::query()->inMonth($fromUtc, null)))
             ->when($venueIds !== null, fn ($q) => $q->whereIn('id', function ($sub) use ($venueIds) {
@@ -50,7 +51,7 @@ class GuestCalendarEvents
     }
 
     /** The one-off events over before $beforeUtc, latest first, at most $limit. */
-    public function past(Carbon $beforeUtc, int $limit): Collection
+    public function past(Carbon $beforeUtc, int $limit): EventCollection
     {
         return $this->withCardRelations($this->listed(Event::query()->fullyPast($beforeUtc)))
             ->whereNull('days_of_week')
