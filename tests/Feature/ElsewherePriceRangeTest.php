@@ -127,8 +127,13 @@ class ElsewherePriceRangeTest extends TestCase
         $typed = json_decode($m[1], true);
         $this->assertSame(50, $typed['ticket_price_max']);
         $this->assertSame(60, $typed['ticket_price']);
-        $this->assertStringContainsString(__('messages.ticket_price_max_below_min'), $html, 'and says why, under the field');
-        $this->assertStringContainsString('name="ticket_price_max"', $html);
+        // And says why, under the field: EventTicketsElsewhere.vue draws the field and the message the
+        // island hands it (TicketPaymentEditor).
+        $this->assertSame(1, preg_match('/^\s*ticketPaymentSetup: (\{.*\}),$/m', $html, $m));
+        $this->assertSame([__('messages.ticket_price_max_below_min')], json_decode($m[1], true)['elsewhere']['errors']['ticket_price_max']);
+        $elsewhere = file_get_contents(resource_path('js/pages/event-edit/EventTicketsElsewhere.vue'));
+        $this->assertStringContainsString('name="ticket_price_max"', $elsewhere);
+        $this->assertStringContainsString('<li v-for="(message, i) in errors.ticket_price_max" :key="i">{{ message }}</li>', $elsewhere);
     }
 
     public function test_not_needed_clears_the_range(): void

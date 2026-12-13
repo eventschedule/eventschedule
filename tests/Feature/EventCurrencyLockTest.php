@@ -95,13 +95,12 @@ class EventCurrencyLockTest extends TestCase
 
         $response = $this->actingAs($owner)->get($this->editUrl($role, $event))->assertOk();
 
-        $selects = $this->currencySelects($response->getContent());
-        $this->assertCount(2, $selects, 'the editor carries two Currency selects: the external price and the tickets one');
-        foreach ($selects as $select) {
-            $this->assertMatchesRegularExpression('/\sdisabled(?=[\s>])/', $select);
+        $this->assertCurrencySelectsFollowTheLock();
+        $setup = $this->paymentSetup($response->getContent());
+        foreach (['payment', 'elsewhere'] as $part) {
+            $this->assertTrue($setup[$part]['currencyLocked'], $part.' is drawn locked');
+            $this->assertSame(__('messages.currency_locked_after_sales'), $setup[$part]['words']['currency_locked_after_sales'] ?? null, $part.' says why');
         }
-
-        $response->assertSee(__('messages.currency_locked_after_sales'));
     }
 
     public function test_the_editor_leaves_the_currency_open_until_money_is_taken(): void
@@ -110,12 +109,11 @@ class EventCurrencyLockTest extends TestCase
 
         $response = $this->actingAs($owner)->get($this->editUrl($role, $event))->assertOk();
 
-        $selects = $this->currencySelects($response->getContent());
-        $this->assertCount(2, $selects);
-        foreach ($selects as $select) {
-            $this->assertDoesNotMatchRegularExpression('/\sdisabled(?=[\s>])/', $select);
+        $this->assertCurrencySelectsFollowTheLock();
+        $setup = $this->paymentSetup($response->getContent());
+        foreach (['payment', 'elsewhere'] as $part) {
+            $this->assertFalse($setup[$part]['currencyLocked'], $part.' is drawn open');
         }
-
         $response->assertDontSee(__('messages.currency_locked_after_sales'));
     }
 
@@ -140,11 +138,24 @@ class EventCurrencyLockTest extends TestCase
         return route('event.edit', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)]);
     }
 
-    /** @return list<string> every opening <select> tag named ticket_currency_code */
-    private function currencySelects(string $html): array
+    /**
+     * The two Currency selects, the external price's and the tickets' one, are drawn by
+     * EventTicketsElsewhere.vue and EventPayment.vue, each disabled by what the page is sent.
+     */
+    private function assertCurrencySelectsFollowTheLock(): void
     {
-        preg_match_all('/<select\b[^>]*\bname="ticket_currency_code"[^>]*>/', $html, $matches);
+        foreach (['EventTicketsElsewhere', 'EventPayment'] as $component) {
+            preg_match_all('/<select\b[^>]*\bname="ticket_currency_code"[^>]*>/', file_get_contents(resource_path('js/pages/event-edit/'.$component.'.vue')), $matches);
+            $this->assertCount(1, $matches[0], $component.' carries one Currency select');
+            $this->assertStringContainsString(':disabled="currencyLocked"', $matches[0][0]);
+        }
+    }
 
-        return $matches[0];
+    /** What the event form's island hands the Payment row and "Tickets elsewhere" (TicketPaymentEditor). */
+    private function paymentSetup(string $html): array
+    {
+        $this->assertSame(1, preg_match('/^\s*ticketPaymentSetup: (\{.*\}),$/m', $html, $m));
+
+        return json_decode($m[1], true);
     }
 }

@@ -79,10 +79,13 @@ class PaymentMethodEventFormTest extends TestCase
         );
 
         $response->assertOk();
-        $response->assertSee('name="payment_method"', escape: false);
-        $response->assertSee('value="payfast"', escape: false);
+        // The select is drawn (EventPayment.vue) with the stored method on it.
+        $setup = $this->paymentSetup($response->getContent());
+        $this->assertTrue($setup['showMethod']);
+        $this->assertSame('payfast', $setup['stored']['value']);
         // And it is marked, so a broken configuration does not read as a healthy one.
-        $response->assertSee(__('messages.payment_method_unavailable'));
+        $this->assertSame(__('messages.payment_method_unavailable'), $setup['words']['payment_method_unavailable'] ?? null);
+        $this->assertStringContainsString('{{ stored.label }} - {{ words.payment_method_unavailable }}', file_get_contents(resource_path('js/pages/event-edit/EventPayment.vue')));
     }
 
     public function test_a_stored_method_no_longer_offered_still_renders_as_an_option(): void
@@ -114,10 +117,21 @@ class PaymentMethodEventFormTest extends TestCase
 
         $response->assertOk();
         // Payfast is not offerable for USD, but the stored selection still renders.
-        $response->assertSee('value="payfast"', escape: false);
-        // And the options carry v-pre: the label can contain owner-typed text (the merchant id) and
-        // this select is inside the Vue mount, where an unguarded text node compiles as a template.
-        $response->assertSee('<option v-pre value="payfast"', escape: false);
+        $setup = $this->paymentSetup($response->getContent());
+        $this->assertSame('payfast', $setup['stored']['value']);
+        $this->assertNotContains('payfast', array_column($setup['methods'], 'value'));
+        // And the label, which can contain owner-typed text (the merchant id), is data the
+        // component draws as text: never markup inside the Vue mount, where it would compile.
+        $this->assertStringNotContainsString('value="payfast"', $response->getContent());
+        $this->assertStringContainsString('<option v-if="stored" :value="stored.value">{{ stored.label }}', file_get_contents(resource_path('js/pages/event-edit/EventPayment.vue')));
+    }
+
+    /** What the event form's island hands the Payment row (TicketPaymentEditor). */
+    private function paymentSetup(string $html): array
+    {
+        $this->assertSame(1, preg_match('/^\s*ticketPaymentSetup: (\{.*\}),$/m', $html, $m));
+
+        return json_decode($m[1], true)['payment'];
     }
 
     // ------------------------------------------------- DEFAULT_PAYMENT_METHOD

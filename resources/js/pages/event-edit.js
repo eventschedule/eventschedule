@@ -25,6 +25,8 @@ import EventPromoCodes from './event-edit/EventPromoCodes.vue';
 import EventAddons from './event-edit/EventAddons.vue';
 import EventCheckout from './event-edit/EventCheckout.vue';
 import EventSalesRules from './event-edit/EventSalesRules.vue';
+import EventPayment from './event-edit/EventPayment.vue';
+import EventTicketsElsewhere from './event-edit/EventTicketsElsewhere.vue';
 import { TIME_STEP_MINUTES, formatMinutesToTime, formatPartTime, initPartTimePicker, parseTimeToMinutes, typedText } from './event-edit/times.js';
 import { forgetDatePicker, initRowDatePicker, rowDateField } from './event-edit/dates.js';
 import * as phoneInputs from './event-edit/phone.js';
@@ -829,10 +831,6 @@ if (EventEditConfig.saveAsTemplate) {
           // ($ticketFieldsTyped). An empty object on an ordinary load.
           ...EventEditConfig.ticketFieldsTyped, // typed
         },
-        // What each gateway can do, keyed by payment_method, so the Payment tab gates on capability
-        // instead of naming gateways. Bound through data() and read with Vue's own interpolation
-        // rather than echoed into a v-show attribute, which would not survive the mount.
-        gatewayCapabilities: EventEditConfig.gatewayCapabilities,
         initiallyHidden: EventEditConfig.initiallyHidden,
         // Lets the visibility description line follow the hovered/focused pill and fall
         // back to the selected one, so a locked Enterprise option still explains itself.
@@ -1143,6 +1141,9 @@ if (EventEditConfig.saveAsTemplate) {
         // The Checkout (Registration form) and Sales rules rows' words and values
         // (EventCheckout.vue, EventSalesRules.vue).
         ticketRulesSetup: EventEditConfig.ticketRulesSetup,
+        // The Payment row's and "Tickets elsewhere"'s words and values, and the currencies both offer
+        // (EventPayment.vue, EventTicketsElsewhere.vue).
+        ticketPaymentSetup: EventEditConfig.ticketPaymentSetup,
         polls: EventEditConfig.polls,
         pollsSetup: EventEditConfig.pollsSetup,
         eventExists: EventEditConfig.eventExists,
@@ -3379,62 +3380,6 @@ if (EventEditConfig.saveAsTemplate) {
           .replace(':count', String(seats));
       },
 
-      /**
-       * Does the payment schedule finish with enough runway before the event?
-       *
-       * Returns null when there is nothing to judge (no start date yet), true when it fits and
-       * false when the last payment would land too late. Mirrors
-       * InstallmentService::scheduleFitsBeforeEvent(); the server re-checks regardless, since the
-       * API and the importers never see this form.
-       */
-      installmentSchedulePreview() {
-        if (! this.event.installments_enabled || ! this.event.starts_at) return null;
-
-        const count = parseInt(this.event.installment_count) || 0;
-        if (count < 2) return null;
-
-        const start = new Date(this.event.starts_at.replace(' ', 'T') + 'Z');
-        if (isNaN(start.getTime())) return null;
-
-        // Month-end clamping, matching addMonthsNoOverflow: 31 Jan + 1 month is 28 Feb, and the
-        // step is always measured from the original day so it does not accumulate drift.
-        const today = new Date();
-        const addMonths = (d, n) => {
-          const day = d.getUTCDate();
-          const target = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
-          const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-          target.setUTCDate(Math.min(day, lastDay));
-          return target;
-        };
-
-        const last = addMonths(today, count - 1);
-        const days = Math.max(7, parseInt(this.event.installment_final_days_before) || 14);
-        const deadline = new Date(start.getTime() - days * 86400000);
-
-        return { last: last, deadline: deadline, fits: last <= deadline, start: start, count: count };
-      },
-      installmentPreviewFits() {
-        const p = this.installmentSchedulePreview;
-        return p === null ? null : p.fits;
-      },
-      installmentPreviewText() {
-        const p = this.installmentSchedulePreview;
-        if (p === null) return '';
-
-        const fmt = (d) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-
-        if (! p.fits) {
-          return EventEditConfig.t.installments_does_not_fit
-            .replace(':count', p.count)
-            .replace(':last', fmt(p.last))
-            .replace(':event', fmt(p.start));
-        }
-
-        return EventEditConfig.t.installment_preview
-          .replace(':first', EventEditConfig.t.due_today)
-          .replace(':count', p.count - 1)
-          .replace(':last', fmt(p.last));
-      },
       visibility: {
         get() {
           if (this.event.is_internal) return 'internal';
@@ -3862,6 +3807,8 @@ if (EventEditConfig.saveAsTemplate) {
   app.component('event-addons', EventAddons);
   app.component('event-checkout', EventCheckout);
   app.component('event-sales-rules', EventSalesRules);
+  app.component('event-payment', EventPayment);
+  app.component('event-tickets-elsewhere', EventTicketsElsewhere);
   app.directive('typed-text', typedText);
   const vueInstance = app.mount('#app');
 

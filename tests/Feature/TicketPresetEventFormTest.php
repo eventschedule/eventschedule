@@ -88,7 +88,7 @@ class TicketPresetEventFormTest extends TestCase
 
         $this->assertStringContainsString('name="ticket_panel" value="presets"', $tab);
         $this->assertStringContainsString('id="ticket-preset-picked"', $tab);
-        foreach (['name="tickets_enabled"', 'name="rsvp_enabled"', 'id="ticket_choice_tickets"', 'ticket-mode-radio', 'name="payment_method"', 'id="save_ticket_preset"', 'tickets[${index}][price]'] as $absent) {
+        foreach (['name="tickets_enabled"', 'name="rsvp_enabled"', 'id="ticket_choice_tickets"', 'ticket-mode-radio', '<event-payment ', '<event-tickets-elsewhere ', 'id="save_ticket_preset"', 'tickets[${index}][price]'] as $absent) {
             $this->assertStringNotContainsString($absent, $tab, $absent.' is not on a bound member\'s tab');
         }
         // The owner's name rides in a v-pre sentence; Vue would otherwise run what it holds.

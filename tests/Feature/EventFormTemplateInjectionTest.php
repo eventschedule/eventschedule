@@ -319,12 +319,19 @@ class EventFormTemplateInjectionTest extends TestCase
             ->getContent();
         $mounted = $this->mountedHtml($html);
 
-        // Held to their own elements: assertGuarded's 400-character window would be satisfied by
-        // any v-pre nearby.
+        // The notice is EventPayment.vue's, a template compiled at build time: the sentences reach the
+        // page as data in the island (TicketPaymentEditor), never as markup inside the mount, and the
+        // template draws them as text.
+        $this->assertSame(1, preg_match('/^\s*ticketPaymentSetup: (\{.*\}),$/m', $html, $m));
+        $setup = json_decode($m[1], true);
+        $this->assertSame('currency', $setup['payment']['notice']);
+        $template = file_get_contents(resource_path('js/pages/event-edit/EventPayment.vue'));
+        $this->assertStringNotContainsString('v-html', $template);
         foreach (['no_payment_method_for_currency', 'no_payment_method_for_currency_body'] as $key) {
-            $sentence = e(__('messages.'.$key, ['currency' => 'cur '.self::PAYLOAD]));
-            $this->assertSame(1, preg_match('/<(div|p)\b([^>]*)>'.preg_quote($sentence, '/').'<\/\1>/', $mounted, $m), $key.' is on the page, alone in its element');
-            $this->assertStringContainsString('v-pre', $m[2], $key.' is printed outside v-pre, so Vue compiles the currency');
+            $sentence = __('messages.'.$key, ['currency' => 'cur '.self::PAYLOAD]);
+            $this->assertSame($sentence, $setup['payment']['words'][$key] ?? null, $key.' is sent to the row as data');
+            $this->assertStringNotContainsString(e($sentence), $mounted, $key.' is not printed inside the mount, where Vue would compile it');
+            $this->assertMatchesRegularExpression('/<(div|p) class="[^"]*">\{\{ words\.'.$key.' \}\}<\/\1>/', $template, $key.' is drawn as text');
         }
     }
 

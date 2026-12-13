@@ -464,23 +464,13 @@
 @endif
 
 @php
-  // The gateway registry, consulted three ways on the Payment tab: which gateways this owner has
-  // actually connected (drives the setup nudge), which of those can take this event's currency
-  // (drives the dropdown), and what each one supports (drives the Vue gates further down).
-  $paymentGateways = payment_gateways();
-  $connectedGateways = $paymentGateways->connectedFor($user);
-  $selectableGateways = $paymentGateways->availableFor($user, $event->ticket_currency_code);
+  // The Payment row's reckoning (which gateways this owner has connected, which of them can take this
+  // event's currency, what the row says when none can) is TicketPaymentEditor's. The band above the
+  // ticket types reads its warning, and the presets its gateways.
+  $ticketPayment = new \App\View\Events\TicketPaymentEditor($event, $user, $role, $errors, $currencies, (bool) ($currencyLocked ?? false));
+  $selectableGateways = $ticketPayment->selectableGateways;
+  $paymentRowWarning = $ticketPayment->paymentRowWarning;
 
-  // Connected is not the same question as usable HERE. connectedFor() is currency-blind, so an owner
-  // whose only gateway cannot settle this event's currency - Payfast is rand-only, and a selfhost
-  // install can supply it to everyone from .env - passes the "has connected something" test while the
-  // dropdown offers nothing but cash. Without this they would be shown a healthy-looking form and
-  // publish a paid event that can only be settled by hand.
-  $onlineGateways = array_diff_key($selectableGateways, ['cash' => true]);
-
-  // What the Tickets tab's Payment row says when a price has nowhere to go: the same two questions,
-  // in the same order, as the Payment pane it opens. "Connect Stripe" is wrong advice for an owner
-  // who IS connected to something that cannot take this currency, so it is never sent to one.
   // Every tab's column: 48rem, and the narrow one on a new event (the setup guide stands beside a first).
   $tabCol = $stackedForm ? 'max-w-xl' : 'event-tickets-wide';
   // Visibility as the form last had it. After a save the server refused, that is what was CHOSEN,
@@ -702,27 +692,6 @@
           ]);
       })->values()->all();
   }
-  $paymentRowWarning = null;
-  if (! $connectedGateways) {
-      $paymentRowWarning = __('messages.connect_stripe_to_get_paid');
-  } elseif (! $onlineGateways && ! ($user->stripe_account_id && ! $user->stripe_completed_at)) {
-      $paymentRowWarning = __('messages.no_payment_method_for_currency', ['currency' => $event->ticket_currency_code]);
-  }
-
-  // The saved method when it is no longer on offer - currency changed after saving, or the gateway
-  // was disconnected. Computed here rather than inside the select because the select itself has to
-  // render for it: with nothing connected the whole block is otherwise hidden, leaving the stale
-  // value invisible AND unchangeable, which is the state this is meant to rescue.
-  $storedGateway = null;
-  if ($event->payment_method && ! array_key_exists($event->payment_method, $selectableGateways)) {
-      $candidate = $paymentGateways->get($event->payment_method);
-      // isSelectableForEvents() keeps this aligned with the in: rule on the form request, which is
-      // built from selectableKeys() - otherwise a future non-selectable driver would render an
-      // option the request then rejects with no field-level message.
-      $storedGateway = ($candidate && $candidate->isSelectableForEvents()) ? $candidate : null;
-  }
-  $gatewayCapabilities = $paymentGateways->capabilityMap();
-
   $use24hr = get_use_24_hour_time($role ?? null);
   // Prefill the time in the SCHEDULE's timezone so the form round-trips with the schedule-anchored
   // capture in SaveEvent. Role::captureTimezone() rather than the expression spelled
@@ -3068,91 +3037,11 @@
                                 @endif
                             </fieldset>
 
-                            <!-- Registration URL (only visible when tickets and RSVP are disabled) -->
-                            {{-- What a switched-off choice holds is still sent, as hidden fields (which the browser does
-                                 not check): a saved link stays saved while tickets are sold here, since the guest page
-                                 falls back on it when the plan cannot sell, and "Not needed" empties them all
-                                 (chooseTickets). --}}
-                            <template v-if="ticketChoice !== 'external'">
-                                <input type="hidden" name="registration_url" :value="event.registration_url || ''">
-                                <input type="hidden" name="ticket_price" :value="event.ticket_price === null || event.ticket_price === undefined ? '' : event.ticket_price">
-                                <input type="hidden" name="ticket_price_max" :value="event.ticket_price_max === null || event.ticket_price_max === undefined ? '' : event.ticket_price_max">
-                                <input type="hidden" name="coupon_code" :value="event.coupon_code || ''">
-                                <input type="hidden" name="coupon_discount_type" :value="event.coupon_discount_type || 'fixed'">
-                                <input type="hidden" name="coupon_discount" :value="event.coupon_discount === null || event.coupon_discount === undefined ? '' : event.coupon_discount">
-                            </template>
-                            <input type="hidden" name="rsvp_limit" v-if="ticketChoice !== 'rsvp'" :value="event.rsvp_limit >= 1 ? event.rsvp_limit : ''">
-                            {{-- The fields of a choice that is not the one chosen are switched off, not just hidden: a
-                                 link typed under "Tickets elsewhere" and left there when "Sell tickets" was pressed
-                                 was still checked by the browser (an invalid one refused the save with nothing on
-                                 screen to show why) and still stored. --}}
-                            <fieldset class="mb-6 event-fieldset" v-show="ticketChoice === 'external'" :disabled="ticketChoice !== 'external'">
-                                <x-input-label for="registration_url" :value="__('messages.registration_url')" />
-                                <x-text-input id="registration_url" name="registration_url" type="url" class="mt-1 block w-full"
-                                    v-model="event.registration_url" />
-                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.registration_url_help') }}</p>
-                            </fieldset>
-
-                            <!-- External Event Price (only visible when tickets and RSVP are disabled) -->
-                            <fieldset class="mb-6 event-fieldset" v-show="ticketChoice === 'external'" :disabled="ticketChoice !== 'external'">
-                                <x-input-label :value="__('messages.price')" />
-                                <div class="mt-1 flex flex-col sm:flex-row gap-3">
-                                    <select name="ticket_currency_code" v-model="event.ticket_currency_code" data-searchable @disabled($currencyLocked ?? false)
-                                        class="w-full sm:w-28 border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
-                                        @foreach ($currencies as $currency)
-                                        @if ($loop->index == 2)
-                                        <option disabled>──────</option>
-                                        @endif
-                                        <option value="{{ $currency->value }}">{{ $currency->value }}</option>
-                                        @endforeach
-                                    </select>
-                                    {{-- A range is the price and an optional top ("60 - 80": presale and door, or several
-                                         types on the other site). The browser holds the same two rules as the server
-                                         (ElsewherePrice::check()): a top needs a price, and is not below it. --}}
-                                    <div class="flex flex-1 items-center gap-2">
-                                        <x-text-input type="number" name="ticket_price" step="0.01" min="0"
-                                            class="flex-1 min-w-0" v-model="event.ticket_price" :aria-label="__('messages.price')"
-                                            v-bind:required="event.ticket_price_max !== '' && event.ticket_price_max !== null && event.ticket_price_max !== undefined" />
-                                        <span class="text-gray-500 dark:text-gray-400" aria-hidden="true">&ndash;</span>
-                                        <x-text-input id="ticket_price_max" type="number" name="ticket_price_max" step="0.01"
-                                            class="flex-1 min-w-0" v-model="event.ticket_price_max"
-                                            v-bind:min="event.ticket_price !== '' && event.ticket_price !== null && event.ticket_price !== undefined ? event.ticket_price : 0"
-                                            :placeholder="__('messages.ticket_price_max_placeholder')" :aria-label="__('messages.ticket_price_max')" />
-                                    </div>
-                                </div>
-                                <x-input-error class="mt-2" :messages="$errors->get('ticket_price_max')" />
-                                {{-- Locked once the event has taken money (EventFormPage::forOpen()). A disabled select
-                                     posts nothing, so the save keeps the stored currency. --}}
-                                @if (($currencyLocked ?? false) && ! $errors->has('ticket_currency_code'))
-                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.currency_locked_after_sales') }}</p>
-                                @endif
-                                <x-input-error class="mt-2" :messages="$errors->get('ticket_currency_code')" />
-                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.external_price_help') }}</p>
-                            </fieldset>
-
-                            <fieldset class="mb-6 event-fieldset" v-show="ticketChoice === 'external'" :disabled="ticketChoice !== 'external'">
-                                <x-input-label for="coupon_code" :value="__('messages.coupon_code')" optional />
-                                <x-text-input id="coupon_code" name="coupon_code" type="text" class="mt-1 block w-full"
-                                    v-model="event.coupon_code" maxlength="255" />
-                                <x-input-error class="mt-2" :messages="$errors->get('coupon_code')" />
-                            </fieldset>
-
-                            <!-- What the coupon is worth (only visible when tickets and RSVP are disabled) -->
-                            <fieldset class="mb-6 event-fieldset" v-show="ticketChoice === 'external'" :disabled="ticketChoice !== 'external'">
-                                <x-input-label for="coupon_discount" :value="__('messages.discount')" optional />
-                                <div class="mt-1 flex flex-col sm:flex-row gap-3">
-                                    <select name="coupon_discount_type" v-model="event.coupon_discount_type"
-                                        class="w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
-                                        <option value="fixed">@{{ event.ticket_currency_code }}</option>
-                                        <option value="percentage">%</option>
-                                    </select>
-                                    <x-text-input id="coupon_discount" type="number" name="coupon_discount" step="0.01" min="0"
-                                        class="flex-1" v-model="event.coupon_discount" />
-                                </div>
-                                <x-input-error class="mt-2" :messages="$errors->get('coupon_discount')" />
-                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.coupon_discount_help') }}</p>
-                            </fieldset>
-
+                            {{-- What a switched-off choice holds, as hidden fields, and the fields of "Tickets elsewhere":
+                                 EventTicketsElsewhere.vue. The event's fields are the form's (the tiles, the presets and
+                                 the summaries read them). --}}
+                            <event-tickets-elsewhere :event="event" :ticket-choice="ticketChoice" :currencies="ticketPaymentSetup.currencies"
+                                :setup="ticketPaymentSetup.elsewhere"></event-tickets-elsewhere>
                             <div v-show="event.tickets_enabled || event.rsvp_enabled">
 
                                 {{-- Paid selling is Pro/Enterprise. Free schedules keep unlimited free
@@ -3900,228 +3789,12 @@
                                 </button>
                                 <!-- Payment Tab -->
                                 <div v-show="activeTicketTab === 'payment'" data-ticket-pane="payment" class="event-subrow-body">
-
-                                {{-- No payment method configured at all. The selector below is skipped
-                                     entirely in that case, so the whole tab used to be a currency
-                                     dropdown and a text-xs link, and the event would save, publish and
-                                     take no money. That was survivable while selling was Pro-only; the
-                                     free plan sends a much larger cohort down this exact path, so the
-                                     setup step has to be first-class.
-
-                                     Opens in a new tab deliberately: this form is unsaved. --}}
-                                {{-- Said once (the 2026-11 review): while the amber band above the ticket types
-                                     says it, this pane drops its own heading and keeps the how, and its button is
-                                     outlined, because the save bar's Save is the form's one solid blue button.
-                                     No icon chip. --}}
-                                @if (! $connectedGateways)
-                                <div class="mb-6 ap-card rounded-xl p-6" v-show="event.tickets_enabled">
-                                    <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100"
-                                        v-show="! (ticketChoice === 'tickets' && anyTicketPriced && paymentWarning && ! ticketsNeedPro)">{{ __('messages.connect_stripe_to_get_paid') }}</h3>
-                                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ __('messages.connect_stripe_to_get_paid_body') }}</p>
-                                    <div class="mt-4 flex flex-wrap items-center gap-3">
-                                        <x-secondary-link href="{{ route('profile.edit') }}#section-payment-methods" target="_blank" rel="noopener">
-                                            {{ __('messages.connect_stripe') }}
-                                        </x-secondary-link>
-                                        <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('messages.connect_stripe_reload_hint') }}</span>
-                                    </div>
-                                </div>
-                                @elseif ($user->stripe_account_id && ! $user->stripe_completed_at)
-                                {{-- Stripe onboarding is asynchronous, so this window is real and had no UI
-                                     anywhere in the panel. --}}
-                                <div class="mb-6 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3 flex items-start gap-2" v-show="event.tickets_enabled">
-                                    <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
-                                    <div class="text-sm text-amber-800 dark:text-amber-200">{{ __('messages.stripe_verifying') }}</div>
-                                </div>
-                                @elseif (! $onlineGateways)
-                                {{-- Connected, but not to anything that can take money in this currency. The
-                                     nudge above is Stripe-specific and would be actively wrong advice here:
-                                     on the selfhost installs this case is commonest on, Stripe is precisely
-                                     what is unavailable. Naming the currency instead points at the fix. --}}
-                                <div class="mb-6 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3 flex items-start gap-2" v-show="event.tickets_enabled">
-                                    <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>
-                                    <div class="text-sm text-amber-800 dark:text-amber-200">
-                                        {{-- v-pre: the currency is the event's own text, and this is inside the mount. --}}
-                                        <div class="font-semibold" v-pre>{{ __('messages.no_payment_method_for_currency', ['currency' => $event->ticket_currency_code]) }}</div>
-                                        <p class="mt-1" v-pre>{{ __('messages.no_payment_method_for_currency_body', ['currency' => $event->ticket_currency_code]) }}</p>
-                                    </div>
-                                </div>
-                                @endif
-
-                                {{-- PayPal in test mode, which has nowhere else to announce itself.
-                                     Payfast puts its warning on the interstitial it renders before
-                                     redirecting; PayPal is a plain redirect, so the only signal an
-                                     owner gets is the suffix in the dropdown below - and a forgotten
-                                     toggle sells tickets that look entirely normal and take no money.
-                                     Worth more here than for Payfast, because PayPal's sandbox is a
-                                     separate API host AND a separate set of credentials, so it is
-                                     easier to leave switched on by accident.
-
-                                     v-show on the Vue model rather than a server-side branch on the
-                                     stored method: the owner can pick PayPal without reloading. --}}
-                                @if (! empty($paymentGateways->get('paypal')?->credentialsFor($user)['paypal_sandbox']))
-                                <div class="mb-6 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3 flex items-start gap-2"
-                                     v-show="event.tickets_enabled && event.payment_method === 'paypal'">
-                                    <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>
-                                    <div class="text-sm text-amber-800 dark:text-amber-200">{{ __('messages.paypal_test_mode_warning') }}</div>
-                                </div>
-                                @endif
-
-                                {{-- Razorpay with Test Mode keys, for the reason above: a plain redirect,
-                                     so the dropdown's "(Test mode)" suffix is all an owner would
-                                     otherwise see. Razorpay has no sandbox switch to forget; the key
-                                     itself decides (rzp_test_), so the way out is entering the live
-                                     keys. --}}
-                                @if (\App\Services\Payments\Razorpay\RazorpayClient::isTestKey($paymentGateways->get('razorpay')?->credentialsFor($user)['razorpay_key_id'] ?? null))
-                                <div class="mb-6 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3 flex items-start gap-2"
-                                     v-show="event.tickets_enabled && event.payment_method === 'razorpay'">
-                                    <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>
-                                    <div class="text-sm text-amber-800 dark:text-amber-200">{{ __('messages.razorpay_test_mode_warning') }}</div>
-                                </div>
-                                @endif
-
-                                @if ($connectedGateways || $storedGateway)
-                                <div class="mb-6">
-                                    <x-input-label for="payment_method" :value="__('messages.payment_method')"/>
-                                    <select id="payment_method" name="payment_method" v-model="event.payment_method" :required="event.tickets_enabled"
-                                        class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
-                                        {{-- Ordered by config('payments.gateways'), and filtered to what this owner has
-                                             connected and what can settle this event's currency. A gateway that cannot
-                                             take the currency is omitted rather than shown and then rejected.
-
-                                             v-pre on every option: the label can carry owner-typed text (a Payfast
-                                             merchant id, an API-sourced company name), and this select sits inside the
-                                             Vue mount, where a server-rendered text node is compiled as a template.
-                                             Same guard as the sub-schedule options further up this file. --}}
-                                        @foreach ($selectableGateways as $gatewayKey => $gateway)
-                                        <option v-pre value="{{ $gatewayKey }}">{{ $gateway->label($user) }}</option>
-                                        @endforeach
-                                        {{-- The SAVED method stays visible even when no longer offerable (currency
-                                             changed after saving, gateway disconnected). Without this the select
-                                             rendered blank, a blank select posts nothing, and the stale value silently
-                                             survived every save - the state that let a USD event keep charging through
-                                             Payfast. Showing it lets the owner see and fix it; checkout guards remain
-                                             the authority either way. --}}
-                                        @if ($storedGateway)
-                                        <option v-pre value="{{ $event->payment_method }}">{{ $storedGateway->label($user) }} - {{ __('messages.payment_method_unavailable') }}</option>
-                                        @endif
-                                    </select>
-                                    <div class="text-xs pt-1">
-                                        <x-link href="{{ route('profile.edit') }}#section-payment-methods" target="_blank">
-                                            {{ __('messages.manage_payment_methods') }}
-                                        </x-link>
-                                    </div>
-                                </div>
-                                @endif
-
-                                <div class="mb-6">
-                                    <x-input-label for="ticket_currency_code" :value="__('messages.currency')"/>
-                                    <select id="ticket_currency_code" name="ticket_currency_code" v-model="event.ticket_currency_code" :required="event.tickets_enabled" data-searchable @disabled($currencyLocked ?? false)
-                                        class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
-                                        @foreach ($currencies as $currency)
-                                        @if ($loop->index == 2)
-                                        <option disabled>──────────</option>
-                                        @endif
-                                        <option value="{{ $currency->value }}" {{ $event->ticket_currency_code == $currency->value ? 'selected' : '' }}>
-                                            {{ $currency->value }} - {{ $currency->label }}
-                                        </option>
-                                        @endforeach
-                                    </select>
-                                    @if (($currencyLocked ?? false) && ! $errors->has('ticket_currency_code'))
-                                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.currency_locked_after_sales') }}</p>
-                                    @endif
-                                    <x-input-error class="mt-2" :messages="$errors->get('ticket_currency_code')" />
-                                    @if (! $connectedGateways)
-                                    <div class="text-xs pt-1">
-                                        <x-link href="{{ route('profile.edit') }}#section-payment-methods" target="_blank">
-                                            {{ __('messages.manage_payment_methods') }}
-                                        </x-link>
-                                    </div>
-                                    @endif
-                                </div>
-
-                                <div class="mb-6" v-show="gatewayCapabilities[event.payment_method]?.payment_instructions">
-                                    <x-input-label for="payment_instructions" :value="__('messages.payment_instructions')" optional />
-                                    <textarea id="payment_instructions" name="payment_instructions" v-model="event.payment_instructions" rows="4" data-content-dir="{{ content_dir($role) }}"
-                                        class="html-editor mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm"></textarea>
-                                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.payment_instructions_help') }}</p>
-                                </div>
-
-                                {{-- Installments. Event-level and here rather than per ticket row: the
-                                     split is computed on the post-discount ORDER total, so a per-ticket
-                                     flag would have states that silently do nothing (on for one ticket
-                                     and off for another, buyer picks both, option vanishes). This is
-                                     also where an organizer already is when thinking about how they get
-                                     paid. Stripe only - nothing else can charge a saved card. --}}
-                                <div class="mb-6" v-show="gatewayCapabilities[event.payment_method]?.installments">
-                                    <div class="flex items-start justify-between gap-3">
-                                        <div class="min-w-0">
-                                            <label for="installments_enabled" class="text-sm font-medium text-gray-700 dark:text-gray-300 flex items-center gap-2">
-                                                {{ __('messages.installments_label') }}
-                                                @if (! $role->isPro())
-                                                    <x-lock-badge tier="pro" />
-                                                @endif
-                                            </label>
-                                            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ __('messages.installments_help') }}</p>
-                                        </div>
-                                        <button type="button" role="switch" id="installments_enabled"
-                                            :aria-checked="event.installments_enabled ? 'true' : 'false'"
-                                            :disabled="!isPro && !event.installments_enabled"
-                                            @click="(isPro || event.installments_enabled) && (event.installments_enabled = !event.installments_enabled)"
-                                            :class="[event.installments_enabled ? 'bg-[var(--brand-button-bg)]' : 'bg-gray-200 dark:bg-gray-700', (!isPro && !event.installments_enabled) ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer']"
-                                            class="relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800">
-                                            <span aria-hidden="true" :class="event.installments_enabled ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0'"
-                                                class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200"></span>
-                                        </button>
-                                    </div>
-
-                                    {{-- The v-else is load-bearing: with only the v-if inputs, switching
-                                         the toggle OFF posts nothing at all and the stored values
-                                         survive the save. Same idiom as the pass block. --}}
-                                    <template v-if="event.installments_enabled">
-                                        <input type="hidden" name="installments_enabled" value="1">
-                                    </template>
-                                    <input v-else type="hidden" name="installments_enabled" value="0">
-
-                                    <div v-if="event.installments_enabled" class="mt-4 pl-1 border-l-2 border-gray-100 dark:border-gray-700">
-                                        <div class="pl-4 grid grid-cols-1 min-[900px]:grid-cols-3 gap-4">
-                                            <div>
-                                                <x-input-label for="installment_count" :value="__('messages.installment_count')" />
-                                                <select id="installment_count" name="installment_count" v-model.number="event.installment_count"
-                                                    class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
-                                                    <option v-for="n in [2,3,4,5,6,8,10,12]" :key="n" :value="n">@{{ n }}</option>
-                                                </select>
-                                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ __('messages.installment_count_help') }}</p>
-                                            </div>
-                                            <div>
-                                                <x-input-label for="installment_final_days_before" :value="__('messages.installment_final_days_before')" />
-                                                <input id="installment_final_days_before" name="installment_final_days_before" type="number" min="7" max="365"
-                                                    v-model.number="event.installment_final_days_before"
-                                                    class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm" />
-                                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ __('messages.installment_final_days_before_help') }}</p>
-                                            </div>
-                                            <div>
-                                                <x-input-label for="installment_min_order_amount" :value="__('messages.installment_min_order_amount')" />
-                                                <input id="installment_min_order_amount" name="installment_min_order_amount" type="number" min="0" step="0.01"
-                                                    v-model="event.installment_min_order_amount"
-                                                    class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm" />
-                                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ __('messages.installment_min_order_amount_help') }}</p>
-                                            </div>
-                                        </div>
-
-                                        {{-- Live preview rather than a save-time validation error. By the
-                                             time a validation message fires the organizer has already
-                                             made their choices; this tells them, while they are choosing,
-                                             that four monthly payments on a November event sold in August
-                                             would land the last one after the doors open. --}}
-                                        <div class="pl-4 mt-4">
-                                            <div v-if="installmentPreviewFits === false" class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3 flex items-start gap-2">
-                                                <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>
-                                                <div class="text-sm text-amber-800 dark:text-amber-200">@{{ installmentPreviewText }}</div>
-                                            </div>
-                                            <p v-else-if="installmentPreviewText" class="text-sm text-gray-600 dark:text-gray-400">@{{ installmentPreviewText }}</p>
-                                        </div>
-                                    </div>
-                                </div>
+                                {{-- The row's fields are the form's (the row's summary, the presets and the save read
+                                     them); EventPayment.vue draws and edits them, and TicketPaymentEditor says what
+                                     the owner has connected. --}}
+                                <event-payment :event="event" :is-pro="isPro" :ticket-choice="ticketChoice" :any-ticket-priced="anyTicketPriced"
+                                    :payment-warning="paymentWarning" :tickets-need-pro="ticketsNeedPro" :currencies="ticketPaymentSetup.currencies"
+                                    :setup="ticketPaymentSetup.payment"></event-payment>
                                 </div>
 
                                 {{-- What a buyer is asked and told. Titled "Registration form" on free registration,
@@ -5552,9 +5225,6 @@
       pass_cancel_hours_before: @json(__('messages.pass_cancel_hours_before')),
       save_event_first: @json(__('messages.save_event_first')),
       seating_bands_unmapped: @json(__('messages.seating_bands_unmapped')),
-      installments_does_not_fit: @json(__('messages.installments_does_not_fit')),
-      installment_preview: @json(__('messages.installment_preview')),
-      due_today: @json(__('messages.due_today')),
       boost_requires_name_and_date: @json(__('messages.boost_requires_name_and_date')),
       boost_past_event: @json(__('messages.boost_past_event')),
       confirm_remove_microsoft_calendar: @json(__('messages.confirm_remove_microsoft_calendar')),
@@ -5608,7 +5278,7 @@
     donation_custom: @json(! $canSeeTicketData || $event->donation_custom === null || (bool) $event->donation_custom),
     donation_line: @json($canSeeTicketData ? $event->donation_line : null),
     ticketFieldsTyped: @json((object) $ticketFieldsTyped),
-    gatewayCapabilities: @json($gatewayCapabilities),
+    ticketPaymentSetup: @json($ticketPayment->setup()),
     initiallyHidden: @json($event->exists && ($event->is_draft || $event->is_private)),
     showMoreSections: @json(! $isFirstEventRun),
     aboutOpen: @json($aboutOpenOnLoad),

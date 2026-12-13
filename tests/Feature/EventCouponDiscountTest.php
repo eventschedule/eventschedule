@@ -248,8 +248,11 @@ class EventCouponDiscountTest extends TestCase
             'hash' => UrlUtils::encodeId($event->id),
         ]))->assertOk()->getContent();
 
-        $this->assertStringContainsString('name="coupon_discount_type"', $html);
-        $this->assertStringContainsString('name="coupon_discount"', $html);
+        // The two fields are EventTicketsElsewhere.vue's, drawn where its tag is.
+        $this->assertStringContainsString('<event-tickets-elsewhere ', $html);
+        $elsewhere = file_get_contents(resource_path('js/pages/event-edit/EventTicketsElsewhere.vue'));
+        $this->assertStringContainsString('name="coupon_discount_type"', $elsewhere);
+        $this->assertStringContainsString('name="coupon_discount"', $elsewhere);
         $this->assertStringContainsString('coupon_discount_type: "fixed"', $html);
         $this->assertStringContainsString('coupon_discount: 15,', $html);
         $this->assertStringNotContainsString('coupon_discount: "15.000"', $html);
