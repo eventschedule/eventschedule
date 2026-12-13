@@ -388,7 +388,8 @@ class EventTextGenerator
 
     /**
      * What {price} says: getLowestPrice(), or a range typed under "Tickets elsewhere" as two bare
-     * figures ("60 - 80", "0 - 80" from free), since the template writes the currency itself.
+     * figures ("60 - 80", "0 - 80" from free), since the template writes the currency itself, or a
+     * starting price as "From 60".
      */
     public static function getPrice($event)
     {
@@ -396,6 +397,10 @@ class EventTextGenerator
             $elsewhere = (new EventPrices($event))->elsewherePrice();
             if ($elsewhere && $elsewhere['range']) {
                 return floatval($elsewhere['min']).' - '.floatval($elsewhere['max']);
+            }
+            // A starting price with no known top: "From 60", as the event page says "From ₪60".
+            if ($elsewhere && $elsewhere['open']) {
+                return __('messages.price_from', ['price' => floatval($elsewhere['min'])]);
             }
         }
 

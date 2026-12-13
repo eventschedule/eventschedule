@@ -12,6 +12,7 @@ use App\Services\Outbound\LinkPreview;
 use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleCustomFields;
+use App\Services\Ticketing\ElsewherePrice;
 use App\Services\Venues\StreetLine;
 use App\Utils\CountryUtils;
 use App\Utils\TextUtils;
@@ -244,6 +245,7 @@ final class EventParser
             'registration_url' => '',
             'ticket_price' => 'Price of admission (numeric value only, no currency symbol); the lowest price when several are given',
             'ticket_price_max' => 'Highest price, only when admission is a range or several prices (e.g. 80 for "60-80"); numeric value only, otherwise empty',
+            'ticket_price_from' => 'yes only when the source gives a starting price with no top ("from £60", "£60+"), otherwise empty',
             'ticket_currency' => 'Currency code (e.g., USD, EUR, ILS) if price is mentioned',
             'venue_name' => '',
             'venue_name_en' => 'English translation, only if the venue name is not English',
@@ -942,10 +944,12 @@ final class EventParser
      * The admission price of a parsed row as numbers. "$20", "20.00" and "20 USD" are 20; a range
      * ("60-80", "₪60 - ₪80", "60 to 80"), or a ticket_price_max the model answered, fills
      * ticket_price_max too, which is kept only above the price (App\Services\Ticketing\ElsewherePrice).
+     * A starting price with no top ("from 60", "60+", or the model's ticket_price_from) sets
+     * ticket_price_from.
      */
     private static function readTicketPrice(array $row, array $item): array
     {
-        unset($row['ticket_price_max']);
+        unset($row['ticket_price_max'], $row['ticket_price_from']);
         if (empty($item['ticket_price'])) {
             return $row;
         }
@@ -966,6 +970,13 @@ final class EventParser
         }
         if ($top !== null && $top > $row['ticket_price']) {
             $row['ticket_price_max'] = $top;
+        } elseif ($row['ticket_price'] > 0) {
+            // A starting price with no top: the model said so, or the price itself says "from 60"
+            // or "60+". Kept only beside no top (App\Services\Ticketing\ElsewherePrice::settle()).
+            $said = $item['ticket_price_from'] ?? '';
+            if ($said === true || in_array(strtolower(trim((string) $said)), ['yes', 'true', '1'], true) || ElsewherePrice::saysFrom($priceValue)) {
+                $row['ticket_price_from'] = true;
+            }
         }
 
         return $row;

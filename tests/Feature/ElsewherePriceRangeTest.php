@@ -5,9 +5,11 @@ namespace Tests\Feature;
 use App\Http\Controllers\Traits\CalendarDataTrait;
 use App\Models\Event;
 use App\Models\Role;
+use App\Models\TicketPreset;
 use App\Models\User;
 use App\Services\Ai\EventParser;
 use App\Services\Graphics\EventTextGenerator;
+use App\Services\Imports\JsonLdEventUtils;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
@@ -286,5 +288,99 @@ class ElsewherePriceRangeTest extends TestCase
         $this->assertSame(['ticket_price' => 60.0, 'ticket_price_max' => 80.0], $read(['ticket_price' => '60', 'ticket_price_max' => '80']));
         $this->assertSame(['ticket_price' => 1250.5], $read(['ticket_price' => '$1,250.50 per table']));
         $this->assertSame(['ticket_price' => 80.0], $read(['ticket_price' => '80', 'ticket_price_max' => '60']), 'a top below the price is none');
+    }
+
+    /** "Starting price": a lowest price with no known top, and the row the import reads it into. */
+    private function startingPrice(array $attrs = []): Event
+    {
+        return $this->external(array_merge(['ticket_price_max' => null, 'ticket_price_from' => true], $attrs));
+    }
+
+    public function test_a_starting_price_reads_from_the_price_everywhere(): void
+    {
+        $event = $this->startingPrice();
+        $from = __('messages.price_from', ['price' => MoneyUtils::format(60, 'ILS')]);
+
+        $this->assertSame($from, (new EventPrices($event))->elsewherePriceText(true), 'the event page and a newsletter row');
+        $this->assertSame($from, (new EventPrices($event))->elsewherePriceText(false), 'a chip');
+        $this->assertSame($from, (new EventPrices($event))->elsewhereCardFields()['ticket_price_label'], "a list card's label");
+        $this->assertSame(__('messages.price_from', ['price' => 60]), EventTextGenerator::getPrice($event), '{price}');
+        $this->assertEquals(60, EventTextGenerator::getLowestPrice($event), 'a coupon still comes off the price');
+
+        $html = $this->get($this->guestEventUrl($this->role, $event))->assertOk()->getContent();
+        $this->assertStringContainsString(e($from), $html);
+    }
+
+    public function test_structured_data_offers_a_low_price_and_no_high_price(): void
+    {
+        $node = (new EventSchema($this->startingPrice()->fresh()))->schemaNode(null, $this->role, 'en');
+
+        $this->assertSame('AggregateOffer', $node['offers']['@type']);
+        $this->assertEquals(60, $node['offers']['lowPrice']);
+        $this->assertArrayNotHasKey('highPrice', $node['offers']);
+        $this->assertArrayNotHasKey('price', $node['offers']);
+    }
+
+    public function test_the_form_saves_a_starting_price_and_drops_it_beside_a_top_a_zero_or_no_price(): void
+    {
+        $event = $this->external(['ticket_price_max' => null]);
+
+        $this->save($event, ['ticket_price' => '60', 'ticket_price_max' => '', 'ticket_price_from' => '1'])->assertSessionHasNoErrors();
+        $this->assertTrue($event->fresh()->ticket_price_from);
+
+        $this->save($event, ['ticket_price' => '60', 'ticket_price_max' => '', 'ticket_price_from' => '0'])->assertSessionHasNoErrors();
+        $this->assertFalse($event->fresh()->ticket_price_from, 'switched off');
+
+        foreach ([['ticket_price' => '60', 'ticket_price_max' => '100'], ['ticket_price' => '0', 'ticket_price_max' => ''], ['ticket_price' => '', 'ticket_price_max' => '']] as $price) {
+            $event->forceFill(['ticket_price' => 60, 'ticket_price_max' => null, 'ticket_price_from' => true])->save();
+            $this->save($event, $price + ['ticket_price_from' => '1'])->assertSessionHasNoErrors();
+            $this->assertFalse($event->fresh()->ticket_price_from, 'dropped beside '.json_encode($price));
+        }
+    }
+
+    public function test_not_needed_and_a_preset_clear_a_starting_price(): void
+    {
+        $event = $this->startingPrice();
+        $this->save($event, ['registration_url' => '', 'ticket_price' => '', 'ticket_price_max' => '', 'ticket_price_from' => '0'])->assertSessionHasNoErrors();
+        $this->assertFalse($event->fresh()->ticket_price_from);
+
+        $preset = TicketPreset::create(['role_id' => $this->role->id, 'name' => 'Door', 'kind' => 'tickets', 'settings' => ['tickets' => [['type' => 'Door', 'price' => 20]]]]);
+        $this->assertSame(0, $preset->toEventInput()['ticket_price_from'], 'a preset names it, so the old one is not kept behind it');
+
+        $event = $this->startingPrice(['name' => 'Preset Night']);
+        $this->save($event, ['ticket_preset_id' => $preset->encodeId(), 'ticket_preset_apply' => '1', 'ticket_price' => '60', 'ticket_price_from' => '1'])
+            ->assertSessionHasNoErrors();
+        $this->assertFalse($event->fresh()->ticket_price_from);
+        $this->assertTrue((bool) $event->fresh()->tickets_enabled, 'the preset was applied');
+    }
+
+    public function test_a_refused_save_gives_the_starting_price_back(): void
+    {
+        $event = $this->external(['ticket_price_max' => null]);
+
+        $this->save($event, ['ticket_price' => '60', 'ticket_price_from' => '1', 'coupon_discount' => 'lots'])->assertSessionHasErrors('coupon_discount');
+        $html = $this->actingAs($this->owner)->get($this->editUrl($event))->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('/^\s*ticketFieldsTyped: (\{.*\}),\s*$/m', $html, $m));
+        $this->assertTrue(json_decode($m[1], true)['ticket_price_from']);
+        $elsewhere = file_get_contents(resource_path('js/pages/event-edit/EventTicketsElsewhere.vue'));
+        $this->assertStringContainsString('v-model="event.ticket_price_from"', $elsewhere);
+        $this->assertStringContainsString('name="ticket_price_from"', $elsewhere);
+    }
+
+    public function test_the_imports_read_a_starting_price(): void
+    {
+        $read = fn (array $item) => (new \ReflectionMethod(EventParser::class, 'readTicketPrice'))->invoke(null, $item, $item);
+
+        $this->assertSame(['ticket_price' => 60.0, 'ticket_price_from' => true], $read(['ticket_price' => 'from £60']));
+        $this->assertSame(['ticket_price' => 60.0, 'ticket_price_from' => true], $read(['ticket_price' => '£60+']));
+        $this->assertSame(['ticket_price' => 60.0, 'ticket_price_from' => true], $read(['ticket_price' => '60', 'ticket_price_from' => 'Yes']));
+        $this->assertSame(['ticket_price' => 60.0, 'ticket_price_max' => 80.0], $read(['ticket_price' => '60-80', 'ticket_price_from' => 'yes']), 'never beside a top');
+        $this->assertSame(['ticket_price' => 60.0], $read(['ticket_price' => '60']));
+
+        $offer = fn (array $offers) => (new \ReflectionMethod(JsonLdEventUtils::class, 'offer'))->invoke(null, $offers);
+        $this->assertTrue($offer(['@type' => 'AggregateOffer', 'lowPrice' => '60', 'priceCurrency' => 'GBP'])['price_from']);
+        $this->assertFalse($offer(['@type' => 'AggregateOffer', 'lowPrice' => '60', 'highPrice' => '80'])['price_from']);
+        $this->assertFalse($offer(['@type' => 'Offer', 'price' => '60'])['price_from']);
     }
 }

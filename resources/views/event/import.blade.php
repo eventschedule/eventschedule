@@ -965,6 +965,18 @@
                                     v-bind:readonly="savedEvents[idx]"
                                     :placeholder="__('messages.ticket_price_max_placeholder')" :aria-label="__('messages.ticket_price_max')" />
                             </div>
+                            {{-- "Starting price": a lowest price with no known top ("from £60"), as the
+                                 event form offers it. Only while a price above zero is typed and no top. --}}
+                            <div class="mt-2 flex items-center gap-3"
+                                v-if="Number(preview.parsed[idx].ticket_price) > 0 && (preview.parsed[idx].ticket_price_max === '' || preview.parsed[idx].ticket_price_max === null || preview.parsed[idx].ticket_price_max === undefined)">
+                                <label class="relative w-11 h-6 cursor-pointer flex-shrink-0">
+                                    <input type="checkbox" class="sr-only peer" :id="'ticket_price_from_' + idx"
+                                        v-model="preview.parsed[idx].ticket_price_from" v-bind:disabled="savedEvents[idx]">
+                                    <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 rounded-full peer-checked:bg-[var(--brand-button-bg)] transition-colors"></div>
+                                    <div class="absolute top-0.5 ltr:left-0.5 rtl:right-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200 peer-checked:ltr:translate-x-5 peer-checked:rtl:-translate-x-5"></div>
+                                </label>
+                                <label :for="'ticket_price_from_' + idx" class="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">{{ __('messages.ticket_price_from') }}</label>
+                            </div>
                             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.external_price_help') }}</p>
                         </div>
 

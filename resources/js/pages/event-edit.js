@@ -1441,6 +1441,7 @@ if (EventEditConfig.saveAsTemplate) {
           e.registration_url = '';
           e.ticket_price = null;
           e.ticket_price_max = null;
+          e.ticket_price_from = false;
           e.coupon_code = '';
           e.coupon_discount = null;
         }
@@ -1550,7 +1551,7 @@ if (EventEditConfig.saveAsTemplate) {
         var e = this.event;
         if (was === 'external') {
           // Kept aside, so pressing the tile again brings them back.
-          this.externalStash = { registration_url: e.registration_url, ticket_price: e.ticket_price, ticket_price_max: e.ticket_price_max, coupon_code: e.coupon_code, coupon_discount: e.coupon_discount };
+          this.externalStash = { registration_url: e.registration_url, ticket_price: e.ticket_price, ticket_price_max: e.ticket_price_max, ticket_price_from: e.ticket_price_from, coupon_code: e.coupon_code, coupon_discount: e.coupon_discount };
           // The other choices send these along from hidden fields the browser does not check, so
           // one left half-typed here ("not a link") goes back to what the event was saved with:
           // nobody could see it there to fix it. The tile brings what was typed back.
@@ -1575,6 +1576,7 @@ if (EventEditConfig.saveAsTemplate) {
             e.registration_url = '';
             e.ticket_price = null;
             e.ticket_price_max = null;
+            e.ticket_price_from = false;
             e.coupon_code = '';
             e.coupon_discount = null;
           }

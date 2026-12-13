@@ -5,6 +5,7 @@ namespace App\Services\Events;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Ticketing\ElsewherePrice;
 use App\Services\Ticketing\TicketPresets;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
@@ -346,6 +347,8 @@ final class FlyerHandoff
             if (! $free && ($amounts = self::amounts($price))) {
                 $event->ticket_price = min($amounts);
                 $event->ticket_price_max = max($amounts) > min($amounts) ? max($amounts) : null;
+                // "From £60" or "£60+" on the flyer: a starting price with no top.
+                $event->ticket_price_from = $event->ticket_price_max === null && min($amounts) > 0 && ElsewherePrice::saysFrom($price);
                 $event->ticket_currency_code = self::currency($price, (string) $event->ticket_currency_code);
             }
 

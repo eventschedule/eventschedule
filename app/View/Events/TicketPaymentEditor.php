@@ -171,7 +171,7 @@ final class TicketPaymentEditor
             ],
             'words' => $this->words([
                 'registration_url', 'registration_url_help', 'price', 'ticket_price_max', 'ticket_price_max_placeholder',
-                'external_price_help', 'coupon_code', 'label_optional_suffix', 'discount', 'coupon_discount_help',
+                'ticket_price_from', 'ticket_price_from_help', 'external_price_help', 'coupon_code', 'label_optional_suffix', 'discount', 'coupon_discount_help',
             ]) + ($this->currencyLocked ? $this->words(['currency_locked_after_sales']) : []),
         ];
     }

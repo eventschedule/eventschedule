@@ -385,6 +385,10 @@ final class EventSchema
             if ($elsewhere['range']) {
                 unset($offer['price']);
                 $offer = ['@type' => 'AggregateOffer', 'lowPrice' => $price, 'highPrice' => round($elsewhere['max'], 2)] + $offer;
+            } elseif ($elsewhere['open']) {
+                // A starting price ("From 60"): the lowest is known and the top is not, so no highPrice.
+                unset($offer['price']);
+                $offer = ['@type' => 'AggregateOffer', 'lowPrice' => $price] + $offer;
             }
 
             return [[$offer], $price <= 0];

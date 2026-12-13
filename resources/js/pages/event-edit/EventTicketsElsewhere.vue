@@ -8,6 +8,7 @@
     <input type="hidden" name="registration_url" :value="event.registration_url || ''">
     <input type="hidden" name="ticket_price" :value="event.ticket_price === null || event.ticket_price === undefined ? '' : event.ticket_price">
     <input type="hidden" name="ticket_price_max" :value="event.ticket_price_max === null || event.ticket_price_max === undefined ? '' : event.ticket_price_max">
+    <input type="hidden" name="ticket_price_from" :value="event.ticket_price_from ? 1 : 0">
     <input type="hidden" name="coupon_code" :value="event.coupon_code || ''">
     <input type="hidden" name="coupon_discount_type" :value="event.coupon_discount_type || 'fixed'">
     <input type="hidden" name="coupon_discount" :value="event.coupon_discount === null || event.coupon_discount === undefined ? '' : event.coupon_discount">
@@ -50,6 +51,22 @@
         </div>
     </div>
     <ul v-if="errors.ticket_price_max && errors.ticket_price_max.length" class="text-sm text-red-600 dark:text-red-400 space-y-1 mt-2"><li v-for="(message, i) in errors.ticket_price_max" :key="i">{{ message }}</li></ul>
+    <!-- "Starting price": a lowest price with no known top ("From £60"). Offered only while a price
+         above zero is typed and "Up to" is empty: a top already makes it a range, which says
+         "From" where room is short, so the server drops the flag beside one (ElsewherePrice::settle()).
+         Hidden, it still posts what it holds, and the server decides. -->
+    <input type="hidden" name="ticket_price_from" :value="event.ticket_price_from && startingPriceOffered ? 1 : 0">
+    <div v-if="startingPriceOffered" class="mt-3">
+        <div class="flex items-center gap-3">
+            <label class="relative w-11 h-6 cursor-pointer flex-shrink-0">
+                <input id="ticket_price_from" type="checkbox" v-model="event.ticket_price_from" class="sr-only peer">
+                <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 rounded-full peer-checked:bg-[var(--brand-button-bg)] peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--brand-blue)] transition-colors"></div>
+                <div class="absolute top-0.5 ltr:left-0.5 rtl:right-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200 peer-checked:ltr:translate-x-5 peer-checked:rtl:-translate-x-5"></div>
+            </label>
+            <label for="ticket_price_from" class="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">{{ words.ticket_price_from }}</label>
+        </div>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 ms-14"><bdi>{{ startingPriceHelp }}</bdi></p>
+    </div>
     <!-- Locked once the event has taken money (EventFormPage::forOpen()). A disabled select
          posts nothing, so the save keeps the stored currency. -->
     <p v-if="currencyLocked && ! (errors.ticket_currency_code && errors.ticket_currency_code.length)" class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ words.currency_locked_after_sales }}</p>
@@ -82,8 +99,10 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
+
 // What a switched-off choice of the Tickets tab holds, still sent as hidden fields, and the fields
-// of "Tickets elsewhere" (a link, a price range, a coupon). Moved from event/edit (Tickets step 3
+// of "Tickets elsewhere" (a link, a price range or a starting price, a coupon). Moved from event/edit (Tickets step 3
 // of stage B). The event's fields and the choice are the form's: the tiles, the presets and the
 // summaries read them, so the event is edited in place.
 const props = defineProps({
@@ -91,9 +110,22 @@ const props = defineProps({
     ticketChoice: { type: String, default: null },
     currencies: { type: Array, required: true },
     setup: { type: Object, required: true },
+    // The form's MoneyUtils::format() (formatMoney()), so the help line says the price as the
+    // event page will.
+    formatMoney: { type: Function, required: true },
 });
 
 const words = props.setup.words;
 const errors = props.setup.errors;
 const currencyLocked = props.setup.currencyLocked;
+
+const filled = (value) => value !== '' && value !== null && value !== undefined;
+
+// "Starting price" is offered while a price above zero is typed and "Up to" is empty.
+const startingPriceOffered = computed(() => filled(props.event.ticket_price) && Number(props.event.ticket_price) > 0
+    && ! filled(props.event.ticket_price_max));
+
+// "Shows "From £60" where the price is listed.", in the currency chosen above.
+const startingPriceHelp = computed(() => words.ticket_price_from_help.split(':price')
+    .join(props.formatMoney(props.event.ticket_price, props.event.ticket_currency_code)));
 </script>

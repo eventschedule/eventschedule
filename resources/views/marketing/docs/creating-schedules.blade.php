@@ -1931,8 +1931,8 @@ example.eventschedule.com/summer-concert</code></pre>
                     </tr>
                     <tr>
                         <td><code class="doc-inline-code">{price}</code></td>
-                        <td>Lowest ticket price. Empty when the event is free. A price range typed under Tickets elsewhere gives both ends</td>
-                        <td>10 or 60 - 80</td>
+                        <td>Lowest ticket price. Empty when the event is free. A price range typed under Tickets elsewhere gives both ends, and a starting price reads "From 60"</td>
+                        <td>10, 60 - 80 or From 60</td>
                     </tr>
                     <tr>
                         <td><code class="doc-inline-code">{coupon_code}</code></td>

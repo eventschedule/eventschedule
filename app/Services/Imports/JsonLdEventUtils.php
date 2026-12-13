@@ -364,6 +364,7 @@ class JsonLdEventUtils
             'registration_url' => $registration,
             'ticket_price' => $offer['price'],
             'ticket_price_max' => $offer['price_max'],
+            'ticket_price_from' => $offer['price_from'] ? 'yes' : '',
             'ticket_currency' => $offer['currency'],
             'category_name' => $category,
             'image_url' => self::absolute(self::image($node['image'] ?? null), $pageUrl) ?: null,
@@ -472,13 +473,14 @@ class JsonLdEventUtils
 
     /**
      * The first priced offer, and the top of its range where it is an AggregateOffer with a
-     * highPrice above its price (the event form's "60 - 80" under Tickets elsewhere).
+     * highPrice above its price (the event form's "60 - 80" under Tickets elsewhere), or a
+     * starting price where it gives a lowPrice and no highPrice.
      *
-     * @return array{url: string, price: string, price_max: string, currency: string}
+     * @return array{url: string, price: string, price_max: string, price_from: bool, currency: string}
      */
     private static function offer(mixed $offers): array
     {
-        $result = ['url' => '', 'price' => '', 'price_max' => '', 'currency' => ''];
+        $result = ['url' => '', 'price' => '', 'price_max' => '', 'price_from' => false, 'currency' => ''];
 
         foreach (self::listOf($offers) as $offer) {
             if (! is_array($offer)) {
@@ -493,6 +495,9 @@ class JsonLdEventUtils
                 $result['currency'] = self::text($offer['priceCurrency'] ?? '');
                 $high = self::text($offer['highPrice'] ?? '');
                 $result['price_max'] = is_numeric($high) && (float) $high > (float) $price ? $high : '';
+                // A lowPrice with no highPrice is a starting price ("From 60", the form's
+                // "Starting price"); a highPrice equal to it is one price.
+                $result['price_from'] = ! isset($offer['price']) && isset($offer['lowPrice']) && $high === '';
             }
         }
 

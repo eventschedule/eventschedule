@@ -518,9 +518,9 @@
   if ($ticketPanelPosted) {
       $postedNow = (array) session()->getOldInput();
       $choiceCameBack = old('tickets_enabled') ? 'tickets' : (old('rsvp_enabled') ? 'rsvp' : 'external');
-      $elsewhereFields = ['registration_url', 'ticket_price', 'ticket_price_max', 'coupon_code', 'coupon_discount_type', 'coupon_discount'];
+      $elsewhereFields = ['registration_url', 'ticket_price', 'ticket_price_max', 'ticket_price_from', 'coupon_code', 'coupon_discount_type', 'coupon_discount'];
       $typedKinds = [
-          'rsvp_limit' => 'number', 'registration_url' => 'text', 'ticket_price' => 'number', 'ticket_price_max' => 'number',
+          'rsvp_limit' => 'number', 'registration_url' => 'text', 'ticket_price' => 'number', 'ticket_price_max' => 'number', 'ticket_price_from' => 'switch',
           'coupon_code' => 'text', 'coupon_discount_type' => 'choice', 'coupon_discount' => 'number',
           'ticket_currency_code' => 'choice', 'payment_method' => 'choice', 'payment_instructions' => 'text',
           'total_tickets_mode' => 'choice', 'seating_plan_id' => 'text',
@@ -574,6 +574,7 @@
       'registration_url' => (string) $event->registration_url,
       'ticket_price' => $event->ticket_price,
       'ticket_price_max' => $event->ticket_price_max,
+      'ticket_price_from' => (bool) $event->ticket_price_from,
       'coupon_code' => (string) $event->coupon_code,
       'coupon_discount' => $event->coupon_discount,
   ] : new \stdClass;
@@ -3041,7 +3042,7 @@
                                  EventTicketsElsewhere.vue. The event's fields are the form's (the tiles, the presets and
                                  the summaries read them). --}}
                             <event-tickets-elsewhere :event="event" :ticket-choice="ticketChoice" :currencies="ticketPaymentSetup.currencies"
-                                :setup="ticketPaymentSetup.elsewhere"></event-tickets-elsewhere>
+                                :setup="ticketPaymentSetup.elsewhere" :format-money="formatMoney"></event-tickets-elsewhere>
                             <div v-show="event.tickets_enabled || event.rsvp_enabled">
 
                                 {{-- Paid selling is Pro/Enterprise. Free schedules keep unlimited free

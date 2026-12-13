@@ -228,6 +228,7 @@ class TicketPreset extends Model
             'registration_url' => null,
             'ticket_price' => null,
             'ticket_price_max' => null,
+            'ticket_price_from' => 0,
             'coupon_code' => null,
             'coupon_discount_type' => 'fixed',
             'coupon_discount' => null,

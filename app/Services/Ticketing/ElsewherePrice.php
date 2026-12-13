@@ -11,6 +11,8 @@ use Illuminate\Validation\Validator;
  * may be a range: `ticket_price` is the lowest, `ticket_price_max` the highest ("60 - 80":
  * presale and door, or several types on the other site). The top is optional, and is stored only
  * above the lowest price: one price is `ticket_price` alone, with `ticket_price_max` null.
+ * `ticket_price_from` ("Starting price") marks a price with no known top ("From 60"); it is kept
+ * only beside a price above zero and no top.
  *
  * What the range SAYS is EventPrices::elsewherePrice(), worded by the same rule as tickets sold
  * here (EventPrices::priceWording()). Whatever needs one number (a slug, a coupon's base, the
@@ -56,6 +58,15 @@ final class ElsewherePrice
     }
 
     /**
+     * Whether a price as a source writes it is a starting price with no top: "from £60", "ab 60 €",
+     * "desde 60", "vanaf €60", "£60+". Read by the AI import and the flyer maker.
+     */
+    public static function saysFrom(string $price): bool
+    {
+        return preg_match('/^\W*(?:from|starting\s+(?:at|from)|ab|desde|dès|à\s+partir\s+de|a\s+partir\s+de|a\s+partire\s+da|vanaf|alates|от|من|החל\s+מ|מ־)(?=[\s\d\p{Sc}])|[\d,.]+\s*\p{Sc}?\s*\+/iu', trim($price)) === 1;
+    }
+
+    /**
      * Keeps the stored pair one of the two shapes: a top equal to the lowest price is one price,
      * and a top with no lowest price beside it (the price cleared, "Not needed" pressed, a preset
      * applied) goes with it. Read raw, because a blank would fail the decimal cast on the way out.
@@ -63,13 +74,18 @@ final class ElsewherePrice
     public static function settle(Event $event): void
     {
         $max = $event->getAttributes()['ticket_price_max'] ?? null;
-        if ($max === null) {
-            return;
+        $min = $event->getAttributes()['ticket_price'] ?? null;
+        $hasMin = $min !== null && $min !== '' && is_numeric($min);
+
+        if ($max !== null && ($max === '' || ! is_numeric($max) || ! $hasMin || (float) $max <= (float) $min)) {
+            $event->ticket_price_max = null;
         }
 
-        $min = $event->getAttributes()['ticket_price'] ?? null;
-        if ($max === '' || ! is_numeric($max) || $min === null || $min === '' || ! is_numeric($min) || (float) $max <= (float) $min) {
-            $event->ticket_price_max = null;
+        // "Starting price" says the top is unknown: it goes with a top typed beside it (a range
+        // already says "From" where room is short), and with no price, or a free one ("From Free"
+        // is not a thing).
+        if ($event->ticket_price_from && (! $hasMin || (float) $min <= 0 || $event->ticket_price_max !== null)) {
+            $event->ticket_price_from = false;
         }
     }
 }

@@ -123,7 +123,7 @@ final class SaveEvent
      */
     public const TICKET_PANEL_FIELDS = [
         'tickets_enabled', 'rsvp_enabled', 'rsvp_limit',
-        'registration_url', 'ticket_currency_code', 'ticket_price', 'ticket_price_max',
+        'registration_url', 'ticket_currency_code', 'ticket_price', 'ticket_price_max', 'ticket_price_from',
         'coupon_code', 'coupon_discount_type', 'coupon_discount',
         'payment_method', 'payment_instructions',
         'installments_enabled', 'installment_count', 'installment_final_days_before', 'installment_min_order_amount',
@@ -846,7 +846,7 @@ final class SaveEvent
         // concrete boolean. Guarding on has() leaves an omitted flag at its model/DB default
         // (false), so a partial update is never silently reset.
         foreach ([
-            'tickets_enabled', 'rsvp_enabled',
+            'tickets_enabled', 'rsvp_enabled', 'ticket_price_from',
             'ask_phone', 'require_phone', 'country_code_phone',
             'individual_tickets', 'individual_ticket_fields',
             'sell_after_start', 'show_unavailable_tickets',

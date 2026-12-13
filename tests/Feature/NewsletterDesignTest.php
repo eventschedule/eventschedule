@@ -572,6 +572,7 @@ class NewsletterDesignTest extends TestCase
         $this->event($role, 'One Price Night', 5, 20, $elsewhere + ['ticket_price' => 25]);
         $this->event($role, 'Free To Night', 6, 20, $elsewhere + ['ticket_price' => 0, 'ticket_price_max' => 30]);
         $this->event($role, 'No Link Night', 7, 20, ['ticket_price' => 25, 'ticket_currency_code' => 'USD']);
+        $this->event($role, 'From Night', 8, 20, $elsewhere + ['ticket_price' => 40, 'ticket_price_from' => true]);
 
         $rows = $this->rows($role);
 
@@ -579,6 +580,7 @@ class NewsletterDesignTest extends TestCase
         $this->assertSame('$25', $rows['One Price Night']['price']);
         $this->assertSame('Free - $30', $rows['Free To Night']['price']);
         $this->assertNull($rows['No Link Night']['price'], 'the event page shows no price without a link to buy at');
+        $this->assertSame('From $40', $rows['From Night']['price'], 'a starting price');
         $this->assertFalse($rows['Range Night']['buy'], 'the button opens the event page, which links out');
     }
 

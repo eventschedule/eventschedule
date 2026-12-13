@@ -586,6 +586,7 @@
             ['Money and links', [
                 ['ticket_price', 'The number only, with no currency symbol. The lowest, where there are several.'],
                 ['ticket_price_max', 'The highest price, only when the source gives a range ("60-80").'],
+                ['ticket_price_from', 'Yes when the source gives a starting price with no top ("from 60", "60+").'],
                 ['ticket_currency', 'A currency code, when a price was mentioned.'],
                 ['registration_url', 'Kept as the registration link, and its preview image becomes the event image.'],
             ]],
