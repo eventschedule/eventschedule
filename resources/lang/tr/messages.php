@@ -9644,4 +9644,7 @@ return [
     'flyer_guide_tickets_link' => 'Afişinizdeki bağlantı, biletlerin satıldığı yer olarak dolduruldu. Bunun yerine biletleri burada satın ya da ücretsiz kayıt alın.',
     'flyer_guide_tickets_price' => 'Afişinizde ":price" yazıyor. Biletleri burada satın, satıldıkları yere bağlantı verin ya da Bilet yok seçeneğini seçin.',
     'flyer_guide_tickets_free' => 'Afişiniz ücretsiz olduğunu söylüyor. Misafir listesi için ücretsiz kayıt alın ya da Bilet yok olarak bırakın.',
+    'all_cities' => 'Tüm şehirler',
+    'all_of_month' => ':month ayının tamamı',
+    'dates_pill' => 'Tarihler',
 ];
