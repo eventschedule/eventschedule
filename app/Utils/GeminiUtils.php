@@ -578,7 +578,7 @@ class GeminiUtils
             'short_description_en' => 'English translation, only if the short_description is not English',
             'event_date_time' => 'YYYY-MM-DD HH:MM',
             'event_duration' => 'in hours',
-            'event_details' => 'In original language, using markdown formatting with as much accurate text as possible describing the event',
+            'event_details' => 'The event\'s full description as the page or text writes it: every paragraph about this event, in its own words and order, as markdown. Never summarise, shorten or rewrite. Leave out navigation, cookie and newsletter text, and other events',
             'event_address' => 'Only the street line: the building number and street name, and a unit or floor if given. Never include the city, state or region, postal code or country, which have their own fields',
             'event_address_en' => 'English translation, only if the event address is not English',
             'event_city' => '',

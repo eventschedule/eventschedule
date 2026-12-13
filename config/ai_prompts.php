@@ -84,7 +84,13 @@ return [
         'base' => "Act as a precise data extraction API. Parse the event details from this :source message into the exact fields below.\n",
         'footer' => "\nThe date today is :today.\nThe event date is either :this_month or :next_month.\nIf no specific time is mentioned, default to 20:00 (8pm).\nIf multiple distinct performers are listed, separate them into multiple events.\nCRITICAL: Return ONLY raw JSON. Do not use markdown blocks. Your entire response must start exactly with { or [ and end exactly with } or ].",
         // For the text of a web page, which lists events among navigation and everything else.
-        'footer_page' => "\nThe date today is :today.\nThis is the text of a web page. Return one object for each upcoming event it lists, in the order they appear, and ignore navigation, past events and anything that is not an event. If it lists no events, return [].\nEvents are upcoming: when a date has no year, or names only a weekday, use the nearest date on or after today that fits.\nIf no specific time is mentioned, default to 20:00 (8pm).\nCRITICAL: Return ONLY raw JSON. Do not use markdown blocks. Your entire response must start exactly with { or [ and end exactly with } or ].",
+        'footer_page' => "\nThe date today is :today.\nThis is the text of a web page. Return one object for each upcoming event it lists, in the order they appear, and ignore navigation, past events and anything that is not an event. If it lists no events, return [].\nWhen the page is about one event, event_details is its whole description.\nEvents are upcoming: when a date has no year, or names only a weekday, use the nearest date on or after today that fits.\nIf no specific time is mentioned, default to 20:00 (8pm).\nCRITICAL: Return ONLY raw JSON. Do not use markdown blocks. Your entire response must start exactly with { or [ and end exactly with } or ].",
+    ],
+
+    // A page's one event whose own event data carried only a summary (App\Services\FullDescription):
+    // the description is copied from the page, never written, and checked against the page in code.
+    'event_description' => [
+        'base' => "This is the text of a web page about one event, \":event_name\". Copy this event's full description from the page, word for word, as markdown: every paragraph about this event, in its own words, order and language. Do not summarise, translate, shorten or add anything. Leave out navigation, dates and prices listed on their own, ticket buttons, cookie and newsletter text, and other events. If the page has no more than this summary, return an empty description:\n:summary\n\nPage text:\n:text",
     ],
 
     'event_parts' => [

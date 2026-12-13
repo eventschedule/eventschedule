@@ -113,7 +113,7 @@ class LinkImportDocsClaimTest extends TestCase
             $this->assertStringContainsString($limit, $section, "The section on what the import reads no longer says: {$limit}");
         }
         $answer = Str::between($page, "'q' => 'What can the AI parser read?'", '],');
-        foreach (['a link you paste on your own import screen', 'uses no AI at all', 'Facebook and Instagram', 'only loads its events after it opens'] as $limit) {
+        foreach (['a link you paste on your own import screen', 'is read directly with no AI', 'only a short summary', 'Facebook and Instagram', 'only loads its events after it opens'] as $limit) {
             $this->assertStringContainsString($limit, $answer, "The FAQ on what the parser reads no longer says: {$limit}");
         }
         $this->assertStringContainsString('their form does not take is a link', $page);

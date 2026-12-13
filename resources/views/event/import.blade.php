@@ -919,6 +919,9 @@
                                 dir="auto"
                                 class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm"
                                 v-bind:readonly="savedEvents[idx]">@{{ preview.parsed[idx].event_details }}</textarea>
+                            {{-- A link to one event whose page carried only a summary of it
+                                 (App\Services\FullDescription). --}}
+                            <p v-if="preview.parsed[idx].summary_only" class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ __('messages.import_summary_only') }}</p>
                         </div>
 
                         <!-- Price -->
