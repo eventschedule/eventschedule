@@ -9573,4 +9573,6 @@ return [
     'flyer_guide_tickets_price' => 'Sinu flaieril on kirjas „:price“. Müü pileteid siin, lisa link sinna, kus neid müüakse, või vali „Pileteid pole“.',
     'flyer_guide_tickets_free' => 'Sinu flaieri järgi on üritus tasuta. Võta külalisnimekirja jaoks vastu tasuta registreerumisi või jäta valikuks „Pileteid pole“.',
     'all_cities' => 'Kõik linnad',
+    'all_of_month' => 'Kogu :month',
+    'dates_pill' => 'Kuupäevad',
 ];

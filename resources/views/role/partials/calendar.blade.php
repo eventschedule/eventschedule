@@ -305,8 +305,11 @@
     // arrived with them and pushed the list down. Its room is kept while they load when the
     // schedule has sub-schedules or events in more than one category (past ones included: a
     // row that then turns out empty moves up once, which is rarer than one that appears).
+    // A list that opens on events on more than one day has its Dates pill there too
+    // (role/partials/quick-pills), told by the upcoming rows the page already has.
     $expectChips = $guestRows && ! $guestEmbed && isset($role) && $role->exists && (
         count($groupsForVue) > 1
+        || ($initialView === 'list' && isset($upcoming) && count($upcoming) > 1)
         || $role->events()->whereNotNull('events.category_id')->distinct()->limit(2)->pluck('events.category_id')->count() > 1
     );
 
@@ -395,6 +398,19 @@
     $cityParam = is_string(request()->query('city')) ? mb_scrub(mb_substr(request()->query('city'), 0, 255), 'UTF-8') : '';
     $initialCity = \App\Queries\Events\GuestCalendarEvents::cityKey($cityParam);
     $initialCityLabel = $initialCity === '' ? '' : trim(preg_replace('/\s+/u', ' ', $cityParam) ?? '');
+
+    // ?when= (a button of the When filter, worked out again from today by the page) or
+    // ?from=&to= (days picked), the list's dates in a shared link. Only a real day passes.
+    $dayParam = function (string $name) {
+        $value = request()->query($name);
+
+        return is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $value : '';
+    };
+    $initialDates = [
+        'when' => in_array(request()->query('when'), ['today', 'tomorrow', 'weekend', 'week', 'month'], true) ? request()->query('when') : '',
+        'from' => $dayParam('from'),
+        'to' => $dayParam('to'),
+    ];
     $initialCustomFilterLabels = (object) $initialCustomFilterLabels;
     $searchableCustomFields = (object) $searchableCustomFields;
 
@@ -650,7 +666,7 @@
      schedule's sub-schedules are known at once, and the events can arrive before the list has
      finished loading), or the page drew both rows for a moment. Hidden on a laptop where the
      month opens, as the row it stands for is (gk-pills-desk-off). --}}
-<div v-if="isLoadingEvents && quickChips.length <= 1" class="gk-pills gk-pills-wait {{ $initialView === 'calendar' ? 'gk-pills-desk-off' : '' }}" aria-hidden="true">
+<div v-if="isLoadingEvents && quickChips.length <= 1 && !menuPillsShown" class="gk-pills gk-pills-wait {{ $initialView === 'calendar' ? 'gk-pills-desk-off' : '' }}" aria-hidden="true">
     @for ($p = 0; $p < 4; $p++)<span class="gk-pill"></span>@endfor
 </div>
 @endif
@@ -2505,7 +2521,9 @@ window.ScheduleCalendarConfig = {
     filterChipLabels: @json($filterChipLabels),
     // The When filter's weekend, by the schedule's own language (setDatePreset()).
     weekendDays: @json($weekendDaysForVue),
-    dateLabels: @json(['any_time' => __('messages.any_time'), 'today' => __('messages.today'), 'tomorrow' => __('messages.tomorrow'), 'this_weekend' => __('messages.this_weekend'), 'next_7_days' => __('messages.next_7_days'), 'choose_dates' => __('messages.choose_dates')]),
+    dateLabels: @json(['any_time' => __('messages.any_time'), 'today' => __('messages.today'), 'tomorrow' => __('messages.tomorrow'), 'this_weekend' => __('messages.this_weekend'), 'next_7_days' => __('messages.next_7_days'), 'this_month' => __('messages.this_month'), 'choose_dates' => __('messages.choose_dates'), 'all_of_month' => __('messages.all_of_month'), 'dates_pill' => __('messages.dates_pill')]),
+    // ?when= or ?from=&to= (applyDates()).
+    initialDates: @json($initialDates),
     eventsLabel: @json($label('events')),
     pageMonth: {{ $month }},
     pageYear: {{ $year }},

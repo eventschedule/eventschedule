@@ -9572,4 +9572,6 @@ return [
     'flyer_guide_tickets_price' => 'Tu flyer dice «:price». Vende entradas aquí, enlaza al sitio donde se venden o elige «Sin entradas».',
     'flyer_guide_tickets_free' => 'Tu flyer dice que es gratis. Acepta registros gratuitos para tener una lista de invitados o déjalo en «Sin entradas».',
     'all_cities' => 'Todas las ciudades',
+    'all_of_month' => 'Todo :month',
+    'dates_pill' => 'Fechas',
 ];

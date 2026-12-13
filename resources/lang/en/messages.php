@@ -9645,4 +9645,6 @@ return [
     'flyer_guide_tickets_price' => 'Your flyer says ":price". Sell tickets here, link to where they are sold, or choose No tickets.',
     'flyer_guide_tickets_free' => 'Your flyer says it is free. Take free sign-ups for a guest list, or leave it at No tickets.',
     'all_cities' => 'All cities',
+    'all_of_month' => 'All of :month',
+    'dates_pill' => 'Dates',
 ];

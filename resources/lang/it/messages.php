@@ -9571,4 +9571,6 @@ return [
     'flyer_guide_tickets_price' => 'Il tuo volantino dice «:price». Vendi i biglietti qui, inserisci il link a dove sono in vendita, oppure scegli «Nessun biglietto».',
     'flyer_guide_tickets_free' => 'Il tuo volantino dice che è gratuito. Accetta registrazioni gratuite per avere una lista degli ospiti, oppure lascia «Nessun biglietto».',
     'all_cities' => 'Tutte le città',
+    'all_of_month' => 'Tutto :month',
+    'dates_pill' => 'Date',
 ];

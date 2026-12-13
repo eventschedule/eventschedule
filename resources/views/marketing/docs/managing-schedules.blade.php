@@ -211,7 +211,7 @@
                     </tr>
                     <tr>
                         <td><strong>When</strong></td>
-                        <td>On your public schedule's list only: <strong>Today</strong>, <strong>Tomorrow</strong>, <strong>This weekend</strong> (Thursday to Saturday on a schedule in Hebrew, Friday and Saturday in Arabic, Friday to Sunday otherwise), <strong>Next 7 days</strong>, or <strong>Choose dates</strong>, a calendar where one day pressed shows that day and a second one ends the range. Days are your schedule's own, whatever the visitor's clock says</td>
+                        <td>On your public schedule's list only: <strong>Today</strong>, <strong>Tomorrow</strong>, <strong>This weekend</strong> (Thursday to Saturday on a schedule in Hebrew, Friday and Saturday in Arabic, Friday to Sunday otherwise), <strong>Next 7 days</strong>, <strong>This month</strong>, or <strong>Choose dates</strong>, a calendar where one day pressed shows that day and a second one ends the range, and <strong>All of [month]</strong> under it takes the whole month the calendar shows. Days are your schedule's own, whatever the visitor's clock says. The dates are kept in the address (<code>?when=weekend</code>, or <code>?from=2026-03-01&amp;to=2026-03-31</code> for days picked), so a dated list is a link you can share; a button such as This weekend always means the coming one when the link is opened</td>
                     </tr>
                     <tr>
                         <td><strong>City</strong></td>
@@ -223,11 +223,14 @@
                     </tr>
                     <tr>
                         <td><strong>Copy Link</strong></td>
-                        <td>Offered once a category, city or custom field filter is chosen. It copies your schedule's public address with that filter applied, ready to share or turn into a QR code</td>
+                        <td>Offered once a category, city, dates or custom field filter is chosen. It copies your schedule's public address with that filter applied, ready to share or turn into a QR code</td>
                     </tr>
                 </tbody>
             </table>
         </div>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">
+            Above your public schedule's list, a <strong class="text-gray-900 dark:text-white">Dates</strong> pill and, where your events are in two or more cities, a <strong class="text-gray-900 dark:text-white">City</strong> pill open the panel on their section and show what is chosen, before the sub-schedule or category pills.
+        </p>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
             While a filter or search is active, a row of <strong class="text-gray-900 dark:text-white">filter chips</strong> above the calendar shows what is applied; remove one with its <strong class="text-gray-900 dark:text-white">&times;</strong> or use <strong class="text-gray-900 dark:text-white">Clear Filters</strong>. Past events are left out of the list until the filters are cleared. A sub-schedule chosen on its own shows no chips: the count on the button is what says it is on.
         </p>

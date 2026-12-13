@@ -9574,4 +9574,6 @@ return [
     'flyer_guide_tickets_price' => 'Op je flyer staat ‘:price’. Verkoop hier tickets, link naar waar ze worden verkocht, of kies ‘Geen tickets’.',
     'flyer_guide_tickets_free' => 'Volgens je flyer is het gratis. Neem gratis aanmeldingen aan voor een gastenlijst, of laat het op ‘Geen tickets’.',
     'all_cities' => 'Alle steden',
+    'all_of_month' => 'Heel :month',
+    'dates_pill' => 'Datums',
 ];

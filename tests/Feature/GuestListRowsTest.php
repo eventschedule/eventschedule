@@ -362,7 +362,7 @@ class GuestListRowsTest extends TestCase
         $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
         $html = $this->get('/'.$this->role->subdomain)->assertOk()->getContent();
 
-        $start = strpos($html, '<div v-if="quickChips.length > 1"');
+        $start = strpos($html, '<div v-if="quickChips.length > 1 || menuPillsShown"');
         $this->assertNotFalse($start);
         $row = substr($html, $start, strpos($html, '</div>', $start) - $start);
         // Sub-schedules where the schedule has them, its categories otherwise: one press each.
@@ -380,7 +380,8 @@ class GuestListRowsTest extends TestCase
         // "As it loaded" is read when the app starts, never on the first change: read then, a
         // page that loads already filtered took the filtered state for the unfiltered one and
         // hid the card exactly when nothing was chosen.
-        $this->assertSame(1, preg_match('/created\(\) \{\s*this\.leadFilterKeyAtLoad = this\.leadFilterKey;\s*\}/', $script));
+        // (Only the dates of the address are read ahead of it, so the page as it loaded includes them.)
+        $this->assertSame(1, preg_match('/created\(\) \{\s*(?:\/\/[^\n]*\n\s*if \(this\.route === \'guest\'\) \{\s*this\.applyDates\(ScheduleCalendarConfig\.initialDates\);\s*\}\s*)?this\.leadFilterKeyAtLoad = this\.leadFilterKey;\s*\}/', $script));
         $this->assertStringContainsString('data-lead-wrap', file_get_contents(resource_path('views/role/show-guest.blade.php')));
 
         // An embed is the list alone.
@@ -461,9 +462,10 @@ class GuestListRowsTest extends TestCase
         // As far as the past rows had grown, too: the page would come back shorter than it was left.
         $this->assertStringContainsString('this.pastRowLimit = Math.max(this.pastRowLimit, left.pastLimit || 0);', $script);
 
-        // A venue, Free, Online, a search and dates are not in the address: Back returns the
-        // list without them, so a place measured in the narrowed list is not kept.
-        $this->assertSame(1, preg_match('/if \(this\.selectedVenue \|\| this\.showFreeOnly \|\| this\.showOnlineOnly \|\| this\.isSearching \|\| this\.dateFilterOn\) \{\s*sessionStorage\.removeItem\(this\.listMemoryKey\(\)\);\s*return;/', $script));
+        // A venue, Free, Online and a search are not in the address: Back returns the list
+        // without them, so a place measured in the narrowed list is not kept. A city and dates
+        // are in the address, so a list narrowed by them is.
+        $this->assertSame(1, preg_match('/if \(this\.selectedVenue \|\| this\.showFreeOnly \|\| this\.showOnlineOnly \|\| this\.isSearching\) \{\s*sessionStorage\.removeItem\(this\.listMemoryKey\(\)\);\s*return;/', $script));
 
         // The admin's list and the dashboard's are not the visitor's to come back to.
         $this->assertStringContainsString("if (this.route === 'guest') {\n            this.recallList();", $script);
@@ -874,7 +876,7 @@ class GuestListRowsTest extends TestCase
      * Today, Tomorrow, This weekend, Next 7 days, or a range picked on a calendar in the filter
      * panel. It is the list's: the month is laid out by date already. Days are the schedule's
      * own, a series is dated per occurrence, it counts as a filter (badge, chip, Clear filters),
-     * and a list left with dates on is not put back by Back, as with a venue or a search.
+     * and the dates are in the address (test_the_dates_are_in_the_address_and_open_from_a_pill()).
      */
     public function test_a_guest_list_can_be_narrowed_to_dates(): void
     {
@@ -891,7 +893,6 @@ class GuestListRowsTest extends TestCase
         $this->assertStringContainsString('if (this.dateFilterOn) count++;', $script);
         $this->assertStringContainsString("chips.push({ id: 'when', text: this.dateRangeLabel, clear: () => { this.setDatePreset(''); } });", $script);
         $this->assertStringContainsString("this.clearSearch();\n            this.setDatePreset('');", $script);
-        $this->assertStringContainsString('|| this.isSearching || this.dateFilterOn) {', $script);
         $this->assertStringContainsString('const days = this.weekendDays;', $script);
         $this->assertStringContainsString("mode: 'range',", $script);
         $this->assertStringContainsString("monthSelectorType: 'static',", $script);
@@ -909,10 +910,121 @@ class GuestListRowsTest extends TestCase
         $this->assertStringContainsString('weekendDays: [5,6],', $this->get('/'.$role->subdomain.'?lang=en')->assertOk()->getContent());
         // One day is handed to the picker as one date, or its next press starts a new range.
         $this->assertStringContainsString('return this.dateTo && this.dateTo !== this.dateFrom ? [this.dateFrom, this.dateTo] : [this.dateFrom];', $script);
-        $this->assertStringContainsString('dateLabels: {"any_time":"Any time","today":"Today","tomorrow":"Tomorrow","this_weekend":"This weekend","next_7_days":"Next 7 days","choose_dates":"Choose dates"},', $guest);
+        $this->assertStringContainsString('dateLabels: {"any_time":"Any time","today":"Today","tomorrow":"Tomorrow","this_weekend":"This weekend","next_7_days":"Next 7 days","this_month":"This month","choose_dates":"Choose dates","all_of_month":"All of :month","dates_pill":"Dates"},', $guest);
 
         $admin = $this->actingAs($owner)->get('/'.$role->subdomain.'/schedule')->assertOk()->getContent();
         $this->assertStringNotContainsString('id="filter-when-d"', $admin, 'the guest list\'s');
+    }
+
+    /**
+     * A month in one press (a nationwide guide, 2026-12): "This month" after Next 7 days, from
+     * today to the month's last day on the schedule's clock, and under the calendar of "Choose
+     * dates" a button that takes the whole month the calendar shows ("All of March"), from
+     * today when it is this month, following the month as the calendar pages.
+     */
+    public function test_a_month_is_one_press(): void
+    {
+        $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
+
+        $this->assertStringContainsString("{ id: 'week', label: L.next_7_days },\n                { id: 'month', label: L.this_month },\n                { id: 'pick', label: L.choose_dates },", $script);
+        $this->assertStringContainsString('this.dateFrom = today; this.dateTo = this.lastDayOfMonth(today);', $script);
+        $this->assertStringContainsString('return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);', $script);
+        // "All of <month>": the month on screen, never a day already over.
+        $this->assertStringContainsString("this.dateFrom = month + '-01' < today ? today : month + '-01';", $script);
+        $this->assertStringContainsString('this.dateTo = last;', $script);
+        $this->assertStringContainsString('onMonthChange: (dates, str, fp) => { this.pickerMonth = this.pickerMonthOf(fp); },', $script);
+        $this->assertStringContainsString("return String((this.dateLabels || {}).all_of_month || '').replace(':month', name);", $script);
+
+        $role = $this->createRole($this->createOwner(), 'venue');
+        $guest = $this->get('/'.$role->subdomain)->assertOk()->getContent();
+        $this->assertSame(2, substr_count($guest, '@click="pickWholeMonth"'), 'in both panels');
+        $this->assertStringContainsString('<div id="filter-when-group-d" ', $guest);
+        $this->assertStringContainsString('<div id="filter-when-group-m" ', $guest);
+    }
+
+    /**
+     * The dates are in the address: ?when= for a button, worked out again from today on arrival
+     * (so a shared "this weekend" is always the coming one), ?from=&to= for days picked, with
+     * days already over left out. Written with replaceState as the other filters are, read on
+     * Back, and read (never written) by an embed. Only a real day reaches the page.
+     */
+    public function test_the_dates_are_in_the_address(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'venue');
+        $base = '/'.$role->subdomain;
+
+        $this->assertStringContainsString('initialDates: {"when":"month","from":"","to":""},', $this->get($base.'?when=month')->assertOk()->getContent());
+        $this->assertStringContainsString('initialDates: {"when":"","from":"2031-03-01","to":"2031-03-31"},', $this->get($base.'?from=2031-03-01&to=2031-03-31')->assertOk()->getContent());
+        $this->assertStringContainsString('initialDates: {"when":"","from":"","to":""},', $this->get($base.'?when=yesterday&from=2031-02-30&to[]=x')->assertOk()->getContent(), 'no such button, no such day');
+        $this->assertStringContainsString('initialDates: {"when":"week","from":"","to":""},', $this->get($base.'?embed=true&when=week')->assertOk()->getContent(), 'an embed reads them');
+
+        $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
+        $this->assertStringContainsString("const presets = ['today', 'tomorrow', 'weekend', 'week', 'month'];", $script);
+        $this->assertStringContainsString('const from = d.from < today ? today : d.from;', $script);
+        $this->assertStringContainsString("if (this.datePreset && this.datePreset !== 'pick') return [['when', this.datePreset]];", $script);
+        $this->assertStringContainsString("return [['from', this.dateFrom], ['to', this.dateTo || this.dateFrom]];", $script);
+        $this->assertStringContainsString("['when', 'from', 'to'].forEach(name => url.searchParams.delete(name));", $script);
+        $this->assertStringContainsString("this.applyDates({ when: params.get('when'), from: params.get('from'), to: params.get('to') });", $script);
+        $this->assertStringContainsString("this.applyDates(ScheduleCalendarConfig.initialDates);\n        }\n        this.leadFilterKeyAtLoad = this.leadFilterKey;", $script, 'before the lead\'s key is read');
+    }
+
+    /**
+     * The Dates and City pills come first in the row above the list and open the filter panel
+     * on their own section (the dialog on a laptop, the drawer on a phone), reading what is
+     * chosen in the on state. The row shows for them alone, with no sub-schedule or category.
+     */
+    public function test_the_dates_and_city_pills_open_their_section_of_the_panel(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'venue', ['event_layout' => 'list']);
+        $this->createEvent($role, ['name' => 'One']);
+        $this->createEvent($role, ['name' => 'Two', 'starts_at' => now()->addDays(9)->setTime(12, 0)->format('Y-m-d H:i:s')]);
+        $guest = $this->get('/'.$role->subdomain)->assertOk()->getContent();
+
+        $this->assertStringContainsString('<div v-if="quickChips.length > 1 || menuPillsShown" v-cloak class="gk-pills', $guest);
+        $date = strpos($guest, '@click="openFilterSection(\'when\')"');
+        $city = strpos($guest, '@click="openFilterSection(\'city\')"');
+        $chips = strpos($guest, '<template v-if="quickChips.length > 1">');
+        $this->assertNotFalse($date);
+        $this->assertLessThan($city, $date, 'Dates, then City');
+        $this->assertLessThan($chips, $city, 'before the sub-schedule or category pills');
+        $this->assertStringContainsString(':aria-label="(dateLabels.dates_pill || \'\') + \': \' + datePillText"', $guest);
+        $this->assertStringContainsString(':aria-label="(filterChipLabels.city || \'\') + \': \' + cityPillText"', $guest);
+        // Both copies of the row (beside the month's name, and above the list) have the two.
+        $this->assertSame(4, substr_count($guest, 'class="gk-pill gk-pill-menu"'));
+        // Their room is kept while the events load, as the chips' is.
+        $this->assertStringContainsString('class="gk-pills gk-pills-wait', $guest);
+
+        $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
+        $this->assertStringContainsString("target = document.getElementById('filter-city-' + suffix);", $script);
+        $this->assertStringContainsString("const group = document.getElementById('filter-when-group-' + suffix);", $script);
+        $this->assertStringContainsString('if (this.filterFocusSection && this.focusFilterSection(desktop)) return;', $script);
+    }
+
+    /**
+     * A list is the nearest 400 events. Dates that start after the last of them, on a list cut
+     * there, would show nothing where there are events: the list is loaded again from the
+     * range's month (the endpoint's month and year), and from this month once more when the
+     * dates are cleared or come back. A series is dated as far as the dates reach.
+     */
+    public function test_dates_past_the_lists_limit_load_their_own_month(): void
+    {
+        $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
+
+        $this->assertStringContainsString("return this.listTruncated && this.dateFrom > this.lastLoadedDate ? month : '';", $script);
+        $this->assertStringContainsString("if (month <= this.scheduleDay(0).slice(0, 7)) return '';", $script);
+        $this->assertStringContainsString("url += '&month=' + anchorMonth + '&year=' + anchorYear;", $script);
+        $this->assertStringContainsString('_list${this.listAnchor}${this.fetchFilterParams()}', $script, 'its own cached copy');
+        $this->assertStringContainsString("const anchor = this.currentView === 'list' ? this.wantedListAnchor : this.listAnchor;", $script);
+        $this->assertStringContainsString('if (until > endDate) endDate.setTime(until.getTime());', $script);
+
+        // The endpoint loads the nearest events from a month's grid on.
+        $role = $this->createRole($this->createOwner(), 'venue');
+        $this->createEvent($role, ['name' => 'Soon', 'starts_at' => now()->addDays(2)->setTime(12, 0)->format('Y-m-d H:i:s')]);
+        $later = now()->addMonths(3)->startOfMonth()->addDays(14)->setTime(12, 0);
+        $this->createEvent($role, ['name' => 'Later', 'starts_at' => $later->format('Y-m-d H:i:s')]);
+        $url = route('role.calendar_events', ['subdomain' => $role->subdomain]).'?list=1&month='.$later->month.'&year='.$later->year;
+
+        $this->assertSame(['Later'], collect($this->getJson($url)->assertOk()->json('events'))->pluck('name')->all());
     }
 
     public function test_the_past_events_marker_reads_on_any_background(): void

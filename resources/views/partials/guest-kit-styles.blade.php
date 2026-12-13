@@ -241,6 +241,12 @@
     :where(.gk-pills-wait) .gk-pill:first-child { width: 4.5rem; }
     .gk-pill:focus-visible { outline: 2px solid var(--gk-ink); outline-offset: 2px; }
     .gk-pill-on { border-color: var(--es-accent-edge, transparent); background: var(--es-accent); color: var(--es-accent-text); }
+    {{-- The pills that open a section of the filter panel (Dates, City), first in the row, and
+         the hairline that parts them from the sub-schedule or category pills. --}}
+    .gk-pill-menu { gap: .375rem; padding-inline: .75rem .625rem; }
+    .gk-pill-menu svg { width: 1rem; height: 1rem; flex: none; }
+    .gk-pill-menu svg.gk-pill-chev { width: .875rem; height: .875rem; opacity: .7; }
+    .gk-pill-sep { flex: none; align-self: stretch; width: 1px; margin: .375rem .125rem; background: var(--gk-line); }
 
     {{-- The schedule's list on a phone, and the days under a phone's month: one column of days,
          a card for each event (role/partials/calendar, guest route). --}}
