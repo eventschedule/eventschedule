@@ -27,7 +27,7 @@ return [
     'ticketing_description' => 'Sell tickets from your own event page with zero platform fees. Stripe or PayPal checkout, full or partial refunds, and QR check-in from any phone.',
 
     'ai_title' => 'AI Event Import: Turn a Flyer into an Event | Event Schedule',
-    'ai_description' => 'Paste the text or drop a flyer and AI fills in the event: date, venue, performers, price. Free on every plan, with translation into 13 languages.',
+    'ai_description' => 'Paste the text or drop a flyer and AI fills in the event: date, venue, performers, price. Free on every plan, with translation into 14 languages.',
 
     'calendar_sync_title' => 'Two-Way Calendar Sync with Google Calendar, Outlook & CalDAV',
     'calendar_sync_description' => 'Two-way Google Calendar sync, plus Outlook and CalDAV: events go out when you save, and new or changed events are imported back automatically. Free on every plan.',

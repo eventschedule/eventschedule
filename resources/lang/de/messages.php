@@ -228,6 +228,7 @@ return [
     'estonian' => 'Estnisch',
     'romanian' => 'Rumänisch',
     'russian' => 'Russisch',
+    'turkish' => 'Türkisch',
     'sun' => 'So',
     'mon' => 'Mo',
     'tue' => 'Di',

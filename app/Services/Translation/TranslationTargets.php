@@ -30,6 +30,7 @@ class TranslationTargets
         'ru' => 'ru', 'by' => 'ru', 'kz' => 'ru', 'kg' => 'ru',
         'ro' => 'ro', 'md' => 'ro',
         'ee' => 'et',
+        'tr' => 'tr',
         'sa' => 'ar', 'ae' => 'ar', 'eg' => 'ar', 'jo' => 'ar', 'lb' => 'ar', 'ma' => 'ar', 'dz' => 'ar',
         'tn' => 'ar', 'iq' => 'ar', 'kw' => 'ar', 'qa' => 'ar', 'bh' => 'ar', 'om' => 'ar', 'ye' => 'ar',
         'ly' => 'ar', 'sy' => 'ar', 'ps' => 'ar', 'sd' => 'ar',

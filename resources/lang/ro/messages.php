@@ -351,6 +351,7 @@ return [
     'estonian' => 'Estonă',
     'romanian' => 'Română',
     'russian' => 'Rusă',
+    'turkish' => 'Turcă',
     'sun' => 'Dum',
     'mon' => 'Lun',
     'tue' => 'Mar',

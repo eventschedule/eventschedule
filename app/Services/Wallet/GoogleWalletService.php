@@ -67,7 +67,7 @@ class GoogleWalletService
      * the blade never stats the filesystem on render; anything else falls back to English, which
      * is Google's own guidance.
      */
-    const BADGE_LOCALES = ['ar', 'de', 'en', 'es', 'et', 'fr', 'he', 'it', 'nl', 'pt', 'ro', 'ru'];
+    const BADGE_LOCALES = ['ar', 'de', 'en', 'es', 'et', 'fr', 'he', 'it', 'nl', 'pt', 'ro', 'ru', 'tr'];
 
     public static function isConfigured(): bool
     {

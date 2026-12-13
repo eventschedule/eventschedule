@@ -20,7 +20,7 @@ return [
     'ticketing_description' => 'Vinde bilete din pagina evenimentului tău fără taxe de platformă. Plată prin Stripe sau PayPal, rambursări totale sau parțiale și înregistrare cu cod QR pe telefon.',
 
     'ai_title' => 'Import de evenimente cu AI: de la afiș la eveniment | Event Schedule',
-    'ai_description' => 'Lipește textul sau trage un afiș și AI completează detaliile evenimentului: dată, loc, artiști, preț. Gratuit în toate planurile, cu traducere în 13 limbi.',
+    'ai_description' => 'Lipește textul sau trage un afiș și AI completează detaliile evenimentului: dată, loc, artiști, preț. Gratuit în toate planurile, cu traducere în 14 limbi.',
 
     'calendar_sync_title' => 'Sincronizare bidirecțională cu Google Calendar, Outlook și CalDAV',
     'calendar_sync_description' => 'Sincronizare bidirecțională cu Google Calendar, plus Outlook și CalDAV: evenimentele pleacă la salvare, iar cele noi sau modificate se importă automat. Gratuită în toate planurile.',

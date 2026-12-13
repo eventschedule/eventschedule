@@ -315,6 +315,7 @@ return [
         'pt-PT' => 'portuguese_portugal',
         'ro' => 'romanian',
         'ru' => 'russian',
+        'tr' => 'turkish',
     ],
 
     /*

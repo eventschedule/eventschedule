@@ -351,6 +351,7 @@ return [
     'estonian' => 'eesti keel',
     'romanian' => 'Rumeenia',
     'russian' => 'vene keel',
+    'turkish' => 'türgi keel',
     'sun' => 'Pühapäev',
     'mon' => 'Esmaspäev',
     'tue' => 'Teisipäev',

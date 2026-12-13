@@ -6,7 +6,7 @@
     <x-slot name="structuredData">
     <x-seo.webpage
         name="Event Schedule Embed Tickets"
-        description="Show an event's tickets and prices, or its registration, on any website with one iframe tag, with a secure checkout one click away in a new tab. Every payment method, dark mode, and 13 languages." />
+        description="Show an event's tickets and prices, or its registration, on any website with one iframe tag, with a secure checkout one click away in a new tab. Every payment method, dark mode, and 14 languages." />
     </x-slot>
 
     {{-- Motion gate: hidden pre-reveal states only apply when this class is present,
@@ -580,7 +580,7 @@
             ['embed=true', 'Required', 'Strips the schedule header, footer and banner, and is the flag that permits the page to be framed at all.'],
             ['dark=true', 'Optional', 'Forces the dark finish, and dark=false forces the light one. Left off, the widget follows the visitor\'s own system setting.'],
             ['promo=CODE', 'Optional', 'Carried to the ticket form the button opens, where it fills the promo code box, so one link can carry its own discount.'],
-            ['lang=xx', 'Optional', 'Sets the interface language, of the widget and of the page its button opens. Thirteen are supported, Arabic and Hebrew among them, and those lay the widget out right to left.'],
+            ['lang=xx', 'Optional', 'Sets the interface language, of the widget and of the page its button opens. Fourteen are supported, Arabic and Hebrew among them, and those lay the widget out right to left.'],
         ];
 
         // Accent finishes. The ink is picked by the same rule the product uses:
@@ -1096,7 +1096,7 @@
                 </div>
 
                 <div class="es-widg-card flex flex-col p-6" data-reveal>
-                    <h3 class="es-widg-ink mb-2 text-base font-bold">Thirteen languages</h3>
+                    <h3 class="es-widg-ink mb-2 text-base font-bold">Fourteen languages</h3>
                     <p class="es-widg-muted mb-4 text-sm leading-relaxed">
                         Set <span class="es-widg-key">lang=xx</span> and the widget speaks it, and so does
                         the checkout its button opens. Arabic and Hebrew lay the whole widget out right

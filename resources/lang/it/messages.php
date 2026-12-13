@@ -917,6 +917,7 @@ return [
     'estonian' => 'Estone',
     'romanian' => 'Rumeno',
     'russian' => 'Russo',
+    'turkish' => 'Turco',
     'sun' => 'Dom',
     'mon' => 'Lun',
     'tue' => 'Mar',

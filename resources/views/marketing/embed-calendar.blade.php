@@ -448,7 +448,7 @@
             ['width', '100%', 'The frame takes the width of whatever column you drop it into.'],
             ['height', '800', 'The starting height. With the script beside the frame it is fitted to the calendar; without it, this is the height it keeps.'],
             ['?layout=', 'list', 'A list or a month calendar for this frame, whatever the schedule is set to. Under about 768px wide the calendar shows a day-by-day agenda.'],
-            ['?lang=', 'de', 'One of 13 languages. Arabic and Hebrew lay the frame out right to left.'],
+            ['?lang=', 'de', 'One of 14 languages. Arabic and Hebrew lay the frame out right to left.'],
             ['?schedule=', 'jazz-nights', 'Shows a single sub-schedule instead of the whole calendar.'],
             ['?dark=true', 'optional', 'Forces dark mode (?dark=false forces light). Left off, the frame follows the visitor\'s system setting.'],
             ['?month= &year=', '3 / 2027', 'Opens the frame on a given month instead of the current one.'],
@@ -491,7 +491,7 @@
             ],
             [
                 'q' => 'Can I change how the embedded calendar looks?',
-                'a' => 'The frame uses your schedule\'s own background, colours, font and layout. The URL also takes ?layout=calendar or ?layout=list, ?dark=true, ?schedule= for one sub-schedule and ?lang= for one of 13 languages. Custom CSS, on the Pro plan, applies inside the frame as well.',
+                'a' => 'The frame uses your schedule\'s own background, colours, font and layout. The URL also takes ?layout=calendar or ?layout=list, ?dark=true, ?schedule= for one sub-schedule and ?lang= for one of 14 languages. Custom CSS, on the Pro plan, applies inside the frame as well.',
             ],
             [
                 'q' => 'Does it work on mobile, and will it slow my site down?',

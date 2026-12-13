@@ -350,6 +350,7 @@ return [
     'estonian' => 'Estonian',
     'romanian' => 'Romanian',
     'russian' => 'Russian',
+    'turkish' => 'Turkish',
     'sun' => 'Sun',
     'mon' => 'Mon',
     'tue' => 'Tue',
