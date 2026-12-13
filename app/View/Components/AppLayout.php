@@ -55,6 +55,13 @@ class AppLayout extends Component
          * icon a page declares, which put our logo on a schedule's shared link.
          */
         public ?string $icon = null,
+        /**
+         * The icon a phone puts on its home screen when the page is saved there. iOS reads
+         * only apple-touch-icon (never the manifest), so a guest page passes the schedule's
+         * image on every plan, or a plain calendar glyph without one, even where the tab
+         * icon ($icon) is ours. Null falls back to $icon.
+         */
+        public ?string $touchIcon = null,
     ) {}
 
     /**
