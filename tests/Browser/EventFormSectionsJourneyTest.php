@@ -3557,4 +3557,35 @@ class EventFormSectionsJourneyTest extends DuskTestCase
 
         $this->assertNull($seated->fresh()->seating_plan_id, 'taken off, refused once, then saved');
     }
+
+    /**
+     * A banded type's quantity is the plan's, so it is read only while the event has a plan. The
+     * type keeps its band when the plan is taken off (it is not sent, and the server leaves what it
+     * was not sent), and the field stayed read only, "set by the seating plan", with no plan and no
+     * band select left to undo it: the quantity could never be changed again.
+     */
+    public function test_a_quantity_can_be_typed_again_once_the_plan_is_taken_off(): void
+    {
+        $venue = $this->seatedVenue();
+        $main = $this->mainHouse($venue);
+        $event = $this->venueEvent($venue, ['seating_plan_id' => $main->id]);
+        Ticket::where('event_id', $event->id)->where('type', 'VIP')->update(['seating_band' => 'Stalls', 'quantity' => 6]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openVenueEvent($browser, $event);
+            $this->assertSame([['6', true, true], ['100', false, false]], $this->quantities($browser));
+            $this->press($browser, '.ticket-tab[data-tab="seating"]');
+            $this->typeInList($browser, '#seating_plan_id', 'no');
+            $this->assertSame([['6', false, false], ['100', false, false]], $this->quantities($browser), 'no plan, no quantity of its');
+            $this->retype($browser, 'input[name="tickets[0][quantity]"]', '40');
+            $this->save($browser);
+
+            $this->openVenueEvent($browser, $event);
+            $this->assertSame([['40', false, false], ['100', false, false]], $this->quantities($browser));
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+
+        $this->assertNull($event->fresh()->seating_plan_id);
+        $this->assertSame(40, (int) Ticket::where('event_id', $event->id)->where('type', 'VIP')->value('quantity'));
+    }
 }

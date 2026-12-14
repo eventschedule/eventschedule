@@ -3294,8 +3294,11 @@
                                                 <label class="event-field-label">{{ __('messages.quantity') }} @{{ (! isRecurring && ticket.sold && Object.values(JSON.parse(ticket.sold))[0] > 0) ? (' - ' + Object.values(JSON.parse(ticket.sold))[0] + ' ' +soldLabel) : '' }}</label>
                                                 <x-text-input type="number" v-bind:name="`tickets[${index}][quantity]`"
                                                     v-model="ticket.quantity" class="mt-1 block w-full" placeholder="{{ __('messages.unlimited') }}"
-                                                    v-bind:readonly="!!ticket.seating_band" v-bind:class="{ 'opacity-60': !!ticket.seating_band }" />
-                                                <p v-if="ticket.seating_band" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('messages.seating_quantity_from_plan') }}</p>
+                                                    v-bind:readonly="!!ticket.seating_band && !!event.seating_plan_id" v-bind:class="{ 'opacity-60': !!ticket.seating_band && !!event.seating_plan_id }" />
+                                                {{-- The plan's while the event has one: a type keeps its band when the plan is
+                                                     taken off (the server leaves what it is not sent), and the quantity is the
+                                                     owner's again. --}}
+                                                <p v-if="ticket.seating_band && event.seating_plan_id" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('messages.seating_quantity_from_plan') }}</p>
                                             </div>
                                             <div v-if="seatingBands.length && !ticket.is_pass">
                                                 <x-input-label :value="__('messages.seating_band')" />
