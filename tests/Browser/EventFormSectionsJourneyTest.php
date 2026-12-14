@@ -3491,4 +3491,29 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $browser->script('window._skipUnsavedWarning = true;');
         });
     }
+
+    /**
+     * The room beside the plan's seat count is drawn to fit its box. Its viewBox was bound as
+     * `:viewBox` inside the form's mount, whose template the browser hands Vue with every
+     * attribute name in lower case, so the drawing got `viewbox`, which SVG does not read: the
+     * dots sat on the page's own scale, the first row cut in half and the rest off the box.
+     */
+    public function test_the_room_beside_the_plan_is_drawn_to_fit_its_box(): void
+    {
+        $venue = $this->seatedVenue();
+        $main = $this->mainHouse($venue);
+        $event = $this->venueEvent($venue, ['seating_plan_id' => $main->id]);
+        $viewBox = $main->thumbnail(200)['viewBox'];
+
+        $this->browse(function (Browser $browser) use ($event, $viewBox) {
+            $this->openVenueEvent($browser, $event);
+            $this->press($browser, '.ticket-tab[data-tab="seating"]');
+            $this->assertSame([$viewBox, $viewBox], $browser->script('
+                var svg = document.querySelector('.json_encode(self::SEATING.' svg.h-20').');
+                var box = svg.viewBox.baseVal;
+                return [svg.getAttribute("viewBox"), box ? [box.x, box.y, box.width, box.height].join(" ") : null];
+            ')[0]);
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
 }

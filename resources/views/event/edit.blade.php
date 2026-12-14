@@ -3746,9 +3746,11 @@
                                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.seating_plan_help') }}</p>
 
                                     {{-- The room, once one is chosen. Decorative - the seat count
-                                         beside it says the same thing in words. --}}
+                                         beside it says the same thing in words. Its viewBox is bound
+                                         as an object key: this template reaches Vue from the page with
+                                         every attribute name in lower case, and SVG reads no "viewbox". --}}
                                     <div v-if="selectedSeatingPlan && selectedSeatingPlan.thumb" class="mt-3 flex items-center gap-4">
-                                        <svg :viewBox="selectedSeatingPlan.thumb.viewBox" class="h-20 w-40 shrink-0"
+                                        <svg v-bind="{ viewBox: selectedSeatingPlan.thumb.viewBox }" class="h-20 w-40 shrink-0"
                                              aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid meet">
                                             <circle v-for="(dot, i) in selectedSeatingPlan.thumb.dots" :key="i"
                                                 :cx="dot.x" :cy="dot.y" r="6" :fill="dot.c" opacity="0.75" />
