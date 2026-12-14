@@ -7,6 +7,7 @@ use App\Actions\Promotions\StopBoostsInput;
 use App\Jobs\GenerateRoleImageVariants;
 use App\Jobs\RegenerateRoleTranslations;
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\GalleryImage;
 use App\Models\Role;
 use App\Models\Setting;
@@ -399,6 +400,24 @@ class RoleObserver
 
         if ($model->wasChanged('translation_language_code')) {
             RegenerateRoleTranslations::dispatch($model);
+        }
+
+        if ($model->wasChanged('language_code')) {
+            // A curator shows the events it lists from other schedules in its OWN language, from
+            // the copies the translation run keeps on its links to them (event_role `_translated`).
+            // Those copies are in the language the curator HAD: a curator left on English while
+            // writing Romanian, switched to Romanian, still showed a Romanian venue's event in
+            // English, because Event::textInLanguage() serves a non-empty copy to a curator
+            // reading its own language and the run only fills copies that are missing. Cleared
+            // here, the next run translates them again, or parks them empty when the event is
+            // already in the new language. One update, no model events.
+            EventRole::where('role_id', $model->id)->update([
+                'name_translated' => null,
+                'short_description_translated' => null,
+                'description_translated' => null,
+                'description_html_translated' => null,
+                'translation_attempts' => 0,
+            ]);
         }
 
         // A federated listing carries this schedule's name and its flattened venue

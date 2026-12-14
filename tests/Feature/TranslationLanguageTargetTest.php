@@ -614,6 +614,43 @@ class TranslationLanguageTargetTest extends TestCase
         $this->assertSame('Gemara Masechet Brachot', $event->nameInLanguage('en', $curator));
     }
 
+    public function test_a_curators_copies_of_listed_events_are_cleared_when_its_language_changes(): void
+    {
+        // Reported 2026-12-14: a curator left on English while writing Romanian listed an event at a
+        // Romanian venue, and the run stored an English copy on the link. Switching the curator to
+        // Romanian still showed that English copy, because a non-empty copy wins for a curator
+        // reading its own language and the run only fills copies that are missing.
+        $user = $this->createOwner();
+        $curator = $this->createCurator($user, ['language_code' => 'en', 'translation_language_code' => 'en']);
+        $venue = $this->createRole($user, 'venue', ['language_code' => 'ro', 'translation_language_code' => 'en']);
+        $event = $this->createEvent($venue, ['name' => 'De la mare la gratar', 'creator_role_id' => $venue->id]);
+        $event->roles()->attach($curator->id, ['is_accepted' => true]);
+        $this->setPivotTranslation($event, $curator, 'From Sea to Grill');
+
+        $curator->language_code = 'ro';
+        $curator->save();
+
+        $pivot = EventRole::where('event_id', $event->id)->where('role_id', $curator->id)->firstOrFail();
+        $this->assertNull($pivot->name_translated);
+        $this->assertSame(0, (int) $pivot->translation_attempts);
+        $this->assertSame('De la mare la gratar', $event->fresh()->nameInLanguage('ro', $curator->fresh()));
+    }
+
+    public function test_a_curators_copies_survive_a_save_that_keeps_its_language(): void
+    {
+        $user = $this->createOwner();
+        $curator = $this->createCurator($user, ['language_code' => 'he', 'translation_language_code' => 'en']);
+        $venue = $this->createRole($user, 'venue', ['language_code' => 'en', 'translation_language_code' => 'he']);
+        $event = $this->createEvent($venue, ['name' => 'Weekly class', 'creator_role_id' => $venue->id]);
+        $event->roles()->attach($curator->id, ['is_accepted' => true]);
+        $this->setPivotTranslation($event, $curator, 'שיעור שבועי');
+
+        $curator->name = 'Renamed curator';
+        $curator->save();
+
+        $this->assertSame('שיעור שבועי', EventRole::where('event_id', $event->id)->where('role_id', $curator->id)->value('name_translated'));
+    }
+
     public function test_empty_string_pivot_is_ignored(): void
     {
         [$curator, , $event] = $this->createMismatchedCuratorFixture();
