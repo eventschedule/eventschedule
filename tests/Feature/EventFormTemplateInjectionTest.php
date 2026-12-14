@@ -212,7 +212,12 @@ class EventFormTemplateInjectionTest extends TestCase
 
         $this->assertGuarded($mounted, 'desc '.self::PAYLOAD, 'event description');
         $this->assertGuarded($mounted, 'cat '.self::PAYLOAD, 'category name');
-        $this->assertGuarded($mounted, 'plan '.self::PAYLOAD, 'seating plan name');
+        // The plan's name is EventSeating.vue's to draw, a template compiled at build time: it reaches
+        // the page as data in the island (TicketSeatingEditor), never as markup inside the mount.
+        $this->assertStringNotContainsString(e('plan '.self::PAYLOAD), $mounted, 'seating plan name');
+        $this->assertSame(1, preg_match('/^\s*ticketSeatingSetup: (\{.*\}),$/m', $html, $m));
+        $this->assertSame(['plan '.self::PAYLOAD], array_column(json_decode($m[1], true)['plans'], 'name'));
+        $this->assertStringNotContainsString('v-html', file_get_contents(resource_path('js/pages/event-edit/EventSeating.vue')));
         $this->assertGuarded($mounted, 'part '.self::PAYLOAD, 'agenda part name beside fan content');
         // assertGuarded accepts a v-pre anywhere in the 400 characters before the text, and a
         // comment's own guarded text sits that close: the part's name is held to its own element,

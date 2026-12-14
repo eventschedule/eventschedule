@@ -27,6 +27,7 @@ import EventCheckout from './event-edit/EventCheckout.vue';
 import EventSalesRules from './event-edit/EventSalesRules.vue';
 import EventPayment from './event-edit/EventPayment.vue';
 import EventTicketsElsewhere from './event-edit/EventTicketsElsewhere.vue';
+import EventSeating from './event-edit/EventSeating.vue';
 import { TIME_STEP_MINUTES, formatMinutesToTime, formatPartTime, initPartTimePicker, parseTimeToMinutes, typedText } from './event-edit/times.js';
 import { forgetDatePicker, initRowDatePicker, rowDateField } from './event-edit/dates.js';
 import * as phoneInputs from './event-edit/phone.js';
@@ -967,11 +968,9 @@ if (EventEditConfig.saveAsTemplate) {
         refusedEventName: EventEditConfig.refusedEventName,
         startsAt: EventEditConfig.startsAt,
         currentDuration: EventEditConfig.currentDuration,
-        // [{id, name, bands[]}] for the schedule's plans, computed in the Tickets tab markup
-        // above - Blade has already executed that block by the time this line runs.
-        // (Do NOT write the Blade directive name in a comment here: Blade compiles it wherever
-        // it appears, including inside JS comments, and the view then dies on a parse error.)
-        seatingPlanOptions: EventEditConfig.seatingPlanOptions,
+        // [{id, name, bands[], bandCounts, seats, thumb}] for the venue's plans (TicketSeatingEditor):
+        // the Seating row offers them, and the ticket types price their bands.
+        seatingPlanOptions: EventEditConfig.ticketSeatingSetup.plans,
         // The server's half of the paid-ticket paywall: this schedule cannot sell a priced row.
         // The other half, whether one exists, is ticketsNeedPro below. ?? because the tickets
         // section that sets it is not rendered for everyone who can open this form.
@@ -1149,6 +1148,8 @@ if (EventEditConfig.saveAsTemplate) {
         // The Payment row's and "Tickets elsewhere"'s words and values, and the currencies both offer
         // (EventPayment.vue, EventTicketsElsewhere.vue).
         ticketPaymentSetup: EventEditConfig.ticketPaymentSetup,
+        // The Seating row's words and the box office's links (EventSeating.vue).
+        ticketSeatingSetup: EventEditConfig.ticketSeatingSetup,
         polls: EventEditConfig.polls,
         pollsSetup: EventEditConfig.pollsSetup,
         eventExists: EventEditConfig.eventExists,
@@ -3387,16 +3388,6 @@ if (EventEditConfig.saveAsTemplate) {
         return this.seatingBands.filter(band => !priced.has(String(band)));
       },
 
-      unmappedBandWarning() {
-        const plan = this.selectedSeatingPlan;
-        const bands = this.unmappedSeatingBands;
-        const seats = bands.reduce((n, b) => n + ((plan && plan.bandCounts && plan.bandCounts[b]) || 0), 0);
-
-        return EventEditConfig.t.seating_bands_unmapped
-          .replace(':bands', bands.join(', '))
-          .replace(':count', String(seats));
-      },
-
       visibility: {
         get() {
           if (this.event.is_internal) return 'internal';
@@ -3826,6 +3817,7 @@ if (EventEditConfig.saveAsTemplate) {
   app.component('event-sales-rules', EventSalesRules);
   app.component('event-payment', EventPayment);
   app.component('event-tickets-elsewhere', EventTicketsElsewhere);
+  app.component('event-seating', EventSeating);
   app.directive('typed-text', typedText);
   const vueInstance = app.mount('#app');
 

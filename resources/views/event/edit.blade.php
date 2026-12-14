@@ -599,6 +599,9 @@
   $agendaEditor = new \App\View\Events\AgendaEditor($event, $role, $subdomain, $clonedParts ?? []);
   $ticketExtrasEditor = new \App\View\Events\TicketExtrasEditor($event->exists ? $event->getGuestUrl($subdomain) : '');
   $ticketRulesEditor = new \App\View\Events\TicketRulesEditor($role, $errors);
+  // The venue's seating plans, read only where the Tickets tab draws its own rows (someone shown the
+  // ticket setup, and not a team member the preset switch binds), as the tab always read them.
+  $ticketSeating = new \App\View\Events\TicketSeatingEditor($event, $role, $subdomain, $viewsEventData && ! $presetLocked);
   // A refused save gives the ticket types, promo codes and add-ons back as they were typed. The
   // choice of "Sell tickets" already came back (old('tickets_enabled')) and these did not: the
   // page showed one blank row, and the next save published it as one free, unlimited ticket.
@@ -3178,56 +3181,6 @@
 
                                 <!-- Tickets Tab -->
                                 <div v-show="event.tickets_enabled" data-ticket-pane="tickets">
-                                @php
-                                    // Deliberately distinctive names: these blocks share the VIEW
-                                    // scope, so a plain $plans here would be visible to every
-                                    // block below it.
-                                    // isVenue() as well as the plan gate: only a venue owns a
-                                    // plan, so on any other schedule type this is a query that
-                                    // can only ever come back empty.
-                                    $seatingPlanList = $role->isVenue() && (new \App\Services\Schedules\ScheduleSelling($role))->seatingEnabled()
-                                        ? \App\Models\SeatingPlan::with('sections')
-                                            ->where('role_id', $role->id)->where('is_deleted', false)
-                                            ->orderBy('name')->get()
-                                        : collect();
-                                    // bandCounts: how many seats each band actually holds. The band
-                                    // select was names alone, so the organizer priced blind - and a
-                                    // band no ticket claims is invisible until the box office
-                                    // refuses a sale from it. thumb: which room this is, since four
-                                    // plans in a dropdown are four indistinguishable strings.
-                                    // One grouped count per plan rather than a query PAIR per band.
-                                    // sections is already eager-loaded and the relation excludes
-                                    // deleted ones, so the section ids and the standing capacities
-                                    // both come from memory.
-                                    $seatingPlanOptions = $seatingPlanList->map(function ($p) {
-                                        $byBand = $p->sections->filter(fn ($s) => filled($s->band))->groupBy('band');
-
-                                        $seatsPerSection = $p->seats()
-                                            ->whereIn('seating_section_id', $p->sections->pluck('id'))
-                                            ->toBase()
-                                            ->selectRaw('seating_section_id, count(*) as aggregate')
-                                            ->groupBy('seating_section_id')
-                                            ->pluck('aggregate', 'seating_section_id');
-
-                                        $countFor = function ($sections) use ($seatsPerSection) {
-                                            $seats = $sections->sum(fn ($s) => (int) ($seatsPerSection[$s->id] ?? 0));
-
-                                            // Standing sections hold a capacity, not seats, and the
-                                            // band select shows whichever the room actually uses.
-                                            return $seats ?: (int) $sections->where('kind', 'standing')->sum('capacity');
-                                        };
-
-                                        return [
-                                            'id' => $p->id,
-                                            'name' => $p->name,
-                                            'bands' => $byBand->keys()->values()->all(),
-                                            'bandCounts' => $byBand->map($countFor)->all(),
-                                            'seats' => (int) $seatsPerSection->sum(),
-                                            'thumb' => $p->thumbnail(200),
-                                        ];
-                                    })->values();
-                                @endphp
-
                                 {{-- Seating is the first of the rows under the ticket types (the 2026-11 review): the
                                      Seating plan row below, which opens the plan select for a venue that has plans
                                      and leads to where one is built for a venue that has none. --}}
@@ -3721,7 +3674,7 @@
                                 {{-- A schedule with no seating plan yet: the first row says what one is for and
                                      leads to where it is built. It used to be a panel of its own above the ticket
                                      types (the 2026-11 design makes it a row). Not a ticket-tab: it opens no pane. --}}
-                                @if ($role->isVenue() && (new \App\Services\Schedules\ScheduleSelling($role))->seatingEnabled() && $seatingPlanOptions->isEmpty())
+                                @if ($ticketSeating->offersNewPlan)
                                 <a href="{{ route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'seating']) }}" class="event-subrow event-subrow-link" v-show="event.tickets_enabled"
                                     data-row-action="{{ __('messages.seating_new_plan') }}" data-seating-row>
                                     <span class="event-row-title">{{ __('messages.seating_plan') }}</span>
@@ -3730,7 +3683,7 @@
                                 @endif
                                 {{-- A venue with plans: the row says which plan the event uses and opens the select,
                                      the room and the band warning in place, like the rows after it. --}}
-                                @if ($seatingPlanOptions->isNotEmpty())
+                                @if ($ticketSeating->seatingPlanOptions->isNotEmpty())
                                 <button type="button" class="event-subrow ticket-tab" data-tab="seating" v-cloak v-show="event.tickets_enabled" @click="toggleTicketRow('seating')"
                                     :aria-expanded="activeTicketTab === 'seating' ? 'true' : 'false'">
                                     <span class="event-row-title">{{ __('messages.seating_plan') }}</span>
@@ -3738,55 +3691,11 @@
                                     <svg class="event-row-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                                 </button>
                                 <div v-show="activeTicketTab === 'seating' && event.tickets_enabled" data-ticket-pane="seating" class="event-subrow-body">
-                                    <label for="seating_plan_id" class="sr-only">{{ __('messages.seating_plan') }}</label>
-                                    <select id="seating_plan_id" name="seating_plan_id" v-model="event.seating_plan_id"
-                                        class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] shadow-sm">
-                                        <option value="">{{ __('messages.seating_no_plan') }}</option>
-                                        @foreach ($seatingPlanOptions as $option)
-                                            <option v-pre value="{{ $option['id'] }}">{{ $option['name'] }}</option>
-                                        @endforeach
-                                    </select>
-                                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.seating_plan_help') }}</p>
-
-                                    {{-- The room, once one is chosen. Decorative - the seat count
-                                         beside it says the same thing in words. Its viewBox is bound
-                                         as an object key: this template reaches Vue from the page with
-                                         every attribute name in lower case, and SVG reads no "viewbox". --}}
-                                    <div v-if="selectedSeatingPlan && selectedSeatingPlan.thumb" class="mt-3 flex items-center gap-4">
-                                        <svg v-bind="{ viewBox: selectedSeatingPlan.thumb.viewBox }" class="h-20 w-40 shrink-0"
-                                             aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid meet">
-                                            <circle v-for="(dot, i) in selectedSeatingPlan.thumb.dots" :key="i"
-                                                :cx="dot.x" :cy="dot.y" r="6" :fill="dot.c" opacity="0.75" />
-                                        </svg>
-                                        <p class="text-sm text-gray-500 dark:text-gray-400">
-                                            @{{ selectedSeatingPlan.seats }} {{ __('messages.seating_seats') }}
-                                        </p>
-                                    </div>
-
-                                    {{-- A section whose band no ticket prices is unsellable, and the
-                                         only place that ever surfaced was a box-office refusal at
-                                         the counter. Say it while the prices are being set. --}}
-                                    <div v-if="unmappedSeatingBands.length"
-                                         class="mt-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3 flex items-start gap-2">
-                                        <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24"
-                                             stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                  d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
-                                        </svg>
-                                        <p class="text-sm text-amber-800 dark:text-amber-200">
-                                            @{{ unmappedBandWarning }}
-                                        </p>
-                                    </div>
-                                    @if ($event->exists && $event->hasAllocatedSeating())
-                                        <div v-if="event.seating_plan_id" class="mt-3 flex flex-wrap gap-3">
-                                            <x-secondary-link :href="route('box_office.show', ['subdomain' => $subdomain, 'hash' => \App\Utils\UrlUtils::encodeId($event->id)])">
-                                                {{ __('messages.seating_box_office') }}
-                                            </x-secondary-link>
-                                            <x-secondary-link :href="route('seating.occurrence_design', ['subdomain' => $subdomain, 'hash' => \App\Utils\UrlUtils::encodeId($event->id)])">
-                                                {{ __('messages.seating_modify_this_date') }}
-                                            </x-secondary-link>
-                                        </div>
-                                    @endif
+                                    {{-- The plan is the form's (the row's summary, the ticket types' band selects and the
+                                         presets read it); EventSeating.vue draws and edits it, and TicketSeatingEditor
+                                         says which plans the venue has. --}}
+                                    <event-seating :event="event" :seating-plan-options="seatingPlanOptions" :selected-seating-plan="selectedSeatingPlan"
+                                        :unmapped-seating-bands="unmappedSeatingBands" :setup="ticketSeatingSetup"></event-seating>
                                 </div>
                                 @endif
                                 <button type="button" class="event-subrow ticket-tab" data-tab="payment" v-cloak v-show="event.tickets_enabled" @click="toggleTicketRow('payment')"
@@ -5232,7 +5141,6 @@
       pass_type_season_help: @json(__('messages.pass_type_season_help')),
       pass_cancel_hours_before: @json(__('messages.pass_cancel_hours_before')),
       save_event_first: @json(__('messages.save_event_first')),
-      seating_bands_unmapped: @json(__('messages.seating_bands_unmapped')),
       boost_requires_name_and_date: @json(__('messages.boost_requires_name_and_date')),
       boost_past_event: @json(__('messages.boost_past_event')),
       confirm_remove_microsoft_calendar: @json(__('messages.confirm_remove_microsoft_calendar')),
@@ -5359,7 +5267,6 @@
     refusedEventName: @json(old('name')),
     startsAt: @json($oldStartsAt ?? ''),
     currentDuration: @json((string) ($oldDuration ?? '')),
-    seatingPlanOptions: @json($seatingPlanOptions ?? []),
     cannotSellPaid: @json($cannotSellPaid ?? false),
     paywallSeenUrl: @json(route('subscription.paywall_seen', ['subdomain' => $subdomain])),
     // Set on a FIRST event's form only, on hosted: where pressing Save is reported (the funnel's
@@ -5420,6 +5327,7 @@
     get venueTypeForInPerson() { return '{{ (count($venues) > 0 ? 'use_existing' : 'create_new'); }}'; },
     get newEventAtSelectedVenue() { return @json(! $event->exists && $selectedVenue); },
     ticketRulesSetup: @json($ticketRulesEditor->setup()),
+    ticketSeatingSetup: @json($ticketSeating->setup()),
     get defaultCountry() { return "{{ $role && $role->country_code ? $role->country_code : '' }}"; },
     get isCloned() { return @json($isCloned ?? false); },
     get microsoftSyncEventUrl() { return `{{ url('/microsoft-calendar/sync-event') }}`; },
