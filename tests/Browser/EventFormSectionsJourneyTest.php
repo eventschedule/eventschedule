@@ -3588,4 +3588,43 @@ class EventFormSectionsJourneyTest extends DuskTestCase
         $this->assertNull($event->fresh()->seating_plan_id);
         $this->assertSame(40, (int) Ticket::where('event_id', $event->id)->where('type', 'VIP')->value('quantity'));
     }
+
+    /**
+     * The plans offered are the venue's own that are not deleted, by name, and a band is what a
+     * section is priced by: a section with no band is no band to pick. The room is drawn dot for dot
+     * as the plan's thumbnail has it, and a venue with plans is not offered the row to build one.
+     */
+    public function test_the_plans_offered_are_the_venues_own_by_name(): void
+    {
+        $venue = $this->seatedVenue();
+        $zeta = $this->seatingPlan($venue, 'Zeta Room', [['Floor', 1, 4]]);
+        $main = $this->mainHouse($venue);
+        $aisle = SeatingSection::create(['seating_plan_id' => $main->id, 'seating_level_id' => SeatingLevel::where('seating_plan_id', $main->id)->value('id'), 'name' => 'Aisle', 'band' => null, 'kind' => 'seated', 'color' => '#16a34a']);
+        foreach ([1, 2] as $c) {
+            SeatingSeat::create(['seating_plan_id' => $main->id, 'seating_section_id' => $aisle->id, 'row_label' => 'Z', 'row_position' => 9, 'seat_label' => (string) $c, 'position' => $c, 'x' => $c * 30, 'y' => 240]);
+        }
+        $this->seatingPlan($venue, 'Old Barn', [['Hay', 1, 2]])->forceFill(['is_deleted' => true])->save();
+        $other = User::factory()->create(['email_verified_at' => now()]);
+        $theirs = new Role;
+        $theirs->forceFill(['subdomain' => 'othervenue', 'user_id' => $other->id, 'type' => 'venue', 'name' => 'Other Hall', 'email' => 'othervenue@gmail.com', 'timezone' => 'America/New_York', 'email_verified_at' => now()])->save();
+        $this->seatingPlan($theirs, 'Not Mine', [['Theirs', 1, 2]]);
+        $event = $this->venueEvent($venue);
+        $dots = SeatingPlan::find($main->id)->thumbnail(200)['dots'];
+
+        $this->browse(function (Browser $browser) use ($event, $zeta, $main, $dots) {
+            $this->openVenueEvent($browser, $event);
+            $this->assertSame(0, (int) $browser->script('return document.querySelectorAll("#section-tickets a[data-seating-row]").length;')[0], 'a venue with plans is not offered one');
+            $this->press($browser, '.ticket-tab[data-tab="seating"]');
+            $this->assertSame([['', __('messages.seating_no_plan')], [(string) $main->id, 'Main House'], [(string) $zeta->id, 'Zeta Room']], $this->planOptions($browser));
+            $this->typeInList($browser, '#seating_plan_id', 'main');
+            $this->assertSame(['', '='.__('messages.seating_band_none'), 'Stalls=Stalls (6 seats)', 'Circle=Circle (2 seats)', 'Standing=Standing (50 seats)'], $this->bandSelects($browser)[0]);
+            $this->assertSame('10 '.__('messages.seating_seats'), $this->seatingPane($browser)['seats'], 'every seat of the room, banded or not');
+            $this->assertSame(array_map(fn ($d) => [(string) $d['x'], (string) $d['y'], $d['c'], '6', '0.75'], $dots), $browser->script('
+                return Array.prototype.map.call(document.querySelectorAll('.json_encode(self::SEATING.' svg.h-20 circle').'), function (c) {
+                    return ["cx", "cy", "fill", "r", "opacity"].map(function (a) { return c.getAttribute(a); });
+                });
+            ')[0]);
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
 }
