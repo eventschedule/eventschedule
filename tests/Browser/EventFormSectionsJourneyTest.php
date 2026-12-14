@@ -3590,6 +3590,38 @@ class EventFormSectionsJourneyTest extends DuskTestCase
     }
 
     /**
+     * A copy of an event saved on a plan opens on that plan and its bands, and is offered no box
+     * office until it is saved itself: there is no event yet for the links to open. The saved
+     * event's two links are the portal's outlined buttons.
+     */
+    public function test_a_copy_of_a_seated_event_keeps_its_plan_and_has_no_box_office_yet(): void
+    {
+        $venue = $this->seatedVenue();
+        $main = $this->mainHouse($venue);
+        $seated = $this->venueEvent($venue, ['seating_plan_id' => $main->id]);
+        Ticket::where('event_id', $seated->id)->where('type', 'General')->update(['seating_band' => 'Stalls', 'quantity' => 6]);
+
+        $this->browse(function (Browser $browser) use ($seated, $main) {
+            $this->openVenueEvent($browser, $seated);
+            $this->press($browser, '.ticket-tab[data-tab="seating"]');
+            $this->assertCount(2, $this->seatingPane($browser)['links']);
+            $this->assertSame([true, true], $browser->script('return Array.prototype.map.call(document.querySelectorAll('.json_encode(self::SEATING.' a').'), function (a) { return a.classList.contains("ap-btn") && a.classList.contains("ap-secondary-btn") && a.classList.contains("rounded-xl"); });')[0]);
+
+            $browser->script('window._skipUnsavedWarning = true;');
+            $browser->visit('/sectionsvenue/clone-event/'.UrlUtils::encodeId($seated->id).'?visit='.uniqid().'#section-tickets')
+                ->waitFor('#edit-form', 15)
+                ->waitUntil('window.vueApp !== undefined && window.vueApp.dirtyArmed', 15)
+                ->pause(500);
+            $this->assertSame('Main House', $this->rowSummary($browser, 'seating'));
+            $this->press($browser, '.ticket-tab[data-tab="seating"]');
+            $this->assertSame((string) $main->id, $browser->value('#seating_plan_id'));
+            $this->assertSame([], $this->seatingPane($browser)['links'], 'not saved yet, so no box office');
+            $this->assertContains('Stalls', array_map(fn ($s) => $s[0] ?? null, $this->bandSelects($browser)));
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
+
+    /**
      * The plans offered are the venue's own that are not deleted, by name, and a band is what a
      * section is priced by: a section with no band is no band to pick. The room is drawn dot for dot
      * as the plan's thumbnail has it, and a venue with plans is not offered the row to build one.
