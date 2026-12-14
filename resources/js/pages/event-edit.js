@@ -2605,7 +2605,10 @@ if (EventEditConfig.saveAsTemplate) {
               handle: '.custom-field-drag-handle',
               animation: 150,
               ghostClass: 'opacity-50',
-              onEnd: () => self.reorderTicketCustomFields(index),
+              // The type's place now, not when its list was made draggable: a type removed above it
+              // moves it up, and its questions were read from a list that was no longer its own,
+              // so the order shown was not the order saved.
+              onEnd: () => self.reorderTicketCustomFields(self.tickets.indexOf(ticket)),
             });
             ticketContainer._sortableInitialized = true;
           }

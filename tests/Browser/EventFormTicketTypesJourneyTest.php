@@ -520,6 +520,23 @@ class EventFormTicketTypesJourneyTest extends DuskTestCase
         $this->assertSame([['Third', 'dropdown', true], ['First', 'string', false], ['Second', 'string', false]], $this->stored($event)[0]['questions']);
     }
 
+    /** A type removed above another moves it up the list; its questions are dragged where they are dropped all the same. */
+    public function test_questions_are_dragged_where_they_are_dropped_after_a_type_above_goes(): void
+    {
+        $event = $this->sellingEvent([], [['General', 25, 100, ['custom_fields' => $this->questions()]], ['VIP', 60, 20]]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event);
+            $this->press($browser, $this->in($browser, 1, '.event-ticket-remove'));
+            $this->assertSame(['General'], $browser->script('return window.vueApp.tickets.map(function (t) { return t.type; });')[0]);
+            $this->dragQuestion($browser, 0, 3, 1);
+            $this->assertSame([['Third', 'First', 'Second'], ['Third', 'First', 'Second']], $this->questionNames($browser, 0), 'on screen and posted');
+            $this->save($browser);
+        });
+
+        $this->assertSame(['Third', 'First', 'Second'], array_column($this->stored($event)[0]['questions'], 0));
+    }
+
     private function eventsOffered(Browser $browser): array
     {
         return $browser->script('return Array.prototype.map.call(document.querySelectorAll('.json_encode(self::TYPES).')[0].querySelectorAll(".mt-2 label span"), function (s) { return s.textContent.trim(); });')[0];
