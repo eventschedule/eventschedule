@@ -9,6 +9,10 @@ use App\Models\ParticipantBooking;
 use App\Models\PromoCode;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Models\SeatingLevel;
+use App\Models\SeatingPlan;
+use App\Models\SeatingSeat;
+use App\Models\SeatingSection;
 use App\Models\Ticket;
 use App\Models\TicketPreset;
 use App\Models\User;
@@ -3079,6 +3083,411 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $this->assertFalse($this->displayed($browser, '#payment_method'), 'the row is closed until it is pressed');
             $this->press($browser, '.ticket-tab[data-tab="payment"]');
             $this->assertSame('payment_url', $browser->value('#payment_method'));
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
+
+    private const SEATING = '[data-ticket-pane="seating"]';
+
+    /** The venue the Seating row is offered on (a plan is a venue's alone), Enterprise like every Dusk schedule. */
+    private function seatedVenue(): Role
+    {
+        $role = new Role;
+        $role->forceFill([
+            'subdomain' => 'sectionsvenue', 'user_id' => $this->owner->id, 'type' => 'venue', 'name' => 'Sections Hall',
+            'email' => 'sectionsvenue@gmail.com', 'timezone' => 'America/New_York', 'email_verified_at' => now(),
+            'plan_type' => 'enterprise', 'plan_expires' => now()->addYear()->format('Y-m-d'),
+        ])->save();
+        $role->users()->attach($this->owner->id, ['level' => 'owner']);
+
+        return $role->fresh();
+    }
+
+    /**
+     * A plan of seated bands (rows x seats each) and standing bands (a capacity), on one level, with
+     * places so its thumbnail draws: Main House is Stalls 2x3, Circle 1x2 and Standing for 50.
+     */
+    private function seatingPlan(Role $venue, string $name, array $seated, array $standing = []): SeatingPlan
+    {
+        $plan = SeatingPlan::create(['role_id' => $venue->id, 'name' => $name]);
+        $level = SeatingLevel::create(['seating_plan_id' => $plan->id, 'name' => 'Ground', 'position' => 0]);
+        foreach ($seated as $n => [$band, $rows, $cols]) {
+            $section = SeatingSection::create([
+                'seating_plan_id' => $plan->id, 'seating_level_id' => $level->id,
+                'name' => $band, 'band' => $band, 'kind' => 'seated', 'color' => ['#e11d48', '#2563eb', '#16a34a'][$n % 3],
+            ]);
+            for ($r = 0; $r < $rows; $r++) {
+                for ($c = 1; $c <= $cols; $c++) {
+                    SeatingSeat::create([
+                        'seating_plan_id' => $plan->id, 'seating_section_id' => $section->id,
+                        'row_label' => chr(65 + $r), 'row_position' => $r + 1, 'seat_label' => (string) $c, 'position' => $c,
+                        'x' => $c * 30, 'y' => ($n * 3 + $r) * 30,
+                    ]);
+                }
+            }
+        }
+        foreach ($standing as [$band, $capacity]) {
+            SeatingSection::create([
+                'seating_plan_id' => $plan->id, 'seating_level_id' => $level->id,
+                'name' => $band, 'band' => $band, 'kind' => 'standing', 'capacity' => $capacity,
+            ]);
+        }
+
+        return $plan->fresh();
+    }
+
+    private function mainHouse(Role $venue): SeatingPlan
+    {
+        return $this->seatingPlan($venue, 'Main House', [['Stalls', 2, 3], ['Circle', 1, 2]], [['Standing', 50]]);
+    }
+
+    /** An event of the venue's own that sells General and VIP, a hundred of each. */
+    private function venueEvent(Role $venue, array $attrs = []): Event
+    {
+        $event = new Event;
+        $event->forceFill($attrs + [
+            'user_id' => $this->owner->id, 'creator_role_id' => $venue->id, 'name' => 'Hall Night', 'slug' => 'hall-night',
+            'starts_at' => Carbon::now()->addDays(10)->setTime(18, 0)->format('Y-m-d H:i:s'), 'duration' => 2,
+            'tickets_enabled' => true, 'ticket_currency_code' => 'USD', 'payment_method' => 'cash',
+        ])->save();
+        $event->roles()->attach($venue->id, ['is_accepted' => true]);
+        foreach ([['General', 25, 100], ['VIP', 60, 100]] as [$type, $price, $quantity]) {
+            $ticket = new Ticket;
+            $ticket->forceFill(['event_id' => $event->id, 'type' => $type, 'price' => $price, 'quantity' => $quantity])->save();
+        }
+
+        return $event->fresh();
+    }
+
+    private function openVenueEvent(Browser $browser, Event $event, string $fragment = '#section-tickets'): void
+    {
+        $browser->script('window._skipUnsavedWarning = true;');
+        $browser->loginAs($this->owner)
+            ->visit('/sectionsvenue/edit-event/'.UrlUtils::encodeId($event->id).'?visit='.uniqid().$fragment)
+            ->waitFor('#edit-form', 15)
+            ->waitUntil('window.vueApp !== undefined && window.vueApp.dirtyArmed', 15)
+            ->pause(500);
+    }
+
+    /** The plan select's choices, as [value, what it says]. */
+    private function planOptions(Browser $browser): array
+    {
+        return $browser->script('return Array.prototype.map.call(document.querySelectorAll("#seating_plan_id option"), function (o) { return [o.value, o.textContent.replace(/\s+/g, " ").trim()]; });')[0];
+    }
+
+    /** Each ticket type's band choices as they read, or null where the type has no band select. */
+    private function bandSelects(Browser $browser): array
+    {
+        return $browser->script('
+            return window.vueApp.tickets.map(function (t, i) {
+                var s = document.querySelector("select[name=\'tickets[" + i + "][seating_band]\']");
+                if (! s) return null;
+                return [s.value].concat(Array.prototype.map.call(s.options, function (o) { return o.value + "=" + o.textContent.replace(/\s+/g, " ").trim(); }));
+            });
+        ')[0];
+    }
+
+    /** Each ticket type's quantity: [value, read only, the "set by the plan" line on screen]. */
+    private function quantities(Browser $browser): array
+    {
+        return $browser->script('
+            return window.vueApp.tickets.map(function (t, i) {
+                var q = document.querySelector("input[name=\'tickets[" + i + "][quantity]\']");
+                var hint = q.parentNode.querySelector("p");
+                return [q.value, q.readOnly, !! hint && hint.textContent.trim() === '.json_encode(__('messages.seating_quantity_from_plan')).'];
+            });
+        ')[0];
+    }
+
+    /** What the pane shows besides the select: the room's dots and seats, the warning, the two links. */
+    private function seatingPane(Browser $browser): array
+    {
+        $pane = $browser->script('
+            var pane = document.querySelector('.json_encode(self::SEATING).');
+            var svg = pane.querySelector("svg.h-20");
+            var shown = function (el) { return !! el && el.offsetParent !== null; };
+            var warn = pane.querySelector(".bg-amber-50");
+            return {
+                dots: shown(svg) ? svg.querySelectorAll("circle").length : 0,
+                fills: shown(svg) ? Array.from(new Set(Array.prototype.map.call(svg.querySelectorAll("circle"), function (c) { return c.getAttribute("fill"); }))) : [],
+                viewBox: shown(svg) ? svg.getAttribute("viewBox") : null,
+                seats: shown(svg) ? svg.parentNode.querySelector("p").textContent.replace(/\s+/g, " ").trim() : null,
+                warning: shown(warn) ? warn.innerText.replace(/\s+/g, " ").trim() : null,
+                links: Array.prototype.filter.call(pane.querySelectorAll("a"), shown).map(function (a) { return [a.getAttribute("href"), a.textContent.replace(/\s+/g, " ").trim()]; }),
+                help: Array.prototype.some.call(pane.querySelectorAll("p"), function (p) { return shown(p) && p.textContent.trim() === '.json_encode(__('messages.seating_plan_help')).'; }),
+            };
+        ')[0];
+        $order = ['dots', 'fills', 'viewBox', 'seats', 'warning', 'links', 'help'];
+
+        return array_merge(array_flip($order), array_intersect_key($pane, array_flip($order)));
+    }
+
+    /** The $n-th ticket type's card opened by its head, as a person does (only the first starts open). */
+    private function openTicketCard(Browser $browser, int $n): void
+    {
+        $browser->script('
+            document.querySelectorAll("[data-b7-card]").forEach(function (el) { el.removeAttribute("data-b7-card"); });
+            document.querySelectorAll("#section-tickets .event-ticket-card")['.($n - 1).'].querySelector(".event-ticket-head").setAttribute("data-b7-card", "1");
+        ');
+        $this->press($browser, '[data-b7-card]');
+    }
+
+    private function rowClasses(Browser $browser, string $row): array
+    {
+        return $browser->script('var s = document.querySelector(".event-subrow[data-tab='.$row.'] .event-row-summary"); return [s.classList.contains("is-empty"), s.classList.contains("is-warn")];')[0];
+    }
+
+    private function unmapped(string $bands, int $seats): string
+    {
+        return str_replace([':bands', ':count'], [$bands, (string) $seats], __('messages.seating_bands_unmapped'));
+    }
+
+    /**
+     * The Seating row picked by hand: the plan from its list (the room's dots and seat count, the
+     * warning about bands no ticket prices, a band select on every ticket type with its seats, the
+     * house limit put away), a band for each type (the quantity then comes from the plan), saved,
+     * drawn again with the box office's links, and the plan taken off again.
+     */
+    public function test_a_seating_plan_picked_on_the_form_is_the_plan_that_is_saved(): void
+    {
+        $venue = $this->seatedVenue();
+        $annex = $this->seatingPlan($venue, 'Annex', [['Floor', 1, 4]]);
+        $main = $this->mainHouse($venue);
+        $event = $this->venueEvent($venue);
+        $hash = UrlUtils::encodeId($event->id);
+
+        $this->browse(function (Browser $browser) use ($event, $annex, $main) {
+            $this->openVenueEvent($browser, $event);
+            $this->assertTrue($this->displayed($browser, '.ticket-tab[data-tab="seating"]'));
+            $this->assertSame(__('messages.seating_plan').' '.__('messages.none'), $this->text($browser, '.ticket-tab[data-tab="seating"]'));
+            $this->assertSame([true, false], $this->rowClasses($browser, 'seating'));
+            $this->assertSame('false', $browser->attribute('.ticket-tab[data-tab="seating"]', 'aria-expanded'));
+            $this->assertFalse($this->displayed($browser, '#seating_plan_id'), 'the row is closed until pressed');
+            $this->assertTrue($this->displayed($browser, '#total_tickets_individual'), 'two types of a hundred each may share one limit');
+            $this->assertSame([null, null], $this->bandSelects($browser));
+
+            $this->press($browser, '.ticket-tab[data-tab="seating"]');
+            $this->assertSame('true', $browser->attribute('.ticket-tab[data-tab="seating"]', 'aria-expanded'));
+            $this->assertSame([['', __('messages.seating_no_plan')], [(string) $annex->id, 'Annex'], [(string) $main->id, 'Main House']], $this->planOptions($browser));
+            $this->assertSame(['dots' => 0, 'fills' => [], 'viewBox' => null, 'seats' => null, 'warning' => null, 'links' => [], 'help' => true], $this->seatingPane($browser));
+            $this->assertSame(__('messages.seating_plan'), $this->text($browser, 'label[for="seating_plan_id"]'));
+            $this->assertFalse($browser->script('return window.vueApp.isDirty;')[0], 'opening the row changes nothing');
+
+            $this->typeInList($browser, '#seating_plan_id', 'main');
+            $this->assertSame((string) $main->id, (string) $browser->script('return window.vueApp.event.seating_plan_id;')[0]);
+            $this->assertTrue($browser->script('return window.vueApp.isDirty;')[0]);
+            $this->assertSame('Main House', $this->rowSummary($browser, 'seating'));
+            $this->assertSame([false, true], $this->rowClasses($browser, 'seating'), 'a band no ticket prices is said on the row');
+            $pane = $this->seatingPane($browser);
+            $this->assertSame([8, ['#e11d48', '#2563eb'], '8 '.__('messages.seating_seats'), $this->unmapped('Stalls, Circle, Standing', 58), []], [$pane['dots'], $pane['fills'], $pane['seats'], $pane['warning'], $pane['links']]);
+            $bands = ['='.__('messages.seating_band_none'), 'Stalls=Stalls (6 seats)', 'Circle=Circle (2 seats)', 'Standing=Standing (50 seats)'];
+            $this->assertSame([array_merge([''], $bands), array_merge([''], $bands)], $this->bandSelects($browser));
+            $this->assertFalse($this->displayed($browser, '#total_tickets_individual'), 'a plan says how many, so there is no shared limit');
+            $this->assertSame(['seating_plan_id='.$main->id], $this->postedOf($browser, ['seating_plan_id']));
+
+            $this->typeInList($browser, 'select[name="tickets[0][seating_band]"]', 'stal');
+            $this->assertSame([['100', true, true], ['100', false, false]], $this->quantities($browser), 'a banded type takes its quantity from the plan');
+            $this->assertSame($this->unmapped('Circle, Standing', 52), $this->seatingPane($browser)['warning']);
+            $this->openTicketCard($browser, 2);
+            $this->typeInList($browser, 'select[name="tickets[1][seating_band]"]', 'cir');
+            $this->assertSame($this->unmapped('Standing', 50), $this->seatingPane($browser)['warning']);
+            $this->assertSame(['tickets[0][seating_band]=Stalls', 'tickets[1][seating_band]=Circle'], $this->postedOf($browser, ['tickets[0][seating_band]', 'tickets[1][seating_band]']));
+
+            $this->save($browser);
+        });
+
+        $saved = $event->fresh();
+        $this->assertSame($main->id, (int) $saved->seating_plan_id);
+        $this->assertSame([['General', 'Circle', 2], ['VIP', 'Stalls', 6]], Ticket::where('event_id', $event->id)->where('is_deleted', false)->orderBy('id')->get()
+            ->map(fn ($t) => [$t->type, $t->seating_band, (int) $t->quantity])->all());
+
+        $this->browse(function (Browser $browser) use ($event, $main, $hash) {
+            $this->openVenueEvent($browser, $event);
+            $this->assertSame('Main House', $this->rowSummary($browser, 'seating'));
+            $this->press($browser, '.ticket-tab[data-tab="seating"]');
+            $this->assertSame((string) $main->id, $browser->value('#seating_plan_id'));
+            $pane = $this->seatingPane($browser);
+            $this->assertSame([
+                [route('box_office.show', ['subdomain' => 'sectionsvenue', 'hash' => $hash]), __('messages.seating_box_office')],
+                [route('seating.occurrence_design', ['subdomain' => 'sectionsvenue', 'hash' => $hash]), __('messages.seating_modify_this_date')],
+            ], $pane['links']);
+            $this->assertSame($this->unmapped('Standing', 50), $pane['warning']);
+            $this->assertSame([['6', true, true], ['2', true, true]], $this->quantities($browser), 'the plan says how many');
+            $this->assertSame(['Stalls', 'Circle'], array_map(fn ($s) => $s[0], $this->bandSelects($browser)), 'VIP first, as the types are listed');
+            $this->assertFalse($browser->script('return window.vueApp.isDirty;')[0], 'opening the row changes nothing');
+
+            // Taken off: no bands to pick, no room, no warning, no links.
+            $this->typeInList($browser, '#seating_plan_id', 'no');
+            $this->assertSame('', (string) $browser->script('return window.vueApp.event.seating_plan_id;')[0]);
+            $this->assertSame(__('messages.none'), $this->rowSummary($browser, 'seating'));
+            $this->assertSame([true, false], $this->rowClasses($browser, 'seating'));
+            $this->assertSame([null, null], $this->bandSelects($browser));
+            $this->assertSame(['dots' => 0, 'fills' => [], 'viewBox' => null, 'seats' => null, 'warning' => null, 'links' => [], 'help' => true], $this->seatingPane($browser));
+            $this->assertSame(['seating_plan_id='], $this->postedOf($browser, ['seating_plan_id']));
+            $this->assertSame([], $this->posted($browser, 'tickets[0][seating_band]'));
+            $this->save($browser);
+        });
+
+        $this->assertNull($event->fresh()->seating_plan_id);
+    }
+
+    /** A pass draws on a pool of its own: it is given no band, while the types beside it are. */
+    public function test_a_pass_is_given_no_seating_band(): void
+    {
+        $venue = $this->seatedVenue();
+        $main = $this->mainHouse($venue);
+        $event = $this->venueEvent($venue, ['seating_plan_id' => $main->id]);
+        Ticket::where('event_id', $event->id)->where('type', 'VIP')->update(['is_pass' => true, 'pass_usage_type' => 'total', 'pass_max_uses' => 5]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openVenueEvent($browser, $event);
+            $bands = ['='.__('messages.seating_band_none'), 'Stalls=Stalls (6 seats)', 'Circle=Circle (2 seats)', 'Standing=Standing (50 seats)'];
+            $types = $browser->script('return window.vueApp.tickets.map(function (t) { return t.type; });')[0];
+            $byType = array_combine($types, $this->bandSelects($browser));
+            $this->assertSame(['General' => array_merge([''], $bands), 'VIP' => null], ['General' => $byType['General'], 'VIP' => $byType['VIP']]);
+            $this->assertSame(1, count(array_filter($this->posted($browser, 'tickets['), fn ($p) => str_contains($p, '[seating_band]='))), 'the pass sends no band');
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
+
+    /**
+     * A venue with no plan yet: the row leads to where one is built (the Seating tab), opens
+     * nothing, posts nothing, and goes with selling.
+     */
+    public function test_a_venue_with_no_seating_plan_is_offered_a_row_that_leads_to_one(): void
+    {
+        $venue = $this->seatedVenue();
+        $event = $this->venueEvent($venue);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->openVenueEvent($browser, $event);
+            $row = '#section-tickets a[data-seating-row]';
+            $this->assertTrue($this->displayed($browser, $row));
+            $this->assertSame([
+                route('role.view_admin', ['subdomain' => 'sectionsvenue', 'tab' => 'seating']), __('messages.seating_new_plan'), 'event-subrow event-subrow-link',
+                __('messages.seating_plan'), __('messages.seating_sell_specific_seats'),
+            ], $browser->script('var a = document.querySelector('.json_encode($row).'); return [a.getAttribute("href"), a.getAttribute("data-row-action"), a.className, a.querySelector(".event-row-title").textContent.trim(), a.querySelector(".event-row-summary").textContent.trim()];')[0]);
+            $this->assertSame(1, (int) $browser->script('return document.querySelectorAll("#section-tickets .event-subrows > :first-child[data-seating-row]").length;')[0], 'the first of the rows');
+            $this->assertSame(0, (int) $browser->script('return document.querySelectorAll('.json_encode('.ticket-tab[data-tab=seating], #seating_plan_id, '.self::SEATING).').length;')[0]);
+            $this->assertSame([], $this->postedOf($browser, ['seating_plan_id']));
+            $this->assertSame([null, null], $this->bandSelects($browser));
+
+            $browser->script('window.confirm = function () { return true; };');
+            $this->press($browser, '#ticket_choice_rsvp');
+            $this->assertFalse($this->displayed($browser, $row), 'free registration sells no seats');
+            $this->press($browser, '#ticket_choice_none');
+            $this->assertFalse($this->displayed($browser, $row));
+            $this->press($browser, '#ticket_choice_tickets');
+            $this->assertTrue($this->displayed($browser, $row));
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
+
+    /** The plan and the bands as they were picked, after a save the server refused. */
+    public function test_a_seating_plan_picked_before_a_refused_save_comes_back(): void
+    {
+        $venue = $this->seatedVenue();
+        $this->seatingPlan($venue, 'Annex', [['Floor', 1, 4]]);
+        $main = $this->mainHouse($venue);
+        $event = $this->venueEvent($venue);
+
+        $this->browse(function (Browser $browser) use ($event, $main) {
+            $this->openVenueEvent($browser, $event);
+            $this->press($browser, '.ticket-tab[data-tab="seating"]');
+            $this->typeInList($browser, '#seating_plan_id', 'main');
+            $this->openTicketCard($browser, 2);
+            $this->typeInList($browser, 'select[name="tickets[1][seating_band]"]', 'stan');
+            $names = ['seating_plan_id', 'tickets[0][quantity]', 'tickets[0][seating_band]', 'tickets[1][quantity]', 'tickets[1][seating_band]'];
+            $typed = $this->postedOf($browser, $names);
+            $this->assertSame(['tickets[0][quantity]=100', 'tickets[0][seating_band]=', 'tickets[1][quantity]=100', 'tickets[1][seating_band]=Standing', 'seating_plan_id='.$main->id], $typed);
+            $this->refuseOverTheName($browser);
+            $this->assertSame($typed, $this->postedOf($browser, $names));
+            $browser->script('window.showEventSection("section-tickets");');
+            $browser->pause(300);
+            $this->assertSame('Main House', $this->rowSummary($browser, 'seating'));
+            $this->press($browser, '.ticket-tab[data-tab="seating"]');
+            $this->assertSame((string) $main->id, $browser->value('#seating_plan_id'));
+            $this->assertSame($this->unmapped('Stalls, Circle', 8), $this->seatingPane($browser)['warning']);
+            $this->assertSame(['', 'Standing'], array_map(fn ($s) => $s[0], $this->bandSelects($browser)));
+            $this->assertSame([['100', false, false], ['100', true, true]], $this->quantities($browser));
+            $this->assertSame([], $this->seatingPane($browser)['links'], 'not saved with it yet, so no box office');
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+    }
+
+    /**
+     * A preset replaces the ticket types a plan's bands are on, so pressing one takes the plan off
+     * (as the server does); once an event is saved on a plan, or has sold, no preset can replace them.
+     */
+    public function test_a_preset_takes_the_plan_off_and_a_seated_event_is_frozen(): void
+    {
+        $venue = $this->seatedVenue();
+        $main = $this->mainHouse($venue);
+        $event = $this->venueEvent($venue);
+        $seated = $this->venueEvent($venue, ['slug' => 'seated-night', 'seating_plan_id' => $main->id]);
+        Ticket::where('event_id', $seated->id)->where('type', 'General')->update(['seating_band' => 'Stalls', 'quantity' => 6]);
+        $sold = $this->venueEvent($venue, ['slug' => 'sold-night']);
+        $sale = new Sale;
+        $sale->forceFill(['event_id' => $sold->id, 'subdomain' => 'sectionsvenue', 'name' => 'Buyer', 'email' => 'hallbuyer@gmail.com', 'event_date' => Carbon::parse($sold->starts_at)->format('Y-m-d'), 'status' => 'paid', 'payment_method' => 'cash', 'payment_amount' => 25, 'secret' => str_repeat('b', 32)])->save();
+        $usual = TicketPreset::create(['role_id' => $venue->id, 'name' => 'Usual', 'kind' => 'tickets', 'is_default' => false, 'sort_order' => 0, 'settings' => [
+            'currency_code' => 'USD', 'payment_method' => 'cash', 'tickets' => [['type' => 'Seat', 'price' => 30, 'quantity' => 80]],
+        ]]);
+
+        $this->browse(function (Browser $browser) use ($event, $seated, $sold, $usual) {
+            $this->openVenueEvent($browser, $event);
+            $browser->script('window.confirm = function () { return true; };');
+            $this->press($browser, '.ticket-tab[data-tab="seating"]');
+            $this->typeInList($browser, '#seating_plan_id', 'main');
+            $this->typeInList($browser, 'select[name="tickets[0][seating_band]"]', 'stal');
+            $this->assertFalse($this->says($browser, '#section-tickets', __('messages.ticket_preset_frozen_seating_owner')), 'a plan picked and not saved freezes nothing');
+            $this->press($browser, '[data-preset-chip="'.$usual->encodeId().'"]');
+            $browser->pause(600);
+            $this->assertSame('', (string) $browser->script('return window.vueApp.event.seating_plan_id;')[0]);
+            $this->assertSame(__('messages.none'), $this->rowSummary($browser, 'seating'));
+            $this->assertSame([null], $this->bandSelects($browser));
+            $this->assertSame([['80', false, false]], $this->quantities($browser));
+            $this->assertSame(['seating_plan_id='], $this->postedOf($browser, ['seating_plan_id']));
+            $this->save($browser);
+
+            foreach ([[$seated, 'ticket_preset_frozen_seating_owner'], [$sold, 'ticket_preset_frozen_owner']] as [$frozen, $words]) {
+                $this->openVenueEvent($browser, $frozen);
+                $this->assertTrue($this->says($browser, '#section-tickets', __('messages.'.$words)));
+                $this->assertTrue($browser->script('return document.querySelector(\'[data-preset-chip="'.$usual->encodeId().'"]\').disabled;')[0]);
+                $browser->script('window.vueApp.applyPreset(window.vueApp.presets[0]);');
+                $browser->pause(300);
+                $this->assertSame(['VIP', 'General'], $browser->script('return window.vueApp.tickets.map(function (t) { return t.type; });')[0], 'the types stay');
+                $this->assertFalse($browser->script('return window.vueApp.isDirty;')[0]);
+            }
+            $browser->script('window._skipUnsavedWarning = true;');
+        });
+
+        $this->assertNull($event->fresh()->seating_plan_id);
+        $this->assertSame([['Seat', null, 80]], Ticket::where('event_id', $event->id)->where('is_deleted', false)->get()->map(fn ($t) => [$t->type, $t->seating_band, (int) $t->quantity])->all());
+        $this->assertSame($main->id, (int) $seated->fresh()->seating_plan_id);
+    }
+
+    /** Tickets off: the row and its pane are put away, and the plan is still sent as it was. */
+    public function test_the_seating_row_with_tickets_off(): void
+    {
+        $venue = $this->seatedVenue();
+        $main = $this->mainHouse($venue);
+        $event = $this->venueEvent($venue, ['seating_plan_id' => $main->id]);
+
+        $this->browse(function (Browser $browser) use ($event, $main) {
+            $this->openVenueEvent($browser, $event);
+            $this->press($browser, '.ticket-tab[data-tab="seating"]');
+            $this->assertTrue($this->displayed($browser, '#seating_plan_id'));
+            $browser->script('window.confirm = function () { return true; };');
+            $this->press($browser, '#ticket_choice_none');
+            $this->assertFalse($this->displayed($browser, '.ticket-tab[data-tab="seating"]'));
+            $this->assertFalse($this->displayed($browser, '#seating_plan_id'));
+            $this->assertSame(['seating_plan_id='.$main->id], $this->postedOf($browser, ['seating_plan_id']));
+            $this->press($browser, '#ticket_choice_rsvp');
+            $this->assertFalse($this->displayed($browser, '.ticket-tab[data-tab="seating"]'), 'free registration sells no seats');
+            $this->assertFalse($this->displayed($browser, '#seating_plan_id'));
+            $this->press($browser, '#ticket_choice_tickets');
+            $this->assertTrue($this->displayed($browser, '.ticket-tab[data-tab="seating"]'));
+            $this->assertSame('Main House', $this->rowSummary($browser, 'seating'));
             $browser->script('window._skipUnsavedWarning = true;');
         });
     }
