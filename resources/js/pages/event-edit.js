@@ -830,6 +830,11 @@ if (EventEditConfig.saveAsTemplate) {
           // Last, so it wins: the Tickets tab's fields as they were typed before a refused save
           // ($ticketFieldsTyped). An empty object on an ordinary load.
           ...EventEditConfig.ticketFieldsTyped, // typed
+          // The seating plan select is bound to this, and a select bound to null is drawn blank
+          // and sends nothing: an event with no plan opens on "No seating plan", and a plan taken
+          // off before a refused save comes back taken off and is sent so (blank, the next save
+          // kept the plan).
+          seating_plan_id: ('seating_plan_id' in EventEditConfig.ticketFieldsTyped ? EventEditConfig.ticketFieldsTyped.seating_plan_id : EventEditConfig.eventForPage.seating_plan_id) ?? '',
         },
         initiallyHidden: EventEditConfig.initiallyHidden,
         // Lets the visibility description line follow the hovered/focused pill and fall

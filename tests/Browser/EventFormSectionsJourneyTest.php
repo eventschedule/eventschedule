@@ -3516,4 +3516,45 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $browser->script('window._skipUnsavedWarning = true;');
         });
     }
+
+    /** The plan select's chosen option, as [its place, what it says]. */
+    private function planChosen(Browser $browser): array
+    {
+        return $browser->script('var s = document.getElementById("seating_plan_id"); var o = s.options[s.selectedIndex]; return [s.selectedIndex, o ? o.textContent.trim() : null];')[0];
+    }
+
+    /**
+     * "No seating plan" is what an event without one opens on, and what is sent. The select was
+     * bound to the event's null, which no option matches: it was drawn blank and sent nothing. So
+     * after a save the server refused, a plan the owner had taken off came back blank, and the
+     * next save kept the plan.
+     */
+    public function test_no_seating_plan_is_chosen_and_sent_for_an_event_without_one(): void
+    {
+        $venue = $this->seatedVenue();
+        $main = $this->mainHouse($venue);
+        $event = $this->venueEvent($venue);
+        $seated = $this->venueEvent($venue, ['slug' => 'seated-night', 'seating_plan_id' => $main->id]);
+
+        $this->browse(function (Browser $browser) use ($event, $seated) {
+            $this->openVenueEvent($browser, $event);
+            $this->press($browser, '.ticket-tab[data-tab="seating"]');
+            $this->assertSame([0, __('messages.seating_no_plan')], $this->planChosen($browser));
+            $this->assertSame(['seating_plan_id='], $this->postedOf($browser, ['seating_plan_id']));
+
+            $this->openVenueEvent($browser, $seated);
+            $this->press($browser, '.ticket-tab[data-tab="seating"]');
+            $this->typeInList($browser, '#seating_plan_id', 'no');
+            $this->assertSame(['seating_plan_id='], $this->postedOf($browser, ['seating_plan_id']));
+            $this->refuseOverTheName($browser);
+            $browser->script('window.showEventSection("section-tickets");');
+            $browser->pause(300);
+            $this->press($browser, '.ticket-tab[data-tab="seating"]');
+            $this->assertSame([0, __('messages.seating_no_plan')], $this->planChosen($browser));
+            $this->assertSame(['seating_plan_id='], $this->postedOf($browser, ['seating_plan_id']));
+            $this->save($browser);
+        });
+
+        $this->assertNull($seated->fresh()->seating_plan_id, 'taken off, refused once, then saved');
+    }
 }
