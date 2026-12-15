@@ -53,7 +53,7 @@
             Embedding on Your Website
         </h2>
         <p class="text-gray-600 dark:text-gray-300 mb-6">Add your schedule directly to your website with an iframe. It loads live from Event Schedule, so your events update on your site without any extra work. Embedding the calendar is available on every plan, including Free.</p>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">See our <a href="{{ marketing_url('/features/embed-calendar') }}" class="doc-link">embed calendar feature page</a> for a full overview and demo.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">For an overview and a demo, see <a href="{{ marketing_url('/features/embed-calendar') }}" class="doc-link">how to embed an event calendar on your website</a>.</p>
 
         <h3 class="doc-subheading" id="embed-code">Getting the Embed Code</h3>
         <ol class="doc-list doc-list-numbered mb-6">

@@ -3545,7 +3545,7 @@
                         <article id="share" class="hp-beat">
                             <div class="hp-beat-copy">
                                 <h4 class="hp-h3"><span class="hp-kicker">Share your link<span class="sr-only">: </span></span>One link. <span class="hp-soft">Everywhere.</span></h4>
-                                <p>You get yourname.eventschedule.com. Put it in your bio, print the QR code on a poster, embed the calendar in your own site, or let guests subscribe to it from their own calendar app.</p>
+                                <p>You get yourname.eventschedule.com, or <a href="{{ marketing_url('/features/custom-domain') }}" class="hp-inline">a custom domain</a> on Enterprise. Put it in your bio, print the QR code on a poster, <a href="{{ marketing_url('/features/embed-calendar') }}" class="hp-inline">embed the calendar in your own site</a>, or let guests subscribe to it from their own calendar app.</p>
                                 <div class="hp-actions">
                                     <a href="{{ app_url('/sign_up') }}" class="hp-btn hp-btn-primary is-small" data-claim-link><span data-claim-label="Claim your link free">Claim your link free</span> {!! $hpArrow !!}</a>
                                 </div>
