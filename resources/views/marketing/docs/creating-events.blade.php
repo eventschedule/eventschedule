@@ -277,7 +277,7 @@
             </svg>
             Recurring
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">A recurring event is one event that repeats on a pattern, so you do not have to add each date by hand. On the Event tab, choose <strong class="text-gray-900 dark:text-white">One-time</strong> or <strong class="text-gray-900 dark:text-white">Recurring</strong> beside <strong class="text-gray-900 dark:text-white">Date &amp; Time</strong>; the repeat settings open under the date.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">A recurring event is one event that repeats on a pattern, so you do not have to add each date by hand. On the Event tab, choose <strong class="text-gray-900 dark:text-white">One-time</strong> or <strong class="text-gray-900 dark:text-white">Recurring</strong> beside <strong class="text-gray-900 dark:text-white">Date &amp; Time</strong>; the repeat settings open under the date. For an overview, see <a href="{{ marketing_url('/features/recurring-events') }}" class="doc-link">recurring events</a>.</p>
 
         <p class="text-gray-600 dark:text-gray-300 mb-4">A recurring event is still a single event. It keeps one start time and one duration, so a matinee and an evening show on the same day are two separate events. The series never starts before the event's own date, so set the date to the first occurrence. A recurring event cannot also be a multi-day one: the <strong class="text-gray-900 dark:text-white">Multi-day event</strong> toggle is hidden while <strong class="text-gray-900 dark:text-white">Recurring</strong> is chosen.</p>
 
@@ -365,7 +365,7 @@
             </div>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Online Events</h4>
-                <p class="text-sm text-gray-500 dark:text-gray-400">Tick <strong class="text-gray-900 dark:text-white">Online</strong> and paste an <strong class="text-gray-900 dark:text-white">Event URL</strong>, for example a Zoom, Meet, or Teams link. It is a single link field with no platform-specific integration behind it. The event page never shows the link itself: where there is no venue to name, it shows the link's domain, such as zoom.us, or just Online. The link appears on the ticket of everyone who registers or buys one, so give an online event registration or tickets if guests need to receive it.</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Tick <strong class="text-gray-900 dark:text-white">Online</strong> and paste an <strong class="text-gray-900 dark:text-white">Event URL</strong>, for example a Zoom, Meet, or Teams link. It is a single link field with no platform-specific integration behind it. The event page never shows the link itself: where there is no venue to name, it shows the link's domain, such as zoom.us, or just Online. The link appears on the ticket of everyone who registers or buys one, so give an online event registration or tickets if guests need to receive it. For an overview, see <a href="{{ marketing_url('/features/online-events') }}" class="doc-link">online and hybrid events</a>.</p>
             </div>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Venue Contact and Notifications</h4>
@@ -405,7 +405,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" />
             </svg>
             Custom Fields <x-doc-badge plan="pro" /></h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">Custom fields capture information about an event that the standard fields do not cover. You define them once on the schedule, and they then appear at the bottom of <strong class="text-gray-900 dark:text-white">About</strong> on the Event tab of every event form.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Custom fields capture information about an event that the standard fields do not cover. You define them once on the schedule, and they then appear at the bottom of <strong class="text-gray-900 dark:text-white">About</strong> on the Event tab of every event form. For an overview, see <a href="{{ marketing_url('/features/custom-fields') }}" class="doc-link">custom event fields</a>.</p>
 
         <h3 class="doc-subheading">Setting Up Custom Fields</h3>
         <ol class="doc-list doc-list-numbered mb-6">

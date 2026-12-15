@@ -836,7 +836,7 @@
             Team
         </h2>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
-            The <strong class="text-gray-900 dark:text-white">Team</strong> tab lists everyone who can get into this schedule's admin panel, one row a member, with their access level in the <strong class="text-gray-900 dark:text-white">Role</strong> column. Every schedule has exactly one owner: at first the person who created it, until ownership is <a href="#transfer-ownership" class="doc-link">transferred</a>.
+            The <strong class="text-gray-900 dark:text-white">Team</strong> tab lists everyone who can get into this schedule's admin panel, one row a member, with their access level in the <strong class="text-gray-900 dark:text-white">Role</strong> column. Every schedule has exactly one owner: at first the person who created it, until ownership is <a href="#transfer-ownership" class="doc-link">transferred</a>. For an overview, see <a href="{{ marketing_url('/features/team-scheduling') }}" class="doc-link">team scheduling</a>.
         </p>
 
         <x-doc-screenshot id="managing-schedules--team-tab" alt="Team tab: a line saying what admins and viewers can do, the Add Member button, and the owner's row with Transfer ownership" />

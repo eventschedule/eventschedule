@@ -1037,7 +1037,7 @@
         <!-- Custom Domain -->
         <h3 id="custom-domain" class="doc-subheading">Custom Domain Setup <x-doc-badge plan="enterprise" /></h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
-            There are two ways to connect a custom domain to your schedule. Choose the mode that best fits your needs.
+            There are two ways to connect a custom domain to your schedule. Choose the mode that best fits your needs. For an overview, see <a href="{{ marketing_url('/features/custom-domain') }}" class="doc-link">custom domains for your event calendar</a>.
         </p>
 
         <h4 class="text-md font-semibold text-gray-900 dark:text-white mb-3">Direct Mode (CNAME)</h4>
@@ -1546,7 +1546,7 @@
 
         <!-- What the three calendar rows share -->
         <h3 id="calendar-sync" class="doc-subheading">Calendar sync</h3>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">The next {{ $guideOutlook ? 'three' : 'two' }} rows each keep the schedule in step with a calendar you already use. {{ $guideOutlook ? 'All three are' : 'Both are' }} <a href="{{ route('marketing.pricing') }}" class="doc-link">free on every plan</a> and work the same way: choose a calendar, choose a direction, save. A connection belongs to the schedule's owner, whose account it runs on, so the owner is the one who sets it.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">The next {{ $guideOutlook ? 'three' : 'two' }} rows each keep the schedule in step with a calendar you already use. {{ $guideOutlook ? 'All three are' : 'Both are' }} <a href="{{ route('marketing.pricing') }}" class="doc-link">free on every plan</a> and work the same way: choose a calendar, choose a direction, save. A connection belongs to the schedule's owner, whose account it runs on, so the owner is the one who sets it. For an overview, see <a href="{{ marketing_url('/features/calendar-sync') }}" class="doc-link">two-way Google Calendar sync</a>.</p>
 
         <div class="doc-fields">
             <div class="doc-field">
