@@ -3336,36 +3336,8 @@
                             <input type="hidden" name="event_categories_submitted" value="1">
 
                             @php
-                                $effectiveCategories = (new \App\Services\Schedules\ScheduleCategories($role))->getEventCategories();
-                                $systemDefaults = config('app.event_categories', []);
-                                if (empty($effectiveCategories)) {
-                                    // Pre-fill from system defaults so first save materialises them as editable rows.
-                                    foreach ($systemDefaults as $id => $englishName) {
-                                        $key = str_replace(' & ', '_&_', strtolower($englishName));
-                                        $key = str_replace(' ', '_', $key);
-                                        $effectiveCategories[] = [
-                                            'id' => $id,
-                                            'name' => __("messages.{$key}"),
-                                            'is_custom' => false,
-                                            'color' => null,
-                                        ];
-                                    }
-                                }
-                                usort($effectiveCategories, fn ($a, $b) => strcasecmp($a['name'], $b['name']));
-
-                                // 12 system defaults (alphabetised, with localised names) for the JS Reset handler.
-                                // events_count preserves the in-use confirmation gate after Reset rebuilds the row.
-                                $defaultCategoriesForReset = [];
-                                foreach ($systemDefaults as $id => $englishName) {
-                                    $key = str_replace(' & ', '_&_', strtolower($englishName));
-                                    $key = str_replace(' ', '_', $key);
-                                    $defaultCategoriesForReset[] = [
-                                        'id' => $id,
-                                        'name' => __("messages.{$key}"),
-                                        'events_count' => ($event_category_counts ?? [])[$id] ?? 0,
-                                    ];
-                                }
-                                usort($defaultCategoriesForReset, fn ($a, $b) => strcasecmp($a['name'], $b['name']));
+                                // The rows, the twelve for Reset and their events: CategoriesEditor's.
+                                $categories = new \App\View\Schedules\CategoriesEditor($role, $event_category_counts ?? [], $subscheduleSecondName);
                             @endphp
 
                             {{-- One line for each, as the sub-schedules are: its name, the name in the second
@@ -3374,11 +3346,11 @@
                                  by (event-category-item, event-category-name, event-category-id). --}}
                             <div id="event-categories-container" class="event-list sched-list"
                                  data-next-id="{{ (new \App\Services\Schedules\ScheduleCategories($role))->nextCustomCategoryId() }}"
-                                 data-default-categories="{{ json_encode($defaultCategoriesForReset, JSON_UNESCAPED_UNICODE) }}">
-                                @foreach($effectiveCategories as $i => $cat)
+                                 data-default-categories="{{ json_encode($categories->forReset(), JSON_UNESCAPED_UNICODE) }}">
+                                @foreach($categories->rows() as $i => $cat)
                                 @php
                                     $isCustom = $cat['id'] >= 100;
-                                    $systemName = $systemDefaults[$cat['id']] ?? null;
+                                    $systemName = $categories->systemName($cat['id']);
                                     $renamed = ! $isCustom && $systemName && $cat['name'] !== $systemName;
                                 @endphp
                                 {{-- Keep data-action="remove-event-category" (not the generic remove-parent-item) so the in-use confirmation dialog still runs via data-events-count. --}}
@@ -3392,7 +3364,7 @@
                                                 value="{{ $cat['name'] }}"
                                                 maxlength="80"
                                                 class="block w-full event-category-name"
-                                                data-events-count="{{ ($event_category_counts ?? [])[$cat['id']] ?? 0 }}"
+                                                data-events-count="{{ $categories->eventsUsing($cat['id']) }}"
                                                 aria-label="{{ __('messages.name') }}" placeholder="{{ __('messages.name') }}"
                                             />
                                             @if ($subscheduleSecondName)
@@ -5877,8 +5849,6 @@ window.RoleEditConfig = {
         save: @json(__('messages.save')),
         add_sponsor: @json(__('messages.add_sponsor')),
         sponsor_needs_logo_u: @json(__('messages.sponsor_needs_logo'), JSON_UNESCAPED_UNICODE),
-        remove_category_in_use_confirm: @json(__('messages.remove_category_in_use_confirm')),
-        reset_categories_confirm: @json(__('messages.reset_categories_confirm')),
         verify_u: @json(__('messages.verify'), JSON_UNESCAPED_UNICODE),
         add_link: @json(__('messages.add_link')),
         remove: @json(__('messages.remove')),
@@ -6009,8 +5979,7 @@ window.RoleEditConfig = {
 @endif
     get maxSponsors() { return @json(config('app.max_sponsors')); },
     get maxSponsorsReached() { return @json(__('messages.max_sponsors_reached', ['count' => config('app.max_sponsors')]), JSON_UNESCAPED_UNICODE); },
-    get showNameEnField() { return @json($role->language_code !== 'en' || app()->getLocale() !== 'en'); },
-    get categorySecondNameLabel() { return @json(__('messages.name').' ('.$role->translationLanguageName().')'); },
+    categoriesSetup: @json($categories->setup()),
     roleHasSubdomain: @json($role->exists && $role->subdomain),
 @if ($role->exists && $role->subdomain)
     get updateAllCategoriesUrl() { return '{{ route("role.update_all_categories", ["subdomain" => $role->subdomain]) }}'; },

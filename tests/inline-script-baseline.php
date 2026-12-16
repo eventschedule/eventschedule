@@ -41,5 +41,5 @@ return [
     'resources/views/partials/request-form-kit.blade.php' => 608,
     'resources/views/partials/support-chat-widget.blade.php' => 205,
     'resources/views/partials/support-presence.blade.php' => 300,
-    'resources/views/role/edit.blade.php' => 264, // the schedule form's data island (window.RoleEditConfig), values not code: its stage B gives them to the components
+    'resources/views/role/edit.blade.php' => 261, // the schedule form's data island (window.RoleEditConfig), values not code: its stage B gives them to the components
 ];
