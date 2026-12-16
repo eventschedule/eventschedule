@@ -7,6 +7,7 @@ use App\Models\Group;
 use App\Models\Role;
 use App\Models\User;
 use App\Utils\UrlUtils;
+use App\View\Events\TicketTypesEditor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
@@ -283,10 +284,13 @@ class EventFormSectionsTest extends TestCase
         $this->assertStringContainsString('id="ticket_choice_none" @click="chooseTickets(null)"', $panel);
 
         $form = $this->slice($html, 'id="edit-form"', '</form>');
-        foreach (['id="rsvp_limit" name="rsvp_limit"', '<event-tickets-elsewhere ', 'name="tickets_enabled"', 'name="rsvp_enabled"', 'v-bind:name="`tickets[${index}][price]`"'] as $field) {
+        foreach (['id="rsvp_limit" name="rsvp_limit"', '<event-tickets-elsewhere ', 'name="tickets_enabled"', 'name="rsvp_enabled"', '<event-ticket-types '] as $field) {
             $this->assertSame(1, substr_count($form, $field), "{$field} is asked in one place");
             $this->assertStringContainsString($field, $panel);
         }
+        // A type's price is EventTicketTypes.vue's, drawn where its tag is.
+        $this->assertSame(1, substr_count(file_get_contents(resource_path('js/pages/event-edit/EventTicketTypes.vue')), 'v-bind:name="`tickets[${index}][price]`"'), 'a price is asked in one place');
+        $this->assertStringNotContainsString('tickets[${index}][price]', $form);
         // "Tickets elsewhere" and the stand-ins are EventTicketsElsewhere.vue's, drawn where its tag is.
         $elsewhere = file_get_contents(resource_path('js/pages/event-edit/EventTicketsElsewhere.vue'));
         $this->assertSame(1, substr_count($elsewhere, 'id="registration_url" name="registration_url"'), 'the link is asked in one place');
@@ -348,7 +352,9 @@ class EventFormSectionsTest extends TestCase
         }
 
         // The price says what it is in, and tickets with no way to be paid say so under the tiles.
-        $this->assertStringContainsString(e(__('messages.price')).' (<span v-cloak v-text="event.ticket_currency_code"></span>)', $html);
+        // (a type's price is drawn by EventTicketTypes.vue, in the words its setup carries)
+        $this->assertStringContainsString('{{ words.price }} (<span v-cloak v-text="event.ticket_currency_code"></span>)', file_get_contents(resource_path('js/pages/event-edit/EventTicketTypes.vue')));
+        $this->assertSame(__('messages.price'), (new TicketTypesEditor($this->role, true, false))->setup(1)['words']['price']);
         $this->assertStringContainsString('v-show="ticketChoice === \'tickets\' && anyTicketPriced && paymentWarning && ! ticketsNeedPro"', $html);
 
         // Participants are the people on stage; said whether or not anyone is listed.

@@ -97,10 +97,13 @@ class EventFormPlacementTest extends TestCase
         }
         // The switch that showed every type's dates at once is gone; each type opens its own.
         $this->assertStringNotContainsString('show_sales_dates_checkbox', $html);
-        $types = $this->slice($html, 'data-ticket-pane="tickets"', 'data-tab="payment"');
+        // The ticket types are a component of their own (resources/js/pages/event-edit/EventTicketTypes.vue).
+        $this->assertStringContainsString('<event-ticket-types ref="ticketTypes"', $this->slice($html, 'data-ticket-pane="tickets"', 'data-tab="payment"'));
+        $types = file_get_contents(resource_path('js/pages/event-edit/EventTicketTypes.vue'));
         $this->assertStringContainsString(':data-sales-dates-box="ticket.uid"', $types);
         $this->assertSame(1, substr_count($types, ':data-sales-dates-link="ticket.uid"'), 'on the one line of chips every type has');
-        $this->assertSame(1, substr_count($html, 'v-bind:name="`tickets[${index}][sales_start_at]`"'), 'the start date is always posted, from one field');
+        $this->assertSame(1, substr_count($types, 'v-bind:name="`tickets[${index}][sales_start_at]`"'), 'the start date is always posted, from one field');
+        $this->assertStringNotContainsString('tickets[${index}][sales_start_at]', $html);
         $this->assertStringNotContainsString('<template v-if="showSalesDates">', $html);
 
         // Page content holds the gallery and the sponsors, each in a row that is only ever hidden:
@@ -308,9 +311,11 @@ class EventFormPlacementTest extends TestCase
         $this->assertStringContainsString("return !! this.event.individual_tickets && ! this.hasPassTicket\n          && (! this.individualTicketsPlanLocked || this.savedIndividualTicketsSold);", $view);
         $this->assertStringContainsString('if (this.individualTicketsOn) { asked.push(C.individual_tickets); }', $view, 'the Checkout line does not name it either');
 
-        $this->assertSame(1, substr_count($html, '@click="addTicketMaxPerOrder(index)"'), 'sanity check: the + Limit chip is on the page, once for one type or several');
-        $this->assertSame(1, substr_count($html, 'v-if="!ticket.is_pass && (ticket.max_per_order === null || ticket.max_per_order === undefined)"'), '+ Limit is not offered on a pass');
-        $this->assertStringContainsString('<div v-if="!ticket.is_pass && ticket.max_per_order !== null && ticket.max_per_order !== undefined" class="mt-4">', $html);
+        // The ticket types are a component of their own (resources/js/pages/event-edit/EventTicketTypes.vue).
+        $types = file_get_contents(resource_path('js/pages/event-edit/EventTicketTypes.vue'));
+        $this->assertSame(1, substr_count($types, '@click="addTicketMaxPerOrder(index)"'), 'sanity check: the + Limit chip is in the list, once for one type or several');
+        $this->assertSame(1, substr_count($types, 'v-if="!ticket.is_pass && (ticket.max_per_order === null || ticket.max_per_order === undefined)"'), '+ Limit is not offered on a pass');
+        $this->assertStringContainsString('<div v-if="!ticket.is_pass && ticket.max_per_order !== null && ticket.max_per_order !== undefined" class="mt-4">', $types);
     }
 
     /**

@@ -41,6 +41,11 @@ class EventTicketFirstRunTest extends TestCase
         ]))->assertOk()->getContent();
     }
 
+    private function ticketTypesComponent(): string
+    {
+        return file_get_contents(resource_path('js/pages/event-edit/EventTicketTypes.vue'));
+    }
+
     /** The panel says what the row is, instead of opening on two bare number inputs: each ticket
      * type is a card titled "Ticket type N" (the 2026-11 redesign). */
     public function test_the_first_ticket_row_is_introduced(): void
@@ -50,9 +55,12 @@ class EventTicketFirstRunTest extends TestCase
         $event = $this->createEvent($role);
 
         $html = $this->editHtml($owner, $role, $event);
+        // The cards are drawn by the ticket types' component (resources/js/pages/event-edit/EventTicketTypes.vue).
+        $types = $this->ticketTypesComponent();
 
-        $this->assertStringContainsString('class="event-ticket-card"', $html);
-        $this->assertStringContainsString('class="event-ticket-card-title"', $html);
+        $this->assertStringContainsString('<event-ticket-types ref="ticketTypes"', $html);
+        $this->assertStringContainsString('class="event-ticket-card"', $types);
+        $this->assertStringContainsString('class="event-ticket-card-title"', $types);
     }
 
     /**
@@ -68,9 +76,12 @@ class EventTicketFirstRunTest extends TestCase
         $event = $this->createEvent($role);
 
         $html = $this->editHtml($owner, $role, $event);
+        $types = $this->ticketTypesComponent();
 
-        $this->assertStringContainsString('tickets[${index}][type]', $html);
-        $this->assertStringContainsString(__('messages.ticket_type_placeholder'), $html);
+        $this->assertStringContainsString('tickets[${index}][type]', $types);
+        $this->assertStringContainsString(':placeholder="words.ticket_type_placeholder"', $types);
+        $this->assertStringContainsString(trim(json_encode(__('messages.ticket_type_placeholder')), '"'), $html, 'its words are in the page');
+        $html = $types;
 
         // The markup is ALWAYS server-rendered - Vue decides visibility at runtime - so
         // asserting the field exists proves nothing. Assert the wrapper's directive instead:
@@ -95,9 +106,9 @@ class EventTicketFirstRunTest extends TestCase
         $role = $this->createRole($owner);
         $event = $this->createEvent($role);
 
-        $html = $this->editHtml($owner, $role, $event);
+        $this->editHtml($owner, $role, $event);
 
-        $this->assertStringContainsString('event.tickets_enabled && tickets.length > 1', $html);
+        $this->assertStringContainsString('v-bind:required="event.tickets_enabled && tickets.length > 1"', $this->ticketTypesComponent());
     }
 
     /** A brand-new schedule is unchanged: nothing turns selling on for someone who never has. */

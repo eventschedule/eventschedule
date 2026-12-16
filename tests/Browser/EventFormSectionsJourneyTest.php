@@ -1918,7 +1918,7 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $added = array_values(array_filter($this->posted($browser, 'tickets[3][key]')));
             $this->assertCount(1, $added);
             $this->assertNotContains(substr($added[0], strlen('tickets[3][key]=')), $keys);
-            $browser->script('window.vueApp.removeTicket(3);');
+            $browser->script('window.vueApp.$refs.ticketTypes.removeTicket(3);');
             $browser->pause(300);
 
             $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');

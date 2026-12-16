@@ -105,7 +105,7 @@ class TicketTest extends DuskTestCase
             ");
 
             // Add second ticket type
-            $browser->script('window.vueApp.addTicket();');
+            $browser->script('window.vueApp.$refs.ticketTypes.addTicket();');
             $browser->pause(500);
 
             // Configure ticket 1: VIP ($25, qty 20, description, string custom field)

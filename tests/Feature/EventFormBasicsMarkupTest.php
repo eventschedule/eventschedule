@@ -66,13 +66,20 @@ class EventFormBasicsMarkupTest extends TestCase
             $start = strpos($html, 'id="edit-form"');
             $form = substr($html, $start, strpos($html, '</form>', $start) - $start);
 
-            $this->assertGreaterThan(200, substr_count($form, '<div'), "sanity check: the {$name} form was sliced whole");
+            // (150: the sections that became components took their wrappers with them)
+            $this->assertGreaterThan(150, substr_count($form, '<div'), "sanity check: the {$name} form was sliced whole");
             $this->assertSame(
                 preg_match_all('/<div\b/', $form),
                 substr_count($form, '</div>'),
                 "the {$name} form opens and closes the same number of wrappers"
             );
         }
+
+        // The ticket types' cards are their component's (resources/js/pages/event-edit/EventTicketTypes.vue).
+        $types = explode('</template>', explode('<template>', file_get_contents(resource_path('js/pages/event-edit/EventTicketTypes.vue')), 2)[1]);
+        $types = implode('</template>', array_slice($types, 0, -1));
+        $this->assertGreaterThan(50, substr_count($types, '<div'), 'sanity check: the ticket types were read whole');
+        $this->assertSame(preg_match_all('/<div\b/', $types), substr_count($types, '</div>'), 'the ticket types open and close the same number of wrappers');
     }
 
     /**

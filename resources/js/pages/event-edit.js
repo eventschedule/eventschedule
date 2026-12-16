@@ -28,20 +28,14 @@ import EventSalesRules from './event-edit/EventSalesRules.vue';
 import EventPayment from './event-edit/EventPayment.vue';
 import EventTicketsElsewhere from './event-edit/EventTicketsElsewhere.vue';
 import EventSeating from './event-edit/EventSeating.vue';
+import EventTicketTypes from './event-edit/EventTicketTypes.vue';
+import { newTicketKey } from './event-edit/ticket-key.js';
 import { TIME_STEP_MINUTES, formatMinutesToTime, formatPartTime, initPartTimePicker, parseTimeToMinutes, typedText } from './event-edit/times.js';
 import { forgetDatePicker, initRowDatePicker, rowDateField } from './event-edit/dates.js';
 import * as phoneInputs from './event-edit/phone.js';
 import { faqEditorMixin } from './event-faq-editor.js';
 
 const EventEditConfig = window.EventEditConfig;
-
-// A ticket type that is not saved yet has no id, so a promo code limited to it names it by a key
-// of this page's (posted as tickets[i][key]; SyncTicketSetup gives the code the new id). The
-// page's own stamp keeps a new type's key apart from one a refused save gave back.
-const ticketKeyStamp = Date.now().toString(36);
-function newTicketKey(uid) {
-  return 'new-' + ticketKeyStamp + '-' + uid;
-}
 
 // The shared helpers: the date pickers' setup, the event's own time pickers, the address check
 // and the flyer and link helpers the main script calls. They ran in the page's head, ahead of the
@@ -910,14 +904,6 @@ if (EventEditConfig.saveAsTemplate) {
         // What is SAVED for tickets, for the save bar to compare the choice on screen against.
         savedTicketMode: EventEditConfig.savedTicketMode,
         savedTicketTypes: EventEditConfig.savedTicketTypes,
-        // Ticket descriptions opened by hand, by the row's uid. Never posted.
-        ticketDescOpen: {},
-        // Which ticket types are open, by uid (the 2026-11 redesign folds the others to a line).
-        // After a refused save every type starts open, so a message is never inside a folded one.
-        ticketOpen: {},
-        ticketsStartOpen: EventEditConfig.ticketsStartOpen,
-        freeLabel: EventEditConfig.t.free,
-        capacityTemplate: EventEditConfig.t.tickets_capacity_line,
         paymentLabels: EventEditConfig.paymentLabels,
         paymentWarning: EventEditConfig.paymentWarning,
         // Nothing connected at all: the Payment row says "Stripe not connected" in its own grey.
@@ -1016,11 +1002,8 @@ if (EventEditConfig.saveAsTemplate) {
           // that is NaN, which a number input refuses with a console warning.
           price: (ticket.price === null || ticket.price === undefined || ticket.price === '') ? null : parseFloat(ticket.price)
         })),
-        ticketUidCounter: EventEditConfig.ticketUidCounter,
         eventCustomFields: EventEditConfig.eventCustomFields,
         showExpireUnpaid: EventEditConfig.showExpireUnpaid,
-        // A ticket type whose "+ Add Sales Dates" was pressed, by uid: open while it has no date yet.
-        ticketSalesDatesOpen: {},
         isInvoiceNinjaPaymentLink: EventEditConfig.isInvoiceNinjaPaymentLink,
         // Which row of the Tickets tab is open; "tickets" means none.
         activeTicketTab: EventEditConfig.activeTicketTab,
@@ -1090,7 +1073,6 @@ if (EventEditConfig.saveAsTemplate) {
         galleryFinishingLabel: EventEditConfig.t.gallery_finishing,
         // Set while a Save waits for uploads to finish (validateForm()).
         galleryWaiting: false,
-        soldLabel: EventEditConfig.t.sold_reserved,
         isRecurring: EventEditConfig.isRecurring,
         // Attendee change-notification UX (issue #94): confirm dialog on save when a key detail changed.
         registrantCount: EventEditConfig.registrantCount,
@@ -1111,9 +1093,6 @@ if (EventEditConfig.saveAsTemplate) {
         origEventUrl: '',
         origIsOnline: false,
         origIsInPerson: false,
-        passGroups: EventEditConfig.passGroups,
-        passEvents: EventEditConfig.passEvents,
-        passEventSearch: {},
         isMultiDay: EventEditConfig.isMultiDay,
         recurringIncludeDates: EventEditConfig.recurringIncludeDates,
         recurringExcludeDates: EventEditConfig.recurringExcludeDates,
@@ -1150,6 +1129,9 @@ if (EventEditConfig.saveAsTemplate) {
         ticketPaymentSetup: EventEditConfig.ticketPaymentSetup,
         // The Seating row's words and the box office's links (EventSeating.vue).
         ticketSeatingSetup: EventEditConfig.ticketSeatingSetup,
+        // What the ticket types start from: their words, the deadlines and the events a pass offers,
+        // and whether every type starts open (EventTicketTypes.vue, App\View\Events\TicketTypesEditor).
+        ticketTypesSetup: EventEditConfig.ticketTypesSetup,
         polls: EventEditConfig.polls,
         pollsSetup: EventEditConfig.pollsSetup,
         eventExists: EventEditConfig.eventExists,
@@ -1168,16 +1150,6 @@ if (EventEditConfig.saveAsTemplate) {
         this.thenSubscribe = true;
         this.$nextTick(() => document.getElementById('edit-form').requestSubmit());
       },
-      /** "Stalls (72 seats)" - the band select was names alone, so bands were priced blind. */
-      bandOptionLabel(band) {
-        const plan = this.selectedSeatingPlan;
-        const count = plan && plan.bandCounts ? plan.bandCounts[band] : 0;
-
-        return count
-          ? band + ' (' + count + ' ' + EventEditConfig.t.seating_seats.toLowerCase() + ')'
-          : band;
-      },
-
       showBoostError() {
         alert(this.boostDynamicReason);
       },
@@ -1498,9 +1470,10 @@ if (EventEditConfig.saveAsTemplate) {
           document.querySelectorAll('.datepicker-ticket-sales-start, .datepicker-ticket-sales-end').forEach(function (field) {
             forgetDatePicker(field);
           });
-          this.tickets = [];
+          // Emptied in place: the ticket types' component adds each of the preset's types to this list.
+          this.tickets.splice(0);
           (input.tickets || []).forEach(function (row) {
-            self.addTicket();
+            self.$refs.ticketTypes.addTicket();
             var ticket = self.tickets[self.tickets.length - 1];
             ticket.type = row.type || '';
             ticket.price = row.price === null || row.price === undefined || row.price === '' ? null : parseFloat(row.price);
@@ -1628,70 +1601,6 @@ if (EventEditConfig.saveAsTemplate) {
         if (this.activePageTab && button && button.scrollIntoView) {
           this.$nextTick(() => { button.scrollIntoView({ block: 'nearest' }); });
         }
-      },
-      ticketIsOpen(ticket, index) {
-        // `in`, not hasOwnProperty: Vue tracks a key being added only through `in` (its has trap),
-        // so with hasOwnProperty the first open of a folded type changed the state and redrew
-        // nothing, and the card stayed shut.
-        if (ticket.uid in this.ticketOpen) {
-          return this.ticketOpen[ticket.uid];
-        }
-        return this.ticketsStartOpen || index === 0 || ! ticket.type;
-      },
-      toggleTicketCard(ticket, index) {
-        this.ticketOpen[ticket.uid] = ! this.ticketIsOpen(ticket, index);
-      },
-      openTicketCard(ticket) {
-        this.ticketOpen[ticket.uid] = true;
-      },
-      ticketMoney(amount) {
-        try {
-          return new Intl.NumberFormat(document.documentElement.lang || undefined, { style: 'currency', currency: this.event.ticket_currency_code || 'USD', maximumFractionDigits: amount % 1 ? 2 : 0 }).format(amount);
-        } catch (e) {
-          return String(amount);
-        }
-      },
-      ticketHeadMeta(ticket) {
-        var price = parseFloat(ticket.price);
-        var parts = [price > 0 ? this.ticketMoney(price) : this.freeLabel];
-        var qty = parseInt(ticket.quantity, 10);
-        if (qty > 0) { parts.push(String(qty)); }
-        return parts.join(' · ');
-      },
-      openTicketDescription(ticket) {
-        this.ticketDescOpen[ticket.uid] = true;
-      },
-      // A type's sales dates show when it has one, or once "+ Add Sales Dates" was pressed.
-      ticketShowsSalesDates(ticket) {
-        return !! (ticket.sales_start_at_date || ticket.sales_end_at_date || this.ticketSalesDatesOpen[ticket.uid]);
-      },
-      // Focus goes to the box, not the start date: the date picker opens on focus, which would pop
-      // a calendar up for somebody who only wants an end date.
-      openTicketSalesDates(ticket) {
-        this.ticketSalesDatesOpen[ticket.uid] = true;
-        this.$nextTick(() => {
-          var box = document.querySelector('[data-sales-dates-box="' + ticket.uid + '"]');
-          if (box) { box.focus({ preventScroll: true }); }
-        });
-      },
-      // Empties this type's two dates, in the pickers too: cleared in the data alone, the old date
-      // stayed on screen while an empty one was posted. Focus goes back to the link.
-      removeTicketSalesDates(ticket, index) {
-        ['.datepicker-ticket-sales-start', '.datepicker-ticket-sales-end'].forEach(function (selector) {
-          document.querySelectorAll(selector).forEach(function (input) {
-            if (input.getAttribute('data-ticket-index') == index && input._flatpickr) { input._flatpickr.clear(); }
-          });
-        });
-        ticket.sales_start_at_date = '';
-        ticket.sales_start_at_time = '';
-        ticket.sales_end_at_date = '';
-        ticket.sales_end_at_time = '';
-        this.ticketSalesDatesOpen[ticket.uid] = false;
-        this.markTabDirty('section-tickets');
-        this.$nextTick(() => {
-          var link = document.querySelector('[data-sales-dates-link="' + ticket.uid + '"]');
-          if (link) { link.focus(); }
-        });
       },
       // MoneyUtils::format() in the browser: the currency's decimals, a ',' between thousands, a
       // whole amount without '.00', and the symbol in front or the code after.
@@ -2362,262 +2271,6 @@ if (EventEditConfig.saveAsTemplate) {
         }
         return out.join(', ');
       },
-      toggleTicketPass(index) {
-        const t = this.tickets[index];
-        // Passes are Pro. The switch is already disabled below Pro, so this only catches a
-        // programmatic call - but turning one ON here would be reset by EventRepo::saveEvent()
-        // anyway, and a control that moves and then silently snaps back is worse than one that
-        // does not move. Turning an existing pass OFF stays allowed on any plan.
-        if (! this.isPro && ! t.is_pass) {
-          return;
-        }
-        t.is_pass = !t.is_pass;
-        if (t.is_pass) {
-          // Default to a season pass on recurring events, otherwise a cross-event subscription.
-          if (!t.pass_usage_type || (t.pass_usage_type === 'per_occurrence' && !this.isRecurring)) {
-            t.pass_usage_type = this.isRecurring ? 'per_occurrence' : 'total';
-          }
-          this.normalizePassScope(t);
-        }
-      },
-      normalizePassScope(ticket) {
-        if (ticket.pass_usage_type === 'per_occurrence') {
-          ticket.pass_scope = 'this_event';
-        } else if (!ticket.pass_scope || ticket.pass_scope === 'this_event') {
-          ticket.pass_scope = 'all_events';
-        }
-      },
-      passTypeHelp(type) {
-        const map = {
-          total: EventEditConfig.t.pass_type_visit_pass_help,
-          unlimited: EventEditConfig.t.pass_type_membership_help,
-          per_event: EventEditConfig.t.pass_type_festival_help,
-          per_occurrence: EventEditConfig.t.pass_type_season_help,
-        };
-        return map[type] || '';
-      },
-      passCancelHoursLabel(hours) {
-        return EventEditConfig.t.pass_cancel_hours_before.replace(':hours', String(hours));
-      },
-      getFilteredPassEvents(index) {
-        const q = (this.passEventSearch[index] || '').toLowerCase().trim();
-        if (!q) return this.passEvents;
-        return this.passEvents.filter(e => (e.name || '').toLowerCase().includes(q));
-      },
-      addTicket() {
-        var newIndex = this.tickets.length;
-        var uid = this.ticketUidCounter++;
-        this.tickets.push({
-            uid: uid,
-            key: newTicketKey(uid),
-            id: null,
-            type: '',
-            quantity: null,
-            max_per_order: null,
-            price: null,
-            description: '',
-            custom_fields: {},
-            volume_discount: null,
-            is_pass: false,
-            pass_usage_type: 'per_occurrence',
-            pass_max_uses: null,
-            pass_valid_days: null,
-            pass_scope: 'this_event',
-            pass_allow_booking: false,
-            pass_seats_per_occurrence: null,
-            pass_cancel_cutoff_hours: '',
-            pass_late_cancel_policy: 'forfeit',
-            pass_admits_per_event: 1,
-            pass_scope_group_id: '',
-            pass_event_ids: [],
-            sales_start_at_date: '',
-            sales_start_at_time: '',
-            sales_end_at_date: '',
-            sales_end_at_time: '',
-        });
-        // A type added here stays open while it is filled in: it used to be open only while it had
-        // no name, so typing its name folded it shut under the cursor.
-        this.ticketOpen[this.tickets[newIndex].uid] = true;
-        // Every type has its date pickers, shown or not: its sales dates open in place.
-        this.$nextTick(() => {
-          this.$nextTick(() => {
-            this.initTicketSalesStartDatePicker(newIndex);
-            this.initTicketSalesEndDatePicker(newIndex);
-          });
-        });
-      },
-      removeTicket(index) {
-        // Destroy flatpickr instances before removing
-        document.querySelectorAll('.datepicker-ticket-sales-start').forEach(input => {
-          forgetDatePicker(input);
-        });
-        document.querySelectorAll('.datepicker-ticket-sales-end').forEach(input => {
-          forgetDatePicker(input);
-        });
-        this.tickets.splice(index, 1);
-        if (this.tickets.length > 0) {
-          this.$nextTick(() => {
-            this.initAllTicketSalesStartDatePickers();
-            this.initAllTicketSalesEndDatePickers();
-          });
-        }
-      },
-      initTicketSalesStartDatePicker(ticketIndex) {
-        this.$nextTick(() => {
-          var input = rowDateField('.datepicker-ticket-sales-start', 'data-ticket-index', ticketIndex);
-          if (!input || input._flatpickr) return;
-          var self = this;
-          initRowDatePicker(input, this.tickets[ticketIndex].sales_start_at_date || null, function (dateStr) {
-            self.tickets[ticketIndex].sales_start_at_date = dateStr;
-          });
-        });
-      },
-      initAllTicketSalesStartDatePickers() {
-        for (var i = 0; i < this.tickets.length; i++) {
-          this.initTicketSalesStartDatePicker(i);
-        }
-      },
-      initTicketSalesStartTimePickerOnFocus(event, ticketIndex) {
-        var inputEl = event.target;
-        var dropdownRef = 'ticket_sales_start_time_dropdown_' + ticketIndex;
-        var dropdownEl = this.$refs[dropdownRef];
-        if (Array.isArray(dropdownEl)) dropdownEl = dropdownEl[0];
-        if (dropdownEl && !inputEl._timepickerInit) {
-          initPartTimePicker(inputEl, dropdownEl);
-        }
-      },
-      onTicketSalesStartTimeChange(ticketIndex, event) {
-        var minutes = parseTimeToMinutes(event.target.value);
-        if (minutes !== null) {
-          var h = Math.floor(minutes / 60);
-          var m = minutes % 60;
-          this.tickets[ticketIndex].sales_start_at_time = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
-          event.target.value = formatMinutesToTime(minutes);
-        } else {
-          this.tickets[ticketIndex].sales_start_at_time = '';
-          event.target.value = '';
-        }
-      },
-      initTicketSalesEndDatePicker(ticketIndex) {
-        this.$nextTick(() => {
-          var input = rowDateField('.datepicker-ticket-sales-end', 'data-ticket-index', ticketIndex);
-          if (!input || input._flatpickr) return;
-          var self = this;
-          initRowDatePicker(input, this.tickets[ticketIndex].sales_end_at_date || null, function (dateStr) {
-            self.tickets[ticketIndex].sales_end_at_date = dateStr;
-          });
-        });
-      },
-      initAllTicketSalesEndDatePickers() {
-        for (var i = 0; i < this.tickets.length; i++) {
-          this.initTicketSalesEndDatePicker(i);
-        }
-      },
-      initTicketSalesEndTimePickerOnFocus(event, ticketIndex) {
-        var inputEl = event.target;
-        var dropdownRef = 'ticket_sales_end_time_dropdown_' + ticketIndex;
-        var dropdownEl = this.$refs[dropdownRef];
-        if (Array.isArray(dropdownEl)) dropdownEl = dropdownEl[0];
-        if (dropdownEl && !inputEl._timepickerInit) {
-          initPartTimePicker(inputEl, dropdownEl);
-        }
-      },
-      onTicketSalesEndTimeChange(ticketIndex, event) {
-        var minutes = parseTimeToMinutes(event.target.value);
-        if (minutes !== null) {
-          var h = Math.floor(minutes / 60);
-          var m = minutes % 60;
-          this.tickets[ticketIndex].sales_end_at_time = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
-          event.target.value = formatMinutesToTime(minutes);
-        } else {
-          this.tickets[ticketIndex].sales_end_at_time = '';
-          event.target.value = '';
-        }
-      },
-      getNextAvailableTicketFieldIndex(ticket) {
-        const usedIndices = Object.values(ticket.custom_fields || {}).map(f => f.index).filter(i => i);
-        for (let i = 1; i <= 10; i++) {
-          if (!usedIndices.includes(i)) {
-            return i;
-          }
-        }
-        return null;
-      },
-      addTicketVolumeDiscount(ticketIndex) {
-        const ticket = this.tickets[ticketIndex];
-        ticket.volume_discount = {
-          min_quantity: 2,
-          type: 'percentage',
-          value: 10,
-        };
-      },
-      removeTicketVolumeDiscount(ticketIndex) {
-        this.tickets[ticketIndex].volume_discount = null;
-      },
-      addTicketMaxPerOrder(ticketIndex) {
-        this.tickets[ticketIndex].max_per_order = 1;
-      },
-      removeTicketMaxPerOrder(ticketIndex) {
-        this.tickets[ticketIndex].max_per_order = null;
-      },
-      addTicketCustomField(ticketIndex) {
-        const ticket = this.tickets[ticketIndex];
-        if (!ticket.custom_fields) {
-          ticket.custom_fields = {};
-        }
-        const fieldCount = Object.keys(ticket.custom_fields).length;
-        if (fieldCount >= 10) return;
-        const fieldKey = 'field' + Date.now();
-        const fieldIndex = this.getNextAvailableTicketFieldIndex(ticket);
-        ticket.custom_fields = {
-          ...ticket.custom_fields,
-          [fieldKey]: { name: '', name_en: '', type: 'string', required: false, index: fieldIndex }
-        };
-      },
-      removeTicketCustomField(ticketIndex, fieldKey) {
-        const ticket = this.tickets[ticketIndex];
-        const newFields = { ...ticket.custom_fields };
-        delete newFields[fieldKey];
-        ticket.custom_fields = newFields;
-      },
-      reorderTicketCustomFields(ticketIndex) {
-        const container = document.querySelector(`#ticket-${ticketIndex}-custom-fields`);
-        if (!container) return;
-        const items = container.querySelectorAll('[data-ticket-field-key]');
-        const ticket = this.tickets[ticketIndex];
-        const newFields = {};
-        items.forEach(item => {
-          const key = item.dataset.ticketFieldKey;
-          if (ticket.custom_fields[key]) {
-            newFields[key] = ticket.custom_fields[key];
-          }
-        });
-        ticket.custom_fields = newFields;
-      },
-      initCustomFieldsSortable() {
-        const self = this;
-        if (typeof Sortable === 'undefined') return;
-
-        this.tickets.forEach((ticket, index) => {
-          const ticketContainer = document.querySelector(`#ticket-${index}-custom-fields`);
-          if (ticketContainer && !ticketContainer._sortableInitialized) {
-            Sortable.create(ticketContainer, {
-              handle: '.custom-field-drag-handle',
-              animation: 150,
-              ghostClass: 'opacity-50',
-              // The type's place now, not when its list was made draggable: a type removed above it
-              // moves it up, and its questions were read from a list that was no longer its own,
-              // so the order shown was not the order saved.
-              onEnd: () => self.reorderTicketCustomFields(self.tickets.indexOf(ticket)),
-            });
-            ticketContainer._sortableInitialized = true;
-          }
-        });
-      },
-      getTicketCustomFieldCount(ticketIndex) {
-        const ticket = this.tickets[ticketIndex];
-        return Object.keys(ticket.custom_fields || {}).length;
-      },
       toggleCuratorGroupSelection(curatorId) {
         const groupSelection = document.getElementById(`curator_group_${curatorId}`);
         if (groupSelection) {
@@ -2826,20 +2479,6 @@ if (EventEditConfig.saveAsTemplate) {
         var self = this;
         if (! this.event.tickets_enabled) { return 0; }
         return this.tickets.reduce(function (n, t) { return n + self.soldCount(t); }, 0);
-      },
-      // "180 tickets · $4,800 if all sell": only when every type has a quantity and a date.
-      ticketCapacityLine() {
-        // Per date on a recurring event, which is what each type's quantity is.
-        if (! this.event.tickets_enabled || ! this.tickets.length) { return ''; }
-        var all = this.tickets.every(function (t) { return parseInt(t.quantity, 10) > 0; });
-        if (! all) { return ''; }
-        var total = 0, money = 0;
-        this.tickets.forEach(function (t) {
-          var q = parseInt(t.quantity, 10) || 0;
-          total += q;
-          money += q * (parseFloat(t.price) || 0);
-        });
-        return this.capacityTemplate.replace(':count', total).replace(':amount', this.ticketMoney(money));
       },
       // One line for each row of the Tickets tab, from what is on screen.
       ticketRows() {
@@ -3421,42 +3060,6 @@ if (EventEditConfig.saveAsTemplate) {
       hasLimitedPaidTickets() {
         return this.tickets.some(ticket => ticket.price > 0 && ticket.quantity > 0);
       },
-      hasSameTicketQuantities() {
-        // Passes don't define seat capacity; judge combined mode on seat tickets only
-        // (mirrors Event::hasSameTicketQuantities() on the server).
-        const seatTickets = this.tickets.filter(ticket => !ticket.is_pass);
-        if (seatTickets.length <= 1) {
-          return false;
-        }
-
-        // Check that all seat tickets have quantities set
-        const ticketsWithQuantities = seatTickets.filter(ticket => ticket.quantity > 0);
-        if (ticketsWithQuantities.length !== seatTickets.length) {
-          return false;
-        }
-
-        // Check that all quantities are the same
-        const quantities = ticketsWithQuantities.map(ticket => ticket.quantity);
-        return new Set(quantities).size === 1;
-      },
-      getSameTicketQuantity() {
-        if (!this.hasSameTicketQuantities) {
-          return null;
-        }
-        return this.tickets.find(ticket => !ticket.is_pass && ticket.quantity > 0).quantity;
-      },
-      getTotalTicketQuantity() {
-        // Always return the sum of all seat-ticket quantities for display purposes
-        return this.tickets.filter(ticket => !ticket.is_pass).reduce((total, ticket) => total + (ticket.quantity || 0), 0);
-      },
-      getCombinedTotalQuantity() {
-        // For combined mode, the total should be the same as the individual quantity
-        // since we're treating it as a single pool of tickets
-        if (this.hasSameTicketQuantities) {
-          return this.getSameTicketQuantity;
-        }
-        return this.tickets.filter(ticket => !ticket.is_pass).reduce((total, ticket) => total + (ticket.quantity || 0), 0);
-      },
       // One line for each row of the Engagement tab: the setting, not a description of the feature,
       // quiet when nothing is on. Waiting fan content is the red count beside the row (and the tab's
       // amber line), so the row does not say it a second time. A row the plan locks says the plain
@@ -3737,8 +3340,10 @@ if (EventEditConfig.saveAsTemplate) {
         if (self.promoCodes.length > 0 && self.$refs.promoCodesEditor) {
           self.$refs.promoCodesEditor.initAllPromoDatePickers();
         }
-        self.initAllTicketSalesStartDatePickers();
-        self.initAllTicketSalesEndDatePickers();
+        if (self.$refs.ticketTypes) {
+          self.$refs.ticketTypes.initAllTicketSalesStartDatePickers();
+          self.$refs.ticketTypes.initAllTicketSalesEndDatePickers();
+        }
       });
       
       // Initialize venue phone input if venue section is visible
@@ -3801,12 +3406,7 @@ if (EventEditConfig.saveAsTemplate) {
       window.addEventListener('beforeunload', (e) => {
           if (this.isDirty && !window._skipUnsavedWarning) { e.preventDefault(); e.returnValue = ''; }
       });
-
-      this.$nextTick(() => this.initCustomFieldsSortable());
     },
-    updated() {
-      this.$nextTick(() => this.initCustomFieldsSortable());
-    }
   });
   app.component('gallery-editor', window.EsGallery.component);
   app.component('event-polls', EventPolls);
@@ -3821,6 +3421,7 @@ if (EventEditConfig.saveAsTemplate) {
   app.component('event-payment', EventPayment);
   app.component('event-tickets-elsewhere', EventTicketsElsewhere);
   app.component('event-seating', EventSeating);
+  app.component('event-ticket-types', EventTicketTypes);
   app.directive('typed-text', typedText);
   const vueInstance = app.mount('#app');
 

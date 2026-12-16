@@ -209,7 +209,7 @@ class EventFormJourneyTest extends DuskTestCase
             $this->openTickets($browser);
             // Ticket types fold to one line once there are several (only the first starts open on
             // an event that exists); open each, as the owner would, before looking inside.
-            $browser->script('window.vueApp.tickets.forEach(function (ticket) { window.vueApp.openTicketCard(ticket); });');
+            $browser->script('window.vueApp.tickets.forEach(function (ticket) { window.vueApp.$refs.ticketTypes.openTicketCard(ticket); });');
             $browser->pause(500);
 
             $read = 'return window.vueApp.tickets.map(function (ticket) {
@@ -222,7 +222,7 @@ class EventFormJourneyTest extends DuskTestCase
             $this->assertSame('Sales dates', $browser->script('return document.querySelector(".event-subrow[data-tab=sales_rules] .event-row-summary").innerText.trim();')[0]);
 
             // A type added on the page starts without them, and opens its own.
-            $browser->script('window.vueApp.addTicket();');
+            $browser->script('window.vueApp.$refs.ticketTypes.addTicket();');
             $browser->pause(800);
             $late = $browser->script($read)[0][2];
             $this->assertFalse($late['shown']);
@@ -343,10 +343,10 @@ class EventFormJourneyTest extends DuskTestCase
 
             // VIP goes; General keeps a sales end that can be changed.
             $this->openTickets($browser);
-            $browser->script('window.vueApp.tickets.forEach(function (ticket) { window.vueApp.openTicketCard(ticket); });');
+            $browser->script('window.vueApp.tickets.forEach(function (ticket) { window.vueApp.$refs.ticketTypes.openTicketCard(ticket); });');
             $browser->pause(300);
             $this->assertSame(['VIP', 'General'], $browser->script('return window.vueApp.tickets.map(function (ticket) { return ticket.type; });')[0]);
-            $browser->script('window.vueApp.removeTicket(0);');
+            $browser->script('window.vueApp.$refs.ticketTypes.removeTicket(0);');
             $browser->pause(500);
             $this->assertSame([Carbon::parse($salesEnd)->format('M j, Y'), true], $this->datePickerField($browser, 'input.datepicker-ticket-sales-end'));
             $browser->script('document.querySelector("input.datepicker-ticket-sales-end")._flatpickr.setDate("'.$newEnd.'", true);');
