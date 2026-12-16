@@ -178,6 +178,9 @@ class ScheduleCustomLabelsJourneyTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->open($browser);
+            $stored = $this->row($browser, 'tickets');
+            $this->assertSame('sched-label-fields has-second', trim($stored['fields']), 'a stored row has the second field too');
+            $this->assertSame('custom_labels[tickets][value_en]', $stored['inputs'][1][0]);
             $this->pick($browser, 'schedule');
             $this->press($browser, '[data-action="add-custom-label"]');
             $row = $this->row($browser, 'schedule');
