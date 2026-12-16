@@ -846,4 +846,24 @@ class ScheduleFormShellTest extends TestCase
         $this->assertStringContainsString($field, $html, 'a schedule in another language asks for it');
         $this->assertStringContainsString('"subscheduleSecondName":true', $html);
     }
+
+    /**
+     * Custom CSS's upgrade link below Pro opens its dialog through the form's one click handler,
+     * as the custom domain's do: it was the last Alpine left in the form's own markup.
+     */
+    public function test_the_custom_css_upgrade_opens_its_dialog_through_the_forms_handler(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent', ['plan_type' => 'free']);
+        $html = $this->formHtml($owner, $role);
+
+        $this->assertMatchesRegularExpression('/<button type="button" data-action="open-modal" data-modal="upgrade-custom-css"\s+class="text-\[var\(--brand-blue\)\] hover:underline font-medium">'.preg_quote(e(__('messages.upgrade_to_pro_plan')), '/').'<\/button>/', $html);
+        $this->assertStringContainsString("x-on:open-modal.window=\"\$event.detail == 'upgrade-custom-css'", $html, 'its dialog is on the page');
+        $this->assertStringContainsString("window.dispatchEvent(new CustomEvent('open-modal', { detail: btn.dataset.modal }));", $html);
+
+        $view = file_get_contents(resource_path('views/role/edit.blade.php'));
+        foreach (['x-data', 'x-on:', '$dispatch(', '@click'] as $alpine) {
+            $this->assertStringNotContainsString($alpine, $view, "no Alpine in the form's own markup: {$alpine}");
+        }
+    }
 }

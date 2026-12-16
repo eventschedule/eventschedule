@@ -2235,7 +2235,7 @@
                                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                                     {{ __('messages.custom_css_enterprise_only') }}
                                     @if (config('app.hosted'))
-                                    - <button type="button" x-data x-on:click.prevent="$dispatch('open-modal', 'upgrade-custom-css')"
+                                    - <button type="button" data-action="open-modal" data-modal="upgrade-custom-css"
                                         class="text-[var(--brand-blue)] hover:underline font-medium">{{ __('messages.upgrade_to_pro_plan') }}</button>
                                     @endif
                                 </p>
