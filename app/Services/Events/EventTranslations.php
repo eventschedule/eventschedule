@@ -42,6 +42,12 @@ final class EventTranslations
      * mirroring getLanguageCode()'s source resolution: the venue drives it when set, otherwise the
      * first talent role, otherwise the schedule that created it (languageCreator()). Defaults to
      * 'en', which reproduces the original English-only behavior.
+     *
+     * A venue or talent has a say only when it translates (translatesItself()): one whose target is
+     * its own language has no translation to offer, and deciding the target for it parked every
+     * event a translating schedule put there as already in the target language. An import makes a
+     * placeholder venue and talent for each new place and act, English to English, so a curator
+     * set to translate into Turkish had none of its events translated (2026-12-16).
      */
     public function getTranslationLanguageCode()
     {
@@ -49,18 +55,29 @@ final class EventTranslations
             return $this->event->translationLanguageCodeCache;
         }
 
-        if ($this->event->venue && $this->event->venue->translation_language_code) {
+        if ($this->event->venue && self::translatesItself($this->event->venue)) {
             return $this->event->translationLanguageCodeCache = $this->event->venue->translation_language_code;
         }
 
         foreach ($this->event->roles as $role) {
-            if ($role->isTalent() && $role->translation_language_code) {
+            if ($role->isTalent() && self::translatesItself($role)) {
                 return $this->event->translationLanguageCodeCache = $role->translation_language_code;
             }
         }
 
         // The schedule that wrote it, as getLanguageCode() falls back to it.
         return $this->event->translationLanguageCodeCache = $this->event->languageCreator()?->translation_language_code ?: 'en';
+    }
+
+    /**
+     * Whether a schedule translates its content: it names a target that is not its own language.
+     * One with no language of its own (null) and a target counts, as before.
+     */
+    private static function translatesItself($role): bool
+    {
+        $target = $role->translation_language_code;
+
+        return $target && $target !== $role->language_code;
     }
 
     /**

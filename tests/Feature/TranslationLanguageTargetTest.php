@@ -67,6 +67,37 @@ class TranslationLanguageTargetTest extends TestCase
         $this->assertSame('en', $plainEvent->getTranslationLanguageCode());
     }
 
+    public function test_a_venue_that_does_not_translate_leaves_the_target_to_the_schedule_that_wrote_the_event(): void
+    {
+        $user = $this->createOwner();
+
+        // A curator that translates English into Turkish imports an event at a placeholder venue
+        // and performer the import made, both English to English.
+        $curator = $this->createRole($user, 'curator', ['language_code' => 'en', 'translation_language_code' => 'tr']);
+        $venue = $this->createRole($user, 'venue', ['language_code' => 'en', 'translation_language_code' => 'en']);
+        $talent = $this->createRole($user, 'talent', ['language_code' => 'en', 'translation_language_code' => 'en']);
+        $event = $this->createEvent($venue, ['name' => 'Turkish Rock Night', 'creator_role_id' => $curator->id]);
+        $event->roles()->attach($talent->id, ['is_accepted' => true]);
+        $event->roles()->attach($curator->id, ['is_accepted' => true]);
+
+        $event = Event::with(['roles', 'creatorRole'])->find($event->id);
+        $this->assertSame('en', $event->getLanguageCode());
+        $this->assertSame('tr', $event->getTranslationLanguageCode());
+    }
+
+    public function test_a_venue_that_translates_still_decides_the_target(): void
+    {
+        $user = $this->createOwner();
+
+        $curator = $this->createRole($user, 'curator', ['language_code' => 'en', 'translation_language_code' => 'tr']);
+        $venue = $this->createRole($user, 'venue', ['language_code' => 'en', 'translation_language_code' => 'de']);
+        $event = $this->createEvent($venue, ['name' => 'Konzert', 'creator_role_id' => $curator->id]);
+        $event->roles()->attach($curator->id, ['is_accepted' => true]);
+
+        $event = Event::with(['roles', 'creatorRole'])->find($event->id);
+        $this->assertSame('de', $event->getTranslationLanguageCode());
+    }
+
     public function test_changing_target_dispatches_regeneration(): void
     {
         Queue::fake();
