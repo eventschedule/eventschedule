@@ -40,10 +40,20 @@ class ScheduleFormShellTest extends TestCase
 
     private function formHtml(User $user, Role $role): string
     {
-        // The form's script is a module since F2a (docs/REFACTOR_PLAN.md): what these tests read of
-        // it is read from resources/js/pages/role-edit.js, after the page it ran on.
+        // The form's script is a module since F2a (docs/REFACTOR_PLAN.md), and its widgets modules of
+        // their own since F2b: what these tests read of it is read from resources/js/pages/role-edit.js
+        // and resources/js/pages/role-edit/*.js, after the page it ran on.
         return $this->actingAs($user)->get(route('role.edit', ['subdomain' => $role->subdomain]))->assertOk()->getContent()
-            ."\n".file_get_contents(resource_path('js/pages/role-edit.js'));
+            ."\n".self::formScript();
+    }
+
+    /** The form's script: its entry, then each widget's module. */
+    public static function formScript(): string
+    {
+        $files = glob(resource_path('js/pages/role-edit/*.js')) ?: [];
+        sort($files);
+
+        return implode("\n", array_map('file_get_contents', array_merge([resource_path('js/pages/role-edit.js')], $files)));
     }
 
     /** @return array{0: User, 1: Role, 2: string} */

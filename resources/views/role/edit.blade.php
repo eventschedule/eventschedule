@@ -3042,11 +3042,12 @@
                                      A row is a direct child of #group-items (the browser tests and the
                                      script that watches the list for removals both count on that). --}}
                                 @php
-                                    $subscheduleSecondName = $role->language_code !== 'en' || app()->getLocale() !== 'en';
-                                    // What the second field of a row holds: the name in the language the
-                                    // schedule is translated into. It was labelled "English name" whatever
-                                    // that language was.
-                                    $secondNameLabel = __('messages.name').' ('.$role->translationLanguageName().')';
+                                    // Whether a row has a second name, and what it is labelled: the class
+                                    // decides both for the sub-schedules, and the categories, custom fields
+                                    // and custom labels below read the same two.
+                                    $subSchedules = new \App\View\Schedules\SubSchedulesEditor($role);
+                                    $subscheduleSecondName = $subSchedules->secondName;
+                                    $secondNameLabel = $subSchedules->secondNameLabel;
                                 @endphp
                                 <div id="group-items" class="event-list">
                                     @foreach(old('groups', $groups) as $i => $group)
@@ -5935,9 +5936,8 @@ window.RoleEditConfig = {
     get isNewSchedule() { return {{ $role->exists ? 'false' : 'true' }}; },
     get feedbackDisabled() { return {{ $feedbackDisabled ? 'true' : 'false' }}; },
     get feedbackDelayHint() { return @json(__('messages.feedback_delay_hint', ['time' => '__TIME__'])); },
-    get subscheduleLineClass() { return `{{ $subscheduleSecondName ? '' : 'no-second' }}`; },
+    subSchedulesSetup: @json($subSchedules->setup()),
     get nameHtml() { return `{{ __('messages.name') }}`; },
-    subscheduleSecondName: @json($subscheduleSecondName),
     get secondNameLabelHtml() { return `{{ $secondNameLabel }}`; },
     get colorHtml() { return `{{ __('messages.color') }}`; },
     get removeHtml() { return `{{ __('messages.remove') }}`; },
