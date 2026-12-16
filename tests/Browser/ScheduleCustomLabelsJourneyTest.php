@@ -1,0 +1,197 @@
+<?php
+
+namespace Tests\Browser;
+
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Laravel\Dusk\Browser;
+use Tests\DuskTestCase;
+
+/**
+ * The schedule form's Custom labels row as someone uses it: a word picked from the list, added in its
+ * place in the alphabet with the focus on its field, taken off the list, and Add put back to sleep;
+ * a row removed, its word back on the list in its place; a second field where the schedule is in
+ * another language; and what is typed, saved.
+ */
+class ScheduleCustomLabelsJourneyTest extends DuskTestCase
+{
+    use DatabaseTruncation;
+
+    private User $owner;
+
+    private Role $talent;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->owner = User::factory()->create(['email_verified_at' => now()]);
+        $role = new Role;
+        $role->forceFill([
+            'subdomain' => 'labelsquartet', 'user_id' => $this->owner->id, 'type' => 'talent', 'name' => 'Labels Quartet',
+            'email' => 'labelsquartet@gmail.com', 'timezone' => 'America/New_York', 'email_verified_at' => now(),
+            'plan_type' => 'enterprise', 'plan_expires' => now()->addYear()->format('Y-m-d'),
+            'custom_labels' => ['tickets' => ['value' => 'Passes', 'value_en' => '']],
+        ])->save();
+        $role->users()->attach($this->owner->id, ['level' => 'owner']);
+        $this->talent = $role->fresh();
+    }
+
+    private function open(Browser $browser): void
+    {
+        $browser->script('window._skipUnsavedWarning = true;');
+        $browser->loginAs($this->owner)
+            ->visit('/labelsquartet/edit?visit='.uniqid().'#section-subschedules')
+            ->waitFor('#edit-form', 15)
+            ->waitUntil('window.FormKit !== undefined && window.FormSaveBar !== undefined && window.FormKit.isArmed()', 15)
+            ->pause(100);
+        $this->press($browser, 'button.customize-tab[data-tab="custom-labels"]');
+    }
+
+    private function press(Browser $browser, string $selector): void
+    {
+        $browser->script('document.querySelector('.json_encode($selector).').scrollIntoView({ block: "center" });');
+        $browser->pause(150)->click($selector)->pause(200);
+    }
+
+    /** Picks a word on the real select, as the searchable list does: its value, then `change`. */
+    private function pick(Browser $browser, string $key): void
+    {
+        $browser->script('var s = document.getElementById("custom-label-select"); s.value = '.json_encode($key).'; s.dispatchEvent(new Event("change", { bubbles: true }));');
+        $browser->pause(150);
+    }
+
+    private function state(Browser $browser): array
+    {
+        return $browser->script('
+            var btn = document.querySelector("[data-action=\"add-custom-label\"]");
+            var select = document.getElementById("custom-label-select");
+            return {
+                rows: Array.prototype.map.call(document.querySelectorAll("#custom-labels-list > .custom-label-item"), function (r) { return r.dataset.labelKey; }),
+                names: Array.prototype.map.call(document.querySelectorAll("#custom-labels-list > .custom-label-item span"), function (s) { return s.textContent.trim(); }),
+                options: Array.prototype.map.call(select.options, function (o) { return o.value; }),
+                optionNames: Array.prototype.map.call(select.options, function (o) { return o.textContent.trim(); }),
+                value: select.value,
+                disabled: btn.disabled,
+                dim: btn.classList.contains("opacity-50") && btn.classList.contains("cursor-not-allowed"),
+                focus: document.activeElement ? document.activeElement.name : null
+            };
+        ')[0];
+    }
+
+    private function row(Browser $browser, string $key): array
+    {
+        return $browser->script('
+            var row = document.querySelector(".custom-label-item[data-label-key=\"'.$key.'\"]");
+            var span = row.querySelector("span");
+            var remove = row.querySelector("button");
+            return {
+                cls: row.className,
+                listRow: row.hasAttribute("data-list-row"),
+                span: span.className, rowName: span.hasAttribute("data-row-name"), name: span.textContent,
+                fields: row.querySelector("div").className,
+                inputs: Array.prototype.map.call(row.querySelectorAll("input"), function (i) {
+                    return [i.name, i.type, i.getAttribute("aria-label"), i.getAttribute("placeholder"), i.getAttribute("maxlength"), i.className.indexOf("block w-full") !== -1 && i.className.indexOf("rounded-lg shadow-sm") !== -1];
+                }),
+                remove: [remove.getAttribute("type"), remove.dataset.action, remove.getAttribute("title"), remove.getAttribute("aria-label"), remove.className]
+            };
+        ')[0];
+    }
+
+    public function test_a_word_is_added_in_its_place_and_removed_back_to_the_list(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->open($browser);
+            $start = $this->state($browser);
+            $this->assertSame(['tickets'], $start['rows']);
+            $this->assertTrue($start['disabled']);
+            $this->assertNotContains('tickets', $start['options']);
+
+            $this->pick($browser, 'schedule');
+            $this->assertFalse($this->state($browser)['disabled'], 'a word picked wakes Add');
+            $this->assertFalse($this->state($browser)['dim']);
+            $this->pick($browser, '');
+            $this->assertTrue($this->state($browser)['disabled'], 'no word, no Add');
+            $this->assertTrue($this->state($browser)['dim']);
+
+            $this->pick($browser, 'schedule');
+            $this->press($browser, '[data-action="add-custom-label"]');
+            $after = $this->state($browser);
+            $this->assertSame(__('messages.schedule'), $this->row($browser, 'schedule')['name']);
+            $sorted = $after['names'];
+            $copy = $sorted;
+            usort($copy, fn ($a, $b) => strcmp($a, $b));
+            $this->assertSame($copy, $sorted, 'in its place in the alphabet');
+            $this->assertSame(['schedule', 'tickets'], $after['rows']);
+            $this->assertNotContains('schedule', $after['options'], 'taken off the list');
+            $this->assertSame('', $after['value']);
+            $this->assertTrue($after['disabled']);
+            $this->assertTrue($after['dim']);
+            $this->assertSame('custom_labels[schedule][value]', $after['focus']);
+
+            $row = $this->row($browser, 'schedule');
+            $this->assertSame('event-list-row custom-label-item', $row['cls']);
+            $this->assertTrue($row['listRow']);
+            $this->assertSame('sched-label-name', $row['span']);
+            $this->assertTrue($row['rowName']);
+            $this->assertSame('sched-label-fields', trim($row['fields']));
+            $this->assertSame([['custom_labels[schedule][value]', 'text', __('messages.schedule'), __('messages.schedule'), '200', true]], $row['inputs']);
+            $this->assertSame(['button', 'remove-custom-label', __('messages.remove'), __('messages.remove'), 'event-icon-btn is-remove'], $row['remove']);
+
+            // A word that sorts last goes at the end.
+            $this->pick($browser, 'venue');
+            $this->press($browser, '[data-action="add-custom-label"]');
+            $this->assertSame(['schedule', 'tickets', 'venue'], $this->state($browser)['rows']);
+            // The same word twice is not added twice.
+            $browser->script('var s = document.getElementById("custom-label-select"); var o = document.createElement("option"); o.value = "venue"; o.textContent = "Venue"; s.appendChild(o); s.value = "venue"; s.dispatchEvent(new Event("change", { bubbles: true }));');
+            $this->press($browser, '[data-action="add-custom-label"]');
+            $this->assertSame(['schedule', 'tickets', 'venue'], $this->state($browser)['rows']);
+            $browser->script('var s = document.getElementById("custom-label-select"); s.querySelector("option[value=venue]").remove(); s.value = ""; s.dispatchEvent(new Event("change", { bubbles: true }));');
+
+            // The stored one removed: its word is back on the list, in its place.
+            $this->press($browser, '.custom-label-item[data-label-key="tickets"] [data-action="remove-custom-label"]');
+            $back = $this->state($browser);
+            $this->assertSame(['schedule', 'venue'], $back['rows']);
+            $this->assertContains('tickets', $back['options']);
+            $this->assertSame('', $back['options'][0], 'the placeholder stays first');
+            $names = array_slice($back['optionNames'], 1);
+            $copy = $names;
+            usort($copy, fn ($a, $b) => strcmp($a, $b));
+            $this->assertSame($copy, $names, 'the word goes back in its place');
+
+            $browser->script('var el = document.querySelector("input[name=\"custom_labels[schedule][value]\"]"); el.value = "Calendar"; el.dispatchEvent(new Event("input", { bubbles: true })); var v = document.querySelector("input[name=\"custom_labels[venue][value]\"]"); v.value = "Hall"; v.dispatchEvent(new Event("input", { bubbles: true }));');
+            $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
+            $browser->waitForLocation('/labelsquartet/schedule', 30);
+        });
+
+        $labels = $this->talent->fresh()->custom_labels;
+        $this->assertSame('Calendar', $labels['schedule']['value']);
+        $this->assertSame('Hall', $labels['venue']['value']);
+        $this->assertArrayNotHasKey('tickets', $labels);
+    }
+
+    public function test_a_schedule_in_another_language_gets_a_second_field(): void
+    {
+        $this->talent->forceFill(['language_code' => 'es', 'translation_language_code' => 'en'])->save();
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser);
+            $this->pick($browser, 'schedule');
+            $this->press($browser, '[data-action="add-custom-label"]');
+            $row = $this->row($browser, 'schedule');
+            $this->assertSame('sched-label-fields has-second', trim($row['fields']));
+            $this->assertCount(2, $row['inputs']);
+            $this->assertSame(['custom_labels[schedule][value_en]', 'text', __('messages.name').' ('.__('messages.english').')', __('messages.auto_translated_placeholder'), '200', true], $row['inputs'][1]);
+            $this->assertSame('custom_labels[schedule][value]', $this->state($browser)['focus']);
+
+            $browser->script('var set = function (n, v) { var el = document.querySelector("input[name=\"" + n + "\"]"); el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }; set("custom_labels[schedule][value]", "Calendario"); set("custom_labels[schedule][value_en]", "Calendar");');
+            $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
+            $browser->waitForLocation('/labelsquartet/schedule', 30);
+        });
+
+        $labels = $this->talent->fresh()->custom_labels;
+        $this->assertSame('Calendario', $labels['schedule']['value']);
+        $this->assertSame('Calendar', $labels['schedule']['value_en']);
+    }
+}
