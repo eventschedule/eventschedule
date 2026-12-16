@@ -437,6 +437,12 @@ final class EventParser
         $postal = (string) ($row['event_postal_code'] ?? '');
         $country = (string) ($row['event_country_code'] ?? '');
 
+        // A postal code the source left in the street line, with its own field empty, moves there.
+        if (trim($postal) === '' && is_string($row['event_address'] ?? null)
+            && ($found = StreetLine::postalIn($row['event_address'], $city, $country)) !== null) {
+            $row['event_postal_code'] = $postal = $found;
+        }
+
         if (is_string($row['event_address'] ?? null)) {
             $row['event_address'] = StreetLine::strip($row['event_address'], $city, $state, $postal, $country);
         }

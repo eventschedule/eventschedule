@@ -35,6 +35,26 @@ class StreetLine
         'kr' => ['Korea', 'South Korea'],
     ];
 
+    /**
+     * The shape of a postal code where it is distinctive enough to be told from a house number:
+     * letters and digits in a set order, or a fixed run of digits a street line rarely ends with.
+     */
+    private const POSTAL_SHAPES = [
+        'gb' => '[A-Z]{1,2}[0-9][A-Z0-9]?\s*[0-9][A-Z]{2}',
+        'ie' => '[AC-FHKNPRTV-Y][0-9]{2}\s*[0-9AC-FHKNPRTV-Y]{4}',
+        'ca' => '[A-Z][0-9][A-Z]\s*[0-9][A-Z][0-9]',
+        'nl' => '[1-9][0-9]{3}\s*[A-Z]{2}',
+        'us' => '[0-9]{5}(?:-[0-9]{4})?',
+        'de' => '[0-9]{5}',
+        'fr' => '[0-9]{5}',
+        'es' => '[0-9]{5}',
+        'it' => '[0-9]{5}',
+        'tr' => '[0-9]{5}',
+        'pt' => '[0-9]{4}-[0-9]{3}',
+        'pl' => '[0-9]{2}-[0-9]{3}',
+        'se' => '[0-9]{3}\s[0-9]{2}',
+    ];
+
     /** @var array<string, list<string>> each country's names, normalised, by alpha-2 code */
     private static array $countryNames = [];
 
@@ -55,6 +75,54 @@ class StreetLine
 
         // Never an empty street line: if everything repeated a field, keep what was given.
         return trim($line) === '' ? $address : $line;
+    }
+
+    /**
+     * A postal code written in the street line when the postal code field is empty: ticket sites
+     * put "18 Saint Georges Street, Norwich, NR3 1BA, United Kingdom" in streetAddress with a city
+     * and no postalCode (DICE, 2026-12-16), and with nothing to repeat strip() left the postcode
+     * and the city in the street. Only a trailing part is read (past the country and the city),
+     * alone or written with the city ("Manchester M1 1AA"), and only in its country's own shape
+     * (POSTAL_SHAPES), so a house number or a flat never reads as one. Null when there is none.
+     */
+    public static function postalIn(string $address, ?string $city, ?string $countryCode): ?string
+    {
+        $code = CountryUtils::normalizeCountryCode($countryCode);
+        $shape = $code !== null ? (self::POSTAL_SHAPES[strtolower($code)] ?? null) : null;
+        if ($shape === null) {
+            return null;
+        }
+
+        $parts = preg_split(self::SEPARATORS, trim($address)) ?: [];
+        $skip = array_flip(self::countryNames($code));
+        $cityKey = self::normalise((string) $city);
+
+        // The first part is the street, and is never read as a postal code.
+        for ($i = count($parts) - 1; $i >= 1; $i--) {
+            $part = trim($parts[$i]);
+            $key = self::normalise($part);
+
+            if ($key === '' || isset($skip[$key]) || ($cityKey !== '' && $key === $cityKey)) {
+                continue;
+            }
+
+            if (preg_match('/^(?:'.$shape.')$/iu', $part)) {
+                return strtoupper($part);
+            }
+
+            // Written with the city, before or after it.
+            if ($cityKey !== '' && preg_match('/^(.+?)\s+('.$shape.')$|^('.$shape.')\s+(.+)$/iu', $part, $m)) {
+                $place = $m[1] !== '' ? $m[1] : ($m[4] ?? '');
+                $postal = $m[2] !== '' ? $m[2] : ($m[3] ?? '');
+                if (self::normalise($place) === $cityKey) {
+                    return strtoupper($postal);
+                }
+            }
+
+            return null;
+        }
+
+        return null;
     }
 
     /**
