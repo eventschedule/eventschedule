@@ -4201,18 +4201,34 @@ class Event extends Model
             return $this->translationLanguageCodeCache;
         }
 
-        if ($this->venue && $this->venue->translation_language_code) {
+        // A venue or talent has a say only when it translates (translatesItself()): one whose target
+        // is its own language has no translation to offer, and deciding the target for it parked
+        // every event a translating schedule put there as already in the target language. An import
+        // makes a placeholder venue and talent for each new place and act, English to English, so
+        // a curator set to translate into Turkish had none of its events translated (2026-12-16).
+        if ($this->venue && self::translatesItself($this->venue)) {
             return $this->translationLanguageCodeCache = $this->venue->translation_language_code;
         }
 
         foreach ($this->roles as $role) {
-            if ($role->isTalent() && $role->translation_language_code) {
+            if ($role->isTalent() && self::translatesItself($role)) {
                 return $this->translationLanguageCodeCache = $role->translation_language_code;
             }
         }
 
         // The schedule that wrote it, as getLanguageCode() falls back to it.
         return $this->translationLanguageCodeCache = $this->languageCreator()?->translation_language_code ?: 'en';
+    }
+
+    /**
+     * Whether a schedule translates its content: it names a target that is not its own language.
+     * One with no language of its own (null) and a target counts, as before.
+     */
+    private static function translatesItself($role): bool
+    {
+        $target = $role->translation_language_code;
+
+        return $target && $target !== $role->language_code;
     }
 
     /**

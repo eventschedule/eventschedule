@@ -82,6 +82,23 @@ class LinkImportStreetLineTest extends TestCase
         $this->assertSame('M1 1AA', $response->json('parsed.0.event_postal_code'));
     }
 
+    public function test_a_postal_code_in_the_street_address_moves_to_its_own_field(): void
+    {
+        // As DICE writes it: the whole address in streetAddress, a city, and no postalCode.
+        $event = ['@context' => 'https://schema.org', '@type' => 'MusicEvent', 'name' => 'Folk Night',
+            'startDate' => '2026-12-22T19:30:00+00:00',
+            'location' => ['@type' => 'Place', 'name' => 'Dead Wax', 'address' => ['@type' => 'PostalAddress',
+                'streetAddress' => '18 Saint Georges Street, Norwich, NR3 1BA, United Kingdom',
+                'addressLocality' => 'Norwich', 'addressCountry' => 'GB']]];
+        $this->servePage('<html><head><script type="application/ld+json">'.json_encode($event).'</script></head><body><p>Folk</p></body></html>');
+
+        $response = $this->parse()->assertOk();
+
+        $this->assertSame('18 Saint Georges Street', $response->json('parsed.0.event_address'));
+        $this->assertSame('Norwich', $response->json('parsed.0.event_city'));
+        $this->assertSame('NR3 1BA', $response->json('parsed.0.event_postal_code'));
+    }
+
     public function test_an_address_string_with_no_city_field_is_left_whole(): void
     {
         $event = ['@context' => 'https://schema.org', '@type' => 'MusicEvent', 'name' => 'Jazz Night',

@@ -88,4 +88,26 @@ class StreetLineTest extends TestCase
         // A trailing comma goes with the parts it followed.
         $this->assertSame('12 High Street', StreetLine::strip('12 High Street, Manchester,', 'Manchester', '', '', 'gb'));
     }
+
+    public function test_a_postal_code_left_in_the_street_line_is_found_in_its_countrys_shape(): void
+    {
+        // DICE's streetAddress for a Norwich venue, with a city and no postalCode.
+        $this->assertSame('NR3 1BA', StreetLine::postalIn('18 Saint Georges Street, Norwich, NR3 1BA, United Kingdom', 'Norwich', 'GB'));
+        $this->assertSame('M1 1AA', StreetLine::postalIn('12 High Street, Manchester M1 1AA, United Kingdom', 'Manchester', 'gb'));
+        $this->assertSame('10115', StreetLine::postalIn('Invalidenstraße 117, 10115 Berlin', 'Berlin', 'de'));
+        $this->assertSame('1017 AB', StreetLine::postalIn('Prinsengracht 2, 1017 AB, Amsterdam', 'Amsterdam', 'nl'));
+        $this->assertSame('94103', StreetLine::postalIn('500 Howard St, San Francisco, CA, 94103', 'San Francisco', 'us'));
+    }
+
+    public function test_nothing_else_is_taken_for_a_postal_code(): void
+    {
+        // The street itself, a flat, a number of another shape, a country with no shape listed.
+        $this->assertNull(StreetLine::postalIn('NR3 1BA', 'Norwich', 'gb'));
+        $this->assertNull(StreetLine::postalIn('12 High Street, Flat 3, Manchester', 'Manchester', 'gb'));
+        $this->assertNull(StreetLine::postalIn('12 High Street, 1234', 'Manchester', 'gb'));
+        $this->assertNull(StreetLine::postalIn('Rua Augusta 1, 1100-053 Lisboa', 'Porto', 'pt'));
+        $this->assertNull(StreetLine::postalIn('1 Main Road, Accra, GA-123', 'Accra', 'gh'));
+        // A part that is not the city, after which nothing is guessed.
+        $this->assertNull(StreetLine::postalIn('12 High Street, Salford M1 1AA', 'Manchester', 'gb'));
+    }
 }
