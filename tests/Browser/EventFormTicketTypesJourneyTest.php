@@ -260,6 +260,16 @@ class EventFormTicketTypesJourneyTest extends DuskTestCase
         ')[0];
     }
 
+    /** How each card is drawn: folded to its line, opened from it, or neither (one type). */
+    private function folds(Browser $browser): array
+    {
+        return $browser->script('
+            return Array.prototype.map.call(document.querySelectorAll('.json_encode(self::TYPES).'), function (card) {
+                return ["is-open", "is-folded"].filter(function (c) { return card.classList.contains(c); }).join(" ");
+            });
+        ')[0];
+    }
+
     /** The chips a card offers, as they read. */
     private function chips(Browser $browser, int $n): array
     {
@@ -309,7 +319,9 @@ class EventFormTicketTypesJourneyTest extends DuskTestCase
             $this->open($browser, $event);
             $this->assertSame('Ticket types · 2 120 tickets · $3,700 if all sell', $this->headLine($browser));
             $this->assertSame([['VIP', '$60 · 20', 'Close', true, 'true'], ['General', '$25 · 100', 'Edit', false, 'false']], $this->cards($browser), 'the dearest first, and only the first open');
+            $this->assertSame(['is-open', 'is-folded'], $this->folds($browser));
             $this->assertSame('Quantity - 3 Sold/Reserved', $this->text($browser, self::TYPES.' .event-ticket-quantity label'));
+            $this->assertSame('Price (USD)', $this->text($browser, self::TYPES.' .event-ticket-price label'));
             $this->assertSame(['+ Description', '+ Discount', '+ Limit', '+ Sales dates', '+ Field'], $this->chips($browser, 1));
             $this->assertSame([['Free', 'Unlimited', __('messages.ticket_type_placeholder')]], $browser->script('
                 var card = document.querySelector('.json_encode(self::TYPES).');
@@ -319,6 +331,7 @@ class EventFormTicketTypesJourneyTest extends DuskTestCase
             // General's line opens it, and pressed again closes it.
             $this->press($browser, $this->in($browser, 2, '.event-ticket-head'));
             $this->assertSame(['General', '$25 · 100', 'Close', true, 'true'], $this->cards($browser)[1]);
+            $this->assertSame(['is-open', 'is-open'], $this->folds($browser));
             $this->press($browser, $this->in($browser, 2, '.event-ticket-head'));
             $this->assertSame(['General', '$25 · 100', 'Edit', false, 'false'], $this->cards($browser)[1]);
             $this->assertFalse($browser->script('return window.vueApp.isDirty;')[0], 'opening and closing a type changes nothing');
@@ -348,8 +361,10 @@ class EventFormTicketTypesJourneyTest extends DuskTestCase
                 $browser->value($this->in($browser, 3, 'select', null, 'Type')),
                 $browser->value($this->in($browser, 3, 'input', null, 'Discount value')),
             ], 'a discount starts at 10% from two');
+            $this->assertSame('100', $browser->attribute($this->in($browser, 3, 'input', null, 'Discount value'), 'max'), 'a percentage is at most 100');
             $this->retype($browser, $this->in($browser, 3, 'input', null, 'Minimum quantity'), '3');
             $this->typeInList($browser, $this->in($browser, 3, 'select', null, 'Type'), 'fix');
+            $this->assertNull($browser->attribute($this->in($browser, 3, 'input', null, 'Discount value'), 'max'), 'a fixed amount has no ceiling');
             $this->retype($browser, $this->in($browser, 3, 'input', null, 'Discount value'), '5');
             $this->press($browser, $this->in($browser, 3, '.event-ticket-chips button', '+ Limit'));
             $this->assertSame('1', $browser->value($this->in($browser, 3, 'input', null, 'Max per order')), 'a limit starts at one');
@@ -361,6 +376,7 @@ class EventFormTicketTypesJourneyTest extends DuskTestCase
             $this->press($browser, $this->in($browser, 3, '[data-ticket-field-key]:nth-child(2) button', 'Remove'));
             $this->press($browser, $this->in($browser, 3, '.event-ticket-chips button', '+ Sales dates'));
             $this->assertSame(['+ Field'], $this->chips($browser, 3));
+            $this->assertNotNull($browser->script('return document.activeElement.getAttribute("data-sales-dates-box");')[0], 'the box has the focus, so no calendar pops up');
             $browser->script('document.querySelector(".datepicker-ticket-sales-start[data-ticket-index=\"2\"]")._flatpickr.setDate("'.$from.'", true);');
             $this->retype($browser, $this->in($browser, 3, '.ticket-sales-start-time-input'), '9:30 am');
             $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
@@ -431,6 +447,13 @@ class EventFormTicketTypesJourneyTest extends DuskTestCase
             $this->assertSame(['+ Description', '+ Discount', '+ Limit', '+ Sales dates', '+ Field'], $this->chips($browser, 2), 'every addition offered again');
             $this->assertSame(['tickets[1][description]=', 'tickets[1][sales_start_at]=', 'tickets[1][sales_end_at]=', 'tickets[1][custom_fields]={}', 'tickets[1][volume_discount]=', 'tickets[1][max_per_order]='],
                 $this->postedOf($browser, ['tickets[1][description]', 'tickets[1][sales_start_at]', 'tickets[1][sales_end_at]', 'tickets[1][custom_fields]', 'tickets[1][volume_discount]', 'tickets[1][max_per_order]']));
+            $this->press($browser, $this->in($browser, 2, '.event-ticket-chips button', '+ Sales dates'));
+            $this->assertSame(['', '', '', ''], $browser->script('
+                return [".datepicker-ticket-sales-start[data-ticket-index=\'1\']", ".ticket-sales-start-time-input", ".datepicker-ticket-sales-end[data-ticket-index=\'1\']", ".ticket-sales-end-time-input"].map(function (sel) {
+                    var el = sel.indexOf("data-ticket-index") === -1 ? document.querySelectorAll(sel)[1] : document.querySelector(sel);
+                    return el._flatpickr ? el._flatpickr.altInput.value : el.value;
+                });
+            ')[0], 'dates removed are not shown again when the box opens');
             $this->save($browser);
         });
 
@@ -504,16 +527,26 @@ class EventFormTicketTypesJourneyTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($event) {
             $this->open($browser, $event);
             $this->assertSame([['Ticket type 1', null, null, true, null]], $this->cards($browser), 'one type: a title and no line that folds it');
+            $this->assertSame([''], $this->folds($browser), 'one type is neither folded nor opened');
             $this->assertSame('Ticket types · 1 100 tickets · $2,500 if all sell', $this->headLine($browser));
+            $this->assertTrue($this->displayed($browser, '.event-ticket-types-head'), 'one type with a quantity: the line says what the house holds');
+            $this->retype($browser, '[name="tickets[0][quantity]"]', '');
+            $this->assertFalse($this->displayed($browser, '.event-ticket-types-head'), 'one type and no quantity: nothing to say');
+            $this->retype($browser, '[name="tickets[0][quantity]"]', '100');
+            $this->assertTrue($this->displayed($browser, '.event-ticket-types-head'));
             $this->assertFalse($this->displayed($browser, '.event-ticket-remove'), 'the last type cannot be removed');
             $this->assertNull($browser->attribute('[name="tickets[0][type]"]', 'required'), 'one type needs no name');
             $this->assertSame(['First', 'Second', 'Third'], $this->questionNames($browser, 0)[0]);
+            $this->assertTrue($this->displayed($browser, '#ticket-0-custom-fields .custom-field-drag-handle'), 'each question has a handle to drag it by');
             $this->assertSame('a,b', $browser->value('#ticket-0-custom-fields [data-ticket-field-key]:nth-child(3) input[placeholder]'), 'a list keeps its options');
             $this->assertSame(['dropdown', true], [$browser->value('#ticket-0-custom-fields [data-ticket-field-key]:nth-child(3) select'),
                 $browser->script('return document.querySelector("#ticket-0-custom-fields [data-ticket-field-key]:nth-child(3) input[type=checkbox]").checked;')[0]]);
 
             $this->dragQuestion($browser, 0, 3, 1);
             $this->assertSame([['Third', 'First', 'Second'], ['Third', 'First', 'Second']], $this->questionNames($browser, 0), 'on screen and posted');
+            $this->press($browser, $this->in($browser, 1, '.event-ticket-chips button', '+ Field'));
+            $this->assertSame([1, 2, 3, 4], $browser->script('return Object.values(window.vueApp.tickets[0].custom_fields).map(function (f) { return f.index; }).sort();')[0], 'a question added is numbered after the others');
+            $this->press($browser, $this->in($browser, 1, '[data-ticket-field-key]:nth-child(4) button', 'Remove'));
             $this->save($browser);
         });
 
@@ -527,8 +560,12 @@ class EventFormTicketTypesJourneyTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($event) {
             $this->open($browser, $event);
+            $this->press($browser, $this->in($browser, 2, '.event-ticket-head'));
+            $this->press($browser, $this->in($browser, 2, '.event-ticket-head'));
+            $this->assertFalse($this->cards($browser)[1][3], 'General opened and closed again by hand');
             $this->press($browser, $this->in($browser, 1, '.event-ticket-remove'));
             $this->assertSame(['General'], $browser->script('return window.vueApp.tickets.map(function (t) { return t.type; });')[0]);
+            $this->assertTrue($this->cards($browser)[0][3], 'alone, the type is open, however it was left');
             $this->dragQuestion($browser, 0, 3, 1);
             $this->assertSame([['Third', 'First', 'Second'], ['Third', 'First', 'Second']], $this->questionNames($browser, 0), 'on screen and posted');
             $this->save($browser);
@@ -593,6 +630,14 @@ class EventFormTicketTypesJourneyTest extends DuskTestCase
             $this->assertSame('all_events', $browser->value($this->in($browser, 1, 'select', null, 'Covered events')));
             $this->assertSame(__('messages.pass_scope_all_events_help'), $this->text($browser, '[data-b8] + p'));
             $this->assertSame(['+ Description', '+ Discount', '+ Sales dates', '+ Field'], $this->chips($browser, 1), 'a pass is one per order: no limit to add');
+            $browser->script('var t = window.vueApp.tickets[0]; window.__b8max = t.max_per_order; t.max_per_order = 3;');
+            $browser->pause(200);
+            $this->assertFalse($browser->script('
+                var card = document.querySelectorAll('.json_encode(self::TYPES).')[0];
+                return Array.prototype.some.call(card.querySelectorAll("label, span.block"), function (el) { return el.textContent.replace(/\s+/g, " ").trim() === "Max per order"; });
+            ')[0], 'nor a limit the type carried');
+            $browser->script('window.vueApp.tickets[0].max_per_order = window.__b8max;');
+            $browser->pause(200);
             $this->assertSame('1', $browser->value($this->in($browser, 1, 'input', null, 'Admissions per event')));
 
             $this->retype($browser, $this->in($browser, 1, 'input', null, 'Admissions per event'), '2');
@@ -608,13 +653,16 @@ class EventFormTicketTypesJourneyTest extends DuskTestCase
             $this->assertSame([['', __('messages.select_sub_schedule')], [$main, 'Main stage'], [$late, 'Late shows']], $browser->script('
                 return Array.prototype.map.call(document.querySelectorAll('.json_encode(self::TYPES).')[0].querySelectorAll(".mt-2 > select option"), function (o) { return [o.value, o.textContent.trim()]; });
             ')[0], 'the sub-schedules are offered');
+            $this->assertSame([__('messages.select_sub_schedule')], $this->saveHeld($browser));
             $this->typeInList($browser, $this->in($browser, 1, '.mt-2 > select'), 'late');
+            $this->assertFalse($browser->script('return Array.prototype.some.call(document.querySelectorAll('.json_encode(self::TYPES).'), function (c) { return c.textContent.indexOf('.json_encode(__('messages.pass_no_sub_schedules')).') !== -1; });')[0], 'no word that there are no sub-schedules');
             $this->assertSame(['tickets[0][pass_scope]=sub_schedule', 'tickets[0][pass_scope_group_id]='.$late], $this->postedOf($browser, ['tickets[0][pass_scope]', 'tickets[0][pass_scope_group_id]']));
 
             $this->typeInList($browser, $this->in($browser, 1, 'select', null, 'Covered events'), 'spec');
             $this->assertSame(['Blues Night', 'Folk Night', 'Jazz Night'], $this->eventsOffered($browser));
             $this->assertSame(__('messages.pass_no_events_warning'), $this->text($browser, self::TYPES.' p.text-amber-600'));
-            $this->retype($browser, $this->in($browser, 1, '.mt-2 > input[type=text]'), 'blu');
+            $this->assertSame([__('messages.pass_no_events_warning')], $this->saveHeld($browser));
+            $this->retype($browser, $this->in($browser, 1, '.mt-2 > input[type=text]'), 'BLU');
             $this->assertSame(['Blues Night'], $this->eventsOffered($browser));
             $this->press($browser, $this->in($browser, 1, '.mt-2 label input[type=checkbox]'));
             $this->assertSame('1 '.__('messages.events_covered'), $this->text($browser, $this->in($browser, 1, '.mt-2 > p.mt-1')));
@@ -630,6 +678,7 @@ class EventFormTicketTypesJourneyTest extends DuskTestCase
             $this->assertSame(__('messages.pass_shared_capacity_warning'), $this->text($browser, $this->in($browser, 1, '.bg-amber-50')));
             $this->retype($browser, $this->in($browser, 1, 'input', null, __('messages.pass_seats_per_occurrence')), '5');
             $this->assertSame('', $browser->value($this->in($browser, 1, 'select', null, 'Cancellation deadline')), 'any time, until chosen');
+            $this->assertSame(['', '0', '12', '24', '48', '72', '168'], $browser->script('return Array.prototype.map.call(document.querySelector("[data-b8]").options, function (o) { return o.value; });')[0]);
             $this->assertFalse($this->labelShown($browser, 'After the deadline'), 'what happens after the deadline is asked once there is one');
             $this->typeInList($browser, $this->in($browser, 1, 'select', null, 'Cancellation deadline'), '24');
             $this->assertSame('forfeit', $browser->value($this->in($browser, 1, 'select', null, 'After the deadline')));
@@ -729,6 +778,8 @@ class EventFormTicketTypesJourneyTest extends DuskTestCase
             $this->retype($browser, '[name="tickets[0][quantity]"]', '90');
             $this->assertFalse($this->displayed($browser, '#total_tickets_individual'), 'two sizes cannot share one limit');
             $this->assertSame([], $this->postedOf($browser, ['total_tickets_mode']));
+            $this->retype($browser, '[name="tickets[0][quantity]"]', '');
+            $this->assertFalse($this->displayed($browser, '#total_tickets_individual'), 'a type with no quantity has no limit to share');
             $this->retype($browser, '[name="tickets[0][quantity]"]', '100');
             $this->assertTrue($this->displayed($browser, '#total_tickets_combined'));
             $this->press($browser, $this->in($browser, 1, '.event-ticket-pass button[role=switch]'));
@@ -771,6 +822,158 @@ class EventFormTicketTypesJourneyTest extends DuskTestCase
 
         $stored = $this->stored($event);
         $this->assertSame([['General', 'VIP'], [[], [['Seat', 'string', false]]]], [array_column($stored, 'type'), array_column($stored, 'questions')]);
+    }
+
+    /** A type stored with no name beside others starts open, where its name is asked for. */
+    public function test_a_type_stored_unnamed_starts_open(): void
+    {
+        $event = $this->sellingEvent([], [['VIP', 60, 20], ['', 25, 100]]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event);
+            $this->assertSame([['VIP', '$60 · 20', 'Close', true, 'true'], ['Ticket type 2', '$25 · 100', 'Close', true, 'true']], $this->cards($browser));
+        });
+    }
+
+    /** A type whose sales only end on a date shows its dates as it opens, with nothing to add them. */
+    public function test_a_type_whose_sales_only_end_shows_its_dates(): void
+    {
+        $event = $this->sellingEvent([], [['General', 25, 100, ['sales_end_at' => Carbon::now()->addDays(5)->format('Y-m-d').' 18:00:00']]]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event);
+            $this->assertTrue($this->displayed($browser, self::TYPES.' [data-sales-dates-box]'));
+            $this->assertSame(['+ Description', '+ Discount', '+ Limit', '+ Field'], $this->chips($browser, 1));
+            $this->assertFalse($browser->script('return window.vueApp.isDirty;')[0]);
+
+            // Removed, the dates are a change to save (a button fires no input event).
+            $this->press($browser, $this->in($browser, 1, '[data-sales-dates-box] button', 'Remove'));
+            $this->assertSame([true, true], $browser->script('return [window.vueApp.isDirty, !! window.vueApp.sectionDirty["section-tickets"]];')[0]);
+            $this->assertNotNull($browser->script('return document.activeElement.getAttribute("data-sales-dates-link");')[0], 'the focus goes back to the chip that adds them');
+            $this->assertSame(['+ Description', '+ Discount', '+ Limit', '+ Sales dates', '+ Field'], $this->chips($browser, 1));
+
+            // Added by hand and removed again, the box closes.
+            $this->press($browser, $this->in($browser, 1, '.event-ticket-chips button', '+ Sales dates'));
+            $this->assertTrue($this->displayed($browser, self::TYPES.' [data-sales-dates-box]'));
+            $this->press($browser, $this->in($browser, 1, '[data-sales-dates-box] button', 'Remove'));
+            $this->assertFalse($this->displayed($browser, self::TYPES.' [data-sales-dates-box]'));
+            $this->assertSame(['+ Description', '+ Discount', '+ Limit', '+ Sales dates', '+ Field'], $this->chips($browser, 1));
+        });
+    }
+
+    /** A type's stored sales dates are in its pickers, its times are typed, and its pickers stay its own when a type above goes. */
+    public function test_stored_sales_dates_are_shown_typed_and_kept_when_a_type_above_goes(): void
+    {
+        $start = Carbon::now()->addDays(2)->format('Y-m-d');
+        $end = Carbon::now()->addDays(8)->format('Y-m-d');
+        $moved = Carbon::now()->addDays(3)->format('Y-m-d');
+        $event = $this->sellingEvent([], [['VIP', 60, 20], ['General', 25, 100, ['sales_start_at' => $start.' 09:00:00', 'sales_end_at' => $end.' 18:00:00']]]);
+
+        $this->browse(function (Browser $browser) use ($event, $start, $end, $moved) {
+            $this->open($browser, $event);
+            $this->press($browser, $this->in($browser, 2, '.event-ticket-head'));
+            $shown = '
+                return [".datepicker-ticket-sales-start[data-ticket-index=\'%1$d\']", ".ticket-sales-start-time-input", ".datepicker-ticket-sales-end[data-ticket-index=\'%1$d\']", ".ticket-sales-end-time-input"].map(function (sel) {
+                    var el = sel.indexOf("data-ticket-index") === -1 ? document.querySelectorAll(sel)[%1$d] : document.querySelector(sel);
+                    return el._flatpickr ? el._flatpickr.altInput.value : (el.classList.contains("flatpickr-input") ? "no picker" : el.value);
+                });
+            ';
+            $this->assertSame([Carbon::parse($start)->format('M j, Y'), '9:00 AM', Carbon::parse($end)->format('M j, Y'), '6:00 PM'], $browser->script(sprintf($shown, 1))[0], 'the stored dates, in pickers built as the page loads');
+
+            // A time field offers its list of times once it has the focus.
+            $this->center($browser, $this->in($browser, 2, '.ticket-sales-start-time-input'));
+            $browser->click('[data-b8]')->pause(300);
+            $this->assertGreaterThan(0, $browser->script('return document.querySelector("[data-b8]").parentNode.querySelector(".time-dropdown").children.length;')[0], 'the list of times is built');
+            $this->retype($browser, $this->in($browser, 2, '.ticket-sales-start-time-input'), '9:05 am');
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
+            $browser->pause(300);
+            $this->assertSame('9:05 AM', $browser->script('return document.querySelectorAll(".ticket-sales-start-time-input")[1].value;')[0], 'a typed time is written back as a time');
+            $this->retype($browser, $this->in($browser, 2, '.ticket-sales-end-time-input'), '7:45 pm');
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
+            $browser->pause(300);
+            $this->assertSame(['tickets[1][sales_start_at]='.$start.' 09:05:00', 'tickets[1][sales_end_at]='.$end.' 19:45:00'], $this->postedOf($browser, ['tickets[1][sales_start_at]', 'tickets[1][sales_end_at]']));
+
+            // VIP goes: General is the first type, and its pickers write to it.
+            $this->press($browser, $this->in($browser, 1, '.event-ticket-remove'));
+            $browser->script('document.querySelector(".datepicker-ticket-sales-start[data-ticket-index=\'0\']")._flatpickr.setDate("'.$moved.'", true);');
+            $browser->pause(300);
+            $this->assertSame(['tickets[0][sales_start_at]='.$moved.' 09:05:00', 'tickets[0][sales_end_at]='.$end.' 19:45:00'], $this->postedOf($browser, ['tickets[0][sales_start_at]', 'tickets[0][sales_end_at]']));
+            $this->assertSame([Carbon::parse($moved)->format('M j, Y'), '9:05 AM', Carbon::parse($end)->format('M j, Y'), '7:45 PM'], $browser->script(sprintf($shown, 0))[0]);
+        });
+    }
+
+    /** A schedule below Pro cannot make a type a pass: the switch opens what Pro adds instead. */
+    public function test_a_type_is_not_made_a_pass_below_pro(): void
+    {
+        $event = $this->sellingEvent();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event);
+            // Every schedule is Pro on a selfhosted install, as this one is: the page is told otherwise.
+            $browser->script('window.vueApp.isPro = false;');
+            $browser->pause(300);
+            $this->assertSame('upgrade-tickets', $browser->attribute($this->in($browser, 1, '.event-ticket-pass button[role=switch]'), 'data-modal-open'));
+            $browser->script('document.querySelector("[data-b8]").removeAttribute("data-modal-open"); document.querySelector("[data-b8]").click();');
+            $browser->pause(300);
+            $this->assertSame([false, 'false'], [$browser->script('return !! window.vueApp.tickets[0].is_pass;')[0], $browser->attribute('[data-b8]', 'aria-checked')]);
+        });
+    }
+
+    /** Questions given on the page to a type that had none are dragged into order like any others. */
+    public function test_questions_added_on_the_page_are_dragged_into_order(): void
+    {
+        $event = $this->sellingEvent([], [['General', 25, 100]]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event);
+            $this->press($browser, $this->in($browser, 1, '.event-ticket-chips button', '+ Field'));
+            $this->press($browser, $this->in($browser, 1, '.event-ticket-chips button', '+ Field'));
+            $this->retype($browser, '#ticket-0-custom-fields [data-ticket-field-key]:nth-child(1) .grid > div:first-child input', 'Alpha');
+            $this->retype($browser, '#ticket-0-custom-fields [data-ticket-field-key]:nth-child(2) .grid > div:first-child input', 'Beta');
+            $this->dragQuestion($browser, 0, 2, 1);
+            $this->assertSame([['Beta', 'Alpha'], ['Beta', 'Alpha']], $this->questionNames($browser, 0), 'on screen and posted');
+
+            // Two types added: each its own, and named apart where a promo code is limited to one.
+            $this->press($browser, '.event-ticket-add');
+            $this->press($browser, '.event-ticket-add');
+            $this->assertSame([3, 3, 2], $browser->script('
+                var uids = window.vueApp.tickets.map(function (t) { return t.uid; });
+                var keys = Array.prototype.map.call(document.querySelectorAll("input[name$=\"[key]\"]"), function (el) { return el.value; });
+                return [uids.length, new Set(uids).size, new Set(keys).size];
+            ')[0]);
+
+            // Made a pass, a type added here covers every event, as a stored one does, and admits its holder.
+            $this->press($browser, $this->in($browser, 2, '.event-ticket-pass button[role=switch]'));
+            $this->assertSame('all_events', $browser->value($this->in($browser, 2, 'select', null, 'Covered events')));
+            $this->assertSame('1', $browser->value($this->in($browser, 2, 'input', null, 'Admissions per event')), 'and admits its holder alone');
+        });
+    }
+
+    /** A type asks ten questions at most: with ten, none more is offered. */
+    public function test_a_type_with_ten_questions_offers_no_more(): void
+    {
+        $fields = [];
+        for ($i = 1; $i <= 10; $i++) {
+            $fields['field'.$i] = ['name' => 'Question '.$i, 'type' => 'string', 'required' => false, 'index' => $i];
+        }
+        $event = $this->sellingEvent([], [['General', 25, 100, ['custom_fields' => $fields]]]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event);
+            $this->assertSame(['+ Description', '+ Discount', '+ Limit', '+ Sales dates'], $this->chips($browser, 1));
+        });
+    }
+
+    /** A pass holds no seats: the totals beside the shared limit count the other types only. */
+    public function test_a_pass_is_left_out_of_the_shared_limit_totals(): void
+    {
+        $event = $this->sellingEvent([], [['General', 25, 100], ['VIP', 60, 100], ['Season', 200, 50, ['is_pass' => true, 'pass_usage_type' => 'unlimited', 'pass_scope' => 'all_events']]]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event);
+            $this->assertSame([__('messages.individual_quantities').' (200 total) '.__('messages.individual_quantities_help'), __('messages.combined_total').' (100 total) '.__('messages.combined_total_help')],
+                [$this->text($browser, 'label[for=total_tickets_individual]'), $this->text($browser, 'label[for=total_tickets_combined]')]);
+        });
     }
 
     /** What was typed into the types before a save the server refused is what comes back, every type open. */
