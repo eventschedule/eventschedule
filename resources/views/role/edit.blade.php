@@ -3441,6 +3441,7 @@
                         <div id="customize-tab-custom-labels" class="event-subrow-body customize-tab-content" hidden>
                         @if ($role->isPro())
                         <input type="hidden" name="custom_labels_submitted" value="1">
+                        @php $customLabels = new \App\View\Schedules\CustomLabelsEditor($role, $secondNameLabel); @endphp
                         <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
                             {{ __('messages.custom_labels_help') }}
                             {{ __('messages.custom_labels_example', ['label' => __('messages.buy_tickets')]) }}
@@ -3449,14 +3450,7 @@
                         <div class="flex gap-2 mb-6">
                             <select id="custom-label-select" data-searchable class="flex-1 border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
                                 <option value="">{{ __('messages.select_label_to_customize') }}</option>
-                                @php
-                                    $existingLabelKeys = array_keys($role->custom_labels ?? []);
-                                    $availableLabels = collect(\App\View\Schedules\ScheduleLook::getCustomizableLabels())
-                                        ->filter(fn($v, $k) => !in_array($k, $existingLabelKeys))
-                                        ->mapWithKeys(fn($v, $k) => [$k => $k === 'lineup' ? \App\Services\Schedules\ScheduleTypeLabel::lineup() : __('messages.' . $k)])
-                                        ->sort(SORT_LOCALE_STRING);
-                                @endphp
-                                @foreach($availableLabels as $labelKey => $labelTranslated)
+                                @foreach($customLabels->available() as $labelKey => $labelTranslated)
                                     <option value="{{ $labelKey }}">{{ $labelTranslated }}</option>
                                 @endforeach
                             </select>
@@ -3469,22 +3463,19 @@
                              span of a row is the word's own name: the page script sorts and restores
                              options by it. --}}
                         <div id="custom-labels-list" class="event-list sched-list">
-                            {{-- A word's name as the add list above names it: "lineup" is ScheduleTypeLabel's, so an
-                                 operator's own word for the performers is kept here too. --}}
-                            @php
-                                $labelName = fn ($k) => $k === 'lineup' ? \App\Services\Schedules\ScheduleTypeLabel::lineup() : __('messages.' . $k);
-                            @endphp
-                            @foreach(collect($role->custom_labels ?? [])->sortBy(fn($v, $k) => $labelName($k), SORT_LOCALE_STRING) as $labelKey => $labelData)
+                            {{-- A word's name as the add list above names it (CustomLabelsEditor::name()). --}}
+                            @php $labelName = fn ($k) => $customLabels->name($k); @endphp
+                            @foreach($customLabels->stored() as $labelKey => $labelData)
                             <div class="event-list-row custom-label-item" data-list-row data-label-key="{{ $labelKey }}">
                                 <span class="sched-label-name" data-row-name>{{ $labelName($labelKey) }}</span>
-                                <div class="sched-label-fields {{ $role->language_code !== 'en' ? 'has-second' : '' }}">
+                                <div class="sched-label-fields {{ $customLabels->secondField() ? 'has-second' : '' }}">
                                     <x-text-input type="text" name="custom_labels[{{ $labelKey }}][value]"
                                         value="{{ $labelData['value'] ?? '' }}"
                                         class="block w-full"
                                         aria-label="{{ $labelName($labelKey) }}"
                                         placeholder="{{ $labelName($labelKey) }}"
                                         maxlength="200" />
-                                    @if($role->language_code !== 'en')
+                                    @if($customLabels->secondField())
                                     <x-text-input type="text" name="custom_labels[{{ $labelKey }}][value_en]"
                                         value="{{ $labelData['value_en'] ?? '' }}"
                                         class="block w-full"
@@ -6014,8 +6005,7 @@ window.RoleEditConfig = {
     get fieldFilterPrivateNoteHtml() { return `{{ __('messages.field_filter_private_note') }}`; },
     get eventFieldFilterableTypes() { return @json(\App\Models\Role::FILTERABLE_CUSTOM_FIELD_TYPES); },
 @if ($role->isPro())
-    get customLabelDefaults() { return @json(collect(\App\View\Schedules\ScheduleLook::getCustomizableLabels())->mapWithKeys(fn($v, $k) => [$k => $k === 'lineup' ? \App\Services\Schedules\ScheduleTypeLabel::lineup() : __('messages.' . $k)])); },
-    get showEnField() { return {{ ($role->language_code !== 'en') ? 'true' : 'false' }}; },
+    customLabelsSetup: @json((new \App\View\Schedules\CustomLabelsEditor($role, $secondNameLabel))->setup()),
 @endif
     get maxSponsors() { return @json(config('app.max_sponsors')); },
     get maxSponsorsReached() { return @json(__('messages.max_sponsors_reached', ['count' => config('app.max_sponsors')]), JSON_UNESCAPED_UNICODE); },
