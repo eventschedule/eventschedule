@@ -80,6 +80,7 @@ class ScheduleCategoriesJourneyTest extends DuskTestCase
                     line: row.querySelector(".sched-sub-line").className.replace(/\s+/g, " ").trim(),
                     picker: [picker.getAttribute("title"), picker.getAttribute("data-props")],
                     mounted: !! row.querySelector("input[type=hidden][name$=\"[color]\"]"),
+                    styled: name.classList.contains("rounded-lg") && name.classList.contains("shadow-sm") && name.classList.contains("w-full"),
                     remove: remove ? [remove.getAttribute("type"), remove.getAttribute("title"), remove.getAttribute("aria-label"), remove.className] : null,
                     focus: document.activeElement === name
                 };
@@ -115,6 +116,7 @@ class ScheduleCategoriesJourneyTest extends DuskTestCase
             $this->assertSame(__('messages.color'), $row['picker'][0]);
             $this->assertSame(['name' => 'event_categories[new_'.$next.'][color]', 'initialColor' => '', 'colors' => ['#EF4444', '#F97316', '#EAB308', '#84CC16', '#22C55E', '#14B8A6', '#06B6D4', '#0EA5E9', '#3B82F6', '#6366F1', '#A855F7', '#EC4899', '#F43F5E', '#6B7280'], 'clearLabel' => __('messages.clear'), 'label' => __('messages.color'), 'align' => 'end'], json_decode($row['picker'][1], true));
             $this->assertTrue($row['mounted'], 'the colour picker is mounted on the new row');
+            $this->assertTrue($row['styled'], 'the name field looks like a stored one');
             $this->assertSame(['button', __('messages.remove'), __('messages.remove'), 'event-icon-btn is-remove'], $row['remove']);
             $this->assertTrue($row['focus']);
             $this->assertSame($next + 1, $this->nextId($browser));
@@ -250,6 +252,26 @@ class ScheduleCategoriesJourneyTest extends DuskTestCase
             $this->press($browser, '#reset-event-categories-btn');
             $this->assertFalse($browser->script('return !! document.getElementById("cat-inject");')[0]);
             $this->assertSame('<b id="cat-inject">X</b> & "Y"', $this->rows($browser)[0]['name'][1]);
+        });
+    }
+
+    /** A schedule with categories of its own counts on from the last one the server gave out. */
+    public function test_a_new_category_takes_the_next_id_after_the_schedules_own(): void
+    {
+        $this->talent->forceFill(['event_categories' => [
+            ['id' => 1, 'name' => 'Art & Culture'],
+            ['id' => 100, 'name' => 'Jazz'],
+            ['id' => 101, 'name' => 'Blues'],
+        ]])->save();
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser);
+            $this->assertSame(102, $this->nextId($browser));
+            $this->press($browser, '#add-event-category-btn');
+            $rows = $this->rows($browser);
+            $this->assertSame('102', end($rows)['catId']);
+            $this->assertSame(['hidden', 'event_categories[new_102][id]', '102'], end($rows)['id']);
+            $this->assertSame(['1', '101', '100'], array_column(array_slice($rows, 0, 3), 'catId'), 'stored ones in the alphabet');
         });
     }
 }
