@@ -75,6 +75,7 @@ class ScheduleCustomLabelsJourneyTest extends DuskTestCase
                 value: select.value,
                 disabled: btn.disabled,
                 dim: btn.classList.contains("opacity-50") && btn.classList.contains("cursor-not-allowed"),
+                lit: ! btn.classList.contains("opacity-50") && ! btn.classList.contains("cursor-not-allowed"),
                 focus: document.activeElement ? document.activeElement.name : null
             };
         ')[0];
@@ -110,7 +111,7 @@ class ScheduleCustomLabelsJourneyTest extends DuskTestCase
 
             $this->pick($browser, 'schedule');
             $this->assertFalse($this->state($browser)['disabled'], 'a word picked wakes Add');
-            $this->assertFalse($this->state($browser)['dim']);
+            $this->assertTrue($this->state($browser)['lit'], 'neither dimmed nor marked as not allowed');
             $this->pick($browser, '');
             $this->assertTrue($this->state($browser)['disabled'], 'no word, no Add');
             $this->assertTrue($this->state($browser)['dim']);
@@ -193,5 +194,64 @@ class ScheduleCustomLabelsJourneyTest extends DuskTestCase
         $labels = $this->talent->fresh()->custom_labels;
         $this->assertSame('Calendario', $labels['schedule']['value']);
         $this->assertSame('Calendar', $labels['schedule']['value_en']);
+    }
+
+    /**
+     * Where a word goes when it sorts first, between two, or last, and when the list is shown in
+     * another language; and nothing added with no word picked.
+     */
+    public function test_words_keep_their_place_in_the_alphabet(): void
+    {
+        // Stored out of order, drawn in order.
+        $this->talent->forceFill(['custom_labels' => [
+            'venue' => ['value' => 'Hall', 'value_en' => ''],
+            'view_full_schedule' => ['value' => 'Everything', 'value_en' => ''],
+            'add_comment' => ['value' => 'Say it', 'value_en' => ''],
+            'tickets' => ['value' => 'Passes', 'value_en' => ''],
+        ]])->save();
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser);
+            $this->assertSame(['add_comment', 'tickets', 'venue', 'view_full_schedule'], $this->state($browser)['rows'], 'the stored rows are drawn in the alphabet');
+
+            // A word between two goes between them, and only there.
+            $this->pick($browser, 'schedule');
+            $this->press($browser, '[data-action="add-custom-label"]');
+            $this->assertSame(['add_comment', 'schedule', 'tickets', 'venue', 'view_full_schedule'], $this->state($browser)['rows']);
+            // One that sorts first goes first.
+            $this->pick($browser, 'about');
+            $this->press($browser, '[data-action="add-custom-label"]');
+            $this->assertSame(['about', 'add_comment', 'schedule', 'tickets', 'venue', 'view_full_schedule'], $this->state($browser)['rows']);
+
+            // Nothing is added with no word picked, even if Add is pressed.
+            $browser->script('var b = document.querySelector("[data-action=\\"add-custom-label\\"]"); b.disabled = false; b.click();');
+            $browser->pause(200);
+            $this->assertCount(6, $this->state($browser)['rows']);
+
+            // A word that sorts before the list's prompt goes back under it, one that sorts last goes back at the end.
+            $this->press($browser, '.custom-label-item[data-label-key="about"] [data-action="remove-custom-label"]');
+            $state = $this->state($browser);
+            $this->assertSame('', $state['options'][0], 'the prompt stays first');
+            $this->assertSame('about', $state['options'][1]);
+            $this->press($browser, '.custom-label-item[data-label-key="view_full_schedule"] [data-action="remove-custom-label"]');
+            $state = $this->state($browser);
+            $this->assertSame('view_full_schedule', end($state['options']), 'the last word goes back at the end');
+        });
+    }
+
+    public function test_a_page_in_another_language_names_the_words_in_it(): void
+    {
+        $this->owner->forceFill(['language_code' => 'es'])->save();
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser);
+            $this->pick($browser, 'schedule');
+            $this->press($browser, '[data-action="add-custom-label"]');
+            $row = $this->row($browser, 'schedule');
+            $this->assertSame(trans('messages.schedule', [], 'es'), $row['name']);
+            $this->assertSame(trans('messages.schedule', [], 'es'), $row['inputs'][0][2]);
+            $this->press($browser, '.custom-label-item[data-label-key="schedule"] [data-action="remove-custom-label"]');
+            $this->assertContains(trans('messages.schedule', [], 'es'), $this->state($browser)['optionNames'], 'it goes back on the list by its name in the page\'s language');
+        });
     }
 }
