@@ -37,7 +37,7 @@ final class CustomLabelsEditor
      */
     public function available(): Collection
     {
-        $existingLabelKeys = array_keys($this->role->custom_labels ?? []);
+        $existingLabelKeys = array_keys($this->labels());
 
         return collect(ScheduleLook::getCustomizableLabels())
             ->filter(fn ($v, $k) => ! in_array($k, $existingLabelKeys))
@@ -52,7 +52,28 @@ final class CustomLabelsEditor
      */
     public function stored(): Collection
     {
-        return collect($this->role->custom_labels ?? [])->sortBy(fn ($v, $k) => $this->name($k), SORT_LOCALE_STRING);
+        return collect($this->labels())->sortBy(fn ($v, $k) => $this->name($k), SORT_LOCALE_STRING);
+    }
+
+    /**
+     * The words renamed: as posted, after a save the server refused (the row drew the stored ones,
+     * so a word added was gone, one changed was back, and the next save stored that), otherwise as
+     * stored. A posted key that names no word that can be renamed is left out.
+     *
+     * @return array<string, mixed>
+     */
+    private function labels(): array
+    {
+        if (! session()->hasOldInput('custom_labels_submitted')) {
+            return $this->role->custom_labels ?? [];
+        }
+
+        $words = ScheduleLook::getCustomizableLabels();
+
+        return collect((array) old('custom_labels', []))
+            ->filter(fn ($label, $key) => is_string($key) && isset($words[$key]) && is_array($label))
+            ->map(fn ($label) => ['value' => (string) ($label['value'] ?? ''), 'value_en' => (string) ($label['value_en'] ?? '')])
+            ->all();
     }
 
     /**

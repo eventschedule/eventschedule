@@ -257,4 +257,42 @@ class ScheduleCustomLabelsJourneyTest extends DuskTestCase
             $this->assertContains(trans('messages.schedule', [], 'es'), $this->state($browser)['optionNames'], 'it goes back on the list by its name in the page\'s language');
         });
     }
+
+    /**
+     * A save the server refuses for another field brings the labels back as they were typed: the row
+     * drew what was stored, so a word added was gone and a word changed was back, and the next save
+     * stored that.
+     */
+    public function test_a_refused_save_brings_the_labels_back_as_typed(): void
+    {
+        $other = new Role;
+        $other->forceFill([
+            'subdomain' => 'takenlabels', 'user_id' => $this->owner->id, 'type' => 'talent', 'name' => 'Taken',
+            'email' => 'takenlabels@gmail.com', 'timezone' => 'America/New_York', 'email_verified_at' => now(),
+        ])->save();
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser);
+            $this->pick($browser, 'schedule');
+            $this->press($browser, '[data-action="add-custom-label"]');
+            $browser->script('var set = function (n, v) { var el = document.querySelector("input[name=\"" + n + "\"]"); el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }; set("custom_labels[schedule][value]", "Calendar"); set("custom_labels[tickets][value]", "Seats");');
+            $browser->script('window.toggleSubdomainEdit(); var s = document.getElementById("new_subdomain"); s.value = "takenlabels"; s.dispatchEvent(new Event("input", { bubbles: true }));');
+            $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
+            $browser->waitUntil('document.readyState === "complete" && window.FormKit !== undefined && window.FormKit.isArmed() && document.querySelector("ul.text-red-600, ul.text-red-400") !== null', 30)->pause(300);
+
+            $state = $this->state($browser);
+            $this->assertSame(['schedule', 'tickets'], $state['rows'], 'the word added is back, in its place');
+            $this->assertNotContains('schedule', $state['options'], 'and not offered again');
+            $this->assertSame('Calendar', $browser->script('return document.querySelector("input[name=\"custom_labels[schedule][value]\"]").value;')[0]);
+            $this->assertSame('Seats', $browser->script('return document.querySelector("input[name=\"custom_labels[tickets][value]\"]").value;')[0]);
+
+            $browser->script('var s = document.getElementById("new_subdomain"); s.value = "labelsquartet"; s.dispatchEvent(new Event("input", { bubbles: true }));');
+            $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
+            $browser->waitForLocation('/labelsquartet/schedule', 30);
+        });
+
+        $labels = $this->talent->fresh()->custom_labels;
+        $this->assertSame('Calendar', $labels['schedule']['value']);
+        $this->assertSame('Seats', $labels['tickets']['value']);
+    }
 }
