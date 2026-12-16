@@ -819,4 +819,31 @@ class ScheduleFormShellTest extends TestCase
             $this->assertStringEndsWith(':tab', $hint, "{$code}: the link ends the sentence");
         }
     }
+
+    /**
+     * A sub-schedule has a second name unless both the schedule and the page are in English: a
+     * stored row draws the field, and the island tells the rows added on the page the same.
+     */
+    public function test_a_sub_schedules_second_name_follows_the_schedule_and_the_page(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent', ['language_code' => 'en']);
+        $group = $this->createGroup($role, ['name' => 'Main stage', 'slug' => 'main-stage']);
+        $field = 'name="groups['.$group->id.'][name_en]"';
+
+        $html = $this->formHtml($owner, $role);
+        $this->assertStringNotContainsString($field, $html, 'English schedule, English page: one name');
+        $this->assertStringContainsString('"subscheduleSecondName":false', $html);
+
+        $owner->forceFill(['language_code' => 'he'])->save();
+        $html = $this->formHtml($owner->fresh(), $role);
+        $this->assertStringContainsString($field, $html, 'a page in another language asks for the second name');
+        $this->assertStringContainsString('"subscheduleSecondName":true', $html);
+
+        $owner->forceFill(['language_code' => 'en'])->save();
+        $role->forceFill(['language_code' => 'es'])->save();
+        $html = $this->formHtml($owner->fresh(), $role->fresh());
+        $this->assertStringContainsString($field, $html, 'a schedule in another language asks for it');
+        $this->assertStringContainsString('"subscheduleSecondName":true', $html);
+    }
 }
