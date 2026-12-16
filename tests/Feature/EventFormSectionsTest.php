@@ -310,6 +310,20 @@ class EventFormSectionsTest extends TestCase
     }
 
     /**
+     * The ticket types ask each question's English name too only on a schedule not written in
+     * English, and nothing is read for them where the Tickets tab does not draw its own rows.
+     */
+    public function test_the_ticket_types_setup_asks_an_english_name_only_off_english(): void
+    {
+        $this->role->forceFill(['language_code' => 'en'])->save();
+        $this->assertFalse((new TicketTypesEditor($this->role->fresh(), true, false))->setup(1)['englishName']);
+
+        $this->role->forceFill(['language_code' => 'es'])->save();
+        $this->assertTrue((new TicketTypesEditor($this->role->fresh(), true, false))->setup(1)['englishName']);
+        $this->assertNull((new TicketTypesEditor($this->role->fresh(), false, false))->setup(1), 'nothing for a tab that is not drawn');
+    }
+
+    /**
      * Each panel says what is in force, not what could be: a row with nothing in it reads "None",
      * an Engagement row gives the setting and then whether it is the schedule's, the three choices
      * of a setting are three different words, and a new public event is published by a button

@@ -119,6 +119,15 @@ class TicketPresetEventFormTest extends TestCase
         $this->assertStringNotContainsString('data-seating-row', $members);
     }
 
+    /** The ticket types' setup (a pass's sub-schedules and events, the list's words) is the owner's page's alone. */
+    public function test_a_bound_member_is_sent_no_ticket_types_setup(): void
+    {
+        TicketPresets::setTeamUsesPresets($this->venue, true);
+
+        $this->assertMatchesRegularExpression('/^\s*ticketTypesSetup: \{/m', $this->createPage($this->owner));
+        $this->assertMatchesRegularExpression('/^\s*ticketTypesSetup: null,$/m', $this->createPage($this->member));
+    }
+
     /** The presets array the page's Vue data was given. */
     private function presetsOn(string $html): array
     {
