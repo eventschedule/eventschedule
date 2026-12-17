@@ -421,6 +421,7 @@ class ScheduleImportListsJourneyTest extends DuskTestCase
             // An address too: both sent, each trimmed, empty ones left out. A refusal is red, with no output.
             $browser->script('document.querySelector("#import-url-items input").value = " https://example.org/events ";');
             $this->click($browser, '[data-action="add-import-url"]');
+            $this->click($browser, '[data-action="add-import-city"]');
             $browser->script('window.__mode = "answer"; window.__reply = { ok: true, data: { success: false, message: "Nothing found" } }; window.__calls = [];');
             $this->click($browser, '#test-import-btn');
             $this->assertSame(['urls' => ['https://example.org/events'], 'cities' => ['Berlin']], json_decode($this->calls($browser)[0]['body'], true));
@@ -452,6 +453,7 @@ class ScheduleImportListsJourneyTest extends DuskTestCase
 
             // Saved: the address and the city.
             $browser->script('document.querySelector("#import-url-items").lastElementChild.querySelector("[data-action=\"remove-parent-item\"]").click();');
+            $browser->script('document.querySelector("#import-city-items").lastElementChild.querySelector("[data-action=\"remove-parent-item\"]").click();');
             $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
             $browser->waitForLocation('/importcurator/schedule', 30);
         });
