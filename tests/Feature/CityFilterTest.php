@@ -89,6 +89,30 @@ class CityFilterTest extends TestCase
         $this->assertNull($event['venue_city_key']);
     }
 
+    /**
+     * "Show more past events" builds its rows elsewhere (RoleCalendarController::eventToVueArray())
+     * and must carry what the filters read, or every row it loads is hidden while a City, Free
+     * only or a custom field is chosen (v1.0.156 review).
+     */
+    public function test_past_events_loaded_later_carry_what_the_filters_read(): void
+    {
+        $past = now()->subDays(3)->setTime(18, 0)->format('Y-m-d H:i:s');
+        $this->listedAt($this->manchester, ['name' => 'Old gig', 'starts_at' => $past, 'rsvp_enabled' => true]);
+        $this->listedAt($this->leeds, ['name' => 'Old locked', 'starts_at' => $past, 'event_password' => 'secret']);
+
+        $url = '/'.$this->curator->subdomain.'/api/past-events?before='.urlencode(now()->toDateTimeString());
+        $events = collect($this->getJson($url)->assertOk()->json('events'))->keyBy('name');
+
+        $this->assertSame('Manchester', $events['Old gig']['venue_city']);
+        $this->assertSame('manchester', $events['Old gig']['venue_city_key']);
+        $this->assertSame('gb', $events['Old gig']['venue_country']);
+        $this->assertTrue($events['Old gig']['is_free']);
+        $this->assertSame([], $events['Old gig']['custom_field_values']);
+        // A password-protected event gives none of it away, as in the month's payload.
+        $this->assertNull($events['Old locked']['venue_city_key']);
+        $this->assertNull($events['Old locked']['venue_city']);
+    }
+
     public function test_the_server_narrows_the_list_to_a_city_and_names_every_city(): void
     {
         $this->listedAt($this->manchester, ['name' => 'Gig']);

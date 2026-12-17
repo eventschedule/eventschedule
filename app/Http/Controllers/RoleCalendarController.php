@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\GuestCalendarEvents;
+use App\Services\CustomFields\CustomFieldDisplay;
 use App\Services\GuestPages\ListWording;
 use App\Services\Links\YouTubeLinks;
 use App\Services\Media\ImageUtils;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\DateUtils;
 use App\Utils\UrlUtils;
 use App\View\Events\EventCategory;
@@ -117,6 +119,12 @@ class RoleCalendarController extends Controller
             'venue_dir' => content_dir_for_language($venueName, $event->venue?->language_code ?: $dirLang),
             // As the month's payload carries it: a row leaves the place out on the venue's own schedule.
             'venue_subdomain' => $event->venue?->subdomain ?: null,
+            // What the City, Free only and custom field filters read, as the month payload carries
+            // them (CalendarDataTrait::calendarEventToVueArray()): a row without them is hidden
+            // whenever one of those filters is chosen.
+            ...GuestCalendarEvents::venueCityFields($event, $displayLang),
+            'is_free' => (new EventSelling($event))->isFree(),
+            'custom_field_values' => CustomFieldDisplay::publicCustomFieldValuesFor($event, $role),
             'starts_at' => $event->starts_at,
             'days_of_week' => $event->days_of_week,
             'local_starts_at' => $event->localStartsAt(),
@@ -173,6 +181,8 @@ class RoleCalendarController extends Controller
             $data['wording'] = null;
             $data['venue_name'] = null;
             $data['venue_dir'] = null;
+            $data['venue_city'] = $data['venue_city_key'] = $data['venue_country'] = null;
+            $data['custom_field_values'] = [];
             $data['talent'] = [];
             $data['videos'] = [];
             $data['recent_comments'] = [];
