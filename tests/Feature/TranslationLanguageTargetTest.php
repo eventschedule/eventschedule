@@ -233,6 +233,76 @@ class TranslationLanguageTargetTest extends TestCase
         $this->assertSame(2, (int) $event->translation_attempts);
     }
 
+    /**
+     * A venue or performer that does not translate leaves the event's target to the schedule
+     * that wrote it (EventTranslations::getTranslationLanguageCode()), so a change of that
+     * schedule's target must reset those events too: they were left holding the old language,
+     * served as the new one and never picked up again.
+     */
+    public function test_a_curators_new_target_resets_its_events_at_a_venue_that_does_not_translate(): void
+    {
+        $user = $this->createOwner();
+        $curator = $this->createRole($user, 'curator', ['language_code' => 'en', 'translation_language_code' => 'tr']);
+        $venue = $this->createRole($user, 'venue', ['language_code' => 'en', 'translation_language_code' => 'en']);
+        $talent = $this->createRole($user, 'talent', ['language_code' => 'en', 'translation_language_code' => 'en']);
+        $event = $this->createEvent($venue, ['name' => 'Rock Night', 'creator_role_id' => $curator->id]);
+        $event->roles()->attach($talent->id, ['is_accepted' => true]);
+        $event->roles()->attach($curator->id, ['is_accepted' => true]);
+        Event::whereKey($event->id)->update(['name_en' => 'Turkish text', 'translation_attempts' => 2]);
+
+        // A venue that DOES translate still decides, and keeps its events' translations.
+        $translatingVenue = $this->createRole($user, 'venue', ['language_code' => 'en', 'translation_language_code' => 'fr']);
+        $kept = $this->createEvent($translatingVenue, ['name' => 'Concert', 'creator_role_id' => $curator->id]);
+        $kept->roles()->attach($curator->id, ['is_accepted' => true]);
+        Event::whereKey($kept->id)->update(['name_en' => 'French text']);
+
+        $curator->forceFill(['translation_language_code' => 'de'])->saveQuietly();
+        (new RegenerateRoleTranslations($curator->fresh()))->handle();
+
+        $this->assertNull($event->fresh()->name_en);
+        $this->assertSame(0, (int) $event->fresh()->translation_attempts);
+        $this->assertSame('French text', $kept->fresh()->name_en);
+    }
+
+    public function test_a_performers_new_target_resets_its_events_at_a_venue_that_does_not_translate(): void
+    {
+        $user = $this->createOwner();
+        $venue = $this->createRole($user, 'venue', ['language_code' => 'en', 'translation_language_code' => 'en']);
+        $talent = $this->createRole($user, 'talent', ['language_code' => 'en', 'translation_language_code' => 'tr']);
+        $event = $this->createEvent($venue, ['name' => 'Rock Night']);
+        $event->roles()->attach($talent->id, ['is_accepted' => true]);
+        Event::whereKey($event->id)->update(['name_en' => 'Turkish text']);
+
+        $talent->forceFill(['translation_language_code' => 'de'])->saveQuietly();
+        (new RegenerateRoleTranslations($talent->fresh()))->handle();
+
+        $this->assertNull($event->fresh()->name_en);
+    }
+
+    public function test_a_change_of_language_that_starts_or_stops_translating_resets_the_events(): void
+    {
+        Queue::fake();
+        $user = $this->createOwner();
+        $venue = $this->createRole($user, 'venue', ['language_code' => 'en', 'translation_language_code' => 'tr']);
+
+        // Turkish into Turkish: the venue stops translating, so its events' target moves elsewhere.
+        $venue->language_code = 'tr';
+        $venue->save();
+        Queue::assertPushed(RegenerateRoleTranslations::class, 1);
+
+        // German into Turkish: it translates again.
+        $venue = $venue->fresh();
+        $venue->language_code = 'de';
+        $venue->save();
+        Queue::assertPushed(RegenerateRoleTranslations::class, 2);
+
+        // A change of language that leaves it translating into the same target moves nothing.
+        $venue = $venue->fresh();
+        $venue->language_code = 'fr';
+        $venue->save();
+        Queue::assertPushed(RegenerateRoleTranslations::class, 2);
+    }
+
     public function test_backup_export_import_preserves_translation_target(): void
     {
         // A schedule authored in English but translating to French: its _en columns hold French,

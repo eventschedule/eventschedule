@@ -398,7 +398,7 @@ class RoleObserver
             DiscoveryWalls::forget();
         }
 
-        if ($model->wasChanged('translation_language_code')) {
+        if ($model->wasChanged('translation_language_code') || self::startedOrStoppedTranslating($model)) {
             RegenerateRoleTranslations::dispatch($model);
         }
 
@@ -452,6 +452,24 @@ class RoleObserver
                 ImageUtils::deleteStoredVariants($raw);
             }
         }
+    }
+
+    /**
+     * Whether a change of a venue's or talent's own language turned its translating on or off (a
+     * target that is not its own language, EventTranslations::translatesItself()). That decides
+     * whether it, or another schedule, sets the target of its events, so their stored translations
+     * may now be in the wrong language. A curator's say does not depend on it.
+     */
+    private static function startedOrStoppedTranslating(Role $model): bool
+    {
+        if (! $model->wasChanged('language_code') || $model->isCurator()) {
+            return false;
+        }
+
+        $translates = fn ($language, $target) => $target && $target !== $language;
+
+        return $translates($model->getOriginal('language_code'), $model->getOriginal('translation_language_code'))
+            !== $translates($model->language_code, $model->translation_language_code);
     }
 
     /**

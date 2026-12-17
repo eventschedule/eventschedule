@@ -198,29 +198,36 @@ class RegenerateRoleTranslations implements ShouldQueue
     /**
      * Narrow an Event query to the events whose translation target this role actually decides.
      *
-     * Event::getTranslationLanguageCode() resolves the venue FIRST and only falls back to the first
-     * talent. Every role has a non-empty target (the column defaults to 'en'), so for any event that
-     * has a venue, the venue decides - and a talent changing its own target leaves that event's
-     * effective target untouched. Nulling those rows anyway would blank the guest page until the
-     * cron re-translated them into the very same language, at full Gemini cost.
-     *
-     * Mirrors the curator early-return above: only the governing role resets.
+     * EventTranslations::getTranslationLanguageCode() asks the venue first, then the talents, then
+     * the schedule that wrote the event, and a venue or talent has a say only when it translates
+     * (a target that is not its own language). So a talent decides only where no venue translates,
+     * and a curator only for the events it wrote where neither a venue nor a talent translates;
+     * the events it merely lists keep theirs. Nulling an event another schedule decides would
+     * blank the guest page until the cron re-translated it into the very same language, at full
+     * Gemini cost. A venue is reset on every event it is on: the job runs because its target or
+     * its translating changed, and before or after that it decided them.
      */
     protected function scopeToGovernedEvents($query)
     {
         if ($this->role->isCurator()) {
             return $query->where('events.creator_role_id', $this->role->id)
-                ->whereDoesntHave('roles', fn ($r) => $r->whereIn('roles.type', ['venue', 'talent']));
+                ->whereDoesntHave('roles', fn ($r) => self::translating($r->whereIn('roles.type', ['venue', 'talent'])));
         }
 
         if (! $this->role->isTalent()) {
             return $query; // a venue governs every event it is attached to
         }
 
-        return $query->whereDoesntHave('roles', fn ($r) => $r
-            ->where('roles.type', 'venue')
-            ->whereNotNull('roles.translation_language_code')
-            ->where('roles.translation_language_code', '!=', ''));
+        return $query->whereDoesntHave('roles', fn ($r) => self::translating($r->where('roles.type', 'venue')));
+    }
+
+    /** The schedules that translate: EventTranslations::translatesItself(), in SQL. */
+    private static function translating($query)
+    {
+        return $query->whereNotNull('roles.translation_language_code')
+            ->where('roles.translation_language_code', '!=', '')
+            ->where(fn ($q) => $q->whereNull('roles.language_code')
+                ->orWhereColumn('roles.language_code', '!=', 'roles.translation_language_code'));
     }
 
     /**
