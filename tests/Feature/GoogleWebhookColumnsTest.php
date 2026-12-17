@@ -95,4 +95,40 @@ class GoogleWebhookColumnsTest extends TestCase
         $this->assertSame('hook-fresh', $role->google_webhook_id);
         $this->assertSame('res-fresh', $role->google_webhook_resource_id);
     }
+
+    /**
+     * Role::users() counts followers and sorts by name, so a follower with a Google connection
+     * of their own used to renew the owner's channel: the watch was opened on the FOLLOWER's
+     * calendar. The channel is the owner's.
+     */
+    public function test_the_refresh_command_renews_with_the_owners_token_never_a_followers(): void
+    {
+        $owner = $this->connectedOwner();
+        $owner->forceFill(['name' => 'Zoe Owner'])->save();
+        $role = $this->createRole($owner, 'talent');
+        $role->forceFill(['sync_direction' => 'from'])->save();
+        $role->writeOperationalColumns(['google_webhook_id' => 'hook-old', 'google_webhook_resource_id' => 'res-old', 'google_webhook_expires_at' => now()->addDay()]);
+
+        $follower = User::factory()->create(['name' => 'Aaron Follower']);
+        $follower->forceFill(['google_token' => 'follower-token', 'google_refresh_token' => 'refresh', 'google_token_expires_at' => now()->addHour()])->save();
+        $this->followRole($follower, $role);
+        $this->assertSame($follower->id, $role->users()->first()->id);
+
+        $usedBy = [];
+        $this->mock(GoogleCalendarService::class, function ($mock) use (&$usedBy) {
+            $mock->shouldReceive('ensureValidToken')->andReturnUsing(function (User $user) use (&$usedBy) {
+                $usedBy[] = $user->id;
+
+                return true;
+            });
+            $mock->shouldReceive('createWebhook')->andReturn([
+                'id' => 'hook-fresh', 'resourceId' => 'res-fresh', 'expiration' => now()->addDays(7)->getTimestamp() * 1000,
+            ]);
+            $mock->shouldIgnoreMissing();
+        });
+
+        $this->artisan('google:refresh-webhooks', ['--role' => $role->id])->assertSuccessful();
+
+        $this->assertSame([$owner->id], $usedBy);
+    }
 }

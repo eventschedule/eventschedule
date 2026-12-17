@@ -81,11 +81,12 @@ class RefreshGoogleCalendarWebhooks extends Command
             $this->info("Processing role: {$role->subdomain} (ID: {$role->id})");
 
             try {
-                // Get the user for this role
-                $user = $role->users()->first();
+                // The channel is the owner's, as in RefreshMicrosoftCalendarWebhooks: users() counts
+                // followers, and the first of them by name would open a watch on THEIR calendar.
+                $user = $role->user;
 
                 if (! $user || ! $user->google_token) {
-                    $this->warn("  - No user with Google token found for role {$role->subdomain}");
+                    $this->warn("  - The owner has no Google token for role {$role->subdomain}");
                     $errors++;
 
                     continue;
