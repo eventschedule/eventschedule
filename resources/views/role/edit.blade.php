@@ -3123,9 +3123,9 @@
                         <input type="hidden" name="event_custom_fields_submitted" value="1">
                         <div id="event-custom-fields-container">
                             @php
-                                $eventCustomFields = $role->event_custom_fields ?? [];
-                                $fieldIndex = 0;
-                                $customFieldRegexPresets = \App\Services\CustomFields\CustomFieldUtils::regexPresets();
+                                $customFields = new \App\View\Schedules\CustomFieldsEditor($role, $secondNameLabel);
+                                $eventCustomFields = $customFields->fields();
+                                $customFieldRegexPresets = $customFields->regexPresets();
                             @endphp
                             @foreach($eventCustomFields as $fieldKey => $field)
                             <div class="mb-4 p-4 border border-gray-200 dark:border-gray-700 rounded-lg event-custom-field-item flex items-start gap-3" data-field-key="{{ $fieldKey }}" data-field-index="{{ $field['index'] ?? '' }}">
@@ -5762,7 +5762,6 @@
 @php $galleryUploadUrl = route('gallery.upload', ['subdomain' => $role->subdomain]); @endphp
 @endif
 
-@php $customFieldRegexPresetsJs = \App\Services\CustomFields\CustomFieldUtils::regexPresets(); @endphp
         @php
             $scriptValue = fn ($value) => is_scalar($value) ? (string) $value : '';
             $scriptBackground = $scriptValue(old('background', $role->background));
@@ -5836,10 +5835,6 @@ window.RoleEditConfig = {
         disconnecting_u: @json(__('messages.disconnecting'), JSON_UNESCAPED_UNICODE),
         disconnect_u: @json(__('messages.disconnect'), JSON_UNESCAPED_UNICODE),
         failed_to_disconnect_u: @json(__('messages.failed_to_disconnect'), JSON_UNESCAPED_UNICODE),
-        eg: @json(__('messages.eg')),
-        field_regex_matches: @json(__('messages.field_regex_matches')),
-        field_regex_does_not_match: @json(__('messages.field_regex_does_not_match')),
-        field_regex_invalid: @json(__('messages.field_regex_invalid')),
         are_you_sure_u: @json(__('messages.are_you_sure'), JSON_UNESCAPED_UNICODE),
         failed_to_delete_image: @json(__('messages.failed_to_delete_image')),
         gold: @json(__('messages.gold')),
@@ -5886,9 +5881,6 @@ window.RoleEditConfig = {
     get feedbackDisabled() { return {{ $feedbackDisabled ? 'true' : 'false' }}; },
     get feedbackDelayHint() { return @json(__('messages.feedback_delay_hint', ['time' => '__TIME__'])); },
     subSchedulesSetup: @json($subSchedules->setup()),
-    get nameHtml() { return `{{ __('messages.name') }}`; },
-    get secondNameLabelHtml() { return `{{ $secondNameLabel }}`; },
-    get colorHtml() { return `{{ __('messages.color') }}`; },
     addressSetup: @json((new \App\View\Schedules\AddressEditor($role))->setup()),
     roleExists: @json($role->exists),
     get csrfToken() { return '{{ csrf_token() }}'; },
@@ -5908,46 +5900,7 @@ window.RoleEditConfig = {
     get caldavSettingsUrl() { return '{{ url('/caldav/settings') }}/'; },
     get caldavSyncDirectionUrl() { return '{{ url('/caldav/sync-direction') }}/'; },
     get caldavDisconnectUrl() { return '{{ url('/caldav/disconnect') }}/'; },
-    get eventCustomFieldCounter() { return {{ max(array_map(function($key) { return str_starts_with($key, 'new_') ? (int) substr($key, 4) + 1 : 0; }, array_keys($role->event_custom_fields ?? ['_' => 0]))) }}; },
-    get usedEventFieldIndices() { return @json(array_values(array_filter(array_map(fn($f) => $f['index'] ?? null, $role->event_custom_fields ?? [])))); },
-    get aiPromptExamples() { return @json(array_map(fn($i) => __("messages.ai_prompt_example_$i"), range(1, 20))); },
-    get eventFieldRegexPresets() { return @json($customFieldRegexPresetsJs); },
-    get fieldNameRaw() { return `{!! __('messages.field_name') !!}`; },
-    get fieldTypeRaw() { return `{!! __('messages.field_type') !!}`; },
-    get typeStringRaw() { return `{!! __('messages.type_string') !!}`; },
-    get typeMultilineStringRaw() { return `{!! __('messages.type_multiline_string') !!}`; },
-    get typeSwitchRaw() { return `{!! __('messages.type_switch') !!}`; },
-    get typeDateRaw() { return `{!! __('messages.type_date') !!}`; },
-    get typeDropdownRaw() { return `{!! __('messages.type_dropdown') !!}`; },
-    get typeMultiselectRaw() { return `{!! __('messages.type_multiselect') !!}`; },
-    customFieldSecondName: @json($role->language_code !== 'en'),
-    get autoTranslatedPlaceholderRaw() { return `{!! __('messages.auto_translated_placeholder') !!}`; },
-    get fieldOptionsRaw() { return `{!! __('messages.field_options') !!}`; },
-    get optionsPlaceholderRaw() { return `{!! __('messages.options_placeholder') !!}`; },
-    get fieldRegexRaw() { return `{!! __('messages.field_regex') !!}`; },
-    get fieldRegexPresetRaw() { return `{!! __('messages.field_regex_preset') !!}`; },
-    get fieldRegexPlaceholderRaw() { return `{!! __('messages.field_regex_placeholder') !!}`; },
-    get fieldRegexHelpRaw() { return `{!! __('messages.field_regex_help') !!}`; },
-    get fieldRegexTestRaw() { return `{!! __('messages.field_regex_test') !!}`; },
-    get fieldRegexHintRaw() { return `{!! __('messages.field_regex_hint') !!}`; },
-    get fieldRegexHintPlaceholderRaw() { return `{!! __('messages.field_regex_hint_placeholder') !!}`; },
-    get aiPromptCustomFieldRaw() { return `{!! __('messages.ai_prompt_custom_field') !!}`; },
-    get aiPromptCustomFieldHelpRaw() { return `{!! __('messages.ai_prompt_custom_field_help') !!}`; },
-    get fieldRequiredRaw() { return `{!! __('messages.field_required') !!}`; },
-    get fieldPrivateHelpRaw() { return `{!! __('messages.field_private_help') !!}`; },
-    get fieldPrivateRaw() { return `{!! __('messages.field_private') !!}`; },
-    get fieldShowOnRequestHelpRaw() { return `{!! __('messages.field_show_on_request_help') !!}`; },
-    get fieldShowOnRequestRaw() { return `{!! __('messages.field_show_on_request') !!}`; },
-    get fieldShowOnEventHelpHtml() { return `{{ __('messages.field_show_on_event_help') }}`; },
-    get fieldShowOnEventHtml() { return `{{ __('messages.field_show_on_event') }}`; },
-    get fieldShowAsFilterHtml() { return `{{ __('messages.field_show_as_filter') }}`; },
-    get moreOptionsRaw() { return `{!! __('messages.more_options') !!}`; },
-    get removeRaw() { return `{!! __('messages.remove') !!}`; },
-    get fieldShowAsFilterHelpHtml() { return `{{ __('messages.field_show_as_filter_help') }}`; },
-    get fieldShowOnEventSwitchNoteHtml() { return `{{ __('messages.field_show_on_event_switch_note') }}`; },
-    get fieldRequestAnswerPublicNoteHtml() { return `{{ __('messages.field_request_answer_public_note') }}`; },
-    get fieldFilterPrivateNoteHtml() { return `{{ __('messages.field_filter_private_note') }}`; },
-    get eventFieldFilterableTypes() { return @json(\App\Models\Role::FILTERABLE_CUSTOM_FIELD_TYPES); },
+    customFieldsSetup: @json((new \App\View\Schedules\CustomFieldsEditor($role, $secondNameLabel))->setup()),
 @if ($role->isPro())
     customLabelsSetup: @json((new \App\View\Schedules\CustomLabelsEditor($role, $secondNameLabel))->setup()),
 @endif

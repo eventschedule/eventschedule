@@ -213,9 +213,9 @@ class RequestCustomFieldsRenderTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        // The page draws the saved rows; the JS builder is in the form's script, a module since F2a
-        // (docs/REFACTOR_PLAN.md), so each half can be checked on its own.
-        $module = file_get_contents(resource_path('js/pages/role-edit.js'));
+        // The page draws the saved rows; the JS builder is in the custom fields row's module (F2b
+        // step 9, docs/REFACTOR_PLAN.md), so each half can be checked on its own.
+        $module = file_get_contents(resource_path('js/pages/role-edit/custom-fields.js'));
         $jsStart = strpos($module, 'const fieldHtml = `');
         $this->assertNotFalse($jsStart, 'addEventCustomField() template not found');
         $bladeHalf = $html;
