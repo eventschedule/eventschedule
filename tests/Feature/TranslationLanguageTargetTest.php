@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
 use App\Services\Schedules\ScheduleCategories;
+use App\Services\Translation\TranslationQueue;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -277,6 +278,43 @@ class TranslationLanguageTargetTest extends TestCase
         (new RegenerateRoleTranslations($talent->fresh()))->handle();
 
         $this->assertNull($event->fresh()->name_en);
+    }
+
+    /**
+     * Events parked under the old rule (a venue that does not translate decided, so they were
+     * marked done with empty strings) go back on the queue once, so the new rule reaches them.
+     */
+    public function test_events_parked_under_the_old_rule_are_queued_again(): void
+    {
+        $user = $this->createOwner();
+        $curator = $this->createRole($user, 'curator', ['language_code' => 'en', 'translation_language_code' => 'tr']);
+        $venue = $this->createRole($user, 'venue', ['language_code' => 'en', 'translation_language_code' => 'en']);
+        $parked = $this->createEvent($venue, ['name' => 'Rock Night', 'description' => 'Loud', 'creator_role_id' => $curator->id]);
+        $parked->roles()->attach($curator->id, ['is_accepted' => true]);
+        Event::whereKey($parked->id)->update(['name_en' => '', 'description_en' => '', 'short_description_en' => '']);
+
+        // A translating venue decides: what it parked stays parked.
+        $translatingVenue = $this->createRole($user, 'venue', ['language_code' => 'fr', 'translation_language_code' => 'en']);
+        $atTranslating = $this->createEvent($translatingVenue, ['name' => 'Concert', 'creator_role_id' => $curator->id]);
+        Event::whereKey($atTranslating->id)->update(['name_en' => '']);
+
+        // A translation already written is not touched, nor is a past event.
+        $done = $this->createEvent($venue, ['name' => 'Done', 'creator_role_id' => $curator->id]);
+        Event::whereKey($done->id)->update(['name_en' => 'Bitti']);
+        $past = $this->createEvent($venue, ['name' => 'Old', 'creator_role_id' => $curator->id, 'starts_at' => Carbon::now()->subMonth()->format('Y-m-d H:i:s')]);
+        Event::whereKey($past->id)->update(['name_en' => '']);
+
+        $this->assertFalse(TranslationQueue::events()->whereKey($parked->id)->exists());
+
+        $migration = require database_path('migrations/2026_12_17_000000_requeue_events_parked_under_the_old_translation_target.php');
+        $migration->up();
+
+        $this->assertNull($parked->fresh()->name_en);
+        $this->assertNull($parked->fresh()->description_en);
+        $this->assertTrue(TranslationQueue::events()->whereKey($parked->id)->exists());
+        $this->assertSame('', $atTranslating->fresh()->name_en);
+        $this->assertSame('Bitti', $done->fresh()->name_en);
+        $this->assertSame('', $past->fresh()->name_en);
     }
 
     public function test_a_change_of_language_that_starts_or_stops_translating_resets_the_events(): void
