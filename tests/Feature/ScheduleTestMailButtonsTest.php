@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
+use App\View\Schedules\TestMailButtons;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\Feature\Concerns\ForcesEnvironment;
@@ -76,8 +77,10 @@ class ScheduleTestMailButtonsTest extends TestCase
         $this->assertSame('<div id="test-feedback-result" class="mt-2 hidden">', $this->tag($html, 'test-feedback-result'));
 
         // The addresses the two post to, each the schedule's own.
-        $this->assertStringContainsString(route('role.test_email', ['subdomain' => $role->subdomain]), $html);
-        $this->assertStringContainsString(route('role.test_feedback_email', ['subdomain' => $role->subdomain]), $html);
+        foreach (['role.test_email', 'role.test_feedback_email'] as $name) {
+            $address = route($name, ['subdomain' => $role->subdomain]);
+            $this->assertStringContainsString(str_replace('/', '\\/', $address), $html, "{$name} is in the island, as JSON writes it");
+        }
         $this->assertSame(url('/'.$role->subdomain.'/test-email'), route('role.test_email', ['subdomain' => $role->subdomain]));
 
         // And the script reads every one of those ids.
@@ -96,5 +99,47 @@ class ScheduleTestMailButtonsTest extends TestCase
         $html = $this->form($owner, $role);
         $this->assertStringNotContainsString('id="send-test-email-btn"', $html, 'selfhost has no Email settings row');
         $this->assertStringContainsString('id="send-test-feedback-btn"', $html, 'the feedback button is on every install');
+    }
+
+    public function test_the_island_gives_the_buttons_their_addresses_token_question_and_words(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $html = $this->form($owner, $role);
+
+        $this->assertSame(1, preg_match('/^\s*testMailSetup: (\{.*\}),$/m', $html, $m), 'one island key for the two buttons');
+        $setup = json_decode($m[1], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(route('role.test_email', ['subdomain' => $role->subdomain]), $setup['testEmailUrl']);
+        $this->assertSame(route('role.test_feedback_email', ['subdomain' => $role->subdomain]), $setup['testFeedbackUrl']);
+        $this->assertSame(1, preg_match('/<meta name="csrf-token" content="([^"]+)"/', $html, $token));
+        $this->assertSame($token[1], $setup['csrfToken']);
+        $this->assertSame(__('messages.feedback_test_confirm', ['email' => $owner->email]), $setup['feedbackTestConfirm'], 'the question names the person signed in, who the mail goes to');
+        $this->assertSame([
+            'please_enter_from_address_u' => __('messages.please_enter_from_address'),
+            'invalid_email_address_u' => __('messages.invalid_email_address'),
+            'sending_u' => __('messages.sending'),
+            'send_test_email_u' => __('messages.send_test_email'),
+            'test_email_sent_u' => __('messages.test_email_sent'),
+            'failed_to_send_test_email_u' => __('messages.failed_to_send_test_email'),
+            'test_email_failed' => __('messages.test_email_failed'),
+        ], $setup['t']);
+        $this->assertNotSame($setup['t']['test_email_failed'], $setup['t']['failed_to_send_test_email_u'], 'fixture: the two buttons say failure in different words');
+
+        // Every name the module reads is one the island gives.
+        $module = file_get_contents(resource_path('js/pages/role-edit/test-mail.js'));
+        preg_match_all('/\bsetup\.(?!t\.)([A-Za-z_]+)/', $module, $read);
+        $this->assertSame([], array_values(array_diff(array_unique($read[1]), array_keys($setup))));
+        preg_match_all('/\bsetup\.t\.([A-Za-z_]+)/', $module, $words);
+        $this->assertSame([], array_values(array_diff(array_unique($words[1]), array_keys($setup['t']))));
+        $this->assertCount(7, array_unique($words[1]), 'every word is read');
+    }
+
+    public function test_a_schedule_not_saved_yet_gives_neither_button_an_address(): void
+    {
+        $owner = $this->createOwner();
+        $setup = (new TestMailButtons(new Role, $owner))->setup();
+
+        $this->assertNull($setup['testEmailUrl']);
+        $this->assertNull($setup['testFeedbackUrl']);
     }
 }

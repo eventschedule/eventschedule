@@ -5813,13 +5813,6 @@ window.RoleEditConfig = {
         access_denied_calendar_u: @json(__('messages.access_denied_calendar'), JSON_UNESCAPED_UNICODE),
         microsoft_calendar_not_connected_u: @json(__('messages.microsoft_calendar_not_connected'), JSON_UNESCAPED_UNICODE),
         access_denied_microsoft_calendar_u: @json(__('messages.access_denied_microsoft_calendar'), JSON_UNESCAPED_UNICODE),
-        please_enter_from_address_u: @json(__('messages.please_enter_from_address'), JSON_UNESCAPED_UNICODE),
-        invalid_email_address_u: @json(__('messages.invalid_email_address'), JSON_UNESCAPED_UNICODE),
-        sending_u: @json(__('messages.sending'), JSON_UNESCAPED_UNICODE),
-        send_test_email_u: @json(__('messages.send_test_email'), JSON_UNESCAPED_UNICODE),
-        test_email_sent_u: @json(__('messages.test_email_sent'), JSON_UNESCAPED_UNICODE),
-        failed_to_send_test_email_u: @json(__('messages.failed_to_send_test_email'), JSON_UNESCAPED_UNICODE),
-        test_email_failed: @json(__('messages.test_email_failed')),
         fill_all_fields_u: @json(__('messages.fill_all_fields'), JSON_UNESCAPED_UNICODE),
         caldav_https_required_u: @json(__('messages.caldav_https_required'), JSON_UNESCAPED_UNICODE),
         test_connection_u: @json(__('messages.test_connection'), JSON_UNESCAPED_UNICODE),
@@ -5875,18 +5868,7 @@ window.RoleEditConfig = {
     get initialImages() { return @json($galleryState['images']); },
     get knownIds() { return @json($galleryState['known']); },
 @endif
-@if ($role->exists && $role->subdomain)
-    get testEmailUrl() { return '{{ route("role.test_email", ["subdomain" => $role->subdomain]) }}'; },
-@endif
-@if (! ($role->exists && $role->subdomain))
-    get testEmailUrl() { return null; },
-@endif
-@if ($role->exists && $role->subdomain)
-    get testFeedbackUrl() { return '{{ route("role.test_feedback_email", ["subdomain" => $role->subdomain]) }}'; },
-@endif
-@if (! ($role->exists && $role->subdomain))
-    get testFeedbackUrl() { return null; },
-@endif
+    testMailSetup: @json((new \App\View\Schedules\TestMailButtons($role, auth()->user()))->setup()),
 @if ($role->exists && $role->subdomain)
     get caldavSubdomain() { return '{{ $role->subdomain }}'; },
 @endif
@@ -5924,7 +5906,6 @@ window.RoleEditConfig = {
     get microsoftCalendarsUrl() { return '{{ url('/microsoft-calendar/calendars') }}'; },
     get userMicrosoftCalendarId() { return @json($userMicrosoftCalendarId ?? ''); },
     get googleSyncUrl() { return '{{ url('/google-calendar/sync/' . $role->subdomain) }}'; },
-    get feedbackTestConfirm() { return @json(__('messages.feedback_test_confirm', ['email' => auth()->user()->email])); },
     get emailFailing() { return @json((new \App\Services\Schedules\ScheduleMailServer($role))->isEmailSettingsFailureActive()); },
     get summaryWords() { return @json($summaryWords, JSON_UNESCAPED_UNICODE); },
     get defaultCategoriesSummary() { return @json(__('messages.default_categories_summary', ['count' => '__N__']), JSON_UNESCAPED_UNICODE); },

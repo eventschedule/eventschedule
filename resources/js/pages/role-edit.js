@@ -19,6 +19,7 @@
 import { init as initSubSchedules, addGroupField, copyGroupUrl, toggleGroupSlugEdit } from './role-edit/sub-schedules.js';
 import { init as initCategories } from './role-edit/categories.js';
 import { init as initCustomLabels, addCustomLabel, removeCustomLabel } from './role-edit/custom-labels.js';
+import { initTestEmail, initTestFeedback } from './role-edit/test-mail.js';
 
 const RoleEditConfig = window.RoleEditConfig;
 
@@ -2084,149 +2085,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Test email functionality
 document.addEventListener('DOMContentLoaded', function() {
-    const sendTestEmailBtn = document.getElementById('send-test-email-btn');
-    const testEmailResult = document.getElementById('test-email-result');
-    
-    const testEmailUrl = RoleEditConfig.testEmailUrl;
-    
-    if (sendTestEmailBtn && testEmailResult && testEmailUrl) {
-        sendTestEmailBtn.addEventListener('click', function() {
-            const fromAddressInput = document.getElementById('email_settings_from_address');
-            const email = fromAddressInput ? fromAddressInput.value.trim() : '';
-            
-            if (!email) {
-                testEmailResult.className = 'mt-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-800 dark:text-red-200';
-                testEmailResult.textContent = RoleEditConfig.t.please_enter_from_address_u;
-                testEmailResult.classList.remove('hidden');
-                return;
-            }
-            
-            // Validate email format
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            if (!emailRegex.test(email)) {
-                testEmailResult.className = 'mt-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-800 dark:text-red-200';
-                testEmailResult.textContent = RoleEditConfig.t.invalid_email_address_u;
-                testEmailResult.classList.remove('hidden');
-                return;
-            }
-            
-            const emailSettings = {
-                host: document.getElementById('email_settings_host')?.value.trim() || '',
-                port: document.getElementById('email_settings_port')?.value.trim() || '',
-                encryption: document.getElementById('email_settings_encryption')?.value.trim() || '',
-                username: document.getElementById('email_settings_username')?.value.trim() || '',
-                password: document.getElementById('email_settings_password')?.value.trim() || '',
-                from_address: email,
-                from_name: document.getElementById('email_settings_from_name')?.value.trim() || ''
-            };
-            
-            // Remove empty values
-            Object.keys(emailSettings).forEach(key => {
-                if (emailSettings[key] === '') {
-                    delete emailSettings[key];
-                }
-            });
-            
-            // Disable button and show loading
-            sendTestEmailBtn.disabled = true;
-            sendTestEmailBtn.textContent = RoleEditConfig.t.sending_u + '...';
-            testEmailResult.classList.add('hidden');
-            
-            // Send AJAX request
-            fetch(testEmailUrl, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': RoleEditConfig.csrfToken,
-                    'X-Requested-With': 'XMLHttpRequest'
-                },
-                body: JSON.stringify({
-                    email: email,
-                    email_settings: emailSettings
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                sendTestEmailBtn.disabled = false;
-                sendTestEmailBtn.textContent = RoleEditConfig.t.send_test_email_u;
-                
-                if (data.success) {
-                    testEmailResult.className = 'mt-2 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg text-sm text-green-800 dark:text-green-200';
-                    testEmailResult.textContent = data.message || RoleEditConfig.t.test_email_sent_u;
-                } else {
-                    testEmailResult.className = 'mt-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-800 dark:text-red-200';
-                    testEmailResult.textContent = data.error || RoleEditConfig.t.failed_to_send_test_email_u;
-                    if (data.details) {
-                        testEmailResult.textContent += '\n\n' + data.details;
-                        testEmailResult.style.whiteSpace = 'pre-wrap';
-                    }
-                }
-                testEmailResult.classList.remove('hidden');
-            })
-            .catch(error => {
-                sendTestEmailBtn.disabled = false;
-                sendTestEmailBtn.textContent = RoleEditConfig.t.send_test_email_u;
-                testEmailResult.className = 'mt-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-800 dark:text-red-200';
-                testEmailResult.textContent = RoleEditConfig.t.failed_to_send_test_email_u;
-                testEmailResult.classList.remove('hidden');
-                console.error('Error:', error);
-            });
-        });
-    }
+    initTestEmail(RoleEditConfig.testMailSetup);
 });
 
 // Test feedback email functionality
 document.addEventListener('DOMContentLoaded', function() {
-    const sendTestFeedbackBtn = document.getElementById('send-test-feedback-btn');
-    const testFeedbackResult = document.getElementById('test-feedback-result');
-
-    const testFeedbackUrl = RoleEditConfig.testFeedbackUrl;
-
-    if (sendTestFeedbackBtn && testFeedbackResult && testFeedbackUrl) {
-        sendTestFeedbackBtn.addEventListener('click', function() {
-            if (!confirm(RoleEditConfig.feedbackTestConfirm)) {
-                return;
-            }
-
-            sendTestFeedbackBtn.disabled = true;
-            sendTestFeedbackBtn.style.opacity = '0.5';
-            testFeedbackResult.classList.add('hidden');
-
-            fetch(testFeedbackUrl, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': RoleEditConfig.csrfToken,
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
-            })
-            .then(response => response.json().then(data => ({ok: response.ok, data})))
-            .then(({ok, data}) => {
-                sendTestFeedbackBtn.disabled = false;
-                sendTestFeedbackBtn.style.opacity = '';
-
-                if (ok && data.success) {
-                    testFeedbackResult.className = 'mt-2 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg text-sm text-green-800 dark:text-green-200';
-                    testFeedbackResult.textContent = data.message;
-                } else {
-                    testFeedbackResult.className = 'mt-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-800 dark:text-red-200';
-                    testFeedbackResult.textContent = data.error || RoleEditConfig.t.test_email_failed;
-                    if (data.details) {
-                        testFeedbackResult.textContent += '\n\n' + data.details;
-                        testFeedbackResult.style.whiteSpace = 'pre-wrap';
-                    }
-                }
-                testFeedbackResult.classList.remove('hidden');
-            })
-            .catch(error => {
-                sendTestFeedbackBtn.disabled = false;
-                sendTestFeedbackBtn.style.opacity = '';
-                testFeedbackResult.className = 'mt-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-800 dark:text-red-200';
-                testFeedbackResult.textContent = RoleEditConfig.t.test_email_failed;
-                testFeedbackResult.classList.remove('hidden');
-            });
-        });
-    }
+    initTestFeedback(RoleEditConfig.testMailSetup);
 });
 
 // Section navigation functionality
