@@ -462,6 +462,8 @@ export function initSortable() {
                         var input = item.querySelector('input[name$="[index]"]');
                         if (input) input.value = nextIdx;
                         usedIndices.push(nextIdx);
+                        // Held, so the next field added does not take the same number.
+                        usedEventFieldIndices.push(nextIdx);
                     }
                 });
             },

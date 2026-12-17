@@ -467,4 +467,45 @@ class ScheduleCustomFieldsJourneyTest extends DuskTestCase
             $this->assertSame([false, false], $this->row($browser, 'new_5')['more']);
         });
     }
+
+    /**
+     * The form posts a field's number as text and the save keeps it as posted, so on a schedule saved
+     * from the form a field added was shown {custom_1}, whichever field held it, and saved under
+     * another number; and a field removed did not give its number back.
+     */
+    public function test_a_field_added_after_a_save_takes_a_free_number(): void
+    {
+        $this->venue->forceFill(['event_custom_fields' => [
+            'gear' => ['name' => 'Gear', 'type' => 'string', 'index' => '1'],
+            'size' => ['name' => 'Size', 'type' => 'dropdown', 'options' => 'S,M,L', 'index' => '3'],
+        ]])->save();
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser);
+            $this->add($browser);
+            $this->assertSame(['1', '3', '2'], $this->state($browser)['indices']);
+            $this->assertSame('→ {custom_2}', $this->row($browser, 'new_0')['variable']);
+
+            $this->remove($browser, 'size');
+            $this->add($browser);
+            $this->assertSame(['1', '2', '3'], $this->state($browser)['indices']);
+            $this->assertSame('→ {custom_3}', $this->row($browser, 'new_1')['variable']);
+        });
+    }
+
+    /** A field numbered by a drop holds its number: the next field added does not take it too. */
+    public function test_a_field_added_after_a_drop_takes_a_free_number(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->open($browser);
+            $browser->script('
+                var c = document.getElementById("event-custom-fields-container");
+                c.insertBefore(c.querySelector("[data-field-key=\"new_4\"]"), c.firstElementChild);
+                Sortable.get(c).options.onEnd({});
+            ');
+            $this->add($browser);
+            $this->assertSame(['2', '1', '3', '4'], $this->state($browser)['indices']);
+            $this->assertSame('→ {custom_4}', $this->row($browser, 'new_5')['variable']);
+        });
+    }
 }

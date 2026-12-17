@@ -48,8 +48,9 @@ final class CustomFieldsEditor
             'eventCustomFieldCounter' => max(array_map(function ($key) {
                 return str_starts_with($key, 'new_') ? (int) substr($key, 4) + 1 : 0;
             }, array_keys($this->role->event_custom_fields ?? ['_' => 0]))),
-            // The numbers ({custom_1} to {custom_10}) the stored fields hold.
-            'usedEventFieldIndices' => array_values(array_filter(array_map(fn ($f) => $f['index'] ?? null, $this->role->event_custom_fields ?? []))),
+            // The numbers ({custom_1} to {custom_10}) the stored fields hold, as numbers: a save
+            // from the form stores them as the text it posted, and the page compares numbers.
+            'usedEventFieldIndices' => array_values(array_filter(array_map(fn ($f) => (int) ($f['index'] ?? 0), $this->role->event_custom_fields ?? []))),
             'aiPromptExamples' => array_map(fn ($i) => __("messages.ai_prompt_example_$i"), range(1, 20)),
             'eventFieldRegexPresets' => $this->regexPresets(),
             'eventFieldFilterableTypes' => Role::FILTERABLE_CUSTOM_FIELD_TYPES,
