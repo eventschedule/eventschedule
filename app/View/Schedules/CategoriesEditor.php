@@ -26,6 +26,13 @@ final class CategoriesEditor
      */
     public function rows(): array
     {
+        $posted = $this->posted();
+        if ($posted !== null) {
+            usort($posted, fn ($a, $b) => strcasecmp($a['name'], $b['name']));
+
+            return $posted;
+        }
+
         $effectiveCategories = (new ScheduleCategories($this->role))->getEventCategories();
         if (empty($effectiveCategories)) {
             // Pre-fill from system defaults so first save materialises them as editable rows.
@@ -62,6 +69,46 @@ final class CategoriesEditor
         usort($defaultCategoriesForReset, fn ($a, $b) => strcasecmp($a['name'], $b['name']));
 
         return $defaultCategoriesForReset;
+    }
+
+    /**
+     * The id the next category added on the page takes: the server's, or past every row a refused
+     * save posted, so a row added after one does not take its id.
+     */
+    public function nextId(): int
+    {
+        $next = (new ScheduleCategories($this->role))->nextCustomCategoryId();
+        foreach ($this->posted() ?? [] as $row) {
+            $next = max($next, $row['id'] + 1);
+        }
+
+        return $next;
+    }
+
+    /**
+     * The rows as a save the server refused posted them, or null when the page is not one: the row
+     * drew the stored ones, so a category added was gone, one renamed had its old name and one
+     * removed was back, and the next save stored that.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    private function posted(): ?array
+    {
+        if (! session()->hasOldInput('event_categories_submitted')) {
+            return null;
+        }
+
+        return collect((array) old('event_categories', []))
+            ->filter(fn ($row) => is_array($row) && is_numeric($row['id'] ?? null))
+            ->map(fn ($row) => [
+                'id' => (int) $row['id'],
+                'name' => (string) ($row['name'] ?? ''),
+                'name_en' => (string) ($row['name_en'] ?? ''),
+                'is_custom' => (int) $row['id'] >= 100,
+                'color' => isset($row['color']) && is_string($row['color']) ? $row['color'] : null,
+            ])
+            ->values()
+            ->all();
     }
 
     /** The English name the install gives a category id, or null for one the schedule made. */

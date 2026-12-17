@@ -3345,7 +3345,7 @@
                                  container and keeps the classes the page script and the browser test find it
                                  by (event-category-item, event-category-name, event-category-id). --}}
                             <div id="event-categories-container" class="event-list sched-list"
-                                 data-next-id="{{ (new \App\Services\Schedules\ScheduleCategories($role))->nextCustomCategoryId() }}"
+                                 data-next-id="{{ $categories->nextId() }}"
                                  data-default-categories="{{ json_encode($categories->forReset(), JSON_UNESCAPED_UNICODE) }}">
                                 @foreach($categories->rows() as $i => $cat)
                                 @php

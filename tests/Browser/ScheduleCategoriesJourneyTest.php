@@ -274,4 +274,46 @@ class ScheduleCategoriesJourneyTest extends DuskTestCase
             $this->assertSame(['1', '101', '100'], array_column(array_slice($rows, 0, 3), 'catId'), 'stored ones in the alphabet');
         });
     }
+
+    /**
+     * A save the server refuses for another field brings the categories back as they were typed: the
+     * row drew what was stored, so one added was gone, one renamed had its old name and one removed was
+     * back, and the next save stored that.
+     */
+    public function test_a_refused_save_brings_the_categories_back_as_typed(): void
+    {
+        $other = new Role;
+        $other->forceFill([
+            'subdomain' => 'takencats', 'user_id' => $this->owner->id, 'type' => 'talent', 'name' => 'Taken',
+            'email' => 'takencats@gmail.com', 'timezone' => 'America/New_York', 'email_verified_at' => now(),
+        ])->save();
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser);
+            $next = $this->nextId($browser);
+            $this->press($browser, '#add-event-category-btn');
+            $browser->script('var rows = document.querySelectorAll("#event-categories-container > div"); rows[rows.length - 1].querySelector(".event-category-name").value = "Workshop"; document.querySelector("#event-categories-container > div[data-category-id=\"2\"] .event-category-name").value = "Renamed"; document.querySelector("#event-categories-container > div[data-category-id=\"3\"]").remove();');
+            $browser->script('window.toggleSubdomainEdit(); var s = document.getElementById("new_subdomain"); s.value = "takencats"; s.dispatchEvent(new Event("input", { bubbles: true }));');
+            $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
+            $browser->waitUntil('document.readyState === "complete" && window.FormKit !== undefined && window.FormKit.isArmed() && document.querySelector("ul.text-red-600, ul.text-red-400") !== null', 30)->pause(300);
+
+            $rows = collect($this->rows($browser));
+            $this->assertCount(12, $rows, 'eleven of the twelve and the one added');
+            $this->assertNull($rows->firstWhere('catId', '3'), 'the one removed stays removed');
+            $this->assertSame('Renamed', $rows->firstWhere('catId', '2')['name'][1]);
+            $added = $rows->firstWhere('catId', (string) $next);
+            $this->assertNotNull($added, 'the one added is back');
+            $this->assertSame('Workshop', $added['name'][1]);
+            $this->assertSame('1', $added['custom']);
+            $this->assertGreaterThan($next, $this->nextId($browser), 'and the next one added gets an id of its own');
+
+            $browser->script('var s = document.getElementById("new_subdomain"); s.value = "catsquartet"; s.dispatchEvent(new Event("input", { bubbles: true }));');
+            $this->save($browser);
+        });
+
+        $saved = collect($this->talent->fresh()->event_categories);
+        $this->assertSame('Renamed', $saved->firstWhere('id', 2)['name'] ?? null);
+        $this->assertNotNull($saved->firstWhere('name', 'Workshop'));
+        $this->assertNull($saved->firstWhere('id', 3));
+    }
 }
