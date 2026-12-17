@@ -782,7 +782,7 @@
 
         // The date of the last change to what this policy says. A fact about the document: move it
         // only in a commit that changes a clause.
-        $lastUpdated = 'December 8, 2026';
+        $lastUpdated = 'December 11, 2026';
 
         // The AI providers this install actually calls (GeminiClient, OpenAIUtils).
         $aiProviders = array_values(array_filter([
