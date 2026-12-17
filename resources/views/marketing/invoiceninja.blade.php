@@ -1449,7 +1449,7 @@
                         @include('marketing.partials.integration-logo', ['name' => 'invoiceninja', 'class' => 'h-9 w-9 shrink-0'])
                         <span class="es-ledg-tag">Invoice Ninja</span>
                     </div>
-                    <h3 class="es-ledg-ink mb-2 text-xl font-bold">Open-source invoicing</h3>
+                    <h3 class="es-ledg-ink mb-2 text-xl font-bold">Source-available invoicing</h3>
                     <p class="es-ledg-muted mb-5 text-sm">
                         Invoicing, quotes, expenses and payment gateways, used by businesses around the
                         world, and selfhostable in the same way Event Schedule is.

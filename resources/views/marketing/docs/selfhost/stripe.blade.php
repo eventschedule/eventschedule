@@ -442,7 +442,7 @@
             </svg>
             Invoice Ninja (Alternative Payment Method)
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">In addition to Stripe, Event Schedule supports <a href="https://invoiceninja.com" target="_blank" rel="noopener noreferrer" class="doc-link">Invoice Ninja</a> as an alternative payment method for ticket sales and gift cards. Invoice Ninja is an open-source invoicing and payments platform that supports many payment gateways, Stripe among them.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">In addition to Stripe, Event Schedule supports <a href="https://invoiceninja.com" target="_blank" rel="noopener noreferrer" class="doc-link">Invoice Ninja</a> as an alternative payment method for ticket sales and gift cards. Invoice Ninja is a source-available invoicing and payments platform that supports many payment gateways, Stripe among them.</p>
 
         <div class="doc-callout doc-callout-info">
             <div class="doc-callout-title">No server configuration required</div>
