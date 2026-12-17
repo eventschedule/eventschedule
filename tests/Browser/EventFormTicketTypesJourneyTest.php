@@ -902,6 +902,31 @@ class EventFormTicketTypesJourneyTest extends DuskTestCase
         });
     }
 
+    /**
+     * The list of times belongs to its type, not to the type's place (v1.0.156 review): the lists
+     * were kept by place, so removing the first type took the list of the one that moved up, and
+     * its time fields offered no times.
+     */
+    public function test_a_type_that_moves_up_keeps_its_list_of_times(): void
+    {
+        $start = Carbon::now()->addDays(2)->format('Y-m-d');
+        $end = Carbon::now()->addDays(8)->format('Y-m-d');
+        $dates = ['sales_start_at' => $start.' 09:00:00', 'sales_end_at' => $end.' 18:00:00'];
+        $event = $this->sellingEvent([], [['VIP', 60, 20, $dates], ['General', 25, 100, $dates]]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event);
+            // One type left: it has no head and is always open.
+            $this->press($browser, $this->in($browser, 1, '.event-ticket-remove'));
+
+            foreach (['.ticket-sales-start-time-input', '.ticket-sales-end-time-input'] as $field) {
+                $this->center($browser, $this->in($browser, 1, $field));
+                $browser->click('[data-b8]')->pause(300);
+                $this->assertGreaterThan(0, $browser->script('return document.querySelector("[data-b8]").parentNode.querySelector(".time-dropdown").children.length;')[0], $field.' offers its times');
+            }
+        });
+    }
+
     /** A schedule below Pro cannot make a type a pass: the switch opens what Pro adds instead. */
     public function test_a_type_is_not_made_a_pass_below_pro(): void
     {

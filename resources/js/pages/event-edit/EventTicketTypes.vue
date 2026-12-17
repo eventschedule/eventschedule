@@ -154,7 +154,7 @@
                             @focus="initTicketSalesStartTimePickerOnFocus($event, index)"
                             @change="onTicketSalesStartTimeChange(index, $event)"
                             autocomplete="off" :placeholder="words.time" />
-                        <div class="time-dropdown" :ref="(el) => keep(startDropdowns, index, el)"></div>
+                        <div class="time-dropdown" :ref="(el) => keep(startDropdowns, ticket.uid, el)"></div>
                     </div>
                     </div>
                 </div>
@@ -173,7 +173,7 @@
                             @focus="initTicketSalesEndTimePickerOnFocus($event, index)"
                             @change="onTicketSalesEndTimeChange(index, $event)"
                             autocomplete="off" :placeholder="words.time" />
-                        <div class="time-dropdown" :ref="(el) => keep(endDropdowns, index, el)"></div>
+                        <div class="time-dropdown" :ref="(el) => keep(endDropdowns, ticket.uid, el)"></div>
                     </div>
                     </div>
                 </div>
@@ -496,7 +496,8 @@ const passGroups = props.setup.groups;
 const passEvents = props.setup.events;
 const passEventSearch = reactive({});
 
-// Each type's list of times, by the type's place: the types are drawn by their place.
+// Each type's list of times, by the type's uid: kept by place, removing a type let its row's
+// ref take the entry of the type that moved up into that place, whose times then never opened.
 const startDropdowns = new Map();
 const endDropdowns = new Map();
 
@@ -739,7 +740,7 @@ function initAllTicketSalesStartDatePickers() {
 }
 function initTicketSalesStartTimePickerOnFocus(event, ticketIndex) {
     var inputEl = event.target;
-    var dropdownEl = startDropdowns.get(ticketIndex);
+    var dropdownEl = startDropdowns.get(props.tickets[ticketIndex].uid);
     if (dropdownEl && !inputEl._timepickerInit) {
       initPartTimePicker(inputEl, dropdownEl);
     }
@@ -772,7 +773,7 @@ function initAllTicketSalesEndDatePickers() {
 }
 function initTicketSalesEndTimePickerOnFocus(event, ticketIndex) {
     var inputEl = event.target;
-    var dropdownEl = endDropdowns.get(ticketIndex);
+    var dropdownEl = endDropdowns.get(props.tickets[ticketIndex].uid);
     if (dropdownEl && !inputEl._timepickerInit) {
       initPartTimePicker(inputEl, dropdownEl);
     }
