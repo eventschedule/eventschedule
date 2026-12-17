@@ -44,7 +44,10 @@ class GuestCalendarEvents
     {
         return $this->withCardRelations($this->listed(Event::query()->inMonth($fromUtc, null)))
             ->when($venueIds !== null, fn ($q) => $q->whereIn('id', function ($sub) use ($venueIds) {
-                $sub->select('event_id')->from('event_role')->whereIn('role_id', $venueIds ?: [0]);
+                $sub->select('event_role.event_id')->from('event_role')
+                    ->join('events as at_venue', 'at_venue.id', '=', 'event_role.event_id')
+                    ->whereIn('event_role.role_id', $venueIds ?: [0]);
+                self::onlyWhereItIs($sub, 'at_venue');
             }))
             ->orderBy('starts_at')
             ->limit($limit)
@@ -172,12 +175,16 @@ class GuestCalendarEvents
     /** @return Collection<int, Role> */
     private function readVenueCityRows(Carbon $fromUtc): Collection
     {
-        $eventIds = $this->listed(Event::query()->inMonth($fromUtc, null))->select('events.id');
+        // A password-protected event names no city on its card (CalendarDataTrait), so it is
+        // counted under none, or the select would say where it is.
+        $eventIds = $this->listed(Event::query()->inMonth($fromUtc, null))->notPasswordProtected()->select('events.id');
 
         return Role::query()
             ->join('event_role', 'event_role.role_id', '=', 'roles.id')
+            ->join('events as at_venue', 'at_venue.id', '=', 'event_role.event_id')
             ->whereIn('event_role.event_id', $eventIds)
             ->where('roles.type', 'venue')
+            ->where(fn ($q) => self::onlyWhereItIs($q, 'at_venue'))
             ->whereNotNull('roles.city')
             ->where('roles.city', '!=', '')
             ->groupBy('roles.id', 'roles.city', 'roles.city_en', 'roles.translation_language_code', 'roles.country_code')
@@ -185,6 +192,24 @@ class GuestCalendarEvents
                 'roles.id', 'roles.city', 'roles.city_en', 'roles.translation_language_code', 'roles.country_code',
                 DB::raw('COUNT(DISTINCT event_role.event_id) AS events_count'),
             ]);
+    }
+
+    /**
+     * Keeps an `event_role` row of a venue only where the event is at that venue, as
+     * Event::venueAmong() reads it: a venue that created an event and moved it to another keeps
+     * its row (its team reaches the event through it), and the event is at the other one.
+     * `$events` is the alias of the row's event, joined by the caller.
+     */
+    private static function onlyWhereItIs($query, string $events): void
+    {
+        $query->where(fn ($q) => $q->whereNull("{$events}.creator_role_id")
+            ->orWhereColumn('event_role.role_id', '!=', "{$events}.creator_role_id")
+            ->orWhereNotExists(fn ($other) => $other->selectRaw('1')
+                ->from('event_role as other_link')
+                ->join('roles as other_venue', 'other_venue.id', '=', 'other_link.role_id')
+                ->whereColumn('other_link.event_id', 'event_role.event_id')
+                ->where('other_venue.type', 'venue')
+                ->whereColumn('other_link.role_id', '!=', "{$events}.creator_role_id")));
     }
 
     /**

@@ -137,6 +137,34 @@ class CityFilterTest extends TestCase
         $this->assertCount(3, $this->getJson($this->eventsUrl('&city[]=leeds'))->assertOk()->json('events'));
     }
 
+    /**
+     * The cities a long list offers, and the events the server finds in one, are the cities the
+     * cards show (v1.0.156 review): a password-protected event names no city on its card, so it
+     * is not counted under one either, or the select would say where it is; and an event a venue
+     * created and then moved to another venue is at the new one only (Event::venueAmong()),
+     * though the first venue keeps its link to it.
+     */
+    public function test_the_cities_offered_are_the_cities_the_cards_show(): void
+    {
+        $lyon = $this->createVenueWithAddress($this->manchester->user, ['name' => 'La Salle', 'city' => 'Lyon', 'country_code' => 'fr']);
+        $this->listedAt($lyon, ['name' => 'Locked', 'event_password' => 'secret']);
+        $moved = $this->listedAt($this->manchester, ['name' => 'Moved', 'creator_role_id' => $this->manchester->id]);
+        $moved->roles()->attach($this->leeds->id, ['is_accepted' => true]);
+        $this->assertSame($this->leeds->id, $moved->fresh()->venue->id, 'the card puts it at Leeds');
+
+        $json = $this->getJson($this->eventsUrl('&city=leeds'))->assertOk()->json();
+        $this->assertSame(['leeds' => 1], collect($json['cities'])->pluck('count', 'key')->all());
+        $this->assertSame(['Moved'], collect($json['events'])->pluck('name')->all());
+
+        $this->assertSame([], $this->getJson($this->eventsUrl('&city=manchester'))->assertOk()->json('events'), 'not at its first venue any more');
+        $this->assertSame([], $this->getJson($this->eventsUrl('&city=lyon'))->assertOk()->json('events'));
+
+        // An event a venue created and still holds is at that venue.
+        $this->listedAt($this->manchester, ['name' => 'Stays', 'creator_role_id' => $this->manchester->id]);
+        $this->assertSame(['Stays'], collect($this->getJson($this->eventsUrl('&city=manchester'))->assertOk()->json('events'))->pluck('name')->all());
+        $this->assertSame(['leeds' => 1, 'manchester' => 1], collect($this->getJson($this->eventsUrl('&city=leeds'))->json('cities'))->pluck('count', 'key')->sortKeys()->all());
+    }
+
     public function test_a_list_cut_at_its_limit_offers_every_city_and_finds_the_late_ones(): void
     {
         $first = $this->listedAt($this->leeds, ['starts_at' => now()->addDays(2)->setTime(12, 0)->format('Y-m-d H:i:s')]);
