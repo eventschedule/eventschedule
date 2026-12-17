@@ -4110,6 +4110,7 @@ return [
     'select_label_to_customize' => 'Selectează o etichetă de personalizat...',
     'custom_value' => 'Valoare Personalizată',
     'custom_labels_pro_only' => 'Treceți la Pro pentru a personaliza etichetele afișate pe pagina programului.',
+    'custom_label_value_required' => 'Introduceți textul care se afișează în loc de „:label” sau eliminați-l.',
 
     // Feeds
     'feeds' => 'Fluxuri',

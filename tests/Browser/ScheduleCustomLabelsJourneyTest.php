@@ -295,4 +295,44 @@ class ScheduleCustomLabelsJourneyTest extends DuskTestCase
         $this->assertSame('Calendar', $labels['schedule']['value']);
         $this->assertSame('Seats', $labels['tickets']['value']);
     }
+
+    /**
+     * A label left empty is refused, and the page opens where it can be fixed: on Customize, the
+     * Custom labels row open, the message in words under that word's row. The row had no place for a
+     * message, so the page opened on Details and nothing on it said what was wrong.
+     */
+    public function test_an_empty_label_is_refused_with_a_message_in_its_row(): void
+    {
+        $message = __('messages.custom_label_value_required', ['label' => __('messages.tickets')]);
+
+        $this->browse(function (Browser $browser) use ($message) {
+            $this->open($browser);
+            $browser->script('var el = document.querySelector("input[name=\"custom_labels[tickets][value]\"]"); el.value = ""; el.dispatchEvent(new Event("input", { bubbles: true }));');
+            $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
+            $browser->waitUntil('document.readyState === "complete" && window.FormKit !== undefined && window.FormKit.isArmed() && document.querySelector("ul.text-red-600, ul.text-red-400") !== null', 30)->pause(600);
+
+            $seen = $browser->script('
+                var pane = document.getElementById("customize-tab-custom-labels");
+                var row = document.querySelector(".custom-label-item[data-label-key=\"tickets\"]");
+                var list = row ? row.querySelector("ul.text-red-600, ul.text-red-400") : null;
+                var section = document.getElementById("section-subschedules");
+                return {
+                    path: location.pathname,
+                    paneOpen: pane && ! pane.hidden,
+                    sectionShown: section && section.offsetParent !== null,
+                    message: list ? list.textContent.trim() : null,
+                    visible: list ? list.offsetParent !== null : false,
+                    value: row ? row.querySelector("input[name=\"custom_labels[tickets][value]\"]").value : null
+                };
+            ')[0];
+            $this->assertSame('/labelsquartet/edit', $seen['path'], 'refused, back on the form');
+            $this->assertTrue($seen['sectionShown'], 'on Customize');
+            $this->assertTrue($seen['paneOpen'], 'with the Custom labels row open');
+            $this->assertSame($message, $seen['message'], 'saying what is wrong, in words, under the row');
+            $this->assertTrue($seen['visible']);
+            $this->assertSame('', $seen['value'], 'the row as it was sent');
+        });
+
+        $this->assertSame('Passes', $this->talent->fresh()->custom_labels['tickets']['value'], 'nothing was stored');
+    }
 }

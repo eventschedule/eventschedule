@@ -204,6 +204,10 @@
             gap: 0.5rem;
             min-width: 0;
         }
+        /* A refusal of the word, under both of its fields. */
+        .sched-label-error {
+            grid-column: 1 / -1;
+        }
         @media (min-width: 640px) {
             .sched-label-fields.has-second {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3455,6 +3459,9 @@
                                         :placeholder="__('messages.auto_translated_placeholder')"
                                         maxlength="200" />
                                     @endif
+                                    {{-- A refusal of this word, under both its fields: FormKit.routeErrors()
+                                         opens Customize and this row for it. --}}
+                                    <x-input-error class="sched-label-error" :messages="array_merge($errors->get('custom_labels.'.$labelKey.'.value'), $errors->get('custom_labels.'.$labelKey.'.value_en'))" />
                                 </div>
                                 <button type="button" data-action="remove-custom-label" class="event-icon-btn is-remove" title="{{ __('messages.remove') }}" aria-label="{{ __('messages.remove') }}">
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -3462,6 +3469,7 @@
                             </div>
                             @endforeach
                         </div>
+                        <x-input-error class="mt-2" :messages="$errors->get('custom_labels')" />
                         @else
                         <x-upgrade-prompt tier="pro" :learnMoreUrl="marketing_url('/features/custom-labels')" :subdomain="$role->subdomain">
                             <x-slot:icon>

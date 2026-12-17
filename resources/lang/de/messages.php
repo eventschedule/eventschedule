@@ -4090,6 +4090,7 @@ return [
     'select_label_to_customize' => 'Bezeichnung zum Anpassen auswählen...',
     'custom_value' => 'Benutzerdefinierter Wert',
     'custom_labels_pro_only' => 'Upgraden Sie auf Pro, um die Bezeichnungen auf Ihrer Zeitplanseite anzupassen.',
+    'custom_label_value_required' => 'Geben Sie den Text ein, der statt „:label“ angezeigt werden soll, oder entfernen Sie ihn.',
 
     // Feeds
     'feeds' => 'Feeds',

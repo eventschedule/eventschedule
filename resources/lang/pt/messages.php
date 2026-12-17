@@ -4090,6 +4090,7 @@ return [
     'select_label_to_customize' => 'Selecione um rótulo para personalizar...',
     'custom_value' => 'Valor Personalizado',
     'custom_labels_pro_only' => 'Atualize para Pro para personalizar os rótulos exibidos na sua página de agenda.',
+    'custom_label_value_required' => 'Insira o texto a mostrar em vez de ":label" ou remova-o.',
 
     // Feeds
     'feeds' => 'Feeds',

@@ -4087,6 +4087,7 @@ return [
     'select_label_to_customize' => 'Vali kohandatav silt...',
     'custom_value' => 'Kohandatud väärtus',
     'custom_labels_pro_only' => 'Uuendage Pro-le, et kohandada ajakava lehel kuvatavaid silte.',
+    'custom_label_value_required' => 'Sisesta tekst, mida näidata ":label" asemel, või eemalda see.',
 
     // Feeds
     'feeds' => 'Vood',

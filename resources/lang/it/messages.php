@@ -4089,6 +4089,7 @@ return [
     'select_label_to_customize' => 'Seleziona un\'etichetta da personalizzare...',
     'custom_value' => 'Valore Personalizzato',
     'custom_labels_pro_only' => 'Passa a Pro per personalizzare le etichette mostrate sulla pagina del tuo calendario.',
+    'custom_label_value_required' => 'Inserisci il testo da mostrare al posto di ":label", oppure rimuovilo.',
 
     // Feeds
     'feeds' => 'Feed',

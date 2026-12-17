@@ -4090,6 +4090,7 @@ return [
     'select_label_to_customize' => 'Selecciona una etiqueta para personalizar...',
     'custom_value' => 'Valor Personalizado',
     'custom_labels_pro_only' => 'Actualiza a Pro para personalizar las etiquetas que se muestran en tu página de calendario.',
+    'custom_label_value_required' => 'Escribe el texto que se mostrará en lugar de ":label", o elimínalo.',
 
     // Feeds
     'feeds' => 'Feeds',

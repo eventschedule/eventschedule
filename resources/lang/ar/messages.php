@@ -4152,6 +4152,7 @@ return [
     'select_label_to_customize' => 'اختر تسمية لتخصيصها...',
     'custom_value' => 'قيمة مخصصة',
     'custom_labels_pro_only' => 'قم بالترقية إلى Pro لتخصيص التسميات المعروضة على صفحة جدولك.',
+    'custom_label_value_required' => 'أدخل النص الذي يظهر بدلاً من ":label"، أو احذفه.',
 
     // Feeds
     'feeds' => 'الخلاصات',

@@ -21,6 +21,12 @@ final class CustomLabelsEditor
      */
     public function name(string $key): string
     {
+        return self::labelName($key);
+    }
+
+    /** The same name where there is no form to draw: a save's refusal names the word by it. */
+    public static function labelName(string $key): string
+    {
         return $key === 'lineup' ? ScheduleTypeLabel::lineup() : __('messages.'.$key);
     }
 

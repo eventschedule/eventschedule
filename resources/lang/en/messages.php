@@ -4609,6 +4609,7 @@ return [
     'select_label_to_customize' => 'Select a label to customize...',
     'custom_value' => 'Custom value',
     'custom_labels_pro_only' => 'Upgrade to Pro to customize the labels shown on your schedule page.',
+    'custom_label_value_required' => 'Enter the text to show instead of ":label", or remove it.',
 
     // Feeds
     'feeds' => 'Feeds',

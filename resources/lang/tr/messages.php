@@ -4609,6 +4609,7 @@ return [
     'select_label_to_customize' => 'Özelleştirilecek etiketi seçin...',
     'custom_value' => 'Özel değer',
     'custom_labels_pro_only' => 'Program sayfanızda gösterilen etiketleri özelleştirmek için Pro\'ya yükseltin.',
+    'custom_label_value_required' => '":label" yerine gösterilecek metni girin veya kaldırın.',
 
     // Feeds
     'feeds' => 'Beslemeler',

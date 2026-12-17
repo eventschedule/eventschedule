@@ -25,6 +25,8 @@ use App\Services\Translation\TranslationGlossary;
 use App\Utils\MoneyUtils;
 use App\Utils\TimezoneUtils;
 use App\Utils\UrlUtils;
+use App\View\Schedules\CustomLabelsEditor;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -638,6 +640,28 @@ class RoleUpdateRequest extends FormRequest
             'ticket_presets.*.tickets.*.quantity' => __('messages.quantity'),
             'ticket_presets.*.tickets.*.type' => __('messages.type'),
         ];
+    }
+
+    /**
+     * Customize > Custom labels: a word left with no text is refused in words that name the word, said
+     * under its row (role/edit), not as the rule's own sentence about "custom_labels.venue.value".
+     */
+    public function messages(): array
+    {
+        $messages = [];
+        $labels = $this->input('custom_labels');
+        if (! is_array($labels)) {
+            return $messages;
+        }
+
+        $customizable = ScheduleLook::getCustomizableLabels();
+        foreach (array_keys($labels) as $key) {
+            if (is_string($key) && array_key_exists($key, $customizable)) {
+                $messages['custom_labels.'.$key.'.value.required_with'] = __('messages.custom_label_value_required', ['label' => CustomLabelsEditor::labelName($key)]);
+            }
+        }
+
+        return $messages;
     }
 
     public function withValidator($validator): void

@@ -4090,6 +4090,7 @@ return [
     'select_label_to_customize' => 'Selecteer een label om aan te passen...',
     'custom_value' => 'Aangepaste Waarde',
     'custom_labels_pro_only' => 'Upgrade naar Pro om de labels op uw agendapagina aan te passen.',
+    'custom_label_value_required' => 'Vul de tekst in die in plaats van ":label" moet worden getoond, of verwijder hem.',
 
     // Feeds
     'feeds' => 'Feeds',

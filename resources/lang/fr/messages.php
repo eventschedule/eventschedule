@@ -4091,6 +4091,7 @@ return [
     'select_label_to_customize' => 'Sélectionnez un libellé à personnaliser...',
     'custom_value' => 'Valeur personnalisée',
     'custom_labels_pro_only' => 'Passez à Pro pour personnaliser les libellés affichés sur votre page de planning.',
+    'custom_label_value_required' => 'Saisissez le texte à afficher à la place de « :label », ou supprimez-le.',
 
     // Feeds
     'feeds' => 'Flux',

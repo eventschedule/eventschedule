@@ -4147,6 +4147,7 @@ return [
     'select_label_to_customize' => 'בחר תווית להתאמה אישית...',
     'custom_value' => 'ערך מותאם אישית',
     'custom_labels_pro_only' => 'שדרגו לתוכנית Pro כדי להתאים אישית את התוויות המוצגות בדף לוח הזמנים שלכם.',
+    'custom_label_value_required' => 'הזינו את הטקסט שיוצג במקום ":label", או הסירו אותו.',
 
     // Feeds
     'feeds' => 'פידים',
