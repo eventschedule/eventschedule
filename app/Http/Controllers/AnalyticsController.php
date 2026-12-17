@@ -51,9 +51,9 @@ class AnalyticsController extends Controller
 
         ['selectedEventId' => $selectedEventId, 'selectedEvent' => $selectedEvent, 'tabEventId' => $tabEventId] = $this->eventFilter($request, $user, $roles, $selectedRoleId, $ownedDataOnly);
 
-        // Get events list for the dropdown (only when a schedule is selected). The Realtime tab
-        // has no event picker: it is every page of the schedule, for the last half hour.
+        // The picker's events (none on Realtime, every page for the last half hour), and how many there are past its limit.
         $events = $selectedRoleId && $tab !== 'realtime' ? $analytics->getEventsForSchedule($selectedRoleId, $ownedDataOnly) : collect();
+        $realtimeTab['eventsTotal'] = $events->count() < AnalyticsService::PICKER_LIMIT ? $events->count() : $analytics->countEventsForSchedule($selectedRoleId, $ownedDataOnly);
 
         // Resolve the selected event's display name for the initial (pre-Vue-mount) render of the
         // picker. From the event itself, never from the list: the id below filters every panel

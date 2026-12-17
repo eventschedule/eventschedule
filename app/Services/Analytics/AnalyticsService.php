@@ -19,15 +19,20 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\User;
+use App\Queries\Schedules\ScheduleListColumns;
 use App\Utils\CountryUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class AnalyticsService
 {
+    /** The most events the /analytics picker lists (getEventsForSchedule()). */
+    public const PICKER_LIMIT = 1000;
+
     /** ownedEventIdsForRoles(), by viewer and schedules, for the life of the service. */
     private array $ownedEventIds = [];
 
@@ -96,14 +101,12 @@ class AnalyticsService
         // bare event_role pluck, which both over- and under-counted: it charted a curator's
         // never-accepted auto-sourced events and missed any event whose creator schedule has no
         // pivot row. No date window here; the selected range bounds this panel through the
-        // analytics_events_daily rows themselves.
-        $eventIds = $eventId ? collect([$eventId]) : Event::query()
+        // analytics_events_daily rows themselves. A subquery, never a pluck: Eloquent's pluck()
+        // builds a model per row for a cast column, and a schedule with tens of thousands of
+        // events ran /analytics out of memory here and in the picker.
+        $eventIds = $eventId ? [$eventId] : Event::query()
             ->tap(fn ($q) => $this->scopeEventsToRoles($q, $roleIds, false))
-            ->pluck('id');
-
-        if ($eventIds->isEmpty()) {
-            return collect();
-        }
+            ->select('events.id');
 
         return AnalyticsEventsDaily::select(
             'event_id',
@@ -560,15 +563,88 @@ class AnalyticsService
      * excluding them from the picker only made the curator's schedule look like it was missing
      * events. (analytics_events_daily carries no schedule dimension, so the count is the event's
      * traffic everywhere it appears; that is what the Top events table has always shown.)
+     *
+     * At most PICKER_LIMIT rows, the first in the list's own order; countEventsForSchedule() says
+     * how many there are. A big curator has tens of thousands of upcoming events, and loading
+     * every one (with every schedule it is on) ran this page out of memory at 512 MB, for a list
+     * no dropdown could show. A row not listed is still reachable from Top events.
      */
     public function getEventsForSchedule(int $roleId, bool $ownedDataOnly = true): Collection
     {
+        $events = $this->pickerQuery($roleId, $ownedDataOnly)
+            ->orderBy('starts_at')
+            ->orderBy('events.id')
+            ->limit(self::PICKER_LIMIT)
+            ->get();
+        $this->attachPickerSchedules($events);
+
+        return $events->map(fn ($event) => [
+            'id' => UrlUtils::encodeId($event->id),
+            'raw_id' => $event->id,
+            'name' => $event->translatedName(),
+            // A recurring row's starts_at is its first occurrence, so on its own it reads as
+            // a stale date sitting next to tonight's shows. Label it rather than replace it:
+            // the date is still the only hint a reader gets that a series is long finished,
+            // and the 'after_events' end type cannot be evaluated here to drop those (its
+            // countOccurrences() walks day by day from starts_at, thousands of iterations per
+            // row), so the SQL in pickerQuery() keeps them.
+            'starts_at' => $event->days_of_week
+                ? __('messages.recurring').' · '.$event->getShortDateRangeDisplay('M j, Y')
+                : $event->getShortDateRangeDisplay('D, M j, Y'),
+            'image_url' => $event->getImageUrl(),
+        ]);
+    }
+
+    /**
+     * How many events the picker would list without its limit. Asked only when the list is full
+     * (AnalyticsController::index()): under the limit the list's own count is the answer.
+     */
+    public function countEventsForSchedule(int $roleId, bool $ownedDataOnly = true): int
+    {
+        return $this->pickerQuery($roleId, $ownedDataOnly)->count();
+    }
+
+    /**
+     * Each picker row's schedules: creatorRole for its date (getShortDateRangeDisplay() reads the
+     * schedule's timezone) and roles for its picture, which falls back to its performer's or its
+     * venue's (EventImages::fallbackImageRole()). An eager load hydrates a schedule once per event
+     * it is on, all of its columns, so a curator's thousand events held a thousand copies of the
+     * curator (some 25 KB each); here each schedule is loaded once, without its long texts
+     * (ScheduleListColumns), and shared. In the order the schedules were put on the event, which
+     * is the order the eager load's join walked them in. Never save a schedule read this way.
+     *
+     * @param  EloquentCollection<int, Event>  $events
+     */
+    private function attachPickerSchedules(EloquentCollection $events): void
+    {
+        if ($events->isEmpty()) {
+            return;
+        }
+
+        $links = DB::table('event_role')
+            ->whereIn('event_id', $events->modelKeys())
+            ->orderBy('id')
+            ->get(['event_id', 'role_id'])
+            ->groupBy('event_id');
+        $scheduleIds = $links->flatten(1)->pluck('role_id')->merge($events->pluck('creator_role_id'))->filter()->unique()->values();
+        $schedules = $scheduleIds->isEmpty()
+            ? collect()
+            : Role::query()->select(ScheduleListColumns::select())->whereIn('id', $scheduleIds)->get()->keyBy('id');
+
+        foreach ($events as $event) {
+            $event->setRelation('creatorRole', $schedules->get($event->creator_role_id));
+            $event->setRelation('roles', new EloquentCollection(
+                $links->get($event->id, collect())->map(fn ($link) => $schedules->get($link->role_id))->filter()->values()->all()
+            ));
+        }
+    }
+
+    /** The picker's events (future, live recurrences, and the past 30 days), unordered. */
+    private function pickerQuery(int $roleId, bool $ownedDataOnly)
+    {
         $cutoff = now()->subDays(30)->startOfDay();
 
-        // creatorRole: the top-events list renders getShortDateRangeDisplay() per row; roles: each
-        // row's picture falls back to its performer's (Event::role()).
         $query = Event::query()
-            ->with(['creatorRole', 'roles'])
             ->where('is_draft', false)
             ->where(function ($q) use ($cutoff) {
                 $q->where('starts_at', '>=', $cutoff)
@@ -603,23 +679,7 @@ class AnalyticsService
 
         $this->scopeEventsToRoles($query, collect([$roleId]), $ownedDataOnly);
 
-        return $query->orderBy('starts_at')
-            ->get()
-            ->map(fn ($event) => [
-                'id' => UrlUtils::encodeId($event->id),
-                'raw_id' => $event->id,
-                'name' => $event->translatedName(),
-                // A recurring row's starts_at is its first occurrence, so on its own it reads as
-                // a stale date sitting next to tonight's shows. Label it rather than replace it:
-                // the date is still the only hint a reader gets that a series is long finished,
-                // and the 'after_events' end type cannot be evaluated here to drop those (its
-                // countOccurrences() walks day by day from starts_at, thousands of iterations per
-                // row), so the SQL above keeps them.
-                'starts_at' => $event->days_of_week
-                    ? __('messages.recurring').' · '.$event->getShortDateRangeDisplay('M j, Y')
-                    : $event->getShortDateRangeDisplay('D, M j, Y'),
-                'image_url' => $event->getImageUrl(),
-            ]);
+        return $query;
     }
 
     /**

@@ -82,6 +82,13 @@
                 <div v-if="events.length > 0 && filteredEvents.length === 0" class="px-3 py-4 text-sm text-gray-500 dark:text-gray-400 text-center">
                     {{ __('messages.no_events_found') }}
                 </div>
+                {{-- A big schedule's list stops at AnalyticsService::PICKER_LIMIT, so the search
+                     cannot find what is past it: say so (Top events still opens any of them). --}}
+                @if (($eventsTotal ?? 0) > count($events))
+                <div class="px-3 py-2 text-xs text-gray-500 dark:text-gray-400 text-center border-t border-gray-100 dark:border-gray-700">
+                    {{ __('messages.showing_entries', ['shown' => number_format(count($events)), 'total' => number_format($eventsTotal)]) }}
+                </div>
+                @endif
             </div>
         </div>
     </div>

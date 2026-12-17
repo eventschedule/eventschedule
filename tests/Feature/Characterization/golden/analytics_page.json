@@ -12,6 +12,7 @@
                 "desktop": 2
             },
             "events": [],
+            "eventsTotal": 0,
             "locationBreakdown": [
                 {
                     "country_code": "US",
@@ -429,6 +430,7 @@
                 "desktop": 2
             },
             "events": [],
+            "eventsTotal": 0,
             "locationBreakdown": [
                 {
                     "country_code": "US",
@@ -746,6 +748,7 @@
                 "desktop": 2
             },
             "events": [],
+            "eventsTotal": 0,
             "locationBreakdown": [
                 {
                     "country_code": "US",
@@ -1163,6 +1166,7 @@
                 "desktop": 1
             },
             "events": [],
+            "eventsTotal": 0,
             "locationBreakdown": [
                 {
                     "country_code": "US",
@@ -1576,6 +1580,7 @@
                 "desktop": 3
             },
             "events": [],
+            "eventsTotal": 0,
             "locationBreakdown": [
                 {
                     "country_code": "US",
@@ -3221,6 +3226,7 @@
                 "desktop": 3
             },
             "events": [],
+            "eventsTotal": 0,
             "locationBreakdown": [
                 {
                     "country_code": "US",
@@ -3510,6 +3516,7 @@
                 "desktop": 3
             },
             "events": [],
+            "eventsTotal": 0,
             "locationBreakdown": [
                 {
                     "country_code": "US",
@@ -3859,6 +3866,7 @@
                 "desktop": 3
             },
             "events": [],
+            "eventsTotal": 0,
             "locationBreakdown": [
                 {
                     "country_code": "US",
@@ -4674,6 +4682,7 @@
             "defaultPeriod": "monthly",
             "deviceBreakdown": [],
             "events": [],
+            "eventsTotal": 0,
             "locationBreakdown": [],
             "locationTotal": 0,
             "missingLinks": [],
@@ -4944,6 +4953,7 @@
                     "image_url": null
                 }
             ],
+            "eventsTotal": 1,
             "locationBreakdown": [
                 {
                     "country_code": "US",
@@ -5395,6 +5405,7 @@
                     "image_url": null
                 }
             ],
+            "eventsTotal": 1,
             "locationBreakdown": [
                 {
                     "country_code": "US",
@@ -5835,6 +5846,7 @@
                     "image_url": null
                 }
             ],
+            "eventsTotal": 2,
             "locationBreakdown": [],
             "locationTotal": 0,
             "missingLinks": [],
@@ -6241,6 +6253,7 @@
             "defaultPeriod": "daily",
             "deviceBreakdown": [],
             "events": [],
+            "eventsTotal": 0,
             "locationBreakdown": [],
             "locationTotal": 0,
             "missingLinks": [],
@@ -6649,6 +6662,7 @@
             "defaultPeriod": "daily",
             "deviceBreakdown": [],
             "events": [],
+            "eventsTotal": 0,
             "locationBreakdown": [
                 {
                     "country_code": "US",
@@ -7056,6 +7070,7 @@
             },
             "defaultPeriod": "daily",
             "events": [],
+            "eventsTotal": 0,
             "newsletterStats": {
                 "has_data": true,
                 "total_sent": 40,
@@ -7354,6 +7369,7 @@
             },
             "defaultPeriod": "daily",
             "events": [],
+            "eventsTotal": 0,
             "newsletterStats": {
                 "has_data": true,
                 "total_sent": 40,
@@ -7652,6 +7668,7 @@
             },
             "defaultPeriod": "monthly",
             "events": [],
+            "eventsTotal": 0,
             "newsletterStats": {
                 "has_data": true,
                 "total_sent": 40,
@@ -7829,6 +7846,7 @@
             },
             "defaultPeriod": "daily",
             "events": [],
+            "eventsTotal": 0,
             "newsletterStats": {
                 "has_data": true,
                 "total_sent": 40,
@@ -8027,6 +8045,7 @@
             },
             "defaultPeriod": "daily",
             "events": [],
+            "eventsTotal": 0,
             "newsletterStats": {
                 "has_data": true,
                 "total_sent": 40,
@@ -8221,6 +8240,7 @@
                     "image_url": null
                 }
             ],
+            "eventsTotal": 1,
             "newsletterStats": {
                 "has_data": true,
                 "total_sent": 40,
@@ -8525,6 +8545,7 @@
             },
             "defaultPeriod": "daily",
             "events": [],
+            "eventsTotal": 0,
             "newsletterStats": {
                 "has_data": true,
                 "total_sent": 40,
@@ -8822,6 +8843,7 @@
             },
             "defaultPeriod": "daily",
             "events": [],
+            "eventsTotal": 0,
             "newsletterStats": {
                 "has_data": true,
                 "total_sent": 40,
@@ -9106,6 +9128,7 @@
             },
             "defaultPeriod": "daily",
             "events": [],
+            "eventsTotal": 0,
             "period": "daily",
             "planBlockedRoles": [],
             "range": "last_30_days",
@@ -9143,6 +9166,7 @@
             },
             "defaultPeriod": "daily",
             "events": [],
+            "eventsTotal": 0,
             "period": "daily",
             "planBlockedRoles": [],
             "range": "last_month",
@@ -9180,6 +9204,7 @@
             },
             "defaultPeriod": "daily",
             "events": [],
+            "eventsTotal": 0,
             "period": "daily",
             "planBlockedRoles": [],
             "range": "last_30_days",
@@ -9220,6 +9245,7 @@
         "view": {
             "defaultPeriod": "daily",
             "events": [],
+            "eventsTotal": 0,
             "period": "daily",
             "planBlockedRoles": [],
             "range": "last_30_days",
@@ -9261,6 +9287,7 @@
         "view": {
             "defaultPeriod": "daily",
             "events": [],
+            "eventsTotal": 0,
             "period": "daily",
             "planBlockedRoles": [],
             "range": "last_30_days",
@@ -9310,6 +9337,7 @@
                 "desktop": 2
             },
             "events": [],
+            "eventsTotal": 0,
             "locationBreakdown": [
                 {
                     "country_code": "US",
@@ -9733,6 +9761,7 @@
                     "image_url": null
                 }
             ],
+            "eventsTotal": 1,
             "locationBreakdown": [],
             "locationTotal": 0,
             "missingLinks": [],
@@ -10165,6 +10194,7 @@
                     "image_url": null
                 }
             ],
+            "eventsTotal": 1,
             "newsletterStats": {
                 "has_data": true,
                 "total_sent": 40,
