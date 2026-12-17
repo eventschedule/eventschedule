@@ -944,9 +944,15 @@ class GuestListRowsTest extends TestCase
 
     /**
      * The dates are in the address: ?when= for a button, worked out again from today on arrival
-     * (so a shared "this weekend" is always the coming one), ?from=&to= for days picked, with
+     * (so a shared "this weekend" is always the coming one), ?start=&end= for days picked, with
      * days already over left out. Written with replaceState as the other filters are, read on
      * Back, and read (never written) by an embed. Only a real day reaches the page.
+     *
+     * Never ?from=: on a venue's or a performer's page that is the curator the visitor came from
+     * (GuestHeader::cameFrom()), and writing the dates over it, or deleting it on every filter
+     * change, lost the way back (v1.0.156 review). A ?from= that is a day (an address written
+     * before the dates had names of their own) is still read as one, and only such a one is
+     * ever taken out of the address.
      */
     public function test_the_dates_are_in_the_address(): void
     {
@@ -954,17 +960,22 @@ class GuestListRowsTest extends TestCase
         $base = '/'.$role->subdomain;
 
         $this->assertStringContainsString('initialDates: {"when":"month","from":"","to":""},', $this->get($base.'?when=month')->assertOk()->getContent());
-        $this->assertStringContainsString('initialDates: {"when":"","from":"2031-03-01","to":"2031-03-31"},', $this->get($base.'?from=2031-03-01&to=2031-03-31')->assertOk()->getContent());
-        $this->assertStringContainsString('initialDates: {"when":"","from":"","to":""},', $this->get($base.'?when=yesterday&from=2031-02-30&to[]=x')->assertOk()->getContent(), 'no such button, no such day');
+        $this->assertStringContainsString('initialDates: {"when":"","from":"2031-03-01","to":"2031-03-31"},', $this->get($base.'?start=2031-03-01&end=2031-03-31')->assertOk()->getContent());
+        $this->assertStringContainsString('initialDates: {"when":"","from":"2031-03-01","to":"2031-03-31"},', $this->get($base.'?from=2031-03-01&to=2031-03-31')->assertOk()->getContent(), 'an address written with the old names');
+        $this->assertStringContainsString('initialDates: {"when":"","from":"2031-03-01","to":"2031-03-31"},', $this->get($base.'?from=valleylive&start=2031-03-01&end=2031-03-31')->assertOk()->getContent(), 'beside the way back to a curator');
+        $this->assertStringContainsString('initialDates: {"when":"","from":"","to":""},', $this->get($base.'?from=valleylive&to=2031-03-31')->assertOk()->getContent(), 'a curator is not a day');
+        $this->assertStringContainsString('initialDates: {"when":"","from":"","to":""},', $this->get($base.'?when=yesterday&start=2031-02-30&end[]=x')->assertOk()->getContent(), 'no such button, no such day');
         $this->assertStringContainsString('initialDates: {"when":"week","from":"","to":""},', $this->get($base.'?embed=true&when=week')->assertOk()->getContent(), 'an embed reads them');
 
         $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
         $this->assertStringContainsString("const presets = ['today', 'tomorrow', 'weekend', 'week', 'month'];", $script);
         $this->assertStringContainsString('const from = d.from < today ? today : d.from;', $script);
         $this->assertStringContainsString("if (this.datePreset && this.datePreset !== 'pick') return [['when', this.datePreset]];", $script);
-        $this->assertStringContainsString("return [['from', this.dateFrom], ['to', this.dateTo || this.dateFrom]];", $script);
-        $this->assertStringContainsString("['when', 'from', 'to'].forEach(name => url.searchParams.delete(name));", $script);
-        $this->assertStringContainsString("this.applyDates({ when: params.get('when'), from: params.get('from'), to: params.get('to') });", $script);
+        $this->assertStringContainsString("return [['start', this.dateFrom], ['end', this.dateTo || this.dateFrom]];", $script);
+        $this->assertStringContainsString("['when', 'start', 'end'].forEach(name => url.searchParams.delete(name));", $script);
+        $this->assertStringContainsString("if (this.isDay(url.searchParams.get('from'))) ['from', 'to'].forEach(name => url.searchParams.delete(name));", $script);
+        $this->assertStringContainsString('this.applyDates(this.datesInAddress(params));', $script);
+        $this->assertStringNotContainsString("['when', 'from', 'to']", $script, 'the way back to a curator is never taken out of the address');
         $this->assertStringContainsString("this.applyDates(ScheduleCalendarConfig.initialDates);\n        }\n        this.leadFilterKeyAtLoad = this.leadFilterKey;", $script, 'before the lead\'s key is read');
     }
 

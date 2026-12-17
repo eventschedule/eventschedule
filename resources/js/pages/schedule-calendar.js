@@ -3261,7 +3261,7 @@ const calendarApp = createApp({
                 if (el._flatpickr) el._flatpickr.setDate(this.pickedDays, false);
             });
         },
-        // Dates from an address (?when= for a button, ?from=&to= for days picked), as the server
+        // Dates from an address (?when= for a button, ?start=&end= for days picked), as the server
         // or the browser's Back read them. A button is worked out again from today, so a shared
         // "this weekend" is always the coming one; days already over are left out of a range,
         // and a range that is all over is none.
@@ -3272,10 +3272,9 @@ const calendarApp = createApp({
                 this.setDatePreset(d.when);
                 return;
             }
-            const day = /^\d{4}-\d{2}-\d{2}$/;
             const today = this.scheduleDay(0);
-            const to = day.test(d.to || '') ? d.to : '';
-            if (!day.test(d.from || '') || (to && to < today)) {
+            const to = this.isDay(d.to) ? d.to : '';
+            if (!this.isDay(d.from) || (to && to < today)) {
                 if (this.datePreset || this.dateFrom) this.setDatePreset('');
                 return;
             }
@@ -3285,11 +3284,22 @@ const calendarApp = createApp({
             this.dateTo = to && to > from ? to : from;
             this.pickerMonth = from.slice(0, 7);
         },
-        // [param, value] pairs for the dates chosen: ?when= for a button, ?from=&to= for days.
+        isDay(value) {
+            return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+        },
+        // [param, value] pairs for the dates chosen: ?when= for a button, ?start=&end= for days.
+        // Never ?from=: that is the curator the visitor came from (scheduleLink()), which the
+        // header's way back reads.
         dateUrlParams() {
             if (!this.dateFrom) return [];
             if (this.datePreset && this.datePreset !== 'pick') return [['when', this.datePreset]];
-            return [['from', this.dateFrom], ['to', this.dateTo || this.dateFrom]];
+            return [['start', this.dateFrom], ['end', this.dateTo || this.dateFrom]];
+        },
+        // The dates an address names, for applyDates(). A ?from= that is a day is an address
+        // written before the dates had names of their own; any other ?from= is a curator.
+        datesInAddress(params) {
+            const old = !params.has('start') && this.isDay(params.get('from'));
+            return { when: params.get('when'), from: params.get(old ? 'from' : 'start'), to: params.get(old ? 'to' : 'end') };
         },
         // A pill above the list opens the filter panel on its own section (the dialog on a
         // laptop, the drawer on a phone): no popover of its own.
@@ -3480,7 +3490,8 @@ const calendarApp = createApp({
                 url.searchParams.delete('city');
             }
             // Kept while the month is shown, as the value is, for when the list comes back.
-            ['when', 'from', 'to'].forEach(name => url.searchParams.delete(name));
+            ['when', 'start', 'end'].forEach(name => url.searchParams.delete(name));
+            if (this.isDay(url.searchParams.get('from'))) ['from', 'to'].forEach(name => url.searchParams.delete(name));
             this.dateUrlParams().forEach(([name, value]) => url.searchParams.set(name, value));
             for (let i = 1; i <= 10; i++) {
                 url.searchParams.delete('custom_' + i);
@@ -3510,7 +3521,7 @@ const calendarApp = createApp({
 
             this.selectedCategory = params.get('category') || '';
             this.selectedCity = this.normKey((params.get('city') || '').slice(0, 255));
-            this.applyDates({ when: params.get('when'), from: params.get('from'), to: params.get('to') });
+            this.applyDates(this.datesInAddress(params));
             const selection = {};
             this.filterCustomFields.forEach(field => {
                 // A field without an index has no URL param, so the address says nothing about
@@ -4652,7 +4663,7 @@ const calendarApp = createApp({
         }
     },
     created() {
-        // ?when= or ?from=&to=, as the server read them (role/partials/calendar).
+        // ?when= or ?start=&end=, as the server read them (role/partials/calendar).
         if (this.route === 'guest') {
             this.applyDates(ScheduleCalendarConfig.initialDates);
         }

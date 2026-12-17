@@ -292,6 +292,51 @@ class CustomFieldFilterTest extends DuskTestCase
         });
     }
 
+    /**
+     * ?from= on a venue's page is the curator the visitor came from (the header's way back,
+     * GuestHeader::cameFrom()). The dates of the list have names of their own (?when=,
+     * ?start=&end=), so a filter change keeps the way back, and so does a reload (v1.0.156
+     * review: every filter change used to delete ?from=).
+     */
+    public function test_a_filter_change_keeps_the_way_back_to_the_curator(): void
+    {
+        $curator = new Role;
+        $curator->subdomain = 'citylist';
+        $curator->user_id = $this->role->user_id;
+        $curator->type = 'curator';
+        $curator->name = 'City List';
+        $curator->email = 'citylist@gmail.com';
+        $curator->timezone = 'America/New_York';
+        $curator->email_verified_at = now();
+        $curator->save();
+        Event::where('name', 'Keynote')->first()->roles()->attach($curator->id, ['is_accepted' => true]);
+        $start = Carbon::now()->addDays(3)->format('Y-m-d');
+        $end = Carbon::now()->addDays(5)->format('Y-m-d');
+
+        $this->browse(function (Browser $browser) use ($start, $end) {
+            $browser->resize(1440, 1000)
+                ->visit('/roomtest?layout=list&from=citylist')
+                ->waitForText('Keynote', 15)
+                ->assertPresent('.gk-came-from');
+
+            $browser->script("window.calendarVueApp.setDatePreset('weekend');");
+            $browser->waitUntil("window.location.search.indexOf('when=weekend') !== -1", 5);
+            $this->assertStringContainsString('from=citylist', $browser->script('return window.location.search;')[0]);
+
+            $browser->script("window.calendarVueApp.applyDates({ from: '{$start}', to: '{$end}' });");
+            $browser->waitUntil("window.location.search.indexOf('start={$start}') !== -1", 5);
+            $search = $browser->script('return window.location.search;')[0];
+            $this->assertStringContainsString('end='.$end, $search);
+            $this->assertStringContainsString('from=citylist', $search);
+            $this->assertStringNotContainsString('when=', $search);
+
+            $browser->refresh()
+                ->waitUntil('window.calendarVueApp && window.calendarVueApp.isLoadingEvents === false', 15)
+                ->assertPresent('.gk-came-from');
+            $this->assertSame([$start, $end], $browser->script('return [window.calendarVueApp.dateFrom, window.calendarVueApp.dateTo];')[0]);
+        });
+    }
+
     public function test_back_restores_the_sub_schedule_with_the_category(): void
     {
         $this->addSubSchedulesAndCategories();

@@ -400,16 +400,19 @@
     $initialCityLabel = $initialCity === '' ? '' : trim(preg_replace('/\s+/u', ' ', $cityParam) ?? '');
 
     // ?when= (a button of the When filter, worked out again from today by the page) or
-    // ?from=&to= (days picked), the list's dates in a shared link. Only a real day passes.
+    // ?start=&end= (days picked), the list's dates in a shared link. Only a real day passes.
+    // Never ?from=, which is the curator a visitor came from (came-from header); a ?from= that
+    // is a day is an address written before the dates had names of their own, read as one.
     $dayParam = function (string $name) {
         $value = request()->query($name);
 
         return is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $value : '';
     };
+    $datesByOldNames = request()->query('start') === null && $dayParam('from') !== '';
     $initialDates = [
         'when' => in_array(request()->query('when'), ['today', 'tomorrow', 'weekend', 'week', 'month'], true) ? request()->query('when') : '',
-        'from' => $dayParam('from'),
-        'to' => $dayParam('to'),
+        'from' => $dayParam($datesByOldNames ? 'from' : 'start'),
+        'to' => $dayParam($datesByOldNames ? 'to' : 'end'),
     ];
     $initialCustomFilterLabels = (object) $initialCustomFilterLabels;
     $searchableCustomFields = (object) $searchableCustomFields;
@@ -2524,7 +2527,7 @@ window.ScheduleCalendarConfig = {
     // The When filter's weekend, by the schedule's own language (setDatePreset()).
     weekendDays: @json($weekendDaysForVue),
     dateLabels: @json(['any_time' => __('messages.any_time'), 'today' => __('messages.today'), 'tomorrow' => __('messages.tomorrow'), 'this_weekend' => __('messages.this_weekend'), 'next_7_days' => __('messages.next_7_days'), 'this_month' => __('messages.this_month'), 'choose_dates' => __('messages.choose_dates'), 'all_of_month' => __('messages.all_of_month'), 'dates_pill' => __('messages.dates_pill')]),
-    // ?when= or ?from=&to= (applyDates()).
+    // ?when= or ?start=&end= (applyDates()).
     initialDates: @json($initialDates),
     eventsLabel: @json($label('events')),
     pageMonth: {{ $month }},
