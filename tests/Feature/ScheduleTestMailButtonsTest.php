@@ -132,6 +132,15 @@ class ScheduleTestMailButtonsTest extends TestCase
         preg_match_all('/\bsetup\.t\.([A-Za-z_]+)/', $module, $words);
         $this->assertSame([], array_values(array_diff(array_unique($words[1]), array_keys($setup['t']))));
         $this->assertCount(7, array_unique($words[1]), 'every word is read');
+
+        // And the entry wires the hosted button, which no selfhost journey can press: each init from a
+        // DOMContentLoaded handler of its own, the test email's first, as the two handlers stood.
+        $entry = file_get_contents(resource_path('js/pages/role-edit.js'));
+        $this->assertStringContainsString(
+            "document.addEventListener('DOMContentLoaded', function() {\n    initTestEmail(RoleEditConfig.testMailSetup);\n});\n\n"
+            ."// Test feedback email functionality\ndocument.addEventListener('DOMContentLoaded', function() {\n    initTestFeedback(RoleEditConfig.testMailSetup);\n});",
+            $entry
+        );
     }
 
     public function test_a_schedule_not_saved_yet_gives_neither_button_an_address(): void
