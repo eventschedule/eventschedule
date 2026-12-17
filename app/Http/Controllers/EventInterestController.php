@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\EventInterest;
+use App\Models\Role;
 use App\Models\Sale;
 use App\Rules\NoFakeEmail;
 use App\Services\Schedules\ScheduleAccess;
@@ -162,6 +163,27 @@ class EventInterestController extends Controller
             return $this->respond($request, __('messages.event_interest_confirmed'), true, $subdomain);
         }
 
+        if (! $this->record($request, $role, $event, $eventDate, $email)) {
+            return $this->respond($request, __('messages.invalid_request'), false, $subdomain);
+        }
+
+        // Charged for whether the address was new or already on the list. Skipping the hit for a
+        // repeat let a repeat submitter probe indefinitely without ever consuming their per-email
+        // budget - which is the limit that bounds a distributed attempt to sign one victim up
+        // everywhere.
+        RateLimiter::hit($rateKey, 3600);
+        RateLimiter::hit($eventKey, 86400);
+
+        return $this->respond($request, __('messages.event_interest_confirmed'), true, $subdomain);
+    }
+
+    /**
+     * Puts the address on the event's list. False only for a failure that is not the address
+     * being there already (reported): a lost race with a concurrent identical submit, or the same
+     * person asking twice, is indistinguishable from success, and it genuinely is one.
+     */
+    private function record(Request $request, Role $role, Event $event, $eventDate, string $email): bool
+    {
         $sellingNow = $event->canSellTickets($eventDate ?: null) || (new EventSelling($event))->onSaleElsewhere($eventDate ?: null);
 
         try {
@@ -185,36 +207,22 @@ class EventInterestController extends Controller
                 'tickets_notified_at' => $sellingNow ? now() : null,
             ]);
         } catch (QueryException $e) {
-            // Lost a race with a concurrent identical submit, or the same person asking twice.
-            // Indistinguishable from success, and it genuinely is one.
-            if (($e->errorInfo[1] ?? null) == 1062) {
-                // Charged for, like any other accepted submission. Skipping the hit here let a
-                // repeat submitter probe indefinitely without ever consuming their per-email
-                // budget - which is the limit that bounds a distributed attempt to sign one victim
-                // up everywhere.
-                RateLimiter::hit($rateKey, 3600);
-                RateLimiter::hit($eventKey, 86400);
+            if (($e->errorInfo[1] ?? null) != 1062) {
+                report($e);
 
-                // Asking again while tickets are not on sale puts them back on the list: a row
-                // marked as told (the backlog of 2026_12_13_100002, or a sale that came and went)
-                // would otherwise keep them from hearing when tickets go on sale this time.
-                if (! $sellingNow) {
-                    EventInterest::where('event_id', $event->id)->where('event_date', $eventDate)->where('email', $email)
-                        ->whereNotNull('tickets_notified_at')->update(['tickets_notified_at' => null]);
-                }
-
-                return $this->respond($request, __('messages.event_interest_confirmed'), true, $subdomain);
+                return false;
             }
 
-            report($e);
-
-            return $this->respond($request, __('messages.invalid_request'), false, $subdomain);
+            // Asking again while tickets are not on sale puts them back on the list: a row
+            // marked as told (the backlog of 2026_12_13_100002, or a sale that came and went)
+            // would otherwise keep them from hearing when tickets go on sale this time.
+            if (! $sellingNow) {
+                EventInterest::where('event_id', $event->id)->where('event_date', $eventDate)->where('email', $email)
+                    ->whereNotNull('tickets_notified_at')->update(['tickets_notified_at' => null]);
+            }
         }
 
-        RateLimiter::hit($rateKey, 3600);
-        RateLimiter::hit($eventKey, 86400);
-
-        return $this->respond($request, __('messages.event_interest_confirmed'), true, $subdomain);
+        return true;
     }
 
     /**
