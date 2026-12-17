@@ -162,6 +162,8 @@ class EventInterestController extends Controller
             return $this->respond($request, __('messages.event_interest_confirmed'), true, $subdomain);
         }
 
+        $sellingNow = $event->canSellTickets($eventDate ?: null) || (new EventSelling($event))->onSaleElsewhere($eventDate ?: null);
+
         try {
             EventInterest::create([
                 'event_id' => $event->id,
@@ -180,7 +182,7 @@ class EventInterestController extends Controller
                 // for, and here it falls out of the row itself: "tickets are now on sale" is only
                 // news to somebody who asked BEFORE they were, and telling everyone else about
                 // something already on the page they just used is what this guard prevents.
-                'tickets_notified_at' => $event->canSellTickets($eventDate ?: null) || (new EventSelling($event))->onSaleElsewhere($eventDate ?: null) ? now() : null,
+                'tickets_notified_at' => $sellingNow ? now() : null,
             ]);
         } catch (QueryException $e) {
             // Lost a race with a concurrent identical submit, or the same person asking twice.
@@ -192,6 +194,14 @@ class EventInterestController extends Controller
                 // up everywhere.
                 RateLimiter::hit($rateKey, 3600);
                 RateLimiter::hit($eventKey, 86400);
+
+                // Asking again while tickets are not on sale puts them back on the list: a row
+                // marked as told (the backlog of 2026_12_13_100002, or a sale that came and went)
+                // would otherwise keep them from hearing when tickets go on sale this time.
+                if (! $sellingNow) {
+                    EventInterest::where('event_id', $event->id)->where('event_date', $eventDate)->where('email', $email)
+                        ->whereNotNull('tickets_notified_at')->update(['tickets_notified_at' => null]);
+                }
 
                 return $this->respond($request, __('messages.event_interest_confirmed'), true, $subdomain);
             }

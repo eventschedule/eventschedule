@@ -181,6 +181,33 @@ class ElsewhereTicketStatusTest extends TestCase
         $this->assertSame(1, $this->sendOnSale());
     }
 
+    /**
+     * Somebody who asked before the status existed was marked as told by the backlog migration.
+     * When the owner then says Not on sale yet and they ask again, they are on the list again and
+     * are told when it goes On sale (v1.0.156 review): the repeat ask used to be answered
+     * "confirmed" and leave the old mark, so the people who asked first were the ones never told.
+     */
+    public function test_asking_again_while_not_on_sale_puts_a_person_back_on_the_list(): void
+    {
+        $event = $this->external(null);
+        EventInterest::create([
+            'event_id' => $event->id, 'event_date' => $event->getStartDateTime(null, true, $event->scheduleTimezone())->format('Y-m-d'), 'email' => 'fan@fans.test',
+            'locale' => 'en', 'source' => 'event_page', 'confirmed_at' => now(), 'token' => EventInterest::newToken(), 'tickets_notified_at' => now(),
+        ]);
+
+        $this->save($event, ['external_sale_state' => 'not_started'])->assertSessionHasNoErrors();
+        $this->capture($event)->assertJson(['success' => true]);
+        $this->assertSame(1, EventInterest::count());
+        $this->assertNull(EventInterest::firstOrFail()->tickets_notified_at);
+
+        $this->save($event, ['external_sale_state' => ''])->assertSessionHasNoErrors();
+        $this->assertSame(1, $this->sendOnSale());
+
+        // Asking again while it is on sale changes nothing: there is nothing left to tell.
+        $this->capture($event)->assertJson(['success' => false]);
+        $this->assertNotNull(EventInterest::firstOrFail()->tickets_notified_at);
+    }
+
     public function test_sold_out_mails_nobody(): void
     {
         $event = $this->external('not_started');
