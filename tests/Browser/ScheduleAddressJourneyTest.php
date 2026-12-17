@@ -150,6 +150,14 @@ class ScheduleAddressJourneyTest extends DuskTestCase
             $this->assertSame('www.new.example.com', $s['said']);
             $this->assertSame('redirect', $s['mode']);
 
+            // Spaces are not a domain, and do not ride along with one.
+            $type($browser, '   ');
+            $this->assertSame([false], $browser->script($parts)[0]['typed']);
+            $type($browser, '  https://pad.example.com/  ');
+            $s = $browser->script($parts)[0];
+            $this->assertSame([true], $s['typed']);
+            $this->assertSame('pad.example.com', $s['said']);
+
             // Direct, the domain the main address: no subdomain field, and none asked for.
             $this->open($browser, 'directquartet');
             $this->click($browser, '#url-display [data-action="toggle-subdomain-edit"]');

@@ -51,7 +51,7 @@ class ScheduleAddressEditorTest extends TestCase
         $this->assertMatchesRegularExpression('/<input type="hidden" name="custom_domain_mode" id="custom_domain_mode" value="redirect">/', $html);
 
         $this->assertSame(1, preg_match_all('/<button type="button" data-action="copy-hostname"[^>]*>/', $html), 'the hostname has its copy button');
-        $this->assertStringContainsString(self::HOST, $html, 'and the island hands its script the hostname');
+        $this->assertMatchesRegularExpression('/appHostname\b[^\n]*?\W'.preg_quote(self::HOST, '/').'\W/', $html, 'and the island hands its script the hostname');
         $this->assertSame(1, substr_count($html, 'id="subdomain-edit"'));
         $this->assertSame(1, substr_count($html, 'id="custom_domain"'));
         $this->assertSame(1, substr_count($html, 'data-domain-typed'));
