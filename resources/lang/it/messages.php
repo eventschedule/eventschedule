@@ -7637,6 +7637,7 @@ return [
     'account_blocked' => 'Questo account è stato bloccato. Se pensi che sia un errore, contatta l\'amministratore del sito.',
     'signup_refused_email' => 'Questo indirizzo email non può essere usato qui. Se pensi che sia un errore, contatta l\'amministratore del sito.',
     'signup_refused_address' => 'Al momento non è possibile creare nuovi account dalla tua rete. Se pensi che sia un errore, contatta l\'amministratore del sito.',
+    'fan_content_refused_address' => 'Al momento non è possibile inviare commenti, foto o video dalla tua rete. Se pensi che sia un errore, contatta l\'amministratore del sito.',
     'graphic_ai' => 'Indica all\'IA come riscrivere la didascalia',
     'graphic_ai_done' => 'Riscritta dall\'IA',
     'graphic_ai_failed' => 'L\'IA non è riuscita a riscriverla. Questa è la didascalia semplice.',

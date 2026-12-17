@@ -7712,6 +7712,7 @@ return [
     'account_blocked' => 'This account has been blocked. If you think this is a mistake, contact the site administrator.',
     'signup_refused_email' => 'This email address cannot be used here. If you think this is a mistake, contact the site administrator.',
     'signup_refused_address' => 'New accounts cannot be made from your network right now. If you think this is a mistake, contact the site administrator.',
+    'fan_content_refused_address' => 'Comments, photos and videos cannot be sent from your network right now. If you think this is a mistake, contact the site administrator.',
     'graphic_ai' => 'Tell AI how to rewrite the caption',
     'graphic_ai_done' => 'Rewritten by AI',
     'graphic_ai_failed' => 'AI could not rewrite it. This is the plain caption.',

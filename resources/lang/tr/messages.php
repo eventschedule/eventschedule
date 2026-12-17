@@ -7712,6 +7712,7 @@ return [
     'account_blocked' => 'Bu hesap engellendi. Bunun bir hata olduğunu düşünüyorsanız site yöneticisiyle iletişime geçin.',
     'signup_refused_email' => 'Bu e-posta adresi burada kullanılamaz. Bunun bir hata olduğunu düşünüyorsanız site yöneticisiyle iletişime geçin.',
     'signup_refused_address' => 'Şu anda ağınızdan yeni hesap açılamıyor. Bunun bir hata olduğunu düşünüyorsanız site yöneticisiyle iletişime geçin.',
+    'fan_content_refused_address' => 'Şu anda ağınızdan yorum, fotoğraf veya video gönderilemiyor. Bunun bir hata olduğunu düşünüyorsanız site yöneticisiyle iletişime geçin.',
     'graphic_ai' => 'Yapay zekâya açıklamayı nasıl yeniden yazacağını söyleyin',
     'graphic_ai_done' => 'Yapay zekâ tarafından yeniden yazıldı',
     'graphic_ai_failed' => 'Yapay zekâ yeniden yazamadı. Bu, düz açıklama.',

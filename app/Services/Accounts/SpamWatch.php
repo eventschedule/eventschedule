@@ -52,6 +52,11 @@ use Illuminate\Support\HtmlString;
  * number in a name now and then and the list must not fill with years of those; an account
  * an operator looked at is cleared for good either way. They watch while the words do: an empty
  * list still watches nothing.
+ *
+ * A comment a guest posts to an event is read here too (commentSpamRule()), and that is the one
+ * place this class decides something: a comment that carries a link beside a watched word, or
+ * beside the payment-proof sign, is not stored (AddFanContent). It reads the text and nothing
+ * else, lists no account and adds nobody to the suspects above.
  */
 class SpamWatch
 {
@@ -100,6 +105,18 @@ class SpamWatch
     public const SIGNAL_LOOKALIKE = 'lookalike';
 
     public const SIGNAL_THROWAWAY = 'throwaway';
+
+    /** commentSpamRule(): a link beside a watched word. */
+    public const COMMENT_WATCHED_WORD = 'watched_word';
+
+    /** commentSpamRule(): a link beside the payment-proof sign. */
+    public const COMMENT_PAYMENT_PROOF = 'payment_proof';
+
+    /** An address in a comment: a scheme, a "www." or a domain followed by a path ("smallpdf.com/file"). */
+    private const A_LINK = '~(?:\bhttps?://|\bwww\.)\S|\b[a-z0-9][a-z0-9\-]*(?:\.[a-z0-9\-]+)*\.[a-z]{2,}/\S~iu';
+
+    /** What a payment scam calls the file it links to. */
+    private const PAYMENT_PROOF = '/\b(?:proof\s+of\s+(?:payment|purchase|transfer|transaction)|(?:payment|transfer|transaction)\s+proof)\b/iu';
 
     /** What a scam says beside a bare number it wants called. */
     private const OFFERS_A_NUMBER = '/\\b(?:support|call|contact|phone|tel|helpline|hotline|customer|toll|whatsapp|reach us)\\b|☎|📞/iu';
@@ -694,6 +711,37 @@ class SpamWatch
         }
 
         return null;
+    }
+
+    /**
+     * Why a comment posted to an event is spam, or null: it carries a link, and beside it the
+     * payment-proof sign (paymentProofIn()) or a watched word (wordInText()). A comment with no
+     * link is never spam here, whatever it says: what these scams want is the click.
+     *
+     * @return self::COMMENT_WATCHED_WORD|self::COMMENT_PAYMENT_PROOF|null
+     */
+    public static function commentSpamRule(string $comment): ?string
+    {
+        if (preg_match(self::A_LINK, $comment) !== 1) {
+            return null;
+        }
+
+        if (self::paymentProofIn($comment)) {
+            return self::COMMENT_PAYMENT_PROOF;
+        }
+
+        return self::wordInText($comment) !== null ? self::COMMENT_WATCHED_WORD : null;
+    }
+
+    /**
+     * Whether a text offers a proof of payment ("here is the proof of payment as requested"), or a
+     * receipt it wants something delivered for ("receipt attached, please deliver ASAP"). A fan
+     * who kept a receipt, or thanks a band for delivering, says only one of the two.
+     */
+    public static function paymentProofIn(string $text): bool
+    {
+        return preg_match(self::PAYMENT_PROOF, $text) === 1
+            || (preg_match('/\breceipts?\b/iu', $text) === 1 && preg_match('/\b(?:deliver(?:y|ed|ing)?|asap)\b/iu', $text) === 1);
     }
 
     /** Lower case with the accents taken off, and every run of spaces one space. */

@@ -1091,6 +1091,9 @@
         <p class="text-gray-600 dark:text-gray-300 mb-6">
             Approved content appears on the public event page straight away. To hear about submissions by email, turn on the fan content notification in your schedule's <a href="{{ route('marketing.docs.creating_schedules') }}#settings-notifications" class="doc-link">Notifications settings</a>; the email tells you how many items are waiting and links to the event.
         </p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">
+            Some submissions never reach the queue. A comment that carries a link beside a scam's wording, such as a "proof of payment" to open or a word on the site's spam watch list, is dropped, and the sender is told it was submitted as usual. Someone whose email address, email domain or network the site administrator has blocked cannot send comments, photos or videos at all. Neither sends you an email.
+        </p>
 
         <h3 class="doc-subheading">Videos Tab for Curators</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">

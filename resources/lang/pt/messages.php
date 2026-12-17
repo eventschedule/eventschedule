@@ -7639,6 +7639,7 @@ return [
     'account_blocked' => 'Esta conta foi bloqueada. Se você acha que isso é um engano, fale com o administrador do site.',
     'signup_refused_email' => 'Este e-mail não pode ser usado aqui. Se você acha que isso é um engano, fale com o administrador do site.',
     'signup_refused_address' => 'No momento não é possível criar contas novas a partir da sua rede. Se você acha que isso é um engano, fale com o administrador do site.',
+    'fan_content_refused_address' => 'No momento não é possível enviar comentários, fotos ou vídeos a partir da sua rede. Se você acha que isso é um engano, fale com o administrador do site.',
     'graphic_ai' => 'Diga à IA como reescrever a legenda',
     'graphic_ai_done' => 'Reescrita pela IA',
     'graphic_ai_failed' => 'A IA não conseguiu reescrevê-la. Esta é a legenda simples.',

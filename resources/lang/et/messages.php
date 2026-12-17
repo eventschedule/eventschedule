@@ -7639,6 +7639,7 @@ return [
     'account_blocked' => 'See konto on blokeeritud. Kui arvad, et see on eksitus, võta ühendust saidi administraatoriga.',
     'signup_refused_email' => 'Seda e-posti aadressi ei saa siin kasutada. Kui arvad, et see on eksitus, võta ühendust saidi administraatoriga.',
     'signup_refused_address' => 'Sinu võrgust ei saa praegu uusi kontosid luua. Kui arvad, et see on eksitus, võta ühendust saidi administraatoriga.',
+    'fan_content_refused_address' => 'Sinu võrgust ei saa praegu kommentaare, fotosid ega videoid saata. Kui arvad, et see on eksitus, võta ühendust saidi administraatoriga.',
     'graphic_ai' => 'Ütle AI-le, kuidas pealdis ümber kirjutada',
     'graphic_ai_done' => 'AI kirjutas ümber',
     'graphic_ai_failed' => 'AI ei saanud seda ümber kirjutada. See on tavaline pealdis.',

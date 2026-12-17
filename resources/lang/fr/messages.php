@@ -7643,6 +7643,7 @@ return [
     'account_blocked' => 'Ce compte a été bloqué. Si vous pensez qu\'il s\'agit d\'une erreur, contactez l\'administrateur du site.',
     'signup_refused_email' => 'Cette adresse e-mail ne peut pas être utilisée ici. Si vous pensez qu\'il s\'agit d\'une erreur, contactez l\'administrateur du site.',
     'signup_refused_address' => 'Il n\'est pas possible de créer un compte depuis votre réseau pour le moment. Si vous pensez qu\'il s\'agit d\'une erreur, contactez l\'administrateur du site.',
+    'fan_content_refused_address' => 'Il n\'est pas possible d\'envoyer des commentaires, des photos ou des vidéos depuis votre réseau pour le moment. Si vous pensez qu\'il s\'agit d\'une erreur, contactez l\'administrateur du site.',
     'graphic_ai' => 'Dites à l\'IA comment réécrire la légende',
     'graphic_ai_done' => 'Réécrite par l\'IA',
     'graphic_ai_failed' => 'L\'IA n\'a pas pu la réécrire. Voici la légende sans IA.',

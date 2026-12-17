@@ -2262,6 +2262,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'account_blocked' => 'Esta conta foi bloqueada. Se acha que isto é um engano, contacte o administrador do site.',
     'signup_refused_email' => 'Este e-mail não pode ser usado aqui. Se acha que isto é um engano, contacte o administrador do site.',
     'signup_refused_address' => 'De momento não é possível criar contas novas a partir da sua rede. Se acha que isto é um engano, contacte o administrador do site.',
+    'fan_content_refused_address' => 'De momento não é possível enviar comentários, fotografias ou vídeos a partir da sua rede. Se acha que isto é um engano, contacte o administrador do site.',
     'graphic_ai_working' => 'A IA está a reescrever a legenda',
     'graphic_caption_none' => 'Sem legenda: com os flyers numerados, só lista os eventos da imagem, e não há nenhum.',
     'graphic_copy_failed' => 'Este navegador não permitiu a cópia. Em vez disso, use Transferir.',

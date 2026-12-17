@@ -29,7 +29,10 @@ use Symfony\Component\HttpFoundation\IpUtils;
  * Google and Facebook, the API's register, the account the guest forms offer) and where an
  * account changes its address. It is not asked at sign-in: an account that already exists is
  * shut out by blocking it (AccountBlockService), and a list entry never touches one. It is not
- * asked at checkout or on a newsletter form either, where no such account is made.
+ * asked at checkout or on a newsletter form either, where no such account is made. It is asked
+ * where somebody signed out posts a comment, photo or video to an event (postRefusal(), from
+ * EventFanContentController), for the address they typed and the network, never the country:
+ * that post is mailed to an owner beside the name and address it gives.
  *
  * Three things here are load-bearing:
  *
@@ -91,10 +94,32 @@ class Blocklist
      */
     public static function refusal(?string $email, ?Request $request = null): ?BlocklistEntry
     {
+        return self::counted(fn () => (is_string($email) && $email !== '' ? self::forEmail($email) : null)
+            ?? ($request ? self::forAddress(self::address($request)) : null)
+            ?? ($request ? self::forCountry(RealtimeTracker::country($request)) : null));
+    }
+
+    /**
+     * The entry that refuses a comment, photo or video posted by somebody signed out, or null: the
+     * address they typed, its domain, or the network the post comes from. Not the country, which
+     * is the answer to accounts made one after another. A refusal is counted on the entry.
+     */
+    public static function postRefusal(string $email, Request $request): ?BlocklistEntry
+    {
+        return self::counted(fn () => ($email !== '' ? self::forEmail($email) : null)
+            ?? self::forAddress(self::address($request)));
+    }
+
+    /**
+     * The entry a lookup finds, counted, or null when it finds none or cannot be made: a list
+     * that cannot be read refuses nobody.
+     *
+     * @param  \Closure(): ?BlocklistEntry  $lookup
+     */
+    private static function counted(\Closure $lookup): ?BlocklistEntry
+    {
         try {
-            $entry = (is_string($email) && $email !== '' ? self::forEmail($email) : null)
-                ?? ($request ? self::forAddress(self::address($request)) : null)
-                ?? ($request ? self::forCountry(RealtimeTracker::country($request)) : null);
+            $entry = $lookup();
         } catch (QueryException $e) {
             report($e);
 

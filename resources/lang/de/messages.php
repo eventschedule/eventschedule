@@ -7638,6 +7638,7 @@ return [
     'account_blocked' => 'Dieses Konto wurde gesperrt. Wenn du das für einen Fehler hältst, wende dich an den Administrator der Website.',
     'signup_refused_email' => 'Diese E-Mail-Adresse kann hier nicht verwendet werden. Wenn du das für einen Fehler hältst, wende dich an den Administrator der Website.',
     'signup_refused_address' => 'Von deinem Netzwerk aus können derzeit keine neuen Konten erstellt werden. Wenn du das für einen Fehler hältst, wende dich an den Administrator der Website.',
+    'fan_content_refused_address' => 'Von deinem Netzwerk aus können derzeit keine Kommentare, Fotos oder Videos gesendet werden. Wenn du das für einen Fehler hältst, wende dich an den Administrator der Website.',
     'graphic_ai' => 'So soll die KI die Bildunterschrift umschreiben',
     'graphic_ai_done' => 'Von der KI umgeschrieben',
     'graphic_ai_failed' => 'Die KI konnte sie nicht umschreiben. Dies ist die Bildunterschrift ohne KI.',

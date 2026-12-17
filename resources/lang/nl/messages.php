@@ -7640,6 +7640,7 @@ return [
     'account_blocked' => 'Dit account is geblokkeerd. Denk je dat dit een vergissing is, neem dan contact op met de beheerder van de site.',
     'signup_refused_email' => 'Dit e-mailadres kan hier niet worden gebruikt. Denk je dat dit een vergissing is, neem dan contact op met de beheerder van de site.',
     'signup_refused_address' => 'Vanaf jouw netwerk kunnen op dit moment geen nieuwe accounts worden aangemaakt. Denk je dat dit een vergissing is, neem dan contact op met de beheerder van de site.',
+    'fan_content_refused_address' => 'Vanaf jouw netwerk kunnen op dit moment geen reacties, foto\'s of video\'s worden verstuurd. Denk je dat dit een vergissing is, neem dan contact op met de beheerder van de site.',
     'graphic_ai' => 'Vertel AI hoe het bijschrift herschreven moet worden',
     'graphic_ai_done' => 'Herschreven door AI',
     'graphic_ai_failed' => 'AI kon het niet herschrijven. Dit is het bijschrift zonder AI.',

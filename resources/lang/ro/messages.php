@@ -7658,6 +7658,7 @@ return [
     'account_blocked' => 'Acest cont a fost blocat. Dacă crezi că este o greșeală, contactează administratorul site-ului.',
     'signup_refused_email' => 'Această adresă de email nu poate fi folosită aici. Dacă crezi că este o greșeală, contactează administratorul site-ului.',
     'signup_refused_address' => 'Momentan nu se pot crea conturi noi din rețeaua ta. Dacă crezi că este o greșeală, contactează administratorul site-ului.',
+    'fan_content_refused_address' => 'Momentan nu se pot trimite comentarii, fotografii sau videoclipuri din rețeaua ta. Dacă crezi că este o greșeală, contactează administratorul site-ului.',
     'graphic_ai' => 'Spune-i AI-ului cum să rescrie legenda',
     'graphic_ai_done' => 'Rescrisă de AI',
     'graphic_ai_failed' => 'AI nu a putut să o rescrie. Aceasta este legenda simplă.',

@@ -36,4 +36,15 @@ final readonly class FanContentLanding
 
         return new self((new EventUrls($event))->fanContentReturnUrl($subdomain, $post->event_date, $gallery), $flash);
     }
+
+    /**
+     * Where a comment AddFanContent dropped as spam lands: where a guest's comment that waits for
+     * approval lands, saying the same, so whoever sent it cannot tell.
+     */
+    public static function dropped(Event $event, string $subdomain, ?string $postedDate): self
+    {
+        $night = (new FanContentRules($event))->night($postedDate);
+
+        return new self((new EventUrls($event))->fanContentReturnUrl($subdomain, $night), ['message' => __('messages.comment_submitted')]);
+    }
 }

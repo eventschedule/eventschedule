@@ -7638,6 +7638,7 @@ return [
     'account_blocked' => 'Esta cuenta ha sido bloqueada. Si crees que es un error, ponte en contacto con el administrador del sitio.',
     'signup_refused_email' => 'Este correo electrónico no se puede usar aquí. Si crees que es un error, ponte en contacto con el administrador del sitio.',
     'signup_refused_address' => 'Ahora mismo no se pueden crear cuentas nuevas desde tu red. Si crees que es un error, ponte en contacto con el administrador del sitio.',
+    'fan_content_refused_address' => 'Ahora mismo no se pueden enviar comentarios, fotos ni vídeos desde tu red. Si crees que es un error, ponte en contacto con el administrador del sitio.',
     'graphic_ai' => 'Dile a la IA cómo reescribir la leyenda',
     'graphic_ai_done' => 'Reescrita por la IA',
     'graphic_ai_failed' => 'La IA no pudo reescribirla. Esta es la leyenda sin IA.',

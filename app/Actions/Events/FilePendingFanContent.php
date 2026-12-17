@@ -117,6 +117,12 @@ final class FilePendingFanContent
             content: $content,
         ));
 
+        if ($post instanceof AddFanContentRefused && $post->code === AddFanContentRefused::DROPPED) {
+            $landing = FanContentLanding::dropped($event, $pending['subdomain'], $pending['event_date'] ?? null);
+
+            return new PendingFanContentFiled($landing->url, $landing->flash);
+        }
+
         if ($post instanceof AddFanContentRefused) {
             return new PendingFanContentFiled($back, ['error' => __('messages.video_already_submitted')]);
         }
