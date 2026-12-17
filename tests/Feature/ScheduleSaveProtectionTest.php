@@ -616,4 +616,27 @@ class ScheduleSaveProtectionTest extends TestCase
         $this->assertSame(1, preg_match('/<input type="number" name="gift_card_amounts\[\]" value="100000"/', $html), 'what was typed is still in its field');
         $this->assertStringContainsString('99999', strip_tags(substr($html, strpos($html, 'id="gift-card-amounts-items"'), 6000)), 'and the message that says why is beside it');
     }
+
+    /**
+     * A hand-made post with a list where a category's name or a word's text belongs is refused,
+     * and the page drawn after the refusal must still open (v1.0.156 review: it cast the list to
+     * text and answered with a 500). The rows that are text come back as typed.
+     */
+    public function test_a_list_posted_as_a_name_does_not_break_the_page_after_the_refusal(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue', ['plan_type' => 'pro', 'plan_expires' => now()->addYear()->format('Y-m-d')]);
+        $edit = route('role.edit', ['subdomain' => $role->subdomain]);
+
+        $this->save($owner, $role, [
+            'event_categories_submitted' => 1,
+            'event_categories' => [['id' => 1, 'name' => ['x']], ['id' => 2, 'name' => 'Two', 'name_en' => ['y']], ['id' => 100, 'name' => 'Kept as typed']],
+            'custom_labels_submitted' => 1,
+            'custom_labels' => ['agenda' => ['value' => ['x']], 'category' => ['value' => 'Kind', 'value_en' => ['y']], 'about' => ['value' => 'Who we are']],
+        ])->assertRedirect($edit)->assertSessionHasErrors();
+
+        $html = $this->actingAs($owner)->get($edit)->assertOk()->getContent();
+        $this->assertStringContainsString('Kept as typed', $html);
+        $this->assertStringContainsString('Who we are', $html);
+    }
 }

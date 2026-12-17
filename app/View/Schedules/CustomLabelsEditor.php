@@ -77,7 +77,8 @@ final class CustomLabelsEditor
         $words = ScheduleLook::getCustomizableLabels();
 
         return collect((array) old('custom_labels', []))
-            ->filter(fn ($label, $key) => is_string($key) && isset($words[$key]) && is_array($label))
+            // A word whose text is not text (a hand-made post, which the save refused) is left out.
+            ->filter(fn ($label, $key) => is_string($key) && isset($words[$key]) && is_array($label) && is_scalar($label['value'] ?? '') && is_scalar($label['value_en'] ?? ''))
             ->map(fn ($label) => ['value' => (string) ($label['value'] ?? ''), 'value_en' => (string) ($label['value_en'] ?? '')])
             ->all();
     }

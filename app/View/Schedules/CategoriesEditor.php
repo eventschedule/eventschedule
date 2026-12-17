@@ -99,7 +99,8 @@ final class CategoriesEditor
         }
 
         return collect((array) old('event_categories', []))
-            ->filter(fn ($row) => is_array($row) && is_numeric($row['id'] ?? null))
+            // A row whose name is not text (a hand-made post, which the save refused) is left out.
+            ->filter(fn ($row) => is_array($row) && is_numeric($row['id'] ?? null) && is_scalar($row['name'] ?? '') && is_scalar($row['name_en'] ?? ''))
             ->map(fn ($row) => [
                 'id' => (int) $row['id'],
                 'name' => (string) ($row['name'] ?? ''),
