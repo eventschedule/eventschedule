@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Role;
 use App\Models\User;
+use App\View\Schedules\AddressEditor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\Feature\Concerns\ForcesEnvironment;
@@ -62,6 +64,24 @@ class ScheduleAddressEditorTest extends TestCase
         foreach (["'[data-domain-mode]:checked'", "getElementById('custom_domain_mode')", "getElementById('custom_domain')", "'[data-main-address]:checked'", "'[data-domain-part]'", "'[data-domain-typed]'", "e.target.matches('[data-domain-mode]')", "getElementById('subdomain-edit')", "getElementById('new_subdomain')", "case 'copy-hostname':"] as $read) {
             $this->assertStringContainsString($read, $script);
         }
+    }
+
+    public function test_the_island_gives_the_address_and_the_hostname(): void
+    {
+        $owner = $this->createOwner();
+        $html = $this->form($owner, 'redirect');
+        $role = $owner->roles()->first();
+
+        $this->assertSame(1, preg_match('/^\s*addressSetup: (\{.*\}),$/m', $html, $m), 'one island key for the address');
+        $setup = json_decode($m[1], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(['appHostname' => self::HOST, 'scheduleUrl' => $role->getGuestUrl(true)], $setup);
+
+        $module = file_get_contents(resource_path('js/pages/role-edit/schedule-url.js'));
+        preg_match_all('/\bsetup\.([A-Za-z_]+)/', $module, $read);
+        $this->assertSame(['appHostname', 'scheduleUrl'], array_values(array_unique($read[1])), 'the module reads what the island gives, and both');
+        $this->assertSame('', (new AddressEditor(new Role))->setup()['scheduleUrl'], 'a schedule not saved yet has no address to copy');
+        config(['services.digitalocean.app_hostname' => null]);
+        $this->assertSame('', (new AddressEditor($role))->setup()['appHostname'], 'no app, no hostname: an empty string, as the page printed it');
     }
 
     public function test_without_a_digitalocean_app_there_is_no_direct_mode_or_hostname(): void

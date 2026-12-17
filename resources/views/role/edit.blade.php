@@ -4246,7 +4246,8 @@
                              the block as a template. syncDomainEditor() shows each part for the mode, the
                              domain typed and the main address chosen ([data-domain-part]). --}}
                         @php
-                            $domainMode = old('custom_domain_mode', $role->custom_domain_mode) ?: 'subdomain';
+                            $addressEditor = new \App\View\Schedules\AddressEditor($role);
+                            $domainMode = $addressEditor->mode();
                         @endphp
                         <div class="hidden" id="subdomain-edit">
                             <input type="hidden" name="custom_domain_mode" id="custom_domain_mode" value="{{ $domainMode === 'subdomain' ? '' : $domainMode }}">
@@ -4366,7 +4367,7 @@
                                              link the app hands out name (ScheduleUrls::mainAddressIsCustomDomain()).
                                              Both keep serving the pages. --}}
                                         @php
-                                            $mainAddress = old('custom_domain_main_address', \App\Models\CustomDomainSetting::mainAddressOf($role));
+                                            $mainAddress = $addressEditor->mainAddress();
                                         @endphp
                                         <fieldset class="mt-5">
                                             <input type="hidden" name="custom_domain_main_address_submitted" value="1">
@@ -5892,8 +5893,7 @@ window.RoleEditConfig = {
     get secondNameLabelHtml() { return `{{ $secondNameLabel }}`; },
     get colorHtml() { return `{{ __('messages.color') }}`; },
     get removeHtml() { return `{{ __('messages.remove') }}`; },
-    get appHostname() { return '{{ config("services.digitalocean.app_hostname") }}'; },
-    get scheduleUrl() { return '{{ $role->exists ? $scheduleUrl : "" }}'; },
+    addressSetup: @json((new \App\View\Schedules\AddressEditor($role))->setup()),
     roleExists: @json($role->exists),
 @if ($role->exists)
     get testImportUrl() { return '{{ route("role.test_import", ["subdomain" => $role->subdomain]) }}'; },

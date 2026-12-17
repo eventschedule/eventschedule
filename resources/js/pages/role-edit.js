@@ -20,6 +20,7 @@ import { init as initSubSchedules, addGroupField, copyGroupUrl, toggleGroupSlugE
 import { init as initCategories } from './role-edit/categories.js';
 import { init as initCustomLabels, addCustomLabel, removeCustomLabel } from './role-edit/custom-labels.js';
 import { initTestEmail, initTestFeedback } from './role-edit/test-mail.js';
+import { init as initScheduleUrl, copyHostname, copyRoleUrl, toggleSubdomainEdit } from './role-edit/schedule-url.js';
 
 const RoleEditConfig = window.RoleEditConfig;
 
@@ -1214,136 +1215,7 @@ function showStyleTab(tabName) {
 
 initSubSchedules(RoleEditConfig.subSchedulesSetup);
 
-function copyFeedUrl(inputId, button) {
-    const url = document.getElementById(inputId).value;
-    navigator.clipboard.writeText(url).then(() => {
-        const originalHTML = button.innerHTML;
-        button.innerHTML = `
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-green-500">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-            </svg>
-        `;
-        setTimeout(() => {
-            button.innerHTML = originalHTML;
-        }, 2000);
-    }).catch(() => {});
-}
-
-// CSP-safe delegation for the feed-url copy buttons (replaces inline onclick).
-document.addEventListener('click', function (e) {
-    if (! e.target.closest) return;
-    var feedBtn = e.target.closest('.js-copy-feed-url');
-    if (feedBtn) copyFeedUrl(feedBtn.getAttribute('data-feed'), feedBtn);
-}, true);
-
-function copyHostname(button) {
-    const hostname = RoleEditConfig.appHostname;
-    navigator.clipboard.writeText(hostname).then(() => {
-        const originalHTML = button.innerHTML;
-        button.innerHTML = `
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-green-500">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-            </svg>
-        `;
-        setTimeout(() => {
-            button.innerHTML = originalHTML;
-        }, 2000);
-    }).catch(() => {});
-}
-
-function copyRoleUrl(button) {
-    const url = RoleEditConfig.scheduleUrl;
-    navigator.clipboard.writeText(url).then(() => {
-        const originalHTML = button.innerHTML;
-        button.innerHTML = `
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-            </svg>
-        `;
-        setTimeout(() => {
-            button.innerHTML = originalHTML;
-        }, 2000);
-    }).catch(() => {});
-}
-
-/**
- * The custom domain editor: which parts show for the mode chosen, the domain typed and the main
- * address picked. The subdomain field shows unless the domain is served directly as the main
- * address, because an owner who makes the subdomain main must be able to see and fix it.
- */
-function syncDomainEditor() {
-    const editor = document.getElementById('subdomain-edit');
-    if (! editor) {
-        return;
-    }
-
-    const checked = editor.querySelector('[data-domain-mode]:checked');
-    const mode = checked ? checked.value : (document.getElementById('custom_domain_mode').value || 'subdomain');
-    const domainInput = document.getElementById('custom_domain');
-    const domain = domainInput ? domainInput.value.trim() : '';
-    const mainChoice = editor.querySelector('[data-main-address]:checked');
-    const subdomainIsMain = mode === 'direct' && mainChoice && mainChoice.value === 'subdomain';
-
-    document.getElementById('custom_domain_mode').value = mode === 'subdomain' ? '' : mode;
-
-    const shown = {
-        custom: mode === 'redirect' || mode === 'direct',
-        typed: domain !== '',
-        direct: mode === 'direct',
-        'subdomain-field': mode !== 'direct' || subdomainIsMain,
-    };
-    editor.querySelectorAll('[data-domain-part]').forEach(function (part) {
-        part.hidden = ! shown[part.dataset.domainPart];
-    });
-
-    const subdomainInput = document.getElementById('new_subdomain');
-    if (subdomainInput) {
-        subdomainInput.required = shown['subdomain-field'];
-    }
-
-    const typed = editor.querySelector('[data-domain-typed]');
-    if (typed) {
-        typed.textContent = domain.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    }
-}
-
-document.addEventListener('DOMContentLoaded', function () {
-    const editor = document.getElementById('subdomain-edit');
-    if (! editor) {
-        return;
-    }
-
-    editor.addEventListener('change', function (e) {
-        // Choosing the subdomain mode drops the domain, as it always has.
-        if (e.target.matches('[data-domain-mode]') && e.target.value === 'subdomain') {
-            const domainInput = document.getElementById('custom_domain');
-            if (domainInput) {
-                domainInput.value = '';
-            }
-        }
-        syncDomainEditor();
-    });
-    editor.addEventListener('input', function (e) {
-        if (e.target.id === 'custom_domain') {
-            syncDomainEditor();
-        }
-    });
-    syncDomainEditor();
-});
-
-function toggleSubdomainEdit() {
-    const urlDisplay = document.getElementById('url-display');
-    const subdomainEdit = document.getElementById('subdomain-edit');
-    
-    if (urlDisplay.classList.contains('hidden')) {
-        urlDisplay.classList.remove('hidden');
-        subdomainEdit.classList.add('hidden');
-    } else {
-        urlDisplay.classList.add('hidden');
-        subdomainEdit.classList.remove('hidden');
-        document.getElementById('new_subdomain').focus();
-    }
-}
+initScheduleUrl(RoleEditConfig.addressSetup);
 
 function testImport() {
     // Collect URLs from the new structure
