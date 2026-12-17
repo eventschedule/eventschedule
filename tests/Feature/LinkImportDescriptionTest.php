@@ -286,6 +286,23 @@ class LinkImportDescriptionTest extends TestCase
         $this->assertSame('', (string) $response->json('parsed.0.event_details'));
     }
 
+    /** An article in the footer or a sidebar is not the page's main content, however long it is. */
+    public function test_an_article_in_the_footer_is_not_taken_for_the_page(): void
+    {
+        $news = str_repeat('Our newsletter has the latest news from the venue and its partners. ', 10);
+        $this->servePage('<html><head><title>Whats on</title></head><body>'
+            .'<div><h1>Jazz Night 20 October</h1><p>'.self::FULL.'</p><p>'.self::SECOND.'</p><p>'.self::SECOND.'</p></div>'
+            .'<footer><article><h2>Latest news</h2><p>'.$news.'</p></article></footer></body></html>');
+        $this->withAi();
+
+        $this->parse()->assertOk();
+
+        $this->assertSame(['parse'], $this->stages);
+        $this->assertStringContainsString('Jazz Night 20 October', $this->prompts[0]);
+        $this->assertStringContainsString(self::FULL, $this->prompts[0]);
+        $this->assertStringNotContainsString('Our newsletter has the latest news', $this->prompts[0]);
+    }
+
     public function test_the_copy_check_reads_words_not_markup(): void
     {
         $page = "Jazz Night\n".self::FULL."\n".self::SECOND;

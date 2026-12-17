@@ -593,10 +593,11 @@ class LinkImportService
             $node->parentNode?->removeChild($node);
         }
 
-        // Prefer what the page itself calls its main content, when that is not just a stub.
+        // Prefer what the page itself calls its main content, when that is not just a stub. An
+        // article in the page's header, footer or a sidebar (a news or "related" widget) is not it.
         $body = $document->getElementsByTagName('body')->item(0) ?? $document->documentElement;
         $root = $body;
-        foreach (['//main', '//*[@role="main"]', '//article'] as $query) {
+        foreach (['//main', '//*[@role="main"]', '//article[not(ancestor::header or ancestor::footer or ancestor::aside)]'] as $query) {
             $candidate = $xpath->query($query)->item(0);
             if ($candidate && mb_strlen(trim($candidate->textContent)) > 500) {
                 $root = $candidate;
