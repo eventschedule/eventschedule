@@ -20,6 +20,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -207,6 +208,29 @@ class BackupRestoreRowsTest extends TestCase
         $map = EventSeatingMap::whereRelation('event', 'creator_role_id', $restored->id)->sole();
         $this->assertSame([1, 90], [(int) $map->orphan_rule_min_gap, (int) $map->orphan_rule_lift_pct]);
         $this->assertSame($seats[1]->id, (int) SeatingSeat::where('event_seating_map_id', $map->id)->sole()->source_seat_id);
+    }
+
+    /** One bad value on every seat is one report, not one per seat. */
+    public function test_seats_the_database_refuses_are_reported_once(): void
+    {
+        $role = $this->createRole($this->createOwner());
+
+        Exceptions::fake();
+
+        $restored = $this->roundTrip($role, function (array $data) {
+            $data['schedules'][0]['seating_plans'] = [[
+                '_ref_id' => 1, 'name' => 'Hall',
+                'levels' => [['_ref_id' => 1, 'name' => 'Floor']],
+                'sections' => [['_ref_id' => 1, '_level_ref_id' => 1, 'name' => 'Stalls']],
+                'seats' => array_map(fn ($i) => ['_ref_id' => $i, '_section_ref_id' => 1, 'seat_label' => 'longer than its column '.$i], range(1, 5)),
+            ]];
+
+            return $data;
+        });
+
+        $plan = SeatingPlan::where('role_id', $restored->id)->sole();
+        $this->assertSame(0, SeatingSeat::where('seating_plan_id', $plan->id)->count());
+        Exceptions::assertReportedCount(1);
     }
 
     /** A flyer that is a picture on another site is an address, and needs no file in the archive. */

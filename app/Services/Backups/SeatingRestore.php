@@ -281,6 +281,8 @@ final class SeatingRestore
 
     private static function insertSeats(array $rows, array $refIds, array $ownerAttrs, array &$idMap, bool $isMap): void
     {
+        $firstRefused = null;
+
         foreach (array_chunk($rows, 500, true) as $chunk) {
             try {
                 SeatingSeat::insert(array_values($chunk));
@@ -291,13 +293,18 @@ final class SeatingRestore
                     try {
                         SeatingSeat::insert($row);
                     } catch (QueryException $refused) {
-                        report($refused);
+                        $firstRefused ??= $refused;
                         unset($refIds[$i]);
                     }
                 }
             }
         }
         $refIds = array_values($refIds);
+
+        // Reported once for the plan: one bad value on every seat is one problem, not thousands.
+        if ($firstRefused) {
+            report($firstRefused);
+        }
 
         if (! $isMap && array_filter($refIds, fn ($ref) => $ref !== null)) {
             // insert() returns no ids. The plan was created moments ago and nothing else writes to
