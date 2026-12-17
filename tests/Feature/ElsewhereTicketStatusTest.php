@@ -322,4 +322,41 @@ class ElsewhereTicketStatusTest extends TestCase
         $this->assertSame('not_started', $offer(['@type' => 'Offer', 'price' => '60', 'validFrom' => Carbon::now()->addDays(3)->toIso8601String()])['status']);
         $this->assertSame('', $offer(['@type' => 'Offer', 'price' => '60', 'availability' => 'https://schema.org/InStock'])['status']);
     }
+
+    public function test_one_tier_sold_out_or_opening_later_does_not_say_it_for_the_whole_event(): void
+    {
+        $offer = fn (array $offers) => (new \ReflectionMethod(JsonLdEventUtils::class, 'offer'))->invoke(null, $offers);
+        $later = Carbon::now()->addDays(10)->toIso8601String();
+        $past = Carbon::now()->subDays(10)->toIso8601String();
+
+        // An early-bird tier sold out while General is on sale: the event is on sale, in either order.
+        $this->assertSame('', $offer([
+            ['@type' => 'Offer', 'price' => '20', 'availability' => 'https://schema.org/SoldOut'],
+            ['@type' => 'Offer', 'price' => '30', 'availability' => 'https://schema.org/InStock'],
+        ])['status']);
+        $this->assertSame('', $offer([
+            ['@type' => 'Offer', 'price' => '30'],
+            ['@type' => 'Offer', 'price' => '20', 'availability' => 'https://schema.org/SoldOut'],
+        ])['status']);
+
+        // A door ticket that opens on the day, beside one on sale now.
+        $this->assertSame('', $offer([
+            ['@type' => 'Offer', 'price' => '20', 'validFrom' => $past],
+            ['@type' => 'Offer', 'price' => '30', 'validFrom' => $later],
+        ])['status']);
+
+        // Sold out only when every tier is; not on sale yet when none is on sale and one opens later.
+        $this->assertSame('sold_out', $offer([
+            ['@type' => 'Offer', 'price' => '20', 'availability' => 'https://schema.org/SoldOut'],
+            ['@type' => 'Offer', 'price' => '30', 'availability' => 'SoldOut'],
+        ])['status']);
+        $this->assertSame('not_started', $offer([
+            ['@type' => 'Offer', 'price' => '20', 'availability' => 'https://schema.org/SoldOut'],
+            ['@type' => 'Offer', 'price' => '30', 'validFrom' => $later],
+        ])['status']);
+        $this->assertSame('not_started', $offer([
+            ['@type' => 'Offer', 'price' => '20', 'availability' => 'https://schema.org/PreOrder'],
+            ['@type' => 'Offer', 'price' => '30', 'validFrom' => $later],
+        ])['status']);
+    }
 }
