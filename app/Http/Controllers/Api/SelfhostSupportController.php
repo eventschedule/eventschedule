@@ -99,9 +99,9 @@ class SelfhostSupportController extends Controller
     public const PRESENCE_SECONDS = 120;
 
     /**
-     * Is this server taking selfhost support? The nexus only, and the operator can turn it off
-     * with SELFHOST_SUPPORT_ACCEPTING=false: an install that hears "not accepting" hides the
-     * feature for a day and points its admin at the support email instead.
+     * Is this server taking selfhost support? The nexus only, and only once the operator opens
+     * it with SELFHOST_SUPPORT_ACCEPTING=true (closed when it is unset): an install that hears
+     * "not accepting" hides the feature for a day and points its admin at the support email.
      */
     public static function accepting(): bool
     {

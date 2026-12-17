@@ -22,10 +22,11 @@ use Illuminate\Support\Str;
  * 1. config('app.selfhost_support_chat') (SELFHOST_SUPPORT_CHAT), off by default. While off this
  *    class reaches nothing: no route answers, the sidebar and the admin navigation are as before,
  *    and no request is ever made.
- * 2. The nexus's own answer. Nothing here calls the nexus on a page view or by itself: the first
- *    call is an admin opening the Support page. A "not taking questions" answer (404) hides the
- *    feature for OFF_HOURS, and the page points at the support email. Unreachable is not "off":
- *    a network blip must not hide it.
+ * 2. The nexus's own answer, which is "not taking questions" unless the nexus sets
+ *    SELFHOST_SUPPORT_ACCEPTING=true. Nothing here calls the nexus on a page view or by itself:
+ *    the first call is an admin opening the Support page. A "not taking questions" answer (404)
+ *    hides the feature for OFF_HOURS, and the page points at the support email. Unreachable is
+ *    not "off": a network blip must not hide it.
  *
  * The identity is a key pair of its own (support_instance_id / support_secret), minted when an
  * admin sends the first message, never federation's: minting federation's id would stop the

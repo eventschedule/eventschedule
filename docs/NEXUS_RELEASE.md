@@ -115,6 +115,18 @@ included.
 A new secret goes in the console as an **encrypted, app-level** variable, never in a stored spec
 file.
 
+## Unreleased: the selfhost support intake stays closed (2026-12-17)
+
+**What ships:** the nexus's half of selfhost support (`Api\SelfhostSupportController`, the
+`/api/selfhost-support/*` routes that selfhosted installs' servers call) is closed unless
+`SELFHOST_SUPPORT_ACCEPTING=true` is in the app spec: every route answers 404, and an install that
+asks hides its Support page for a day and points its admin at the support email. Until 2026-12-17
+it defaulted to open. Nothing changes at deploy: no install has the install side switched on
+(`SELFHOST_SUPPORT_CHAT` is off by default).
+
+**To launch it:** add `SELFHOST_SUPPORT_ACCEPTING=true` to the app spec, then deploy. To close it
+again, remove the variable (never save it blank).
+
 ## Unreleased: the Participants tab, booking details (issue #142, 2026-11-28)
 
 **What ships:** a Participants tab on a schedule's admin pages, shown only where its own events

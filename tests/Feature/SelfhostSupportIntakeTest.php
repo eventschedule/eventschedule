@@ -81,6 +81,23 @@ class SelfhostSupportIntakeTest extends TestCase
         ]);
     }
 
+    /**
+     * The nexus takes selfhost questions only once it is launched on purpose: with
+     * SELFHOST_SUPPORT_ACCEPTING unset the switch reads closed, and nothing answers.
+     */
+    public function test_the_nexus_is_closed_unless_the_switch_is_set(): void
+    {
+        if (env('SELFHOST_SUPPORT_ACCEPTING') !== null) {
+            $this->markTestSkipped('SELFHOST_SUPPORT_ACCEPTING is set in this environment.');
+        }
+
+        $config = require config_path('app.php');
+        $this->assertFalse($config['selfhost_support_accepting']);
+
+        config(['app.selfhost_support_accepting' => $config['selfhost_support_accepting']]);
+        $this->getJson('/api/selfhost-support/status')->assertNotFound();
+    }
+
     public function test_nothing_answers_when_the_nexus_is_not_taking_questions(): void
     {
         config(['app.selfhost_support_accepting' => false]);

@@ -164,8 +164,9 @@ return [
     // install talks to eventschedule.com and this one is not on that list yet.
     'selfhost_support_chat' => (bool) env('SELFHOST_SUPPORT_CHAT', false),
     // The nexus's half: whether eventschedule.com takes those questions
-    // (Api\SelfhostSupportController::accepting()). Only read on the nexus.
-    'selfhost_support_accepting' => (bool) env('SELFHOST_SUPPORT_ACCEPTING', true),
+    // (Api\SelfhostSupportController::accepting()). Only read on the nexus, and closed unless
+    // SELFHOST_SUPPORT_ACCEPTING=true is set there: it opens when it is launched on purpose.
+    'selfhost_support_accepting' => (bool) env('SELFHOST_SUPPORT_ACCEPTING', false),
     'trial_days' => (int) env('TRIAL_DAYS', 7),
     'search_exclude_country' => env('SEARCH_EXCLUDE_COUNTRY', ''),
 
