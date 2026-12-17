@@ -269,6 +269,23 @@ class LinkImportDescriptionTest extends TestCase
         $this->assertTrue($response->json('parsed.0.summary_only'));
     }
 
+    /**
+     * A page's meta description is often the site's tagline. It may stand in for the event's
+     * description only when it holds the summary the event data gave; with none, it proves nothing.
+     */
+    public function test_with_no_description_in_the_event_data_the_sites_meta_description_is_not_taken(): void
+    {
+        $tagline = 'Buy tickets for concerts, comedy and theatre across the city, every night of the week.';
+        $this->servePage('<html><head><title>Jazz Night</title><meta name="description" content="'.$tagline.'">'
+            .'<meta property="og:description" content="'.$tagline.'">'
+            .'<script type="application/ld+json">'.json_encode($this->ldEvent(['description' => ''])).'</script></head>'
+            .'<body><main><h1>Jazz Night</h1></main></body></html>');
+
+        $response = $this->parse()->assertOk();
+
+        $this->assertSame('', (string) $response->json('parsed.0.event_details'));
+    }
+
     public function test_the_copy_check_reads_words_not_markup(): void
     {
         $page = "Jazz Night\n".self::FULL."\n".self::SECOND;

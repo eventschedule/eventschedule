@@ -60,8 +60,14 @@ class FullDescription
         $best = null;
         $bestLength = mb_strlen($currentKey);
 
-        foreach (self::candidates($xpath) as [$plain, $markdown]) {
+        foreach (self::candidates($xpath) as [$plain, $markdown, $isMeta]) {
             $key = self::key($plain);
+
+            // A page's meta description is often the site's tagline: it stands in for the event's
+            // only when it holds the summary the event data gave.
+            if ($isMeta && $currentKey === '') {
+                continue;
+            }
 
             if (mb_strlen($key) > $bestLength && ($currentKey === '' || str_contains($key, $currentKey))) {
                 $best = $markdown;
@@ -132,7 +138,7 @@ class FullDescription
         return $total > 0 && $found / $total >= self::COPIED;
     }
 
-    /** @return iterable<array{0: string, 1: string}> each candidate as plain text and as markdown */
+    /** @return iterable<array{0: string, 1: string, 2: bool}> each candidate as plain text and as markdown, and whether it is the page's meta description */
     private static function candidates(\DOMXPath $xpath): iterable
     {
         foreach ($xpath->query('//*[@itemprop="description"]') ?: [] as $node) {
@@ -142,7 +148,7 @@ class FullDescription
 
             if (strtolower($node->nodeName) === 'meta') {
                 $plain = trim($node->getAttribute('content'));
-                yield [$plain, $plain];
+                yield [$plain, $plain, false];
 
                 continue;
             }
@@ -156,13 +162,13 @@ class FullDescription
                 ? trim(MarkdownUtils::convertHtmlToMarkdown($html))
                 : trim(html_entity_decode($node->textContent, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 
-            yield [$node->textContent, $markdown];
+            yield [$node->textContent, $markdown, false];
         }
 
         foreach (['//meta[@property="og:description"]/@content', '//meta[@name="description"]/@content'] as $query) {
             $node = $xpath->query($query)->item(0);
             if ($node && ($plain = trim($node->textContent)) !== '') {
-                yield [$plain, $plain];
+                yield [$plain, $plain, true];
             }
         }
     }
