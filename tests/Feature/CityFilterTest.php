@@ -249,6 +249,23 @@ class CityFilterTest extends TestCase
         $this->assertStringNotContainsString('this.selectedCity || this.showFreeOnly', $script);
     }
 
+    /**
+     * A payload is cached under the city it was asked for (v1.0.156 review): the key was built
+     * before the cached copy was drawn, and the address after, once that copy had said the list
+     * is too long to load whole, so a city's list was stored under the key of the whole list
+     * and drawn as "All cities" on the next visit.
+     */
+    public function test_a_payload_is_cached_under_the_city_it_was_asked_for(): void
+    {
+        $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
+
+        $this->assertSame(2, substr_count($script, 'const filterParams = this.fetchFilterParams();'), 'read once, in both loaders');
+        $this->assertSame(2, substr_count($script, "url += '&lang=' + encodeURIComponent(this.languageCode) + filterParams;"));
+        $this->assertStringContainsString('_${cacheKeySuffix}${filterParams}`;', $script);
+        $this->assertStringContainsString('_list${this.listAnchor}${filterParams}`;', $script);
+        $this->assertSame(2, substr_count($script, 'this.fetchFilterParams()'), 'and nowhere else');
+    }
+
     public function test_the_picture_of_a_schedule_carries_the_same_city_fields(): void
     {
         $this->listedAt($this->manchester, ['name' => 'Gig']);

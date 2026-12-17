@@ -4418,9 +4418,13 @@ const calendarApp = createApp({
             }
 
             const cacheKeySuffix = month + '_' + year;
+            // Read once, for the key and the address alike: the cached copy drawn below can turn
+            // the city on (applyCityMeta()), and a city's payload was then stored under the key
+            // of the whole list.
+            const filterParams = this.fetchFilterParams();
             // The language is part of the key: without it, toggling EN/HE repainted the previous
             // language's names from cache before the fetch resolved.
-            const cacheKey = `es_cal_${this.route}_${this.subdomain}_${this.languageCode}_${cacheKeySuffix}${this.fetchFilterParams()}`;
+            const cacheKey = `es_cal_${this.route}_${this.subdomain}_${this.languageCode}_${cacheKeySuffix}${filterParams}`;
 
             // Show cached data immediately if available
             try {
@@ -4457,7 +4461,7 @@ const calendarApp = createApp({
                 const separator = url.includes('?') ? '&' : '?';
                 url += separator + 'month=' + month + '&year=' + year;
                 if (this.route === 'guest') {
-                    url += '&lang=' + encodeURIComponent(this.languageCode) + this.fetchFilterParams();
+                    url += '&lang=' + encodeURIComponent(this.languageCode) + filterParams;
                 }
 
                 this.loadFailed = false;
@@ -4516,7 +4520,9 @@ const calendarApp = createApp({
                 return this.fetchCalendarEventsForMonth(this.pageMonth, this.pageYear);
             }
 
-            const cacheKey = `es_cal_${this.route}_${this.subdomain}_${this.languageCode}_list${this.listAnchor}${this.fetchFilterParams()}`;
+            // Read once, for the key and the address alike (fetchCalendarEventsForMonth()).
+            const filterParams = this.fetchFilterParams();
+            const cacheKey = `es_cal_${this.route}_${this.subdomain}_${this.languageCode}_list${this.listAnchor}${filterParams}`;
 
             // Show cached data immediately if available
             try {
@@ -4559,7 +4565,7 @@ const calendarApp = createApp({
                     url += '&month=' + anchorMonth + '&year=' + anchorYear;
                 }
                 if (this.route === 'guest') {
-                    url += '&lang=' + encodeURIComponent(this.languageCode) + this.fetchFilterParams();
+                    url += '&lang=' + encodeURIComponent(this.languageCode) + filterParams;
                 }
 
                 this.loadFailed = false;

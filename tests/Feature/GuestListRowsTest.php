@@ -1024,7 +1024,7 @@ class GuestListRowsTest extends TestCase
         $this->assertStringContainsString("return this.listTruncated && this.dateFrom > this.lastLoadedDate ? month : '';", $script);
         $this->assertStringContainsString("if (month <= this.scheduleDay(0).slice(0, 7)) return '';", $script);
         $this->assertStringContainsString("url += '&month=' + anchorMonth + '&year=' + anchorYear;", $script);
-        $this->assertStringContainsString('_list${this.listAnchor}${this.fetchFilterParams()}', $script, 'its own cached copy');
+        $this->assertStringContainsString('_list${this.listAnchor}${filterParams}', $script, 'its own cached copy');
         $this->assertStringContainsString("const anchor = this.currentView === 'list' ? this.wantedListAnchor : this.listAnchor;", $script);
         $this->assertStringContainsString('if (until > endDate) endDate.setTime(until.getTime());', $script);
 
