@@ -16,13 +16,23 @@ final class CustomFieldsEditor
     public function __construct(private Role $role, private string $secondNameLabel) {}
 
     /**
-     * The fields, in the owner's order.
+     * The fields, in the owner's order: as posted, after a save the server refused (the row drew
+     * the stored ones, so a field added was gone, one changed was back and one removed was there
+     * again, and the next save stored that), otherwise as stored. A row that is not a field, or a
+     * value that is not text (a hand-made post), is left out.
      *
      * @return array<string, array<string, mixed>>
      */
     public function fields(): array
     {
-        return $this->role->event_custom_fields ?? [];
+        if (! session()->hasOldInput('event_custom_fields_submitted')) {
+            return $this->role->event_custom_fields ?? [];
+        }
+
+        return collect((array) old('event_custom_fields', []))
+            ->filter(fn ($field) => is_array($field))
+            ->map(fn (array $field) => array_filter($field, 'is_scalar'))
+            ->all();
     }
 
     /**
@@ -44,13 +54,14 @@ final class CustomFieldsEditor
     public function setup(): array
     {
         return [
-            // A field added on the page is new_<n>, past every new_ key the schedule holds.
+            // A field added on the page is new_<n>, past every new_ key the schedule holds and,
+            // after a refused save, every one the page had posted.
             'eventCustomFieldCounter' => max(array_map(function ($key) {
-                return str_starts_with($key, 'new_') ? (int) substr($key, 4) + 1 : 0;
-            }, array_keys($this->role->event_custom_fields ?? ['_' => 0]))),
-            // The numbers ({custom_1} to {custom_10}) the stored fields hold, as numbers: a save
+                return str_starts_with((string) $key, 'new_') ? (int) substr((string) $key, 4) + 1 : 0;
+            }, array_merge(['_'], array_keys($this->role->event_custom_fields ?? []), array_keys($this->fields())))),
+            // The numbers ({custom_1} to {custom_10}) the fields drawn hold, as numbers: a save
             // from the form stores them as the text it posted, and the page compares numbers.
-            'usedEventFieldIndices' => array_values(array_filter(array_map(fn ($f) => (int) ($f['index'] ?? 0), $this->role->event_custom_fields ?? []))),
+            'usedEventFieldIndices' => array_values(array_filter(array_map(fn ($f) => (int) ($f['index'] ?? 0), $this->fields()))),
             'aiPromptExamples' => array_map(fn ($i) => __("messages.ai_prompt_example_$i"), range(1, 20)),
             'eventFieldRegexPresets' => $this->regexPresets(),
             'eventFieldFilterableTypes' => Role::FILTERABLE_CUSTOM_FIELD_TYPES,

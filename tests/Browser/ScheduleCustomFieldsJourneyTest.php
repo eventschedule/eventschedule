@@ -508,4 +508,65 @@ class ScheduleCustomFieldsJourneyTest extends DuskTestCase
             $this->assertSame('→ {custom_4}', $this->row($browser, 'new_5')['variable']);
         });
     }
+
+    /**
+     * A save the server refuses for another field brings the fields back as they were typed: the row
+     * drew what was stored, so a field added was gone, a field changed was back and a field removed
+     * was there again, and the next save stored that.
+     */
+    public function test_a_refused_save_brings_the_fields_back_as_typed(): void
+    {
+        $other = new Role;
+        $other->forceFill([
+            'subdomain' => 'takenfields', 'user_id' => $this->owner->id, 'type' => 'talent', 'name' => 'Taken',
+            'email' => 'takenfields@gmail.com', 'timezone' => 'America/New_York', 'email_verified_at' => now(),
+        ])->save();
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser);
+            $this->add($browser);
+            $this->set($browser, 'new_5', 'input[name$="[name]"]', 'Shoe size');
+            $this->set($browser, 'new_5', 'select[data-action="toggle-field-options"]', 'dropdown');
+            $this->set($browser, 'new_5', 'input[name$="[options]"]', 'S, M');
+            $this->set($browser, 'gear', 'input[name$="[name]"]', 'Kit');
+            $this->set($browser, 'gear', '[data-action="custom-field-private-toggle"]', '0');
+            $this->set($browser, 'size', '[data-action="custom-field-filter-toggle"]', '0');
+            $this->remove($browser, 'new_4');
+            $browser->script('window.toggleSubdomainEdit(); var s = document.getElementById("new_subdomain"); s.value = "takenfields"; s.dispatchEvent(new Event("input", { bubbles: true }));');
+            $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
+            $browser->waitUntil('document.readyState === "complete" && window.FormKit !== undefined && window.FormKit.isArmed() && document.querySelector("ul.text-red-600, ul.text-red-400") !== null', 30)->pause(300);
+
+            $s = $this->state($browser);
+            $this->assertSame(['gear', 'size', 'new_5'], $s['keys'], 'the field added is back and the one removed is not');
+            $this->assertSame(['1', '3', '2'], $s['indices']);
+            $this->assertSame('Kit', $this->js($browser, 'document.querySelector("[name=\"event_custom_fields[gear][name]\"]").value'));
+            $gear = $this->row($browser, 'gear');
+            $this->assertFalse($this->js($browser, 'document.getElementById("event_field_private_gear").checked'));
+            $this->assertNull($gear['help']);
+            $this->assertFalse($this->js($browser, 'document.getElementById("event_field_filter_size").checked'));
+            $new = $this->row($browser, 'new_5');
+            $this->assertSame('Shoe size', $new['inputs'][0][4]);
+            $this->assertSame('dropdown', $new['inputs'][1][4]);
+            $this->assertTrue($new['options']);
+            $this->assertSame('→ {custom_2}', $new['variable']);
+
+            // A field added now takes the next key and a free number.
+            $this->add($browser);
+            $s = $this->state($browser);
+            $this->assertSame('new_6', end($s['keys']));
+            $this->assertSame('4', end($s['indices']));
+            $this->remove($browser, 'new_6');
+
+            $browser->script('var s = document.getElementById("new_subdomain"); s.value = "fieldsvenue"; s.dispatchEvent(new Event("input", { bubbles: true }));');
+            $this->save($browser);
+        });
+
+        $fields = $this->venue->fresh()->event_custom_fields;
+        $this->assertSame(['gear', 'size', 'new_5'], array_keys($fields));
+        $this->assertSame('Kit', $fields['gear']['name']);
+        $this->assertFalse($fields['gear']['private']);
+        $this->assertFalse($fields['size']['filter']);
+        $this->assertSame(['Shoe size', 'dropdown', 'S,M'], [$fields['new_5']['name'], $fields['new_5']['type'], $fields['new_5']['options']]);
+        $this->assertEquals(2, $fields['new_5']['index']);
+    }
 }
