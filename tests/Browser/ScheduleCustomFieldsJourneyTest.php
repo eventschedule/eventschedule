@@ -271,6 +271,12 @@ class ScheduleCustomFieldsJourneyTest extends DuskTestCase
             $this->assertSame([true, false, true], [$r['options'], $r['regex'], $r['filter']]);
             $this->assertTrue($this->js($browser, 'document.getElementById("event_field_filter_new_5").checked'), 'an option list is a filter until the owner says otherwise');
 
+            $this->set($browser, 'new_5', 'select[data-action="toggle-field-options"]', 'multiselect');
+            $r = $this->row($browser, 'new_5');
+            $this->assertSame([true, false, true], [$r['options'], $r['regex'], $r['filter']]);
+            $this->assertTrue($this->js($browser, 'document.getElementById("event_field_filter_new_5").checked'));
+            $this->assertNull($r['help'], 'a list needs no advice about spelling');
+
             $this->set($browser, 'new_5', 'select[data-action="toggle-field-options"]', 'multiline_string');
             $r = $this->row($browser, 'new_5');
             $this->assertSame([false, true, false], [$r['options'], $r['regex'], $r['filter']]);
@@ -279,6 +285,7 @@ class ScheduleCustomFieldsJourneyTest extends DuskTestCase
                 $this->set($browser, 'new_5', 'select[data-action="toggle-field-options"]', $type);
                 $r = $this->row($browser, 'new_5');
                 $this->assertSame([false, false, false], [$r['options'], $r['regex'], $r['filter']], $type);
+                $this->assertNull($r['help'], 'a Yes/No that is not on the event page needs no note');
             }
             $this->set($browser, 'new_5', 'select[data-action="toggle-field-options"]', 'string');
             $r = $this->row($browser, 'new_5');
@@ -329,9 +336,13 @@ class ScheduleCustomFieldsJourneyTest extends DuskTestCase
             $this->set($browser, 'new_5', '.event-field-regex-test', 'Café');
             $this->assertSame('✓ '.__('messages.field_regex_matches'), $this->row($browser, 'new_5')['result'][0]);
 
+            // A preset chosen beside a sample is tried on it at once.
+            $this->set($browser, 'new_5', '[data-action="custom-field-regex-preset"]', '[0-9]+');
+            $this->assertSame('✗ '.__('messages.field_regex_does_not_match'), $this->row($browser, 'new_5')['result'][0]);
+
             // The empty preset leaves the pattern alone; a saved row's preset list is the server's.
             $this->set($browser, 'new_5', '[data-action="custom-field-regex-preset"]', '');
-            $this->assertSame('\p{L}+', $this->js($browser, 'document.querySelector("[name=\"event_custom_fields[new_5][regex]\"]").value'));
+            $this->assertSame('[0-9]+', $this->js($browser, 'document.querySelector("[name=\"event_custom_fields[new_5][regex]\"]").value'));
             $this->set($browser, 'gear', '[data-action="custom-field-regex-preset"]', '[0-9]+');
             $this->assertSame('[0-9]+', $this->js($browser, 'document.querySelector("[name=\"event_custom_fields[gear][regex]\"]").value'));
             $this->set($browser, 'gear', '.event-field-regex-test', '7');
@@ -397,6 +408,8 @@ class ScheduleCustomFieldsJourneyTest extends DuskTestCase
             $this->assertTrue($this->js($browser, 'document.getElementById("section-subschedules").offsetParent !== null'));
             $this->assertFalse($this->js($browser, 'document.getElementById("section-engagement").offsetParent !== null'));
             $this->assertFalse($this->js($browser, 'document.getElementById("customize-tab-custom-fields").hidden'));
+            // Brought into view: the page, at its top before the press, moved down to the row.
+            $this->assertGreaterThan(100, $this->js($browser, 'window.scrollY'), 'scrolled to the row');
             $this->assertTrue($this->js($browser, '(function () { var r = document.getElementById("event-custom-fields-container").getBoundingClientRect(); return r.top < window.innerHeight && r.bottom > 0; })()'), 'brought into view');
         });
     }
@@ -408,6 +421,7 @@ class ScheduleCustomFieldsJourneyTest extends DuskTestCase
 
             // The field with no number is dropped first: Sortable calls its onEnd, which numbers it.
             $this->assertTrue($this->js($browser, 'typeof Sortable !== "undefined" && !! Sortable.get(document.getElementById("event-custom-fields-container"))'));
+            $this->assertSame(['.custom-field-drag-handle', 150, 'opacity-50'], $this->js($browser, '(function () { var o = Sortable.get(document.getElementById("event-custom-fields-container")).options; return [o.handle, o.animation, o.ghostClass]; })()'));
             $browser->script('
                 var c = document.getElementById("event-custom-fields-container");
                 var legacy = c.querySelector("[data-field-key=\"new_4\"]");
