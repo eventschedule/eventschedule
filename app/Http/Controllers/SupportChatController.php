@@ -68,6 +68,7 @@ class SupportChatController extends Controller
                 'id' => $msg->id,
                 'body' => $msg->body,
                 'is_from_admin' => $msg->is_from_admin,
+                'emoji' => SupportMessage::emojiCount($msg->body),
                 'created_at' => $msg->created_at->toIso8601String(),
             ]);
 
@@ -130,6 +131,7 @@ class SupportChatController extends Controller
                 'id' => $message->id,
                 'body' => $message->body,
                 'is_from_admin' => false,
+                'emoji' => SupportMessage::emojiCount($message->body),
                 'created_at' => $message->created_at->toIso8601String(),
             ],
         ]);
@@ -297,6 +299,8 @@ class SupportChatController extends Controller
                     'last_message_preview' => Str::limit(
                         $conv->latestMessage->body ?? '', 80
                     ),
+                    // The preview names no sender, so our own 👍 read as the customer's.
+                    'last_from_admin' => (bool) ($conv->latestMessage->is_from_admin ?? false),
                     'unread_count' => $conv->unread_count, // @phpstan-ignore property.notFound (an alias the query selects)
                 ];
             });
@@ -324,6 +328,8 @@ class SupportChatController extends Controller
                     ? ($msg->user->name ?? 'Admin')
                     : ($msg->user->name ?? $conversation->displayName()),
                 'read' => $msg->read_at !== null,
+                // Drawn large and without a bubble when the message is only emoji.
+                'emoji' => SupportMessage::emojiCount($msg->body),
                 // What a selfhost admin chose to attach: shown as text, never as markup.
                 'logs' => $msg->is_from_admin ? null : $msg->logs,
                 'created_at' => $msg->created_at->toIso8601String(),
@@ -412,6 +418,7 @@ class SupportChatController extends Controller
                 'is_from_admin' => true,
                 'sender_name' => auth()->user()->name ?? 'Admin',
                 'read' => false,
+                'emoji' => SupportMessage::emojiCount($message->body),
                 'created_at' => $message->created_at->toIso8601String(),
             ],
         ]);

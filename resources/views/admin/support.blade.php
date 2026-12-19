@@ -249,6 +249,17 @@
               background: var(--brand-button-bg);
               color: #fff;
             }
+            /* Only emoji (the server's `emoji` count): no bubble, drawn large, on its own side. */
+            .sup-bubble.is-emoji,
+            .sup-msg.is-mine .sup-bubble.is-emoji {
+              border-radius: 0;
+              padding: 0 0.125rem;
+              background: none;
+              font-size: 2.25rem;
+              line-height: 1.15;
+              color: rgb(var(--ap-ink));
+            }
+            .sup-bubble.is-emoji.is-few { font-size: 1.75rem; }
             .sup-logs {
               max-width: min(34rem, 80%);
               margin-top: 0.25rem;
@@ -286,6 +297,24 @@
               max-height: 8rem;
               resize: none;
             }
+            /* The one-press 👍, offered while the box is empty, before Send. */
+            .sup-thumb {
+              display: inline-flex;
+              flex-shrink: 0;
+              align-items: center;
+              justify-content: center;
+              width: 2.75rem;
+              height: 2.75rem;
+              border: 1px solid rgb(var(--ap-border-strong));
+              border-radius: 9999px;
+              background: transparent;
+              font-size: 1.25rem;
+              line-height: 1;
+              transition: all 0.2s;
+            }
+            .sup-thumb:hover { border-color: var(--brand-blue); }
+            .sup-thumb:focus-visible { outline: none; border-color: var(--brand-blue); box-shadow: 0 0 0 3px var(--ap-focus-ring); }
+            .sup-thumb:disabled { opacity: 0.5; cursor: default; }
             .sup-empty {
               display: flex;
               flex: 1;
@@ -345,7 +374,7 @@
                                 <span v-if="conv.status === 'closed'" class="event-status">Closed</span>
                             </span>
                         </span>
-                        <span class="sup-conv-text"><bdi>@{{ conv.last_message_preview }}</bdi></span>
+                        <span class="sup-conv-text"><span v-if="conv.last_from_admin">You: </span><bdi>@{{ conv.last_message_preview }}</bdi></span>
                         <span class="sup-conv-time">@{{ formatTime(conv.last_message_at) }}</span>
                     </button>
                 </div>
@@ -417,7 +446,7 @@
                         <template v-for="(msg, idx) in conversationMessages" :key="msg.id">
                             <div v-if="showTimestamp(idx)" class="sup-stamp">@{{ formatGroupTime(msg.created_at) }}</div>
                             <div class="sup-msg" :class="{ 'is-mine': msg.is_from_admin }">
-                                <div class="sup-bubble" dir="auto" v-html="linkify(msg.body)"></div>
+                                <div class="sup-bubble" :class="{ 'is-emoji': msg.emoji > 0, 'is-few': msg.emoji > 1 }" dir="auto" v-html="linkify(msg.body)"></div>
                                 {{-- Error logs a selfhost admin reviewed and attached. Text only. --}}
                                 <details v-if="msg.logs" class="sup-logs">
                                     <summary>Error logs attached</summary>
@@ -432,6 +461,7 @@
                     <div class="sup-compose">
                         <textarea v-model="adminReplyText" @keydown.enter.exact.prevent="sendAdminReply" @input="sendTyping" rows="1" dir="auto" placeholder="Type a reply..." aria-label="Reply"
                             class="rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm text-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)]"></textarea>
+                        <button type="button" v-if="!adminReplyText.trim()" class="sup-thumb" @click="sendAdminReply('👍')" :disabled="adminSending" aria-label="Send a thumbs up" title="Send a thumbs up">👍</button>
                         <x-brand-button size="sm" @click="sendAdminReply" v-bind:disabled="!adminReplyText.trim()">Send</x-brand-button>
                     </div>
                 </template>
@@ -671,11 +701,11 @@
                             headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }
                         }).catch(() => {});
                     },
-                    sendAdminReply() {
-                        var text = this.adminReplyText.trim();
+                    sendAdminReply(quick) { // quick: a one-press reply (the 👍), which leaves the box alone
+                        var typed = typeof quick !== 'string', text = typed ? this.adminReplyText.trim() : quick;
                         if (!text || !this.selectedConversation || this.adminSending) return;
                         this.adminSending = true;
-                        this.adminReplyText = '';
+                        if (typed) this.adminReplyText = '';
                         this.lastTypingAt = 0;
                         this.adminFetch('/admin/support/' + this.selectedConversation.id + '/reply', {
                             method: 'POST',
@@ -692,7 +722,7 @@
                         })
                         .catch(() => {
                             this.adminSending = false;
-                            this.adminReplyText = text;
+                            if (typed) this.adminReplyText = text;
                         });
                     },
                     markRead(convId) {

@@ -110,6 +110,51 @@ class SupportReplyEmailTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    /** A 👍 answering a thanks is shown in the chat, and is never the whole of a "new reply" email. */
+    public function test_a_reply_that_is_only_an_emoji_is_not_emailed(): void
+    {
+        Mail::fake();
+        $admin = $this->createOwner(true);
+        $conversation = $this->guestConversation();
+
+        SupportMessage::create(['support_conversation_id' => $conversation->id, 'user_id' => $admin->id, 'body' => '👍', 'is_from_admin' => true]);
+        (new SendSupportReplyEmail($conversation->id))->handle();
+
+        Mail::assertNothingSent();
+
+        SupportMessage::create(['support_conversation_id' => $conversation->id, 'user_id' => $admin->id, 'body' => 'One more thing', 'is_from_admin' => true]);
+        (new SendSupportReplyEmail($conversation->id))->handle();
+
+        Mail::assertSent(SupportMessageNotification::class, 1);
+    }
+
+    /** The admin's page and the in-app widget draw an emoji-only message large, from this count. */
+    public function test_the_admin_payloads_say_when_a_message_is_only_emoji(): void
+    {
+        $admin = $this->createOwner(true);
+        $conversation = $this->guestConversation();
+        SupportMessage::create(['support_conversation_id' => $conversation->id, 'body' => 'Thanks!', 'is_from_admin' => false]);
+
+        $this->reply($admin, $conversation, '👍')->assertJsonPath('message.emoji', 1);
+
+        $this->adminActing($admin)
+            ->getJson(route('admin.support.messages', ['id' => UrlUtils::encodeId($conversation->id)]))
+            ->assertOk()
+            ->assertJsonPath('messages.0.emoji', 0)
+            ->assertJsonPath('messages.1.emoji', 1);
+    }
+
+    public function test_emoji_only_means_one_to_three_emoji_and_nothing_else(): void
+    {
+        foreach (['👍' => 1, '👍🏽' => 1, ' 👍 ' => 1, '🇺🇸' => 1, '👨‍👩‍👧' => 1, '❤️' => 1, '#️⃣' => 1, '🙏🙏' => 2, '👍 👍 👍' => 3] as $body => $count) {
+            $this->assertSame($count, SupportMessage::emojiCount($body), $body);
+        }
+
+        foreach (['thanks', 'ok 👍', '👍👍👍👍', '1', '#', '©', '❤', '', '12'] as $body) {
+            $this->assertSame(0, SupportMessage::emojiCount($body), $body);
+        }
+    }
+
     public function test_replies_already_emailed_are_not_repeated(): void
     {
         Mail::fake();

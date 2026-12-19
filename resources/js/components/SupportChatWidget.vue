@@ -186,7 +186,10 @@
                 <span class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#4E81FA] to-[#0EA5E9] text-[11px] font-semibold text-white" aria-hidden="true">
                   <span>ES</span>
                 </span>
-                <div class="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl rounded-bl-md bg-white px-4 py-2.5 text-sm shadow-sm ring-1 ring-gray-200/70 dark:bg-gray-800 dark:ring-white/5">
+                <div
+                  class="max-w-[80%] whitespace-pre-wrap break-words"
+                  :class="emojiClass(msg.body) || 'rounded-2xl rounded-bl-md bg-white px-4 py-2.5 text-sm shadow-sm ring-1 ring-gray-200/70 dark:bg-gray-800 dark:ring-white/5'"
+                >
                   <template v-for="(seg, sIdx) in segments(msg.body)" :key="sIdx">
                     <a v-if="seg.href" :href="seg.href" target="_blank" rel="noopener noreferrer nofollow" class="text-[#3565d8] underline dark:text-[#8fb0ff]">{{ seg.text }}</a>
                     <template v-else>{{ seg.text }}</template>
@@ -197,8 +200,11 @@
                 <component
                   :is="msg.failed ? 'button' : 'div'"
                   :type="msg.failed ? 'button' : undefined"
-                  class="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-gradient-to-br from-[#4E81FA] to-[#3b8ff5] px-4 py-2.5 text-start text-sm text-white shadow-sm"
-                  :class="{ 'opacity-60': msg.pending, 'ring-2 ring-red-400': msg.failed }"
+                  class="max-w-[80%] whitespace-pre-wrap break-words text-start"
+                  :class="[
+                    (!msg.failed && emojiClass(msg.body)) || 'rounded-2xl rounded-br-md bg-gradient-to-br from-[#4E81FA] to-[#3b8ff5] px-4 py-2.5 text-sm text-white shadow-sm',
+                    { 'opacity-60': msg.pending, 'ring-2 ring-red-400': msg.failed },
+                  ]"
                   @click="msg.failed && retry(msg.key)"
                 >
                   <template v-for="(seg, sIdx) in segments(msg.body)" :key="sIdx">
@@ -336,6 +342,22 @@ const PREVIEWED_KEY = 'es_support_chat_previewed';
 const GREETING_DELAY_MS = 30000;
 const ACTIVE_WINDOW_MS = 30 * 60 * 1000;
 const URL_PATTERN = /(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi;
+
+// One emoji: a keycap, a flag, or a pictograph with its skin tone, tags and ZWJ partners. A plain
+// digit, "#" or a text-style © is not one. Kept in step with SupportMessage::emojiCount().
+const EMOJI_PICTOGRAPH = '(?:\\p{Emoji_Presentation}\\uFE0F?|\\p{Extended_Pictographic}\\uFE0F)[\\u{1F3FB}-\\u{1F3FF}]?';
+const EMOJI_UNIT = '(?:[#*0-9]\\uFE0F?\\u20E3|\\p{Regional_Indicator}{2}|' + EMOJI_PICTOGRAPH
+  + '[\\u{E0020}-\\u{E007F}]*(?:\\u200D\\p{Extended_Pictographic}\\uFE0F?[\\u{1F3FB}-\\u{1F3FF}]?)*)';
+const EMOJI_ONLY = new RegExp('^(?:' + EMOJI_UNIT + '\\s*){1,3}$', 'u');
+const EMOJI_EACH = new RegExp(EMOJI_UNIT, 'gu');
+
+function emojiCount(text) {
+  const value = String(text || '').trim();
+  if (value === '' || value.length > 128 || !EMOJI_ONLY.test(value)) {
+    return 0;
+  }
+  return (value.match(EMOJI_EACH) || []).length;
+}
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default {
@@ -902,6 +924,14 @@ export default {
     },
 
     // ── Formatting ──
+
+    // A message that is only one to three emoji is drawn large with no bubble (a 👍 answering a
+    // thanks). The same rule as App\Models\SupportMessage::emojiCount(), which the email and the
+    // admin's own page use. A failed message keeps its bubble: the red ring is what says "retry".
+    emojiClass(text) {
+      const count = emojiCount(text);
+      return count === 0 ? '' : 'px-0.5 leading-[1.15] ' + (count > 1 ? 'text-[1.75rem]' : 'text-[2.25rem]');
+    },
 
     // Text and link runs, rendered by the template - never v-html.
     segments(text) {

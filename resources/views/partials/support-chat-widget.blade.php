@@ -95,11 +95,14 @@
             <template v-for="(msg, idx) in messages" :key="msg.id">
                 <div v-if="showTimestamp(idx)" class="text-center text-xs text-gray-400 dark:text-gray-500 py-1">@{{ formatGroupTime(msg.created_at) }}</div>
                 <div :class="msg.is_from_admin ? 'flex justify-start' : 'flex justify-end'">
+                    {{-- Only emoji (the server's `emoji` count, SupportMessage::emojiCount()): large, no bubble. --}}
                     <div :class="[
-                        'max-w-[80%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap break-words',
-                        msg.is_from_admin
-                            ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 chat-bubble-admin'
-                            : 'bg-[var(--brand-button-bg)] text-white chat-bubble-user'
+                        'max-w-[80%] whitespace-pre-wrap break-words',
+                        msg.emoji > 0
+                            ? 'px-0.5 leading-[1.15] ' + (msg.emoji > 1 ? 'text-[1.75rem]' : 'text-[2.25rem]')
+                            : 'rounded-2xl px-4 py-2.5 text-sm ' + (msg.is_from_admin
+                                ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 chat-bubble-admin'
+                                : 'bg-[var(--brand-button-bg)] text-white chat-bubble-user')
                     ]" v-html="linkify(msg.body)"></div>
                 </div>
             </template>

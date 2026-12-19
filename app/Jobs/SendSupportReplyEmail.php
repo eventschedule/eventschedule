@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\SupportMessageNotification;
 use App\Models\SupportConversation;
+use App\Models\SupportMessage;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -79,7 +80,9 @@ class SendSupportReplyEmail implements ShouldBeUniqueUntilProcessing, ShouldQueu
             ->orderBy('id')
             ->get();
 
-        if ($unread->isEmpty()) {
+        // A reply that is only an emoji (the 👍 that answers a thanks) is shown in the chat but
+        // is never the whole of an email: "New reply" holding one thumbs-up is noise.
+        if ($unread->every(fn ($message) => SupportMessage::emojiCount($message->body) > 0)) {
             return;
         }
 
