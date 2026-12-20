@@ -507,6 +507,14 @@ class GuestBrandingTest extends TestCase
         $this->assertFalse(method_exists(Role::class, 'showFooterStrip'));
     }
 
+    /** The ES mark is a flex box: in a right-to-left page it read "SE" until it was held left to right. */
+    public function test_the_credit_mark_reads_es_in_a_right_to_left_page(): void
+    {
+        $html = view('components.guest.credit', ['url' => 'https://eventschedule.com'])->render();
+
+        $this->assertStringContainsString('<span aria-hidden="true" class="es-foot-es" dir="ltr"><b>E</b>S</span>', $html);
+    }
+
     public function test_credit_chip_reason_names_the_case(): void
     {
         $free = $this->freeRole();

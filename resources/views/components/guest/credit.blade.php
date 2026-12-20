@@ -16,6 +16,8 @@
 @endphp
 {{-- Per the AAL license, please do not remove the link to Event Schedule --}}
 <a href="{{ $url }}" target="_blank" rel="noopener" title="{{ \App\Services\Schedules\SchedulePlan::creditChipTitle() }}" class="es-foot-credit">
-    <span aria-hidden="true" class="es-foot-es"><b>E</b>S</span>
+    {{-- dir="ltr": the mark is a flex box, and in a right-to-left page a flex box lays out its
+         two letters from the right, so it read "SE" (Hillel, 2026-12-20). --}}
+    <span aria-hidden="true" class="es-foot-es" dir="ltr"><b>E</b>S</span>
     <span>{!! $madeWith !!}</span>
 </a>
