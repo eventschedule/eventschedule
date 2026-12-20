@@ -11,4 +11,4 @@
 
 // Lowered by hand from 89.6 to 89.4 on 2026-12-20 (lane Q2): the RoleBillable entry of
 // tests/query-baseline.php came back (its line says why), which costs 0.25 until it goes again.
-return 89.4;
+return 89.7;

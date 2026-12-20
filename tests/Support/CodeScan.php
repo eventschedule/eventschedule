@@ -236,6 +236,40 @@ class CodeScan
         return $found;
     }
 
+    /**
+     * The first and last line of a method of the source, by its name, or null when it has none.
+     *
+     * @return array{0: int, 1: int}|null
+     */
+    public static function methodLines(string $source, string $method): ?array
+    {
+        $tokens = array_values(array_filter(
+            PhpToken::tokenize($source),
+            fn (PhpToken $t) => ! $t->is([T_WHITESPACE, T_COMMENT, T_DOC_COMMENT, T_OPEN_TAG, T_CLOSE_TAG, T_INLINE_HTML]),
+        ));
+
+        foreach ($tokens as $i => $t) {
+            if (! $t->is(T_FUNCTION) || ($tokens[$i + 1] ?? null)?->text !== $method) {
+                continue;
+            }
+
+            $depth = 0;
+            for ($j = $i + 2, $count = count($tokens); $j < $count; $j++) {
+                $text = $tokens[$j]->text;
+                if ($text === ';' && $depth === 0) {
+                    return null; // abstract: no body
+                }
+                if ($text === '{' || $tokens[$j]->is([T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES])) {
+                    $depth++;
+                } elseif ($text === '}' && --$depth === 0) {
+                    return [$t->line, $tokens[$j]->line];
+                }
+            }
+        }
+
+        return null;
+    }
+
     /** @param  array<string, list<array{line: int, what: string}>>  $found @return array<string, int> */
     public static function counts(array $found): array
     {

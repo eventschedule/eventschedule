@@ -16,6 +16,7 @@ use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
@@ -256,6 +257,41 @@ class SupportChatGuestTest extends TestCase
         $this->assertNotNull($this->startChat(['email' => 'visitor@example.com'])->assertOk()->json('token'));
         $this->assertSame(4, $mailedTo($primary));
         $this->assertSame(0, $mailedTo($agent));
+    }
+
+    /**
+     * What the primary admin's mail says (SupportAdminMail::send()): in the admin's own language,
+     * naming the visitor by what they gave, linking the conversation, marked as a visitor's. With
+     * no admin to mail, nothing is sent and nothing goes wrong.
+     */
+    public function test_the_admins_mail_is_in_their_language_and_names_and_links_the_conversation(): void
+    {
+        Mail::fake();
+        Queue::fake();
+        Exceptions::fake();
+
+        $this->startChat(['email' => 'first@gmail.com'])->assertOk();
+        Mail::assertNothingQueued();
+        Exceptions::assertNothingReported();
+
+        $primary = $this->admin();
+        $primary->forceFill(['language_code' => 'es'])->save();
+        $this->flushHeaders();
+        $this->startChat(['email' => 'visitor@gmail.com'])->assertOk();
+        $conversation = SupportConversation::where('guest_email', 'visitor@gmail.com')->firstOrFail();
+
+        Mail::assertQueued(SupportMessageNotification::class, 1);
+        Mail::assertQueued(SupportMessageNotification::class, fn ($mail) => $mail->hasTo($primary->email) && $mail->locale === 'es'
+            && (fn () => [$this->senderName, $this->replyUrl, $this->isGuest, $this->isAdminReply])->call($mail)
+                === ['visitor@gmail.com', app_url('/admin/support?c='.UrlUtils::encodeId($conversation->id)), true, false]);
+
+        // A visitor who left nothing to go by (somebody was there to answer) is not named at all.
+        SupportPresence::goOnline($this->createOwner(true));
+        $this->flushHeaders();
+        $this->startChat()->assertOk();
+        Mail::assertQueued(SupportMessageNotification::class, 2);
+        Mail::assertQueued(SupportMessageNotification::class, fn ($mail) => (fn () => $this->senderName)->call($mail) === null);
+        Exceptions::assertNothingReported();
     }
 
     /**

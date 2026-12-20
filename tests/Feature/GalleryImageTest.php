@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\GenerateGalleryImageVariants;
 use App\Models\EventPhoto;
 use App\Models\GalleryImage;
 use App\Models\Role;
@@ -107,6 +108,53 @@ class GalleryImageTest extends TestCase
 
         // Nothing is shown until the form is saved.
         $this->assertTrue($role->galleryImages()->doesntExist());
+    }
+
+    /**
+     * A new row's variants are queued by the row being made (GalleryImage's created hook), so
+     * every way one is made queues them: an upload here, a fan photo added to the gallery
+     * (GalleryController::createDraft() serves both). A row with no file queues nothing.
+     */
+    public function test_a_new_photo_queues_its_variants_and_a_row_without_a_file_does_not(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner);
+
+        $this->upload($owner, $role)->assertOk();
+
+        $image = GalleryImage::firstOrFail();
+        Queue::assertPushed(GenerateGalleryImageVariants::class, 1);
+        Queue::assertPushed(GenerateGalleryImageVariants::class, fn ($job) => $job->galleryImageId === $image->id && $job->filename === $image->getAttributes()['filename']);
+
+        GalleryImage::create(['role_id' => $role->id, 'user_id' => $owner->id, 'filename' => '', 'draft_token' => self::TOKEN]);
+        Queue::assertPushed(GenerateGalleryImageVariants::class, 1);
+    }
+
+    /**
+     * Deleting a row takes its file and every size made of it (GalleryImage's deleting hook);
+     * a demo picture ships with the app, so its file stays.
+     */
+    public function test_a_deleted_photo_takes_its_sizes_and_a_demo_picture_stays(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner);
+        $image = $this->draft($role, $owner);
+        $filename = $image->getAttributes()['filename'];
+        $sizes = array_map(fn ($width) => ImageUtils::storagePathFor(ImageUtils::variantFilename($filename, $width)), ImageUtils::allVariantWidths());
+        foreach ($sizes as $path) {
+            Storage::put($path, 'bytes');
+        }
+
+        $image->delete();
+
+        $this->assertGone($image);
+        foreach ($sizes as $path) {
+            Storage::assertMissing($path);
+        }
+
+        Storage::put(ImageUtils::storagePathFor('demo_stage.jpg'), 'bytes');
+        GalleryImage::create(['role_id' => $role->id, 'user_id' => $owner->id, 'filename' => 'demo_stage.jpg'])->delete();
+        Storage::assertExists(ImageUtils::storagePathFor('demo_stage.jpg'));
     }
 
     public function test_an_uploaded_jpeg_is_re_encoded_so_its_exif_is_gone(): void

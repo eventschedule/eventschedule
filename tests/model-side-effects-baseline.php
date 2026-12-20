@@ -13,8 +13,6 @@
 
 return [
     'app/Models/GalleryImage.php' => 1,
-    'app/Models/Role.php' => 1,
     'app/Models/Sale.php' => 1,
     'app/Models/SupportConversation.php' => 1,
-    'app/Models/User.php' => 2,
 ];

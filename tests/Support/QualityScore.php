@@ -7,6 +7,7 @@ use Tests\Unit\CodeSizeBudgetTest;
 use Tests\Unit\DomainFoldersTest;
 use Tests\Unit\InlineScriptBudgetTest;
 use Tests\Unit\LayerBoundaryTest;
+use Tests\Unit\ModelSideEffectsTest;
 use Tests\Unit\ModelSizeBudgetTest;
 use Tests\Unit\PageSizeBudgetTest;
 
@@ -82,7 +83,7 @@ class QualityScore
             'a1_layer' => array_sum(LayerBoundaryTest::counted($root)),
             'a2_controller_writes' => array_sum(CodeScan::counts(CodeScan::controllerWrites($root, ['app/Http/Controllers']))),
             'a5_flat' => self::flatClasses($root),
-            'a7_model_effects' => array_sum(CodeScan::counts(CodeScan::modelSideEffects($root, ['app/Models']))),
+            'a7_model_effects' => array_sum(ModelSideEffectsTest::counted($root)),
             'a8_phpstan' => self::phpstanDebt($root),
             'a8_query' => is_file($root.'/tests/query-baseline.php') ? count(require $root.'/tests/query-baseline.php') : 0,
             'a9_long_methods' => count(array_filter(MethodSizes::under($root, CodeSizeBudgetTest::DIRECTORIES), fn ($lines) => $lines > CodeSizeBudgetTest::LIMIT)),
