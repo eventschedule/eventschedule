@@ -13,5 +13,4 @@
 
 return [
     'app/Models/Sale.php' => 1,
-    'app/Models/SupportConversation.php' => 1,
 ];

@@ -8,6 +8,7 @@ use App\Models\SupportInstall;
 use App\Models\SupportMessage;
 use App\Services\Messaging\OneSignalService;
 use App\Services\Realtime\RealtimeTracker;
+use App\Services\Support\SupportAdminMail;
 use App\Services\Support\SupportPresence;
 use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
@@ -318,7 +319,7 @@ class SelfhostSupportController extends Controller
         // primary admin is emailed once per burst, and the agent pushed.
         try {
             $conversation->setRelation('install', $install);
-            $conversation->emailPrimaryAdmin($body);
+            SupportAdminMail::send($conversation, $body);
 
             $agent = SupportPresence::agentUser();
             if ($agent) {

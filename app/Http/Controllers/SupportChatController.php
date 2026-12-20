@@ -7,6 +7,7 @@ use App\Models\SupportMessage;
 use App\Models\User;
 use App\Services\Admin\AdminReauthUtils;
 use App\Services\Messaging\OneSignalService;
+use App\Services\Support\SupportAdminMail;
 use App\Services\Support\SupportPresence;
 use App\Services\Support\SupportReplies;
 use App\Utils\UrlUtils;
@@ -112,7 +113,7 @@ class SupportChatController extends Controller
         // The primary admin is emailed online or not (once per burst); while available the
         // support-presence alert (toast, chime, tab title) fires in the AP too.
         try {
-            $conversation->emailPrimaryAdmin($body);
+            SupportAdminMail::send($conversation, $body);
 
             $admin = SupportPresence::agentUser();
             if ($admin) {

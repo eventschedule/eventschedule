@@ -7,6 +7,7 @@ use App\Models\PageView;
 use App\Models\SupportConversation;
 use App\Models\SupportMessage;
 use App\Services\Messaging\OneSignalService;
+use App\Services\Support\SupportAdminMail;
 use App\Services\Support\SupportPresence;
 use App\Utils\HoneypotUtils;
 use App\Utils\UrlUtils;
@@ -288,7 +289,7 @@ class SupportChatGuestController extends Controller
     {
         try {
             // Online or not: while available the AP alert (toast, chime, tab title) fires too.
-            $conversation->emailPrimaryAdmin($body);
+            SupportAdminMail::send($conversation, $body);
 
             $admin = SupportPresence::agentUser();
 

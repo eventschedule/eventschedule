@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Mail;
  *
  * This was the delayed email for a message that arrived while the admin was shown as available.
  * Every new message now emails the primary admin straight away, online or not
- * (SupportConversation::emailPrimaryAdmin). The class stays for one release so a check queued by
+ * (SupportAdminMail::send()). The class stays for one release so a check queued by
  * the previous release still runs after the deploy, rather than failing to unserialize into
  * failed_jobs (which raises the jobs_failed admin alert) and never emailing that message at all.
  */
