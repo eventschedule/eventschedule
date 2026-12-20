@@ -1,5 +1,7 @@
 <?php
 
+use App\Utils\SentryScrubber;
+
 /**
  * Sentry Laravel SDK configuration file.
  *
@@ -8,7 +10,7 @@
 return [
 
     // @see https://docs.sentry.io/product/sentry-basics/dsn-explainer/
-    'dsn' => (env('IS_HOSTED') == 'true') ? env('SENTRY_LARAVEL_DSN') : (env('REPORT_ERRORS') == 'true' ? 'https://f0f405237c1903155177379f6b1d0bc2@o4509513336291328.ingest.us.sentry.io/4509513337012224' : null),
+    'dsn' => (env('IS_HOSTED') == 'true') ? env('SENTRY_LARAVEL_DSN') : (env('REPORT_ERRORS') == 'true' ? 'https://c6f339257da6ad750784f9e918e824b6@o4509513336291328.ingest.us.sentry.io/4509513337012224' : null),
 
     // @see https://spotlightjs.com/
     // 'spotlight' => env('SENTRY_SPOTLIGHT', false),
@@ -43,14 +45,16 @@ return [
     // Strips the 32-char booking secret out of /appointment/* URLs, Referer headers, transaction names
     // and exception messages, so an error on a guest booking page never ships a working link to
     // someone else's appointment. Expressed as a [class, method] pair rather than a closure: only the
-    // pair survives `php artisan config:cache`, which var_exports this file.
-    'before_send' => [\App\Utils\SentryScrubber::class, 'beforeSend'],
+    // pair survives `php artisan config:cache`, which var_exports this file. On the selfhost project
+    // above it also leaves out an error sent within the hour and a database that is not up yet
+    // (App\Services\ErrorReporting\SentryFloodGuard), so one install cannot use up the month.
+    'before_send' => [SentryScrubber::class, 'beforeSend'],
 
     // Transactions need the SAME scrub and go through a SEPARATE callback. RequestIntegration is
     // registered as a global event processor with no event-type filter, so it stamps request.url onto
     // performance events too - and Client dispatches those to getBeforeSendTransactionCallback(). With
     // tracing enabled, leaving this unset shipped the secret on every request, no error required.
-    'before_send_transaction' => [\App\Utils\SentryScrubber::class, 'beforeSend'],
+    'before_send_transaction' => [SentryScrubber::class, 'beforeSend'],
 
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#ignore-exceptions
     // 'ignore_exceptions' => [],

@@ -104,7 +104,7 @@ return [
     // them, reports nowhere unless it names its own SENTRY_BROWSER_DSN: its visitors' errors are
     // not ours to receive (self-hosting terms, "what crosses the line").
     'sentry_browser_dsn' => env('SENTRY_BROWSER_DSN') ?: ((Nexus::claimed(env('IS_NEXUS', false), env('APP_URL')) || env('REPORT_ERRORS', false))
-        ? 'https://e40010dda2802390fc7a031a3db09b63@o4509513336291328.ingest.us.sentry.io/4509513340289024'
+        ? 'https://4e1b2792b5e03ba740d7231f4573057c@o4509513336291328.ingest.us.sentry.io/4509513340289024'
         : null),
     'sentry_js_dsn' => env('SENTRY_JS_DSN'),
 
