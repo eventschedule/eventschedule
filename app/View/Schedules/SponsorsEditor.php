@@ -1,0 +1,98 @@
+<?php
+
+namespace App\View\Schedules;
+
+use App\Models\Role;
+
+/**
+ * What the schedule form's Sponsors row starts from (Page content > Sponsors in role/edit.blade.php,
+ * resources/js/pages/role-edit/sponsors.js): the stored sponsors, each with the address its logo is
+ * shown from; the background of the strip as the select names it; the limit; and the words a card or
+ * the form is drawn with by the page's script.
+ */
+final class SponsorsEditor
+{
+    public function __construct(private Role $role) {}
+
+    /**
+     * The stored sponsors, in their order.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function sponsors(): array
+    {
+        return json_decode($this->role->sponsor_logos ?? '[]', true) ?: [];
+    }
+
+    /** How many sponsors are stored: the switch that hides them is drawn on any plan once there is one. */
+    public function storedCount(): int
+    {
+        return count($this->sponsors());
+    }
+
+    public function max(): int
+    {
+        return (int) config('app.max_sponsors');
+    }
+
+    /** The background as the form last held it: transparent, #rrggbb, or anything else for the default. */
+    public function background(): mixed
+    {
+        return old('sponsor_background_color', $this->role->sponsor_background_color);
+    }
+
+    /** What the background select shows: default, transparent or custom. */
+    public function backgroundMode(): string
+    {
+        $sponsorBackground = $this->background();
+        if ($sponsorBackground === 'transparent') {
+            $sponsorBackgroundMode = 'transparent';
+        } elseif (preg_match('/^#[0-9a-fA-F]{6}$/', (string) $sponsorBackground)) {
+            $sponsorBackgroundMode = 'custom';
+        } else {
+            $sponsorBackgroundMode = 'default';
+        }
+
+        return $sponsorBackgroundMode;
+    }
+
+    /**
+     * The address a stored sponsor's logo is shown from on the form.
+     *
+     * @param  array<string, mixed>  $sponsor
+     */
+    public function logoUrl(array $sponsor): string
+    {
+        $logoUrl = '';
+        if (! empty($sponsor['logo'])) {
+            if (str_starts_with($sponsor['logo'], 'demo_')) {
+                $logoUrl = url('/images/demo/'.$sponsor['logo']);
+            } elseif (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
+                $logoUrl = 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$sponsor['logo'];
+            } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
+                $logoUrl = url('/storage/'.$sponsor['logo']);
+            } else {
+                $logoUrl = $sponsor['logo'];
+            }
+        }
+
+        return $logoUrl;
+    }
+
+    /** @return array<string, mixed> */
+    public function setup(): array
+    {
+        return [
+            'maxSponsors' => config('app.max_sponsors'),
+            'maxSponsorsReached' => __('messages.max_sponsors_reached', ['count' => config('app.max_sponsors')]),
+            't' => [
+                'gold' => __('messages.gold'),
+                'silver' => __('messages.silver'),
+                'bronze' => __('messages.bronze'),
+                'save' => __('messages.save'),
+                'add_sponsor' => __('messages.add_sponsor'),
+                'sponsor_needs_logo_u' => __('messages.sponsor_needs_logo'),
+            ],
+        ];
+    }
+}

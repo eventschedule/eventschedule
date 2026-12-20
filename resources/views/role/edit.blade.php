@@ -2554,7 +2554,7 @@
                         {{-- Above the plan branch on purpose: a guest page prints stored sponsors on any
                              plan, so a schedule whose plan lapsed must still be able to hide them, and to
                              show them again. Drawn once there is a sponsor to hide. --}}
-                        @php $storedSponsorCount = count(json_decode($role->sponsor_logos ?? '[]', true) ?: []); @endphp
+                        @php $sponsorsEditor = new \App\View\Schedules\SponsorsEditor($role); $storedSponsorCount = $sponsorsEditor->storedCount(); @endphp
                         @if ($storedSponsorCount)
                             <div class="mb-6">
                                 <x-toggle name="show_sponsors"
@@ -2571,16 +2571,10 @@
                             <input type="hidden" name="existing_sponsors" id="existing_sponsors_input" value="{{ $role->sponsor_logos ?? '[]' }}" />
 
                             @php
-                                $existingSponsors = json_decode($role->sponsor_logos ?? '[]', true) ?: [];
-                                $maxSponsors = config('app.max_sponsors');
-                                $sponsorBackground = old('sponsor_background_color', $role->sponsor_background_color);
-                                if ($sponsorBackground === 'transparent') {
-                                    $sponsorBackgroundMode = 'transparent';
-                                } elseif (preg_match('/^#[0-9a-fA-F]{6}$/', (string) $sponsorBackground)) {
-                                    $sponsorBackgroundMode = 'custom';
-                                } else {
-                                    $sponsorBackgroundMode = 'default';
-                                }
+                                $existingSponsors = $sponsorsEditor->sponsors();
+                                $maxSponsors = $sponsorsEditor->max();
+                                $sponsorBackground = $sponsorsEditor->background();
+                                $sponsorBackgroundMode = $sponsorsEditor->backgroundMode();
                             @endphp
 
                             {{-- The strip's background matters once there is a sponsor to put on it. --}}
@@ -2609,20 +2603,7 @@
                             <p class="event-empty" id="sponsors-empty" @if (count($existingSponsors)) hidden @endif>{{ __('messages.no_sponsors') }}</p>
                             <div id="sponsors-list" class="space-y-3 mb-6">
                                 @foreach ($existingSponsors as $index => $sponsor)
-                                @php
-                                    $logoUrl = '';
-                                    if (!empty($sponsor['logo'])) {
-                                        if (str_starts_with($sponsor['logo'], 'demo_')) {
-                                            $logoUrl = url('/images/demo/' . $sponsor['logo']);
-                                        } elseif (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-                                            $logoUrl = 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/' . $sponsor['logo'];
-                                        } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
-                                            $logoUrl = url('/storage/' . $sponsor['logo']);
-                                        } else {
-                                            $logoUrl = $sponsor['logo'];
-                                        }
-                                    }
-                                @endphp
+                                @php $logoUrl = $sponsorsEditor->logoUrl($sponsor); @endphp
                                 <div class="sponsor-item flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg" data-sponsor='@json($sponsor)' data-logo-url="{{ $logoUrl }}">
                                     <div class="drag-handle cursor-grab text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 flex-shrink-0">
                                         <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
@@ -5812,12 +5793,7 @@ window.RoleEditConfig = {
         color: @json(__('messages.color')),
         are_you_sure_u: @json(__('messages.are_you_sure'), JSON_UNESCAPED_UNICODE),
         failed_to_delete_image: @json(__('messages.failed_to_delete_image')),
-        gold: @json(__('messages.gold')),
-        silver: @json(__('messages.silver')),
-        bronze: @json(__('messages.bronze')),
         save: @json(__('messages.save')),
-        add_sponsor: @json(__('messages.add_sponsor')),
-        sponsor_needs_logo_u: @json(__('messages.sponsor_needs_logo'), JSON_UNESCAPED_UNICODE),
         verify_u: @json(__('messages.verify'), JSON_UNESCAPED_UNICODE),
         add_link: @json(__('messages.add_link')),
         remove: @json(__('messages.remove')),
@@ -5860,11 +5836,10 @@ window.RoleEditConfig = {
     get defaultCategoriesSummary() { return @json(__('messages.default_categories_summary', ['count' => '__N__']), JSON_UNESCAPED_UNICODE); },
     get storedSponsorCount() { return {{ (int) ($storedSponsorCount ?? 0) }}; },
     customFieldsSetup: @json((new \App\View\Schedules\CustomFieldsEditor($role, $secondNameLabel))->setup()),
+    sponsorsSetup: @json((new \App\View\Schedules\SponsorsEditor($role))->setup()),
 @if ($role->isPro())
     customLabelsSetup: @json((new \App\View\Schedules\CustomLabelsEditor($role, $secondNameLabel))->setup()),
 @endif
-    get maxSponsors() { return @json(config('app.max_sponsors')); },
-    get maxSponsorsReached() { return @json(__('messages.max_sponsors_reached', ['count' => config('app.max_sponsors')]), JSON_UNESCAPED_UNICODE); },
     categoriesSetup: @json($categories->setup()),
     roleHasSubdomain: @json($role->exists && $role->subdomain),
 @if ($role->exists && $role->subdomain)
