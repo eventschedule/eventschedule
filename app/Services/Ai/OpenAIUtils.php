@@ -7,7 +7,7 @@ use App\Services\Media\ImageUtils;
 class OpenAIUtils
 {
     /**
-     * Send a text prompt to OpenAI GPT-4o and return parsed JSON response.
+     * Send a text prompt to OpenAI and return the parsed JSON response.
      * Matches the return format of GeminiClient::sendRequest().
      *
      * @return array|null Parsed response data or null on failure
@@ -47,7 +47,7 @@ class OpenAIUtils
         $messages[] = ['role' => 'user', 'content' => $content];
 
         $data = [
-            'model' => ! empty($options['model']) ? $options['model'] : config('services.openai.'.($purpose === 'translation' ? 'translation_model' : 'content_model'), 'gpt-4o'),
+            'model' => ! empty($options['model']) ? $options['model'] : config('services.openai.'.($purpose === 'translation' ? 'translation_model' : 'content_model'), 'gpt-6.2-sol'),
             'messages' => $messages,
             'response_format' => ['type' => 'json_object'],
         ];
@@ -182,7 +182,7 @@ class OpenAIUtils
             throw new \Exception('No AI image generation API key is configured');
         }
 
-        $model = config('services.openai.image_model', 'gpt-image-1.5');
+        $model = config('services.openai.image_model', 'gpt-image-2.6-flare');
         $size = self::mapAspectRatioToSize($aspectRatio, $model);
 
         if (config('app.is_testing')) {
@@ -253,7 +253,7 @@ class OpenAIUtils
             throw new \Exception('No AI image generation API key is configured');
         }
 
-        $model = config('services.openai.image_model', 'gpt-image-1.5');
+        $model = config('services.openai.image_model', 'gpt-image-2.6-flare');
         $size = self::mapAspectRatioToSize($aspectRatio, $model);
 
         if (config('app.is_testing')) {

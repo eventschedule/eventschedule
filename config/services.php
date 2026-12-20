@@ -194,9 +194,9 @@ return [
 
     'openai' => [
         'api_key' => env('OPENAI_API_KEY'),
-        'translation_model' => env('OPENAI_TRANSLATION_MODEL') ?: 'gpt-4o',
-        'content_model' => env('OPENAI_CONTENT_MODEL') ?: 'o3',
-        'image_model' => env('OPENAI_IMAGE_MODEL') ?: 'gpt-image-1.5',
+        'translation_model' => env('OPENAI_TRANSLATION_MODEL') ?: 'gpt-6-luna',
+        'content_model' => env('OPENAI_CONTENT_MODEL') ?: 'gpt-6.2-sol',
+        'image_model' => env('OPENAI_IMAGE_MODEL') ?: 'gpt-image-2.6-flare',
     ],
 
     'meta' => [
