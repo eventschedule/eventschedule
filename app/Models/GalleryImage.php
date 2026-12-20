@@ -2,14 +2,14 @@
 
 namespace App\Models;
 
-use App\Jobs\GenerateGalleryImageVariants;
+use App\Observers\GalleryImageObserver;
 use App\Services\Media\ImageUtils;
 use App\Traits\HasImageVariants;
 use App\Utils\UrlUtils;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * One photo in an organizer's gallery: on an event when event_id is set, else on the schedule
@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Storage;
  * height are the displayed size recorded at upload (after EXIF orientation), and color is the
  * photo's average colour, the placeholder a tile shows while the image loads.
  */
+#[ObservedBy([GalleryImageObserver::class])]
 class GalleryImage extends Model
 {
     use HasImageVariants;
@@ -51,35 +52,6 @@ class GalleryImage extends Model
         'height' => 'integer',
         'sort_order' => 'integer',
     ];
-
-    protected static function booted()
-    {
-        static::created(function (GalleryImage $image) {
-            $raw = $image->imageVariantSource();
-
-            if ($raw) {
-                GenerateGalleryImageVariants::dispatch($image->id, $raw);
-            }
-        });
-
-        // Every delete goes through the model (GalleryUtils::purge() exists because the DB
-        // cascades on events and roles would skip this), so the file and its derivatives go too.
-        static::deleting(function (GalleryImage $image) {
-            $raw = $image->imageVariantSource();
-
-            if (! $raw || str_starts_with($raw, 'demo_')) {
-                return;
-            }
-
-            try {
-                Storage::delete(ImageUtils::storagePathFor($raw));
-            } catch (\Throwable $e) {
-                report($e);
-            }
-
-            ImageUtils::deleteStoredVariants($raw);
-        });
-    }
 
     public function imageVariantSourceColumn(): string
     {

@@ -12,7 +12,6 @@
  */
 
 return [
-    'app/Models/GalleryImage.php' => 1,
     'app/Models/Sale.php' => 1,
     'app/Models/SupportConversation.php' => 1,
 ];
