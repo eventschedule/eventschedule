@@ -63,8 +63,8 @@ class SentryFloodGuard
     private static function databaseNotUpYet(Event $event, ?EventHint $hint): bool
     {
         for ($error = $hint?->exception, $depth = 0; $error !== null && $depth < 10; $error = $error->getPrevious(), $depth++) {
-            if (($error instanceof \PDOException || $error instanceof QueryException)
-                && str_contains($error->getMessage(), self::NOT_UP_YET)) {
+            // QueryException is a PDOException, so this one test holds both.
+            if ($error instanceof \PDOException && str_contains($error->getMessage(), self::NOT_UP_YET)) {
                 return true;
             }
         }
