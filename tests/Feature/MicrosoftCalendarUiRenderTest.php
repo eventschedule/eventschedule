@@ -92,6 +92,7 @@ class MicrosoftCalendarUiRenderTest extends TestCase
         $response = $this->actingAs($user)->get('/'.$role->subdomain.'/edit');
 
         $response->assertOk();
-        $response->assertSee('get userMicrosoftCalendarId() { return "AAMk-chosen-calendar"; }', false);
+        // The calendar rows' island key (App\View\Schedules\CalendarsEditor), read by role-edit/calendars.js.
+        $response->assertSee('"userMicrosoftCalendarId":"AAMk-chosen-calendar"', false);
     }
 }

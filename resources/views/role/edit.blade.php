@@ -5806,41 +5806,10 @@ window.RoleEditConfig = {
         push_enable_device_u: @json(__('messages.push_enable_device'), JSON_UNESCAPED_UNICODE),
         push_test_sent_u: @json(__('messages.push_test_sent'), JSON_UNESCAPED_UNICODE),
         push_test_failed_u: @json(__('messages.push_test_failed'), JSON_UNESCAPED_UNICODE),
-        sync_error: @json(__('messages.sync_error')),
         gallery_unsaved_schedule: @json(__('messages.gallery_unsaved_schedule')),
         gallery_finishing: @json(__('messages.gallery_finishing')),
         clear: @json(__('messages.clear')),
         color: @json(__('messages.color')),
-        testing_u: @json(__('messages.testing'), JSON_UNESCAPED_UNICODE),
-        google_force_resync_save_first_u: @json(__('messages.google_force_resync_save_first'), JSON_UNESCAPED_UNICODE),
-        google_force_resync_confirm_u: @json(__('messages.google_force_resync_confirm'), JSON_UNESCAPED_UNICODE),
-        syncing_u: @json(__('messages.syncing'), JSON_UNESCAPED_UNICODE),
-        sync_error_u: @json(__('messages.sync_error'), JSON_UNESCAPED_UNICODE),
-        select_a_calendar_u: @json(__('messages.select_a_calendar'), JSON_UNESCAPED_UNICODE),
-        main_calendar_suffix_u: @json(__('messages.main_calendar_suffix'), JSON_UNESCAPED_UNICODE),
-        no_calendars_available_u: @json(__('messages.no_calendars_available'), JSON_UNESCAPED_UNICODE),
-        error_loading_calendars_u: @json(__('messages.error_loading_calendars'), JSON_UNESCAPED_UNICODE),
-        google_calendar_not_connected_u: @json(__('messages.google_calendar_not_connected'), JSON_UNESCAPED_UNICODE),
-        access_denied_calendar_u: @json(__('messages.access_denied_calendar'), JSON_UNESCAPED_UNICODE),
-        microsoft_calendar_not_connected_u: @json(__('messages.microsoft_calendar_not_connected'), JSON_UNESCAPED_UNICODE),
-        access_denied_microsoft_calendar_u: @json(__('messages.access_denied_microsoft_calendar'), JSON_UNESCAPED_UNICODE),
-        fill_all_fields_u: @json(__('messages.fill_all_fields'), JSON_UNESCAPED_UNICODE),
-        caldav_https_required_u: @json(__('messages.caldav_https_required'), JSON_UNESCAPED_UNICODE),
-        test_connection_u: @json(__('messages.test_connection'), JSON_UNESCAPED_UNICODE),
-        connection_successful_u: @json(__('messages.connection_successful'), JSON_UNESCAPED_UNICODE),
-        connection_failed_u: @json(__('messages.connection_failed'), JSON_UNESCAPED_UNICODE),
-        no_calendars_found_u: @json(__('messages.no_calendars_found'), JSON_UNESCAPED_UNICODE),
-        error_discovering_calendars_u: @json(__('messages.error_discovering_calendars'), JSON_UNESCAPED_UNICODE),
-        save_schedule_first_u: @json(__('messages.save_schedule_first'), JSON_UNESCAPED_UNICODE),
-        connecting_u: @json(__('messages.connecting'), JSON_UNESCAPED_UNICODE),
-        connect_u: @json(__('messages.connect'), JSON_UNESCAPED_UNICODE),
-        caldav_settings_saved_u: @json(__('messages.caldav_settings_saved'), JSON_UNESCAPED_UNICODE),
-        failed_to_save_settings_u: @json(__('messages.failed_to_save_settings'), JSON_UNESCAPED_UNICODE),
-        sync_direction_updated_u: @json(__('messages.sync_direction_updated'), JSON_UNESCAPED_UNICODE),
-        confirm_disconnect_caldav_u: @json(__('messages.confirm_disconnect_caldav'), JSON_UNESCAPED_UNICODE),
-        disconnecting_u: @json(__('messages.disconnecting'), JSON_UNESCAPED_UNICODE),
-        disconnect_u: @json(__('messages.disconnect'), JSON_UNESCAPED_UNICODE),
-        failed_to_disconnect_u: @json(__('messages.failed_to_disconnect'), JSON_UNESCAPED_UNICODE),
         are_you_sure_u: @json(__('messages.are_you_sure'), JSON_UNESCAPED_UNICODE),
         failed_to_delete_image: @json(__('messages.failed_to_delete_image')),
         gold: @json(__('messages.gold')),
@@ -5876,12 +5845,6 @@ window.RoleEditConfig = {
     get knownIds() { return @json($galleryState['known']); },
 @endif
     testMailSetup: @json((new \App\View\Schedules\TestMailButtons($role, auth()->user()))->setup()),
-@if ($role->exists && $role->subdomain)
-    get caldavSubdomain() { return '{{ $role->subdomain }}'; },
-@endif
-@if (! ($role->exists && $role->subdomain))
-    get caldavSubdomain() { return null; },
-@endif
     customLabelsOn: @json($role->isPro()),
     get isNewSchedule() { return {{ $role->exists ? 'false' : 'true' }}; },
     get feedbackDisabled() { return {{ $feedbackDisabled ? 'true' : 'false' }}; },
@@ -5891,21 +5854,11 @@ window.RoleEditConfig = {
     roleExists: @json($role->exists),
     get csrfToken() { return '{{ csrf_token() }}'; },
     importSetup: @json((new \App\View\Schedules\ImportListsEditor($role))->setup()),
-    get userCalendarId() { return @json($userCalendarId ?? ''); },
-    get forceSyncToGoogleUrl() { return @json($role->exists && $role->subdomain ? route('google.calendar.force_sync_to_google', ['subdomain' => $role->subdomain]) : ''); },
-    get googleCalendarsUrl() { return '{{ url('/google-calendar/calendars') }}'; },
-    get microsoftCalendarsUrl() { return '{{ url('/microsoft-calendar/calendars') }}'; },
-    get userMicrosoftCalendarId() { return @json($userMicrosoftCalendarId ?? ''); },
-    get googleSyncUrl() { return '{{ url('/google-calendar/sync/' . $role->subdomain) }}'; },
+    calendarsSetup: @json((new \App\View\Schedules\CalendarsEditor($role, auth()->user(), $userCalendarId ?? null, $userMicrosoftCalendarId ?? null))->setup()),
     get emailFailing() { return @json((new \App\Services\Schedules\ScheduleMailServer($role))->isEmailSettingsFailureActive()); },
     get summaryWords() { return @json($summaryWords, JSON_UNESCAPED_UNICODE); },
     get defaultCategoriesSummary() { return @json(__('messages.default_categories_summary', ['count' => '__N__']), JSON_UNESCAPED_UNICODE); },
     get storedSponsorCount() { return {{ (int) ($storedSponsorCount ?? 0) }}; },
-    get caldavTestConnectionUrl() { return '{{ url('/caldav/test-connection') }}'; },
-    get caldavDiscoverCalendarsUrl() { return '{{ url('/caldav/discover-calendars') }}'; },
-    get caldavSettingsUrl() { return '{{ url('/caldav/settings') }}/'; },
-    get caldavSyncDirectionUrl() { return '{{ url('/caldav/sync-direction') }}/'; },
-    get caldavDisconnectUrl() { return '{{ url('/caldav/disconnect') }}/'; },
     customFieldsSetup: @json((new \App\View\Schedules\CustomFieldsEditor($role, $secondNameLabel))->setup()),
 @if ($role->isPro())
     customLabelsSetup: @json((new \App\View\Schedules\CustomLabelsEditor($role, $secondNameLabel))->setup()),
@@ -5929,7 +5882,7 @@ window.RoleEditConfig = {
     get shortLinkInvalid() { return @json(__('messages.short_link_invalid', ['slug' => ''])); },
     get shortLinkReserved() { return @json(__('messages.short_link_reserved', ['slug' => ':slug'])); },
     get shortLinkTaken() { return @json(__('messages.short_link_taken', ['slug' => ':slug'])); },
-    // The scripts that stood in the form's body: translation, glossary, merge, gift cards, push, a member's calendar.
+    // The scripts that stood in the form's body: translation, glossary, merge, gift cards, push.
     mergeVenueOn: @json(($role->isVenue()) && (! $role->isClaimed() && isset($mergeCandidates) && $mergeCandidates->count() > 0)),
 @if ($role->isVenue())
 @if (! $role->isClaimed() && isset($mergeCandidates) && $mergeCandidates->count() > 0)
@@ -5940,15 +5893,6 @@ window.RoleEditConfig = {
 @if (\App\Services\Messaging\OneSignalService::isConfigured())
     get pushSubscribeUrl() { return '{{ route('push.subscribe') }}'; },
     get pushTestUrl() { return '{{ route('push.test') }}'; },
-@endif
-    memberGoogleSyncOn: @json((auth()->id() != $role->user_id) && (auth()->user()->google_token)),
-@if (auth()->id() != $role->user_id)
-@if (auth()->user()->google_token)
-    get memberGoogleCalendarsUrl() { return '{{ url("/google-calendar/calendars") }}'; },
-    get noSyncOption() { return '<option value="">{{ __("messages.no_sync") }}</option>'; },
-    get errorLoadingCalendarsOption() { return '<option value="">{{ __("messages.error_loading_calendars") }}</option>'; },
-    get memberSyncUrl() { return '{{ url("/google-calendar/member-sync/" . $role->subdomain) }}'; },
-@endif
 @endif
     // The head slot's script: the shared helpers and the style fields' seeding.
     get allFonts() { return @json($fonts); },
