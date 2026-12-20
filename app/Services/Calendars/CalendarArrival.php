@@ -776,6 +776,51 @@ class CalendarArrival
     }
 
     /**
+     * What publishedState() reads for each of a batch of events, while knowingWhatWasHeld() runs:
+     * the visibility its waiting hold kept, null for none. Null outside it.
+     *
+     * @var array<int, string|null>|null
+     */
+    private static ?array $waitingVisibility = null;
+
+    /**
+     * Runs $work with publishedState() answered for every one of $events from one query instead
+     * of one each (EventLifecycleService::publishingTogether()). An event has at most one hold
+     * (event_id is unique), and publishing one decides that event's hold alone, so what is read
+     * ahead for the others is what each would have read.
+     *
+     * @template T
+     *
+     * @param  iterable<Event>  $events
+     * @param  callable(): T  $work
+     * @return T
+     */
+    public static function knowingWhatWasHeld(iterable $events, callable $work): mixed
+    {
+        $before = self::$waitingVisibility;
+        $ids = [];
+        foreach ($events as $event) {
+            if ($event->exists) {
+                $ids[] = $event->id;
+            }
+        }
+
+        if (self::tablesReady() && $ids !== []) {
+            $known = array_fill_keys($ids, null);
+            foreach (CalendarImportHold::whereIn('event_id', $ids)->whereNull('decided_at')->pluck('was_visibility', 'event_id') as $eventId => $was) {
+                $known[$eventId] = $was;
+            }
+            self::$waitingVisibility = $known + (self::$waitingVisibility ?? []);
+        }
+
+        try {
+            return $work();
+        } finally {
+            self::$waitingVisibility = $before;
+        }
+    }
+
+    /**
      * Where publishing a held event puts it: back to Unlisted when that is what it was (its
      * password was kept for this), and Public otherwise.
      */
@@ -785,7 +830,9 @@ class CalendarArrival
             return 'public';
         }
 
-        $was = CalendarImportHold::where('event_id', $event->id)->whereNull('decided_at')->value('was_visibility');
+        $was = self::$waitingVisibility !== null && array_key_exists($event->id, self::$waitingVisibility)
+            ? self::$waitingVisibility[$event->id]
+            : CalendarImportHold::where('event_id', $event->id)->whereNull('decided_at')->value('was_visibility');
 
         return $was === 'unlisted' ? 'unlisted' : 'public';
     }

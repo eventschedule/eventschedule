@@ -16,6 +16,7 @@ use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
 use App\Services\Schedules\ScheduleCalendars;
 use App\Services\Ticketing\InstallmentService;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -166,6 +167,34 @@ class EventLifecycleService
         }
 
         return self::RESTORED;
+    }
+
+    /**
+     * Runs $publish, a loop that calls publish() on each of $events (Publish all on a feed, a
+     * feed's own run, the calendar review's Publish all), with what every publish() reads asked
+     * once for all of them instead of once each: the schedules each event is on, with their
+     * plans on hosted (the webhook's Pro gate), the visibility a calendar sync's hold kept, each
+     * owner's webhooks, and what a webhook's payload reads of each event (its creating schedule,
+     * its agenda and its FAQ: read whole whether or not they were loaded before, so the payload is
+     * the same). Each publish() is the same, and nothing one of them writes is what another
+     * reads: it saves its own event, its own hold and its own calendar records, and the webhooks
+     * it starts are sent after the response. A schedule's sync settings are read once for the
+     * batch, as the calendar review's Publish all always read them; the account and the tokens
+     * behind each push are still read for each push (EventCalendarSync), deliberately, so a
+     * connection withdrawn half way (Google's invalid_grant) still stops the pushes after it.
+     *
+     * @template T
+     *
+     * @param  iterable<Event|null>  $events
+     * @param  callable(): T  $publish
+     * @return T
+     */
+    public function publishingTogether(iterable $events, callable $publish): mixed
+    {
+        $events = new EloquentCollection(array_values(array_filter(is_array($events) ? $events : iterator_to_array($events, false))));
+        $events->loadMissing([config('app.hosted') ? 'roles.subscriptions' : 'roles', 'creatorRole', 'parts', 'faqs']);
+
+        return CalendarArrival::knowingWhatWasHeld($events, fn () => WebhookService::readingEachOwnerOnce($publish));
     }
 
     /**

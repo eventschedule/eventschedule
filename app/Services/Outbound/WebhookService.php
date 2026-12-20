@@ -10,6 +10,38 @@ use Illuminate\Support\Facades\DB;
 
 class WebhookService
 {
+    /**
+     * Each owner's webhook rows as they were read, while readingEachOwnerOnce() runs; null
+     * otherwise.
+     *
+     * @var array<int, list<object>>|null
+     */
+    private static ?array $readAhead = null;
+
+    /**
+     * Runs $work with each owner's webhooks read from the database once, however many events it
+     * publishes (EventLifecycleService::publishingTogether()). Every dispatch() still gets models
+     * of its own, made from the rows as they were read: nothing $work does writes a webhook row,
+     * because the deliveries dispatch() starts are sent after the response, so the rows are the
+     * ones each dispatch() would have read.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $work
+     * @return T
+     */
+    public static function readingEachOwnerOnce(callable $work): mixed
+    {
+        $before = self::$readAhead;
+        self::$readAhead ??= [];
+
+        try {
+            return $work();
+        } finally {
+            self::$readAhead = $before;
+        }
+    }
+
     public static function dispatch(string $eventType, $model, ?array $prebuiltPayload = null, ?array $extraData = null): void
     {
         // Resolve the event owner's user_id
@@ -39,9 +71,11 @@ class WebhookService
         }
 
         // Load matching webhooks
-        $webhooks = Webhook::where('user_id', $userId)
-            ->where('is_active', true)
-            ->get()
+        $query = Webhook::where('user_id', $userId)
+            ->where('is_active', true);
+        $webhooks = (self::$readAhead === null
+            ? $query->get()
+            : Webhook::hydrate(self::$readAhead[$userId] ??= $query->toBase()->get()->all()))
             ->filter(fn ($webhook) => $webhook->subscribesTo($eventType));
 
         if ($webhooks->isEmpty()) {

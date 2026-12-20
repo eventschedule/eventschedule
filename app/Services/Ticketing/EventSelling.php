@@ -396,7 +396,7 @@ final class EventSelling
             return true;
         }
 
-        $role = $this->ticketingRole();
+        $role = $this->planRole();
 
         // Column reads, no query - canSellTickets() runs about seven times per guest render and
         // Ticket::isSellable() calls it once per row. The grandfather is a one-time stamp (see the
@@ -484,7 +484,22 @@ final class EventSelling
             return true;
         }
 
-        return (bool) $this->ticketingRole()?->isPro();
+        return (bool) $this->planRole()?->isPro();
+    }
+
+    /**
+     * ticketingRole(), for the two plan questions asked of it on hosted (canSellPaidTickets(),
+     * hasProTicketingPlan()), with its subscriptions loaded: Role::isPro() reads them first thing
+     * on hosted, so this is the query it would have made, asked as a load of its own. Asked
+     * lazily, it counted as an N+1 whenever the schedule came from the event's list of schedules
+     * (an event from before creator_role_id), once per event.
+     */
+    private function planRole(): ?Role
+    {
+        $role = $this->ticketingRole();
+        $role?->loadMissing('subscriptions');
+
+        return $role;
     }
 
     /** Whether the ticket WAITLIST may be offered. Pair with canSellTickets() at call sites. */

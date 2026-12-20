@@ -1026,22 +1026,25 @@ class FeedImporter
     {
         $feed->items()->whereNotNull('publish_requested_at')->where('publish_requested_at', '<', now()->subHour())->update(['publish_requested_at' => null]);
         $published = 0;
+        $items = $feed->items()->whereNotNull('publish_requested_at')->whereNotNull('event_id')->with('event')->orderBy('starts_at')->get();
 
-        foreach ($feed->items()->whereNotNull('publish_requested_at')->whereNotNull('event_id')->with('event')->orderBy('starts_at')->get() as $item) {
-            if (! $this->hasTime()) {
-                $this->unfinished = true;
+        $this->lifecycle->publishingTogether($items->pluck('event'), function () use ($items, $feed, $role, &$published) {
+            foreach ($items as $item) {
+                if (! $this->hasTime()) {
+                    $this->unfinished = true;
 
-                break;
+                    break;
+                }
+
+                if ($item->event && $item->event->is_draft && ! $item->event->is_cancelled) {
+                    $this->lifecycle->publish($item->event, $feed->added_by, $role);
+                    $published++;
+                    $this->progress = true;
+                }
+
+                $item->forceFill(['publish_requested_at' => null])->save();
             }
-
-            if ($item->event && $item->event->is_draft && ! $item->event->is_cancelled) {
-                $this->lifecycle->publish($item->event, $feed->added_by, $role);
-                $published++;
-                $this->progress = true;
-            }
-
-            $item->forceFill(['publish_requested_at' => null])->save();
-        }
+        });
 
         return $published;
     }

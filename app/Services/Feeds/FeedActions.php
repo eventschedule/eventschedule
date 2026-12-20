@@ -41,11 +41,14 @@ class FeedActions
     public function publish(EventFeed $feed, Role $role, User $by, array $itemIds): int
     {
         $published = 0;
+        $items = $this->waiting($feed, $itemIds);
 
-        foreach ($this->waiting($feed, $itemIds) as $item) {
-            $published += $this->lifecycle->publish($item->event, $by->id, $role) === EventLifecycleService::PUBLISHED ? 1 : 0;
-            $item->forceFill(['publish_requested_at' => null])->save();
-        }
+        $this->lifecycle->publishingTogether($items->pluck('event'), function () use ($items, $role, $by, &$published) {
+            foreach ($items as $item) {
+                $published += $this->lifecycle->publish($item->event, $by->id, $role) === EventLifecycleService::PUBLISHED ? 1 : 0;
+                $item->forceFill(['publish_requested_at' => null])->save();
+            }
+        });
 
         $this->recount($feed);
 

@@ -238,6 +238,26 @@ class FreePlanLimitsTest extends TestCase
     }
 
     /**
+     * Each plan question loads the deciding schedule's plan as it asks it (EventSelling::planRole()):
+     * for an event from before creator_role_id that schedule is picked from the event's list, and a
+     * lazy read of its subscriptions there counted once per copy of the event (QueryGuard).
+     */
+    public function test_the_plan_questions_load_the_deciding_schedules_plan_as_they_ask(): void
+    {
+        // Pro, so the answer is the plan's and no later check (the demo's) is asked.
+        $venue = $this->createRole($this->createOwner(), 'venue');
+        $curator = $this->createFreeRole($this->createOwner(), 'curator');
+        $event = $this->createEvent($venue, ['tickets_enabled' => true, 'payment_method' => 'stripe']);
+        $event->roles()->attach($curator->id, ['is_accepted' => true]);
+        $this->assertNull($event->creator_role_id, 'sanity check: the schedule is picked from the list');
+
+        foreach ([1, 2] as $copy) {
+            $this->assertTrue($event->fresh()->canSellPaidTickets(), "copy {$copy}");
+            $this->assertTrue((new EventSelling($event->fresh()))->hasProTicketingPlan(), "copy {$copy}");
+        }
+    }
+
+    /**
      * The same add-on hole, end to end through the guest checkout rather than at the model.
      *
      * $event->tickets is scoped where('is_addon', false), so the per-row loop in

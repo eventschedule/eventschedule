@@ -62,17 +62,19 @@ class PublishCalendarHolds implements ShouldQueue
             ->with('event.roles')
             ->get();
 
-        foreach ($holds as $hold) {
-            $event = $hold->event;
-            if (! $event || (int) $event->creator_role_id !== (int) $role->id || ! $event->is_draft) {
-                continue;
-            }
+        $lifecycle->publishingTogether($holds->pluck('event'), function () use ($holds, $role, $lifecycle) {
+            foreach ($holds as $hold) {
+                $event = $hold->event;
+                if (! $event || (int) $event->creator_role_id !== (int) $role->id || ! $event->is_draft) {
+                    continue;
+                }
 
-            try {
-                $lifecycle->publish($event, $this->userId, $role);
-            } catch (\Throwable $e) {
-                Log::warning('Publish all: an event could not be published', ['event_id' => $event->id, 'error' => $e->getMessage()]);
+                try {
+                    $lifecycle->publish($event, $this->userId, $role);
+                } catch (\Throwable $e) {
+                    Log::warning('Publish all: an event could not be published', ['event_id' => $event->id, 'error' => $e->getMessage()]);
+                }
             }
-        }
+        });
     }
 }
