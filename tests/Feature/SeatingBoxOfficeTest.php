@@ -209,7 +209,7 @@ class SeatingBoxOfficeTest extends TestCase
         $this->svc()->releaseSeat($map, $seats->first()->id);
 
         // SaleTicket only takes stock on CREATE, so an update would leave this high - and
-        // Sale::booted reads it when the rest of the order is later cancelled.
+        // SaleObserver reads it when the rest of the order is later cancelled.
         $this->assertSame(1, $ticket->fresh()->soldCountFor($date));
     }
 
@@ -865,7 +865,7 @@ class SeatingBoxOfficeTest extends TestCase
         $seats = $this->seats($map)->take(2);
         $sale = $this->buy($role, $event, $seats);
 
-        // This status never transitions on delete, so Sale::booted's release never fired and the
+        // This status never transitions on delete, so SaleObserver's release never fired and the
         // seats stayed sold against a row that had vanished from every list.
         $sale->forceFill(['status' => 'amount_mismatch'])->saveQuietly();
 

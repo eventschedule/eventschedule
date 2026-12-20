@@ -297,7 +297,7 @@ class InstallmentService
         $describedMethod = null;
 
         // Lock order is PLAN -> INSTALLMENT -> SALE. Every teardown path takes the Sale lock first
-        // and then the plan (refundSale -> Sale::booted -> cancelPlan), so those two orders are an
+        // and then the plan (refundSale -> SaleObserver -> cancelPlan), so those two orders are an
         // ABBA inversion. DB::transaction defaults to a single attempt, so neither side retries a
         // deadlock. The Sale row is therefore taken with a non-blocking read first and only locked
         // when it actually needs writing, which removes the cycle in the common case.
@@ -1035,7 +1035,7 @@ class InstallmentService
 
     /**
      * Cancel every active plan attached to a set of sales. Used by the event-cancel and
-     * schedule-delete paths, which never touch sales.status and so never reach Sale::booted().
+     * schedule-delete paths, which never touch sales.status and so never reach SaleObserver.
      */
     public function cancelPlansForSales($saleIds, string $reason = 'cancelled'): int
     {

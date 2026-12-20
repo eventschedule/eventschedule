@@ -305,7 +305,7 @@ class AppointmentTypeController extends Controller
         if (! in_array($sale->status, ['cancelled', 'refunded', 'expired'])) {
             $wasPaid = $sale->status === 'paid';
             $wasPaidMoney = $wasPaid && (float) $sale->payment_amount > 0;
-            $sale->status = 'cancelled'; // Sale::booted hook cancels the event + frees the slot
+            $sale->status = 'cancelled'; // SaleObserver hook cancels the event + frees the slot
             $sale->save();
             if ($wasPaid) {
                 AnalyticsEventsDaily::decrementSale($sale->event_id, (float) $sale->payment_amount, $sale->created_at->toDateString());

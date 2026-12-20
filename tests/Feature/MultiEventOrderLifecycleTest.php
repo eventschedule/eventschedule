@@ -88,7 +88,7 @@ class MultiEventOrderLifecycleTest extends TestCase
      *
      * The two guards above leave a legitimate divergence behind: the expiry cascade is narrowed to
      * `unpaid` rows, so a leg collected in cash survives an expired anchor. deleteSale() then took
-     * its "cancel first so Sale::booted releases the inventory" branch only when the anchor itself
+     * its "cancel first so SaleObserver releases the inventory" branch only when the anchor itself
      * was unpaid/paid, and flagged the siblings with a raw query-builder update that fires no model
      * events - so that paid leg's seats were never returned and its revenue stayed on the books,
      * while orderTotalPayment() silently stopped counting it.
@@ -356,7 +356,7 @@ class MultiEventOrderLifecycleTest extends TestCase
 
         // Leg A also uses per-attendee tickets, so it carries guest rows - the shape that makes
         // the counters diverge. checkout() increments once per LEG (2 here), while the decrement
-        // in Sale::booted runs for every ROW, and the cancel cascade saves each guest row
+        // in SaleObserver runs for every ROW, and the cancel cascade saves each guest row
         // individually to release its inventory. Ungated that is 4 give-backs for 2 takes.
         $guestOne = $this->createSale($eventA, $role, [
             'email' => 'guest1@gmail.com', 'payment_amount' => 25, 'status' => 'unpaid',

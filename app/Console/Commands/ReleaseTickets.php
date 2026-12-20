@@ -46,7 +46,7 @@ class ReleaseTickets extends Command
         // with PENDING when it puts the payment through review (routine on a new merchant account),
         // and PayPalGateway::settleCapture() records that as paypal_pending_at and leaves the sale
         // unpaid for this command. The money has already left the buyer. Expiring the sale here
-        // fires Sale::booted's released branch - seats back into inventory, gift card credited,
+        // fires SaleObserver's released branch - seats back into inventory, gift card credited,
         // promo redemption returned - and when PAYMENT.CAPTURE.COMPLETED finally arrives settle()
         // finds the sale expired and can only log. The buyer is out the money, holds no ticket, and
         // their seat has been sold to somebody else.
@@ -113,7 +113,7 @@ class ReleaseTickets extends Command
      * 2. Unpaid sales that redeemed a gift card are expired regardless of the
      *    event's expire_unpaid_tickets setting, so an abandoned Stripe checkout
      *    doesn't hold the deducted balance indefinitely. Expiring the sale fires
-     *    the Sale::booted() restore hook, returning the balance to the card.
+     *    the SaleObserver restore hook, returning the balance to the card.
      */
     private function releaseGiftCardHolds(): void
     {

@@ -285,7 +285,7 @@ class PayPalCaptureTest extends TestCase
         $sale = $this->sale->fresh();
 
         // Settled from the capture that already existed - NOT released. Treating the 422 as a
-        // failure would expire the sale, and Sale::booted would hand back the seats, the promo
+        // failure would expire the sale, and SaleObserver would hand back the seats, the promo
         // redemption and the gift-card balance for money PayPal had actually taken.
         $this->assertSame('paid', $sale->status);
         $this->assertSame('CAPTURE000000001A', $sale->transaction_reference);
@@ -502,7 +502,7 @@ class PayPalCaptureTest extends TestCase
      * A PENDING capture means PayPal has ALREADY TAKEN the buyer's money and is reviewing it -
      * routine on a new merchant account. The sale correctly stays `unpaid` until the review clears,
      * which puts it squarely in the window app:release-tickets sweeps. Expiring it fires
-     * Sale::booted's released branch (seats back to inventory, gift card credited, promo redemption
+     * SaleObserver's released branch (seats back to inventory, gift card credited, promo redemption
      * returned), and when PAYMENT.CAPTURE.COMPLETED finally lands settle() finds the sale expired
      * and can only log it. The buyer is out the money, holds no ticket, and the seat has been sold
      * to somebody else.

@@ -12,5 +12,4 @@
  */
 
 return [
-    'app/Models/Sale.php' => 1,
 ];

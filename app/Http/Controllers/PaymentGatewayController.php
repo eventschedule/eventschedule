@@ -137,7 +137,7 @@ class PaymentGatewayController extends Controller
         //
         //  - return 302s to the purchase landing, whose URL embeds $sale->secret. That is the buyer's
         //    ticket and QR access token, and a Location header would hand it to anyone.
-        //  - cancel flips unpaid -> expired, which fires the Sale::booted release hooks: seats back
+        //  - cancel flips unpaid -> expired, which fires the SaleObserver release hooks: seats back
         //    into inventory and any redeemed gift-card balance credited back. Grief-able one guessed
         //    id at a time.
         //

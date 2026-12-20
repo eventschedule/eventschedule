@@ -19,7 +19,7 @@ use Tests\TestCase;
  *
  * The other half of the contract is what stays open. Money that has already moved is never
  * re-gated: pay() settles a booking that already holds a slot, and refusing it would let the hold
- * expire and Sale::booted cancel an accepted booking within the hour.
+ * expire and SaleObserver cancel an accepted booking within the hour.
  */
 class PaidAppointmentGateTest extends TestCase
 {
@@ -171,7 +171,7 @@ class PaidAppointmentGateTest extends TestCase
     /**
      * pay() is reachable only from the guest's own secret link, for a booking that already exists
      * and holds a slot. Refusing it would let ReleaseTickets expire the hold, which fires
-     * Sale::booted -> cancelFromSale() and kills an accepted booking within the hour.
+     * SaleObserver -> cancelFromSale() and kills an accepted booking within the hour.
      */
     public function test_an_existing_booking_can_still_be_paid_after_the_plan_lapses(): void
     {

@@ -92,7 +92,7 @@ class EventLifecycleService
         }
 
         // Stop spending and stop charging before the flag flips. Cancelling an event leaves its
-        // sales `paid` on purpose, so nothing below reaches Sale::booted()'s cancel branch: without
+        // sales `paid` on purpose, so nothing below reaches SaleObserver's cancel branch: without
         // the second call a buyer's card goes on being debited monthly for an event that is off.
         if ($cancelBoosts) {
             $this->cancelBoosts($event);

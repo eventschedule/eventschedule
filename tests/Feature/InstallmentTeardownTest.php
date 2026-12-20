@@ -125,7 +125,7 @@ class InstallmentTeardownTest extends TestCase
 
     /**
      * Cancelling an event deliberately leaves its sales `paid`, so this path never reaches
-     * Sale::booted(). Without its own hook the buyer keeps paying monthly for an event that is
+     * SaleObserver. Without its own hook the buyer keeps paying monthly for an event that is
      * not happening.
      */
     public function test_cancelling_the_event_stops_the_remaining_charges(): void

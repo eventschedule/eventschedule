@@ -215,7 +215,7 @@ final class ImportAttendees
         // double-count inventory.
         $sale->saleTickets()->create($saleTicketData);
 
-        // Sale::booted() clears matching TicketWaitlist rows only on `updated`,
+        // SaleObserver clears matching TicketWaitlist rows only on `updated`,
         // not `created` - so bulk-created paid imports must clear them inline.
         if ($status === 'paid') {
             TicketWaitlist::where('event_id', $event->id)

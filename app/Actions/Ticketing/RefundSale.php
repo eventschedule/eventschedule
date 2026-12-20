@@ -46,7 +46,7 @@ final class RefundSale
 
         if ($result->status === SaleRefundResult::PARTIALLY_REFUNDED) {
             // Not announced. The sale is still paid, so it must not reach the sale.refunded
-            // webhook, the appointment cancellation mail, or Sale::booted's released branch - that
+            // webhook, the appointment cancellation mail, or SaleObserver's released branch - that
             // branch hands back every seat, the whole promo redemption and the entire gift card,
             // all of which assume the sale is dead. Audited here instead.
             AuditService::log(AuditService::SALE_REFUND, $input->userId, 'Sale', $sale->id,

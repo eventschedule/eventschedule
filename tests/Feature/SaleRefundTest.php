@@ -23,7 +23,7 @@ use Tests\TestCase;
  * Until SaleRefundService existed, refundSale() only flipped a status: the app said "Successfully
  * refunded ticket" and the buyer's money stayed where it was. The tests that matter here are the
  * ones guarding the two ways this can go expensively wrong - refunding MORE than was charged, and
- * letting a PARTIAL refund reach Sale::booted's released branch, which hands back every seat, the
+ * letting a PARTIAL refund reach SaleObserver's released branch, which hands back every seat, the
  * whole promo redemption and the entire gift card.
  */
 class SaleRefundTest extends TestCase
@@ -281,7 +281,7 @@ class SaleRefundTest extends TestCase
     /**
      * The one that protects the money.
      *
-     * Sale::booted's released branch assumes the sale is completely dead. If a partial refund
+     * SaleObserver's released branch assumes the sale is completely dead. If a partial refund
      * reached it, refunding $20 of a $100 order would return every seat and restore the whole promo
      * redemption - a giveaway, not a refund.
      */
@@ -501,7 +501,7 @@ class SaleRefundTest extends TestCase
         $this->assertEqualsWithDelta(250.0, $fake->calls[1]['amount'], 0.001);
 
         // The status flips even though only half the sale total was ever collected, so
-        // Sale::booted cancels the two payments still to come.
+        // SaleObserver cancels the two payments still to come.
         $this->assertSame('refunded', $sale->fresh()->status);
         $this->assertSame(2, SaleRefund::where('sale_id', $sale->id)->where('status', 'succeeded')->count());
     }
@@ -540,7 +540,7 @@ class SaleRefundTest extends TestCase
      * The controller wiring, through the route the Sales page actually posts to.
      *
      * Worth its own test because the interesting decisions are not in the service: whether a
-     * partial refund is kept away from the sale.refunded webhook and Sale::booted, and whether a
+     * partial refund is kept away from the sale.refunded webhook and SaleObserver, and whether a
      * refused refund still reports success to the owner.
      */
     public function test_the_sales_route_refunds_in_full_and_in_part(): void

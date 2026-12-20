@@ -28,7 +28,7 @@ use Stripe\Exception\UnknownApiErrorException;
  *
  *  - CLAIM, in a small transaction with the sale locked. Inserting the ledger row IS the claim,
  *    which is what stops two people refunding the same sale twice. It deliberately does not touch
- *    Sale.status, because saving that fires Sale::booted's released branch - about ten side effects
+ *    Sale.status, because saving that fires SaleObserver's released branch - about ten side effects
  *    including InstallmentService::cancelPlan(), and that path takes SALE then PLAN while the
  *    installment service takes PLAN then INSTALLMENT then SALE. That inversion is documented in
  *    InstallmentService and DB::transaction does not retry a deadlock, so nothing new goes inside.
@@ -37,7 +37,7 @@ use Stripe\Exception\UnknownApiErrorException;
  *    exactly what SaleSettlementService's own comment forbids.
  *
  *  - RECORD, in a second small transaction. The status only becomes `refunded` once the refunded
- *    total reaches what was actually charged, so a PARTIAL refund never enters Sale::booted's
+ *    total reaches what was actually charged, so a PARTIAL refund never enters SaleObserver's
  *    released branch. It must not: that branch returns every seat, restores the whole promo
  *    redemption and credits the entire gift card, all of which assume the sale is completely dead.
  *    Releasing a $100 order's six seats because $20 went back is not a refund, it is a giveaway.
@@ -400,7 +400,7 @@ class SaleRefundService
      * next attempt selects only the legs those rows do not already cover.
      *
      * Only PAID legs are refunded; the unpaid ones never took money, and cancelling them is
-     * Sale::booted's job once the status flips.
+     * SaleObserver's job once the status flips.
      */
     private function refundInstallmentPlan(
         Sale $sale,
@@ -538,7 +538,7 @@ class SaleRefundService
 
         if ($wasMismatch) {
             // Never counted as paid, so there is no booked revenue to unwind - which is why this
-            // does not go through refundSale(). Saving still fires Sale::booted's released branch,
+            // does not go through refundSale(). Saving still fires SaleObserver's released branch,
             // and that is correct: SaleTicket took its stock on create, so the seats and inventory
             // do have to go back.
             DB::transaction(function () use ($sale) {

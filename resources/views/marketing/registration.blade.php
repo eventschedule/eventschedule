@@ -19,7 +19,7 @@
          per email per date; without individual registration a sign-up takes one place, with it a
          party of up to 20 (or the places left) each get their own row, email and QR; the cap is
          per date (rsvp_sold is keyed by date); a cancelled registration gives its place back
-         (Sale::booted) and wakes the waitlist (NotifyWaitlist, 24-hour offer). Registration
+         (SaleObserver) and wakes the waitlist (NotifyWaitlist, 24-hour offer). Registration
          closes at the end of the event's day in the schedule's timezone. --}}
 
     <x-slot name="structuredData">

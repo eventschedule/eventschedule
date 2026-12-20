@@ -705,7 +705,7 @@ class SendActivationNudges extends Command
      *
      * So the second clause requires that no qualifying sale exists OUTSIDE the window. It repeats
      * every filter from the first, or an old RSVP row would disqualify a genuine first sale, and
-     * it counts a null paid_at as old: Sale::saving() stamps it so nulls are legacy only, but
+     * it counts a null paid_at as old: SaleObserver::saving() stamps it so nulls are legacy only, but
      * `paid_at < $cut` is false for null and an undated old sale would otherwise slip through.
      */
     private function dueForFirstSale(int $limit)

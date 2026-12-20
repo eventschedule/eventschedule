@@ -408,7 +408,7 @@ class AppointmentController extends Controller
         DB::transaction(function () use ($sale) {
             $locked = Sale::whereKey($sale->id)->lockForUpdate()->first();
             if ($locked && ! in_array($locked->status, ['cancelled', 'refunded', 'expired'])) {
-                // The Sale::booted hook soft-cancels the event and frees the slot.
+                // The SaleObserver hook soft-cancels the event and frees the slot.
                 $locked->status = 'cancelled';
                 $locked->save();
             }

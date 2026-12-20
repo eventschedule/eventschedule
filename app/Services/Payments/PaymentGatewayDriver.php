@@ -806,7 +806,7 @@ abstract class PaymentGatewayDriver
      *
      * A driver that refuses a checkout AFTER the CheckOut Action committed the sale rows must call this,
      * or the inventory is held indefinitely: SaleTicket::created already incremented `sold`, the only
-     * release is Sale::booted's status transition off `unpaid`, and ReleaseTickets sweeps by event
+     * release is SaleObserver's status transition off `unpaid`, and ReleaseTickets sweeps by event
      * opt-in (events.expire_unpaid_tickets defaults to 0) so it will never come back on its own.
      */
     protected function releaseAbandonedSale(Sale $sale, string $reason): void
@@ -818,7 +818,7 @@ abstract class PaymentGatewayDriver
                 return false;
             }
 
-            // Sale::booted turns this into the seat and gift-card restore.
+            // SaleObserver turns this into the seat and gift-card restore.
             $locked->status = 'expired';
             $locked->save();
 

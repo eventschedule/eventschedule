@@ -192,7 +192,7 @@ class SeatingReviewFindingsTest extends TestCase
         Queue::fake();
 
         // Staff put one seat back on sale. Every OTHER way a seat frees up runs through
-        // Sale::booted, which dispatches NotifyWaitlist.
+        // SaleObserver, which dispatches NotifyWaitlist.
         app(BoxOfficeSeatingService::class)->releaseSeat($map, $line->seatingSeats()->first()->id ?? SeatingSeat::where('event_seating_map_id', $map->id)->value('id'));
 
         $this->assertSame(1, app(SeatingMapService::class)->availableSeatCount($map),

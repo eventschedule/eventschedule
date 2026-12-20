@@ -103,7 +103,7 @@ class TicketingTest extends TestCase
     /**
      * The status branches used to name unpaid/cancelled/refunded and let anything else through,
      * so an EXPIRED sale scanned in successfully. Expiry hands the seats back for resale
-     * (Sale::booted decrements updateSold) while leaving is_deleted false and the secret working,
+     * (SaleObserver decrements updateSold) while leaving is_deleted false and the secret working,
      * so the original buyer's QR still opened a seat somebody else had since bought.
      *
      * amount_mismatch is refused too, but with its own wording: the money really was captured and

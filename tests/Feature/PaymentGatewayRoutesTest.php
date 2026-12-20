@@ -89,7 +89,7 @@ class PaymentGatewayRoutesTest extends TestCase
         $this->get('/payments/cash/cancel/'.UrlUtils::encodeId($sale->id).'?secret='.$sale->secret)
             ->assertRedirect();
 
-        // Seats go back via the Sale::booted release hooks, which the status change fires.
+        // Seats go back via the SaleObserver release hooks, which the status change fires.
         $this->assertSame('expired', $sale->fresh()->status);
     }
 
@@ -136,7 +136,7 @@ class PaymentGatewayRoutesTest extends TestCase
 
     public function test_cancel_requires_the_sale_secret(): void
     {
-        // The destructive half: expiring a sale fires the Sale::booted release hooks, so an unguarded
+        // The destructive half: expiring a sale fires the SaleObserver release hooks, so an unguarded
         // cancel lets anyone return a stranger's seats to inventory and credit back a gift card they
         // redeemed.
         $sale = $this->saleOnMethod('cash');

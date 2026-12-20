@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
-use App\Jobs\NotifyWaitlist;
+use App\Observers\SaleObserver;
 use App\Utils\UrlUtils;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $payment_method
  * @property string|null $origin
  */
+#[ObservedBy([SaleObserver::class])]
 class Sale extends Model
 {
     protected $fillable = [
@@ -69,195 +71,6 @@ class Sale extends Model
         'confirmed_at' => 'datetime',
         'paid_at' => 'datetime',
     ];
-
-    protected static bool $cascadingGroup = false;
-
-    protected static function booted()
-    {
-        static::saving(function ($sale) {
-            if ($sale->phone) {
-                $sale->phone = \App\Utils\PhoneUtils::normalize($sale->phone);
-            }
-
-            // Stamp the moment this sale became paid. Done here rather than at the dozen-odd
-            // paid-transition call sites (cash checkout, mark-paid, the Stripe / Invoice Ninja
-            // webhooks, payment-url success, appointments, the API) so no path can be missed.
-            // Covers both creation-as-paid (RSVP, free, appointments) and later transitions.
-            if ($sale->status === 'paid' && ! $sale->paid_at) {
-                $sale->paid_at = now();
-            } elseif ($sale->isDirty('status') && $sale->status === 'paid' && $sale->paid_at) {
-                // Re-paid after a refund or cancellation: re-stamp, or the sale would keep the
-                // original month's timestamp and never consume the allowance of the month it was
-                // actually paid in.
-                $original = $sale->getOriginal('status');
-
-                if (in_array($original, ['cancelled', 'refunded', 'expired'], true)) {
-                    $sale->paid_at = now();
-                }
-            }
-        });
-
-        static::updated(function ($sale) {
-            if ($sale->isDirty('status') && $sale->status === 'paid') {
-                TicketWaitlist::where('event_id', $sale->event_id)
-                    ->where('event_date', $sale->event_date)
-                    ->where('email', $sale->email)
-                    ->whereIn('status', ['waiting', 'notified'])
-                    ->update(['status' => 'purchased']);
-
-                // Cascade paid status to the rest of the order, or of the group.
-                //
-                // An order primary covers everything in one query because guest rows carry
-                // order_id too, so this never nests an order cascade around a group one.
-                $siblings = $sale->statusCascadeQuery();
-
-                if ($siblings) {
-                    // Never revive a row that was already released. Expiry, cancellation and refund
-                    // each gave the seats back and restored any gift-card balance, and this raw
-                    // update does not re-take them - so paying over the top of one oversells the
-                    // event. Reachable on an order: an owner can cancel a single leg while the rest
-                    // is still unpaid and the buyer's payment session is open. Mirrors the
-                    // whereNotIn on the cancel cascade below.
-                    $payable = (clone $siblings)->whereNotIn('status', ['cancelled', 'refunded', 'expired']);
-
-                    // Raw update, so paid_at has to be set explicitly here - the saving() hook
-                    // that normally stamps it does not run for a query-builder update.
-                    (clone $payable)->where('status', '!=', 'paid')
-                        ->update(['status' => 'paid', 'paid_at' => $sale->paid_at ?? now()]);
-
-                    // Clear their waitlist entries (the raw update above skips booted hooks).
-                    // Matched per row's OWN event and date: inside a group those equal the
-                    // primary's, but the legs of a multi-event order sit on different events.
-                    $rows = (clone $payable)->get(['email', 'event_id', 'event_date']);
-                    foreach ($rows->groupBy(fn ($row) => $row->event_id.'|'.$row->event_date) as $occurrence) {
-                        TicketWaitlist::where('event_id', $occurrence->first()->event_id)
-                            ->where('event_date', $occurrence->first()->event_date)
-                            ->whereIn('email', $occurrence->pluck('email'))
-                            ->whereIn('status', ['waiting', 'notified'])
-                            ->update(['status' => 'purchased']);
-                    }
-                }
-            }
-
-            if ($sale->isDirty('status') && in_array($sale->status, ['cancelled', 'refunded', 'expired'])) {
-                // Stop charging the buyer's card. This hook rather than the trait methods,
-                // because all of the ways a sale can die converge here and only here: the admin
-                // handleAction, the API, deleteSale(), the ReleaseTickets expiry, and the
-                // group/order cascades below - the last of which is a raw query-builder update
-                // that fires no model events, so the cascade re-saves each sibling individually
-                // to land back in this branch.
-                //
-                // Refunding the money already collected is SaleRefundService's job, and it has
-                // already run by the time the status reaches this branch. Stopping the FUTURE
-                // charges is this hook's, and it is not optional: miss it and a refunded four-part
-                // plan keeps debiting the card monthly for seats that are already back in
-                // inventory.
-                // One query, not two: cancelPlan() is nullable-typed and no-ops on null, so the
-                // exists() guard only cost an extra round trip per row - and the group/order
-                // cascade re-saves every sibling individually.
-                app(\App\Services\Ticketing\InstallmentService::class)
-                    ->cancelPlan($sale->installmentPlan, 'sale_'.$sale->status);
-
-                // Appointment bookings: releasing the sale frees the slot by soft-cancelling the
-                // backing event. The service is re-entrant safe (skips an already-cancelled event)
-                // and defers the calendar-sync delete + guest mail to DB::afterCommit.
-                if ($sale->event && $sale->event->appointment_type_id && ! $sale->event->is_cancelled) {
-                    app(\App\Services\Appointments\AppointmentService::class)->cancelFromSale($sale);
-                }
-
-                if ($sale->payment_method === 'rsvp' && $sale->event) {
-                    $sale->event->updateRsvpSold($sale->event_date, -1);
-
-                    // Only decrement analytics for primary/ungrouped sales (1 sale = 1 analytics entry)
-                    if (! $sale->group_id || $sale->isPrimarySale()) {
-                        AnalyticsEventsDaily::decrementSale($sale->event_id, 0, $sale->created_at->toDateString());
-                    }
-                } else {
-                    foreach ($sale->saleTickets as $saleTicket) {
-                        if ($saleTicket->ticket) {
-                            $saleTicket->ticket->updateSold($sale->event_date, -$saleTicket->quantity);
-                        }
-                    }
-                }
-
-                // Allocated seats go back to the map. Here rather than in the trait methods for the
-                // same reason the rest of this block is: the admin action, the API, deleteSale(),
-                // the expiry sweep and the group/order cascades all converge on this hook, and the
-                // cascade's raw update fires no model events, so it re-saves each sibling to land
-                // back here. A no-op for a sale that holds no seats.
-                app(\App\Services\Seating\SeatHoldService::class)->releaseForSale($sale);
-
-                // Give the redemption back once per LEG, matching how checkout takes it:
-                // priceSaleLeg() increments times_used once per leg, but this hook runs for every
-                // row, and the cancel cascade saves each guest row individually so its inventory is
-                // released. Ungated, a four-seat order took 1 and gave back 4, driving the counter
-                // negative and letting a max_uses-capped code be redeemed past its cap.
-                if ($sale->promo_code_id && (! $sale->group_id || $sale->isPrimarySale())) {
-                    PromoCode::where('id', $sale->promo_code_id)
-                        ->lockForUpdate()
-                        ->decrement('times_used');
-                }
-
-                // Restore the redeemed amount to the gift card. Guarded so a
-                // cancelled→refunded transition doesn't credit twice, and only
-                // active cards are credited (never cancelled/refunded ones).
-                // The face-value cap protects against any residual double-fire.
-                if ($sale->gift_card_id && $sale->gift_card_amount > 0
-                    && ! in_array($sale->getOriginal('status'), ['cancelled', 'refunded', 'expired'])) {
-                    $giftCard = GiftCard::where('id', $sale->gift_card_id)->lockForUpdate()->first();
-                    if ($giftCard && $giftCard->status === 'active') {
-                        $restore = min(
-                            (float) $sale->gift_card_amount,
-                            (float) $giftCard->amount - (float) $giftCard->remaining_amount
-                        );
-                        if ($restore > 0) {
-                            $giftCard->increment('remaining_amount', $restore);
-                        }
-                    }
-                }
-
-                // Only dispatch waitlist notification from primary or ungrouped sales
-                if (! $sale->group_id || $sale->isPrimarySale()) {
-                    NotifyWaitlist::dispatch($sale->event_id, $sale->event_date);
-                }
-
-                // Cascade cancel/refund/expired to the rest of the order, or of the group.
-                //
-                // Unlike the paid cascade this saves each row so its own booted hooks run and
-                // release that row's inventory - which is why the order case must select every row
-                // in one flat query: $cascadingGroup is a single process-global flag, so a group
-                // cascade nested inside an order cascade would be silently swallowed.
-                $siblings = $sale->statusCascadeQuery();
-
-                if ($siblings && ! static::$cascadingGroup) {
-                    static::$cascadingGroup = true;
-                    try {
-                        $affected = $siblings
-                            ->whereNotIn('status', ['cancelled', 'refunded', 'expired'])
-                            // Expiry releases what nobody has paid for; cancel and refund
-                            // deliberately do reach a paid row. Without this an order whose legs
-                            // diverged - the buyer paid one leg in cash at the door while the rest
-                            // stayed unpaid - had the collected leg flipped to 'expired' by the
-                            // ReleaseTickets cron: seats handed back, gift-card share re-credited,
-                            // no refund, and the revenue left on the books.
-                            ->when($sale->status === 'expired', fn ($query) => $query->where('status', 'unpaid'))
-                            // What each sibling's save reads in the branch above, loaded once for
-                            // the order. Safe to read ahead: updateSold() and updateRsvpSold()
-                            // re-read their row under a lock, and cancelFromSale() skips an event
-                            // an earlier leg already cancelled.
-                            ->with(['installmentPlan', 'event', 'saleTickets.ticket'])
-                            ->get();
-                        foreach ($affected as $sibling) {
-                            $sibling->status = $sale->status;
-                            $sibling->save();
-                        }
-                    } finally {
-                        static::$cascadingGroup = false;
-                    }
-                }
-            }
-        });
-    }
 
     /** @return BelongsTo<Event, $this> */
     public function event(): BelongsTo
@@ -467,7 +280,7 @@ class Sale extends Model
      *
      * An allowlist, not a list of known-bad statuses: only `paid` admits. The scanner used to name
      * unpaid/cancelled/refunded and let everything else through, so an EXPIRED sale scanned in -
-     * and expiry releases the seats for resale (Sale::booted decrements updateSold) while leaving
+     * and expiry releases the seats for resale (SaleObserver decrements updateSold) while leaving
      * is_deleted false and the secret working, so the original buyer's QR still opened a seat
      * somebody else had since bought. The pass scanner kept its own copy of that old list, and
      * redeemed expired and amount_mismatch passes, until both callers shared this one.
@@ -566,7 +379,7 @@ class Sale extends Model
      *
      * The order branch deliberately selects the whole order in ONE flat query rather than walking
      * leg primaries and letting each cascade its own guests. Guest rows carry order_id, so they are
-     * already in this set - and the nested alternative does not work: static::$cascadingGroup is a
+     * already in this set - and the nested alternative does not work: SaleObserver::$cascadingGroup is a
      * single process-global flag, so the inner group cascades would be suppressed by the outer
      * order one and those rows would never change status.
      *
@@ -575,8 +388,10 @@ class Sale extends Model
      *
      * With order_id null everywhere - every sale written before this feature - this returns exactly
      * what the old `group_id && isPrimarySale()` condition did.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Sale>|null
      */
-    protected function statusCascadeQuery(): ?\Illuminate\Database\Eloquent\Builder
+    public function statusCascadeQuery(): ?\Illuminate\Database\Eloquent\Builder
     {
         if ($this->isOrderPrimary()) {
             return static::where('order_id', $this->order_id)->where('id', '!=', $this->id);
@@ -664,7 +479,7 @@ class Sale extends Model
      * This is the same expression settlement reconciles the incoming payment against, which is
      * what makes it the charged amount by construction. It is net of any gift card and discount,
      * and that is load-bearing: a $100 sale paid with a $30 gift card only put $70 through the
-     * gateway, and Sale::booted credits the $30 back to the card separately on a full refund.
+     * gateway, and SaleObserver credits the $30 back to the card separately on a full refund.
      * Refunding the gross would hand the buyer $130.
      */
     public function chargedTotal(): float

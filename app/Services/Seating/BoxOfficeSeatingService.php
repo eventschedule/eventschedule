@@ -239,7 +239,7 @@ class BoxOfficeSeatingService
             // the victim got a hard 500 rather than a retry.
             //
             // Keep the quantity counter in step. It is not what an allocated ticket sells against -
-            // the map is - but Sale::booted's release loop reads it, so letting the two drift would
+            // the map is - but SaleObserver's release loop reads it, so letting the two drift would
             // hand back the wrong amount if the rest of the order were later cancelled.
             $line?->ticket?->updateSold($line->sale?->event_date, -1);
 
@@ -272,7 +272,7 @@ class BoxOfficeSeatingService
     /**
      * Tell the waitlist a seat came back.
      *
-     * Every other way inventory frees up runs through Sale::booted, which dispatches this. The two
+     * Every other way inventory frees up runs through SaleObserver, which dispatches this. The two
      * box office operations that put seats back on sale did not, and nothing else ever would:
      * ExpireWaitlistNotifications only re-sends rows already in `notified` state, so a list of
      * purely `waiting` entries is never revisited and there is no manual trigger. The seat just

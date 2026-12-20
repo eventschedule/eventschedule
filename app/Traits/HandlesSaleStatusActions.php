@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  *    left the guests' revenue on the books.
  *  - Only the API's mark_paid re-read the sale under lockForUpdate. Its refund and cancel mutated
  *    an instance read before the request, so a webhook or the ReleaseTickets cron landing in
- *    between could be overwritten with a stale status - firing Sale::booted's restore hook twice
+ *    between could be overwritten with a stale status - firing SaleObserver's restore hook twice
  *    and double-crediting a redeemed gift card.
  *
  * Every method here re-reads the sale under lockForUpdate and re-asserts its own precondition
@@ -181,7 +181,7 @@ trait HandlesSaleStatusActions
             $locked->status = 'refunded';
             $locked->save();
 
-            // RSVP sales are decremented by the Sale::booted hook instead.
+            // RSVP sales are decremented by the SaleObserver hook instead.
             if ($locked->payment_method !== 'rsvp') {
                 $this->decrementSaleAnalytics($legs);
             }
@@ -226,7 +226,7 @@ trait HandlesSaleStatusActions
 
             $pre = $locked->status;
 
-            // Cancel first so Sale::booted releases the ticket inventory.
+            // Cancel first so SaleObserver releases the ticket inventory.
             if (in_array($locked->status, ['unpaid', 'paid'])) {
                 $legs = $this->saleAnalyticsLegs($locked);
 
@@ -239,7 +239,7 @@ trait HandlesSaleStatusActions
             } else {
                 // This sale is ALREADY released, so the branch above did not run and no status
                 // cascade fired - but a sibling can still be live. The expiry cascade is narrowed
-                // to `unpaid` rows (Sale::booted), so a leg paid in cash at the door survives an
+                // to `unpaid` rows (SaleObserver), so a leg paid in cash at the door survives an
                 // expired anchor, and `amount_mismatch` does not cascade at all. The raw
                 // is_deleted update below fires NO model events, so without this those rows keep
                 // their seats out of inventory forever and their revenue on the books, while
@@ -301,7 +301,7 @@ trait HandlesSaleStatusActions
                 $siblings->update(['is_deleted' => true]);
             }
 
-            // Allocated seats go back to the map. Sale::booted only releases on a status change to
+            // Allocated seats go back to the map. SaleObserver only releases on a status change to
             // cancelled/refunded/expired - and an `amount_mismatch` sale takes the branch above
             // that never changes status, so its seats stayed `sold` against a row that had
             // vanished from every list, with no tooling to recover them.

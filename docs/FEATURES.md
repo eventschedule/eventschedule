@@ -374,7 +374,7 @@ per day are deliberately NOT gated.
 own secret link, for a booking that already holds a slot), `checkoutSuccess()`, the Stripe webhook,
 the generic gateway routes (`payments.return`, `payments.cancel`, `payments.webhook`), the owner
 marking a booking paid, refunds and cancellations, reschedules of an existing booking, and
-reminders. Refusing `pay()` would let the hold expire and `Sale::booted` cancel an accepted booking
+reminders. Refusing `pay()` would let the hold expire and `SaleObserver` cancel an accepted booking
 once the hold lapses.
 
 **Which gateway.** Any registered gateway the driver allows (`PaymentGatewayDriver::supportsAppointments()`,
@@ -430,7 +430,7 @@ A Pro or Enterprise plan that comes from a Stripe subscription still on its tria
 - **Per-event selling gate**: `Event::canSellTickets()` / `Event::canOfferTickets()`; per-row
   `Ticket::isSellable()`
 - **Appointment tiers**: `ScheduleLimits::appointmentTypeLimit()` (count), `AppointmentType::canTakePayment()` (price), `AppointmentTypeController::fill()` (advanced scheduling), all converging on `Role::bookableAppointmentTypes()`
-- **Payment timestamp**: `sales.paid_at`, stamped by the `Sale::saving()` hook. The allowance windows
+- **Payment timestamp**: `sales.paid_at`, stamped by the `SaleObserver::saving()` hook. The allowance windows
   on this, never `created_at` - cash sales are created unpaid
 - **Limit config**: `config/usage.php` (`appointment_type_limit_free`) meters appointment TYPES.
   Neither money gate is metered: paid ticket selling is gated in `Event::canSellPaidTickets()` and

@@ -456,7 +456,7 @@ class SeatHoldService
     /**
      * Give a sale's seats back to the map.
      *
-     * Called from Sale::booted()'s cancel / refund / expire branch, which is where every way a sale
+     * Called from SaleObserver's cancel / refund / expire branch, which is where every way a sale
      * can die converges - the admin action, the API, the expiry sweep and the group/order cascades.
      */
     public function releaseForSale(Sale $sale): int
