@@ -523,6 +523,32 @@ class EventTranslationCorrectionTest extends TestCase
         $this->assertSame('MÚSICA', $event->fresh()->short_description_en);
     }
 
+    public function test_a_busy_lock_is_waited_for_once_and_then_left_to_the_cron(): void
+    {
+        // Every release() is an attempt, so a job that released itself each time the lock was busy
+        // ran out of its tries while the cron held the lock, and failed (MaxAttemptsExceeded on
+        // production, 2026-12-13 and 2026-12-20) although the cron translates the event anyway.
+        config(['services.google.gemini_key' => 'test-key', 'queue.default' => 'database']);
+        Queue::fake();
+        $event = $this->translatedEvent();
+        Event::where('id', $event->id)->update(['short_description_en' => null]);
+        $lock = Cache::lock('app_translate_lock', 600);
+        $lock->get();
+
+        $first = (new TranslateEventSoon($event->id))->withFakeQueueInteractions();
+        $first->handle();
+        $first->assertReleased(60);
+
+        $again = (new TranslateEventSoon($event->id))->withFakeQueueInteractions();
+        $again->job->attempts = 2;
+        $again->handle();
+        $again->assertNotReleased();
+        $again->assertNotFailed();
+        $this->assertNull($event->fresh()->short_description_en, 'the cron translates it, under its own lock');
+
+        $lock->release();
+    }
+
     public function test_the_row_links_to_the_page_in_the_translation(): void
     {
         $this->assertStringContainsString('lang=pt', $this->editPage($this->translatedEvent()));

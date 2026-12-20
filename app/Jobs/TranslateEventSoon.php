@@ -54,7 +54,12 @@ class TranslateEventSoon implements ShouldBeUnique, ShouldQueue
 
         $lock = Cache::lock('app_translate_lock', 600);
         if (! $lock->get()) {
-            $this->release(60);
+            // Wait for it once. Every release() counts as an attempt, so releasing each time the
+            // lock is busy ran the job out of its tries while the cron held the lock, and it failed
+            // although the cron translates the event anyway.
+            if ($this->attempts() < 2) {
+                $this->release(60);
+            }
 
             return;
         }
