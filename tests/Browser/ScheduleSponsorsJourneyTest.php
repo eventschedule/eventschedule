@@ -502,6 +502,8 @@ class ScheduleSponsorsJourneyTest extends DuskTestCase
             $this->press($browser, '#cancel-edit-sponsor-btn');
             $s = $this->state($browser);
             $this->assertFalse($s['addForm'], 'put away again when the edit ends');
+            $this->assertTrue($s['limit'], 'the list still says it is full');
+            $this->assertFalse($s['pending'], 'and stored sponsors are not uploads waiting');
 
             // A press of Add on a full list (the form forced open) says why and adds nothing.
             $browser->script('document.getElementById("sponsor-form-shell").hidden = false; document.getElementById("add-sponsor-form").classList.remove("hidden");');
