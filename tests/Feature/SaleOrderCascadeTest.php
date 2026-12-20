@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Event;
 use App\Models\Sale;
 use App\Models\TicketWaitlist;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,7 +21,7 @@ class SaleOrderCascadeTest extends TestCase
     use CreatesScheduleData;
     use RefreshDatabase;
 
-    /** @return array{0: Sale, 1: Sale, 2: Sale, 3: \App\Models\Event, 4: \App\Models\Event} */
+    /** @return array{0: Sale, 1: Sale, 2: Sale, 3: Event, 4: Event} */
     private function createTwoLegOrder(string $status = 'unpaid'): array
     {
         $owner = $this->createOwner();
@@ -96,6 +97,32 @@ class SaleOrderCascadeTest extends TestCase
         $this->assertSame('purchased', TicketWaitlist::where('event_id', $eventA->id)->first()->status);
         $this->assertSame('purchased', TicketWaitlist::where('event_id', $eventB->id)->first()->status,
             "leg B's waitlist entry must be matched against leg B's own event");
+    }
+
+    /**
+     * A sale on its own, paid: its buyer's place on the waitlist for that event and date is
+     * marked purchased (Sale's updated hook), and nobody else's, and not another date's.
+     */
+    public function test_paying_a_sale_marks_its_buyers_waitlist_entry_purchased(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue');
+        $event = $this->createEvent($role);
+        $sale = $this->createSale($event, $role, ['status' => 'unpaid', 'payment_method' => 'cash', 'email' => 'waited@gmail.com']);
+        $entry = fn (string $email, string $date) => TicketWaitlist::create([
+            'event_id' => $event->id, 'event_date' => $date, 'name' => 'Somebody', 'email' => $email,
+            'subdomain' => $role->subdomain, 'status' => 'notified',
+        ]);
+        $theirs = $entry('waited@gmail.com', $sale->event_date);
+        $another = $entry('other@gmail.com', $sale->event_date);
+        $otherDate = $entry('waited@gmail.com', '2031-01-01');
+
+        $sale->status = 'paid';
+        $sale->save();
+
+        $this->assertSame('purchased', $theirs->fresh()->status);
+        $this->assertSame('notified', $another->fresh()->status);
+        $this->assertSame('notified', $otherDate->fresh()->status);
     }
 
     public function test_cancelling_the_order_primary_cascades_to_every_leg_and_guest(): void

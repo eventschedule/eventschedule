@@ -842,6 +842,36 @@ class FreePlanLimitsTest extends TestCase
         );
     }
 
+    /**
+     * Paid again after a refund or a cancellation, a sale is stamped again: it uses the allowance
+     * of the month it was paid in this time (Sale's saving hook). Paid again from unpaid, it is not.
+     */
+    public function test_paid_at_is_stamped_again_when_a_released_sale_is_paid_again(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue');
+        $event = $this->createEvent($role);
+        $ticket = $this->createTicket($event, ['price' => 20]);
+        $sale = $this->createSale($event, $role, ['status' => 'paid', 'payment_method' => 'cash'], $ticket);
+        $first = $sale->fresh()->paid_at;
+
+        $this->travel(40)->days();
+        $sale->status = 'cancelled';
+        $sale->save();
+        $sale->status = 'paid';
+        $sale->save();
+
+        $again = $sale->fresh()->paid_at;
+        $this->assertTrue($again->gt($first->copy()->addDays(39)), 'paid again after a cancellation: stamped again');
+
+        $this->travel(40)->days();
+        $sale->status = 'unpaid';
+        $sale->save();
+        $sale->status = 'paid';
+        $sale->save();
+        $this->assertEquals($again->toDateTimeString(), $sale->fresh()->paid_at->toDateTimeString(), 'paid again from unpaid: kept');
+    }
+
     public function test_grouped_guest_sales_get_paid_at_when_the_primary_is_paid(): void
     {
         $owner = $this->createOwner();

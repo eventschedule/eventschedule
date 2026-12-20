@@ -231,6 +231,36 @@ class GiftCardRedemptionTest extends TestCase
         $this->assertEquals(50, (float) $card->fresh()->remaining_amount);
     }
 
+    /**
+     * A sale released twice (cancelled, then refunded) gives its share back once. The face-value
+     * cap cannot catch this when the card was also spent elsewhere: here 70 of 100 is used, 20 of
+     * it by this sale.
+     */
+    public function test_a_sale_released_twice_restores_its_share_once(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner);
+        $event = $this->ticketedEvent($role);
+        $ticket = $this->createTicket($event, ['price' => 0]);
+        $card = $this->giftCard($role, ['amount' => 100, 'remaining_amount' => 30]);
+
+        $sale = $this->createSale($event, $role, [
+            'status' => 'paid',
+            'payment_method' => 'cash',
+            'payment_amount' => 0,
+            'gift_card_id' => $card->id,
+            'gift_card_amount' => 20,
+        ], $ticket, 1);
+
+        $sale->status = 'cancelled';
+        $sale->save();
+        $this->assertEquals(50, (float) $card->fresh()->remaining_amount);
+
+        $sale->status = 'refunded';
+        $sale->save();
+        $this->assertEquals(50, (float) $card->fresh()->remaining_amount, 'not credited a second time');
+    }
+
     public function test_no_restore_to_non_active_card(): void
     {
         $owner = $this->createOwner();
