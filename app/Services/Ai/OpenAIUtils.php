@@ -72,7 +72,6 @@ class OpenAIUtils
         $response = curl_exec($ch);
         $curlErrno = curl_errno($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
 
         if ($curlErrno === CURLE_OPERATION_TIMEDOUT) {
             $exception = new \Exception('OpenAI API text request timed out');
@@ -207,7 +206,6 @@ class OpenAIUtils
         $response = curl_exec($ch);
         $curlErrno = curl_errno($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
 
         if ($curlErrno === CURLE_OPERATION_TIMEDOUT) {
             \Log::warning('OpenAI image generation request timed out', [
@@ -407,7 +405,6 @@ class OpenAIUtils
             $response = curl_multi_getcontent($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_multi_remove_handle($mh, $ch);
-            curl_close($ch);
 
             try {
                 $results[$key] = self::processImageGenerationResponse($response, $httpCode, $prompt);

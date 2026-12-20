@@ -37,7 +37,6 @@ final class LinkPreview
 
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
 
         if ($response && $httpCode >= 200 && $httpCode < 300) {
             $json = json_decode($response);
@@ -177,7 +176,6 @@ final class LinkPreview
         $imageData = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $contentType = curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
-        curl_close($ch);
 
         if ($imageData === false || $httpCode !== 200) {
             return false;

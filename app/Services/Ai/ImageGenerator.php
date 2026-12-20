@@ -57,7 +57,6 @@ final class ImageGenerator
 
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
 
         if ($httpCode !== 200) {
             \Log::error('Gemini image generation API error response: '.$response);
@@ -501,7 +500,6 @@ final class ImageGenerator
             $response = curl_multi_getcontent($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_multi_remove_handle($mh, $ch);
-            curl_close($ch);
 
             try {
                 $results[$key] = self::processImageGenerationResponse($response, $httpCode, $prompt);

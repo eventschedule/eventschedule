@@ -279,13 +279,12 @@ class InvoiceNinja
         $response = curl_init();
         curl_setopt_array($response, $options);
 
-        // Read everything we need before curl_close().
+        // Read everything we need from the handle here.
         $rawResult = curl_exec($response);
         $httpCode = (int) curl_getinfo($response, CURLINFO_HTTP_CODE);
         $redirectUrl = curl_getinfo($response, CURLINFO_REDIRECT_URL);
         $curlErrno = curl_errno($response);
         $curlError = $curlErrno ? curl_error($response) : null;
-        curl_close($response);
 
         if ($curlErrno) {
             $message = 'Invoice Ninja API connection failed: '.$curlError.' (curl error '.$curlErrno.')';

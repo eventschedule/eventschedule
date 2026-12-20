@@ -88,7 +88,6 @@ final class GeminiClient
         $response = curl_exec($ch);
         $curlErrno = curl_errno($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
 
         return [$response, $curlErrno, $httpCode];
     }
