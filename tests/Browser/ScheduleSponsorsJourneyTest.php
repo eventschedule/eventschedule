@@ -544,4 +544,51 @@ class ScheduleSponsorsJourneyTest extends DuskTestCase
             $this->assertFalse($this->state($browser)['pending']);
         });
     }
+
+    /**
+     * A save the server refuses for another field brings the sponsors back as they were left: the row drew
+     * what was stored, so a sponsor removed was back, one renamed had its old name and the order dragged was
+     * undone, and the next save stored that. (A logo chosen is a file, which no page can put back.)
+     */
+    public function test_a_refused_save_brings_the_sponsors_back_as_left(): void
+    {
+        $this->stored([
+            ['name' => 'One', 'logo' => 'sponsor_one.png', 'url' => 'https://one.test', 'tier' => 'gold'],
+            ['name' => 'Two', 'logo' => 'sponsor_two.png', 'url' => null, 'tier' => ''],
+            ['name' => 'Three', 'logo' => 'sponsor_three.png', 'url' => null, 'tier' => 'bronze'],
+        ]);
+        $other = new Role;
+        $other->forceFill([
+            'subdomain' => 'takensponsors', 'user_id' => $this->owner->id, 'type' => 'talent', 'name' => 'Taken',
+            'email' => 'takensponsors@gmail.com', 'timezone' => 'America/New_York', 'email_verified_at' => now(),
+        ])->save();
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser);
+            $browser->script('var list = document.getElementById("sponsors-list"); list.insertBefore(list.lastElementChild, list.firstElementChild); Sortable.get(list).options.onEnd({});');
+            $this->pressOn($browser, 'One', 'edit-sponsor');
+            $this->type($browser, '#new_sponsor_name_input', 'One B');
+            $this->press($browser, '#sponsor-action-btn');
+            $this->pressOn($browser, 'Two', 'remove-sponsor');
+            $this->assertSame(['Three', 'One B'], array_column($this->state($browser)['existing'], 'name'));
+
+            $browser->script('window.toggleSubdomainEdit(); var s = document.getElementById("new_subdomain"); s.value = "takensponsors"; s.dispatchEvent(new Event("input", { bubbles: true }));');
+            $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
+            $browser->waitUntil('document.readyState === "complete" && window.FormKit !== undefined && window.FormKit.isArmed() && document.querySelector("ul.text-red-600, ul.text-red-400") !== null', 30)->pause(300);
+
+            $s = $this->state($browser);
+            $this->assertSame(['Three', 'One B'], array_column($s['cards'], 'name'), 'the cards as they were left');
+            $this->assertSame('[{"name":"Three","logo":"sponsor_three.png","url":null,"tier":"bronze"},{"name":"One B","logo":"sponsor_one.png","url":"https://one.test","tier":"gold"}]', $s['existingRaw']);
+            $this->assertStringEndsWith('/storage/sponsor_three.png', $this->js($browser, 'document.querySelector("#sponsors-list .sponsor-item img").getAttribute("src")'), 'with their logos');
+            $this->assertTrue($s['showSwitch'], 'the switch is about what is stored');
+
+            $browser->script('var s = document.getElementById("new_subdomain"); s.value = "sponsorvenue"; s.dispatchEvent(new Event("input", { bubbles: true }));');
+            $this->save($browser);
+        });
+
+        $this->assertSame([
+            ['name' => 'Three', 'logo' => 'sponsor_three.png', 'url' => null, 'tier' => 'bronze'],
+            ['name' => 'One B', 'logo' => 'sponsor_one.png', 'url' => 'https://one.test', 'tier' => 'gold'],
+        ], $this->storedSponsors());
+    }
 }

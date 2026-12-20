@@ -3,6 +3,7 @@
 namespace App\View\Schedules;
 
 use App\Models\Role;
+use App\Services\Schedules\SponsorUtils;
 
 /**
  * What the schedule form's Sponsors row starts from (Page content > Sponsors in role/edit.blade.php,
@@ -15,19 +16,43 @@ final class SponsorsEditor
     public function __construct(private Role $role) {}
 
     /**
-     * The stored sponsors, in their order.
+     * The sponsors the row draws, in their order: the stored ones, or, after a save the server refused for
+     * another field, the list as the page posted it (its order, its edits, its removals), a logo kept only
+     * where this schedule holds it, as the save itself keeps them. A logo chosen for an upload is a file,
+     * which no page can put back.
      *
      * @return array<int, array<string, mixed>>
      */
     public function sponsors(): array
     {
-        return json_decode($this->role->sponsor_logos ?? '[]', true) ?: [];
+        $posted = old('existing_sponsors');
+        if (is_string($posted)) {
+            return SponsorUtils::keepStoredLogos(json_decode($posted, true), array_values(array_filter(array_column($this->stored(), 'logo'))));
+        }
+
+        return $this->stored();
+    }
+
+    /** What the form posts as existing_sponsors until the page changes it: the list the row draws. */
+    public function listJson(): string
+    {
+        if (is_string(old('existing_sponsors'))) {
+            return (string) json_encode($this->sponsors(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        }
+
+        return $this->role->sponsor_logos ?? '[]';
     }
 
     /** How many sponsors are stored: the switch that hides them is drawn on any plan once there is one. */
     public function storedCount(): int
     {
-        return count($this->sponsors());
+        return count($this->stored());
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function stored(): array
+    {
+        return json_decode($this->role->sponsor_logos ?? '[]', true) ?: [];
     }
 
     public function max(): int

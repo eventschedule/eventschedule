@@ -92,4 +92,37 @@ class ScheduleSponsorsEditorTest extends TestCase
         $this->assertSame('default', (new SponsorsEditor($role))->backgroundMode());
         $this->assertSame((int) config('app.max_sponsors'), (new SponsorsEditor($role))->max());
     }
+
+    /**
+     * After a save refused for another field the row draws the list as it was posted, not as stored: a
+     * sponsor removed stays removed, one renamed keeps its new name, the order dragged stays; a logo this
+     * schedule does not hold is not drawn; and the switch still counts what is stored.
+     */
+    public function test_a_refused_save_draws_the_list_as_posted(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue');
+        $role->forceFill(['sponsor_logos' => json_encode([
+            ['name' => 'One', 'logo' => 'sponsor_one.png', 'url' => null, 'tier' => 'gold'],
+            ['name' => 'Two', 'logo' => 'sponsor_two.png', 'url' => null, 'tier' => ''],
+        ])])->save();
+        // old() reads the request's session, which a request the test does not send has not got.
+        request()->setLaravelSession(session()->driver());
+        session()->flashInput(['existing_sponsors' => json_encode([
+            ['name' => 'Two', 'logo' => 'sponsor_two.png', 'url' => 'https://two.test', 'tier' => 'silver'],
+            ['name' => 'Elsewhere', 'logo' => 'sponsor_not_ours.png', 'url' => null, 'tier' => ''],
+        ])]);
+        $editor = new SponsorsEditor($role->fresh());
+
+        $this->assertSame([
+            ['name' => 'Two', 'logo' => 'sponsor_two.png', 'url' => 'https://two.test', 'tier' => 'silver'],
+            ['name' => 'Elsewhere', 'url' => null, 'tier' => ''],
+        ], $editor->sponsors());
+        $this->assertSame('[{"name":"Two","logo":"sponsor_two.png","url":"https://two.test","tier":"silver"},{"name":"Elsewhere","url":null,"tier":""}]', $editor->listJson());
+        $this->assertSame(2, $editor->storedCount());
+
+        session()->flashInput([]);
+        $this->assertSame(json_decode($role->fresh()->sponsor_logos, true), (new SponsorsEditor($role->fresh()))->sponsors());
+        $this->assertSame($role->fresh()->sponsor_logos, (new SponsorsEditor($role->fresh()))->listJson());
+    }
 }

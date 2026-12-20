@@ -2568,7 +2568,7 @@
                         @if ($role->isPro())
                             <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">{{ __('messages.sponsor_logos_help') }}</p>
 
-                            <input type="hidden" name="existing_sponsors" id="existing_sponsors_input" value="{{ $role->sponsor_logos ?? '[]' }}" />
+                            <input type="hidden" name="existing_sponsors" id="existing_sponsors_input" value="{{ $sponsorsEditor->listJson() }}" />
 
                             @php
                                 $existingSponsors = $sponsorsEditor->sponsors();
