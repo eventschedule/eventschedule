@@ -317,23 +317,7 @@ class SupportChatController extends Controller
         $conversationId = UrlUtils::decodeIdOrFail($id);
         $conversation = SupportConversation::with(['user.roles', 'install'])->findOrFail($conversationId);
 
-        $messages = $conversation->messages()
-            ->with('user')
-            ->get()
-            ->map(fn ($msg) => [
-                'id' => $msg->id,
-                'body' => $msg->body,
-                'is_from_admin' => $msg->is_from_admin,
-                'sender_name' => $msg->is_from_admin
-                    ? ($msg->user->name ?? 'Admin')
-                    : ($msg->user->name ?? $conversation->displayName()),
-                'read' => $msg->read_at !== null,
-                // Drawn large and without a bubble when the message is only emoji.
-                'emoji' => SupportMessage::emojiCount($msg->body),
-                // What a selfhost admin chose to attach: shown as text, never as markup.
-                'logs' => $msg->is_from_admin ? null : $msg->logs,
-                'created_at' => $msg->created_at->toIso8601String(),
-            ]);
+        $messages = $this->adminMessageRows($conversation);
 
         $presence = Cache::get($conversation->presenceKey());
 
@@ -387,6 +371,28 @@ class SupportChatController extends Controller
             'user' => $user,
             'status' => $conversation->status,
         ]);
+    }
+
+    /** The conversation's messages as the admin inbox draws them. */
+    private function adminMessageRows(SupportConversation $conversation)
+    {
+        return $conversation->messages()
+            ->with('user')
+            ->get()
+            ->map(fn ($msg) => [
+                'id' => $msg->id,
+                'body' => $msg->body,
+                'is_from_admin' => $msg->is_from_admin,
+                'sender_name' => $msg->is_from_admin
+                    ? ($msg->user->name ?? 'Admin')
+                    : ($msg->user->name ?? $conversation->displayName()),
+                'read' => $msg->read_at !== null,
+                // Drawn large and without a bubble when the message is only emoji.
+                'emoji' => SupportMessage::emojiCount($msg->body),
+                // What a selfhost admin chose to attach: shown as text, never as markup.
+                'logs' => $msg->is_from_admin ? null : $msg->logs,
+                'created_at' => $msg->created_at->toIso8601String(),
+            ]);
     }
 
     public function adminReply(Request $request, $id)
