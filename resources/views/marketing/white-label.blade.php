@@ -81,7 +81,7 @@
            closing line and the FAQ say so. Then the credit, whose
            cases live in SchedulePlan::creditChipReason(). On the nexus it is
            register row 1 ('free_plan'), and the one plan above free
-           that keeps it is an admin-granted Enterprise plan
+           that keeps it is a plan an admin granted by hand, Pro or Enterprise
            ('granted_plan'); row 1's after cell, section 03's granted
            card and the "Is anything left?" FAQ must say so. Off the
            nexus it is the normal case rather than an exception, whether
@@ -638,7 +638,7 @@
             ],
             [
                 'q' => 'Is anything left after I upgrade?',
-                'a' => 'Very little: the breadcrumb data in the page head names eventschedule.com until you add a custom domain, the Privacy Policy link opens our policy because we host the page, and an Enterprise plan granted by hand keeps the credit. '.($walletLive ? 'Off the page, event graphics made here carry a small credit, and a Google Wallet pass shows our logo if you have not uploaded one.' : 'Off the page, event graphics made here carry a small credit.'),
+                'a' => 'Very little: the breadcrumb data in the page head names eventschedule.com until you add a custom domain, the Privacy Policy link opens our policy because we host the page, and a plan granted by hand keeps the credit. '.($walletLive ? 'Off the page, event graphics made here carry a small credit, and a Google Wallet pass shows our logo if you have not uploaded one.' : 'Off the page, event graphics made here carry a small credit.'),
             ],
             [
                 'q' => 'Is white labeling available on selfhosted installations?',
@@ -1006,7 +1006,7 @@
                         </div>
 
                         <p class="es-slate2-muted mt-auto text-sm">
-                            An Enterprise plan an admin granted by hand keeps the credit at the foot.
+                            A Pro or Enterprise plan an admin granted by hand keeps the credit at the foot.
                             Plans paid through Stripe lose it, and so do plans earned through the
                             referral programme.
                         </p>

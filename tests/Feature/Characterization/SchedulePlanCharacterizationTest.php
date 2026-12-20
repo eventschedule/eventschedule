@@ -125,7 +125,8 @@ class SchedulePlanCharacterizationTest extends TestCase
         $this->assertSame('granted_plan', (new SchedulePlan($granted))->creditChipReason());
         $this->assertSame('https://eventschedule.com?utm_source=granted-plan&utm_medium=footer', (new SchedulePlan($granted))->creditChipUrl());
         $this->assertNull((new SchedulePlan($this->schedule('enterprise', $this->future())))->creditChipReason());
-        $this->assertNull((new SchedulePlan($this->schedule('pro', $this->future(), ['plan_source' => 'admin'])))->creditChipReason());
+        // A Pro plan granted by hand keeps it too (2026-12-20): every plan an admin gives for free.
+        $this->assertSame('granted_plan', (new SchedulePlan($this->schedule('pro', $this->future(), ['plan_source' => 'admin'])))->creditChipReason());
         $this->assertSame('free_plan', (new SchedulePlan($this->schedule('enterprise', $this->past(), ['plan_source' => 'admin'])))->creditChipReason());
 
         config(['app.is_nexus' => false]);

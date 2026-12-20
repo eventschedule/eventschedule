@@ -38,7 +38,7 @@ page credit is `creditChipReason()` alone:
   their free one, and that tenant's subscription is between them and the operator.
 - **On the nexus it turns on the plan.** eventschedule.com is the only install that sells
   white-label, so it is the only install where the chip depends on a plan: its free tier carries
-  it, a paid plan takes it off, and an Enterprise plan an admin granted by hand keeps it.
+  it, a paid plan takes it off, and a Pro or Enterprise plan an admin granted by hand keeps it.
 
 There used to be a third, `showFooterStrip()`: a dark strip, "Create your free schedule at ...",
 linking `marketing_url()`, on an operator's free tier (the nexus dropped its own on 2026-09-11).
@@ -51,16 +51,17 @@ an operator's platform. The `messages.try_event_schedule` translation it printed
 `false`.
 
 `free_plan` requires `is_nexus` and `showBranding()`. It is tested before `granted_plan`, but the
-order is not load-bearing: `granted_plan` needs the Enterprise tier, so a lapsed grant, still
+order is not load-bearing: `granted_plan` needs a paid tier, so a lapsed grant, still
 tagged `plan_source = 'admin'`, lands on `free_plan` either way. `granted_plan` requires all of:
-`is_nexus`, `plan_source === 'admin'`, `actualPlanTier() === 'enterprise'`, and no active
-Enterprise Stripe subscription.
+`is_nexus`, `plan_source === 'admin'`, `actualPlanTier()` of `pro` or `enterprise`, and no active
+Stripe subscription. Until 2026-12-20 only an Enterprise grant kept the credit; every plan given
+for free by hand keeps it now.
 
 ## The matrix
 
 `--` = nothing shown.
 
-| Surface | nexus free | nexus paid | nexus Ent *admin-granted* | SaaS free | SaaS paid | selfhost (any tier) |
+| Surface | nexus free | nexus paid | nexus Pro/Ent *admin-granted* | SaaS free | SaaS paid | selfhost (any tier) |
 |---|---|---|---|---|---|---|
 | Page credit, "Made with Event Schedule" at the foot ("the chip" in these notes) | yes, `utm_source=free-plan` | -- | yes, `utm_source=granted-plan` | yes, `utm_source=saas` | yes, `utm_source=saas` | yes, `utm_source=selfhost` |
 | Event-page "Create your own" card | yes | -- | -- | yes | -- | -- |

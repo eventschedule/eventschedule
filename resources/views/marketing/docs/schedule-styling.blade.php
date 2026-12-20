@@ -674,7 +674,7 @@
             </svg>
             Remove Branding <x-doc-badge plan="pro" />
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">Free schedules on eventschedule.com carry a small "Made with Event Schedule" credit at the foot of their public pages. There is no switch for it: it is removed automatically the moment the schedule is on <strong class="text-gray-900 dark:text-white">Pro</strong> or <strong class="text-gray-900 dark:text-white">Enterprise</strong>, and it returns if the plan lapses. The one exception is an Enterprise plan an admin granted by hand, which keeps it. For an overview, see <a href="{{ marketing_url('/features/white-label') }}" class="doc-link">white-label event pages and tickets</a>.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Free schedules on eventschedule.com carry a small "Made with Event Schedule" credit at the foot of their public pages. There is no switch for it: it is removed automatically the moment the schedule is on <strong class="text-gray-900 dark:text-white">Pro</strong> or <strong class="text-gray-900 dark:text-white">Enterprise</strong>, and it returns if the plan lapses. The one exception is a Pro or Enterprise plan an admin granted by hand, which keeps it. For an overview, see <a href="{{ marketing_url('/features/white-label') }}" class="doc-link">white-label event pages and tickets</a>.</p>
         <div class="doc-fields">
             <div class="doc-field">
                 <h3 class="font-semibold text-gray-900 dark:text-white mb-2">What a paid plan removes</h3>

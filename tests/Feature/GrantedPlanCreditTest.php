@@ -13,7 +13,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * A schedule whose Enterprise plan an admin handed out carries a small "Event Schedule" credit in
+ * A schedule whose Pro or Enterprise plan an admin handed out for free carries a small "Event Schedule" credit in
  * the guest footer. Customers paying through Stripe do not - they buy white-label, and the
  * marketing pages promise it without qualification. A free schedule carries the same chip, tagged
  * as the free tier's so the traffic report keeps the two apart.
@@ -107,6 +107,28 @@ class GrantedPlanCreditTest extends TestCase
         // One credit a page: tagged as the grant rather than the free tier, and no strip beside it.
         $this->assertStringNotContainsString(self::FREE_CHIP, $content);
         $this->assertStringNotContainsString(self::STRIP, $content);
+    }
+
+    /** Every plan given by hand for free keeps the credit, Pro too (Hillel, 2026-12-20). */
+    public function test_admin_granted_pro_carries_the_credit(): void
+    {
+        $role = $this->createEnterpriseRole(['plan_type' => 'pro']);
+
+        $content = $this->get('/'.$role->subdomain)->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="https://eventschedule.com?utm_source=granted-plan&amp;utm_medium=footer"', $content);
+        $this->assertStringNotContainsString(self::FREE_CHIP, $content);
+    }
+
+    /** A Pro plan paid through Stripe buys white-label, even with a stale 'admin' tag beside it. */
+    public function test_paying_pro_never_carries_the_credit(): void
+    {
+        config(['services.stripe_platform.price_monthly' => 'price_pro_monthly_test']);
+        $role = $this->createEnterpriseRole(['plan_type' => 'pro']);
+        $this->giveStripeSubscription($role, 'price_pro_monthly_test');
+
+        $this->assertTrue($role->fresh()->hasActiveSubscription());
+        $this->assertStringNotContainsString(self::ANY_CHIP, $this->get('/'.$role->subdomain)->assertOk()->getContent());
     }
 
     public function test_paying_enterprise_never_carries_the_credit(): void

@@ -188,9 +188,12 @@ final class SchedulePlan
      *  - 'saas'         the same credit on an operator's own multi-tenant platform, on every
      *                   tenant whatever its tier.
      *  - 'free_plan'    a free schedule on eventschedule.com, where a paid plan takes it off.
-     *  - 'granted_plan' an Enterprise plan a nexus admin handed out by hand. Customers paying
-     *                   through Stripe buy white-label and never carry it, and neither do
-     *                   plans earned through the referral programme.
+     *  - 'granted_plan' a Pro or Enterprise plan a nexus admin handed out by hand, for free
+     *                   (Hillel, 2026-12-20: "we should be showing the footer on schedules
+     *                   which are manually upgraded for free"; until then only an Enterprise
+     *                   grant kept it). Customers paying through Stripe buy white-label and
+     *                   never carry it, and neither do plans earned through the referral
+     *                   programme.
      *
      * Off the nexus it is keyed on the deployment rather than the plan: the chip is the license
      * credit, owed by whoever redistributes the software, and an operator's tenant is part of
@@ -201,12 +204,12 @@ final class SchedulePlan
      * strip was removed on 2026-10-20 and the chip now sits on every page there.
      * eventschedule.com is still the one install that sells white-label, so it is the one install
      * where the chip turns on the plan: its free tier carries it, a paid plan takes it off, and an
-     * admin-granted one keeps it.
+     * admin-granted one, Pro or Enterprise, keeps it.
      *
      * Both halves of the granted-plan test are load-bearing. plan_source alone would keep
      * branding someone who was granted a plan and later subscribed, if any Stripe path ever
-     * forgot to clear it; hasActiveEnterpriseSubscription() alone would also catch referral
-     * rewards, which are earned rather than given (see ReferralController).
+     * forgot to clear it; hasActiveSubscription() alone would also catch referral rewards,
+     * which are earned rather than given (see ReferralController).
      */
     public function creditChipReason(): ?string
     {
@@ -224,15 +227,15 @@ final class SchedulePlan
         }
 
         // The nexus's free tier. Ahead of the granted-plan test, though the order is not load-bearing:
-        // that one needs the Enterprise tier, so a lapsed grant - plan_source still 'admin', tier
-        // now free - lands here either way.
+        // that one needs a paid tier, so a lapsed grant - plan_source still 'admin', tier now
+        // free - lands here either way.
         if ($this->showBranding()) {
             return 'free_plan';
         }
 
         $isGrantedPlan = $this->role->plan_source === 'admin'
-            && $this->actualPlanTier() === 'enterprise'
-            && ! $this->role->hasActiveEnterpriseSubscription();
+            && in_array($this->actualPlanTier(), ['pro', 'enterprise'], true)
+            && ! $this->role->hasActiveSubscription();
 
         return $isGrantedPlan ? 'granted_plan' : null;
     }
