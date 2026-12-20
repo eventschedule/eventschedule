@@ -25,11 +25,33 @@ class Worker extends LaravelWorker
         return new self($worker->manager, $worker->events, $worker->exceptions, $worker->isDownForMaintenance, $worker->resetScope);
     }
 
+    /** Every pcntl function the framework's worker calls once it decides it has signals. */
+    private const SIGNAL_FUNCTIONS = ['pcntl_async_signals', 'pcntl_signal', 'pcntl_alarm'];
+
     protected function supportsAsyncSignals()
     {
-        return parent::supportsAsyncSignals()
-            && function_exists('pcntl_async_signals')
-            && function_exists('pcntl_signal')
-            && function_exists('pcntl_alarm');
+        if (! $this->pcntlLoaded()) {
+            return false;
+        }
+
+        foreach (self::SIGNAL_FUNCTIONS as $function) {
+            if (! $this->canCall($function)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** The framework's own test. A seam, so a test can stand in for a host without pcntl. */
+    protected function pcntlLoaded(): bool
+    {
+        return parent::supportsAsyncSignals();
+    }
+
+    /** False for a function disable_functions turned off. A seam, so a test can turn one off. */
+    protected function canCall(string $function): bool
+    {
+        return function_exists($function);
     }
 }
