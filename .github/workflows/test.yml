@@ -198,6 +198,13 @@ jobs:
             exit 1
           fi
 
+      # The refactor campaign's score, measured (docs/REFACTOR_PLAN.md, 0.1c), printed on the run's
+      # summary page with each of its parts. It only reports: QualityScoreFloorTest is what fails the
+      # build when the score falls below tests/quality-score-floor.php.
+      - name: Quality score
+        if: matrix.shard == 1
+        run: php artisan app:quality-score --markdown >> "$GITHUB_STEP_SUMMARY"
+
       # QUERY_GUARD_STRICT: tests/Support/QueryGuard.php finds N+1 queries in every request the
       # suite makes and fails the test on one that tests/query-baseline.php does not list. Strict
       # adds the ratchet at the end of a complete run: a listed N+1 that no test hit any more, in a

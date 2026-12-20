@@ -14,13 +14,13 @@ use PHPUnit\Framework\TestCase;
 class DomainFoldersTest extends TestCase
 {
     /** Names that cannot move, with the reason. */
-    private const SERVICES = [
+    public const SERVICES = [
         // An update runs inside this class while it replaces the files under it.
         'AppUpdateService',
     ];
 
     /** Helpers that belong to no one part of the app. */
-    private const UTILS = [
+    public const UTILS = [
         'ColorUtils', 'CountryUtils', 'CssUtils', 'CsvUtils', 'DateUtils', 'HtmlPurifierUtils', 'JsonUtils',
         'MarkdownUtils', 'MoneyUtils', 'PhoneUtils', 'SlugUtils', 'TextUtils', 'TimezoneUtils', 'UrlUtils',
         // Any public form's guards.
