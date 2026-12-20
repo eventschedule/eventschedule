@@ -189,11 +189,20 @@ final class GuestHeader
      * schedule on its own list that a visitor may see (not private, a draft, cancelled or behind
      * a password, or the link would say a hidden one exists). The canonical address is the
      * schedule's own (Role::getCanonicalUrl()), so a ?from= copy is never a page of its own.
+     *
+     * With no ?from=, a schedule whose own custom domain sits under a curator's (a venue at
+     * babity.example.co.il, the curator at example.co.il) lives on that curator's site, so its
+     * page offers the way back to every visitor, one who came straight in too (homeCurator();
+     * the same curator asked, 2026-12). Only the venue's owner puts its domain there, so a
+     * venue with an address of its own still names nobody else.
      */
     public static function cameFrom(Role $role, mixed $via): ?Role
     {
         $via = is_string($via) ? strtolower(trim($via)) : '';
-        if ($via === '' || strlen($via) > 100 || $via === strtolower((string) $role->subdomain)) {
+        if ($via === '') {
+            return self::homeCurator($role);
+        }
+        if (strlen($via) > 100 || $via === strtolower((string) $role->subdomain)) {
             return null;
         }
 
@@ -208,7 +217,38 @@ final class GuestHeader
             return null;
         }
 
-        $listsOneOfOurs = Event::query()
+        return self::listsOneOf($curator, $role) ? $curator : null;
+    }
+
+    /**
+     * The curator whose site a schedule's own custom domain sits under: babity.example.co.il under
+     * example.co.il. Both must be live direct-mode domains, the parent a listed curator that
+     * shows one of this schedule's events (listsOneOf()). Null for a schedule on its own address.
+     */
+    private static function homeCurator(Role $role): ?Role
+    {
+        $host = strtolower(trim((string) $role->custom_domain_host));
+        if ($host === '' || $role->custom_domain_mode !== 'direct' || $role->custom_domain_status !== 'active' || substr_count($host, '.') < 2) {
+            return null;
+        }
+
+        $curator = Role::query()
+            ->where('custom_domain_host', substr($host, strpos($host, '.') + 1))
+            ->where('custom_domain_mode', 'direct')
+            ->where('custom_domain_status', 'active')
+            ->where('type', 'curator')
+            ->where('is_deleted', false)
+            ->where('is_unlisted', false)
+            ->where('id', '!=', $role->id)
+            ->first();
+
+        return $curator && self::listsOneOf($curator, $role) ? $curator : null;
+    }
+
+    /** Whether the curator's own list shows one of this schedule's events that a visitor may see. */
+    private static function listsOneOf(Role $curator, Role $role): bool
+    {
+        return Event::query()
             ->where('events.is_draft', false)
             ->where('events.is_cancelled', false)
             ->where('events.is_private', false)
@@ -221,8 +261,6 @@ final class GuestHeader
                 ->where('ours.role_id', $role->id)
                 ->where('ours.is_accepted', true))
             ->exists();
-
-        return $listsOneOfOurs ? $curator : null;
     }
 
     /**

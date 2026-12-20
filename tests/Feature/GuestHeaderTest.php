@@ -6,6 +6,7 @@ use App\Queries\Events\UpcomingEvents;
 use App\Services\GuestPages\GuestHeader;
 use App\Services\Schedules\ScheduleSelling;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -103,6 +104,42 @@ class GuestHeaderTest extends TestCase
      * address is anybody's to type, so the link is drawn only for a live, listed curator that
      * has an accepted event of this venue on its own list.
      */
+    /**
+     * A venue whose own custom domain sits under a curator's (babity.valley.test under
+     * valley.test) lives on that curator's site, so its page offers the way back to a visitor who
+     * came straight in, with no ?from= (the same curator, 2026-12). Only the parent domain counts,
+     * both domains must be live, and the curator must still list one of the venue's events.
+     */
+    public function test_a_venue_on_a_curators_domain_offers_the_way_back_to_everyone(): void
+    {
+        $owner = $this->createOwner();
+        $venue = $this->createRole($owner, 'venue', ['name' => 'Babity']);
+        $curator = $this->createRole($owner, 'curator', ['name' => 'Valley Live', 'subdomain' => 'valleylive']);
+        $event = $this->createEvent($venue, ['name' => 'Flora']);
+        $event->roles()->attach($curator->id, ['is_accepted' => true]);
+
+        $live = ['custom_domain_mode' => 'direct', 'custom_domain_status' => 'active'];
+        DB::table('roles')->where('id', $curator->id)->update(['custom_domain_host' => 'valley.test'] + $live);
+        DB::table('roles')->where('id', $venue->id)->update(['custom_domain_host' => 'babity.valley.test'] + $live);
+
+        $this->assertSame($curator->id, GuestHeader::cameFrom($venue->fresh(), null)?->id);
+        $this->assertSame($curator->id, GuestHeader::cameFrom($venue->fresh(), '')?->id);
+
+        // Not while the venue's domain is still being set up.
+        DB::table('roles')->where('id', $venue->id)->update(['custom_domain_status' => 'pending']);
+        $this->assertNull(GuestHeader::cameFrom($venue->fresh(), null));
+        DB::table('roles')->where('id', $venue->id)->update(['custom_domain_status' => 'active']);
+
+        // Not once the curator no longer lists any of the venue's events.
+        $event->roles()->updateExistingPivot($curator->id, ['is_accepted' => false]);
+        $this->assertNull(GuestHeader::cameFrom($venue->fresh(), null));
+        $event->roles()->updateExistingPivot($curator->id, ['is_accepted' => true]);
+
+        // A venue on an address of its own names nobody.
+        DB::table('roles')->where('id', $venue->id)->update(['custom_domain_host' => 'babity.test']);
+        $this->assertNull(GuestHeader::cameFrom($venue->fresh(), null));
+    }
+
     public function test_a_venue_opened_from_a_curators_list_offers_the_way_back(): void
     {
         $owner = $this->createOwner();
