@@ -39,7 +39,12 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 1800),
+            // How long a job taken by a worker that died stays locked before another may run it.
+            // It must stay above the longest job's $timeout (ProcessBackupImport, 900), or a
+            // long job still running is handed out a second time. It was 1800: when the hosted
+            // scheduler's container restarted mid-run (2026-12), the job it held (a newsletter
+            // batch, a translation) waited half an hour, and some ran out of tries.
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 960),
             'after_commit' => true,
         ],
 
