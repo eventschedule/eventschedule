@@ -50,7 +50,7 @@ final class EventRights
                 ->wherePivotIn('level', ['owner', 'admin'])
                 ->first();
 
-            if ($pivot && $this->user->planAllowsTeamAccess($role)) {
+            if ($pivot && $this->user->planAllowsTeamAccess($this->withPlan($role))) {
                 return true;
             }
         }
@@ -101,6 +101,21 @@ final class EventRights
         }
 
         return $owning === null || $this->runsSchedule($owning);
+    }
+
+    /**
+     * The schedule, with its subscriptions loaded where User::planAllowsTeamAccess() is about to
+     * read them: on hosted, for somebody else's schedule (isEnterprise() reads them first thing).
+     * The query it would have made lazily, asked as a load, so a loop over an event's schedules
+     * is not an N+1 to QueryGuard; nothing is read that the question does not read.
+     */
+    private function withPlan(Role $role): Role
+    {
+        if (config('app.hosted') && (int) $role->user_id !== (int) $this->user->id) {
+            $role->loadMissing('subscriptions');
+        }
+
+        return $role;
     }
 
     /** An owner or admin of the schedule, on a plan that lets a team member act there. */
@@ -189,7 +204,7 @@ final class EventRights
                 ->wherePivot('level', 'viewer')
                 ->first();
 
-            if ($pivot && $this->user->planAllowsTeamAccess($role)) {
+            if ($pivot && $this->user->planAllowsTeamAccess($this->withPlan($role))) {
                 return true;
             }
         }

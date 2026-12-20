@@ -14,5 +14,4 @@
  */
 
 return [
-    'lazy|app/Traits/RoleBillable.php|App\\Models\\Role::subscriptions|-' => 'outside a request only, and back after c6ea198ce took it off: FreePlanLimitsTest no longer needs it (EventSelling::planRole()), but UserEventRightsCharacterizationTest and ScanListingRightsTest ask EventRights::canEditEvent() and canScanEvent() directly of an event on two schedules, and those read each schedule\'s plan lazily (to be fixed, then this entry goes)',
 ];
