@@ -2434,6 +2434,12 @@
                                  rejection has nowhere else to render; the editor reports collisions
                                  inline as the owner types. --}}
                             <x-input-error class="mt-2" :messages="$errors->get('social_links')" />
+                            {{-- The public page draws the website among these icons (its globe), so an
+                                 owner who cleared every link here still saw one and looked for it in
+                                 this list (a curator, 2026-12). Say where it lives. --}}
+                            @if (\App\Services\Links\WebAddresses::safeHref($role->website))
+                            <p class="event-hint mt-2" data-website-with-socials>{{ __('messages.website_shown_with_socials', ['website' => \App\Services\Links\WebAddresses::shown($role->website), 'details' => __('messages.details')]) }}</p>
+                            @endif
                         </div>
                         {{-- The four networks Event Schedule tags people on, one button each for the
                              ones this list has no account on: each opens the Add Link dialog with

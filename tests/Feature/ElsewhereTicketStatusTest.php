@@ -134,11 +134,34 @@ class ElsewhereTicketStatusTest extends TestCase
         $this->assertStringContainsString('id="gp-event-interest"', $this->page($noLink));
     }
 
-    public function test_the_page_says_coming_soon_or_sold_out_beside_view_event(): void
+    /**
+     * The button to the other site says the schedule's own Tickets label in its accent, as the
+     * list's rows do, where the tickets cost something; a curator saw "Tickets" on the list and a
+     * green "View event" on the page for the same event (2026-12). Free, or sold out (the other
+     * site may hold a waitlist or resale), keeps "View event".
+     */
+    public function test_the_button_to_the_other_site_says_tickets_where_they_cost_something(): void
+    {
+        $this->role->forceFill(['custom_labels' => ['tickets' => ['value' => 'Get in']]])->save();
+
+        $paid = $this->page($this->external(null, ['ticket_price_max' => 80]));
+        $this->assertSame(2, substr_count($paid, 'data-elsewhere-cta>'), 'the desktop button and the phone bar');
+        $this->assertMatchesRegularExpression('/data-elsewhere-cta>\s*Get in\s*</', $paid);
+        $this->assertStringContainsString('style="background-color: var(--es-accent); color: var(--es-accent-text);" data-elsewhere-cta>', $paid);
+        $this->assertStringNotContainsString('bg-green-600', $paid, 'the schedule\'s colours, not a fixed green');
+
+        $free = $this->page($this->external(null, ['name' => 'Free Night', 'ticket_price' => 0]));
+        $this->assertMatchesRegularExpression('/data-elsewhere-cta>\s*'.preg_quote(e(__('messages.view_event')), '/').'\s*</', $free);
+
+        $gone = $this->page($this->external('sold_out', ['name' => 'Gone Night']));
+        $this->assertMatchesRegularExpression('/data-elsewhere-cta>\s*'.preg_quote(e(__('messages.view_event')), '/').'\s*</', $gone);
+    }
+
+    public function test_the_page_says_coming_soon_or_sold_out_beside_its_button(): void
     {
         $waiting = $this->page($this->external('not_started'));
         $this->assertStringContainsString('data-sale-state="not_started">'.e(__('messages.sales_not_started')).'</span>', $waiting);
-        $this->assertStringContainsString(e(__('messages.view_event')), $waiting);
+        $this->assertStringContainsString(e($this->role->customLabel('tickets')), $waiting);
 
         $gone = $this->page($this->external('sold_out', ['name' => 'Gone Night']));
         $this->assertStringContainsString('data-sale-state="sold_out">'.e(__('messages.sold_out')).'</span>', $gone);

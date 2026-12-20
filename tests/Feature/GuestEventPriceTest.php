@@ -110,12 +110,18 @@ class GuestEventPriceTest extends TestCase
         $this->assertStringNotContainsString($this->role->customLabel('free_entry'), $row);
     }
 
-    /** Two left-to-right amounts in a right-to-left line: each is isolated, or the higher reads first. */
-    public function test_a_range_isolates_its_amounts_in_a_right_to_left_language(): void
+    /**
+     * A range in a right-to-left language is ONE left-to-right isolate, so the lower price sits on
+     * the left, as Hebrew writes a range of numbers. Each amount on its own isolate set the two
+     * out right to left, with the lower price on the right (a curator's report, 2026-12).
+     */
+    public function test_a_range_reads_left_to_right_in_a_right_to_left_language(): void
     {
         app()->setLocale('he');
         $text = EventPrices::priceText('from', 12, 30, 'USD', true);
-        $this->assertSame(__('messages.price_range', ['min' => "\u{2068}".MoneyUtils::format(12, 'USD')."\u{2069}", 'max' => "\u{2068}".MoneyUtils::format(30, 'USD')."\u{2069}"]), $text);
+        $this->assertSame("\u{2066}".__('messages.price_range', ['min' => MoneyUtils::format(12, 'USD'), 'max' => MoneyUtils::format(30, 'USD')])."\u{2069}", $text);
+        $this->assertStringNotContainsString("\u{2068}", $text, 'no isolate of its own around either amount');
+        $this->assertLessThan(mb_strpos($text, '30'), mb_strpos($text, '12'), 'the lower price first, on the left');
 
         app()->setLocale('en');
         $this->assertStringNotContainsString("\u{2068}", EventPrices::priceText('from', 12, 30, 'USD', true));

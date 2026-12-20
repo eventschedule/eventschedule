@@ -213,6 +213,8 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'search_events' => 'Pesquisar eventos...',
     'search_scope_month' => 'A pesquisar neste mês',
     'back_to_schedule' => 'Voltar à agenda',
+    'back_to_name' => 'Voltar a :name',
+    'website_shown_with_socials' => 'O seu site (:website) aparece junto a estas ligações. Para o alterar ou remover, aceda a :details.',
     'sports' => 'Desporto',
     'schedule_type_question_for' => 'Para que está a criar uma agenda?',
     'schedule_type_pick_lead' => 'Escolha a opção mais próxima. Pode adicionar mais agendas de qualquer tipo depois.',

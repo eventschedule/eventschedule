@@ -115,6 +115,15 @@
         'not_started' => __('messages.sales_not_started'),
         'sold_out' => __('messages.sold_out'),
     ][$elsewhereState] ?? null;
+    // What the button to that other site says: the schedule's own "Tickets" label where the
+    // tickets cost something and are not sold out, as the list's rows say (rowAction() in
+    // resources/js/pages/schedule-calendar.js); "View event" otherwise, which is honest when we
+    // do not know what the link holds. A curator saw "Tickets" on the list and "View event" here
+    // for the same event (2026-12).
+    $elsewherePrice = (new \App\View\Events\EventPrices($event))->elsewherePrice();
+    $elsewhereButton = $elsewherePrice && $elsewherePrice['max'] > 0 && $elsewhereState !== 'sold_out'
+        ? $role->customLabel('tickets')
+        : __('messages.view_event');
     $phoneBar = $event->is_cancelled ? 'cancelled'
         : ((new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date) ? 'rsvp'
         : ($event->canSellTickets($date) ? ($saleOffersForm ? 'tickets' : 'unavailable')
@@ -1231,8 +1240,9 @@
               @endif
             >
                 <button type="button"
-                      class="gk-cta-main min-w-[180px] inline-flex justify-center gap-x-1.5 rounded-md px-6 py-3 text-lg font-semibold shadow-sm bg-green-600 text-white">
-                  {{ __('messages.view_event') }}
+                      class="gk-cta-main min-w-[180px] inline-flex justify-center gap-x-1.5 rounded-md px-6 py-3 text-lg font-semibold shadow-sm"
+                      style="background-color: var(--es-accent); color: var(--es-accent-text);" data-elsewhere-cta>
+                  {{ $elsewhereButton }}
                 </button>
             </a>
           @endif
@@ -2959,8 +2969,9 @@
             @endif
           >
             <button type="button"
-                  class="w-full justify-center rounded-md px-6 py-3 text-lg font-semibold shadow-sm bg-green-600 text-white">
-              {{ __('messages.view_event') }}
+                  class="w-full justify-center rounded-md px-6 py-3 text-lg font-semibold shadow-sm"
+                  style="background-color: var(--es-accent); color: var(--es-accent-text);" data-elsewhere-cta>
+              {{ $elsewhereButton }}
             </button>
           </a>
         @endif

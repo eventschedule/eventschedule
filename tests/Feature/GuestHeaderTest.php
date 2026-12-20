@@ -114,6 +114,7 @@ class GuestHeaderTest extends TestCase
         $header = $this->header($this->page($venue, '?from=valleylive'));
         $this->assertStringContainsString('<a href="'.$curator->getGuestUrl().'" class="gk-came-from" v-pre>', $header);
         $this->assertStringContainsString('<bdi>Valley Live</bdi>', $header);
+        $this->assertStringContainsString(str_replace('__N__', '<bdi>Valley Live</bdi>', e(__('messages.back_to_name', ['name' => '__N__']))), $header, 'it says Back to, with the name');
         $this->assertSame('Valley Live', GuestHeader::cameFrom($venue, 'ValleyLive ')?->name, 'case and spaces are forgiven');
 
         // Nothing without the word, for a curator that does not list this venue, for one that

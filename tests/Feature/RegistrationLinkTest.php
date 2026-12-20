@@ -155,7 +155,7 @@ class RegistrationLinkTest extends TestCase
 
         $html = $this->get($this->guestEventUrl($this->venue, $event))->assertOk()->getContent();
         $this->assertSame(2, substr_count($html, 'href="'.e(self::LINK).'"'), 'the desktop and the mobile button');
-        $this->assertStringContainsString(__('messages.view_event'), $html);
+        $this->assertStringContainsString(e($this->venue->customLabel('tickets')), $html, 'a priced link says Tickets');
         $this->assertStringContainsString('id="gp-event-price"', $html);
         $this->assertStringNotContainsString('id="calendar-mobile-sheet"', $html, 'the button is the mobile call to action');
 

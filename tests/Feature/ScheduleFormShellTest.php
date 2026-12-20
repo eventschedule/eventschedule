@@ -65,6 +65,22 @@ class ScheduleFormShellTest extends TestCase
         return [$owner, $role, $this->formHtml($owner, $role)];
     }
 
+    /**
+     * The public page draws the website among the social icons, so an owner who cleared every
+     * social link still saw a globe and looked for it in that list (a curator, 2026-12). The list
+     * says where the website lives, and only when there is one.
+     */
+    public function test_the_social_links_say_where_the_website_they_sit_beside_lives(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue', ['website' => 'https://example.com/pub']);
+        $html = $this->formHtml($owner, $role);
+        $this->assertStringContainsString('data-website-with-socials>'.e(__('messages.website_shown_with_socials', ['website' => 'example.com/pub', 'details' => __('messages.details')])).'</p>', $html);
+
+        $role->forceFill(['website' => null])->save();
+        $this->assertStringNotContainsString('data-website-with-socials', $this->formHtml($owner, $role->fresh()));
+    }
+
     public function test_there_is_one_save_and_it_is_in_the_bar(): void
     {
         [, , $html] = $this->talentForm();

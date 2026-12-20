@@ -737,8 +737,8 @@
     .gk-came-from { display: inline-flex; align-items: center; gap: .5rem; max-width: 100%; min-height: 2.75rem; margin-bottom: .75rem; padding: 0 1rem 0 .75rem; border: 1px solid var(--gk-line); border-radius: 999px; background: var(--gk-solid); color: var(--gk-ink); font-size: .9375rem; font-weight: 650; text-decoration: none; }
     .gk-came-from:hover { border-color: color-mix(in srgb, var(--gk-ink) 30%, transparent); }
     .gk-came-from:focus-visible { outline: 2px solid var(--es-accent-readable); outline-offset: 2px; }
-    .gk-came-from bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .gk-came-from img { flex: none; width: 1.25rem; height: 1.25rem; border-radius: .3125rem; object-fit: cover; }
+    .gk-came-from-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gk-came-from img { flex: none; width: 1.75rem; height: 1.75rem; border-radius: .4375rem; object-fit: cover; }
     .gk-came-from-arrow { flex: none; width: 1.125rem; height: 1.125rem; }
     :where([dir="rtl"], .rtl) .gk-came-from-arrow { transform: scaleX(-1); }
     {{-- The date filter's calendar (role/partials/filter-when). Flatpickr lays its header out
