@@ -13,6 +13,7 @@ use App\Services\Demo\DemoService;
 use App\Services\Growth\RecurringRevenue;
 use App\Services\Promotions\BoostBillingService;
 use App\Utils\MoneyUtils;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Laravel\Cashier\Subscription;
 
@@ -103,6 +104,33 @@ final class RevenuePage
      * Ticket money and sales, all time and in the window, with what was refunded and what is waiting
      * to be paid, the demo's left out.
      */
+    /**
+     * The non-demo sales of one status, summed per currency: one row per upper-case currency code
+     * (`currency`) with its `total`. A sale is in its event's ticket currency, USD where the event
+     * sets none or an empty one.
+     *
+     * The currency is worked out in a derived table and grouped on as a plain column outside it.
+     * MariaDB 10.3 to 10.11 cannot match `GROUP BY UPPER(COALESCE(NULLIF(...)))` to the same
+     * expression in the select list under ONLY_FULL_GROUP_BY, which Laravel's strict mode sets,
+     * and answered 1055 for the whole page; a GROUP BY on the alias would bind to a column of that
+     * name first on MySQL. A plain column of a derived table works on every MySQL and MariaDB.
+     *
+     * @param  array{0: mixed, 1: mixed}|null  $between  the window on sales.created_at, if any
+     */
+    public function moneyByCurrencyQuery(string $status, ?array $between = null): Builder
+    {
+        $money = Sale::query()
+            ->whereNotIn('sales.event_id', DemoService::demoEventIdsQuery())
+            ->leftJoin('events', 'events.id', '=', 'sales.event_id')
+            ->where('sales.status', $status)
+            ->when($between, fn ($query) => $query->whereBetween('sales.created_at', $between))
+            ->selectRaw("UPPER(COALESCE(NULLIF(events.ticket_currency_code, ''), 'USD')) as currency, sales.payment_amount");
+
+        return DB::query()->fromSub($money, 'money')
+            ->selectRaw('currency, SUM(payment_amount) as total')
+            ->groupBy('currency');
+    }
+
     private function ticketMoney($startDate, $endDate): array
     {
         // Revenue & Sales Metrics. The demo's sales are re-seeded every hour as paid Stripe
@@ -115,13 +143,7 @@ final class RevenuePage
         // euros and shekels became one number under the platform's symbol. So money is added per
         // currency: the platform's own is the figure in each tile, the rest are named beside it.
         $platformCurrency = strtoupper(platform_currency());
-        $saleCurrency = "UPPER(COALESCE(NULLIF(events.ticket_currency_code, ''), 'USD'))";
-        $moneyByCurrency = fn (string $status, ?array $between = null) => $sales()
-            ->leftJoin('events', 'events.id', '=', 'sales.event_id')
-            ->where('sales.status', $status)
-            ->when($between, fn ($query) => $query->whereBetween('sales.created_at', $between))
-            ->selectRaw("$saleCurrency as currency, SUM(sales.payment_amount) as total")
-            ->groupByRaw($saleCurrency)
+        $moneyByCurrency = fn (string $status, ?array $between = null) => $this->moneyByCurrencyQuery($status, $between)
             ->pluck('total', 'currency')
             ->map(fn ($total) => (float) $total);
 
