@@ -192,17 +192,37 @@ class VideosTabTest extends TestCase
     {
         $strong = fn (string $name, string $channel) => YouTubeSearch::matchStrength($name, ['channelTitle' => $channel, 'title' => '']);
 
-        $this->assertSame('strong', $strong('The Lanterns', 'The Lanterns Official'));
-        $this->assertSame('strong', $strong('The Lanterns', 'LanternsVEVO') === 'strong' ? 'strong' : $strong('The Lanterns', 'Lanterns - Topic'));
-        $this->assertSame('strong', $strong('Band of Horses', 'Band of Horses'));
-        $this->assertSame('strong', $strong('גושן', 'גושן - ערוץ רשמי'));
+        foreach ([
+            ['The Lanterns', 'The Lanterns Official'],
+            ['The Lanterns', 'Lanterns - Topic'],
+            ['The Lanterns', 'LanternsVEVO'],
+            ['Adele', 'AdeleOfficial'],
+            ['Band of Horses', 'Band of Horses'],
+            ['Music Band', 'Music Band Official'],
+            ['The Band', 'The Band Official'],
+            ['The The', 'The The'],
+            ['גושן', 'גושן - ערוץ רשמי'],
+            ['גושן', 'גושן הרשמי'],
+        ] as [$act, $channel]) {
+            $this->assertSame('strong', $strong($act, $channel), "$channel for $act");
+        }
 
-        // A channel that only shares a word with the act is somebody else's.
-        $this->assertSame('none', $strong('Jazz Trio', 'Jazz TV'));
-        $this->assertSame('none', $strong('Rock Night with The Hollows', 'Rock Channel'));
-        $this->assertSame('none', $strong('The Beatles Tribute', 'The Beatles'));
-        $this->assertSame('none', $strong('Tel Aviv Jazz Orchestra', 'Tel Aviv'));
-        $this->assertSame('none', $strong('Noa', 'Noa Kirel'));
+        // A channel that only shares a word with the act is somebody else's, and a generic word is
+        // not taken off a one-word name.
+        foreach ([
+            ['Jazz Trio', 'Jazz TV'],
+            ['Rock Night with The Hollows', 'Rock Channel'],
+            ['The Beatles Tribute', 'The Beatles'],
+            ['Tel Aviv Jazz Orchestra', 'Tel Aviv'],
+            ['Noa', 'Noa Kirel'],
+            ['The The', 'The Music Channel'],
+            ['The The', 'The Official'],
+            ['Jazz', 'Jazz Channel'],
+            ['Salsa', 'Salsa Music'],
+            ['Blues', 'Blues TV'],
+        ] as [$act, $channel]) {
+            $this->assertSame('none', $strong($act, $channel), "$channel for $act");
+        }
 
         $this->assertSame('weak', YouTubeSearch::matchStrength('Noa', ['channelTitle' => 'Concert Clips', 'title' => 'Noa - live in Jaffa']));
     }

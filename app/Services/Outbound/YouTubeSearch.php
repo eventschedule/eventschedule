@@ -126,39 +126,60 @@ final class YouTubeSearch
         return $answer;
     }
 
+    /** Words that mark a channel as an artist's own ("Adele - Topic", "AdeleVEVO", "גושן - ערוץ רשמי"). */
+    private const ARTIST_MARKS = ['official', 'officiel', 'oficial', 'vevo', 'topic', 'רשמי', 'הרשמי'];
+
+    /** Words any channel may carry. Taken off only for a name of two words or more: "Jazz Channel" is not the act "Jazz". */
+    private const GENERIC_WORDS = ['music', 'channel', 'tv', 'band', 'records', 'ערוץ', 'הערוץ'];
+
     /**
-     * How well a video names the act: 'strong' when its channel IS the act's (the same name, give
-     * or take "official", "VEVO", "- Topic" and a leading "the"), 'weak' when only its title names
-     * the act, 'none' otherwise. Only a strong match is ever chosen for the owner in advance, so a
-     * channel that merely shares a word with the act ("Jazz TV" for "Jazz Trio", "The Beatles" for
-     * "The Beatles Tribute") is never one.
+     * How well a video names the act: 'strong' when its channel IS the act's (the same words, give
+     * or take a leading "the" and the marks of an artist's own channel, "official", "VEVO",
+     * "- Topic"), 'weak' when only its title names the act, 'none' otherwise. Only a strong match is
+     * ever chosen for the owner in advance, so a channel that merely shares a word with the act
+     * ("Jazz TV" for "Jazz Trio", "The Beatles" for "The Beatles Tribute") is never one.
      */
     public static function matchStrength(string $name, array $video): string
     {
-        $act = self::withoutThe(self::normalise($name));
-        if ($act === '') {
+        $act = self::words($name);
+        if (! $act) {
             return 'none';
         }
 
-        // The channel as written and without its decorations, so "Band Of Horses" still matches a
-        // channel of that name although "band" is one of the words taken off.
-        $title = (string) ($video['channelTitle'] ?? '');
-        foreach ([self::normalise($title), self::normalise($title, true)] as $channel) {
-            if ($channel !== '' && self::withoutThe($channel) === $act) {
-                return 'strong';
-            }
+        $channel = self::words((string) ($video['channelTitle'] ?? ''));
+        $channel = array_values(array_filter($channel, fn (string $word) => in_array($word, $act, true)
+            || (! in_array($word, self::ARTIST_MARKS, true) && (count($act) < 2 || ! in_array($word, self::GENERIC_WORDS, true)))));
+
+        if ($channel === $act) {
+            return 'strong';
         }
 
         return self::containsWords(self::normalise((string) ($video['title'] ?? '')), self::normalise($name)) ? 'weak' : 'none';
     }
 
-    private static function withoutThe(string $text): string
+    /**
+     * A name as its words, lower case, without accents or punctuation, a glued "VEVO" or capital
+     * ("AdeleVEVO", "AdeleOfficial") split off, and a leading "the" dropped where words remain.
+     *
+     * @return array<int, string>
+     */
+    private static function words(string $text): array
     {
-        return (string) preg_replace('/^the /u', '', $text);
+        $text = (string) preg_replace('/(\p{Ll})(\p{Lu})/u', '$1 $2', $text);
+        $text = (string) preg_replace('/(\p{L})(vevo)\b/iu', '$1 $2', $text);
+        // "Official channel" says the same as "official": an artist's own.
+        $text = str_replace([' official channel ', ' הערוץ הרשמי ', ' ערוץ רשמי '], ' official ', ' '.self::normalise($text).' ');
+        $words = array_values(array_filter(explode(' ', $text), fn ($word) => $word !== ''));
+
+        if (count($words) > 1 && $words[0] === 'the') {
+            array_shift($words);
+        }
+
+        return $words;
     }
 
-    /** Lower case, accents and punctuation gone, one space between words; channel decorations off. */
-    private static function normalise(string $text, bool $channel = false): string
+    /** Lower case, accents and punctuation gone, one space between words. */
+    private static function normalise(string $text): string
     {
         $text = mb_strtolower(trim($text));
         if (class_exists(\Normalizer::class)) {
@@ -166,11 +187,6 @@ final class YouTubeSearch
             $text = (string) preg_replace('/\p{Mn}+/u', '', $text);
         }
         $text = (string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', $text);
-
-        if ($channel) {
-            $text = (string) preg_replace('/\b(official|officiel|oficial|vevo|topic|music|channel|tv|band|records)\b/u', ' ', $text);
-            $text = str_replace(['ערוץ רשמי', 'רשמי'], ' ', $text);
-        }
 
         return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
