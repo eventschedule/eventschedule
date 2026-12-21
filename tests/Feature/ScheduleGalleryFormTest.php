@@ -81,6 +81,14 @@ class ScheduleGalleryFormTest extends TestCase
         return $values + ['t' => $t];
     }
 
+    /** The number of photos the row's line says before the editor is started (the island's summary words). */
+    private function counted(string $html): int
+    {
+        $this->assertSame(1, preg_match('/get summaryWords\(\) \{ return (\{.*\}); \},$/m', $html, $m));
+
+        return json_decode($m[1], true, 512, JSON_THROW_ON_ERROR)['gallery_count'];
+    }
+
     /** The editor's mount and its mode, as drawn. */
     private function editor(string $html): ?string
     {
@@ -111,6 +119,7 @@ class ScheduleGalleryFormTest extends TestCase
         $this->assertSame([UrlUtils::encodeId($one->id), UrlUtils::encodeId($two->id)], $island['knownIds']);
         $this->assertSame(['gallery_unsaved_schedule' => __('messages.gallery_unsaved_schedule'), 'gallery_finishing' => __('messages.gallery_finishing')], $island['t']);
         $this->assertSame(1, substr_count($html, 'id="gallery-editor-app"'));
+        $this->assertSame(2, $this->counted($html), 'the row\'s line counts the stored photos');
         $this->assertStringContainsString('window.EsGallery', $html, 'the editor\'s component is on the page');
 
         // A second visit is a new draft token.
@@ -159,5 +168,7 @@ class ScheduleGalleryFormTest extends TestCase
         $island = $this->island($html);
         $this->assertTrue($island['galleryOn']);
         $this->assertSame([UrlUtils::encodeId($kept->id)], array_column($island['initialImages'], 'id'));
+        $this->assertSame(1, $this->counted($html));
+        $this->assertStringContainsString(e(trans_choice('messages.gallery_hidden_body', 1, ['count' => 1])), $html, 'the banner counts the hidden photos');
     }
 }
