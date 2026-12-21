@@ -26,6 +26,7 @@ import { escapeHtml } from './role-edit/html.js';
 import { initSwitch as initTranslationSwitch, initGlossary } from './role-edit/translation.js';
 import { init as initMergeVenue } from './role-edit/merge-venue.js';
 import { init as initGiftCards, initSwitch as initGiftCardSwitch } from './role-edit/gift-cards.js';
+import { init as initGallery } from './role-edit/gallery.js';
 import { init as initSponsors, initForm as initSponsorForm, initSortable as initSponsorsSortable, initLogoPreview as initSponsorLogoPreview, updateSponsorBackground, editSponsor, cancelEditSponsor, addSponsor, removeSponsor } from './role-edit/sponsors.js';
 import { init as initCalendars, initMemberSync as initMemberCalendarSync, initCaldav, initSyncButton as initCalendarSyncButton, loadGoogleCalendars, loadMicrosoftCalendars } from './role-edit/calendars.js';
 import { init as initCustomFields, initSortable as initCustomFieldsSortable, toggleFieldMore, addEventCustomField, removeEventCustomField, toggleEventFieldOptions, updateEventFieldFilterState, updateEventFieldRegexResult, gotoCustomFieldsTab, applyEventFieldRegexPreset } from './role-edit/custom-fields.js';
@@ -771,83 +772,7 @@ initMemberCalendarSync(RoleEditConfig.calendarsSetup);
 
 // The Gallery section's editor, an island of its own inside the form (the page prints it on a
 // saved schedule whose plan does not lock the gallery).
-if (RoleEditConfig.galleryOn) {
-(function () {
-    var mountEl = document.getElementById('gallery-editor-app');
-    var form = document.getElementById('edit-form');
-
-    if (! mountEl || ! form || ! window.EsGallery) {
-        return;
-    }
-
-    var store = window.EsGallery.createStore({
-        uploadUrl: RoleEditConfig.uploadUrl,
-        fanPhotosUrl: null,
-        target: 'schedule',
-        eventHash: null,
-        draftToken: RoleEditConfig.draftToken,
-        csrf: RoleEditConfig.csrf,
-        max: RoleEditConfig.max,
-        maxBytes: RoleEditConfig.maxBytes,
-        initialImages: RoleEditConfig.initialImages,
-        knownIds: RoleEditConfig.knownIds,
-        onChange: function () {
-            if (window._markFormDirty) { window._markFormDirty(); }
-            window.FormKit.markDirty('section-page');
-            // The editor fires no input event, so its row's line is drawn again here: on the next
-            // tick, because this runs inside the store's own change and the tiles are redrawn after.
-            if (window.FormKit.refresh) { Vue.nextTick(function () { window.FormKit.refresh(); }); }
-        },
-    });
-
-    Vue.createApp({
-        data: function () {
-            return { galleryStore: store, galleryUnsavedLabel: RoleEditConfig.t.gallery_unsaved_schedule };
-        },
-    }).component('gallery-editor', window.EsGallery.component).mount(mountEl);
-    // From here the tiles on the page are the count, none included (the row's line reads it).
-    mountEl.dataset.mounted = '1';
-
-    // Photos still uploading would be missing from what this save commits, so the save waits for
-    // them. In the capture phase, so it runs before the form's other submit listeners - the one
-    // that clears the leave-page warning and the one that turns every button into "Saving...".
-    var waiting = false;
-    var finishing = RoleEditConfig.t.gallery_finishing;
-    form.addEventListener('submit', function (e) {
-        if (store.pendingCount() === 0) {
-            return;
-        }
-
-        e.preventDefault();
-        e.stopImmediatePropagation();
-
-        if (waiting) {
-            return;
-        }
-
-        waiting = true;
-        // The save bar's button is Vue's: it is told, never rewritten.
-        document.dispatchEvent(new CustomEvent('formkit:saving', { detail: { saving: true, waiting: finishing.replace(':count', store.pendingCount()) } }));
-
-        store.whenIdle().then(function () {
-            waiting = false;
-            document.dispatchEvent(new CustomEvent('formkit:saving', { detail: { saving: false } }));
-
-            // Some photos did not make it: saving now would leave them out without a word.
-            if (store.failedCount() > 0) {
-                store.reportFailedBeforeSave();
-                var row = document.querySelector('button[aria-controls="page-tab-gallery"]');
-                window.FormKit.showSection('section-page');
-                window.FormKit.openRow('page', 'gallery');
-                if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-                return;
-            }
-
-            form.requestSubmit();
-        });
-    }, true);
-})();
-}
+initGallery(RoleEditConfig.gallerySetup);
 
 // The form's main script. It ran where it stood, after the form and the gallery editor; here it
 // runs after every inline script and before app.js.

@@ -8,9 +8,10 @@
         // The schedule's own photo gallery (partials/gallery-section), on an existing schedule only:
         // a new one is never on a paid plan, so the section would be nothing but an upsell during
         // sign-up. Modes as on the event form.
+        $galleryEditor = new \App\View\Schedules\GalleryEditor($role, auth()->user());
         if ($role->exists) {
-            $galleryState = \App\Services\Media\GalleryUtils::editorState($role, null, auth()->user());
-            $galleryMode = is_demo_mode() ? 'readonly' : ($role->isPro() ? 'edit' : (count($galleryState['images']) ? 'downgraded' : 'locked'));
+            $galleryState = $galleryEditor->state();
+            $galleryMode = $galleryEditor->mode();
         }
 
         // The form's script is a Vite module that must run ahead of resources/js/app.js; layouts/app
@@ -5732,13 +5733,12 @@
 @include('partials.form-save-bar-script', ['tabs' => $shellTabs])
 <script src="{{ asset('js/sortable.min.js') }}" {!! nonce_attr() !!}></script>
 
-@if ($role->exists && $galleryMode !== 'locked')
+@if ($galleryEditor->on())
 {{-- The Gallery section's editor. This form is not a Vue app, so the editor is an island of its
      own inside the form (#gallery-editor-app), which is how its hidden gallery_images field is
      posted with everything else. --}}
 <script {!! nonce_attr() !!}>window.Vue || document.write('<script src="{{ asset('js/vue.global.prod.js') }}" {!! nonce_attr() !!}><\/script>')</script>
 @include('partials.gallery-editor')
-@php $galleryUploadUrl = route('gallery.upload', ['subdomain' => $role->subdomain]); @endphp
 @endif
 
         @php
@@ -5772,8 +5772,6 @@ window.RoleEditConfig = {
         push_enable_device_u: @json(__('messages.push_enable_device'), JSON_UNESCAPED_UNICODE),
         push_test_sent_u: @json(__('messages.push_test_sent'), JSON_UNESCAPED_UNICODE),
         push_test_failed_u: @json(__('messages.push_test_failed'), JSON_UNESCAPED_UNICODE),
-        gallery_unsaved_schedule: @json(__('messages.gallery_unsaved_schedule')),
-        gallery_finishing: @json(__('messages.gallery_finishing')),
         clear: @json(__('messages.clear')),
         color: @json(__('messages.color')),
         are_you_sure_u: @json(__('messages.are_you_sure'), JSON_UNESCAPED_UNICODE),
@@ -5795,16 +5793,7 @@ window.RoleEditConfig = {
         checking: @json(__('messages.checking')),
         error_occurred: @json(__('messages.error_occurred')),
     },
-    galleryOn: @json($role->exists && $galleryMode !== 'locked'),
-@if ($role->exists && $galleryMode !== 'locked')
-    get uploadUrl() { return @json($galleryUploadUrl); },
-    draftToken: @json($galleryState['token']),
-    get csrf() { return @json(csrf_token()); },
-    get max() { return @json(\App\Services\Media\GalleryUtils::maxImages()); },
-    get maxBytes() { return @json(\App\Services\Media\GalleryUtils::maxUploadBytes()); },
-    get initialImages() { return @json($galleryState['images']); },
-    get knownIds() { return @json($galleryState['known']); },
-@endif
+    gallerySetup: @json($galleryEditor->setup()),
     testMailSetup: @json((new \App\View\Schedules\TestMailButtons($role, auth()->user()))->setup()),
     customLabelsOn: @json($role->isPro()),
     get isNewSchedule() { return {{ $role->exists ? 'false' : 'true' }}; },
