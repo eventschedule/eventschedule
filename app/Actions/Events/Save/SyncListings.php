@@ -95,9 +95,11 @@ final class SyncListings
         // relinking it put the source's sub-schedule back.
         $selectedCurators = array_merge($selectedCurators, $this->followedAndListedAutomatically($event, $availableSchedules));
 
+        // One query for all of them, in the order they were named.
+        $selectedCurators = array_values(array_unique(array_filter(array_map('intval', $selectedCurators))));
+        $curators = Role::whereIn('id', $selectedCurators)->get()->keyBy('id');
         foreach ($selectedCurators as $curatorId) {
-            $curator = Role::find($curatorId);
-            if ($curator) {
+            if ($curator = $curators->get($curatorId)) {
                 $roles[] = $curator;
                 $roleIds[] = $curator->id;
             }
