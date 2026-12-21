@@ -374,7 +374,7 @@ final class SaveEvent
         // Only the performers already on the event, when its schedule has adding them off (LimitPerformers).
         $participants = $this->limitPerformers->handle($input->participants ?? ParticipantsChoice::fromFields($fields), $event, $currentRole);
 
-        [$roles, $roleIds, $reusedMemberIds] = $this->resolveParticipants->handle($participants, $currentRole, $user, $isGuestSubmission, $followNewRoles, $captureTimezone);
+        [$roles, $roleIds, $reusedMemberIds] = $this->resolveParticipants->handle($participants, $currentRole, $user, $isGuestSubmission, $followNewRoles, $captureTimezone, $event);
 
         // Ensure current role is included if it's not already in the list
         if ($currentRole && ! in_array($currentRole->id, $roleIds)) {

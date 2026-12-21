@@ -3,6 +3,7 @@
 namespace App\Actions\Events\Save;
 
 use App\Models\DismissedVenueMergeSuggestion;
+use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Outbound\LinkPreview;
@@ -129,7 +130,7 @@ final class ResolveParticipants
             ->first(fn (Role $role) => (new ScheduleAccess($role))->isEditableBy($user));
     }
 
-    public function handle(ParticipantsChoice $choice, $currentRole, $user, bool $isGuestSubmission, $followNewRoles, $captureTimezone): array
+    public function handle(ParticipantsChoice $choice, $currentRole, $user, bool $isGuestSubmission, $followNewRoles, $captureTimezone, ?Event $event = null): array
     {
         $roles = [];
         $roleIds = [];
@@ -138,6 +139,15 @@ final class ResolveParticipants
 
         if ($choice->members) {
             foreach ($choice->members as $memberId => $member) {
+                // A Duplicate lists the source's performer by its id, and a placeholder's row offers
+                // Edit: renaming it there renamed the ONE schedule every copy shares, so the source
+                // and each earlier copy credited the new act (2026-12, an owner who copies a show
+                // week by week, then took the wrong names off by hand). A placeholder that is on
+                // another event is renamed by becoming "Someone new" with the new name instead.
+                if ($memberId && strpos((string) $memberId, 'new_') !== 0 && $this->renamesASharedPlaceholder((string) $memberId, (array) $member, $event)) {
+                    $memberId = 'new_renamed_'.$memberId;
+                }
+
                 $isNewMember = ! $memberId || strpos($memberId, 'new_') === 0;
                 $existingParticipant = $isNewMember
                     ? $this->existingParticipantNamed($member, $choice->role_type ?: 'talent', $choice->country_code ?: $currentRole?->country_code, $isGuestSubmission ? null : $user)
@@ -234,30 +244,7 @@ final class ResolveParticipants
                     // decision is taken, unclaimed rows are weakly protected by design, for talent
                     // and venues alike. EventSaveMembersCharacterizationTest pins both halves.
                     if (! $role->isClaimed()) {
-                        if (! empty($member['name'])) {
-                            $role->name = $member['name'];
-                        }
-
-                        if (! empty($member['email'])) {
-                            $role->email = $member['email'];
-                        }
-
-                        if (! empty($member['phone'])) {
-                            $role->phone = $member['phone'];
-                        }
-
-                        $links = $role->youtube_links ? json_decode($role->youtube_links, true) : [];
-
-                        if (! empty($member['youtube_url'])) {
-                            $urlInfo = LinkPreview::getUrlInfo($member['youtube_url']);
-                            if ($urlInfo !== null) {
-                                $links = [$urlInfo];
-                            }
-
-                            $role->youtube_links = json_encode($links);
-                        }
-
-                        $role->save();
+                        $this->updatePlaceholder($role, (array) $member);
                     }
                 }
 
@@ -280,6 +267,52 @@ final class ResolveParticipants
     }
 
     /** @return array<string, int> */
+    /** An unclaimed participant's row, as the form's row for it was posted (see the KNOWN WEAK note in handle()). */
+    private function updatePlaceholder(Role $role, array $member): void
+    {
+        if (! empty($member['name'])) {
+            $role->name = $member['name'];
+        }
+
+        if (! empty($member['email'])) {
+            $role->email = $member['email'];
+        }
+
+        if (! empty($member['phone'])) {
+            $role->phone = $member['phone'];
+        }
+
+        $links = $role->youtube_links ? json_decode($role->youtube_links, true) : [];
+
+        if (! empty($member['youtube_url'])) {
+            $urlInfo = LinkPreview::getUrlInfo($member['youtube_url']);
+            if ($urlInfo !== null) {
+                $links = [$urlInfo];
+            }
+
+            $role->youtube_links = json_encode($links);
+        }
+
+        $role->save();
+    }
+
+    /** Whether $member renames a placeholder nobody runs that is also on an event other than $event. */
+    private function renamesASharedPlaceholder(string $memberId, array $member, ?Event $event): bool
+    {
+        $name = trim((string) ($member['name'] ?? ''));
+        $role = $name !== '' ? Role::find(UrlUtils::decodeId($memberId)) : null;
+
+        if (! $role || $role->isClaimed() || $role->hasRealOwner()
+            || mb_strtolower(trim((string) $role->name)) === mb_strtolower($name)) {
+            return false;
+        }
+
+        return DB::table('event_role')
+            ->where('role_id', $role->id)
+            ->when($event?->exists, fn ($query) => $query->where('event_id', '!=', $event->id))
+            ->exists();
+    }
+
     public function memberKeyMap(): array
     {
         return $this->memberKeyMap;
