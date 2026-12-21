@@ -13,8 +13,8 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Investigation (2026-12-21): a curator's event made with a "Someone new" performer later has no
- * performer at all, and the placeholder is on no event. Each test drives the real form round trip
+ * A curator's event made with a "Someone new" performer keeps it through re-saves, copies and a
+ * refused save (2026-12-21: placeholders were found on no event). Each test drives the real form round trip
  * (the page's own selectedMembers, posted back as the Lineup posts them) and asks whether the
  * placeholder is still on the event.
  */
@@ -142,9 +142,10 @@ class PlaceholderPerformerSurvivesResaveTest extends TestCase
 
     /**
      * The Duplicate trap: the copy lists the source's placeholder by id, its row offers Edit (no
-     * owner), and renaming it there renames the ONE schedule both events share.
+     * owner), and renaming it there renamed the ONE schedule both events share. Now the copy
+     * gets a performer of its own with the new name.
      */
-    public function test_renaming_the_copied_performer_on_a_duplicate_renames_it_on_the_source(): void
+    public function test_renaming_the_copied_performer_on_a_duplicate_leaves_the_source_alone(): void
     {
         $event = $this->createWithSomeoneNew('Week One Band', 'Week one');
         $placeholder = Role::where('type', 'talent')->where('name', 'Week One Band')->firstOrFail();
@@ -162,7 +163,9 @@ class PlaceholderPerformerSurvivesResaveTest extends TestCase
         ])->assertRedirect();
 
         $this->assertSame([$placeholder->id], $this->talentOn($event), 'the source still has the same schedule');
-        $this->assertSame('Week One Band', $placeholder->fresh()->name, 'the source event now credits Week Two Band');
+        $this->assertSame('Week One Band', $placeholder->fresh()->name, 'the source event must not credit Week Two Band');
+        $copy = $this->latestEvent();
+        $this->assertSame(['Week Two Band'], Role::whereIn('id', $this->talentOn($copy))->pluck('name')->all(), 'the copy credits its own act');
     }
 
     public function test_a_placeholder_survives_a_refused_resave_and_the_save_after_it(): void
