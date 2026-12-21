@@ -5766,12 +5766,6 @@ window.RoleEditConfig = {
         address_not_found_u: @json(__('messages.address_not_found'), JSON_UNESCAPED_UNICODE),
         an_error_occurred_u: @json(__('messages.an_error_occurred'), JSON_UNESCAPED_UNICODE),
         please_enter_address_u: @json(__('messages.please_enter_address'), JSON_UNESCAPED_UNICODE),
-        push_enabled_device_u: @json(__('messages.push_enabled_device'), JSON_UNESCAPED_UNICODE),
-        push_not_enabled_u: @json(__('messages.push_not_enabled'), JSON_UNESCAPED_UNICODE),
-        push_blocked_u: @json(__('messages.push_blocked'), JSON_UNESCAPED_UNICODE),
-        push_enable_device_u: @json(__('messages.push_enable_device'), JSON_UNESCAPED_UNICODE),
-        push_test_sent_u: @json(__('messages.push_test_sent'), JSON_UNESCAPED_UNICODE),
-        push_test_failed_u: @json(__('messages.push_test_failed'), JSON_UNESCAPED_UNICODE),
         clear: @json(__('messages.clear')),
         color: @json(__('messages.color')),
         are_you_sure_u: @json(__('messages.are_you_sure'), JSON_UNESCAPED_UNICODE),
@@ -5834,11 +5828,7 @@ window.RoleEditConfig = {
     get shortLinkTaken() { return @json(__('messages.short_link_taken', ['slug' => ':slug'])); },
     // The scripts that stood in the form's body: gift cards, push.
     giftCardsSetup: @json((new \App\View\Schedules\GiftCardsEditor($role))->setup()),
-    pushOn: @json(\App\Services\Messaging\OneSignalService::isConfigured()),
-@if (\App\Services\Messaging\OneSignalService::isConfigured())
-    get pushSubscribeUrl() { return '{{ route('push.subscribe') }}'; },
-    get pushTestUrl() { return '{{ route('push.test') }}'; },
-@endif
+    pushSetup: @json((new \App\View\Schedules\PushEditor)->setup()),
     // The head slot's script: the shared helpers and the style fields' seeding.
     get allFonts() { return @json($fonts); },
     get scriptBackground() { return @json($scriptBackground); },
