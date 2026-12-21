@@ -78,14 +78,16 @@ class RoleVideoController extends Controller
      */
     private function searchAnswer(Request $request, Role $role, bool $guest)
     {
-        $query = trim((string) $request->get('q'));
+        // A string or nothing: `?q[]=` and `?name[]=` are arrays, which find() would refuse with a 500.
+        $query = is_string($request->get('q')) ? trim($request->get('q')) : '';
+        $name = is_string($request->get('name')) ? $request->get('name') : null;
 
         if ($query === '') {
             return response()->json(['success' => false, 'message' => __('messages.query_required')]);
         }
 
         try {
-            $answer = YouTubeSearch::find($query, $role->country_code, $role->language_code, $request->get('name'));
+            $answer = YouTubeSearch::find($query, $role->country_code, $role->language_code, $name);
         } catch (\Exception $e) {
             report($e);
             $answer = ['status' => YouTubeSearch::FAILED, 'videos' => []];
@@ -142,9 +144,11 @@ class RoleVideoController extends Controller
             return $act;
         }
 
-        ActVideos::restore($act);
+        // False when it was not skipped (taken back in another tab, or given a video since): the
+        // page then leaves its list alone.
+        $restored = ActVideos::restore($act);
 
-        return response()->json(['success' => true]);
+        return response()->json($restored ? ['success' => true] : ['success' => false, 'message' => __('messages.error_saving_videos')]);
     }
 
     /**

@@ -25,6 +25,7 @@ use App\Services\Events\FanContentLanding;
 use App\Services\Events\FanContentRules;
 use App\Services\Links\YouTubeLinks;
 use App\Services\Schedules\ScheduleAccess;
+use App\Services\Schedules\VideoUtils;
 use App\Services\Storage\StoredFiles;
 use App\Utils\HoneypotUtils;
 use App\Utils\SlugUtils;
@@ -63,9 +64,10 @@ class EventFanContentController extends Controller
             return redirect()->back()->with('error', __('messages.not_authorized'));
         }
 
-        // Clear YouTube videos for unclaimed roles in this event
+        // Clear YouTube videos for an act on this event that nobody runs (VideoUtils::isPlaceholder():
+        // an act whose owner's address is unverified is still theirs).
         foreach ($event->roles as $role) {
-            if (! $role->isClaimed() && $role->youtube_links && $role->id == $role_id) {
+            if ($role->id == $role_id && $role->youtube_links && VideoUtils::isPlaceholder($role)) {
                 $role->youtube_links = null;
                 $role->save();
             }

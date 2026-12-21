@@ -127,29 +127,34 @@ final class YouTubeSearch
     }
 
     /**
-     * How well a video names the act: 'strong' when its channel is the act's (the name, or the name
-     * with "official", "VEVO" or "- Topic" around it), 'weak' when only its title names the act,
-     * 'none' otherwise. Only a strong match is ever chosen for the owner in advance.
+     * How well a video names the act: 'strong' when its channel IS the act's (the same name, give
+     * or take "official", "VEVO", "- Topic" and a leading "the"), 'weak' when only its title names
+     * the act, 'none' otherwise. Only a strong match is ever chosen for the owner in advance, so a
+     * channel that merely shares a word with the act ("Jazz TV" for "Jazz Trio", "The Beatles" for
+     * "The Beatles Tribute") is never one.
      */
     public static function matchStrength(string $name, array $video): string
     {
-        $act = self::normalise($name);
+        $act = self::withoutThe(self::normalise($name));
         if ($act === '') {
             return 'none';
         }
 
-        // The channel as written and without its decorations, so "Band Of Horses" still matches
-        // a channel of that name when "band" is one of the words taken off.
+        // The channel as written and without its decorations, so "Band Of Horses" still matches a
+        // channel of that name although "band" is one of the words taken off.
         $title = (string) ($video['channelTitle'] ?? '');
-        foreach (array_unique([self::normalise($title), self::normalise($title, true)]) as $channel) {
-            if ($channel !== '' && ($channel === $act
-                || self::containsWords($channel, $act)
-                || (mb_strlen($channel) >= 4 && self::containsWords($act, $channel)))) {
+        foreach ([self::normalise($title), self::normalise($title, true)] as $channel) {
+            if ($channel !== '' && self::withoutThe($channel) === $act) {
                 return 'strong';
             }
         }
 
-        return self::containsWords(self::normalise((string) ($video['title'] ?? '')), $act) ? 'weak' : 'none';
+        return self::containsWords(self::normalise((string) ($video['title'] ?? '')), self::normalise($name)) ? 'weak' : 'none';
+    }
+
+    private static function withoutThe(string $text): string
+    {
+        return (string) preg_replace('/^the /u', '', $text);
     }
 
     /** Lower case, accents and punctuation gone, one space between words; channel decorations off. */

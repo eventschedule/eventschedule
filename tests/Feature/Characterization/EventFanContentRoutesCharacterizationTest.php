@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Utils\SlugUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -149,6 +150,8 @@ class EventFanContentRoutesCharacterizationTest extends TestCase
         $unclaimed = $this->createRole($this->createOwner(), 'talent', ['email_verified_at' => null, 'youtube_links' => $links]);
         $otherUnclaimed = $this->createRole($this->createOwner(), 'talent', ['email_verified_at' => null, 'youtube_links' => $links]);
         $claimed = $this->createRole($this->createOwner(), 'talent', ['youtube_links' => $links]);
+        // Nobody runs the two unclaimed acts: no owner on their teams (VideoUtils::isPlaceholder()).
+        DB::table('role_user')->whereIn('role_id', [$unclaimed->id, $otherUnclaimed->id])->delete();
         foreach ([$unclaimed, $otherUnclaimed, $claimed] as $act) {
             $this->event->roles()->attach($act->id, ['is_accepted' => true]);
         }

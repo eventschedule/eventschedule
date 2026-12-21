@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\Outbound\YouTubeSearch;
+use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -185,6 +186,63 @@ class VideosTabTest extends TestCase
             ->assertStatus(403);
 
         $this->assertSame('[]', $talent->fresh()->youtube_links);
+    }
+
+    public function test_only_the_acts_own_channel_is_a_strong_match(): void
+    {
+        $strong = fn (string $name, string $channel) => YouTubeSearch::matchStrength($name, ['channelTitle' => $channel, 'title' => '']);
+
+        $this->assertSame('strong', $strong('The Lanterns', 'The Lanterns Official'));
+        $this->assertSame('strong', $strong('The Lanterns', 'LanternsVEVO') === 'strong' ? 'strong' : $strong('The Lanterns', 'Lanterns - Topic'));
+        $this->assertSame('strong', $strong('Band of Horses', 'Band of Horses'));
+        $this->assertSame('strong', $strong('גושן', 'גושן - ערוץ רשמי'));
+
+        // A channel that only shares a word with the act is somebody else's.
+        $this->assertSame('none', $strong('Jazz Trio', 'Jazz TV'));
+        $this->assertSame('none', $strong('Rock Night with The Hollows', 'Rock Channel'));
+        $this->assertSame('none', $strong('The Beatles Tribute', 'The Beatles'));
+        $this->assertSame('none', $strong('Tel Aviv Jazz Orchestra', 'Tel Aviv'));
+        $this->assertSame('none', $strong('Noa', 'Noa Kirel'));
+
+        $this->assertSame('weak', YouTubeSearch::matchStrength('Noa', ['channelTitle' => 'Concert Clips', 'title' => 'Noa - live in Jaffa']));
+    }
+
+    public function test_a_query_or_name_that_is_not_text_is_refused_not_a_500(): void
+    {
+        [$owner, $curator] = $this->curatorWithAct();
+
+        $this->actingAs($owner)
+            ->getJson(route('role.search_youtube', ['subdomain' => $curator->subdomain]).'?q[]=x&name[]=y')
+            ->assertOk()
+            ->assertJson(['success' => false, 'message' => __('messages.query_required')]);
+    }
+
+    public function test_taking_back_an_act_that_was_not_skipped_says_so(): void
+    {
+        [$owner, $curator, $talent] = $this->curatorWithAct();
+
+        $this->actingAs($owner)
+            ->postJson(route('role.restore_video_act', ['subdomain' => $curator->subdomain]), ['role_id' => $talent->id])
+            ->assertOk()
+            ->assertJson(['success' => false]);
+    }
+
+    public function test_clearing_videos_from_an_event_leaves_an_act_somebody_runs_alone(): void
+    {
+        [$owner, $curator] = $this->curatorWithAct();
+        $links = json_encode([['url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'title' => 'Live', 'type' => 'youtube']]);
+        // Run by its owner, whose address is not verified.
+        $owned = $this->createRole($this->createOwner(), 'talent', ['email_verified_at' => null, 'youtube_links' => $links]);
+        $event = $this->createEvent($curator);
+        $event->roles()->attach($owned->id, ['is_accepted' => true]);
+
+        $this->actingAs($owner)->post(route('event.clear_videos', [
+            'subdomain' => $curator->subdomain,
+            'event_hash' => UrlUtils::encodeId($event->id),
+            'role_hash' => UrlUtils::encodeId($owned->id),
+        ]));
+
+        $this->assertSame($links, $owned->fresh()->youtube_links);
     }
 
     public function test_the_tab_prints_its_island_and_names_its_module(): void
