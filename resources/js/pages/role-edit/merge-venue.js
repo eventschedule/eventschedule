@@ -33,10 +33,12 @@ export function init(setup) {
                         alert(result.body.error || setup.t.an_error_occurred);
                         return;
                     }
-                    var msg = setup.t.confirm_merge_venue
-                        .replace(':count', result.body.event_count)
-                        .replace(':source', result.body.source_name)
-                        .replace(':target', result.body.target_name);
+                    // Every place the sentence names them (it names the source twice), in one pass, so a
+                    // name is written as it is: never read as a pattern, never filled in for another.
+                    var values = { count: result.body.event_count, source: result.body.source_name, target: result.body.target_name };
+                    var msg = setup.t.confirm_merge_venue.replace(/:(count|source|target)/g, function (match, key) {
+                        return String(values[key]);
+                    });
                     if (result.body.overlap_count > 0) {
                         msg += '\n\n' + setup.t.merge_overlap_warning
                             .replace(':count', result.body.overlap_count);

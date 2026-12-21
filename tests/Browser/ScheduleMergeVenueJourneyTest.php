@@ -100,15 +100,10 @@ class ScheduleMergeVenueJourneyTest extends DuskTestCase
         $browser->pause(900);
     }
 
-    /** The question as the page words it: each name put in where the sentence names it first. */
+    /** The question: the number of events and both names, wherever the sentence names them. */
     private function question(string $count, string $source, string $target): string
     {
-        $text = __('messages.confirm_merge_venue');
-        foreach ([':count' => $count, ':source' => $source, ':target' => $target] as $key => $value) {
-            $text = preg_replace('/'.preg_quote($key, '/').'/', $value, $text, 1);
-        }
-
-        return $text;
+        return strtr(__('messages.confirm_merge_venue'), [':count' => $count, ':source' => $source, ':target' => $target]);
     }
 
     private function seen(Browser $browser): array
@@ -154,7 +149,13 @@ class ScheduleMergeVenueJourneyTest extends DuskTestCase
             $this->merge($browser);
             $this->assertStringEndsWith('?target_subdomain=a%20b%26c {"headers":{"Accept":"application/json"}}', $this->seen($browser)['fetched'][2]);
 
+            // Names are written as they are, whatever they hold, and one never fills in for another.
+            $browser->script('window.__reply = { status: 200, body: { event_count: 2, source_name: "Cash $& Carry :target", target_name: "The $1 Room", overlap_count: 0 } };');
+            $this->merge($browser);
+            $this->assertSame($this->question('2', 'Cash $& Carry :target', 'The $1 Room'), $this->seen($browser)['asked'][3]);
+
             // Said yes: merged into the venue chosen.
+            $this->assertStringContainsString('"Old Hall". ', $this->seen($browser)['asked'][0], 'the venue it deletes is named');
             $browser->script('window.__reply = null; window.__answer = true;');
             $this->choose($browser, 'newhall');
             $this->merge($browser);
