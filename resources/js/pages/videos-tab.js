@@ -105,6 +105,7 @@ function mount() {
                     state: this.searchAvailable ? 'waiting' : 'unavailable',
                     message: this.searchAvailable ? '' : t.notSetUp,
                     query: act.name,
+                    triedEventName: false,
                     videos: [],
                     chosen: null,
                     suggested: false,
@@ -161,6 +162,9 @@ function mount() {
                     const params = new URLSearchParams({ q: query, name: act.name });
                     const response = await fetch(Config.urls.search + '?' + params.toString(), { headers: { 'Accept': 'application/json' } });
                     const data = await response.json().catch(() => ({}));
+                    if (response.ok && data.success && !(data.videos || []).length && this.retryWithEventName(act, query)) {
+                        return this.search(act);
+                    }
                     if (response.ok && data.success) {
                         act.videos = data.videos || [];
                         act.chosen = act.videos.find((video) => video.match === 'strong') || null;
@@ -178,6 +182,17 @@ function mount() {
                     act.state = 'failed';
                     act.message = t.searchFailed;
                 }
+            },
+            // Nothing for the act's own name (a list of the players' names, a misspelling): try the
+            // event's title once, without its trailing colon or dash, which usually names the act.
+            retryWithEventName(act, query) {
+                const title = (act.event_name || '').replace(/[\s:\-–]+$/u, '').trim();
+                if (act.triedEventName || !title || query !== act.name || title === act.name) {
+                    return false;
+                }
+                act.triedEventName = true;
+                act.query = title;
+                return true;
             },
             shownVideos(act) {
                 return act.expanded ? act.videos : act.videos.slice(0, 3);
