@@ -160,7 +160,7 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::post('/book/{typeSlug}', [AppointmentController::class, 'book'])->name('appointments.book.store')->middleware('throttle:10,1');
         Route::post('/guest-parse', [EventSubmissionController::class, 'guestParse'])->name('event.guest_parse')->middleware('throttle:10,1');
         Route::post('/guest-upload-image', [EventSubmissionController::class, 'guestUploadImage'])->name('event.guest_upload_image')->middleware('throttle:20,1');
-        Route::get('/guest-search-youtube', [RoleVideoController::class, 'guestSearchYouTube'])->name('role.guest_search_youtube');
+        Route::get('/guest-search-youtube', [RoleVideoController::class, 'guestSearchYouTube'])->name('role.guest_search_youtube')->middleware('throttle:20,1');
         Route::post('/curate-event/{hash}', [EventListingController::class, 'curate'])->name('event.curate');
         Route::post('/submit-video/{event_hash}', [EventFanContentController::class, 'submitVideo'])->name('event.submit_video')->middleware('throttle:10,60');
         Route::post('/submit-comment/{event_hash}', [EventFanContentController::class, 'submitComment'])->name('event.submit_comment')->middleware('throttle:20,60,submit_comment');

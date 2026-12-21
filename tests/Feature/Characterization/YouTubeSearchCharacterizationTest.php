@@ -13,7 +13,7 @@ use Tests\TestCase;
  * Pins YouTubeSearch::searchYouTube() on either side of its two requests to the YouTube Data API,
  * which a test stands in for with fakeFetch(): when nothing is asked, the search and statistics
  * addresses, which hits are kept and how they are read, the counts laid over them, the unplayable
- * ones dropped only when the status pass answered, and the order and number returned.
+ * ones dropped only when the status pass answered, and the order (YouTube's) and number returned.
  */
 class YouTubeSearchCharacterizationTest extends TestCase
 {
@@ -104,10 +104,11 @@ class YouTubeSearchCharacterizationTest extends TestCase
         $videos = YouTubeSearch::searchYouTube('Band & Co', 2);
 
         $this->assertSame([
-            'https://www.googleapis.com/youtube/v3/search?key=yt-key&q=Band+%26+Co&type=video&order=relevance&maxResults=12&part=snippet&videoEmbeddable=true&videoSyndicated=true&regionCode=IL',
+            'https://www.googleapis.com/youtube/v3/search?key=yt-key&q=Band+%26+Co&type=video&order=relevance&maxResults=12&part=snippet&videoEmbeddable=true&videoSyndicated=true',
             'https://www.googleapis.com/youtube/v3/videos?key=yt-key&id=aaaaaaaaaaa,ddddddddddd,eeeeeeeeeee,fffffffffff&part=statistics,status',
         ], $this->asked);
-        $this->assertSame(['eeeeeeeeeee', 'aaaaaaaaaaa'], array_column($videos, 'id'));
+        // YouTube's own order of relevance: the most-viewed one no longer jumps the queue.
+        $this->assertSame(['aaaaaaaaaaa', 'eeeeeeeeeee'], array_column($videos, 'id'));
         $this->assertSame([
             'id' => 'aaaaaaaaaaa',
             'title' => 'First & best',
@@ -119,8 +120,9 @@ class YouTubeSearchCharacterizationTest extends TestCase
             'publishedAt' => '2026-01-02T03:04:05Z',
             'viewCount' => 10,
             'likeCount' => 7,
-        ], $videos[1]);
-        $this->assertNull($videos[0]['thumbnail']);
+            'match' => 'strong',
+        ], $videos[0]);
+        $this->assertNull($videos[1]['thumbnail']);
         $this->assertSame(1, (int) DB::table('usage_daily')->where('operation', UsageTrackingService::YOUTUBE_SEARCH)->sum('count'));
     }
 

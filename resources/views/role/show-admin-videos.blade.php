@@ -1,360 +1,184 @@
-<div>
-    <div class="page-head">
-        <p class="page-lead">{{ __('messages.videos_description') }}</p>
+{{-- The Videos tab (curator schedules): a YouTube video for each act on the schedule's upcoming
+     events that nobody runs. One row per act: its picture and booking, then its candidates in
+     YouTube's own order, the one whose channel is the act's chosen in advance (none when no channel
+     clearly is), a search the owner can change, Save and Skip; Save all saves every chosen one, and
+     a Skip can be taken back under Skipped. The script is resources/js/pages/videos-tab.js, its
+     words and addresses the island below. Everything an act or a video carries is printed by Vue
+     as text (@{{ }} inside <bdi>) or bound to an attribute, never by Blade inside this mount. --}}
+@php
+    $videosTabConfig = [
+        'urls' => [
+            'list' => url('/'.$role->subdomain.'/match-videos'),
+            'search' => url('/'.$role->subdomain.'/search-youtube'),
+            'save' => url('/'.$role->subdomain.'/save-videos'),
+            'restore' => url('/'.$role->subdomain.'/restore-video-act'),
+        ],
+        'isViewer' => (bool) $isViewer,
+        't' => [
+            'viewEvent' => __('messages.view_event'),
+            'preview' => __('messages.preview_video'),
+            'channelMatches' => __('messages.videos_channel_matches'),
+            'chosen' => __('messages.videos_chosen'),
+            'watch' => __('messages.videos_watch_on_youtube'),
+            'showMore' => __('messages.show_more'),
+            'showLess' => __('messages.show_less'),
+            'suggestedHint' => __('messages.videos_suggested_hint'),
+            'unsureHint' => __('messages.videos_unsure_hint'),
+            'count' => __('messages.videos_count', ['count' => ':count']),
+            'saveAll' => __('messages.videos_save_all', ['count' => ':count']),
+            'skippedHeading' => __('messages.videos_skipped_heading', ['count' => ':count']),
+            'notSetUp' => __('messages.youtube_search_not_set_up'),
+            'unavailable' => __('messages.youtube_search_unavailable'),
+            'searchFailed' => __('messages.error_searching_videos'),
+            'errorSaving' => __('messages.error_saving_videos'),
+            'saved' => __('messages.videos_saved_for', ['name' => ':name']),
+            'skipped' => __('messages.videos_skipped_for', ['name' => ':name']),
+            'restored' => __('messages.videos_offered_again', ['name' => ':name']),
+        ],
+    ];
+@endphp
+<div class="page-head">
+    <p class="page-lead">{{ __('messages.videos_lead') }}</p>
+</div>
+
+<div id="videos-app" data-vue-root v-cloak>
+    <p class="sr-only" role="status" aria-live="polite">@{{ said }}</p>
+
+    <div v-if="loading" class="page-card ap-card rounded-xl p-6 text-sm text-gray-500 dark:text-gray-400" role="status">
+        {{ __('messages.loading') }}
     </div>
-    <div class="ap-card rounded-xl p-6">
-        
-        <div id="videos-app" data-is-viewer="{{ $isViewer ? 'true' : 'false' }}">
-            <div v-if="loading" class="text-center py-8">
-                <div class="inline-flex items-center px-4 py-2 font-semibold leading-6 text-sm shadow rounded-lg text-white bg-blue-500 hover:bg-blue-400 transition ease-in-out duration-150">
-                    <svg class="animate-spin -ms-1 me-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    {{ __('messages.loading') }}
-                </div>
-            </div>
-            
-            <div v-else-if="talentRoles.length === 0" class="text-center py-8">
-                <div class="text-gray-500 dark:text-gray-400">
-                    <svg class="mx-auto h-12 w-12 text-gray-400 dark:text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                    </svg>
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.all_talent_roles_have_videos') }}</p>
-                </div>
-            </div>
-            
-            <div v-else class="space-y-6">
-                <div v-for="role in talentRoles" :key="role.id" class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-6">
-                    <div class="mb-4">
-                        <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">@{{ role.name }}</h3>
-                        <p v-if="role.description" class="text-sm text-gray-500 dark:text-gray-400 mt-1">@{{ role.description }}</p>
-                        {{-- The booking is what decides whether a YouTube hit is the right act: two
-                             bands share a name, and one of them is playing this room. `role` here is
-                             the Vue loop variable (the act), not Blade's $role (this schedule).
-                             Laid out with flex + gap rather than spaces between the elements, which
-                             Vue's condense pass would eat. --}}
-                        <p v-if="role.event_name" class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-500 dark:text-gray-400">
-                            <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                            </svg>
-                            {{-- getGuestUrl() returns '' rather than throwing when it cannot resolve
-                                 a subdomain, so the plain-text fallback is not theoretical. --}}
-                            <a v-if="role.event_url" :href="role.event_url" target="_blank" rel="noopener noreferrer"
-                               :title="viewEventLabel" dir="auto"
-                               class="font-medium text-[var(--brand-blue)] hover:underline">@{{ role.event_name }}</a>
-                            <span v-else dir="auto" class="font-medium text-gray-700 dark:text-gray-300">@{{ role.event_name }}</span>
-                            {{-- No separator glyph: the date already renders as "Friday, 5 September
-                                 - 8:00 PM" with a bullet of its own, so a second one is noise. The
-                                 gap plus the blue link against the muted date does the separating. --}}
-                            <span v-if="role.event_date">@{{ role.event_date }}</span>
+
+    <div v-else-if="loadFailed" class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3 flex items-start gap-3">
+        <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+        <div class="flex-1 text-sm text-gray-800 dark:text-gray-200">
+            <p>{{ __('messages.videos_load_failed') }}</p>
+            <x-secondary-button class="mt-2" v-on:click="load">{{ __('messages.try_again') }}</x-secondary-button>
+        </div>
+    </div>
+
+    <div v-else class="space-y-4">
+        {{-- Search cannot run at all here: said once, and no Skip is offered for "nothing found". --}}
+        <div v-if="!searchAvailable && acts.length" class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3 flex items-start gap-3">
+            <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+            <p class="text-sm text-gray-800 dark:text-gray-200">@{{ unavailableText }}</p>
+        </div>
+
+        <div v-if="acts.length" class="flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm font-semibold text-gray-700 dark:text-gray-300">@{{ countText }}</p>
+            <x-brand-button v-if="!isViewer && readyCount > 0" v-on:click="saveAll" v-bind:disabled="busy">@{{ saveAllText }}</x-brand-button>
+        </div>
+
+        <div v-if="!acts.length" class="page-empty ap-card rounded-xl">
+            <p>{{ __('messages.videos_all_done') }}</p>
+        </div>
+
+        <ul class="space-y-4" role="list">
+            <li v-for="act in acts" :key="act.id" :data-act-id="act.id" class="ap-card rounded-xl p-4 sm:p-5">
+                <div class="flex items-start gap-3">
+                    <img v-if="act.profile_image_url" :src="act.profile_image_url" alt="" class="w-12 h-12 rounded-lg object-cover flex-shrink-0" loading="lazy">
+                    <span v-else class="w-12 h-12 rounded-lg flex-shrink-0 flex items-center justify-center bg-gray-100 dark:bg-gray-700 text-lg font-semibold text-gray-500 dark:text-gray-300" aria-hidden="true">@{{ initial(act.name) }}</span>
+                    <div class="min-w-0 flex-1">
+                        {{-- Not an h3: the kit draws a card's h3 as its small capitals title, and this is a name. --}}
+                        <p role="heading" aria-level="3" class="text-base font-semibold text-gray-900 dark:text-gray-100"><bdi>@{{ act.name }}</bdi></p>
+                        <p v-if="act.event_name" class="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-gray-500 dark:text-gray-400">
+                            <a v-if="act.event_url" :href="act.event_url" target="_blank" rel="noopener noreferrer" :title="t.viewEvent"
+                               class="font-medium text-[var(--brand-blue)] hover:underline"><bdi>@{{ act.event_name }}</bdi></a>
+                            <bdi v-else class="font-medium text-gray-700 dark:text-gray-300">@{{ act.event_name }}</bdi>
+                            <span v-if="act.event_date">@{{ act.event_date }}</span>
                         </p>
                     </div>
-                    
-                    <div class="mt-4">
-                        <div v-if="role.searching" class="flex items-center gap-x-2">
-                            <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
-                            <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('messages.searching_youtube') }}</span>
-                        </div>
-                        
-                        <div v-else-if="role.videos && role.videos.length > 0" class="space-y-3">
-                            <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('messages.select_video') }}</h4>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                                <div v-for="video in role.videos" :key="video.id"
-                                        class="border rounded-lg p-3 transition-colors relative"
-                                        :class="[isVideoSelected(role, video) ? 'border-blue-500 dark:border-blue-400 bg-blue-50 dark:bg-blue-900/30' : 'border-gray-200 dark:border-gray-600', isViewer ? '' : 'cursor-pointer hover:border-blue-300 dark:hover:border-blue-600']"
-                                        @click="!isViewer && selectVideo(role, video)">
-                                    {{-- Click to play in the same embedded player the guest pages use.
-                                         A thumbnail alone cannot show that a video refuses to embed. --}}
-                                    <div class="aspect-video bg-gray-100 dark:bg-gray-600 rounded mb-2 flex items-center justify-center relative overflow-hidden">
-                                        <iframe v-if="previewingVideoId === video.id && video.embed_url"
-                                                :src="video.embed_url"
-                                                :title="video.title"
-                                                class="w-full h-full rounded"
-                                                frameborder="0"
-                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                                referrerpolicy="strict-origin-when-cross-origin"
-                                                allowfullscreen></iframe>
-                                        <template v-else>
-                                            <img v-if="video.thumbnail" :src="video.thumbnail" :alt="video.title" class="w-full h-full object-cover rounded">
-                                            <svg v-else class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                            </svg>
-                                            <button v-if="video.embed_url" type="button"
-                                                    @click.stop="previewVideo(video)"
-                                                    :aria-label="previewLabel"
-                                                    class="absolute inset-0 flex items-center justify-center bg-black/25 hover:bg-black/40 transition-colors duration-200 rounded focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[var(--brand-blue)]">
-                                                <span class="flex items-center justify-center w-12 h-12 rounded-full bg-black/60 text-white shadow-md">
-                                                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                                        <path d="M8 5v14l11-7z"/>
-                                                    </svg>
-                                                </span>
-                                            </button>
-                                        </template>
-                                    </div>
-                                    
-                                    <h5 class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">@{{ video.title }}</h5>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">@{{ video.channelTitle }}</p>
-                                    
-                                    <!-- Video stats and watch button -->
-                                    <div class="flex items-center justify-between mt-2">
-                                        <div class="flex items-center gap-x-4 text-xs text-gray-500 dark:text-gray-400">
-                                            <div class="flex items-center gap-x-2">
-                                                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
-                                                    <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/>
-                                                </svg>
-                                                <span>@{{ formatNumber(video.viewCount) }}</span>
-                                            </div>
-                                            <div class="flex items-center gap-x-2">
-                                                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/>
-                                                </svg>
-                                                <span>@{{ formatNumber(video.likeCount) }}</span>
-                                            </div>
-                                        </div>
-                                        
-                                        <!-- Watch button -->
-                                        <a :href="video.url" target="_blank" 
-                                            class="inline-flex items-center text-xs text-red-600 hover:text-red-700 font-medium transition-colors"
-                                            @click.stop>
-                                            <svg class="w-3 h-3 me-1" fill="currentColor" viewBox="0 0 24 24">
-                                                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-                                            </svg>
-                                            Watch
-                                        </a>
-                                    </div>
-                                    
-                                    <!-- Selection indicator -->
-                                    <div v-if="isVideoSelected(role, video)" class="absolute top-2 end-2">
-                                        <div class="bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center">
-                                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
-                                            </svg>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div v-if="!isViewer && role.selectedVideos && role.selectedVideos.length > 0" class="mt-4">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-x-3">
-                                        <button @click="skipRole(role)"
-                                                class="inline-flex items-center px-3 py-2 border border-gray-300 dark:border-gray-600 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--brand-blue)] dark:focus:ring-offset-gray-800">
-                                            {{ __('messages.skip') }}
-                                        </button>
-                                        <button @click="saveVideos(role)"
-                                                class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-[var(--brand-button-bg)] hover:bg-[var(--brand-button-bg-hover)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--brand-blue)] dark:focus:ring-offset-gray-800">
-                                            {{ __('messages.save_videos') }}
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div v-else-if="role.videos && role.videos.length > 0" class="mt-4">
-                                <div class="flex items-center justify-between">
-                                    <div v-if="!isViewer" class="text-sm text-gray-600 dark:text-gray-400">
-                                        {{ __('messages.no_videos_selected') }}
-                                    </div>
-                                    <button v-if="!isViewer" @click="skipRole(role)"
-                                            class="inline-flex items-center px-3 py-2 border border-gray-300 dark:border-gray-600 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--brand-blue)] dark:focus:ring-offset-gray-800">
-                                        {{ __('messages.skip') }}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div v-else-if="role.error" class="text-sm text-red-600 dark:text-red-400">
-                            @{{ role.error }}
-                        </div>
-                        
-                        <div v-else class="text-sm text-gray-500 dark:text-gray-400">
-                            {{ __('messages.no_videos_found') }}
-                            <button v-if="!isViewer" @click="skipRole(role)"
-                                    class="ms-3 inline-flex items-center px-3 py-1 border border-gray-300 dark:border-gray-600 text-xs font-medium rounded-lg text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--brand-blue)] dark:focus:ring-offset-gray-800">
-                                {{ __('messages.skip') }}
-                            </button>
-                        </div>
-                    </div>
                 </div>
-            </div>
-        </div>
+
+                <div class="mt-4">
+                    <p v-if="act.state === 'waiting' || act.state === 'searching'" class="text-sm text-gray-500 dark:text-gray-400">{{ __('messages.searching_youtube') }}</p>
+
+                    <div v-else-if="act.state === 'unavailable' || act.state === 'failed'" class="text-sm text-gray-600 dark:text-gray-300 flex flex-wrap items-center gap-3">
+                        <span>@{{ act.message }}</span>
+                        <button v-if="searchAvailable" type="button" class="ap-text-action text-[var(--brand-blue)] font-semibold" @click="search(act)">{{ __('messages.try_again') }}</button>
+                    </div>
+
+                    <template v-else-if="act.state === 'done'">
+                        <p v-if="act.videos.length" class="text-sm text-gray-600 dark:text-gray-300 mb-3">@{{ act.suggested ? t.suggestedHint : t.unsureHint }}</p>
+                        <p v-else class="text-sm text-gray-600 dark:text-gray-300 mb-3">{{ __('messages.no_videos_found') }}</p>
+
+                        <div v-if="act.videos.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <div v-for="video in shownVideos(act)" :key="video.id"
+                                 class="relative rounded-lg border-2 overflow-hidden transition-colors flex sm:block"
+                                 :class="isChosen(act, video) ? 'border-[var(--brand-blue)]' : 'border-gray-200 dark:border-gray-600'">
+                                {{-- On a phone a candidate is a row, its picture at the side, so six do not fill six screens. --}}
+                                <div class="aspect-video w-32 flex-shrink-0 self-start sm:w-auto bg-gray-100 dark:bg-gray-700 relative">
+                                    <iframe v-if="previewing === video.id && video.embed_url" :src="video.embed_url" :title="video.title"
+                                            class="w-full h-full" frameborder="0"
+                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                            referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                                    <template v-else>
+                                        <img v-if="video.thumbnail" :src="video.thumbnail" alt="" class="w-full h-full object-cover" loading="lazy">
+                                        <button v-if="video.embed_url" type="button" @click="previewing = video.id" :aria-label="t.preview + ': ' + video.title"
+                                                class="absolute inset-0 flex items-center justify-center bg-black/20 hover:bg-black/40 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[var(--brand-blue)]">
+                                            <span class="flex items-center justify-center w-12 h-12 rounded-full bg-black/60 text-white">
+                                                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                                            </span>
+                                        </button>
+                                    </template>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                <button type="button" class="block w-full text-start p-3 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[var(--brand-blue)]"
+                                        :aria-pressed="isChosen(act, video) ? 'true' : 'false'" :disabled="isViewer" @click="choose(act, video)">
+                                    <span class="block text-sm font-medium text-gray-900 dark:text-gray-100 line-clamp-2" dir="auto">@{{ video.title }}</span>
+                                    <span class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-gray-500 dark:text-gray-400">
+                                        <bdi>@{{ video.channelTitle }}</bdi>
+                                        <span>@{{ formatViews(video.viewCount) }}</span>
+                                        <span v-if="video.match === 'strong'" class="font-semibold text-green-700 dark:text-green-400">@{{ t.channelMatches }}</span>
+                                    </span>
+                                    <span v-if="isChosen(act, video)" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-blue)]">
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+                                        @{{ t.chosen }}
+                                    </span>
+                                </button>
+                                <a :href="video.url" target="_blank" rel="noopener noreferrer" class="block px-3 pb-3 text-xs font-medium text-[var(--brand-blue)] hover:underline">@{{ t.watch }}</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button v-if="act.videos.length > 3" type="button" class="mt-3 ap-text-action text-sm font-semibold text-[var(--brand-blue)]" @click="act.expanded = !act.expanded">
+                            @{{ act.expanded ? t.showLess : t.showMore }}
+                        </button>
+                    </template>
+
+                    <form v-if="act.state === 'done' || act.state === 'failed'" class="mt-4 flex flex-wrap items-center gap-2" @submit.prevent="search(act)">
+                        <label class="sr-only" :for="'video-query-' + act.id">{{ __('messages.videos_search_label') }}</label>
+                        <input :id="'video-query-' + act.id" v-model="act.query" type="search" maxlength="100" dir="auto"
+                               class="flex-1 min-w-[12rem] rounded-xl border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm">
+                        <x-secondary-button type="submit">{{ __('messages.search') }}</x-secondary-button>
+                    </form>
+
+                    <div v-if="!isViewer && act.state !== 'waiting' && act.state !== 'searching'" class="mt-4 flex flex-wrap items-center justify-end gap-3">
+                        <button v-if="act.state !== 'unavailable'" type="button" class="ap-text-action text-sm font-semibold text-gray-600 dark:text-gray-300" @click="skip(act)" :disabled="act.saving">{{ __('messages.skip') }}</button>
+                        <x-secondary-button v-if="act.chosen" v-on:click="save(act)" v-bind:disabled="act.saving">{{ __('messages.save') }}</x-secondary-button>
+                    </div>
+                    <p v-if="act.error" class="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">@{{ act.error }}</p>
+                </div>
+            </li>
+        </ul>
+
+        <details v-if="skipped.length" class="ap-card rounded-xl p-4 sm:p-5">
+            <summary class="cursor-pointer text-sm font-semibold text-gray-700 dark:text-gray-300">@{{ skippedHeading }}</summary>
+            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.videos_skipped_help') }}</p>
+            <ul class="mt-3 divide-y divide-gray-100 dark:divide-gray-700" role="list">
+                <li v-for="act in skipped" :key="act.id" class="py-2 flex items-center justify-between gap-3">
+                    <span class="min-w-0 text-sm text-gray-900 dark:text-gray-100"><bdi>@{{ act.name }}</bdi></span>
+                    <button v-if="!isViewer" type="button" class="ap-text-action text-sm font-semibold text-[var(--brand-blue)]" @click="restore(act)">{{ __('messages.videos_offer_again') }}</button>
+                </li>
+            </ul>
+        </details>
     </div>
 </div>
 
+<style {!! nonce_attr() !!}>#videos-app[v-cloak] { display: none; }</style>
 <script src="{{ asset('js/vue.global.prod.js') }}" {!! nonce_attr() !!}></script>
 <script {!! nonce_attr() !!}>
-document.addEventListener('DOMContentLoaded', function() {
-    const { createApp } = Vue;
-    
-    createApp({
-        data() {
-            return {
-                talentRoles: [],
-                loading: true,
-                // One preview at a time: starting a second stops the first, so the tab never ends
-                // up with half a dozen players running at once.
-                previewingVideoId: null,
-                // Bound through data() rather than serialised straight into the aria-label
-                // attribute: the JSON directive emits double quotes, which would terminate the
-                // attribute, mangle the DOM and kill the Vue mount. (Do not name that directive in
-                // this comment - Blade compiles directives inside JavaScript comments too, and an
-                // empty argument list compiles to invalid PHP.)
-                previewLabel: @json(__('messages.preview_video')),
-                viewEventLabel: @json(__('messages.view_event')),
-                isViewer: document.getElementById('videos-app').dataset.isViewer === 'true'
-            }
-        },
-        mounted() {
-            this.loadTalentRoles();
-        },
-        methods: {
-            formatNumber(num) {
-                if (!num) return '0';
-                if (num >= 1000000) {
-                    return (num / 1000000).toFixed(1) + 'M';
-                } else if (num >= 1000) {
-                    return (num / 1000).toFixed(1) + 'K';
-                }
-                return num.toString();
-            },
-            
-            async loadTalentRoles() {
-                try {
-                    const response = await fetch(`{{ url('/' . $role->subdomain . '/match-videos') }}`);
-                    if (!response.ok) throw new Error('Request failed');
-                    const data = await response.json();
-                    this.talentRoles = data.map(role => ({
-                        ...role,
-                        searching: false,
-                        videos: null,
-                        selectedVideos: [],
-                        error: null
-                    }));
-                    
-                    // Start searching for videos for each role
-                    this.talentRoles.forEach(role => {
-                        this.searchVideos(role);
-                    });
-                } catch (error) {
-                    console.error('Error loading talent roles:', error);
-                } finally {
-                    this.loading = false;
-                }
-            },
-            
-            async searchVideos(role) {
-                role.searching = true;
-                role.error = null;
-                
-                try {
-                    const response = await fetch(`{{ url('/' . $role->subdomain . '/search-youtube') }}?q=${encodeURIComponent(role.name)}`);
-                    if (!response.ok) throw new Error('Request failed');
-                    const data = await response.json();
-                    
-                    if (data.success && data.videos) {
-                        role.videos = data.videos;
-                                                // Auto-select the first video
-                        if (data.videos.length >= 1) {
-                            role.selectedVideos = [data.videos[0]];
-                        }
-                    } else {
-                        role.error = data.message || @json(__("messages.no_videos_found"));
-                    }
-                } catch (error) {
-                    role.error = @json(__("messages.error_searching_videos"));
-                    console.error('Error searching videos:', error);
-                } finally {
-                    role.searching = false;
-                }
-            },
-            
-            previewVideo(video) {
-                this.previewingVideoId = video.id;
-            },
-
-            isVideoSelected(role, video) {
-                return role.selectedVideos && role.selectedVideos.some(v => v.id === video.id);
-            },
-            
-            selectVideo(role, video) {
-                if (!role.selectedVideos) {
-                    role.selectedVideos = [];
-                }
-
-                const isSelected = role.selectedVideos.some(v => v.id === video.id);
-                if (isSelected) {
-                    // Deselect if clicking the already-selected video
-                    role.selectedVideos = [];
-                } else {
-                    // Select this video (replacing any previous selection)
-                    role.selectedVideos = [video];
-                }
-            },
-            
-            async saveVideos(role) {
-                if (!role.selectedVideos || role.selectedVideos.length === 0) return;
-                
-                try {
-                    const response = await fetch(`{{ url('/' . $role->subdomain . '/save-videos') }}`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                        },
-                        body: JSON.stringify({
-                            role_id: role.id,
-                            videos: role.selectedVideos.map(video => ({
-                                url: video.url,
-                                title: video.title
-                            }))
-                        })
-                    });
-                    if (!response.ok) throw new Error('Request failed');
-
-                    const data = await response.json();
-                    
-                    if (data.success) {
-                        // Remove the role from the list since it now has videos
-                        this.talentRoles = this.talentRoles.filter(r => r.id !== role.id);
-                    } else {
-                        alert(data.message || @json(__("messages.error_saving_videos")));
-                    }
-                } catch (error) {
-                    console.error('Error saving videos:', error);
-                    alert(@json(__("messages.error_saving_videos")));
-                }
-            },
-
-            async skipRole(role) {
-                try {
-                    const response = await fetch(`{{ url('/' . $role->subdomain . '/save-videos') }}`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                        },
-                        body: JSON.stringify({
-                            role_id: role.id,
-                            videos: []
-                        })
-                    });
-                    if (!response.ok) throw new Error('Request failed');
-
-                    const data = await response.json();
-                    
-                    if (data.success) {
-                        // Remove the role from the list since it has been skipped
-                        this.talentRoles = this.talentRoles.filter(r => r.id !== role.id);
-                    } else {
-                        alert(data.message || @json(__("messages.error_saving_videos")));
-                    }
-                } catch (error) {
-                    console.error('Error skipping role:', error);
-                    alert(@json(__("messages.error_saving_videos")));
-                }
-            }
-        }
-    }).mount('#videos-app');
-});
-</script> 
+    window.VideosTabConfig = @json($videosTabConfig);
+</script>
+@php
+    request()->attributes->set('page_vite_entries', array_merge(request()->attributes->get('page_vite_entries', []), ['resources/js/pages/videos-tab.js']));
+@endphp

@@ -28,8 +28,8 @@ class VideoUtils
      *    `! $role->isTalent()`), and the event page renders talent cards whatever type of schedule
      *    the URL was reached through. A venue owner looking at a broken embed on their own page has
      *    exactly the same problem a curator does.
-     *  - STRICTLY NARROWER in what may be touched. saveVideo has no isClaimed() check at all; this
-     *    does. A claimed schedule owns its own videos, and only its own team may delete them. That
+     *  - The same in what may be touched: only an act nobody runs (isPlaceholder()). An act
+     *    somebody runs owns its own videos, and only its own team may delete them. That
      *    guard is load-bearing - the "shares an accepted event" relation below is cheap to
      *    manufacture, since attaching a role to your own event does not require the role's consent.
      *
@@ -52,7 +52,41 @@ class VideoUtils
         // Parenthesised on purpose: `$a && $b || $c` would drop the editor check above for the
         // second branch.
         return $user->isEditor($target->subdomain)
-            || (! $target->isClaimed() && self::sharesAcceptedEvent($viewedRole, $target));
+            || (self::isPlaceholder($target) && self::sharesAcceptedEvent($viewedRole, $target));
+    }
+
+    /**
+     * Nobody runs $act, so a curator that lists it may choose its videos. Both questions, never
+     * isClaimed() alone (CLAUDE.md, "Nobody runs this schedule"): on hosted every change of email
+     * clears the verified stamp, and an act its owner runs then read as a placeholder.
+     */
+    public static function isPlaceholder(Role $act): bool
+    {
+        return ! $act->isClaimed() && ! $act->hasRealOwner();
+    }
+
+    /**
+     * The ids among $actIds that a real account owns or runs (hasRealOwner(), for a whole list in
+     * one query).
+     *
+     * @param  array<int, int>  $actIds
+     * @return array<int, int>
+     */
+    public static function ownedActIds(array $actIds): array
+    {
+        if (! $actIds) {
+            return [];
+        }
+
+        return \DB::table('role_user')
+            ->join('roles', 'roles.id', '=', 'role_user.role_id')
+            ->whereIn('role_user.role_id', $actIds)
+            ->whereColumn('role_user.user_id', 'roles.user_id')
+            ->whereIn('role_user.level', ['owner', 'admin'])
+            ->distinct()
+            ->pluck('role_user.role_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 
     /**

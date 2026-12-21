@@ -526,6 +526,8 @@ class ScheduleFeaturesTest extends TestCase
             'name' => 'Unclaimed Act',
             'email_verified_at' => null,
         ]);
+        // Nobody runs it: no owner on its team (VideoUtils::isPlaceholder()).
+        DB::table('role_user')->where('role_id', $unclaimed->id)->delete();
 
         $event = $this->createEvent($curator);
         $event->roles()->attach($claimed->id, ['is_accepted' => true]);
@@ -535,7 +537,7 @@ class ScheduleFeaturesTest extends TestCase
             $this->actingAs($owner)
                 ->get(route('role.talent_roles_without_videos', ['subdomain' => $curator->subdomain]))
                 ->assertOk()
-                ->json()
+                ->json('acts')
         )->pluck('name');
 
         $this->assertContains('Unclaimed Act', $names);
@@ -554,6 +556,7 @@ class ScheduleFeaturesTest extends TestCase
             'name' => 'Unclaimed Act',
             'email_verified_at' => null,
         ]);
+        DB::table('role_user')->where('role_id', $act->id)->delete();
 
         // Two bookings. The matcher de-duplicates by act, so the earlier one has to win - that is
         // what orderBy('starts_at') buys, and it is the event the link must point at.
@@ -572,7 +575,7 @@ class ScheduleFeaturesTest extends TestCase
             $this->actingAs($owner)
                 ->get(route('role.talent_roles_without_videos', ['subdomain' => $curator->subdomain]))
                 ->assertOk()
-                ->json()
+                ->json('acts')
         )->firstWhere('name', 'Unclaimed Act');
 
         $this->assertNotNull($row);
@@ -598,12 +601,20 @@ class ScheduleFeaturesTest extends TestCase
      */
     private function talentWithTwoVideos(User $talentOwner, array $attrs = []): Role
     {
-        return $this->createRole($talentOwner, 'talent', $attrs + [
+        $talent = $this->createRole($talentOwner, 'talent', $attrs + [
             'youtube_links' => json_encode([
                 ['url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'title' => 'Broken', 'type' => 'youtube'],
                 ['name' => 'Good one', 'url' => 'https://www.youtube.com/watch?v=oHg5SJYRHA0', 'thumbnail_url' => 'https://i.ytimg.com/x.jpg'],
             ]),
         ]);
+
+        // Unverified stands for "nobody runs it", which also means nobody on its team
+        // (VideoUtils::isPlaceholder()).
+        if (array_key_exists('email_verified_at', $attrs) && $attrs['email_verified_at'] === null) {
+            DB::table('role_user')->where('role_id', $talent->id)->delete();
+        }
+
+        return $talent;
     }
 
     public function test_curator_editor_removes_only_the_named_video_from_an_unclaimed_talent(): void
@@ -670,6 +681,7 @@ class ScheduleFeaturesTest extends TestCase
                 ['url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'title' => 'Broken', 'type' => 'youtube'],
             ]),
         ]);
+        DB::table('role_user')->where('role_id', $talent->id)->delete();
 
         $event = $this->createEvent($curator);
         $event->roles()->attach($talent->id, ['is_accepted' => true]);
@@ -784,7 +796,7 @@ class ScheduleFeaturesTest extends TestCase
         // And prove the template we care about actually reached the page, so the assertion above
         // cannot pass by rendering nothing at all.
         $this->assertStringContainsString('id="videos-app"', $html);
-        $this->assertStringContainsString('previewVideo(video)', $html);
+        $this->assertStringContainsString('previewing = video.id', $html);
     }
 
     public function test_owner_can_view_audit_log(): void

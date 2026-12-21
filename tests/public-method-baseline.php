@@ -134,7 +134,6 @@ return [
     'App\\Http\\Controllers\\RoleSubscriberController::claimAccount' => 81,
     'App\\Http\\Controllers\\RoleSubscriberController::confirm' => 64,
     'App\\Http\\Controllers\\RoleSubscriberController::store' => 98,
-    'App\\Http\\Controllers\\RoleVideoController::getTalentRolesWithoutVideos' => 63,
     'App\\Http\\Controllers\\SaleAdminController::cancelFeedback' => 68,
     'App\\Http\\Controllers\\SaleAdminController::handleAction' => 106,
     'App\\Http\\Controllers\\SaleAdminController::resendFeedbackEmail' => 76,

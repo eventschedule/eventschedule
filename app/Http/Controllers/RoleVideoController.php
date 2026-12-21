@@ -5,22 +5,28 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RoleVideoRemoveRequest;
 use App\Http\Requests\RoleVideoSaveRequest;
 use App\Http\Requests\RoleVideosSaveRequest;
-use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Schedules\VideoMatcherActs;
 use App\Services\Admin\AuditService;
 use App\Services\Outbound\YouTubeSearch;
+use App\Services\Schedules\ActVideos;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\VideoUtils;
 use App\Utils\UrlUtils;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
  * Videos for the acts on a schedule's events: matching acts without one, the YouTube search (a
- * member's and a guest's), saving and removing. Moved verbatim out of RoleController
- * (docs/REFACTOR_PLAN.md, S2.6).
+ * member's and a guest's), saving, skipping and taking a Skip back, and removing. Moved out of
+ * RoleController (docs/REFACTOR_PLAN.md, S2.6).
  */
 class RoleVideoController extends Controller
 {
+    /**
+     * The Videos tab's list: the acts still to match, the ones skipped (so a Skip can be taken
+     * back), and whether this install can search YouTube at all.
+     */
     public function getTalentRolesWithoutVideos(Request $request, $subdomain)
     {
         if (! auth()->user()->isMember($subdomain)) {
@@ -33,56 +39,13 @@ class RoleVideoController extends Controller
             return response()->json(['success' => false, 'message' => __('messages.not_authorized')], 403);
         }
 
-        // Get upcoming events for this curator. creatorRole is eager loaded because
-        // getGuestUrl() below reads it through getGuestUrlData(); venue and role() both reuse the
-        // already loaded roles collection, so they cost nothing extra.
-        $upcomingEvents = Event::with(['roles', 'creatorRole'])
-            ->upcomingOrOngoing()
-            ->whereIn('id', function ($query) use ($role) {
-                $query->select('event_id')
-                    ->from('event_role')
-                    ->where('role_id', $role->id)
-                    ->where('is_accepted', true);
-            })
-            ->orderBy('starts_at')
-            ->get();
+        $list = (new VideoMatcherActs($role))->load();
 
-        // Get talent roles from these events that don't have YouTube videos
-        $talentRoles = collect();
-
-        foreach ($upcomingEvents as $event) {
-            foreach ($event->roles as $eventRole) {
-                // Claimed acts curate their own profile: EventController::clearVideos and
-                // VideoUtils::canRemoveVideo both refuse them, so offering them here would let a
-                // curator attach a video they could never take back off.
-                //
-                // `'[]'` needs no test of its own - it is a non-empty string, so `! $x` already
-                // excludes it. It is the tombstone the Skip button writes, meaning "a person looked
-                // at this act and decided it gets no video"; do not "fix" this into `!== '[]'`,
-                // which would invert Skip and offer those acts forever.
-                if ($eventRole->isTalent() && ! $eventRole->isClaimed() && ! $eventRole->youtube_links) {
-                    // Check if we already have this role
-                    if (! $talentRoles->contains('id', $eventRole->id)) {
-                        $talentRoles->push([
-                            'id' => $eventRole->id,
-                            'name' => $eventRole->name,
-                            'description' => $eventRole->description,
-                            'profile_image_url' => $eventRole->profile_image_url,
-                            'event_name' => $event->name,
-                            // Pretty, not the raw Y-m-d H:i:s: the matcher renders this now.
-                            'event_date' => $event->localStartsAt(true),
-                            // The booking is what tells a curator which of two identically named
-                            // acts this is, so the matcher links out to it. The subdomain is passed
-                            // explicitly because this is a schedule-scoped screen: without it the
-                            // helper resolves the event's own home schedule, a different tenant.
-                            'event_url' => $event->getGuestUrl($role->subdomain),
-                        ]);
-                    }
-                }
-            }
-        }
-
-        return response()->json($talentRoles->values());
+        return response()->json([
+            'acts' => $list->acts,
+            'skipped' => $list->skipped,
+            'search_available' => (bool) config('services.google.backend'),
+        ]);
     }
 
     public function searchYouTube(Request $request, $subdomain)
@@ -94,27 +57,9 @@ class RoleVideoController extends Controller
         // Any schedule type: the import page offers a video for each performer it reads on a
         // venue's or a talent's import too, and a curator-only guard answered those with a 403
         // that the page showed as "Error searching for videos." (the guest endpoint never had it).
-        Role::subdomain($subdomain)->firstOrFail();
+        $role = Role::subdomain($subdomain)->firstOrFail();
 
-        $query = $request->get('q');
-
-        if (empty($query)) {
-            return response()->json(['success' => false, 'message' => __('messages.query_required')]);
-        }
-
-        try {
-            $videos = YouTubeSearch::searchYouTube($query);
-
-            return response()->json([
-                'success' => true,
-                'videos' => $videos,
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => __('messages.error_searching_videos'),
-            ]);
-        }
+        return $this->searchAnswer($request, $role, false);
     }
 
     public function guestSearchYouTube(Request $request, $subdomain)
@@ -123,87 +68,49 @@ class RoleVideoController extends Controller
         // deleted schedule, or an unpublished one to anybody outside it, answers as an unknown one.
         $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
-        $query = $request->get('q');
+        return $this->searchAnswer($request, $role, true);
+    }
 
-        if (empty($query)) {
+    /**
+     * One search, answered for the page: the videos, or why there are none. "Not available" (no
+     * key, or the day's quota spent) is said as such, never as "no videos found", because the
+     * Videos tab offers Skip on an act with nothing found, and a Skip is for good.
+     */
+    private function searchAnswer(Request $request, Role $role, bool $guest)
+    {
+        $query = trim((string) $request->get('q'));
+
+        if ($query === '') {
             return response()->json(['success' => false, 'message' => __('messages.query_required')]);
         }
 
-        // Check if YouTube API key is configured
-        $apiKey = config('services.google.backend');
-        if (! $apiKey) {
-            return response()->json([
-                'success' => false,
-                'message' => 'YouTube API key not configured. Please contact the administrator.',
-            ]);
-        }
-
         try {
-            $videos = YouTubeSearch::searchYouTube($query);
-
-            if (empty($videos)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => __('messages.no_videos_found'),
-                ]);
-            }
-
-            return response()->json([
-                'success' => true,
-                'videos' => $videos,
-            ]);
+            $answer = YouTubeSearch::find($query, $role->country_code, $role->language_code, $request->get('name'));
         } catch (\Exception $e) {
-
-            return response()->json([
-                'success' => false,
-                'message' => __('messages.error_searching_videos'),
-            ]);
+            report($e);
+            $answer = ['status' => YouTubeSearch::FAILED, 'videos' => []];
         }
+
+        $message = match ($answer['status']) {
+            YouTubeSearch::OK => $guest && ! $answer['videos'] ? __('messages.no_videos_found') : null,
+            YouTubeSearch::UNAVAILABLE => __('messages.youtube_search_unavailable'),
+            YouTubeSearch::INVALID => __('messages.youtube_search_too_long'),
+            default => __('messages.error_searching_videos'),
+        };
+
+        return response()->json($message === null
+            ? ['success' => true, 'videos' => $answer['videos']]
+            : ['success' => false, 'status' => $answer['status'], 'message' => $message]);
     }
 
     public function saveVideo(RoleVideoSaveRequest $request, $subdomain)
     {
-        if (! auth()->user()->isEditor($subdomain)) {
-            return response()->json(['success' => false, 'message' => __('messages.not_authorized')], 403);
+        $act = $this->actFor($request, $subdomain);
+        if (! $act instanceof Role) {
+            return $act;
         }
 
-        $role = Role::subdomain($subdomain)->firstOrFail();
-
-        if (! $role->isCurator()) {
-            return response()->json(['success' => false, 'message' => __('messages.not_authorized')], 403);
-        }
-
-        $talentRole = Role::find($request->role_id);
-
-        if (! $talentRole || ! $talentRole->isTalent()) {
-            return response()->json(['success' => false, 'message' => __('messages.talent_role_not_found')]);
-        }
-
-        // A claimed act owns its own videos. Without this a curator could attach one here and then
-        // have no way to remove it: VideoUtils::canRemoveVideo and EventController::clearVideos
-        // both refuse claimed targets, so writes would reach a set removals cannot.
-        if ($talentRole->isClaimed()) {
-            return response()->json(['success' => false, 'message' => __('messages.not_authorized')], 403);
-        }
-
-        // Verify this talent is in one of the curator's accepted events
-        if (! VideoUtils::sharesAcceptedEvent($role, $talentRole)) {
-            return response()->json(['success' => false, 'message' => __('messages.not_authorized')], 403);
-        }
-
-        // Add the video to the talent role's YouTube links
-        $existingLinks = $talentRole->youtube_links ? json_decode($talentRole->youtube_links, true) : [];
-
-        $newLink = [
-            'url' => $request->video_url,
-            'title' => $request->video_title,
-            'type' => 'youtube',
-        ];
-
-        $existingLinks[] = $newLink;
-
-        $talentRole->youtube_links = json_encode($existingLinks);
-        $talentRole->save();
+        ActVideos::add($act, [['url' => $request->video_url, 'title' => $request->video_title]]);
 
         return response()->json([
             'success' => true,
@@ -211,7 +118,42 @@ class RoleVideoController extends Controller
         ]);
     }
 
+    /** The videos chosen for an act, or with none a Skip. */
     public function saveVideos(RoleVideosSaveRequest $request, $subdomain)
+    {
+        $act = $this->actFor($request, $subdomain);
+        if (! $act instanceof Role) {
+            return $act;
+        }
+
+        ActVideos::add($act, array_map(fn ($video) => ['url' => $video['url'], 'title' => $video['title']], $request->videos ?? []));
+
+        return response()->json([
+            'success' => true,
+            'message' => __('messages.videos_saved_successfully'),
+        ]);
+    }
+
+    /** Takes back a Skip: the act is offered on the Videos tab again. */
+    public function restoreVideoAct(Request $request, $subdomain)
+    {
+        $act = $this->actFor($request, $subdomain);
+        if (! $act instanceof Role) {
+            return $act;
+        }
+
+        ActVideos::restore($act);
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * The act a curator's editor may write videos onto: one they run themselves, or one nobody
+     * runs on one of the curator's accepted events (an act somebody else runs chooses its own, and
+     * VideoUtils::canRemoveVideo() and clearVideos refuse it, so a video written here could never
+     * be taken back). Otherwise the answer to send.
+     */
+    private function actFor(Request $request, string $subdomain): Role|JsonResponse
     {
         if (! auth()->user()->isEditor($subdomain)) {
             return response()->json(['success' => false, 'message' => __('messages.not_authorized')], 403);
@@ -223,42 +165,20 @@ class RoleVideoController extends Controller
             return response()->json(['success' => false, 'message' => __('messages.not_authorized')], 403);
         }
 
-        $talentRole = Role::find($request->role_id);
+        $act = Role::find((int) $request->input('role_id'));
 
-        if (! $talentRole || ! $talentRole->isTalent()) {
+        if (! $act || ! $act->isTalent()) {
             return response()->json(['success' => false, 'message' => __('messages.talent_role_not_found')]);
         }
 
-        // See saveVideo(): a claimed act owns its own videos, and removals refuse claimed targets.
-        if ($talentRole->isClaimed()) {
+        // The same two ways in as VideoUtils::canRemoveVideo(): an act this person runs, or one
+        // nobody runs on one of the curator's accepted events.
+        if (! auth()->user()->isEditor($act->subdomain)
+            && (! VideoUtils::isPlaceholder($act) || ! VideoUtils::sharesAcceptedEvent($role, $act))) {
             return response()->json(['success' => false, 'message' => __('messages.not_authorized')], 403);
         }
 
-        // Verify this talent is in one of the curator's accepted events
-        if (! VideoUtils::sharesAcceptedEvent($role, $talentRole)) {
-            return response()->json(['success' => false, 'message' => __('messages.not_authorized')], 403);
-        }
-
-        // Add the videos to the talent role's YouTube links
-        $existingLinks = $talentRole->youtube_links ? json_decode($talentRole->youtube_links, true) : [];
-
-        foreach ($request->videos as $video) {
-            $newLink = [
-                'url' => $video['url'],
-                'title' => $video['title'],
-                'type' => 'youtube',
-            ];
-
-            $existingLinks[] = $newLink;
-        }
-
-        $talentRole->youtube_links = json_encode($existingLinks);
-        $talentRole->save();
-
-        return response()->json([
-            'success' => true,
-            'message' => __('messages.videos_saved_successfully'),
-        ]);
+        return $act;
     }
 
     /**

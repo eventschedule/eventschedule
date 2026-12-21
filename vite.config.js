@@ -68,6 +68,7 @@ export default defineConfig({
                 'resources/js/pages/sales.js',
                 'resources/js/pages/scan-agenda.js',
                 'resources/js/pages/appointment-editor.js',
+                'resources/js/pages/videos-tab.js',
                 //'resources/js/leaflet.js',
                 'resources/css/app.css',
                 'resources/css/marketing-app.css',

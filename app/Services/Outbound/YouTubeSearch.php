@@ -4,6 +4,7 @@ namespace App\Services\Outbound;
 
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Links\YouTubeLinks;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Videos found on YouTube for an act (the YouTube Data API, with the install's backend key), kept
@@ -55,22 +56,134 @@ final class YouTubeSearch
         return [$response, $httpCode];
     }
 
+    /** find()'s answers: videos came back (perhaps none), or the search could not be asked at all. */
+    public const OK = 'ok';
+
+    /** No key on this install, or the key's daily quota is spent: nothing was searched. */
+    public const UNAVAILABLE = 'unavailable';
+
+    /** YouTube answered with an error, or did not answer. */
+    public const FAILED = 'failed';
+
+    /** An empty query, or one longer than MAX_QUERY characters. */
+    public const INVALID = 'invalid';
+
+    public const MAX_QUERY = 100;
+
+    /** One search costs 100 quota units of the install's 10,000 a day, so an answer is kept a week. */
+    private const CACHE_DAYS = 7;
+
+    /** The videos for $query, in YouTube's own order of relevance (see find()). */
     public static function searchYouTube($query, $maxResults = 6)
     {
-        // Always limit to maximum 6 videos for consistency
-        $maxResults = min($maxResults, 6);
+        return self::find((string) $query, maxResults: (int) $maxResults)['videos'];
+    }
 
-        // Validate query input
-        if (empty($query) || strlen($query) > 100) {
-            return [];
+    /**
+     * Videos for an act, in YouTube's order of relevance, each marked with how well its channel
+     * and title name the act ($name, the query when not given): 'strong', 'weak' or 'none'. The
+     * most-viewed video used to come first, which for a common name was somebody else's.
+     *
+     * $region (a schedule's country, ISO 3166 alpha-2) keeps to videos that play there, and
+     * $language (ISO 639-1) leans the ranking toward it; both are left out when unknown. A search
+     * that worked is kept a week per query, region and language, so reopening a page costs nothing.
+     *
+     * @return array{status: string, videos: array<int, array<string, mixed>>}
+     */
+    public static function find(string $query, ?string $region = null, ?string $language = null, ?string $name = null, int $maxResults = 6): array
+    {
+        $query = trim($query);
+        $maxResults = max(1, min($maxResults, 6));
+
+        if ($query === '' || mb_strlen($query) > self::MAX_QUERY) {
+            return ['status' => self::INVALID, 'videos' => []];
         }
 
-        // Validate API key
         $apiKey = config('services.google.backend');
         if (! $apiKey) {
-            return [];
+            return ['status' => self::UNAVAILABLE, 'videos' => []];
         }
 
+        $region = is_string($region) && preg_match('/^[A-Za-z]{2}$/', $region) ? strtoupper($region) : null;
+        $language = is_string($language) && preg_match('/^([A-Za-z]{2})(?:[-_].*)?$/', $language, $m) ? strtolower($m[1]) : null;
+
+        $cacheKey = 'youtube_search:'.sha1(mb_strtolower($query).'|'.$region.'|'.$language.'|'.$maxResults);
+        $answer = Cache::get($cacheKey);
+
+        if (! is_array($answer)) {
+            $answer = self::ask($query, $apiKey, $region, $language, $maxResults);
+
+            if ($answer['status'] === self::OK) {
+                Cache::put($cacheKey, $answer, now()->addDays($answer['videos'] ? self::CACHE_DAYS : 1));
+            }
+        }
+
+        $name = trim((string) $name) !== '' ? (string) $name : $query;
+        foreach ($answer['videos'] as $i => $video) {
+            $answer['videos'][$i]['match'] = self::matchStrength($name, $video);
+        }
+
+        return $answer;
+    }
+
+    /**
+     * How well a video names the act: 'strong' when its channel is the act's (the name, or the name
+     * with "official", "VEVO" or "- Topic" around it), 'weak' when only its title names the act,
+     * 'none' otherwise. Only a strong match is ever chosen for the owner in advance.
+     */
+    public static function matchStrength(string $name, array $video): string
+    {
+        $act = self::normalise($name);
+        if ($act === '') {
+            return 'none';
+        }
+
+        // The channel as written and without its decorations, so "Band Of Horses" still matches
+        // a channel of that name when "band" is one of the words taken off.
+        $title = (string) ($video['channelTitle'] ?? '');
+        foreach (array_unique([self::normalise($title), self::normalise($title, true)]) as $channel) {
+            if ($channel !== '' && ($channel === $act
+                || self::containsWords($channel, $act)
+                || (mb_strlen($channel) >= 4 && self::containsWords($act, $channel)))) {
+                return 'strong';
+            }
+        }
+
+        return self::containsWords(self::normalise((string) ($video['title'] ?? '')), $act) ? 'weak' : 'none';
+    }
+
+    /** Lower case, accents and punctuation gone, one space between words; channel decorations off. */
+    private static function normalise(string $text, bool $channel = false): string
+    {
+        $text = mb_strtolower(trim($text));
+        if (class_exists(\Normalizer::class)) {
+            $text = (string) \Normalizer::normalize($text, \Normalizer::FORM_D);
+            $text = (string) preg_replace('/\p{Mn}+/u', '', $text);
+        }
+        $text = (string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', $text);
+
+        if ($channel) {
+            $text = (string) preg_replace('/\b(official|officiel|oficial|vevo|topic|music|channel|tv|band|records)\b/u', ' ', $text);
+            $text = str_replace(['ערוץ רשמי', 'רשמי'], ' ', $text);
+        }
+
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
+    }
+
+    /** Whether $words appear in $text as whole words, in order. */
+    private static function containsWords(string $text, string $words): bool
+    {
+        return $words !== '' && str_contains(' '.$text.' ', ' '.$words.' ');
+    }
+
+    /**
+     * The two requests to the YouTube Data API behind find(): search.list (100 units) and
+     * videos.list for the playability pass (1 unit).
+     *
+     * @return array{status: string, videos: array<int, array<string, mixed>>}
+     */
+    private static function ask(string $query, string $apiKey, ?string $region, ?string $language, int $maxResults): array
+    {
         // Over-fetch candidates: search.list costs 100 quota units per call whatever maxResults
         // is, so asking for more is free, and the status pass below discards some of them.
         $fetchCount = min(max($maxResults * 2, 12), 50);
@@ -87,6 +200,9 @@ final class YouTubeSearch
         // Keep videoSyndicated even though the status pass below re-checks embeddability:
         // syndication has NO counterpart in videos.list?part=status, so this request is the only
         // place it can be expressed. Dropping it silently reopens that whole class of failure.
+        //
+        // The region is the schedule's own country, never a fixed one: until 2026-12 every install
+        // asked for Israel's, and lost every video blocked there.
         $searchUrl = 'https://www.googleapis.com/youtube/v3/search'
             .'?key='.$apiKey
             .'&q='.urlencode($query)
@@ -96,14 +212,23 @@ final class YouTubeSearch
             .'&part=snippet'
             .'&videoEmbeddable=true'
             .'&videoSyndicated=true'
-            .'&regionCode=IL';        // Israel region
+            .($region ? '&regionCode='.$region : '')
+            .($language ? '&relevanceLanguage='.$language : '');
 
         [$response, $httpCode] = self::fetch($searchUrl);
 
         if ($response === false || $httpCode !== 200) {
+            // A spent quota is not a failure of this search: nothing will work until tomorrow,
+            // and the page says so rather than "no videos found".
+            if ($httpCode === 403 && is_string($response) && preg_match('/quotaExceeded|dailyLimitExceeded|rateLimitExceeded/', $response)) {
+                \Log::warning('YouTube search quota exceeded');
+
+                return ['status' => self::UNAVAILABLE, 'videos' => []];
+            }
+
             \Log::error('Failed to search YouTube: '.json_encode($response));
 
-            return [];
+            return ['status' => self::FAILED, 'videos' => []];
         }
 
         UsageTrackingService::track(UsageTrackingService::YOUTUBE_SEARCH);
@@ -111,7 +236,7 @@ final class YouTubeSearch
         $data = json_decode($response, true);
 
         if (! isset($data['items']) || ! is_array($data['items'])) {
-            return [];
+            return ['status' => self::FAILED, 'videos' => []];
         }
 
         $videos = [];
@@ -190,14 +315,8 @@ final class YouTubeSearch
             }
         }
 
-        // Sort videos by view count in descending order
-        $sortedVideos = array_values($videos);
-        usort($sortedVideos, function ($a, $b) {
-            return $b['viewCount'] - $a['viewCount'];
-        });
-
-        // Trim the over-fetch back to what the caller asked for
-        return array_slice($sortedVideos, 0, $maxResults);
+        // YouTube's order of relevance, trimmed back to what the caller asked for.
+        return ['status' => self::OK, 'videos' => array_slice(array_values($videos), 0, $maxResults)];
     }
 
     /**

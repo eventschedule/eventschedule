@@ -430,11 +430,12 @@ class RoleUnrequestedRoutesCharacterizationTest extends TestCase
         $talent = $this->createRole($this->owner, 'talent', ['email_verified_at' => null, 'youtube_links' => json_encode([])]);
         $this->createEvent($curator)->roles()->attach($talent->id, ['is_accepted' => true]);
 
-        // No YouTube key on this install: the search answers with nothing found.
+        // No YouTube key on this install: the search says it is not available, never "nothing
+        // found", which the Videos tab would answer with a Skip.
         $this->actingAs($this->owner)
             ->getJson(route('role.search_youtube', $this->sub($curator) + ['q' => 'live set']))
             ->assertOk()
-            ->assertExactJson(['success' => true, 'videos' => []]);
+            ->assertExactJson(['success' => false, 'status' => 'unavailable', 'message' => __('messages.youtube_search_unavailable')]);
 
         $this->actingAs($this->owner)
             ->getJson(route('role.search_youtube', $this->sub($curator)))
