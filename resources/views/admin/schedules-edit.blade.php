@@ -218,6 +218,15 @@
                                 <button type="button" id="clear-expiration-btn" class="page-tool">@lang('messages.clear')</button>
                             </div>
                         </div>
+
+                        {{-- The owner's NEW schedules start on this plan too (GrantedNewSchedules). --}}
+                        @if ($role->user)
+                        <div>
+                            <x-toggle name="owner_new_schedules" id="owner_new_schedules"
+                                :checked="(bool) old('owner_new_schedules', $role->user->new_schedule_plan !== null)"
+                                :label="e(__('messages.owner_new_schedules_plan'))" />
+                        </div>
+                        @endif
                     </div>
 
                     <div class="page-form-actions">

@@ -10,6 +10,7 @@ use App\Services\Ai\Translator;
 use App\Services\Dashboard\SetupGuide;
 use App\Services\GuestPages\Aurora;
 use App\Services\Outbound\SafeFetch;
+use App\Services\Plans\GrantedNewSchedules;
 use App\Services\Schedules\ScheduleCalendarSync;
 use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
@@ -199,6 +200,9 @@ final class CreateSchedule
             $role->plan_type = 'enterprise';
             $role->plan_expires = '2099-01-01';
         }
+
+        // An account a platform admin gave free new schedules: this one starts on that plan.
+        GrantedNewSchedules::applyTo($role, $user);
 
         return $role;
     }

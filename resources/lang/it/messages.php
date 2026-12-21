@@ -2279,6 +2279,7 @@ return [
     'add_30_days' => '+30 giorni',
     'add_90_days' => '+90 giorni',
     'add_1_year' => '+1 anno',
+    'owner_new_schedules_plan' => 'I nuovi calendari creati da questo proprietario partono con questo piano, gratis',
     'save_changes' => 'Salva modifiche',
     'cash' => 'Contanti',
     'translation_failed_warning' => 'La traduzione automatica non è riuscita. Inserire i nomi in inglese manualmente o riprovare.',

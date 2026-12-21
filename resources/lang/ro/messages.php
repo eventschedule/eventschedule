@@ -2295,6 +2295,7 @@ return [
     'add_30_days' => '+30 zile',
     'add_90_days' => '+90 zile',
     'add_1_year' => '+1 an',
+    'owner_new_schedules_plan' => 'Programele noi create de acest proprietar pornesc cu acest plan, gratuit',
     'save_changes' => 'Salvează Modificări',
     'cash' => 'Numerar',
     'unsubscribed_message' => 'V-ați dezabonat cu succes de la emailurile viitoare.',

@@ -2633,6 +2633,7 @@ return [
     'add_30_days' => '+30 gün',
     'add_90_days' => '+90 gün',
     'add_1_year' => '+1 yıl',
+    'owner_new_schedules_plan' => 'Bu sahibin oluşturduğu yeni takvimler bu planla ücretsiz başlar',
     'save_changes' => 'Değişiklikleri kaydet',
     'cash' => 'Nakit',
     'unsubscribed_message' => 'Gelecek e-postalardan aboneliğiniz başarıyla kaldırıldı.',

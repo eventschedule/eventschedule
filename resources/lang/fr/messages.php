@@ -2273,6 +2273,7 @@ return [
     'add_30_days' => '+30 jours',
     'add_90_days' => '+90 jours',
     'add_1_year' => '+1 an',
+    'owner_new_schedules_plan' => 'Les nouveaux calendriers créés par ce propriétaire démarrent avec cette offre, gratuitement',
     'save_changes' => 'Enregistrer les modifications',
     'cash' => 'Espèces',
     'subschedules_help' => 'Créez des sous-plannings pour organiser les événements en catégories. Chaque sous-planning a sa propre URL.',

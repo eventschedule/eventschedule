@@ -2282,6 +2282,7 @@ return [
     'add_30_days' => '+30 päeva',
     'add_90_days' => '+90 päeva',
     'add_1_year' => '+1 aasta',
+    'owner_new_schedules_plan' => 'Selle omaniku loodud uued kalendrid algavad selle paketiga, tasuta',
     'save_changes' => 'Salvesta muudatused',
     'cash' => 'sularaha',
     'unsubscribed_message' => 'Teie tulevaste meilide tellimusest loobumine õnnestus.',

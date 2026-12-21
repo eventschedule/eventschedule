@@ -2271,6 +2271,7 @@ return [
     'add_30_days' => '+30 Tage',
     'add_90_days' => '+90 Tage',
     'add_1_year' => '+1 Jahr',
+    'owner_new_schedules_plan' => 'Neue Zeitpläne dieses Inhabers starten kostenlos mit diesem Tarif',
     'save_changes' => 'Änderungen speichern',
     'cash' => 'Bargeld',
     'translation_failed_warning' => 'Automatische Übersetzung fehlgeschlagen. Bitte geben Sie die Namen manuell auf Englisch ein oder versuchen Sie es erneut.',

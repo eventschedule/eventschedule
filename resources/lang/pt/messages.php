@@ -2280,6 +2280,7 @@ return [
     'add_30_days' => '+30 dias',
     'add_90_days' => '+90 dias',
     'add_1_year' => '+1 ano',
+    'owner_new_schedules_plan' => 'Novas agendas criadas por este proprietário começam neste plano, de graça',
     'save_changes' => 'Salvar alterações',
     'cash' => 'Dinheiro',
     'translation_failed_warning' => 'A tradução automática falhou. Por favor, insira os nomes em inglês manualmente ou tente novamente.',

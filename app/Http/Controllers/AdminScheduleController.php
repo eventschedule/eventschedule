@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Services\Admin\AuditService;
 use App\Services\Demo\DemoService;
+use App\Services\Plans\GrantedNewSchedules;
 use App\Services\Schedules\ScheduleDeletionService;
 use App\Services\Schedules\Subdomains;
 use App\Services\Schedules\SubdomainUnavailableException;
@@ -109,7 +110,15 @@ class AdminScheduleController extends Controller
         }
 
         $role->save();
+        $this->grantOwnersNewSchedules($request, $role);
+        $this->auditPlanUpdate($role, $oldValues);
 
+        return redirect()->route('admin.schedules')->with('success', 'Plan updated successfully for '.$role->name.'.');
+    }
+
+    /** The plan card's save, in the audit log: what the plan was and what it is now. */
+    private function auditPlanUpdate(Role $role, array $oldValues): void
+    {
         AuditService::log(
             AuditService::ADMIN_PLAN_UPDATE,
             auth()->id(),
@@ -121,11 +130,25 @@ class AdminScheduleController extends Controller
                 'plan_term' => $role->plan_term,
                 'plan_expires' => $role->plan_expires,
                 'plan_source' => $role->plan_source,
+                'owner_new_schedule_plan' => $role->user?->new_schedule_plan,
             ],
             "Plan updated for {$role->subdomain}",
         );
+    }
 
-        return redirect()->route('admin.schedules')->with('success', 'Plan updated successfully for '.$role->name.'.');
+    /**
+     * The plan card's switch: every schedule the owner makes from now on starts on this plan,
+     * given away (GrantedNewSchedules). Only a card that showed the switch sends it, and a free
+     * plan, or a schedule somebody pays for, gives nothing.
+     */
+    private function grantOwnersNewSchedules(AdminPlanUpdateRequest $request, Role $role): void
+    {
+        if (! $request->has('owner_new_schedules') || ! $role->user) {
+            return;
+        }
+
+        $give = $request->boolean('owner_new_schedules') && ! $role->hasActiveSubscription();
+        GrantedNewSchedules::setFor($role->user, $give ? $role->plan_type : null);
     }
 
     /**

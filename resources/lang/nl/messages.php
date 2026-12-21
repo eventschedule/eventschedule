@@ -2280,6 +2280,7 @@ return [
     'add_30_days' => '+30 dagen',
     'add_90_days' => '+90 dagen',
     'add_1_year' => '+1 jaar',
+    'owner_new_schedules_plan' => 'Nieuwe agenda\'s die deze eigenaar maakt starten gratis op dit abonnement',
     'save_changes' => 'Wijzigingen opslaan',
     'cash' => 'Contant',
     'translation_failed_warning' => 'Automatische vertaling mislukt. Voer de namen handmatig in het Engels in of probeer het opnieuw.',

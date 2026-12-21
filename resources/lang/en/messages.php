@@ -2633,6 +2633,7 @@ return [
     'add_30_days' => '+30 days',
     'add_90_days' => '+90 days',
     'add_1_year' => '+1 year',
+    'owner_new_schedules_plan' => 'New schedules this owner creates start on this plan, free',
     'save_changes' => 'Save changes',
     'cash' => 'Cash',
     'unsubscribed_message' => 'You have been successfully unsubscribed from future emails.',
