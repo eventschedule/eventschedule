@@ -5766,7 +5766,6 @@ window.RoleEditConfig = {
         address_not_found_u: @json(__('messages.address_not_found'), JSON_UNESCAPED_UNICODE),
         an_error_occurred_u: @json(__('messages.an_error_occurred'), JSON_UNESCAPED_UNICODE),
         please_enter_address_u: @json(__('messages.please_enter_address'), JSON_UNESCAPED_UNICODE),
-        copied: @json(__('messages.copied')),
         push_enabled_device_u: @json(__('messages.push_enabled_device'), JSON_UNESCAPED_UNICODE),
         push_not_enabled_u: @json(__('messages.push_not_enabled'), JSON_UNESCAPED_UNICODE),
         push_blocked_u: @json(__('messages.push_blocked'), JSON_UNESCAPED_UNICODE),
@@ -5813,7 +5812,6 @@ window.RoleEditConfig = {
     get feedbackDelayHint() { return @json(__('messages.feedback_delay_hint', ['time' => '__TIME__'])); },
     subSchedulesSetup: @json($subSchedules->setup()),
     addressSetup: @json((new \App\View\Schedules\AddressEditor($role))->setup()),
-    roleExists: @json($role->exists),
     get csrfToken() { return '{{ csrf_token() }}'; },
     importSetup: @json((new \App\View\Schedules\ImportListsEditor($role))->setup()),
     calendarsSetup: @json((new \App\View\Schedules\CalendarsEditor($role, auth()->user(), $userCalendarId ?? null, $userMicrosoftCalendarId ?? null))->setup()),
@@ -5846,6 +5844,7 @@ window.RoleEditConfig = {
     get shortLinkReserved() { return @json(__('messages.short_link_reserved', ['slug' => ':slug'])); },
     get shortLinkTaken() { return @json(__('messages.short_link_taken', ['slug' => ':slug'])); },
     // The scripts that stood in the form's body: gift cards, push.
+    giftCardsSetup: @json((new \App\View\Schedules\GiftCardsEditor($role))->setup()),
     pushOn: @json(\App\Services\Messaging\OneSignalService::isConfigured()),
 @if (\App\Services\Messaging\OneSignalService::isConfigured())
     get pushSubscribeUrl() { return '{{ route('push.subscribe') }}'; },

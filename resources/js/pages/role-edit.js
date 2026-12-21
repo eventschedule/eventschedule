@@ -25,6 +25,7 @@ import { init as initImportLists, initSchedulePickers, initTestImportButton, clo
 import { escapeHtml } from './role-edit/html.js';
 import { initSwitch as initTranslationSwitch, initGlossary } from './role-edit/translation.js';
 import { init as initMergeVenue } from './role-edit/merge-venue.js';
+import { init as initGiftCards, initSwitch as initGiftCardSwitch } from './role-edit/gift-cards.js';
 import { init as initSponsors, initForm as initSponsorForm, initSortable as initSponsorsSortable, initLogoPreview as initSponsorLogoPreview, updateSponsorBackground, editSponsor, cancelEditSponsor, addSponsor, removeSponsor } from './role-edit/sponsors.js';
 import { init as initCalendars, initMemberSync as initMemberCalendarSync, initCaldav, initSyncButton as initCalendarSyncButton, loadGoogleCalendars, loadMicrosoftCalendars } from './role-edit/calendars.js';
 import { init as initCustomFields, initSortable as initCustomFieldsSortable, toggleFieldMore, addEventCustomField, removeEventCustomField, toggleEventFieldOptions, updateEventFieldFilterState, updateEventFieldRegexResult, gotoCustomFieldsTab, applyEventFieldRegexPreset } from './role-edit/custom-fields.js';
@@ -650,47 +651,7 @@ initGlossary(RoleEditConfig.translationSetup);
 initMergeVenue(RoleEditConfig.mergeVenueSetup);
 
 // Gift cards (Tickets): the amounts list and the purchase link's Copy (printed on a saved schedule).
-if (RoleEditConfig.roleExists) {
-                    document.addEventListener('DOMContentLoaded', function () {
-                        var addButton = document.getElementById('add-gift-card-amount');
-                        var container = document.getElementById('gift-card-amounts-items');
-                        if (addButton && container) {
-                            addButton.addEventListener('click', function () {
-                                var row = document.createElement('div');
-                                row.className = 'flex items-center gap-2';
-                                row.setAttribute('data-gift-card-amount-row', '');
-                                row.innerHTML = '<input type="number" name="gift_card_amounts[]" min="0.01" step="0.01" class="block w-40 border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">'
-                                    + '<button type="button" data-remove-gift-card-amount class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-lg leading-none">&times;</button>';
-                                container.appendChild(row);
-                                row.querySelector('input').focus();
-                            });
-                            container.addEventListener('click', function (e) {
-                                var removeButton = e.target.closest('[data-remove-gift-card-amount]');
-                                if (removeButton) {
-                                    removeButton.closest('[data-gift-card-amount-row]').remove();
-                                }
-                            });
-                        }
-
-                        var copyButton = document.getElementById('copy-gift-card-url');
-                        var urlInput = document.getElementById('gift-card-purchase-url');
-                        if (copyButton && urlInput) {
-                            copyButton.addEventListener('click', function () {
-                                var done = function () {
-                                    var original = copyButton.textContent;
-                                    copyButton.textContent = RoleEditConfig.t.copied;
-                                    setTimeout(function () { copyButton.textContent = original; }, 2000);
-                                };
-                                if (navigator.clipboard && navigator.clipboard.writeText) {
-                                    navigator.clipboard.writeText(urlInput.value).then(done).catch(function () {});
-                                } else {
-                                    urlInput.select();
-                                    try { document.execCommand('copy'); done(); } catch (err) {}
-                                }
-                            });
-                        }
-                    });
-}
+initGiftCards(RoleEditConfig.giftCardsSetup);
 
 // Push notifications on this device (printed where OneSignal is set up).
 if (RoleEditConfig.pushOn) {
@@ -1903,13 +1864,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // Gift cards: what a gift card needs is shown once the switch is on.
-    var giftSwitch = document.querySelector('input[type="checkbox"][name="gift_cards_enabled"]');
-    var giftDetails = byId('gift-card-details');
-    if (giftSwitch && giftDetails) {
-        giftSwitch.addEventListener('change', function() {
-            giftDetails.hidden = ! giftSwitch.checked;
-        });
-    }
+    initGiftCardSwitch(byId);
 
     // Sponsors: the form behind its link (role-edit/sponsors.js).
     initSponsorForm(byId);
