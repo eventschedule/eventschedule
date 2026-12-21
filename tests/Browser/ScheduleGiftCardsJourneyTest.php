@@ -67,6 +67,15 @@ class ScheduleGiftCardsJourneyTest extends DuskTestCase
         return array_merge(array_flip($keys), $state);
     }
 
+    /**
+     * What the browser reported as uncaught since it was last asked (a rejected promise nobody handles is one;
+     * the page's own handler of unhandled rejections keeps it from the listener open() adds).
+     */
+    private function uncaught(Browser $browser): array
+    {
+        return array_values(array_map(fn ($entry) => $entry['message'], array_filter($browser->driver->manage()->getLog('browser'), fn ($entry) => $entry['level'] === 'SEVERE' && str_contains($entry['message'], 'Uncaught'))));
+    }
+
     private function press(Browser $browser, string $selector): void
     {
         $browser->script('document.querySelector('.json_encode($selector).').click();');
@@ -226,6 +235,7 @@ class ScheduleGiftCardsJourneyTest extends DuskTestCase
             $words = $this->js($browser, 'document.getElementById("copy-gift-card-url").textContent');
             $this->assertSame(__('messages.copy'), trim($words));
             $this->assertSame($url, $this->js($browser, 'document.getElementById("gift-card-purchase-url").value'));
+            $this->uncaught($browser);
 
             // The clipboard takes it: the button says so for two seconds, then has its own words back.
             $this->clipboard($browser, 'yes');
@@ -254,6 +264,7 @@ class ScheduleGiftCardsJourneyTest extends DuskTestCase
             $this->press($browser, '#copy-gift-card-url');
             $browser->pause(300);
             $this->assertSame(['button' => $words, 'written' => [], 'commands' => ['copy'], 'selected' => true, 'errors' => []], $this->copyState($browser));
+            $this->assertSame([], $this->uncaught($browser), 'nothing left uncaught, a refused clipboard included');
         });
     }
 }
