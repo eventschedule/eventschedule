@@ -1029,8 +1029,8 @@
 
                 @if ($role->exists && $role->isCurator())
                 @php
-                    $sourceRows = old('source_schedules') !== null
-                        ? collect(old('source_schedules'))->map(fn ($subdomain, $i) => [
+                    $sourceRows = old('source_schedules_submitted')
+                        ? collect(old('source_schedules', []))->map(fn ($subdomain, $i) => [
                             'subdomain' => $subdomain,
                             'group_id' => old('source_groups')[$i] ?? '',
                         ])->filter(fn ($row) => filled($row['subdomain']))->values()->all()
@@ -3638,7 +3638,7 @@
                             <x-input-label :value="__('messages.approved_schedules')" />
                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-3">{{ __('messages.approved_schedules_help') }}</p>
                             <div id="approved-subdomains-items">
-                                @foreach(old('approved_subdomains', $role->approved_subdomains ?? []) as $i => $subdomain)
+                                @foreach(old('approved_subdomains', old('approved_subdomains_submitted') ? [] : ($role->approved_subdomains ?? [])) as $i => $subdomain)
                                     <div class="mb-2 relative">
                                         <div class="flex items-center">
                                             <input type="text" data-subdomain-search value="{{ isset($approvedSubdomainNames[$subdomain]) ? $approvedSubdomainNames[$subdomain] . ' (' . $subdomain . ')' : $subdomain }}" placeholder="{{ __('messages.search_schedules_autocomplete') }}" class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm bg-gray-50 dark:bg-gray-800" readonly autocomplete="off" />
@@ -3966,7 +3966,7 @@
                             {{-- Says the list was on the page, so taking off the last amount is saved. --}}
                             <input type="hidden" name="gift_card_amounts_submitted" value="1">
                             <div id="gift-card-amounts-items" class="space-y-2">
-                                @foreach (old('gift_card_amounts', $role->gift_card_amounts ?? []) as $amount)
+                                @foreach (old('gift_card_amounts', old('gift_card_amounts_submitted') ? [] : ($role->gift_card_amounts ?? [])) as $amount)
                                 <div class="flex items-center gap-2" data-gift-card-amount-row>
                                     <input type="number" name="gift_card_amounts[]" value="{{ $amount }}" min="0.01" step="0.01"
                                         class="block w-40 border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
@@ -5569,7 +5569,7 @@
                             <div id="import-urls-list">
                                 <div id="import-url-items">
                                     @php $urls = $role->import_config['urls'] ?? []; @endphp
-                                    @foreach(old('import_urls', $urls) as $i => $url)
+                                    @foreach(old('import_urls', old('import_lists_submitted') ? [] : $urls) as $i => $url)
                                         <div class="mb-4 p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
                                             <div class="mb-4">
                                                 <x-input-label for="import_url_{{ $i }}" :value="__('messages.url')" />
@@ -5595,7 +5595,7 @@
                             <div id="import-cities-list">
                                 <div id="import-city-items">
                                     @php $cities = $role->import_config['cities'] ?? []; @endphp
-                                    @foreach(old('import_cities', $cities) as $i => $city)
+                                    @foreach(old('import_cities', old('import_lists_submitted') ? [] : $cities) as $i => $city)
                                         <div class="mb-4 p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
                                             <div class="mb-4">
                                                 <x-input-label for="import_city_{{ $i }}" :value="__('messages.city')" />
