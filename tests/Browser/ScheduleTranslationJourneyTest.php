@@ -5,6 +5,7 @@ namespace Tests\Browser;
 use App\Models\Role;
 use App\Models\TranslationGlossaryEntry;
 use App\Models\User;
+use App\Services\Translation\TranslationGlossary;
 use App\Services\Translation\TranslationTargets;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
@@ -261,10 +262,12 @@ class ScheduleTranslationJourneyTest extends DuskTestCase
             $this->assertFalse($this->state($browser)['pane']);
             $browser->script('window.__scrolled = []; var real = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function (o) { window.__scrolled.push((this.getAttribute("data-tab") || this.id) + " " + JSON.stringify(o)); return real.apply(this, arguments); };');
             $hash = $this->js($browser, 'window.location.hash');
+            $entries = $this->js($browser, 'window.history.length');
             $this->press($browser, '[data-open-glossary]');
             $browser->pause(300);
             $this->assertTrue($this->state($browser)['pane'], 'the hint opens the glossary');
             $this->assertSame($hash, $this->js($browser, 'window.location.hash'), 'the link is not followed');
+            $this->assertSame($entries, $this->js($browser, 'window.history.length'), 'and adds no step to Back');
             $this->assertContains('glossary {"block":"start","behavior":"smooth"}', $this->js($browser, 'window.__scrolled'));
 
             // Another language chosen: the column, every box and the template are named after it.
@@ -276,6 +279,23 @@ class ScheduleTranslationJourneyTest extends DuskTestCase
             $browser->script('var t = document.getElementById("translation_language_code"); t.value = ""; t.dispatchEvent(new Event("change", { bubbles: true }));');
             $browser->pause(100);
             $this->assertSame($names['fr'], $this->glossaryNames($browser)['head']);
+        });
+    }
+
+    public function test_a_full_glossary_opens_with_no_add(): void
+    {
+        $this->translated('es');
+        foreach (range(1, TranslationGlossary::MAX_ENTRIES) as $i) {
+            TranslationGlossaryEntry::create(['role_id' => $this->venue->id, 'term' => 'Term '.$i, 'translation' => null, 'position' => $i]);
+        }
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser, 'details-tab-glossary');
+            $this->assertSame(TranslationGlossary::MAX_ENTRIES, $this->js($browser, 'document.querySelectorAll("#glossary-items [data-list-row]").length'));
+            $this->assertTrue($this->js($browser, 'document.getElementById("add-glossary-term").hidden'), 'full: no Add');
+            $browser->script('document.querySelector("#glossary-items [data-list-row] [data-action=\\"remove-glossary-term\\"]").click();');
+            $browser->pause(150);
+            $this->assertFalse($this->js($browser, 'document.getElementById("add-glossary-term").hidden'), 'room for one');
         });
     }
 
@@ -308,6 +328,10 @@ class ScheduleTranslationJourneyTest extends DuskTestCase
             $this->assertSame('glossary='.$says, $this->js($browser, 'window.__says[window.__says.length - 1]'));
             $this->type($browser, '[name="glossary[0][translation]"]', 'Sala Principal');
             $this->assertSame('glossary=', $this->js($browser, 'window.__says[window.__says.length - 1]'));
+            // Spaces round a term change nothing.
+            $this->type($browser, '[name="glossary[0][term]"]', '  Main Hall ');
+            $this->assertSame('glossary=', $this->js($browser, 'window.__says[window.__says.length - 1]'), 'spaces are not a change');
+            $this->type($browser, '[name="glossary[0][term]"]', 'Main Hall');
 
             // The list stops at its limit, and a removal makes room again.
             $browser->script('document.getElementById("add-glossary-term").dataset.max = "4";');
