@@ -9606,4 +9606,5 @@ return [
     'videos_saved_for' => 'Video salvato per :name',
     'videos_skipped_for' => ':name saltato',
     'videos_offered_again' => ':name viene riproposto',
+    'listed_automatically_on' => 'È anche elencato automaticamente su :names, che raccolgono eventi come questo; solo loro possono toglierlo.',
 ];

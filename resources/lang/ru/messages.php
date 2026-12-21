@@ -9609,4 +9609,5 @@ return [
     'videos_saved_for' => 'Видео сохранено для :name',
     'videos_skipped_for' => ':name пропущен',
     'videos_offered_again' => ':name снова предлагается',
+    'listed_automatically_on' => 'Оно также автоматически появляется в :names, куда попадают такие события; убрать его могут только они.',
 ];

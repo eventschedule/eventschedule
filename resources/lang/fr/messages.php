@@ -9612,4 +9612,5 @@ return [
     'videos_saved_for' => 'Vidéo enregistrée pour :name',
     'videos_skipped_for' => ':name ignoré',
     'videos_offered_again' => ':name est proposé à nouveau',
+    'listed_automatically_on' => 'Il est aussi publié automatiquement sur :names, qui reprennent les événements comme celui-ci ; seuls eux peuvent le retirer.',
 ];

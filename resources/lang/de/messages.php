@@ -9607,4 +9607,5 @@ return [
     'videos_saved_for' => 'Video für :name gespeichert',
     'videos_skipped_for' => ':name übersprungen',
     'videos_offered_again' => ':name wird wieder angeboten',
+    'listed_automatically_on' => 'Sie erscheint außerdem automatisch auf :names, die Veranstaltungen wie diese übernehmen; nur sie können sie entfernen.',
 ];

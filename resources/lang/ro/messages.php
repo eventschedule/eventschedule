@@ -9627,4 +9627,5 @@ return [
     'videos_saved_for' => 'Videoclip salvat pentru :name',
     'videos_skipped_for' => ':name a fost sărit',
     'videos_offered_again' => ':name este propus din nou',
+    'listed_automatically_on' => 'Apare și automat pe :names, care preiau evenimente ca acesta; doar ei îl pot scoate.',
 ];

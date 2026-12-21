@@ -9608,4 +9608,5 @@ return [
     'videos_saved_for' => 'Video salvestatud: :name',
     'videos_skipped_for' => ':name jäeti vahele',
     'videos_offered_again' => ':name pakutakse uuesti',
+    'listed_automatically_on' => 'See on automaatselt ka kalendris :names, mis võtab sarnased üritused üle; ainult nemad saavad selle eemaldada.',
 ];

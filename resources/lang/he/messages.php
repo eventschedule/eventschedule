@@ -9606,4 +9606,5 @@ return [
     'videos_saved_for' => 'הסרטון נשמר עבור :name',
     'videos_skipped_for' => 'דילגתם על :name',
     'videos_offered_again' => ':name מוצע שוב',
+    'listed_automatically_on' => 'הוא מופיע גם אוטומטית ב-:names, שמושכים אירועים כמו זה; רק הם יכולים להסיר אותו.',
 ];

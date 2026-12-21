@@ -9608,4 +9608,5 @@ return [
     'videos_saved_for' => 'Vídeo salvo para :name',
     'videos_skipped_for' => ':name pulado',
     'videos_offered_again' => ':name é oferecido de novo',
+    'listed_automatically_on' => 'Também aparece automaticamente em :names, que incluem eventos como este; só eles podem removê-lo.',
 ];

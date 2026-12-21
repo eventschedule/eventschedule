@@ -9609,4 +9609,5 @@ return [
     'videos_saved_for' => 'Video opgeslagen voor :name',
     'videos_skipped_for' => ':name overgeslagen',
     'videos_offered_again' => ':name wordt opnieuw aangeboden',
+    'listed_automatically_on' => 'Het staat ook automatisch op :names, die evenementen zoals dit overnemen; alleen zij kunnen het eraf halen.',
 ];

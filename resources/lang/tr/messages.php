@@ -9680,4 +9680,5 @@ return [
     'videos_saved_for' => ':name için video kaydedildi',
     'videos_skipped_for' => ':name atlandı',
     'videos_offered_again' => ':name yeniden öneriliyor',
+    'listed_automatically_on' => 'Ayrıca bunun gibi etkinlikleri alan :names üzerinde otomatik olarak listelenir; yalnızca onlar kaldırabilir.',
 ];

@@ -9607,4 +9607,5 @@ return [
     'videos_saved_for' => 'Vídeo guardado para :name',
     'videos_skipped_for' => ':name omitido',
     'videos_offered_again' => ':name se ofrece de nuevo',
+    'listed_automatically_on' => 'También aparece automáticamente en :names, que incorporan eventos como este; solo ellos pueden quitarlo.',
 ];

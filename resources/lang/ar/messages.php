@@ -9607,4 +9607,5 @@ return [
     'videos_saved_for' => 'تم حفظ الفيديو لـ :name',
     'videos_skipped_for' => 'تم تخطي :name',
     'videos_offered_again' => 'يُعرض :name مجددًا',
+    'listed_automatically_on' => 'كما تُدرج تلقائيًا في :names، التي تضيف فعاليات مثل هذه؛ ولا يمكن إزالتها إلا من هناك.',
 ];

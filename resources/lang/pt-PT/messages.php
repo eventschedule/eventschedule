@@ -3213,4 +3213,5 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'videos_saved_for' => 'Vídeo guardado para :name',
     'videos_skipped_for' => ':name ignorado',
     'videos_offered_again' => ':name é proposto novamente',
+    'listed_automatically_on' => 'Também aparece automaticamente em :names, que incluem eventos como este; só eles o podem retirar.',
 ]);

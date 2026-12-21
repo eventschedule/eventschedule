@@ -147,7 +147,11 @@ final class SyncListings
 
         $this->answerEachSchedule($choice, $event, $currentRole, $user, $roles, $keptNotNamed, $declinedBefore);
 
-        $this->syncCuratorSources($event, $choice, $currentRole, $userVisibleIds, $tickedCurators, $autoSourcedBefore, $existingAttachedIds);
+        // A box can only remove what the saver RUNS: a curator they merely follow lists the event
+        // through its own sources, and only its own team takes it off (Uncurate).
+        $runIds = $availableSchedules->filter(fn ($schedule) => ($schedule->pivot->level ?? null) !== 'follower')->pluck('id')->all();
+
+        $this->syncCuratorSources($event, $choice, $currentRole, $runIds, $tickedCurators, $autoSourcedBefore, $existingAttachedIds);
 
         $this->restoreAutoSourcedPivots($event, $pivotBefore);
 
@@ -471,7 +475,9 @@ final class SyncListings
             // user never saw ticked was not unticked. A curator that follows the saver's venue
             // (a source) and that the saver follows (so it is in the tab) sat unticked on every
             // NEW event and every copy, and each save turned off the listing its source had just
-            // made: one curator lost 28 of 40 coming events that way (2026-12).
+            // made: one curator lost 28 of 40 coming events that way (2026-12). $userVisibleIds
+            // here is the curators the saver RUNS (handle()): one they only follow is not theirs to
+            // take an event off.
             $unticked = array_values(array_intersect(array_diff(
                 $userVisibleIds,
                 $tickedCurators,

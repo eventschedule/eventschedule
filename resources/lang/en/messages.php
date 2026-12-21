@@ -9680,4 +9680,5 @@ return [
     'videos_saved_for' => 'Video saved for :name',
     'videos_skipped_for' => ':name skipped',
     'videos_offered_again' => ':name is offered again',
+    'listed_automatically_on' => 'It is also listed automatically on :names, which take in events like this one; only they can take it off.',
 ];

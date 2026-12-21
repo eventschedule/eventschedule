@@ -3824,16 +3824,16 @@
                             $ownPlaces = $event->exists ? $event->roles->filter(fn ($r) => ($r->isVenue() || $r->isTalent()) && $r->id !== $role->id) : collect();
                             $ownPlaceIds = $ownPlaces->pluck('id')->all();
                             $ownPlaceNames = $ownPlaces->filter(fn ($r) => $r->pivot->is_accepted)->pluck('name')->all();
-                            $listSchedules = $schedules->reject(fn ($s) => in_array($s->id, $ownPlaceIds));
+                            [$listSchedules, $autoListedNames] = \App\View\Events\AlsoListOn::schedules($event, $schedules, $ownPlaceIds);
                             $scheduleGroups = array_filter([
                                 ['label' => null, 'items' => $listSchedules->filter(fn ($s) => ($s->pivot->level ?? null) !== 'follower')],
                                 ['label' => __('messages.schedules_you_follow'), 'items' => $listSchedules->filter(fn ($s) => ($s->pivot->level ?? null) === 'follower')],
                             ], fn ($g) => $g['items']->count() > 0);
                         @endphp
-                        @if ($listSchedules->count() > 0)
+                        @if ($listSchedules->count() > 0 || $autoListedNames)
                         <x-input-label :value="__('messages.also_list_on')" />
                         {{-- v-pre: schedule names, some of them other people's, inside the Vue mount. --}}
-                        <p class="event-hint">{{ __('messages.also_list_on_help') }}@if ($ownPlaceNames) <span v-pre>{{ __('messages.already_listed_through', ['names' => implode(', ', $ownPlaceNames)]) }}</span>@endif</p>
+                        <p class="event-hint">{{ __('messages.also_list_on_help') }}@if ($ownPlaceNames) <span v-pre>{{ __('messages.already_listed_through', ['names' => implode(', ', $ownPlaceNames)]) }}</span>@endif @if ($autoListedNames) <span v-pre data-auto-listed>{{ __('messages.listed_automatically_on', ['names' => implode(', ', $autoListedNames)]) }}</span>@endif</p>
                         <div>
                             {{-- Marks this section as rendered, so SaveEvent can tell an unticked box
                                  from a save that never showed the section (API, importers, calendar
