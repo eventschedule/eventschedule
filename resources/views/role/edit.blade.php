@@ -3773,7 +3773,7 @@
                             </div>
                         @endif
 
-                        @php $feedbackDisabled = $emailDisabled || ! $role->isPro(); @endphp
+                        @php $feedbackDisabled = $emailDisabled || ! $role->isPro(); $feedbackShown = old('feedback_enabled', $role->feedback_enabled) && ! $feedbackDisabled; @endphp
 
                         <div class="mb-6">
                             <x-toggle name="feedback_enabled"
@@ -3783,7 +3783,7 @@
                                 :disabled="$feedbackDisabled" />
                         </div>
 
-                        <div class="mb-6" id="feedback-delay-wrapper" style="{{ $role->feedback_enabled && ! $feedbackDisabled ? '' : 'display: none;' }}">
+                        <div class="mb-6" id="feedback-delay-wrapper" style="{{ $feedbackShown ? '' : 'display: none;' }}">
                             <x-input-label for="feedback_delay_hours" value="{{ __('messages.feedback_delay') }}" />
                             <select id="feedback_delay_hours" name="feedback_delay_hours" class="mt-1 block w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)]" {{ $feedbackDisabled ? 'disabled' : '' }}>
                                 @foreach ([1, 2, 6, 12, 24, 48] as $hours)
@@ -3795,7 +3795,7 @@
                             <p id="feedback-delay-hint" class="mt-2 text-sm text-gray-500 dark:text-gray-400"></p>
                         </div>
 
-                        <div class="mb-6" id="feedback-public-wrapper" style="{{ $role->feedback_enabled && ! $feedbackDisabled ? '' : 'display: none;' }}">
+                        <div class="mb-6" id="feedback-public-wrapper" style="{{ $feedbackShown ? '' : 'display: none;' }}">
                             <x-toggle name="feedback_public"
                                 label="{{ __('messages.feedback_public') }}"
                                 checked="{{ old('feedback_public', $role->feedback_public) }}"
@@ -3803,7 +3803,7 @@
                                 :disabled="$feedbackDisabled" />
                         </div>
 
-                        <div class="mb-6" id="feedback-test-wrapper" style="{{ $role->feedback_enabled && ! $feedbackDisabled ? '' : 'display: none;' }}">
+                        <div class="mb-6" id="feedback-test-wrapper" style="{{ $feedbackShown ? '' : 'display: none;' }}">
                             <button type="button" id="send-test-feedback-btn" class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 shadow-sm transition-all duration-200">
                                 <svg class="w-4 h-4 me-2 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
