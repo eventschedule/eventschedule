@@ -147,7 +147,7 @@ final class SyncListings
 
         $this->answerEachSchedule($choice, $event, $currentRole, $user, $roles, $keptNotNamed, $declinedBefore);
 
-        $this->syncCuratorSources($event, $choice, $currentRole, $userVisibleIds, $tickedCurators, $autoSourcedBefore);
+        $this->syncCuratorSources($event, $choice, $currentRole, $userVisibleIds, $tickedCurators, $autoSourcedBefore, $existingAttachedIds);
 
         $this->restoreAutoSourcedPivots($event, $pivotBefore);
 
@@ -434,7 +434,7 @@ final class SyncListings
         return $groupId && Group::where('id', $groupId)->where('role_id', $roleId)->exists();
     }
 
-    protected function syncCuratorSources(Event $event, ListingChoice $choice, ?Role $currentRole, array $userVisibleIds, array $tickedCurators, $autoSourcedBefore): void
+    protected function syncCuratorSources(Event $event, ListingChoice $choice, ?Role $currentRole, array $userVisibleIds, array $tickedCurators, $autoSourcedBefore, array $attachedBefore = []): void
     {
         app(CuratorSourceService::class)->syncEvent($event);
 
@@ -466,11 +466,17 @@ final class SyncListings
             // curators[] on every save and must never be read as an untick - otherwise
             // saving a sourced event from the curator's own form drops it off that
             // curator. Same guard the detach loop above uses.
-            $unticked = array_values(array_diff(
+            //
+            // And only a curator the event was ALREADY on, which the tab showed ticked: a box the
+            // user never saw ticked was not unticked. A curator that follows the saver's venue
+            // (a source) and that the saver follows (so it is in the tab) sat unticked on every
+            // NEW event and every copy, and each save turned off the listing its source had just
+            // made: one curator lost 28 of 40 coming events that way (2026-12).
+            $unticked = array_values(array_intersect(array_diff(
                 $userVisibleIds,
                 $tickedCurators,
                 array_filter([$currentRole?->id])
-            ));
+            ), array_map('intval', $attachedBefore)));
 
             if ($unticked) {
                 $tombstoned = array_merge($tombstoned, DB::table('event_role')
