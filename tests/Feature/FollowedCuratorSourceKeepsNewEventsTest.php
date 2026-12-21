@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Models\Group;
 use App\Models\Role;
 use App\Models\RoleSource;
 use App\Services\Schedules\CuratorSourceService;
@@ -130,6 +131,58 @@ class FollowedCuratorSourceKeepsNewEventsTest extends TestCase
         $this->assertSame(0, (int) $this->listing($curator, $event)->is_accepted, 'a box the saver runs is a removal');
 
         app(CuratorSourceService::class)->reconcile();
+        $this->assertSame(0, (int) $this->listing($curator, $event)->is_accepted);
+    }
+
+    public function test_a_followers_save_leaves_the_automatic_listing_whole(): void
+    {
+        [$owner, $venue, $curator] = $this->setUpSource();
+
+        $this->postCreateEvent($owner, $venue, [
+            'starts_at' => now()->addDays(10)->format('Y-m-d').' 20:00:00',
+            'curators_submitted' => 1,
+            'curators' => [],
+        ]);
+        $event = $this->latestEvent();
+
+        // The curator filed it under one of its sub-schedules.
+        $group = new Group;
+        $group->role_id = $curator->id;
+        $group->name = 'Jazz';
+        $group->slug = 'jazz';
+        $group->save();
+        DB::table('event_role')->where('role_id', $curator->id)->where('event_id', $event->id)->update(['group_id' => $group->id]);
+        $before = $this->listing($curator, $event);
+
+        // The form no longer offers its box, so it is not in curators[].
+        $this->putUpdateEvent($owner, $venue, $event, [
+            'starts_at' => now()->addDays(10)->format('Y-m-d').' 20:00:00',
+            'curators_submitted' => 1,
+            'curators' => [],
+        ])->assertSessionHasNoErrors();
+
+        $after = $this->listing($curator, $event);
+        $this->assertSame($before->id, $after->id, 'the row is left alone, not dropped and relinked');
+        $this->assertSame($group->id, (int) $after->group_id);
+        $this->assertSame(1, (int) $after->is_accepted);
+    }
+
+    public function test_unticking_a_curator_a_copy_drew_ticked_is_a_removal(): void
+    {
+        $owner = $this->createOwner();
+        $venue = $this->createRole($owner, 'venue');
+        $curator = $this->createCurator($owner);
+        RoleSource::create(['role_id' => $curator->id, 'source_role_id' => $venue->id]);
+
+        // A Duplicate draws the source's curators ticked; this one was unticked before saving.
+        $this->postCreateEvent($owner, $venue, [
+            'starts_at' => now()->addDays(10)->format('Y-m-d').' 20:00:00',
+            'curators_submitted' => 1,
+            'curators' => [],
+            'curators_shown_ticked' => [UrlUtils::encodeId($curator->id)],
+        ]);
+        $event = $this->latestEvent();
+
         $this->assertSame(0, (int) $this->listing($curator, $event)->is_accepted);
     }
 }

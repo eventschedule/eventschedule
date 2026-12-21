@@ -3857,7 +3857,7 @@
                                 }
                             @endphp
                             <div>
-                                <div class="flex items-center h-6">
+                                <div class="flex items-center h-6">@if ($isScheduleChecked)<input type="hidden" name="curators_shown_ticked[]" value="{{ $schedule->encodeId() }}">@endif
                                     <input type="checkbox"
                                            id="curator_{{ $schedule->encodeId() }}"
                                            name="curators[]"

@@ -16,7 +16,7 @@ final readonly class ListingChoice
 {
     public const KEYS = [
         'curators', 'curator_groups', 'curators_submitted', 'members', 'members_submitted',
-        'venue_submitted', 'current_role_group_id',
+        'venue_submitted', 'current_role_group_id', 'curators_shown_ticked',
     ];
 
     /**
