@@ -6,6 +6,7 @@ use App\Models\DismissedVenueMergeSuggestion;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Events\PerformerAdding;
 use App\Services\Outbound\LinkPreview;
 use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleAccess;
@@ -144,7 +145,7 @@ final class ResolveParticipants
                 // and each earlier copy credited the new act (2026-12, an owner who copies a show
                 // week by week, then took the wrong names off by hand). A placeholder that is on
                 // another event is renamed by becoming "Someone new" with the new name instead.
-                if ($memberId && strpos((string) $memberId, 'new_') !== 0 && $this->renamesASharedPlaceholder((string) $memberId, (array) $member, $event)) {
+                if ($memberId && strpos((string) $memberId, 'new_') !== 0 && $this->renamesASharedPlaceholder((string) $memberId, (array) $member, $event, $currentRole)) {
                     $memberId = 'new_renamed_'.$memberId;
                 }
 
@@ -266,7 +267,6 @@ final class ResolveParticipants
         return [$roles, $roleIds, $reusedMemberIds];
     }
 
-    /** @return array<string, int> */
     /** An unclaimed participant's row, as the form's row for it was posted (see the KNOWN WEAK note in handle()). */
     private function updatePlaceholder(Role $role, array $member): void
     {
@@ -296,14 +296,21 @@ final class ResolveParticipants
         $role->save();
     }
 
-    /** Whether $member renames a placeholder nobody runs that is also on an event other than $event. */
-    private function renamesASharedPlaceholder(string $memberId, array $member, ?Event $event): bool
+    /**
+     * Whether $member renames a placeholder nobody runs that is also on an event other than $event.
+     * Not a spelling fix: names that match as names do (NameMatch, which existingParticipantNamed()
+     * uses) are renamed in place, or the reuse below would find the old row and drop the fix. And
+     * not where the event's schedule has adding performers off (LimitPerformers ran first): there
+     * a rename may change the row, never add a performer.
+     */
+    private function renamesASharedPlaceholder(string $memberId, array $member, ?Event $event, $currentRole): bool
     {
         $name = trim((string) ($member['name'] ?? ''));
         $role = $name !== '' ? Role::find(UrlUtils::decodeId($memberId)) : null;
 
         if (! $role || $role->isClaimed() || $role->hasRealOwner()
-            || mb_strtolower(trim((string) $role->name)) === mb_strtolower($name)) {
+            || NameMatch::normalizeForMatch($role->name) === NameMatch::normalizeForMatch($name)
+            || PerformerAdding::isOffForEvent($event, $currentRole)) {
             return false;
         }
 
@@ -313,6 +320,7 @@ final class ResolveParticipants
             ->exists();
     }
 
+    /** @return array<string, int> */
     public function memberKeyMap(): array
     {
         return $this->memberKeyMap;

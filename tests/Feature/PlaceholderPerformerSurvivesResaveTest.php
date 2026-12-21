@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Models\NewEventSetting;
 use App\Models\Role;
 use App\Models\User;
 use App\Utils\UrlUtils;
@@ -189,5 +190,44 @@ class PlaceholderPerformerSurvivesResaveTest extends TestCase
 
         $this->resaveAsTheFormWould($event->fresh());
         $this->assertSame([$placeholder->id], $this->talentOn($event));
+    }
+
+    /** A shared placeholder on two events (the source and a copy that kept it). */
+    private function sharedPlaceholder(string $performer): array
+    {
+        $first = $this->createWithSomeoneNew($performer, 'First');
+        $placeholder = Role::where('type', 'talent')->where('name', $performer)->firstOrFail();
+        $this->postCreateEvent($this->owner, $this->curator, [
+            'name' => 'Second',
+            'venue_id' => UrlUtils::encodeId($this->venue->id), 'venue_submitted' => 1,
+            'members' => [UrlUtils::encodeId($placeholder->id) => ['name' => $performer, 'email' => '', 'phone' => '', 'youtube_url' => '']],
+            'members_submitted' => 1,
+            'curators_submitted' => 1,
+        ])->assertRedirect();
+
+        return [$first, $this->latestEvent(), $placeholder];
+    }
+
+    public function test_a_spelling_fix_to_a_shared_placeholder_renames_it_in_place(): void
+    {
+        [$first, $second, $placeholder] = $this->sharedPlaceholder('Café Band');
+
+        $this->resaveAsTheFormWould($second, ['members' => [UrlUtils::encodeId($placeholder->id) => ['name' => 'Cafe Band', 'email' => '', 'phone' => '', 'youtube_url' => '']]]);
+
+        $this->assertSame('Cafe Band', $placeholder->fresh()->name);
+        $this->assertSame([$placeholder->id], $this->talentOn($second));
+        $this->assertSame([$placeholder->id], $this->talentOn($first));
+    }
+
+    public function test_with_adding_performers_off_a_rename_adds_no_performer(): void
+    {
+        [, $second, $placeholder] = $this->sharedPlaceholder('Week One Band');
+        NewEventSetting::store($this->curator, ['add_performers' => false]);
+        $talentBefore = Role::where('type', 'talent')->count();
+
+        $this->resaveAsTheFormWould($second, ['members' => [UrlUtils::encodeId($placeholder->id) => ['name' => 'Another Band', 'email' => '', 'phone' => '', 'youtube_url' => '']]]);
+
+        $this->assertSame($talentBefore, Role::where('type', 'talent')->count(), 'no performer was made');
+        $this->assertSame([$placeholder->id], $this->talentOn($second));
     }
 }
