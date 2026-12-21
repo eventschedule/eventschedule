@@ -6,7 +6,7 @@ use App\Models\GalleryImage;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Media\GalleryUtils;
-use App\Utils\ImageUtils;
+use App\Services\Media\ImageUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
