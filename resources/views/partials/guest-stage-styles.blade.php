@@ -89,7 +89,7 @@
     .gk-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; font-size: .9375rem; color: var(--gk-ink-3); }
     .gk-crumbs a { color: inherit; text-decoration: none; }
     .gk-crumbs a:hover { color: var(--gk-ink); text-decoration: underline; text-underline-offset: 3px; }
-    .gk-crumb-home { display: inline-flex; align-items: center; gap: .5rem; }
+    .gk-crumb-home { display: inline-flex; align-items: center; gap: .5rem; } .gk-crumbs a.gk-crumb-home:hover { text-decoration: none; } .gk-crumb-home:hover .gk-crumb-text { text-decoration: underline; text-underline-offset: 3px; }
     .gk-crumb-logo { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 22%; object-fit: cover; }
 
     {{-- The facts in one row: when, where, what it costs. Each a small label over its value, the

@@ -284,19 +284,19 @@
           {{-- Stays in the frame. embed-frame's script makes it the browser's Back when the frame
                came from the calendar, which brings the list back where it was, and in the
                overlay it closes the overlay. --}}
-          <a href="{{ $backUrl }}" target="_self" data-embed-back class="px-3 py-2 -mx-3 hover:underline hover:text-gray-700 dark:hover:text-gray-200">
-            {{ $role->isRtl() ? '→' : '←' }} {{ __('messages.embed_back_to_calendar') }}
+          <a href="{{ $backUrl }}" target="_self" data-embed-back class="gk-crumb-home px-3 py-2 -mx-3 hover:text-gray-700 dark:hover:text-gray-200">
+            <span aria-hidden="true">{{ $role->isRtl() ? '→' : '←' }}</span> <span class="gk-crumb-text">{{ __('messages.embed_back_to_calendar') }}</span>
           </a>
           @else
           {{-- The schedule's logo beside the way back, so the page says whose it is (a customer's
                note, 2026-11-29: the event page had no mark of the schedule above the fold). The
                words stay the owner's label; the logo is the same picture the slim bar shows. --}}
-          <a href="{{ $backUrl }}" class="gk-crumb-home px-3 py-2 -mx-3 hover:underline hover:text-gray-700 dark:hover:text-gray-200">
+          <a href="{{ $backUrl }}" class="gk-crumb-home px-3 py-2 -mx-3 hover:text-gray-700 dark:hover:text-gray-200">
             <span aria-hidden="true">{{ $role->isRtl() ? '→' : '←' }}</span>
             @if ($role->profile_image_url)
             <img class="gk-crumb-logo" src="{{ $role->getProfileImageUrl(\App\Services\Media\ImageUtils::VARIANT_WIDTH) }}" width="28" height="28" alt="">
             @endif
-            <span>{{ $role->customLabel('back_to_schedule') }}</span>
+            <span class="gk-crumb-text">{{ $role->customLabel('back_to_schedule') }}</span>
           </a>
           @endif
           @if (auth()->user() && auth()->user()->canEditEvent($event))
