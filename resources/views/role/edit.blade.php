@@ -732,21 +732,22 @@
                             <x-input-error class="mt-2" :messages="$errors->get('language_code')" />
                         </div>
 
+                        @php $translationEditor = new \App\View\Schedules\TranslationEditor($role); @endphp
                         <div class="mb-6 {{ is_demo_mode() ? 'opacity-50 pointer-events-none' : '' }}">
                             <x-toggle name="translation_enabled"
                                 label="{{ __('messages.offer_translation') }}"
                                 help="{{ __('messages.offer_translation_help') }}"
-                                checked="{{ old('translation_enabled', $role->translation_language_code && $role->translation_language_code !== $role->language_code) }}"
+                                checked="{{ $translationEditor->on() }}"
                                 :disabled="is_demo_mode()" />
 
-                            <div id="translation-language-wrapper" class="mt-4 {{ old('translation_enabled', $role->translation_language_code && $role->translation_language_code !== $role->language_code) ? '' : 'hidden' }}">
+                            <div id="translation-language-wrapper" class="mt-4 {{ $translationEditor->on() ? '' : 'hidden' }}">
                                 <x-input-label for="translation_language_code" :value="__('messages.translate_into')" />
                                 {{-- By name, as the reader's language sorts them, and starting on the
                                      schedule's country's language (App\Services\Translation\TranslationTargets), not
                                      on the first code in the list. --}}
                                 @php
-                                    $suggestedTarget = \App\Services\Translation\TranslationTargets::suggest($role);
-                                    $chosenTarget = old('translation_language_code', $suggestedTarget);
+                                    $suggestedTarget = $translationEditor->suggested();
+                                    $chosenTarget = $translationEditor->chosen();
                                 @endphp
                                 <select name="translation_language_code" id="translation_language_code" {{ is_demo_mode() ? 'disabled' : '' }}
                                     data-suggested="{{ $suggestedTarget }}"
@@ -812,19 +813,10 @@
                              schedule offers a second language; hidden, not removed, so the list is
                              still posted and switching translation off and on loses nothing. --}}
                         @php
-                            $glossaryTranslationOn = (bool) old('translation_enabled', $role->translation_language_code && $role->translation_language_code !== $role->language_code);
-                            $glossaryRows = old('glossary_submitted') ? array_values((array) old('glossary', [])) : \App\Services\Translation\TranslationGlossary::entries($role);
-                            // The terms this page shows, so a save removes only those: one added
-                            // from another tab meanwhile stays. Carried through a refused save.
-                            $glossarySeen = old('glossary_seen_submitted') ? array_values((array) old('glossary_seen', [])) : array_column(\App\Services\Translation\TranslationGlossary::entries($role), 'term');
-                            // An empty list starts with one empty row, so the first term is typed
-                            // straight away. Posted empty, it is dropped (TranslationGlossary::save()).
-                            if (! $glossaryRows) {
-                                $glossaryRows = [['term' => '', 'translation' => null]];
-                            }
-                            // The language the second box is in: the one "Translate into" shows.
-                            $glossaryTargetCode = old('translation_language_code', \App\Services\Translation\TranslationTargets::suggest($role));
-                            $glossaryTarget = \App\Services\Translation\TranslationTargets::options()[$glossaryTargetCode] ?? __('messages.translate_into');
+                            $glossaryTranslationOn = $translationEditor->on();
+                            $glossaryRows = $translationEditor->glossaryRows();
+                            $glossarySeen = $translationEditor->glossarySeen();
+                            $glossaryTarget = $translationEditor->targetName();
                         @endphp
                         <x-form-row group="details" tab="glossary" :title="__('messages.translation_glossary')" class="details-tab" :hidden="! $glossaryTranslationOn"
                             :summary="collect($glossaryRows)->pluck('term')->filter()->implode(', ') ?: __('messages.none')" :muted="! collect($glossaryRows)->pluck('term')->filter()->count()" />
@@ -5774,12 +5766,6 @@ window.RoleEditConfig = {
         address_not_found_u: @json(__('messages.address_not_found'), JSON_UNESCAPED_UNICODE),
         an_error_occurred_u: @json(__('messages.an_error_occurred'), JSON_UNESCAPED_UNICODE),
         please_enter_address_u: @json(__('messages.please_enter_address'), JSON_UNESCAPED_UNICODE),
-        translation_disable_warning_u: @json(__('messages.translation_disable_warning'), JSON_UNESCAPED_UNICODE),
-        glossary_says_retranslate_u: @json(__('messages.glossary_says_retranslate'), JSON_UNESCAPED_UNICODE),
-        please_select: @json(__('messages.please_select')),
-        an_error_occurred: @json(__('messages.an_error_occurred')),
-        confirm_merge_venue: @json(__('messages.confirm_merge_venue')),
-        merge_overlap_warning: @json(__('messages.merge_overlap_warning')),
         copied: @json(__('messages.copied')),
         push_enabled_device_u: @json(__('messages.push_enabled_device'), JSON_UNESCAPED_UNICODE),
         push_not_enabled_u: @json(__('messages.push_not_enabled'), JSON_UNESCAPED_UNICODE),
@@ -5837,6 +5823,8 @@ window.RoleEditConfig = {
     get storedSponsorCount() { return {{ (int) ($storedSponsorCount ?? 0) }}; },
     customFieldsSetup: @json((new \App\View\Schedules\CustomFieldsEditor($role, $secondNameLabel))->setup()),
     sponsorsSetup: @json((new \App\View\Schedules\SponsorsEditor($role))->setup()),
+    translationSetup: @json((new \App\View\Schedules\TranslationEditor($role))->setup()),
+    mergeVenueSetup: @json((new \App\View\Schedules\MergeVenueEditor($role, $mergeCandidates ?? null))->setup()),
 @if ($role->isPro())
     customLabelsSetup: @json((new \App\View\Schedules\CustomLabelsEditor($role, $secondNameLabel))->setup()),
 @endif
@@ -5857,13 +5845,7 @@ window.RoleEditConfig = {
     get shortLinkInvalid() { return @json(__('messages.short_link_invalid', ['slug' => ''])); },
     get shortLinkReserved() { return @json(__('messages.short_link_reserved', ['slug' => ':slug'])); },
     get shortLinkTaken() { return @json(__('messages.short_link_taken', ['slug' => ':slug'])); },
-    // The scripts that stood in the form's body: translation, glossary, merge, gift cards, push.
-    mergeVenueOn: @json(($role->isVenue()) && (! $role->isClaimed() && isset($mergeCandidates) && $mergeCandidates->count() > 0)),
-@if ($role->isVenue())
-@if (! $role->isClaimed() && isset($mergeCandidates) && $mergeCandidates->count() > 0)
-    get mergePreviewUrl() { return '{{ route('role.merge_preview', ['subdomain' => $role->subdomain]) }}?target_subdomain='; },
-@endif
-@endif
+    // The scripts that stood in the form's body: gift cards, push.
     pushOn: @json(\App\Services\Messaging\OneSignalService::isConfigured()),
 @if (\App\Services\Messaging\OneSignalService::isConfigured())
     get pushSubscribeUrl() { return '{{ route('push.subscribe') }}'; },

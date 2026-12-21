@@ -23,6 +23,8 @@ import { initTestEmail, initTestFeedback } from './role-edit/test-mail.js';
 import { init as initScheduleUrl, copyHostname, copyRoleUrl, toggleSubdomainEdit } from './role-edit/schedule-url.js';
 import { init as initImportLists, initSchedulePickers, initTestImportButton, closeImportOutput, addImportUrlField, addApprovedSubdomainField, addSourceScheduleField, addImportCityField } from './role-edit/import-lists.js';
 import { escapeHtml } from './role-edit/html.js';
+import { initSwitch as initTranslationSwitch, initGlossary } from './role-edit/translation.js';
+import { init as initMergeVenue } from './role-edit/merge-venue.js';
 import { init as initSponsors, initForm as initSponsorForm, initSortable as initSponsorsSortable, initLogoPreview as initSponsorLogoPreview, updateSponsorBackground, editSponsor, cancelEditSponsor, addSponsor, removeSponsor } from './role-edit/sponsors.js';
 import { init as initCalendars, initMemberSync as initMemberCalendarSync, initCaldav, initSyncButton as initCalendarSyncButton, loadGoogleCalendars, loadMicrosoftCalendars } from './role-edit/calendars.js';
 import { init as initCustomFields, initSortable as initCustomFieldsSortable, toggleFieldMore, addEventCustomField, removeEventCustomField, toggleEventFieldOptions, updateEventFieldFilterState, updateEventFieldRegexResult, gotoCustomFieldsTab, applyEventFieldRegexPreset } from './role-edit/custom-fields.js';
@@ -638,200 +640,14 @@ window.viewMap = viewMap;
 
 // The translation switch (Details): turning it off asks first, and the target never offers the
 // language the schedule is written in.
-                        document.addEventListener('DOMContentLoaded', function () {
-                            var toggle = document.getElementById('translation_enabled');
-                            var wrapper = document.getElementById('translation-language-wrapper');
-                            var authored = document.getElementById('language_code');
-                            var target = document.getElementById('translation_language_code');
-                            if (!toggle || !wrapper || !target) return;
-
-                            // A choice that is no longer offered (the language it is written in)
-                            // goes back to the suggestion, else to "Choose a language": never to
-                            // the first language in the list.
-                            function ensureValidTarget() {
-                                var sel = target.options[target.selectedIndex];
-                                if (!sel || sel.disabled) {
-                                    var suggested = target.dataset.suggested
-                                        ? Array.from(target.options).find(function (o) { return o.value === target.dataset.suggested && !o.disabled; })
-                                        : null;
-                                    target.value = suggested ? suggested.value : '';
-                                    target.dispatchEvent(new Event('change', { bubbles: true }));
-                                }
-                            }
-
-                            // Turning translation off sets the target back to the authored language,
-                            // which discards every stored translation for this schedule (including
-                            // hand-written custom field / label overrides). Confirm before losing them.
-                            var disableWarning = RoleEditConfig.t.translation_disable_warning_u;
-                            var wasEnabled = toggle.checked;
-
-                            toggle.addEventListener('change', function () {
-                                if (wasEnabled && !this.checked && !window.confirm(disableWarning)) {
-                                    this.checked = true;
-
-                                    return;
-                                }
-                                wrapper.classList.toggle('hidden', !this.checked);
-                                if (this.checked) ensureValidTarget();
-                            });
-
-                            // The target picker must never offer the authored language (can't translate X->X).
-                            if (authored) {
-                                authored.addEventListener('change', function () {
-                                    var val = this.value;
-                                    Array.from(target.options).forEach(function (o) {
-                                        var isAuthored = (o.value === val);
-                                        o.hidden = isAuthored;
-                                        o.disabled = isAuthored;
-                                    });
-                                    ensureValidTarget();
-                                });
-                            }
-                        });
+initTranslationSwitch(RoleEditConfig.translationSetup);
 
 // The glossary row (Details): add and remove terms, and what Save will translate again.
-                        document.addEventListener('DOMContentLoaded', function () {
-                            var row = document.querySelector('button[data-row-group="details"][data-tab="glossary"]');
-                            var pane = document.getElementById('details-tab-glossary');
-                            var list = document.getElementById('glossary-items');
-                            var add = document.getElementById('add-glossary-term');
-                            var template = document.getElementById('glossary-row-template');
-                            var toggle = document.getElementById('translation_enabled');
-                            if (! row || ! pane || ! list || ! add || ! template) return;
-
-                            // The second box names the language "Translate into" shows, before Save too.
-                            var picker = document.getElementById('translation_language_code');
-                            function languageChanged() {
-                                var option = picker && picker.options[picker.selectedIndex];
-                                var name = option && option.value ? option.textContent.trim() : '';
-                                if (! name) {
-                                    return;
-                                }
-                                var head = document.querySelector('[data-glossary-language]');
-                                if (head) {
-                                    head.textContent = name;
-                                }
-                                var label = (list.dataset.label || '').replace('__LANGUAGE__', name);
-                                document.querySelectorAll('#glossary-items [name$="[translation]"], #glossary-row-template').forEach(function (node) {
-                                    (node.content ? node.content.querySelectorAll('[data-glossary-field="translation"]') : [node]).forEach(function (input) {
-                                        input.setAttribute('aria-label', label);
-                                    });
-                                });
-                            }
-                            if (picker) {
-                                picker.addEventListener('change', languageChanged);
-                            }
-
-                            // The hint under the translation switch opens this row.
-                            var hint = document.querySelector('[data-open-glossary]');
-                            if (hint) {
-                                hint.addEventListener('click', function (event) {
-                                    event.preventDefault();
-                                    if (window.FormKit && window.FormKit.openFromHash) {
-                                        window.FormKit.openFromHash('#details-tab-glossary');
-                                    }
-                                    row.scrollIntoView({ block: 'start', behavior: 'smooth' });
-                                });
-                            }
-
-                            // Only while the schedule offers a second language. Heard after the
-                            // switch's own listener above, which may put it back on.
-                            if (toggle) {
-                                toggle.addEventListener('change', function () {
-                                    row.hidden = ! toggle.checked;
-                                    if (! toggle.checked) {
-                                        pane.hidden = true;
-                                        row.setAttribute('aria-expanded', 'false');
-                                    }
-                                });
-                            }
-
-                            function rows() {
-                                return Array.prototype.slice.call(list.querySelectorAll('[data-list-row]'));
-                            }
-                            function state() {
-                                return JSON.stringify(rows().map(function (item) {
-                                    return Array.prototype.slice.call(item.querySelectorAll('input')).map(function (input) { return input.value.trim(); });
-                                }).filter(function (pair) { return pair[0] !== ''; }));
-                            }
-                            function syncAdd() {
-                                add.hidden = rows().length >= Number(add.dataset.max || 100);
-                            }
-
-                            // Save says what it will do: what uses a changed term is translated again.
-                            var saved = state();
-                            var says = RoleEditConfig.t.glossary_says_retranslate_u;
-                            function tell() {
-                                document.dispatchEvent(new CustomEvent('formkit:says', { detail: { key: 'glossary', text: state() === saved ? '' : says } }));
-                            }
-
-                            var next = Number(list.dataset.glossaryNext || 0);
-                            add.addEventListener('click', function () {
-                                var item = template.content.firstElementChild.cloneNode(true);
-                                item.querySelectorAll('[data-glossary-field]').forEach(function (input) {
-                                    input.name = 'glossary[' + next + '][' + input.dataset.glossaryField + ']';
-                                });
-                                next++;
-                                list.appendChild(item);
-                                item.querySelector('input').focus();
-                                syncAdd();
-                            });
-                            list.addEventListener('click', function (event) {
-                                var remove = event.target.closest('[data-action="remove-glossary-term"]');
-                                if (remove) {
-                                    remove.closest('[data-list-row]').remove();
-                                    syncAdd();
-                                    tell();
-                                }
-                            });
-                            list.addEventListener('input', tell);
-                            syncAdd();
-                        });
+initGlossary(RoleEditConfig.translationSetup);
 
 // Merge venue: the preview asked before the merge (the page prints it for an unclaimed venue with
 // candidates).
-if (RoleEditConfig.mergeVenueOn) {
-                (function() {
-                    var form = document.getElementById('merge-venue-form');
-                    var button = document.getElementById('merge-venue-button');
-                    var select = document.getElementById('merge_target_subdomain');
-                    if (!form || !button || !select) return;
-
-                    button.addEventListener('click', function() {
-                        var targetSubdomain = select.value;
-                        if (!targetSubdomain) {
-                            alert(RoleEditConfig.t.please_select);
-                            return;
-                        }
-
-                        var previewUrl = RoleEditConfig.mergePreviewUrl + encodeURIComponent(targetSubdomain);
-                        fetch(previewUrl, {
-                            headers: { 'Accept': 'application/json' },
-                        })
-                        .then(function(res) { return res.json().then(function(body) { return { ok: res.ok, body: body }; }); })
-                        .then(function(result) {
-                            if (!result.ok) {
-                                alert(result.body.error || RoleEditConfig.t.an_error_occurred);
-                                return;
-                            }
-                            var msg = RoleEditConfig.t.confirm_merge_venue
-                                .replace(':count', result.body.event_count)
-                                .replace(':source', result.body.source_name)
-                                .replace(':target', result.body.target_name);
-                            if (result.body.overlap_count > 0) {
-                                msg += '\n\n' + RoleEditConfig.t.merge_overlap_warning
-                                    .replace(':count', result.body.overlap_count);
-                            }
-                            if (confirm(msg)) {
-                                form.submit();
-                            }
-                        })
-                        .catch(function() {
-                            alert(RoleEditConfig.t.an_error_occurred);
-                        });
-                    });
-                })();
-}
+initMergeVenue(RoleEditConfig.mergeVenueSetup);
 
 // Gift cards (Tickets): the amounts list and the purchase link's Copy (printed on a saved schedule).
 if (RoleEditConfig.roleExists) {
