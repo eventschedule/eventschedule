@@ -200,7 +200,10 @@ class ScheduleGalleryJourneyTest extends DuskTestCase
             $this->addPhoto($browser);
             $browser->waitUntil('window.__held.length === 1', 20);
 
-            // Saved from another tab.
+            // Another row of Page content opened, so Gallery's is closed; then saved from another tab.
+            $browser->script('document.querySelector(\'button[data-row-group="page"][data-tab="videos"]\').click();');
+            $browser->pause(300);
+            $this->assertTrue((bool) $this->js($browser, 'document.getElementById("page-tab-gallery").hidden'), 'sanity check: the gallery row is closed');
             $browser->script('document.querySelector(\'a[data-section="section-details"]\').click();');
             $browser->waitUntil('document.getElementById("section-details").style.display === "block"', 10);
             $this->assertFalse((bool) $this->js($browser, '! document.getElementById("page-tab-gallery").hidden && document.getElementById("page-tab-gallery").offsetParent !== null'));
