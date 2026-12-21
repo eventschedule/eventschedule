@@ -10,10 +10,13 @@ use App\Models\BackupJob;
 use App\Models\NewsletterUnsubscribe;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
+use App\Models\UsageDaily;
 use App\Models\User;
+use App\Services\Admin\UsageTrackingService;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
 use App\Services\Ticketing\AudienceOptIn;
+use App\Utils\HoneypotUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Events\RouteMatched;
@@ -390,6 +393,31 @@ class SubscriberReviewTest extends TestCase
 
         $this->assertSame(0, RoleSubscriber::count());
         Queue::assertNothingPushed();
+    }
+
+    public function test_each_sign_up_check_is_counted_for_its_schedule(): void
+    {
+        Queue::fake();
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $count = fn (string $operation) => (int) UsageDaily::where('operation', $operation)->where('role_id', $this->role->id)->sum('count');
+
+        // No challenge on the install: nothing to count.
+        config(['app.hosted' => true, 'services.turnstile.site_key' => null, 'services.turnstile.secret_key' => null]);
+        $this->join(json: true)->assertJson(['success' => true]);
+        $this->assertSame(0, (int) UsageDaily::where('operation', 'like', 'signup_%')->sum('count'));
+
+        // With one, a sign-up that sends no answer is refused AND counted, on a custom domain too.
+        config(['services.turnstile.site_key' => 'site', 'services.turnstile.secret_key' => 'secret', 'app.is_testing' => false]);
+        $this->join(['email' => 'two@fans.test'], json: true)->assertJson(['success' => false]);
+        $this->onACustomDomain();
+        $this->join(['email' => 'three@fans.test', 'cf-turnstile-response' => ''], json: true)->assertJson(['success' => false]);
+        $this->assertSame(2, $count(UsageTrackingService::SIGNUP_CAPTCHA_NO_TOKEN));
+
+        // The honeypot is counted apart, before the challenge is asked.
+        $this->join(['email' => 'four@fans.test', HoneypotUtils::FIELD => 'http://spam.test'], json: true)->assertJson(['success' => false]);
+        $this->assertSame(1, $count(UsageTrackingService::SIGNUP_HONEYPOT));
+        $this->assertSame(2, $count(UsageTrackingService::SIGNUP_CAPTCHA_NO_TOKEN));
+        $this->assertSame(0, $count(UsageTrackingService::SIGNUP_CAPTCHA_PASSED) + $count(UsageTrackingService::SIGNUP_CAPTCHA_REJECTED));
     }
 
     public function test_the_challenge_frame_is_only_there_with_keys(): void

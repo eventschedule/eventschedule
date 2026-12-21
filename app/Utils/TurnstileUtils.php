@@ -52,7 +52,27 @@ class TurnstileUtils
     /** The answer to a sign-up's challenge, from whichever host it was posted to. */
     public static function passesForSignup(mixed $token): bool
     {
-        return ! self::guardsSignups() || config('app.is_testing') || self::verify(is_string($token) ? $token : null);
+        return in_array(self::signupOutcome($token), ['off', 'passed'], true);
+    }
+
+    /**
+     * What became of a sign-up's challenge: 'off' (no challenge here), 'passed', 'no_token' (the
+     * page sent no answer: the widget never ran, never finished, or a script posted the form
+     * without it) or 'rejected' (Cloudflare refused the answer, or could not be asked). Counted per
+     * schedule by RoleSubscriberController, because a refusal is otherwise invisible: from
+     * 2026-12-08 confirmed sign-ups fell and nothing said whether people or bots were refused.
+     */
+    public static function signupOutcome(mixed $token): string
+    {
+        if (! self::guardsSignups() || config('app.is_testing')) {
+            return 'off';
+        }
+
+        if (! is_string($token) || $token === '') {
+            return 'no_token';
+        }
+
+        return self::verify($token) ? 'passed' : 'rejected';
     }
 
     /**

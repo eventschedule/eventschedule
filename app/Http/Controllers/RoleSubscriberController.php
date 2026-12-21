@@ -14,6 +14,7 @@ use App\Rules\NoFakeEmail;
 use App\Services\Accounts\FirstPassword;
 use App\Services\Accounts\StubAccountUtils;
 use App\Services\Admin\AuditService;
+use App\Services\Admin\UsageTrackingService;
 use App\Services\Analytics\GuestFunnel;
 use App\Services\Audience\ManageLink;
 use App\Services\Audience\SubscriberAccount;
@@ -192,15 +193,36 @@ class RoleSubscriberController extends Controller
     private function refuseBot(Request $request, string $subdomain)
     {
         if (HoneypotUtils::isTripped($request)) {
+            $this->countSignupCheck(UsageTrackingService::SIGNUP_HONEYPOT, $subdomain);
+
             return $this->respond($request, $subdomain, __('messages.invalid_request'), false);
         }
 
         // The challenge, where the install has one (issue #144), on a custom domain too.
-        if (! TurnstileUtils::passesForSignup($request->input('cf-turnstile-response'))) {
+        $outcome = TurnstileUtils::signupOutcome($request->input('cf-turnstile-response'));
+
+        if ($outcome !== 'off') {
+            $this->countSignupCheck(match ($outcome) {
+                'passed' => UsageTrackingService::SIGNUP_CAPTCHA_PASSED,
+                'no_token' => UsageTrackingService::SIGNUP_CAPTCHA_NO_TOKEN,
+                default => UsageTrackingService::SIGNUP_CAPTCHA_REJECTED,
+            }, $subdomain);
+        }
+
+        if (! in_array($outcome, ['off', 'passed'], true)) {
             return $this->respond($request, $subdomain, __('messages.turnstile_verification_failed'), false);
         }
 
         return null;
+    }
+
+    /**
+     * One more of a sign-up check's outcomes for the schedule asked (0 for a subdomain nobody has),
+     * on /admin/usage and in the growth export's `usage`. Hosted only, like every usage count.
+     */
+    private function countSignupCheck(string $operation, string $subdomain): void
+    {
+        UsageTrackingService::track($operation, (int) Role::where('subdomain', $subdomain)->value('id'));
     }
 
     /** The challenge alone, for a page on a host the site key does not cover (TurnstileUtils::frameUrl()). */
