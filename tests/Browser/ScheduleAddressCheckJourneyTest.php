@@ -191,7 +191,7 @@ class ScheduleAddressCheckJourneyTest extends DuskTestCase
     public function test_validate_asks_about_what_is_typed_and_says_each_answer(): void
     {
         $this->role('checkvenue', ['state' => 'IL', 'postal_code' => '62701', 'country_code' => 'de']);
-        $found = ['success' => true, 'data' => ['address1' => '1 Main St', 'city' => 'Springfield', 'state' => 'Illinois', 'postal_code' => '62704', 'formatted_address' => '1 Main St Springfield Illinois <62704>']];
+        $found = ['success' => true, 'data' => ['address1' => '1 Main St', 'city' => 'Springfield', 'state' => 'Illinois', 'postal_code' => '62704', 'formatted_address' => '1 Main St Springfield Illinois <b>62704</b>']];
 
         $this->browse(function (Browser $browser) use ($found) {
             $this->open($browser, 'checkvenue', 'section-address');
@@ -217,7 +217,7 @@ class ScheduleAddressCheckJourneyTest extends DuskTestCase
             ], $sent);
 
             $this->answer($browser, 200, $found);
-            $this->assertSame(['1 Main St Springfield Illinois <62704>', true, true], $this->check($browser));
+            $this->assertSame(['1 Main St Springfield Illinois <b>62704</b>', true, true], $this->check($browser));
 
             // Asked again: Accept goes while the page waits, and a refusal does not bring it back.
             $this->press($browser, 'validate_button');
