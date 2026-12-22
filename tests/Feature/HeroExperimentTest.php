@@ -723,9 +723,9 @@ class HeroExperimentTest extends TestCase
     private const ONE_ARM = ['promote_sell' => self::ROUND_THREE['promote_sell']];
 
     /**
-     * The page round waiting to go live (HeroExperiment::NEW_PAGE_ROUND): today's page against the
-     * new homepage, each with its own hero. Until it is approved the site runs ONE_ARM, so these
-     * tests run it through useVariants().
+     * The page round these tests were written against (HeroExperiment::NEW_PAGE_ROUND, 2026-11): two
+     * pages, each with its own hero, run through useVariants(). The round the site runs is
+     * HeroExperiment::PAIR_ROUND, which HomepagePairTest holds.
      */
     private const PAGE_ROUND = HeroExperiment::NEW_PAGE_ROUND;
 
@@ -802,31 +802,46 @@ class HeroExperimentTest extends TestCase
 
     /*
      * The site's own variants, then a page round (two homepages, split evenly, ended by a person):
-     * its counting and its end. Only one homepage is in the app, so no test prints a second.
+     * its counting and its end. What the two look like in one document is HomepagePairTest's.
      */
 
     /**
-     * The site runs one homepage under one headline, a baseline: served by the server, still picked
-     * and counted under a key of its own, and never credited with the round before it.
+     * The site runs today's homepage against the one before it, evenly, under keys of their own: nobody
+     * from the rounds before is carried into either.
      */
-    public function test_the_site_runs_one_homepage_and_counts_it(): void
+    public function test_the_site_runs_two_homepages_evenly(): void
     {
         HeroExperiment::useVariants(null);
 
-        $this->assertSame(HeroExperiment::LIGHTS_ROUND, HeroExperiment::VARIANTS);
-        $this->assertSame(['lights_sell'], array_keys(HeroExperiment::VARIANTS));
-        $this->assertSame('lights_sell', HeroExperiment::DEFAULT);
-        $this->assertSame(['lights_sell' => 1.0], HeroExperiment::forPage()['weights']);
-        $this->assertFalse(HeroExperiment::isFixed());
+        $this->assertSame(['pair_lights', 'pair_classic'], array_keys(HeroExperiment::PAIR_ROUND));
+        $this->assertSame(HeroExperiment::PAIR_ROUND, HeroExperiment::VARIANTS);
+        $this->assertSame('pair_lights', HeroExperiment::DEFAULT);
+        $this->assertTrue(HeroExperiment::isFixed());
+
+        $page = HeroExperiment::forPage();
+        $this->assertSame(['pair_lights' => 0.5, 'pair_classic' => 0.5], $page['weights']);
+        $this->assertSame(['pair_lights' => 'new', 'pair_classic' => 'full'], $page['pages']);
+        $this->assertSame('new', $page['page']);
+        $this->assertTrue($page['both']);
+
+        foreach (['pair_lights', 'pair_classic'] as $key) {
+            $this->beacon(['variant' => $key, 'event' => 'view'])->assertNoContent();
+        }
+        foreach (['lights_sell', 'home_today'] as $retired) {
+            $this->beacon(['variant' => $retired, 'event' => 'view'])->assertStatus(422);
+        }
+    }
+
+    /** One homepage under one headline has nothing to swap, and a headline that names no page is today's. */
+    public function test_a_round_of_one_headline_prints_todays_homepage_alone(): void
+    {
+        HeroExperiment::useVariants(HeroExperiment::LIGHTS_ROUND);
 
         $html = $this->get('/')->assertOk()->getContent();
         $this->assertSame(1, substr_count($html, '<h1'));
-        $this->assertStringContainsString('data-hero="l1">'.e(HeroExperiment::VARIANTS['lights_sell']['line1']).'<', $html);
-        // Nothing to swap with one headline, so nothing is printed to swap it.
+        $this->assertStringContainsString('data-hm-name', $html);
+        $this->assertStringNotContainsString('<template', $html);
         $this->assertStringNotContainsString('window.esHeroCopy);', $html);
-
-        $this->beacon(['variant' => 'lights_sell', 'event' => 'view'])->assertNoContent();
-        $this->beacon(['variant' => 'home_today', 'event' => 'view'])->assertStatus(422);
     }
 
     /** With several headlines the pick is written over the default right after it is parsed. */

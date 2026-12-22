@@ -23,9 +23,13 @@ class MarketingController extends Controller
      */
     public function index()
     {
+        $hero = HeroExperiment::forPage();
+
         return view('marketing.index', [
             'discoverEvents' => DiscoveryWalls::home(),
-            'hero' => HeroExperiment::forPage(),
+            // The homepage before this one, while the test between them runs (home-classic).
+            'classicEvents' => $hero['both'] || $hero['page'] === HeroExperiment::PAGE_FULL ? DiscoveryWalls::classic() : collect(),
+            'hero' => $hero,
             // The operator's quotes, nexus only: the homepage elsewhere is a selfhost's own.
             'homeQuotes' => config('app.is_nexus') ? HomeQuotes::forPage() : [],
         ]);

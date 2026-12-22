@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 use Tests\Feature\Concerns\CreatesScheduleData;
+use Tests\Support\HomepageHtml;
 use Tests\TestCase;
 
 /**
@@ -35,7 +36,7 @@ class HomepageTest extends TestCase
 
     private function html(): string
     {
-        return $this->get('/')->assertOk()->getContent();
+        return HomepageHtml::today($this->get('/')->assertOk()->getContent());
     }
 
     private function xpath(?string $html = null): \DOMXPath

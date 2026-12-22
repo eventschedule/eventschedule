@@ -10,11 +10,24 @@
     because a social sign-in from there creates accounts, and runs as the link is pressed because
     homepage.js rewrites those links while the visitor types. With two headlines or more,
     home-sign prints the default and a script right after it sets the pick's own (esHeroCopy).
+
+    A PAGE round (a variant names its page) decides here, in the head, which of the two homepages is
+    built: window.esHome, read by marketing/index. ?home=new or ?home=old shows that page to whoever
+    asks, a signed-in visitor too: nothing is picked, stored, beaconed or put on a link.
 --}}
+@if ($hero['both'])
+    <script {!! nonce_attr() !!}>
+        window.esHomeAsked = { 'new': 'new', old: 'full', full: 'full' }[(location.search.match(/[?&]home=(new|old|full)(?:&|$)/) || [])[1]];
+        window.esHome = window.esHomeAsked || 'new';
+    </script>
+@endif
 @guest
     @if ($hero['running'])
         <script {!! nonce_attr() !!}>
             (function () {
+                if (window.esHomeAsked) {
+                    return;
+                }
                 try {
                     var variants = @json($hero['variants']);
                     var weights = @json($hero['weights']);
@@ -52,6 +65,9 @@
 
                     window.esHero = { key: key, fresh: fresh };
                     window.esHeroCopy = variants[key];
+                    @if ($hero['both'])
+                        window.esHome = @json($hero['pages'])[key];
+                    @endif
 
                     var send = function (event) {
                         var body = JSON.stringify({ variant: key, event: event });
@@ -107,20 +123,3 @@
         </script>
     @endif
 @endguest
-{{-- Motion gate: hidden pre-reveal states apply only with this class, so a visitor without script or
-     with motion off, and a crawler, always sees everything. --}}
-<script {!! nonce_attr() !!}>
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        document.documentElement.classList.add('es-anim');
-    }
-    {{-- On a phone the cookie question covers the box for a name and the way to sign up, so there it is asked once the page is moved (home-styles). Nothing optional is set until it is answered. --}}
-    (function (root) {
-        root.classList.add('hm-first-look');
-        window.addEventListener('scroll', function moved() {
-            if (window.scrollY > 40 && !document.querySelector('[data-hm].is-reading') && !document.querySelector('.hm input:focus')) {
-                window.removeEventListener('scroll', moved);
-                root.classList.remove('hm-first-look');
-            }
-        }, { passive: true });
-    })(document.documentElement);
-</script>

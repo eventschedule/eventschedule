@@ -471,17 +471,20 @@ has to stay that way:
 - The weights baked into a cached page are up to ~20 minutes old (the app caches the
   evaluation for 10 minutes, the edge the page for 10 more). That is fine: they move slowly.
 
-**A page round** (2026-11-18 to 2026-12-22) tested two whole homepages the same way. Both pages
-are gone, and `marketing/index` prints one page; what is kept is the counting (`HeroExperiment`: a
-variant's `page`, the even split, `end()`, the card on `/admin/growth`). A next one has to keep to
-what made the last one cacheable:
+**A page round** tests two whole homepages the same way. The one running (from 2026-12-22,
+`HeroExperiment::PAIR_ROUND`) sets today's homepage against the one before it
+(`marketing/partials/home-classic`):
 
-- Both pages are printed in one document at one URL, and the picker, ahead of both, says which is
-  shown before either is parsed, by rules that are in the head. Never a second address, a redirect
+- Both pages are printed in one document at one URL, and the picker, in the head, says which of them
+  the browser builds (`window.esHome`) before either is parsed. Never a second address, a redirect
   or a swap after load, and never a pick made by the server: the stored copy would show one page to
   everyone.
-- One `<h1>`, no id twice, and pictures both pages show asked for once.
-- A preview parameter shows a page to whoever asks and beacons nothing.
+- The page not picked stays inside a `<template>`: not drawn, not run, its pictures not fetched, its
+  ids and styles not in the way. The old page is printed in one. Today's is closed off by an opening
+  tag that an inline script writes only for a visitor given the old page, so a crawler and a visitor
+  with no script have today's.
+- `/?home=new` and `/?home=old` show that page to whoever asks (links for a partner) and beacon
+  nothing. The parameter is read in the browser, and the canonical address stays `/`.
 - A person ends the round, and from the next request the server prints the kept page alone; purge
   `/` to make it immediate.
 

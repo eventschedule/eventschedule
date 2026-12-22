@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
 use Illuminate\View\ViewException;
 use Symfony\Component\Process\Process;
+use Tests\Support\HomepageHtml;
 use Tests\TestCase;
 
 /**
@@ -140,7 +141,7 @@ class TicketFeesTest extends TestCase
     public function test_every_calculator_renders_the_ticket_fees_totals(): void
     {
         foreach (self::PAGES as $path) {
-            $html = $this->get($path)->assertOk()->getContent();
+            $html = HomepageHtml::today($this->get($path)->assertOk()->getContent());
 
             $this->assertSame(1, preg_match('/data-fee-tickets="(\d+)"/', $html, $tickets), "{$path} names no ticket count");
             $this->assertSame(1, preg_match('/data-fee-price="(\d+(?:\.\d+)?)"/', $html, $price), "{$path} names no ticket price");
