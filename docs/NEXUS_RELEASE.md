@@ -9,7 +9,7 @@ selfhosters update from is a **separate, later act** - see [Selfhost release](#s
 
 ## Production runs the `hosted` branch, and it moves only with the owner's go-ahead (since 2026-12-20)
 
-The freeze of 2026-11-30 ended with the deploy of 2026-12-20: production runs the refactor campaign. Since 2026-12-21 `hosted` points at `187d406bb` (`main`, CI green; the commits before it are tagged `hosted-before-2026-12-21d` (`77b6c9b8f`), `hosted-before-2026-12-21c` (`fe18fe884`), `-21b` (`60a725032`) and `hosted-before-2026-12-21` (`ff4adde0c`)). Before that it pointed at `ff4adde0c`, which is `main`'s `7a8d70e88` (rehearsed in hosted mode, CI green three times, deployed 2026-12-20 05:05 UTC) plus the OpenAI model fix of issue #150 (deployed 07:20 UTC). The commit before it is tagged `hosted-before-2026-12-20`.
+The freeze of 2026-11-30 ended with the deploy of 2026-12-20: production runs the refactor campaign. Since 2026-12-22 `hosted` points at `98cd471a5` (`main`, CI green: the homepage written again and page designs; the commits before it are tagged `hosted-before-2026-12-22` (`187d406bb`), `hosted-before-2026-12-21d` (`77b6c9b8f`), `hosted-before-2026-12-21c` (`fe18fe884`), `-21b` (`60a725032`) and `hosted-before-2026-12-21` (`ff4adde0c`)). Before that it pointed at `ff4adde0c`, which is `main`'s `7a8d70e88` (rehearsed in hosted mode, CI green three times, deployed 2026-12-20 05:05 UTC) plus the OpenAI model fix of issue #150 (deployed 07:20 UTC). The commit before it is tagged `hosted-before-2026-12-20`.
 
 - **The app spec builds `hosted`** for both components (`eventschedule` and `scheduler`), with `deploy_on_push` off, so a push to `hosted` deploys nothing by itself. The spec is not changed to deploy: a spec PUT can redeploy the commit already built.
 - **A deploy:** pick a `main` commit whose CI is green; tag the current `hosted` commit (`hosted-before-<date>`) and push the tag; `git push origin <sha>:hosted --force-with-lease=hosted:<old sha>`; `POST /v2/apps/$APP/deployments` with `{}`; read each component's build log for the PHP version it installed (the buildpack takes the newest PHP that composer's `^8.2` allows, so a new PHP minor can arrive with any deploy); wait for ACTIVE; then the checks under "Every deploy". The web container's run command migrates.
@@ -33,7 +33,7 @@ pre-flight, P9 to P11 are v1.0.132's, and steps 1 to 9 are v1.0.130's runbook.
 
 | Version | Tagged | What it needs from you |
 |---|---|---|
-| [Unreleased](#unreleased-the-homepage-written-again-2026-12-22) | not yet | `migrate` (one column); before: note the Homepage test card's numbers; after: purge `/`, then try the page on a phone |
+| [Released](#released-the-homepage-written-again-2026-12-22) | live 2026-12-22 | `migrate` (one column); before: note the Homepage test card's numbers; after: purge `/`, then try the page on a phone |
 | [Unreleased](#unreleased-the-participants-tab-booking-details-issue-142-2026-11-28) | not yet | One migration (in the start command); check the Space grants no public read; after: upload a PDF on a test venue's participant and refuse a 6 MB file |
 | [Unreleased](#unreleased-guest-portal-redesign-2026-11-22) | not yet | One migration (in the start command); after: look at a schedule page, an event page and a checkout on a phone and a laptop |
 | [Unreleased](#unreleased-other-sites-on-browse-the-homepage-test-against-a-new-page-no-jquery-2026-11-18) | not yet | One migration (in the start command); before: check the site's custom header and footer code for jQuery; after: purge `/` at the edge, look at `/?home=new`, `/browse` and `/admin` |
@@ -117,7 +117,7 @@ included.
 A new secret goes in the console as an **encrypted, app-level** variable, never in a stored spec
 file.
 
-## Unreleased: the homepage, written again (2026-12-22)
+## Released: the homepage, written again (2026-12-22)
 
 **What ships:** a new `/`. The visitor's name is lit up as a sign (WebGL, with a plain
 glow where there is none), and that name and its light run through a working example of their page,
