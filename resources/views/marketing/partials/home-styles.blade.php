@@ -302,6 +302,65 @@
     }
 
     {{-- ---- The film ---- --}}
+    #hp .hm-film { padding-block: clamp(44px, 4.4vw, 68px) 0; }
+    #hp .hm-film-hd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 32px; margin-bottom: clamp(18px, 1.8vw, 26px); }
+    #hp .hm-film-hd p { font-size: 18px; color: #c9d3e3; }
+    #hp .hm-reel { position: relative; aspect-ratio: 16/9; border-radius: 18px; overflow: hidden; background: #05070d; box-shadow: 0 0 0 1px #2b3549, 0 0 110px -30px var(--f1); }
+    #hp .hm-reel :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #hp .hm-reel video { opacity: 0; transition: opacity .3s; }
+    #hp .hm-reel.is-playing video { opacity: 1; }
+    #hp .hm-reel a { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: clamp(12px, 2.4vw, 32px); border-radius: inherit; text-decoration: none; }
+    #hp .hm-reel a:focus-visible { outline-offset: -6px; }
+    #hp .hm-reel a span { display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 26px 0 18px; border-radius: 12px; background: #fff; color: #05070d; font-size: 18px; font-variation-settings: 'wght' 700; box-shadow: 0 14px 40px -8px rgba(0, 0, 0, .8); transition: background .2s; }
+    #hp .hm-reel a:hover span { background: var(--f1); }
+    #hp .hm-reel a svg { width: 26px; height: 26px; }
+    #hp .hm-reel button { position: absolute; top: 14px; inset-inline-end: 14px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px; background: rgba(5, 7, 13, .72); color: #fff; }
+    #hp .hm-reel button[hidden] { display: none; }
+    #hp .hm-reel button:hover { background: #2b3549; }
+    #hp .hm-reel button svg { width: 20px; height: 20px; }
+    #hp .hm-reel button:not(.is-held) .is-go,
+    #hp .hm-reel button.is-held .is-hold { display: none; }
+    @@media (max-width: 760px) {
+        {{-- on a phone the picture is small, so its button stands under it --}}
+        #hp .hm-film { padding-bottom: 72px; }
+        #hp .hm-reel { overflow: visible; }
+        #hp .hm-reel :is(img, video) { border-radius: 14px; }
+        #hp .hm-reel a { padding: 0; }
+        #hp .hm-reel a span { width: 100%; justify-content: center; transform: translateY(calc(100% + 12px)); box-shadow: none; }
+        #hp .hm-reel button { top: 8px; inset-inline-end: 8px; }
+    }
+
+    {{-- ---- What it does ---- --}}
+    #hp .hm-bill { padding-block: clamp(64px, 9vw, 128px); }
+    #hp .hm-bill h2 { margin-bottom: clamp(32px, 4.4vw, 64px); }
+    #hp .hm-act { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px clamp(32px, 4.4vw, 64px); padding-block: clamp(32px, 3.6vw, 52px); border-top: 1px solid var(--rule); }
+    #hp .hm-act h3 { font-size: clamp(56px, 7.4vw, 108px); line-height: .84; letter-spacing: -.06em; font-variation-settings: 'wght' 900; color: var(--f1); }
+    #hp .hm-act ul { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(24px, 3vw, 44px); }
+    #hp .hm-act h4 { font-size: 22px; line-height: 1.25; letter-spacing: -.02em; font-variation-settings: 'wght' 800; }
+    #hp .hm-act h4 a { color: #fff; text-decoration: underline; text-decoration-color: #5d6b83; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+    #hp .hm-act h4 a:hover { text-decoration-color: var(--f1); text-decoration-thickness: 2px; }
+    #hp .hm-act h4 small { margin-inline-start: 6px; font-size: 15px; letter-spacing: 0; font-variation-settings: 'wght' 600; color: var(--f1); white-space: nowrap; }
+    #hp .hm-act p { margin-top: 8px; font-size: 17px; line-height: 1.5; color: #c9d3e3; text-wrap: pretty; }
+    #hp .hm-also-on { padding-top: clamp(32px, 3.6vw, 52px); border-top: 1px solid var(--rule); text-align: center; }
+    #hp .hm-also-on h3 { font-size: 20px; font-variation-settings: 'wght' 700; }
+    #hp .hm-also-on ul { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 .5em; margin: clamp(16px, 2vw, 28px) auto; font-size: clamp(22px, 2.5vw, 36px); line-height: 1.24; letter-spacing: -.035em; text-transform: uppercase; }
+    #hp .hm-also-on li { font-variation-settings: 'wght' 900; }
+    #hp .hm-also-on li:nth-child(-n+2) { font-size: 1.7em; line-height: 1.06; }
+    #hp .hm-also-on li a { display: block; padding-block: 2px; color: #fff; text-decoration: none; }
+    #hp .hm-also-on li:nth-child(even) a { color: var(--f1); }
+    #hp .hm-also-on li a:hover { text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .14em; }
+    #hp .hm-also-on p { color: #c9d3e3; }
+    #hp .hm-also-on p a { display: inline; color: #fff; }
+    @@media (max-width: 900px) {
+        #hp .hm-act { grid-template-columns: minmax(0, 1fr); }
+    }
+    @@media (max-width: 760px) {
+        #hp .hm-act ul { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+        #hp .hm-also-on ul { font-size: 24px; gap: 0 .42em; line-height: 1.35; }
+        #hp .hm-also-on li:nth-child(-n+2) { font-size: min(1.35em, 7.6vw); line-height: 1.25; }
+    }
+
+    {{-- ---- The tour, in a window of its own ---- --}}
     #hp .hm-cinema { width: min(1100px, calc(100vw - 32px)); max-width: none; margin: auto; padding: 0; border: 0; border-radius: 16px; background: #04060c; color: #fff; overflow: hidden; }
     #hp .hm-cinema::backdrop { background: rgba(4, 6, 12, .86); }
     #hp .hm-cinema > div { aspect-ratio: 16/9; max-height: calc(100svh - 110px); width: 100%; }

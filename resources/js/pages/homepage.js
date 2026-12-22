@@ -6,6 +6,7 @@
  * With motion off nothing moves by itself, and a change is drawn once.
  */
 import { Light, clamp, fitName, font } from '../lit-sign.js';
+import { initFilm } from './homepage/film.js';
 import { initFlyer } from './homepage/flyer.js';
 import { Room } from './homepage/room.js';
 import { initStreet } from './homepage/street.js';
@@ -648,36 +649,6 @@ function initPoster() {
     watch.observe(fields[1]);
 }
 
-/* ---- The film: nothing is asked of YouTube before it is pressed, and nothing plays on after ---- */
-
-function initFilm() {
-    const cinema = one('[data-hm-cinema]');
-    const screen = one('[data-hm-screen]');
-    const link = one('[data-hm-film]');
-    if (typeof cinema.showModal !== 'function') {
-        return;
-    }
-    link.addEventListener('click', (event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey) {
-            return;
-        }
-        event.preventDefault();
-        const film = document.createElement('iframe');
-        film.src = data.film;
-        film.title = 'Event Schedule in three minutes';
-        film.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
-        film.allowFullscreen = true;
-        screen.replaceChildren(film);
-        cinema.showModal();
-    });
-    cinema.addEventListener('close', () => screen.replaceChildren());
-    cinema.addEventListener('click', (event) => {
-        if (event.target === cinema) {
-            cinema.close();
-        }
-    });
-}
-
 /*
  * ---- The bar: the name, the light and the button, wherever no other button is ----
  *
@@ -887,7 +858,7 @@ function init() {
     initPresses();
     initTicket();
     initPoster();
-    initFilm();
+    initFilm(page, data.film, still);
     initBar();
     initStreet(one('[data-hm-street]'), still);
     initAdminPills();

@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 /**
- * The homepage's film: a link to the YouTube overview, which opens in a dialog on the page when it
- * is pressed (resources/js/pages/homepage.js). Until 2026-12-22 a 16 MB silent reel looped there.
+ * The homepage's film (marketing/partials/home-film): a silent cut of our own that plays while it is
+ * on screen, under a link to the YouTube overview, which opens in a dialog on the page when it is
+ * pressed (resources/js/pages/homepage/film.js).
  */
 class MarketingShowreelTest extends TestCase
 {
@@ -28,7 +30,7 @@ class MarketingShowreelTest extends TestCase
         $this->assertStringContainsString('youtube-nocookie.com\/embed\/'.$film[1].'?', $this->html());
     }
 
-    /** Nothing is fetched from YouTube, and no reel is downloaded, until the visitor presses. */
+    /** Nothing is fetched from YouTube until the visitor presses. */
     public function test_the_film_is_only_loaded_on_a_press(): void
     {
         $html = $this->html();
@@ -37,6 +39,26 @@ class MarketingShowreelTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/^<dialog[^>]*\sopen[\s>]/', $dialog[0]);
         $this->assertStringNotContainsString('<iframe', $dialog[0]);
         $this->assertStringNotContainsString('i.ytimg.com', $html);
-        $this->assertStringNotContainsString('<video', $html);
+        $this->assertStringNotContainsString('<iframe', $html);
+    }
+
+    /** The silent cut is 13 MB: the page names it, and only the script asks for it, once it is on screen. */
+    public function test_the_silent_cut_is_not_downloaded_with_the_page(): void
+    {
+        $html = $this->html();
+
+        $this->assertSame(1, preg_match_all('/<video\b[^>]*>(.*?)<\/video>/s', $html, $videos));
+        $this->assertSame('', trim($videos[1][0]), 'a <source> is fetched by the browser itself');
+        $this->assertStringContainsString('preload="none"', $videos[0][0]);
+        $this->assertDoesNotMatchRegularExpression('/\s(?:src|poster|autoplay)\b/', $videos[0][0]);
+
+        foreach (['wide', 'small'] as $cut) {
+            $this->assertSame(1, preg_match('/data-'.$cut.'="([^"?]+)/', $videos[0][0], $file));
+            $this->assertFileExists(public_path('videos/'.basename($file[1])));
+        }
+
+        // Its still waits as well, and somebody who asked for less motion keeps it.
+        $this->assertMatchesRegularExpression('/<img[^>]*showreel-poster[^>]*loading="lazy"/', $html);
+        $this->assertStringContainsString('let paused = still ||', File::get(resource_path('js/pages/homepage/film.js')));
     }
 }
