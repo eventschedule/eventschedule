@@ -435,7 +435,7 @@
 
         <div class="doc-callout doc-callout-tip">
             <div class="doc-callout-title">Tip</div>
-            <p>Sourced events count as yours almost everywhere: they show on your calendar and public page, in your <a href="{{ route('marketing.docs.event_graphics') }}" class="doc-link">event graphics</a>, and in your iCal and RSS feeds. The exception is the automatic digest to your <a href="#settings-notifications" class="doc-link">email subscribers</a>, which only covers events this schedule created itself. To drop a single one, open it and choose Remove from schedule; it stays gone even though the source is still connected. Removing the source itself takes its events with it and leaves anything you added by hand untouched.</p>
+            <p>Sourced events count as yours almost everywhere: they show on your calendar and public page, in your <a href="{{ route('marketing.docs.event_graphics') }}" class="doc-link">event graphics</a>, and in your iCal and RSS feeds. The exception is the automatic digest to your <a href="#settings-notifications" class="doc-link">email subscribers</a>, which only covers events this schedule created itself. You cannot drop a single event that somebody else runs: ask them to change it, or remove the source, which takes all of its events with it and leaves anything you added by hand untouched. An event you run yourself comes off when you open it from its own schedule and untick this one under Also list on, and it stays off even though the source is still connected.</p>
         </div>
     </section>
 
