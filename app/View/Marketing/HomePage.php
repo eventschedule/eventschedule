@@ -94,7 +94,6 @@ final class HomePage
             'street' => HomeStreet::stand($events),
             // What the script is handed: window.HomePage.
             'island' => [
-                'day' => LightsDesign::DAY,
                 'looks' => array_map(fn ($look) => ['lights' => $look['lights'], 'day' => $look['day']], $looks),
                 'kinds' => $kinds,
                 'fees' => $fees,

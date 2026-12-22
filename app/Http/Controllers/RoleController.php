@@ -118,7 +118,7 @@ class RoleController extends Controller
         // only a FIRST schedule gets it, and the first visit here after one exists discards it.
         // The look picked beside it goes the same way.
         if (! $firstSchedule) {
-            session()->forget(['signup_schedule_name', 'signup_schedule_look', 'signup_schedule_design', 'signup_schedule_style']);
+            session()->forget(['signup_schedule_name', 'signup_schedule_look', 'signup_schedule_design']);
         }
 
         // A first-run form, not the 9,680-line settings page. See role/create.blade.php for why
@@ -126,7 +126,7 @@ class RoleController extends Controller
         // interchangeable if this is ever reverted.
         return view('role/create', $page->load(
             auth()->user(), $type, $firstSchedule, session('signup_schedule_name'), session('signup_schedule_look'),
-            session('signup_schedule_design'), session('signup_schedule_style'), FlyerPage::find(ToolHandoff::waitingHandoff()['token'] ?? null),
+            session('signup_schedule_design'), FlyerPage::find(ToolHandoff::waitingHandoff()['token'] ?? null),
         ));
     }
 

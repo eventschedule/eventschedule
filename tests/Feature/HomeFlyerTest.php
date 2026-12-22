@@ -208,7 +208,7 @@ class HomeFlyerTest extends TestCase
 
     public function test_the_page_waits_with_its_flyer_and_leads_to_sign_up_with_its_name_and_design(): void
     {
-        $token = $this->token(['design' => 'classic', 'style' => 'mist']);
+        $token = $this->token(['design' => 'classic']);
 
         $page = FlyerPage::find($token);
         $this->assertSame(['Harbor Nights', 'classic', ['#e5572e', '#f6ca37', '#24f0ed']], [$page['name'], $page['design'], $page['colors']]);
@@ -217,9 +217,8 @@ class HomeFlyerTest extends TestCase
         $to = $this->get('/flyer-maker/start/'.$token)->assertRedirect()->headers->get('Location');
         $this->assertStringContainsString('schedule=harbor-nights', $to);
         $this->assertStringContainsString('design=classic', $to);
-        $this->assertStringContainsString('style=mist', $to);
         $this->actingAs($this->createOwner())->withSession([ToolHandoff::SESSION_KEY => $token])->get(route('new', ['type' => 'talent']))
-            ->assertOk()->assertSee('name="page_mode" value="mist"', false);
+            ->assertOk()->assertSee('name="page_design" value="classic"', false);
     }
 
     /** A flyer put on by the place it is at makes a venue, with its address filled in. */
@@ -240,7 +239,6 @@ class HomeFlyerTest extends TestCase
     {
         $this->keep(['title' => ''])->assertStatus(422);
         $this->keep(['design' => 'neon'])->assertStatus(422);
-        $this->keep(['style' => 'neon'])->assertStatus(422);
         $this->keep(['colors' => ['red']])->assertStatus(422);
         $this->keep(['colors' => ['#111111', '#222222', '#333333', '#444444']])->assertStatus(422);
         $this->keep(['image' => UploadedFile::fake()->create('flyer.jpg', 30)])->assertStatus(422);

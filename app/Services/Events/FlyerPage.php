@@ -2,14 +2,12 @@
 
 namespace App\Services\Events;
 
-use App\Models\GuestPageSetting;
 use App\Services\GuestPages\Aurora;
 use App\Services\GuestPages\LightsDesign;
 use App\Services\GuestPages\PageDesign;
 use App\Services\Schedules\NameMatch;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
 /**
  * A flyer dropped on the homepage: beside the event it announces, the page it was shown on there,
@@ -25,7 +23,6 @@ final class FlyerPage
             'page_name' => ['nullable', 'string', 'max:60'],
             'page_about' => ['nullable', 'string', 'max:120'],
             'design' => ['nullable', 'string', PageDesign::rule()],
-            'style' => ['nullable', 'string', Rule::in(GuestPageSetting::MODES)],
             'colors' => ['nullable', 'array', 'max:3'],
             'colors.*' => ['string', 'regex:/^#[0-9a-fA-F]{6}$/'],
         ] + FlyerHandoff::rules();
@@ -40,7 +37,6 @@ final class FlyerPage
             'name' => trim((string) ($validated['page_name'] ?? '')) ?: trim((string) $validated['title']),
             'about' => trim((string) ($validated['page_about'] ?? '')),
             'design' => $validated['design'] ?? LightsDesign::KEY,
-            'style' => $validated['style'] ?? null,
             'colors' => count($colors) === 3 ? $colors : [],
         ];
     }
@@ -49,7 +45,7 @@ final class FlyerPage
      * The page a waiting token carries, with its flyer, or null for anything else: a flyer from
      * the flyer maker, an agenda, one that has expired.
      *
-     * @return array{name: string, about: string, design: string, style?: string|null, colors: list<string>, flyer: array<string, mixed>}|null
+     * @return array{name: string, about: string, design: string, colors: list<string>, flyer: array<string, mixed>}|null
      */
     public static function find(mixed $token): ?array
     {

@@ -3,7 +3,6 @@
 namespace App\Services\GuestPages;
 
 use App\Models\Event;
-use App\Models\GuestPageSetting;
 use App\Models\Role;
 use App\Utils\ColorUtils;
 
@@ -16,9 +15,6 @@ use App\Utils\ColorUtils;
 final class LightsDesign
 {
     public const KEY = 'lights';
-
-    /** The page style (GuestPageSetting::MODES) of a schedule started from the homepage while that was light. */
-    public const DAY = 'mist';
 
     /** Posters under the sign where they are the whole programme, and where the list follows them. */
     public const POSTERS = 8;

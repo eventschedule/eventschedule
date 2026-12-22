@@ -132,7 +132,8 @@ only current variants, so the page round's two rows leave it.
 flyer's colours, and "Make it real" takes it through sign-up to a live schedule with the event on it.
 A schedule's page and its event pages have two designs (Style > Page design): Bold, the one on the homepage, and Calm,
 the page as it was. Every schedule that exists stays Calm; a sign-up from the homepage starts in the
-design it was looking at, light or dark as the site was (`?style=mist` when light, stored as the Page style).
+design it was looking at. The preview is a dark page in both, whatever the site around it is, as a
+new schedule is by itself.
 
 **Migration:** `2026_12_22_000000_add_page_design_to_guest_page_settings` (one column, small table).
 **Env, optional:** `MARKETING_FLYER_READS_PER_DAY` (300): how many flyers AI reads a day for everybody

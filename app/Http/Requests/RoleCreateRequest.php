@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use App\Actions\Schedules\CreateScheduleInput;
 use App\Actions\Schedules\ScheduleForm;
-use App\Models\GuestPageSetting;
 use App\Models\Role;
 use App\Rules\NoFakeEmail;
 use App\Rules\SquareImage;
@@ -89,7 +88,6 @@ class RoleCreateRequest extends FormRequest
             'background' => ['sometimes', 'string', Rule::in(Role::BACKGROUNDS)],
             'aurora_palette' => ['nullable', 'string', Rule::in(array_merge(array_keys(Aurora::PALETTES), Aurora::SPECIAL_PALETTES))],
             'page_design' => ['nullable', 'string', PageDesign::rule()],
-            'page_mode' => ['nullable', 'string', Rule::in(GuestPageSetting::MODES)],
             'publish_flyer' => ['nullable', 'string', 'max:64'],
             'aurora_seed' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'aurora_color1' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],

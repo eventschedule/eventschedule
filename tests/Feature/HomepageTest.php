@@ -192,6 +192,15 @@ class HomepageTest extends TestCase
         }
     }
 
+    /** The page in the frame is dark on a light site too, as the schedule made from it will be. */
+    public function test_the_preview_is_a_dark_page_on_a_light_site(): void
+    {
+        $html = $this->html();
+        $this->assertSame(1, preg_match_all('/^\s*(.*)#hp \.hm-frame \{ --ground: (#\w+);/m', $html, $frames));
+        $this->assertSame(['', '#04060c'], [$frames[1][0], $frames[2][0]]);
+        $this->assertDoesNotMatchRegularExpression('/html:not\(\.dark\)[^{]*(?:\.hm-frame|\.hm-mast|\.gk-posters)/', $html);
+    }
+
     /** Custom gives a brief for an AI agent: the guide's own, with the places the page fills in, and the plan it needs. */
     public function test_custom_offers_a_brief_for_an_agent(): void
     {

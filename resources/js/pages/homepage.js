@@ -128,9 +128,6 @@ function pointLinks() {
             url.searchParams.set('look', state.look);
         }
         url.searchParams.set('design', state.design);
-        if (byDay()) {
-            url.searchParams.set('style', data.day);
-        }
         link.setAttribute('href', url.toString());
     });
 }
@@ -283,16 +280,6 @@ function drawEvent(place, event) {
     }));
 }
 
-/* ---- Light or dark: the page in the frame is what the site around it is ---- */
-
-const byDay = () => !html.classList.contains('dark');
-
-function drawDay(now) {
-    lights[1].daylight(byDay() ? getComputedStyle(one('[data-hm-frame]')).getPropertyValue('--ground').trim() : '', now);
-    pointLinks();
-    ask();
-}
-
 /* ---- Bold, Calm, or their own ---- */
 
 // Custom is the calm page under somebody's own stylesheet, so it is a calm page they sign up with.
@@ -420,7 +407,7 @@ const shell = {
         state.name = text.slice(0, 60);
         drawName();
     },
-    current: () => ({ name: state.name.trim(), design: state.design, style: byDay() ? data.day : '', colours: data.looks[state.look].lights }),
+    current: () => ({ name: state.name.trim(), design: state.design, colours: data.looks[state.look].lights }),
 };
 
 /* ---- While nobody has touched the page, the sign tries on a few names, once, and stops at theirs ---- */
@@ -944,8 +931,6 @@ function init() {
     addLight(one('.hm-mast'), { lines: () => (small.matches ? 3 : 2) });
     addLight(one('[data-hm-stage]'), { lines: () => (small.matches ? 2 : 1) });
     addLight(one('.hm-close'), { lines: () => (small.matches ? 3 : 2), floor: true });
-    drawDay(true);
-    new MutationObserver(() => drawDay(false)).observe(html, { attributeFilter: ['class'] });
     initRoom();
     flyer = initFlyer(page, data.flyer, shell);
     // With a flyer on the page, every way to sign-up takes it along.

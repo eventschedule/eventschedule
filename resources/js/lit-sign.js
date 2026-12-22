@@ -4,7 +4,7 @@
  *
  * The letters are ordinary text. Behind them a canvas holds the same letters as a mask, and every
  * point of the picture looks back through that mask towards a lamp: where letters stand between, it
- * is bright, and the light runs out of them in rays. By day (a light page) the letters are ink and
+ * is bright, and the light runs out of them in rays. By day (a schedule's page in a light style) the letters are ink and
  * the same rays are colour on the page's own ground. So the text and the mask must agree to the
  * pixel, which is why both ask for "Sign", one font face with its whole weight range (designs/lights/sign-font).
  */

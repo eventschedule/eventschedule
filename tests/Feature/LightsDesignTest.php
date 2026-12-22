@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\GuestPageSetting;
 use App\Models\Role;
 use App\Services\GuestPages\GuestTheme;
-use App\Services\GuestPages\LightsDesign;
 use App\Services\GuestPages\PageDesign;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -216,7 +215,7 @@ class LightsDesignTest extends TestCase
     public function test_a_light_page_style_is_the_design_by_day(): void
     {
         $role = $this->createRole($this->createOwner(), 'venue');
-        foreach (['auto' => 'dark', 'espresso' => 'dark', 'sand' => 'light', LightsDesign::DAY => 'light'] as $style => $mode) {
+        foreach (['auto' => 'dark', 'espresso' => 'dark', 'sand' => 'light', 'mist' => 'light'] as $style => $mode) {
             GuestPageSetting::store($role, ['page_design' => 'lights', 'page_mode' => $style]);
             $this->assertSame($mode, GuestTheme::pageMode($role->fresh()), $style);
             $html = $this->page($role);
@@ -224,26 +223,6 @@ class LightsDesignTest extends TestCase
             $this->assertStringContainsString('var FORCE_MODE = "'.$mode.'";', $html);
             $this->assertStringContainsString('--gk-stage: '.($style === 'auto' ? PageDesign::paletteOf('lights') : GuestTheme::PALETTES[$style])[1].';', $html);
         }
-    }
-
-    /** The homepage's preview is light where the site is, and the schedule made from it is too. */
-    public function test_a_first_schedule_is_light_when_the_preview_was(): void
-    {
-        $style = function (array $query) {
-            auth()->logout();
-            $this->flushSession();
-            $this->get(route('sign_up', ['design' => 'lights', 'style' => LightsDesign::DAY]))->assertOk();
-            $this->get(route('sign_up', $query))->assertOk();
-            $kept = session('signup_schedule_style');
-            $this->actingAs($this->createOwner())->withSession(['signup_schedule_style' => $kept, 'signup_schedule_design' => 'lights']);
-
-            return $this->submitNewScheduleForm('venue')->guestPageSetting->page_mode;
-        };
-
-        $this->assertSame(LightsDesign::DAY, $style(['design' => 'classic', 'style' => LightsDesign::DAY]));
-        $this->assertSame('auto', $style(['design' => 'lights']), 'the site was dark by then');
-        $this->assertSame('auto', $style(['design' => 'lights', 'style' => 'neon']));
-        $this->assertSame(LightsDesign::DAY, $style([]), 'a plain visit to sign-up forgets nothing');
     }
 
     /** The page somebody was looking at when they pressed the button is the page they start with. */

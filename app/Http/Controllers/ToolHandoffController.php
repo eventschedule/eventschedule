@@ -100,7 +100,7 @@ class ToolHandoffController extends Controller
         $page = FlyerPage::find($token);
 
         if (! $user) {
-            return redirect()->route('sign_up', $param + ($page ? array_filter(['schedule' => FlyerPage::slug($page), 'design' => $page['design'], 'style' => $page['style'] ?? null, 'type' => FlyerPage::scheduleType($page)]) : []));
+            return redirect()->route('sign_up', $param + ($page ? array_filter(['schedule' => FlyerPage::slug($page), 'design' => $page['design'], 'type' => FlyerPage::scheduleType($page)]) : []));
         }
 
         if ($role = ToolHandoff::scheduleFor($user)) {

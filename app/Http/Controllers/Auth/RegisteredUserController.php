@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Accounts\RegisterUser;
 use App\Http\Controllers\Controller;
-use App\Models\GuestPageSetting;
 use App\Models\MarketingDailyStat;
 use App\Models\PageView;
 use App\Models\User;
@@ -718,11 +717,6 @@ class RegisteredUserController extends Controller
         // And the design that page was drawn in, which every link of the homepage names.
         if (PageDesign::exists(request('design'))) {
             session(['signup_schedule_design' => request('design')]);
-        }
-        // Light, when the homepage was (no style named: dark, which the page is by itself). The
-        // latest link decides, so a style left from an earlier one goes with it.
-        if (request('design')) {
-            session(['signup_schedule_style' => in_array(request('style'), GuestPageSetting::MODES, true) ? request('style') : null]);
         }
     }
 

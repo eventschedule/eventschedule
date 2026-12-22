@@ -22,6 +22,7 @@
     html:not(.dark) .gk-lights #gp-header .gk-head-logo { box-shadow: 0 0 0 3px #fff, 0 16px 44px -8px color-mix(in srgb, var(--l1) 70%, #0b0f1a); }
 
     @include('designs.lights.poster-styles')
+    html:not(.dark) .gk-posters { --po-ink: #0b0f1a; --po-2: #262e3f; --po-3: #3a4356; --po-when: color-mix(in srgb, var(--l1) 32%, #0d1220); --po-pic: #fff; --po-ring: rgb(11 15 26 / .1); --po-glow: 0 24px 46px -20px rgb(11 15 26 / .5), 0 0 60px -6px color-mix(in srgb, var(--l1) 50%, transparent); --po-up: 0 34px 60px -22px rgb(11 15 26 / .55), 0 0 80px 0 color-mix(in srgb, var(--l2) 60%, transparent); --po-book: linear-gradient(160deg, color-mix(in srgb, var(--l1) 34%, #fff), color-mix(in srgb, var(--l1) 9%, #fff)); --po-slot: rgb(255 255 255 / .72); }
     .gk-lights #gp-header .gk-posters { align-self: flex-start; width: min(94vw, 100rem); margin: 3rem 0 0; margin-inline-start: calc(50% - min(47vw, 50rem)); }
     {{-- nothing on yet --}}
     .gk-dark-house { display: flex; flex-direction: column; align-items: center; gap: 1.5rem; margin: 3.5rem 0 1rem; }

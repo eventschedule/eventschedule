@@ -47,7 +47,7 @@ class SignupKeptPageTest extends TestCase
 
     public function test_a_flyers_page_is_shown_in_the_flyers_own_colours(): void
     {
-        $page = ['name' => 'Harbor "Soul" Nights', 'about' => '', 'design' => 'lights', 'style' => null, 'colors' => ['#e5572e', '#f6ca37', '#24f0ed']];
+        $page = ['name' => 'Harbor "Soul" Nights', 'about' => '', 'design' => 'lights', 'colors' => ['#e5572e', '#f6ca37', '#24f0ed']];
         $token = ToolHandoff::put('flyer', ['title' => 'Harbor Soul Night', 'page' => $page]);
 
         $this->get(route('sign_up', ['flyer' => $token, 'design' => 'lights']))->assertOk()

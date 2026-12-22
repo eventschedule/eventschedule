@@ -1,11 +1,10 @@
 {{-- The posters of the Lights design: every flyer whole, standing on one line. Shared by a schedule's
      page (schedule-styles) and the homepage's preview of one (marketing/partials/
      home-preview-styles), so what a visitor is shown there is what they get. Expects --l1 and --l2,
-     and --W, the width the posters may take. The --po-* are its inks at night and by day: the page's
-     own html.dark decides, on both. --}}
+     and --W, the width the posters may take. The --po-* are its inks at night, which the homepage's
+     preview always is; schedule-styles has those of a page by day. --}}
     {{-- ---- The posters: every flyer whole, standing on one line ---- --}}
     .gk-posters { --po-ink: #fff; --po-2: #e6ebf5; --po-3: #d3dbe9; --po-when: color-mix(in srgb, var(--l2) 45%, #fff); --po-pic: #0b101c; --po-ring: rgb(255 255 255 / .14); --po-glow: 0 0 70px -4px color-mix(in srgb, var(--l1) 55%, transparent); --po-up: 0 0 90px 4px color-mix(in srgb, var(--l2) 60%, transparent); --po-book: #0e1524; --po-slot: rgb(255 255 255 / .1); }
-    html:not(.dark) .gk-posters { --po-ink: #0b0f1a; --po-2: #262e3f; --po-3: #3a4356; --po-when: color-mix(in srgb, var(--l1) 32%, #0d1220); --po-pic: #fff; --po-ring: rgb(11 15 26 / .1); --po-glow: 0 24px 46px -20px rgb(11 15 26 / .5), 0 0 60px -6px color-mix(in srgb, var(--l1) 50%, transparent); --po-up: 0 34px 60px -22px rgb(11 15 26 / .55), 0 0 80px 0 color-mix(in srgb, var(--l2) 60%, transparent); --po-book: linear-gradient(160deg, color-mix(in srgb, var(--l1) 34%, #fff), color-mix(in srgb, var(--l1) 9%, #fff)); --po-slot: rgb(255 255 255 / .72); }
     .gk-posters { --H: clamp(280px, 44vh, 460px); display: flex; flex-wrap: wrap; justify-content: center; gap: 3rem clamp(1.25rem, 2.2vw, 2.5rem); }
     {{-- the list below was narrowed: these are not what it shows (schedule-calendar.js, leadFilterKey) --}}
     .gk-posters[hidden] { display: none; }

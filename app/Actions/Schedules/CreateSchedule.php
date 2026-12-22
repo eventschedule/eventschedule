@@ -92,12 +92,11 @@ final class CreateSchedule
             Aurora::saveSettings($role, $input->auroraStart['palette'], null, $input->auroraStart['seed'], true);
         }
 
-        // The page's design and its style, beside the schedule too (guest_page_settings): the first-schedule form
-        // carries the ones its owner was shown on the homepage. The defaults are not written: they are
+        // The page's design, beside the schedule too (guest_page_settings): the first-schedule form
+        // carries the one its owner was shown on the homepage. The default is not written: it is
         // what a schedule with no row has.
         GuestPageSetting::store($role, array_diff_assoc(array_filter([
             'page_design' => PageDesign::exists($request->input('page_design')) ? $request->input('page_design') : null,
-            'page_mode' => in_array($request->input('page_mode'), GuestPageSetting::MODES, true) ? $request->input('page_mode') : null,
         ]), GuestPageSetting::DEFAULTS));
 
         if (! $role->email_verified_at) {

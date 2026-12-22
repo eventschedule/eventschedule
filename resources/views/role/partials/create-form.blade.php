@@ -120,9 +120,8 @@
                     @foreach (\App\Services\GuestPages\Aurora::colorList($role->auroraSetting->colors) as $ownColor)
                     <input type="hidden" name="aurora_color{{ $loop->iteration }}" value="{{ $ownColor }}">
                     @endforeach
-                    {{-- The design and the style the homepage showed them their page in (Style later). --}}
+                    {{-- The design the homepage showed them their page in (Style later). --}}
                     <input type="hidden" name="page_design" value="{{ $pageDesign }}">
-                    <input type="hidden" name="page_mode" value="{{ $pageStyle }}">
                     @if ($flyerPage && $flyerPage['about'] !== '')
                     <input type="hidden" name="short_description" value="{{ $flyerPage['about'] }}">
                     @endif

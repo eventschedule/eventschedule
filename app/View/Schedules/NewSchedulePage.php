@@ -25,11 +25,10 @@ final class NewSchedulePage
      *                                     sign-up (session signup_schedule_name); null when there is none
      * @param  mixed  $signupLook  the Aurora palette picked beside that box (session signup_schedule_look)
      * @param  mixed  $signupDesign  the design that page was drawn in (session signup_schedule_design)
-     * @param  mixed  $signupStyle  its page style, when the homepage was light (session signup_schedule_style)
      * @param  array|null  $flyerPage  the page made from a flyer dropped there (FlyerPage::find()): its
      *                                 name and the flyer's colours, which win over the two above
      */
-    public function load(User $user, $type, bool $firstSchedule, $signupScheduleName, mixed $signupLook = null, mixed $signupDesign = null, mixed $signupStyle = null, ?array $flyerPage = null): array
+    public function load(User $user, $type, bool $firstSchedule, $signupScheduleName, mixed $signupLook = null, mixed $signupDesign = null, ?array $flyerPage = null): array
     {
         $role = new Role;
         $role->type = $type;
@@ -114,7 +113,6 @@ final class NewSchedulePage
             'user' => $user,
             'title' => __('messages.new_schedule'),
             'pageDesign' => $flyerPage['design'] ?? $signupDesign ?? GuestPageSetting::DEFAULTS['page_design'],
-            'pageStyle' => ($flyerPage ? $flyerPage['style'] ?? null : $signupStyle) ?? GuestPageSetting::DEFAULTS['page_mode'],
             'flyerPage' => $flyerPage,
             'flyerIsReady' => $flyerPage && FlyerPage::isReady($flyerPage),
             ...StyleChoices::all(),

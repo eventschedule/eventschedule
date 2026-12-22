@@ -65,10 +65,8 @@
 
     #hp .hm-desk { position: relative; }
     {{-- the frame, and its address bar --}}
-    {{-- The page is light or dark as the site around it is, live: the inks of either, and the ground of
-         the palette a schedule started here is given (LightsDesign::DAY; its own at night). --}}
-    #hp .hm-frame { --ground: #eceef2; --bar: #fff; --ink: #0b0f1a; --ink2: #262e3f; --ink3: #3a4356; --line: rgba(11, 15, 26, .14); --line2: rgba(11, 15, 26, .55); --chip: rgba(11, 15, 26, .08); --chip2: rgba(11, 15, 26, .16); --btn: rgba(255, 255, 255, .86); --btn2: #fff; --well: #fff; --mail: #fff; --calm: color-mix(in srgb, var(--l1) 6%, #eceef2); --card: #fff; --card2: color-mix(in srgb, var(--l1) 12%, #fff); --wash: 42%; --bk: #fff; }
-    .dark #hp .hm-frame { --ground: #04060c; --bar: #141a28; --ink: #fff; --ink2: #e6ebf5; --ink3: #d3dbe9; --line: rgba(255, 255, 255, .16); --line2: rgba(255, 255, 255, .5); --chip: rgba(255, 255, 255, .14); --chip2: rgba(255, 255, 255, .22); --btn: rgba(10, 15, 26, .82); --btn2: #1f2839; --well: #05070e; --mail: #0d1320; --calm: color-mix(in srgb, var(--l1) 5%, #0b1019); --card: color-mix(in srgb, var(--l1) 9%, #151b27); --card2: color-mix(in srgb, var(--l1) 18%, #1a2130); --wash: 38%; --bk: #0a0f1c; }
+    {{-- A dark page, whatever the site around it is: what a schedule started here is by itself. --}}
+    #hp .hm-frame { --ground: #04060c; --bar: #141a28; --ink: #fff; --ink2: #e6ebf5; --ink3: #d3dbe9; --line: rgba(255, 255, 255, .16); --line2: rgba(255, 255, 255, .5); --chip: rgba(255, 255, 255, .14); --chip2: rgba(255, 255, 255, .22); --btn: rgba(10, 15, 26, .82); --btn2: #1f2839; --well: #05070e; --mail: #0d1320; --calm: color-mix(in srgb, var(--l1) 5%, #0b1019); --card: color-mix(in srgb, var(--l1) 9%, #151b27); --card2: color-mix(in srgb, var(--l1) 18%, #1a2130); --wash: 38%; --bk: #0a0f1c; }
     #hp .hm-frame { --in: clamp(16px, 3vw, 56px); --W: calc(100cqw - 2 * var(--in)); container-type: inline-size; position: relative; border-radius: 22px; overflow: clip; background: var(--ground); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 50px 90px -34px rgba(4, 8, 20, .75); }
     #hp .hm-adr { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 7px 7px 7px 22px; background: var(--bar); font-size: 16px; color: var(--ink3); }
     #hp .hm-adr bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -81,9 +79,6 @@
     #hp .hm-mast > :not(canvas) { position: relative; }
     #hp .hm-mast .hm-box { width: 100%; height: clamp(130px, 27vh, 290px); margin: 18px 0 12px; display: flex; align-items: center; justify-content: center; }
     #hp .hm-mast .hm-sign { font-size: min(9vw, 110px); }
-    html:not(.dark) #hp .hm-mast .hm-sign { color: var(--ink); text-shadow: 0 0 .3em var(--l2), 0 0 .9em var(--l1); }
-    html:not(.dark) #hp .hm-mast.hm-lit .hm-sign { background: none; text-shadow: none; }
-    html:not(.dark) #hp .hm-mast.hm-lit .hm-sign i { color: inherit; }
     #hp .hm-says { font-size: 20px; line-height: 1.45; color: var(--ink2); text-wrap: balance; }
     #hp .hm-does { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
     #hp .hm-does button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 20px; border-radius: 12px; border: 1px solid var(--line); background: var(--btn); color: var(--ink); font-size: 16px; font-variation-settings: 'wght' 700; transition: background .2s, transform .15s; }

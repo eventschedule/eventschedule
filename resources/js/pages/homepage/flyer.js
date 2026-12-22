@@ -173,7 +173,7 @@ function eventFrom(value, url) {
  * @param urls   read, keep and the captcha's site key (window.HomePage.flyer)
  * @param shell  what the page does with it: show(flyer, event, from), update(event), written(): it
  *               has been read, off(), name(text), touched(): somebody is at the page, still: no
- *               motion, current() -> { name, design, style, colours }
+ *               motion, current() -> { name, design, colours }
  */
 export function initFlyer(page, urls, shell) {
     const one = (selector) => page.querySelector(selector);
@@ -333,7 +333,7 @@ export function initFlyer(page, urls, shell) {
             return;
         }
         const value = values();
-        const { name, design, style, colours } = shell.current();
+        const { name, design, colours } = shell.current();
         value.title = value.title || name;
         if (!value.title) {
             tell('What is the event called?');
@@ -349,7 +349,6 @@ export function initFlyer(page, urls, shell) {
         body.append('page_name', name);
         body.append('page_about', value.about);
         body.append('design', design);
-        body.append('style', style);
         colours.forEach((colour) => body.append('colors[]', colour));
         body.append('website', website.value);
         body.append('image', flyer.blob, 'flyer.jpg');
