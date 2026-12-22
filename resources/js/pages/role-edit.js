@@ -459,6 +459,13 @@ const RoleEditConfig = window.RoleEditConfig;
                 esSetVal(document.getElementById('state'), validatedAddress['state']);
                 esSetVal(document.getElementById('postal_code'), validatedAddress['postal_code']);
 
+                // A field written here fires no input event: the tab is marked by hand, and its
+                // line and the save bar follow.
+                if (window.FormKit) {
+                    window.FormKit.markDirty('section-address');
+                    window.FormKit.refresh();
+                }
+
                 // Hide the address response and accept button after accepting
                 esHide(answer);
                 esHide(document.getElementById('accept_button'));

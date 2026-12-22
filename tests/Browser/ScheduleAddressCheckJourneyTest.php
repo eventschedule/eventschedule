@@ -277,6 +277,29 @@ class ScheduleAddressCheckJourneyTest extends DuskTestCase
         $this->assertSame(['131 West 3rd Street', 'New York', 'New York', '10012', 'us'], array_map(fn ($field) => $venue->$field, self::FIELDS));
     }
 
+    /** An answer taken by a press is a change like one typed: the tab is marked, the save bar and the tab's line follow. */
+    public function test_an_address_taken_by_accept_is_a_change_the_form_knows_about(): void
+    {
+        $this->role('barvenue', ['state' => 'IL', 'postal_code' => '62701']);
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser, 'barvenue', 'section-address');
+            $dot = '! document.querySelector(\'.section-nav-link [data-dirty-dot="section-address"]\').hidden';
+            $line = 'document.querySelector(\'.section-nav-link [data-summary="section-address"]\').textContent.trim()';
+            $bar = 'document.querySelector("#form-save-bar .event-save-status").innerText.trim()';
+            $this->press($browser, 'validate_button');
+            $this->answer($browser, 200, ['data' => ['address1' => '1 Main St', 'city' => 'West Springfield', 'state' => 'IL', 'postal_code' => '62704', 'formatted_address' => '1 Main St West Springfield IL 62704']]);
+            $saved = $this->js($browser, $bar);
+            $this->assertSame([[], false, '1 Main Street, Springfield'], [$this->js($browser, 'window.FormKit.dirtySections()'), $this->js($browser, $dot), $this->js($browser, $line)], 'asking changes nothing');
+
+            $this->press($browser, 'accept_button');
+            $browser->pause(100);
+            $this->assertSame([['section-address'], true, '1 Main St, West Springfield'], [$this->js($browser, 'window.FormKit.dirtySections()'), $this->js($browser, $dot), $this->js($browser, $line)]);
+            $this->assertNotSame($saved, $this->js($browser, $bar), 'the bar says there is something to save');
+            $this->assertSame([], $this->js($browser, 'window.__errors'));
+        });
+    }
+
     public function test_the_country_the_picker_shows_is_the_one_posted_and_a_page_without_the_buttons_opens_clean(): void
     {
         $this->role('nocountry', ['country_code' => null]);
