@@ -32,6 +32,8 @@ import { init as initRequests } from './role-edit/requests.js';
 import { initSwitch as initFeedbackSwitch, initDelayHint as initFeedbackDelayHint } from './role-edit/feedback.js';
 import { init as initBanner } from './role-edit/banner.js';
 import { init as initDefaultCategory } from './role-edit/default-category.js';
+import { init as initEventSlugs } from './role-edit/event-slugs.js';
+import { init as initAddressCheck, onChangeCountry, onValidateClick, viewMap } from './role-edit/address.js';
 import { init as initSponsors, initForm as initSponsorForm, initSortable as initSponsorsSortable, initLogoPreview as initSponsorLogoPreview, updateSponsorBackground, editSponsor, cancelEditSponsor, addSponsor, removeSponsor } from './role-edit/sponsors.js';
 import { init as initCalendars, initMemberSync as initMemberCalendarSync, initCaldav, initSyncButton as initCalendarSyncButton, loadGoogleCalendars, loadMicrosoftCalendars } from './role-edit/calendars.js';
 import { init as initCustomFields, initSortable as initCustomFieldsSortable, toggleFieldMore, addEventCustomField, removeEventCustomField, toggleEventFieldOptions, updateEventFieldFilterState, updateEventFieldRegexResult, gotoCustomFieldsTab, applyEventFieldRegexPreset } from './role-edit/custom-fields.js';
@@ -39,8 +41,8 @@ import { init as initCustomFields, initSortable as initCustomFieldsSortable, tog
 const RoleEditConfig = window.RoleEditConfig;
 
 // The shared helpers the page printed in its head slot, ahead of the form: the font list, the
-// pictures' previews and checks, the backgrounds, the address check and the style preview's
-// updatePreview(), and the DOMContentLoaded handler that seeds the style fields.
+// pictures' previews and checks, the backgrounds and the style preview's updatePreview(), and the
+// DOMContentLoaded handler that seeds the style fields.
         var allFonts = RoleEditConfig.allFonts;
 
         var languageSubsetMap = {
@@ -258,14 +260,6 @@ const RoleEditConfig = window.RoleEditConfig;
             }
         }
 
-        function onChangeCountry() {
-            var ci = window.getCountryInput('country_code');
-            if (ci) {
-                var selected = ci.getSelectedCountryData();
-                esSetVal(document.getElementById('country_code'), selected.iso2);
-            }
-        }
-
         // The Background row shows the pane of the type chosen.
         function onChangeBackground() {
             var checked = document.querySelector('input[name="background"]:checked');
@@ -386,92 +380,6 @@ const RoleEditConfig = window.RoleEditConfig;
         });
 
         
-        function onValidateClick() {
-            var answer = document.getElementById('address_response');
-            if (answer) {
-                answer.textContent = RoleEditConfig.t.searching_u + '...';
-            }
-            esShow(answer);
-            esHide(document.getElementById('accept_button'));
-            var ci = window.getCountryInput('country_code');
-            var country = ci ? ci.getSelectedCountryData() : null;
-            esPost(RoleEditConfig.validateAddressUrl, {
-                _token: RoleEditConfig.csrfToken,
-                address1: esVal(document.getElementById('address1')),
-                city: esVal(document.getElementById('city')),
-                state: esVal(document.getElementById('state')),
-                postal_code: esVal(document.getElementById('postal_code')),
-                country_code: country ? country.iso2 : '',
-            }, function(response) {
-                var answer = document.getElementById('address_response');
-                if (response) {
-                    var address = response['data']['formatted_address'];
-                    if (answer && address !== undefined) {
-                        answer.textContent = address;
-                    }
-                    esShow(document.getElementById('accept_button'));
-                    if (answer) {
-                        answer.esValidatedAddress = response['data'];
-                    }
-                } else if (answer) {
-                    answer.textContent = RoleEditConfig.t.address_not_found_u;
-                }
-            }, function(xhr, status, error) {
-                var answer = document.getElementById('address_response');
-                if (answer) {
-                    answer.textContent = RoleEditConfig.t.an_error_occurred_u;
-                }
-            });
-        }
-
-        function viewMap() {
-            var address = [
-                esVal(document.getElementById('address1')),
-                esVal(document.getElementById('city')),
-                esVal(document.getElementById('state')),
-                esVal(document.getElementById('postal_code')),
-                (window.getCountryInput('country_code') ? window.getCountryInput('country_code').getSelectedCountryData().name : '')
-            ].filter(Boolean).join(', ');
-
-            if (address) {
-                var url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address);
-                window.open(url, '_blank');
-            } else {
-                // Said under the address, where the answer goes, and not in a dialog.
-                var note = document.getElementById('address_note');
-                if (note) {
-                    note.textContent = RoleEditConfig.t.please_enter_address_u;
-                }
-                var street = document.getElementById('address1');
-                if (street) {
-                    street.focus();
-                }
-            }
-        }
-
-        function acceptAddress(event) {
-            event.preventDefault();
-            var answer = document.getElementById('address_response');
-            var validatedAddress = answer ? answer.esValidatedAddress : undefined;
-            if (validatedAddress) {
-                esSetVal(document.getElementById('address1'), validatedAddress['address1']);
-                esSetVal(document.getElementById('city'), validatedAddress['city']);
-                esSetVal(document.getElementById('state'), validatedAddress['state']);
-                esSetVal(document.getElementById('postal_code'), validatedAddress['postal_code']);
-
-                // A field written here fires no input event: the tab is marked by hand, and its
-                // line and the save bar follow.
-                if (window.FormKit) {
-                    window.FormKit.markDirty('section-address');
-                    window.FormKit.refresh();
-                }
-
-                // Hide the address response and accept button after accepting
-                esHide(answer);
-                esHide(document.getElementById('accept_button'));
-            }
-        }
-
         // A picture of the owner's own is chosen, changed and removed from the wall above these
         // (StylePictureWall.vue). The blocks themselves are what an owner sees only if the islands
         // never start, so they are still shown and hidden by the field's value.
@@ -2081,85 +1989,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // --- Specific element listeners ---
 
-    // View map button
-    var viewMapBtn = document.getElementById('view_map_button');
-    if (viewMapBtn) {
-        viewMapBtn.addEventListener('click', function() { viewMap(); });
-    }
-
-    // Validate address button
-    var validateBtn = document.getElementById('validate_button');
-    if (validateBtn) {
-        validateBtn.addEventListener('click', function() { onValidateClick(); });
-    }
-
-    // Accept address button
-    var acceptBtn = document.getElementById('accept_button');
-    if (acceptBtn) {
-        acceptBtn.addEventListener('click', function(e) { acceptAddress(e); });
-    }
+    initAddressCheck(RoleEditConfig.addressCheckSetup);
 
     initTestImportButton();
 
     initDefaultCategory(RoleEditConfig.defaultCategorySetup);
 
-    if (RoleEditConfig.roleHasSubdomain) {
-    // Slug pattern: show/hide "Update all slugs" button
-    (function() {
-        var input = document.getElementById('slug_pattern');
-        var btn = document.getElementById('update-all-slugs-btn');
-        var resultSpan = document.getElementById('update-all-slugs-result');
-        if (!input || !btn) return;
-
-        var originalValue = input.value;
-
-        input.addEventListener('input', function() {
-            if (this.value !== originalValue) {
-                btn.style.display = '';
-            } else {
-                btn.style.display = 'none';
-            }
-            resultSpan.style.display = 'none';
-        });
-
-        btn.addEventListener('click', function() {
-            var pattern = input.value;
-
-            btn.disabled = true;
-            var originalText = btn.textContent;
-            btn.textContent = '...';
-            resultSpan.style.display = 'none';
-
-            fetch(RoleEditConfig.updateAllSlugsUrl, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': RoleEditConfig.csrfToken
-                },
-                body: JSON.stringify({ slug_pattern: pattern })
-            })
-            .then(function(response) { return response.json(); })
-            .then(function(data) {
-                resultSpan.textContent = data.message;
-                resultSpan.className = data.success ? 'ml-2 text-sm text-green-600 dark:text-green-400' : 'ml-2 text-sm text-red-600 dark:text-red-400';
-                resultSpan.style.display = '';
-                if (data.success) {
-                    originalValue = pattern;
-                    btn.style.display = 'none';
-                }
-            })
-            .catch(function(error) {
-                resultSpan.textContent = error.message;
-                resultSpan.className = 'ml-2 text-sm text-red-600 dark:text-red-400';
-                resultSpan.style.display = '';
-            })
-            .finally(function() {
-                btn.disabled = false;
-                btn.textContent = originalText;
-            });
-        });
-    })();
-    }
+    initEventSlugs(RoleEditConfig.eventSlugsSetup);
 
     // Sync events button
     initCalendarSyncButton();

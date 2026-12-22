@@ -5737,10 +5737,6 @@ window.RoleEditConfig = {
         image_not_square_u: @json(__('messages.image_not_square'), JSON_UNESCAPED_UNICODE),
         background_too_narrow_u: @json(__('messages.background_too_narrow'), JSON_UNESCAPED_UNICODE),
         background_portrait_u: @json(__('messages.background_portrait'), JSON_UNESCAPED_UNICODE),
-        searching_u: @json(__('messages.searching'), JSON_UNESCAPED_UNICODE),
-        address_not_found_u: @json(__('messages.address_not_found'), JSON_UNESCAPED_UNICODE),
-        an_error_occurred_u: @json(__('messages.an_error_occurred'), JSON_UNESCAPED_UNICODE),
-        please_enter_address_u: @json(__('messages.please_enter_address'), JSON_UNESCAPED_UNICODE),
         clear: @json(__('messages.clear')),
         color: @json(__('messages.color')),
         are_you_sure_u: @json(__('messages.are_you_sure'), JSON_UNESCAPED_UNICODE),
@@ -5769,6 +5765,7 @@ window.RoleEditConfig = {
     feedbackSetup: @json($feedbackEditor->setup()),
     subSchedulesSetup: @json($subSchedules->setup()),
     addressSetup: @json((new \App\View\Schedules\AddressEditor($role))->setup()),
+    addressCheckSetup: @json((new \App\View\Schedules\AddressCheckEditor)->setup()),
     get csrfToken() { return '{{ csrf_token() }}'; },
     importSetup: @json((new \App\View\Schedules\ImportListsEditor($role))->setup()),
     calendarsSetup: @json((new \App\View\Schedules\CalendarsEditor($role, auth()->user(), $userCalendarId ?? null, $userMicrosoftCalendarId ?? null))->setup()),
@@ -5785,10 +5782,7 @@ window.RoleEditConfig = {
 @endif
     categoriesSetup: @json($categories->setup()),
     defaultCategorySetup: @json($defaultCategoryEditor->setup()),
-    roleHasSubdomain: @json($role->exists && $role->subdomain),
-@if ($role->exists && $role->subdomain)
-    get updateAllSlugsUrl() { return '{{ route("role.update_all_slugs", ["subdomain" => $role->subdomain]) }}'; },
-@endif
+    eventSlugsSetup: @json((new \App\View\Schedules\EventSlugsEditor($role))->setup()),
     get phoneSendCodeUrl() { return '{{ $role->exists ? route("role.phone.send_code", ["subdomain" => $role->subdomain]) : "" }}'; },
     get phoneVerifyCodeUrl() { return '{{ $role->exists ? route("role.phone.verify_code", ["subdomain" => $role->subdomain]) : "" }}'; },
     get schedulePathBase() { return @json($schedulePathBase); },
@@ -5811,7 +5805,6 @@ window.RoleEditConfig = {
     get scriptLanguageCode() { return @json($scriptLanguageCode); },
     get scriptTimezone() { return @json(\App\Utils\TimezoneUtils::canonicalize(old('timezone', $role->timezone)) ?? old('timezone', $role->timezone)); },
     get headerImageKeywords() { return @json(\App\Models\Role::HEADER_IMAGE_KEYWORDS); },
-    get validateAddressUrl() { return '{{ route('validate_address') }}'; },
 };
 </script>
 
