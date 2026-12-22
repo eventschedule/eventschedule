@@ -354,7 +354,7 @@ final class HeroExperiment
      * What the homepage needs: the copy to render server-side, and, while the test runs, every
      * variant and its current share for the browser to pick from.
      *
-     * @return array{running: bool, default: array{line1: string, line2: string, subtitle: string}, variants: array, weights: array<string, float>}
+     * @return array{running: bool, default: array{line1: string, line2: string, subtitle: string}, variants: array, weights: array<string, float>, page: string, pages: array<string, string>, both: bool}
      */
     public static function forPage(): array
     {
