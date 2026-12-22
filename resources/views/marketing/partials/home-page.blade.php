@@ -2,8 +2,8 @@
      App\Services\GuestPages\LightsDesign, its posters under the page's own stylesheet; Calm is the
      classic one). Everything on it can be pressed. A dropped flyer takes the page over
      (resources/js/pages/homepage/flyer.js): the two posters of their own (data-hm-own) stand in for
-     the examples, and every word on them can be pressed and changed. "Make it real" leads to
-     sign-up with all of it.
+     the examples, and every word on them can be pressed and changed. The button beside what was read
+     leads to sign-up with all of it.
      The server draws the first kind of organizer whole; the script refills the same places. --}}
 @php
     $hmFirst = $home['first'];
@@ -28,70 +28,66 @@
             <div class="hm-aid" data-hm-aid hidden>
                 <p role="status" data-hm-reading>Reading your flyer.</p>
                 <div>
+                    <a class="hm-btn" href="{{ $home['signUp'] }}" data-hm-keep>Start free</a>
                     <label class="hm-tl">Another flyer<input type="file" accept="image/*" class="hm-vh" data-hm-file></label>
                     <button type="button" class="hm-tl" data-hm-off>Take it off</button>
                 </div>
                 <div data-hm-captcha></div>
             </div>
-            @include('marketing.partials.home-lamps')
         </div>
         <div class="hm-desk" data-hm-desk>
             @include('marketing.partials.home-flyer-fields')
             @include('marketing.partials.home-agent')
 
             <div class="hm-frame" role="group" aria-label="Your page, working" data-hm-frame data-design="lights">
-                <div class="hm-adr">
-                    <bdi dir="ltr"><b data-hm-slug>your-name</b>{{ $home['suffix'] }}</bdi>
-                    <a class="hm-btn" href="{{ $home['signUp'] }}" data-hm-keep>Make it real {!! $hmArrow !!}</a>
-                </div>
+                <div class="hm-adr"><bdi dir="ltr"><b data-hm-slug>your-name</b>{{ $home['suffix'] }}</bdi></div>
 
                 <div class="hm-pv" data-hm-pv="lights">
                     <div class="hm-mast" data-hm-lit>
                         <canvas class="hm-gl" aria-hidden="true"></canvas>
-                        <div class="hm-box"><div class="hm-sign"><span>Your name</span></div><button type="button" class="hm-hit" data-hm-edit="name" aria-label="Change the name"></button></div>
-                        <button type="button" class="hm-says" data-hm-edit="about" data-hm-about hidden></button>
-                        <p class="hm-says" data-hm-says>{{ $hmFirst['says'] }}</p>
-                        <div class="hm-does">
-                            <button type="button" class="is-main" data-hm-follow aria-pressed="false">{!! $hmBell !!}<span>Follow</span></button>
-                            <button type="button" data-hm-ask>Request to book</button>
-                            <button type="button" class="is-icon" data-hm-share aria-label="Share">{!! $hmShare !!}</button>
+                        <div class="hm-who">
+                            <div class="hm-box"><div class="hm-sign"><span>Your name</span></div><button type="button" class="hm-hit" data-hm-edit="name" aria-label="Change the name"></button></div>
+                            <button type="button" class="hm-says" data-hm-edit="about" data-hm-about hidden></button>
+                            <p class="hm-says" data-hm-says>{{ $hmFirst['says'] }}</p>
+                            <p class="hm-facts"><span data-hm-place>{{ $hmFirst['place'] }}</span><span data-hm-count>3 upcoming events</span></p>
                         </div>
-                        @include('marketing.partials.home-socials')
-                        <p class="hm-facts"><span data-hm-place>{{ $hmFirst['place'] }}</span><span data-hm-count>3 upcoming events</span></p>
+                        <div class="hm-meet">
+                            @include('marketing.partials.home-socials')
+                            <div class="hm-does">
+                                <button type="button" class="is-main" data-hm-follow aria-pressed="false">{!! $hmBell !!}<span>Follow</span></button>
+                                <button type="button" data-hm-ask>Request to book</button>
+                                <button type="button" class="is-icon" data-hm-share aria-label="Share">{!! $hmShare !!}</button>
+                            </div>
+                        </div>
                     </div>
-                    <div class="gk-posters is-row" data-hm-on style="--top: 1; --sum: 3">
+                    <div class="gk-posters is-row" data-hm-on style="--top: 1; --sum: 5.6">
                         @foreach ($hmEvents as $hmEvent)
-                        <button type="button" class="gk-poster" data-hm-event="{{ $loop->index }}" style="--r: .75; --t: 1">
-                            <span class="gk-poster-pic">@include('marketing.partials.home-bill', ['hmN' => $loop->iteration])</span>
+                        <button type="button" class="gk-poster" data-hm-event="{{ $loop->index }}" style="--r: 1.6; --t: 1">
+                            <span class="gk-poster-pic"><img data-hm-img src="{{ $hmEvent['img'] }}" alt="" width="600" height="800" loading="lazy" decoding="async"></span>
                             <span class="gk-poster-say">
-                                <span class="gk-poster-when" data-hm-day>{{ $hmEvent['day'] }}</span>
-                                <span class="gk-poster-time" data-hm-hour>{{ $hmEvent['time'] }}</span>
+                                <span class="gk-poster-when"><span data-hm-date>{{ $hmEvent['date'] }}</span><span class="hm-hour" data-hm-hour>{{ $hmEvent['time'] }}</span></span>
                                 <span class="gk-poster-name" data-hm-title>{{ $hmEvent['name'] }}</span>
-                                <span class="gk-poster-where" data-hm-where hidden></span>
-                                <span class="hm-chip-row" data-hm-chip>{{ $hmEvent['chip'] }}</span>
+                                <span class="gk-poster-where" data-hm-chip>{{ $hmEvent['chip'] }}</span>
                             </span>
                         </button>
                         @endforeach
                         <div class="gk-poster" data-hm-own hidden>
                             <button type="button" class="gk-poster-pic" data-hm-event="own" aria-label="Get a ticket to try it"><img data-hm-img alt=""></button>
                             <div class="gk-poster-say">
-                                <button type="button" class="gk-poster-when" data-hm-edit="date" data-hm-day></button>
-                                <button type="button" class="gk-poster-time" data-hm-edit="time" data-hm-hour></button>
+                                <div class="gk-poster-when"><button type="button" data-hm-edit="date" data-hm-day></button><button type="button" class="hm-hour" data-hm-edit="time" data-hm-hour></button></div>
                                 <button type="button" class="gk-poster-name" data-hm-edit="title" data-hm-title></button>
                                 <button type="button" class="gk-poster-where" data-hm-edit="place" data-hm-where></button>
                                 <button type="button" class="hm-chip-row" data-hm-edit="price" data-hm-chip></button>
                             </div>
                         </div>
-                        <div class="gk-poster is-booking" style="--r: .75; --t: 1" data-hm-booking>
-                            <div class="gk-poster-pic"><div class="gk-poster-made is-book hm-bk">
-                                <strong data-hm-book>{{ $hmFirst['book'] }}</strong>
-                                <p>{{ $home['bookDay'] }}</p>
-                                <div class="hm-ti">
-                                    @foreach (['10:00', '11:30', '2:00', '3:30'] as $hmTime)
-                                        <button type="button" data-hm-time aria-pressed="false">{{ $hmTime }}</button>
-                                    @endforeach
-                                </div>
-                            </div></div>
+                        <div class="gk-poster is-booking" data-hm-booking>
+                            <strong data-hm-book>{{ $hmFirst['book'] }}</strong>
+                            <p>{{ $home['bookDay'] }}</p>
+                            <div class="hm-ti">
+                                @foreach (['10:00', '11:30', '2:00', '3:30'] as $hmTime)
+                                    <button type="button" data-hm-time aria-pressed="false">{{ $hmTime }}</button>
+                                @endforeach
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -148,17 +144,14 @@
                 </div>
 
                 <div class="hm-mail">
-                    <div>
-                        <strong>Stay up to date</strong>
-                        <p>Get an email when <bdi data-hm-shown>Your name</bdi> adds a new date.</p>
-                    </div>
+                    <p><strong>Stay up to date.</strong> Get an email when a new date goes up.</p>
                     <span class="hm-mail-box" aria-hidden="true">Your email</span>
                     <button type="button" data-hm-mail>Keep me posted</button>
                 </div>
                 <output class="hm-did" data-hm-did hidden></output>
             </div>
         </div>
-        <p class="hm-kept" data-hm-kept hidden>AI reads your flyer. We do not save the picture until you press Make it real, and we delete it within three hours if you do not create an account.</p>
+        <p class="hm-kept" data-hm-kept hidden>AI reads your flyer. We do not save the picture until you press Start free, and we delete it within three hours if you do not create an account.</p>
         <div class="hm-true">
             <p><b>Weekly dates, limited places.</b> Set it once and every week is on the page.</p>
             <p><b>One link for your bio.</b> Every date you add is already behind it.</p>
@@ -174,6 +167,6 @@
             </div>
             <button type="button" class="hm-z" data-hm-stub aria-label="Tear me, the ticket"><svg viewBox="0 0 29 29" aria-hidden="true"><path fill="#0b0f1a" fill-rule="evenodd" d="{{ $hmQr }}"/></svg><span>Tear me</span></button>
         </div>
-        <div class="hm-say"><span data-hm-ticket-say></span><a class="hm-btn" href="{{ $home['signUp'] }}" data-hm-keep data-hm-ticket-keep hidden><span data-hm-verb>Start free</span> {!! $hmArrow !!}</a><button type="button" data-hm-ticket-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
+        <div class="hm-say"><span data-hm-ticket-say></span><a class="hm-btn" href="{{ $home['signUp'] }}" data-hm-keep data-hm-ticket-keep hidden>Start free</a><button type="button" data-hm-ticket-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
     </div>
 </section>

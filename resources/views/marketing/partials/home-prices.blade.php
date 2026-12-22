@@ -8,7 +8,7 @@
                 <b class="hm-lum">{{ plan_price(0) }}</b>
                 <h3>for the calendar, for good.</h3>
                 <p>As many events as you like, free sign-ups, QR tickets and the door scanner, calendar sync, your followers and their email, an embed for your own site, and one kind of booking.</p>
-                <a class="hm-btn" href="{{ $home['signUp'] }}" data-hm-keep><span data-hm-verb>Start free</span> {!! $hmArrow !!}</a>
+                <a class="hm-btn" href="{{ $home['signUp'] }}" data-hm-keep>Start free</a>
             </div>
             <div class="hm-more">
                 <div>

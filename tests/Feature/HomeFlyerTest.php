@@ -27,7 +27,7 @@ use Tests\TestCase;
 
 /**
  * "Drop your flyer here" on the homepage (HomeFlyerController): a flyer is read for whoever drops
- * it, and "Make it real" takes it, the page's name, its design and the flyer's own colours through
+ * it, and "Start free" takes it, the page's name, its design and the flyer's own colours through
  * sign-up to a schedule that is live with the event on it.
  *
  * Reading costs money and anybody may ask, so most of this is who is turned away, and that a

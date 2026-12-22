@@ -71,7 +71,7 @@ class MarketingCopyWatch
 
     /** Sentences from the homepage and the pricing page. Two of them make one marker. */
     public const PHRASES = [
-        'Every light is a ticket.',
+        'Every seat is a ticket.',
         'Leave the lights on.',
         'Compare plans, row by row',
         'Or run it yourself.',
@@ -281,13 +281,24 @@ class MarketingCopyWatch
             }
         }
 
-        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = self::text($html);
         $phrases = count(array_filter([...self::PHRASES, ...self::OLD_PHRASES], fn ($phrase) => str_contains($text, $phrase)));
         if ($phrases >= 2) {
             $found[] = 'phrases';
         }
 
         return $found;
+    }
+
+    /**
+     * The words of a page. Its scripts and styles go first: strip_tags() takes the "<=" of a script
+     * for a tag and drops everything after it.
+     */
+    public static function text(string $html): string
+    {
+        $html = preg_replace('~<(script|style)\b.*?</\1\s*>~is', ' ', $html) ?? $html;
+
+        return html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     private static function title(string $html): ?string

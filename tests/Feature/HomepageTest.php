@@ -151,7 +151,7 @@ class HomepageTest extends TestCase
             $this->assertNotSame('', $kind['book']);
             $this->assertCount(3, $kind['events']);
             foreach ($kind['events'] as $event) {
-                foreach (['name', 'act', 'chip', 'date', 'day', 'week', 'month', 'dow', 'num', 'mon', 'time'] as $words) {
+                foreach (['name', 'act', 'chip', 'date', 'day', 'week', 'month', 'num', 'time'] as $words) {
                     $this->assertNotSame('', $event[$words]);
                 }
                 $file = public_path(ltrim(parse_url($event['img'], PHP_URL_PATH), '/'));
@@ -166,7 +166,7 @@ class HomepageTest extends TestCase
         $first = reset($kinds);
         $this->assertSame($first['book'], $this->text($x->query('//*[@data-hm-book]')->item(0)));
         $this->assertSame($first['says'], $this->text($x->query('//*[@data-hm-says]')->item(0)));
-        foreach (['lights' => ['day', 'chip'], 'classic' => ['week', 'chip', 'act']] as $design => $says) {
+        foreach (['lights' => ['date', 'chip'], 'classic' => ['week', 'chip', 'act']] as $design => $says) {
             $posters = $x->query('//div[@data-hm-pv="'.$design.'"]//button[@data-hm-event and @data-hm-event != "own"]');
             $this->assertSame(3, $posters->length);
             foreach ($posters as $i => $poster) {
@@ -259,12 +259,13 @@ class HomepageTest extends TestCase
 
             foreach ($this->island($this->html())['kinds'] as $kind) {
                 foreach ($kind['events'] as $event) {
-                    $at = Carbon::createFromFormat('!M j Y', "{$event['mon']} {$event['num']} ".now()->year);
+                    [$dow, $day] = explode(', ', $event['date']);
+                    $at = Carbon::createFromFormat('!M j Y', $day.' '.now()->year);
                     if ($at->isPast()) {
                         $at->addYear();
                     }
-                    $this->assertSame($event['dow'], $at->format('D'), "on {$today}: {$event['date']}");
-                    $this->assertSame($event['date'], $at->format('D, M j'));
+                    $this->assertSame($dow, $at->format('D'), "on {$today}: {$event['date']}");
+                    $this->assertSame([$event['week'], $event['month'], $event['num'], $event['day']], [$at->format('l'), $at->format('F'), $at->format('j'), $at->format('l, F j')]);
                     $this->assertLessThan(22, now()->diffInDays($at));
                 }
             }
@@ -277,12 +278,12 @@ class HomepageTest extends TestCase
         $html = $this->html();
         $looks = $this->island($html)['looks'];
         $swatches = $this->xpath($html)->query('//button[@data-hm-look]');
-        $this->assertSame(12, $swatches->length, 'six in the first screen, and the same six over the page');
+        $this->assertSame(6, $swatches->length);
 
         foreach ($swatches as $swatch) {
             $this->assertTrue(Aurora::isLook($swatch->getAttribute('data-hm-look')));
             $this->assertNotSame('', $swatch->getAttribute('aria-label'), 'a swatch has no name');
-            // The lamp shows two of its colours; the page is lit by three, and by two more by day.
+            // Three are the light, and two the flat colours: buttons and dates, and the ticket's far end.
             $look = $looks[$swatch->getAttribute('data-hm-look')];
             $this->assertCount(5, [...$look['lights'], ...$look['day']]);
             foreach ([...$look['lights'], ...$look['day']] as $hex) {
@@ -324,9 +325,9 @@ class HomepageTest extends TestCase
         }
     }
 
-    // ------------------------------------------------------------- the street, the room, the prices
+    // ------------------------------------------------------------- real events, the fees, the prices
 
-    public function test_the_street_is_there_only_with_enough_posters_and_has_the_visitors_own_on_it(): void
+    public function test_the_street_is_there_only_with_enough_posters_and_has_a_place_for_the_visitors(): void
     {
         $street = '//section[@id="discover"]';
         $this->assertSame(0, $this->xpath()->query($street)->length);
@@ -344,59 +345,74 @@ class HomepageTest extends TestCase
         $this->assertSame(1, $x->query($street.'//a[@data-hm-mine and @data-hm-keep]')->length);
     }
 
-    /** Every poster is whole, in its own shape, under the sign for the day it is on. */
-    public function test_the_street_gives_every_poster_its_shape_its_sign_and_its_hour(): void
+    /** The flyers stand in the order they happen, each in its own shape and under the hour it is on there. */
+    public function test_the_street_gives_every_flyer_its_shape_and_its_hour(): void
     {
         $this->travelTo(Carbon::parse('2026-12-22 15:00', 'UTC'));
-        $shapes = ['Now' => ['2026-12-22 14:30', 480, 860], 'Tonight' => ['2026-12-23 00:00', 480, 640], 'Next' => ['2026-12-23 18:15', 960, 480], 'Friday' => ['2026-12-25 20:00', 600, 600], 'Later' => ['2027-01-09 20:00', 480, 640]];
+        $shapes = ['Later' => ['2027-01-09 20:00', 480, 640], 'Next' => ['2026-12-23 18:15', 960, 480], 'Now' => ['2026-12-22 14:30', 480, 860], 'Tonight' => ['2026-12-23 00:00', 480, 640], 'Friday' => ['2026-12-25 20:00', 600, 600]];
         foreach ($shapes as $name => [$at, $width, $height]) {
             $role = $this->createRole($this->createOwner(), 'venue', ['name' => $name.' Room', 'timezone' => 'America/New_York']);
             $event = $this->createEvent($role, ['name' => $name, 'creator_role_id' => $role->id, 'flyer_image_url' => $name.'.png', 'starts_at' => $at.':00']);
             $event->recordImageVariants(['src' => ['w' => $width, 'h' => $height]]);
         }
 
-        $street = HomeStreet::stand(Event::with(['roles', 'creatorRole'])->get());
+        $street = array_column(HomeStreet::stand(Event::with(['roles', 'creatorRole'])->get()), null, 'name');
 
         // Midnight in UTC is still today in New York.
         $this->assertSame(
-            ['Today' => ['On now', 'Today 7 PM'], 'Tomorrow' => ['Tomorrow 1:15 PM'], 'This week' => ['Fri 3 PM'], 'Soon' => ['Sat, Jan 9']],
-            array_map(fn ($posters) => array_column($posters, 'when'), $street)
+            ['Now' => 'On now', 'Tonight' => 'Today, 7 PM', 'Next' => 'Tomorrow, 1:15 PM', 'Friday' => 'Friday, 3 PM', 'Later' => 'Sat, Jan 9'],
+            array_map(fn ($poster) => $poster['when'], $street)
         );
-        $this->assertSame('2026-12-23T00:00:00Z', $street['Today'][1]['at']);
+        $this->assertSame('2026-12-23T00:00:00Z', $street['Tonight']['at']);
 
-        foreach (array_merge(...array_values($street)) as $poster) {
-            [, $width, $height] = $shapes[$poster['name']];
-            $this->assertEqualsWithDelta($width / $height, $poster['ratio'], 0.001);
-            // None is taller than the street, and none covers much more of it than another.
-            $this->assertLessThanOrEqual(1, $poster['tall']);
-            $this->assertLessThanOrEqual(0.73, $poster['tall'] ** 2 * $poster['ratio']);
+        foreach ($street as $name => $poster) {
+            $this->assertEqualsWithDelta($shapes[$name][1] / $shapes[$name][2], $poster['ratio'], 0.001);
         }
     }
 
-    /** The bill on the room is TicketFees', in dollars and in whole tickets, for every platform. */
-    public function test_the_room_adds_up(): void
+    /** The bars, the headline and the sentence are TicketFees' figures, whatever is worked out in the browser after. */
+    public function test_the_fees_add_up(): void
     {
         $html = $this->html();
         $x = $this->xpath($html);
-        $island = $this->island($html);
         $room = $x->query('//section[@id="fees"]')->item(0);
-
-        $this->assertSame((string) $island['seats'], $room->getAttribute('data-fee-tickets'));
-        $this->assertSame((string) $island['price'], $room->getAttribute('data-fee-price'));
-        $this->assertStringContainsString('$'.number_format($island['seats'] * $island['price']), $this->text($room));
-
-        $offered = array_map(fn ($el) => $el->getAttribute('data-hm-fee'), iterator_to_array($x->query('.//button[@data-hm-fee]', $room)));
-        $this->assertSame(array_keys($island['fees']), $offered);
-
-        foreach ($island['fees'] as $key => $fee) {
-            $cost = TicketFees::cost($key, $island['seats'], $island['price']);
-            $this->assertSame('$'.number_format($cost), $fee['cost']);
-            $this->assertEqualsWithDelta($cost / $island['price'], $fee['seats'], 0.5);
-            $this->assertStringContainsString((string) $fee['seats'], $fee['title']);
+        [$tickets, $price] = array_map(fn ($name) => (int) $room->getAttribute('data-fee-'.$name), ['tickets', 'price']);
+        $costs = [];
+        foreach ($x->query('.//tr[@data-hm-fee]', $room) as $row) {
+            $costs[$key = $row->getAttribute('data-hm-fee')] = $cost = TicketFees::cost($key, $tickets, $price);
+            $this->assertSame('$'.number_format($cost), $this->text($x->query('./td', $row)->item(0)));
+            $this->assertStringContainsString('--w: '.round($cost / reset($costs) * 100, 1).'%', $x->query('.//i', $row)->item(0)->getAttribute('style'));
         }
-        $first = reset($island['fees']);
-        $this->assertSame($first['cost'], $this->text($x->query('.//*[@data-hm-big]', $room)->item(0)));
-        $this->assertSame($first['title'], $this->text($x->query('.//*[@data-hm-fee-title]', $room)->item(0)));
+        // The dearest first, and the last is ours.
+        $this->assertSame(collect($costs)->sortDesc()->keys()->all(), array_keys($costs));
+        $this->assertSame('eventschedule', array_key_last($costs));
+        $this->assertEqualsCanonicalizing(['stripe', ...array_keys($costs)], array_keys($this->island($html)['rates']));
+
+        // The sliders start on the night the server worked out.
+        foreach (['hm-qty' => $tickets, 'hm-price' => $price] as $id => $value) {
+            $slider = $x->query('.//input[@id="'.$id.'" and @type="range"]', $room)->item(0);
+            $this->assertSame((string) $value, $slider->getAttribute('value'));
+            $this->assertSame(1, $x->query('.//label[@for="'.$id.'"]', $room)->length);
+        }
+
+        $said = $this->text($room);
+        $this->assertStringContainsString("{$tickets} tickets sold.", $said);
+        $this->assertStringContainsString('Eventbrite keeps '.round($costs['eventbrite'] / $price).'.', $said);
+        $this->assertStringContainsString('$'.number_format($tickets * $price), $said);
+        $this->assertStringContainsString('You keep $'.number_format(round($costs['eventbrite']) - round($costs['eventschedule'])).' more.', $said);
+    }
+
+    /** One way in, one set of words for it. The header's button says the same here, and only here. */
+    public function test_every_sign_up_button_says_start_free(): void
+    {
+        $x = $this->xpath();
+        foreach ($x->query('//a[@data-hm-keep and contains(@class, "hm-btn")]') as $button) {
+            $this->assertSame('Start free', $this->text($button));
+        }
+        foreach ($x->query('//header//a[contains(@href, "/sign_up")]') as $button) {
+            $this->assertSame('Start free', $this->text($button));
+        }
+        $this->assertStringContainsString('Get Started', $this->text($this->xpath($this->get('/pricing')->getContent())->query('//header')->item(0)));
     }
 
     public function test_the_plans_carry_the_installs_own_prices(): void

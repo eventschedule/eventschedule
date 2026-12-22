@@ -26,22 +26,25 @@ final class HomePage
 
     public const PRICE = 25;
 
+    /** Whose fees stand side by side there, the one the headline is about first. */
+    private const PLATFORMS = ['eventbrite' => 'Eventbrite', 'ticketleap' => 'TicketLeap', 'luma' => 'Luma', 'eventschedule' => 'Event Schedule'];
+
     /** The film's id on YouTube. It is loaded from there only when somebody presses. */
     public const FILM = 'w1JLIvGmIjQ';
 
     /**
      * The lights: the product's own Aurora palettes, less the ones that open on purple or pink (the
      * marketing site's rule), as a schedule in the Lights design wears them (LightsDesign). `day` is
-     * the same light on a bright section, where the palette's own colours are too dark to carry
-     * black type.
+     * the same light as a flat colour that carries black type, which the palette's own are too dark
+     * for: the buttons, the bright section and the swatches.
      */
     private const LOOKS = [
-        'glacier' => ['day' => ['#55c4fa', '#5fe3f4']],
-        'lagoon' => ['day' => ['#4fd6c6', '#66c6f7']],
-        'meadow' => ['day' => ['#63dc88', '#b6ea5c']],
-        'citrus' => ['day' => ['#f3cc3a', '#b2e24c']],
-        'ember' => ['day' => ['#ff9440', '#ffc44d']],
-        'coral' => ['day' => ['#ff8560', '#ffb884']],
+        'glacier' => ['day' => ['#36c9f6', '#5fe3f4']],
+        'lagoon' => ['day' => ['#2bd4bd', '#66c6f7']],
+        'meadow' => ['day' => ['#4fd67c', '#b6ea5c']],
+        'citrus' => ['day' => ['#e3d62b', '#b2e24c']],
+        'ember' => ['day' => ['#ff8a3d', '#ffc44d']],
+        'coral' => ['day' => ['#ff7f87', '#ffb884']],
     ];
 
     /**
@@ -86,7 +89,7 @@ final class HomePage
             'bookDay' => self::day(3)->format('l, F j'),
             'posterDay' => self::day(10)->format('D, F j'),
             'fees' => $fees,
-            'gross' => self::dollars(self::SEATS * self::PRICE),
+            'bill' => self::bill(),
             'wishes' => self::WISHES,
             'pro' => plan_price(PlatformPricing::proMonthly()),
             'enterprise' => plan_price(PlatformPricing::enterpriseMonthly()),
@@ -96,9 +99,7 @@ final class HomePage
             'island' => [
                 'looks' => array_map(fn ($look) => ['lights' => $look['lights'], 'day' => $look['day']], $looks),
                 'kinds' => $kinds,
-                'fees' => $fees,
-                'seats' => self::SEATS,
-                'price' => self::PRICE,
+                'rates' => TicketFees::forScript(array_keys(self::PLATFORMS)),
                 'free' => plan_price(0),
                 // "Drop your flyer here" (HomeFlyerController).
                 'flyer' => ['read' => route_path('home_flyer.read'), 'keep' => route_path('home_flyer.keep'), 'captcha' => TurnstileUtils::getSiteKey()],
@@ -159,9 +160,7 @@ final class HomePage
             'day' => $at->format('l, F j'),
             'week' => $at->format('l'),
             'month' => $at->format('F'),
-            'dow' => $at->format('D'),
             'num' => $at->format('j'),
-            'mon' => $at->format('M'),
             'time' => $time,
         ];
     }
@@ -173,37 +172,48 @@ final class HomePage
     }
 
     /**
-     * What each platform's fees come to on the room, in dollars and in whole tickets. Ours is
-     * Stripe's fee and the plan. The names say who the money goes to: Eventbrite and TicketLeap
-     * charge for the payment themselves, on Luma and here it is Stripe's.
+     * What each platform's fees come to on the room, dearest first, with the length of its bar as a
+     * share of the dearest. Ours is Stripe's fee and the plan. The script works the same rows out
+     * again for any number of tickets at any price (homepage.js, drawFees()).
      *
-     * @return array<string, array{name: string, cost: string, seats: int, ours: string, title: string, text: string}>
+     * @return array<string, array{name: string, cost: string, bar: float}>
      */
     private static function fees(): array
     {
         $rates = TicketFees::rates();
-        $ours = TicketFees::cost('eventschedule', self::SEATS, self::PRICE, $rates);
-        $gross = self::dollars(self::SEATS * self::PRICE);
+        $costs = [];
+
+        foreach (array_keys(self::PLATFORMS) as $key) {
+            $costs[$key] = TicketFees::cost($key, self::SEATS, self::PRICE, $rates);
+        }
+
         $fees = [];
 
-        foreach (['eventbrite' => 'Eventbrite', 'ticketleap' => 'TicketLeap', 'luma' => 'Luma', 'eventschedule' => 'Event Schedule'] as $key => $name) {
-            $amount = TicketFees::cost($key, self::SEATS, self::PRICE, $rates);
-            $cost = self::dollars($amount);
-            $seats = (int) round($amount / self::PRICE);
-
-            // Said under the others' bills, so that ours is not behind the last button. Worked out
-            // from the two amounts as they are printed.
-            $less = (int) round($amount) - (int) round($ours);
-            $line = $less > 0 ? 'Here: '.self::dollars($ours).', card fees and our plan. You keep '.self::dollars($less).' more.' : '';
-
-            $fees[$key] = ['name' => $name, 'cost' => $cost, 'seats' => $seats, 'ours' => $line] + match ($key) {
-                'luma' => ['title' => self::SEATS." tickets sold. Luma costs you {$seats}.", 'text' => "About {$cost} of your {$gross}, Stripe\u{2019}s fee included."],
-                'eventschedule' => ['title' => self::SEATS." tickets sold. Here, fees take {$seats}.", 'text' => "About {$cost}: Stripe\u{2019}s own fee, and our ".self::dollars($rates['eventschedule']['monthly']).' plan.'],
-                default => ['title' => self::SEATS." tickets sold. {$name} keeps {$seats}.", 'text' => "About {$cost} of your {$gross} goes in fees."],
-            };
+        foreach (self::PLATFORMS as $key => $name) {
+            $fees[$key] = ['name' => $name, 'cost' => self::dollars($costs[$key]), 'bar' => round($costs[$key] / max($costs) * 100, 1)];
         }
 
         return $fees;
+    }
+
+    /**
+     * The headline's sums on the room: how many whole tickets Eventbrite's fees are, and what is
+     * kept by selling here, worked out from the two amounts as they are printed.
+     *
+     * @return array{kept: int, gross: string, theirs: string, ours: string, more: string}
+     */
+    private static function bill(): array
+    {
+        $theirs = TicketFees::cost('eventbrite', self::SEATS, self::PRICE);
+        $ours = TicketFees::cost('eventschedule', self::SEATS, self::PRICE);
+
+        return [
+            'kept' => (int) round($theirs / self::PRICE),
+            'gross' => self::dollars(self::SEATS * self::PRICE),
+            'theirs' => self::dollars($theirs),
+            'ours' => self::dollars($ours),
+            'more' => self::dollars(round($theirs) - round($ours)),
+        ];
     }
 
     /** The comparison is in dollars on every install: the other platforms publish theirs in dollars. */

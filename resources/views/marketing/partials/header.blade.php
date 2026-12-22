@@ -1,3 +1,5 @@
+{{-- The homepage's buttons all say one thing; every other page keeps the words it had. --}}
+@php($headStart = request()->routeIs('marketing.index') ? 'Start free' : 'Get Started')
 <header class="sticky top-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-800">
     <nav aria-label="Main navigation" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between items-center h-16">
@@ -92,7 +94,7 @@
                                 Sign In
                             </a>
                             <a href="{{ app_url('/sign_up') }}" class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white text-sm font-medium rounded-lg transition-all shadow-sm shadow-blue-500/25">
-                                Get Started
+                                {{ $headStart }}
                             </a>
                         @else
                             <a href="{{ route('home') }}" class="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors">
@@ -106,7 +108,7 @@
                             Sign In
                         </a>
                         <a href="{{ app_url('/sign_up') }}" class="es-auth-guest inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white text-sm font-medium rounded-lg transition-all shadow-sm shadow-blue-500/25">
-                            Get Started
+                            {{ $headStart }}
                         </a>
                         <a href="{{ app_url('/dashboard') }}" class="es-auth-user text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors">
                             Dashboard
@@ -168,7 +170,7 @@
                                 Sign In
                             </a>
                             <a href="{{ app_url('/sign_up') }}" class="inline-flex items-center justify-center px-4 py-2 bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white text-sm font-medium rounded-lg transition-colors">
-                                Get Started
+                                {{ $headStart }}
                             </a>
                         @else
                             <a href="{{ route('home') }}" class="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white py-2">
@@ -180,7 +182,7 @@
                             Sign In
                         </a>
                         <a href="{{ app_url('/sign_up') }}" class="es-auth-guest inline-flex items-center justify-center px-4 py-2 bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white text-sm font-medium rounded-lg transition-colors">
-                            Get Started
+                            {{ $headStart }}
                         </a>
                         <a href="{{ app_url('/dashboard') }}" class="es-auth-user text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white py-2">
                             Dashboard

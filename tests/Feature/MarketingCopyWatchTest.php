@@ -74,11 +74,10 @@ class MarketingCopyWatchTest extends TestCase
     /** Editing the homepage or the pricing page must not quietly switch a phrase off. */
     public function test_every_phrase_is_still_on_the_pages_it_comes_from(): void
     {
-        // Each page on its own: strip_tags() drops all that follows a "<=" in a script, and both end
-        // on one (partials/ticket-fee-math).
+        // The text as the watch reads it, so a phrase that stands after a script counts there too.
         $text = '';
         foreach (['/', '/pricing'] as $path) {
-            $text .= html_entity_decode(strip_tags($this->get($path)->getContent()), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $text .= MarketingCopyWatch::text($this->get($path)->getContent());
         }
 
         // A site copied before the homepage was rewritten still counts.

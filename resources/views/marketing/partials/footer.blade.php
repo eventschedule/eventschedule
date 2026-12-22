@@ -137,7 +137,7 @@
 
         <!-- Bottom Bar: Logo, Copyright, Social Icons -->
         <div class="mt-12 pt-8 border-t border-gray-200 dark:border-white/10">
-            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-4">
                 <a href="{{ marketing_url('/') }}" class="flex shrink-0 items-center space-x-2">
                     <picture class="dark:hidden">
                         <source srcset="{{ url('images/dark_logo.webp') }}" type="image/webp">

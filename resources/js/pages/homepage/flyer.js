@@ -1,6 +1,6 @@
 /*
  * "Drop your flyer here": a flyer dropped, chosen or pasted anywhere on the homepage becomes the
- * page in the preview, in its own colours, and "Make it real" takes all of it to sign-up.
+ * page in the preview, in its own colours, and "Start free" takes all of it to sign-up.
  *
  * There is no form. The picture is shrunk and its colours taken here, so the page is there at once,
  * and what AI reads off it (HomeFlyerController::read) writes itself onto the page. A press on any

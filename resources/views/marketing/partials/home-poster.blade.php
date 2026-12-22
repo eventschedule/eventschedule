@@ -19,14 +19,12 @@
                     <div><dt>Ticket</dt><dd>{{ $hmUsd(10) }}</dd></div>
                 </dl>
                 <p class="hm-also">AI reads the flyer, or a screenshot of one. You check it and publish. <b>No poster? Connect {{ $hmCalendars }}</b> and the two stay in step.</p>
-                <div class="hm-try">
-                    <label class="hm-btn">Try it with your flyer<input type="file" accept="image/*" class="hm-vh" data-hm-file></label>
-                    <strong role="alert" data-hm-trouble hidden></strong>
-                </div>
                 <div class="hm-acts">
+                    <label class="hm-btn">Try it with your flyer<input type="file" accept="image/*" class="hm-vh" data-hm-file></label>
                     <button type="button" class="hm-tl" data-hm-again>Read it again</button>
                     <a class="hm-tl" href="https://www.youtube.com/watch?v={{ \App\View\Marketing\HomePage::FILM }}" target="_blank" rel="noopener" data-hm-film>Watch the 3-minute tour</a>
                 </div>
+                <strong class="hm-trouble" role="alert" data-hm-trouble hidden></strong>
             </div>
         </div>
     </div>

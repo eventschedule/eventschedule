@@ -121,7 +121,9 @@ file.
 
 **What ships:** a new `/`. The visitor's name is lit up as a sign (WebGL, with a plain
 glow where there is none), and that name and its light run through a working example of their page,
-a street of real upcoming events with their own poster at its end, and a room that sells out. Both ride the sign-up link and are what a first
+a row of real upcoming events with a place for theirs at its end, and what a night's tickets cost on
+four platforms, with sliders for how many and at what price. Every sign-up button says "Start free",
+the header's included (on `/` only). Name and light ride the sign-up link and are what a first
 schedule starts as (`?schedule=`, `?look=`, session `signup_schedule_look`). Both pages of the homepage test and the
 looping reel are gone, and the test is a baseline again, under a new key (`home_lights`).
 
@@ -129,7 +131,7 @@ looping reel are gone, and the test is a baseline again, under a new key (`home_
 only current variants, so the page round's two rows leave it.
 
 **Also new:** a flyer can be dropped on the page. AI reads it, the example becomes their page in the
-flyer's colours, and "Make it real" takes it through sign-up to a live schedule with the event on it.
+flyer's colours, and "Start free" takes it through sign-up to a live schedule with the event on it.
 A schedule's page and its event pages have two designs (Style > Page design): Bold, the one on the homepage, and Calm,
 the page as it was. Every schedule that exists stays Calm; a sign-up from the homepage starts in the
 design it was looking at. The preview is a dark page in both, whatever the site around it is, as a
@@ -143,7 +145,7 @@ together; 0 switches the reading off and leaves the page working.
 1. Purge `/` in Cloudflare (or wait ten minutes).
 2. On a phone and a laptop, signed out: type a name, change what is on and the look, press Tickets,
    then the button. The sign-up address carries `schedule=` and `look=`.
-3. Drop a flyer, press Make it real, sign up with a new address and save: the schedule is public with
+3. Drop a flyer, press Start free, sign up with a new address and save: the schedule is public with
    the event and the flyer on it. `/admin/usage` counts one flyer reading.
 4. `/admin/growth`: the card shows one headline as a baseline, counting from zero.
 5. Look at the events under "Already in lights.": they are picked by rule (`StreetPick`), from

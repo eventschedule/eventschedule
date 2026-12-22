@@ -70,7 +70,7 @@ function frame(now) {
     const dt = Math.min(0.05, gap / 1000);
     last = now;
     lights.filter((light) => light.el.offsetWidth && (still || near.has(light.el))).forEach((light) => light.draw(now, dt));
-    if (room && (still || near.has(room.stage))) {
+    if (still || near.has(room.stage)) {
         room.draw(dt);
     }
     if (still || !near.size) {
@@ -92,7 +92,7 @@ function addLight(el, options) {
     lights.push(new Light(el, { sign: one('.hm-sign', el), canvas: one('.hm-gl', el), colours: data.looks[state.look].lights, still, ...options }));
 }
 
-function watchLights() {
+function watch() {
     const seen = new IntersectionObserver((entries) => {
         entries.forEach((entry) => near[entry.isIntersecting ? 'add' : 'delete'](entry.target));
         ask();
@@ -107,6 +107,7 @@ function watchLights() {
         seen.observe(light.el);
         soon.observe(light.el);
     });
+    seen.observe(room.stage);
 }
 
 /* ---- What they made, on the page and on the links ---- */
@@ -138,13 +139,11 @@ function drawName() {
         fitName(light.sign, shown(), light.options.lines());
         light.stale = true;
     });
-    all('[data-hm-nm]').forEach((el) => fitName(el, shown(), 2, 'b'));
+    all('[data-hm-nm]').forEach((el) => fitName(el, shown(), 4, 'b'));
     say('[data-hm-shown]', shown());
     say('[data-hm-letter]', Array.from(shown())[0].toUpperCase());
     say('[data-hm-slug]', slugOf(name || state.lent) || 'your-name');
     one('[data-hm-see]').hidden = !name;
-    // A name with no Latin letters has no address to keep.
-    say('[data-hm-verb]', slugOf(name) ? 'Keep it, free' : 'Start free');
     all('[data-hm-name]').forEach((input) => {
         if (input !== document.activeElement) {
             input.value = state.name;
@@ -163,7 +162,7 @@ function drawLook(look) {
         light.colours(colours);
         light.kick = Math.max(light.kick, 0.35);
     });
-    room.tint(colours);
+    room.tint(day[0]);
     all('[data-hm-look]').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.hmLook === look)));
     ask();
 }
@@ -263,13 +262,13 @@ function drawKind(key) {
     drawName();
 }
 
-/** One event on one of the places that show it: its poster, its row, the poster on the street. */
+/** One event on one of the places that show it: its poster, its row, the place among real ones. */
 function drawEvent(place, event) {
     const picture = one('[data-hm-img]', place);
     if (picture.getAttribute('src') !== event.img) {
         picture.src = event.img;
     }
-    const words = { title: 'name', date: 'date', day: 'day', hour: 'time', num: 'num', dow: 'dow', mon: 'mon', week: 'week', month: 'month', act: 'act', chip: 'chip', where: 'where' };
+    const words = { title: 'name', date: 'date', day: 'day', hour: 'time', num: 'num', week: 'week', month: 'month', act: 'act', chip: 'chip', where: 'where' };
     Object.keys(words).forEach((key) => all(`[data-hm-${key}]`, place).forEach((el) => {
         const text = event[words[key]] || '';
         say(`[data-hm-${key}]`, text, place);
@@ -365,12 +364,10 @@ const shell = {
                 lamp.setAttribute('aria-label', 'Your flyer');
                 row.prepend(lamp);
             }
-            lamp.style.setProperty('--a', colours[0]);
-            lamp.style.setProperty('--b', colours[1]);
+            lamp.style.setProperty('--a', day[0]);
         });
         relight(from, () => {
             swapOwn(true);
-            page.style.setProperty('--own', ratio);
             const poster = one('.gk-poster[data-hm-own]');
             poster.style.setProperty('--r', ratio);
             // As App\Services\GuestPages\LightsDesign::shape() has it: a wide one is not so tall.
@@ -398,6 +395,9 @@ const shell = {
         swapOwn(false);
         all(`[data-hm-look="${OWN}"]`).forEach((el) => el.remove());
         delete data.looks[OWN];
+        say('.hm-st-mine [data-hm-date]', 'Your date');
+        say('.hm-st-mine [data-hm-title]', 'This spot is yours');
+        all('.hm-st-mine .is-blank').forEach((el) => el.classList.remove('is-blank'));
         if (state.look === OWN) {
             drawLook(Object.keys(data.looks)[0]);
         }
@@ -546,35 +546,66 @@ function initTicket() {
     }).observe(one('[data-hm-frame]'));
 }
 
-/* ---- The room: once it is seen, a platform's share of the tickets tears out of it ---- */
+/* ---- The fees: what a night's tickets cost on each platform, for any number at any price ---- */
 
 const header = document.querySelector('header');
+const dollars = (amount) => '$' + Math.round(amount).toLocaleString('en-US');
+
+/** App\View\Marketing\HomePage::fees() and bill(), for the sliders. Returns Eventbrite's share of the takings. */
+function drawFees(tickets, price) {
+    const { stripe } = data.rates;
+    const costs = Object.fromEntries(Object.keys(data.rates).filter((key) => key !== 'stripe')
+        .map((key) => [key, window.esTicketFeeCost(data.rates[key], stripe, tickets, price)]));
+    const most = Math.max(...Object.values(costs));
+    const [theirs, ours] = [costs.eventbrite, costs.eventschedule];
+    const more = Math.round(theirs) - Math.round(ours);
+    all('[data-hm-fee]').forEach((row) => {
+        const cost = costs[row.dataset.hmFee];
+        one('td', row).textContent = dollars(cost);
+        one('i', row).style.setProperty('--w', (cost / most) * 100 + '%');
+    });
+    say('[data-hm-sold]', tickets);
+    say('[data-hm-each]', dollars(price));
+    say('[data-hm-kept-by]', Math.round(theirs / price));
+    say('[data-hm-theirs]', dollars(theirs));
+    say('[data-hm-ours]', dollars(ours));
+    say('[data-hm-gross]', dollars(tickets * price));
+    say('[data-hm-more]', `You keep ${dollars(more)} more.`);
+
+    return theirs / (tickets * price);
+}
 
 function initRoom() {
-    const pin = one('[data-hm-pin]');
-    const image = one('[data-hm-sheet] img');
-    let fee = Object.keys(data.fees)[0];
+    const stage = one('[data-hm-sheet]');
+    const image = one('img', stage);
+    const [quantity, each] = [one('[data-hm-qty]'), one('[data-hm-price]')];
     let seen = still;
+    let share = 0;
+    let rest = 0;
 
-    room = new Room({
-        stage: one('[data-hm-stage]'), image, still, canvas: one('[data-hm-tix]'), sheet: one('[data-hm-sheet]'), heap: one('[data-hm-heap]'), seats: data.seats, colours: data.looks[state.look].lights,
-    });
-    const tear = () => {
-        room.gone = seen ? data.fees[fee].seats : 0;
+    room = new Room({ stage, image, still, canvas: one('[data-hm-tix]'), colour: data.looks[state.look].day[0] });
+    const work = () => {
+        share = drawFees(Number(quantity.value), Number(each.value));
+        room.share = seen ? share : 0;
         ask();
     };
-    // The words are the last of it to come up, so by then the whole picture is in the window.
+    [quantity, each].forEach((slider) => slider.addEventListener('input', () => {
+        work();
+        clearTimeout(rest);
+        rest = setTimeout(() => say('[data-hm-tally]', `${one('.hm-room h2').textContent} ${one('[data-hm-more]').textContent}`), 700);
+    }));
+    // The tickets tear out once most of the picture is on the screen.
     if (!seen) {
         new IntersectionObserver((entries, watch) => {
             if (entries.some((entry) => entry.isIntersecting)) {
                 seen = true;
                 watch.disconnect();
-                tear();
+                work();
             }
-        }, { rootMargin: '0px 0px -14% 0px' }).observe(one('[data-hm-fee-title]'));
+        }, { threshold: 0.75 }).observe(stage);
     }
     const ready = () => {
-        pin.classList.add('is-cut');
+        stage.classList.add('is-cut');
         room.stale = true;
         ask();
     };
@@ -583,23 +614,7 @@ function initRoom() {
     } else {
         image.addEventListener('load', ready, { once: true });
     }
-    all('[data-hm-fee]').forEach((button) => {
-        button.addEventListener('click', () => {
-            fee = button.dataset.hmFee;
-            seen = true;
-            const { title, text, cost, seats, ours } = data.fees[fee];
-            all('[data-hm-fee]').forEach((el) => el.setAttribute('aria-pressed', String(el === button)));
-            say('[data-hm-fee-title]', title);
-            say('[data-hm-fee-text]', text);
-            say('[data-hm-big]', cost);
-            say('[data-hm-unit]', `the price of ${seats} tickets`);
-            say('[data-hm-ours]', ours);
-            // On a phone the bill lies under the words, and moves with their number of lines.
-            room.stale = true;
-            tear();
-        });
-    });
-    tear();
+    work();
 }
 
 /* ---- The poster reads itself: a beam goes down it, and each word flies to its field ---- */
@@ -735,7 +750,7 @@ function barIsInTheWay() {
         const box = el.getBoundingClientRect();
         return box.width > 0 && box.bottom > top && box.top < window.innerHeight && box.right > left;
     };
-    if (window.scrollY < 200 || !ticket.hidden || over(footer, 0, 0) || all('[data-hm-claim] .hm-nb, .hm-adr').some((el) => over(el, header.offsetHeight, 0))) {
+    if (window.scrollY < 200 || !ticket.hidden || over(footer, 0, 0) || all('[data-hm-claim] .hm-nb, .hm-aid .hm-btn').some((el) => over(el, header.offsetHeight, 0))) {
         return true;
     }
     if (small.matches) {
@@ -748,7 +763,7 @@ function barIsInTheWay() {
     const top = window.innerHeight - bar.offsetHeight - 32;
     const left = window.innerWidth - bar.offsetWidth - 112;
 
-    return all('h2, h3, p, dd, summary, a, button, .hm-lum, .hm-close .hm-box').some((el) => !bar.contains(el) && !el.classList.contains('hm-vh')
+    return all('h2, h3, p, dd, td, tbody th, input, summary, a, button, .hm-lum, .hm-close .hm-box').some((el) => !bar.contains(el) && !el.classList.contains('hm-vh')
         && over(el, top, left) && getComputedStyle(el).visibility !== 'hidden');
 }
 
@@ -871,7 +886,7 @@ function initPresses() {
             stopTour();
             drawKind(el.dataset.hmKind);
         },
-        'button[data-hm-event]': sell,
+        '[data-hm-event]': sell,
         '[data-hm-ticket-close]': closeTicket,
         '[data-hm-design]': (el) => {
             stopTour();
@@ -895,11 +910,11 @@ function initPresses() {
             all('[data-hm-time]').forEach((other) => other.setAttribute('aria-pressed', String(other === el)));
             did(`Booked for ${el.textContent}. That time is off your page now.`);
         },
-        // Their poster on the street leads to sign-up; with no name on it yet, to the box for one.
+        // Their place among the real events leads to sign-up; with no name on it yet, to the box for one.
         '[data-hm-mine]': (el, event) => {
             if (!state.name.trim() && !own) {
                 event.preventDefault();
-                const input = all('[data-hm-name]').pop();
+                const input = one('#hm-name-again');
                 input.focus({ preventScroll: true });
                 input.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
             }
@@ -928,8 +943,7 @@ function init() {
     [state.look] = Object.keys(data.looks);
     [state.kind] = Object.keys(data.kinds);
     addLight(one('.hm-hero'), { lines: () => (small.matches ? 3 : 2) });
-    addLight(one('.hm-mast'), { lines: () => (small.matches ? 3 : 2) });
-    addLight(one('[data-hm-stage]'), { lines: () => (small.matches ? 2 : 1) });
+    addLight(one('.hm-mast'), { lines: () => 2 });
     addLight(one('.hm-close'), { lines: () => (small.matches ? 3 : 2), floor: true });
     initRoom();
     flyer = initFlyer(page, data.flyer, shell);
@@ -946,7 +960,7 @@ function init() {
     initPoster();
     initFilm();
     initBar();
-    initStreet(one('[data-hm-street]'), { still, small });
+    initStreet(one('[data-hm-street]'), still);
     initAdminPills();
 
     // A browser that kept the field's text over a reload or Back: the page follows it.
@@ -957,7 +971,7 @@ function init() {
     }
     document.fonts.load(font(100), 'A').catch(() => {}).then(() => {
         drawName();
-        watchLights();
+        watch();
         if (tour) {
             initTour();
         }

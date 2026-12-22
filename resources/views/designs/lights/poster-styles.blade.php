@@ -4,7 +4,7 @@
      and --W, the width the posters may take. The --po-* are its inks at night, which the homepage's
      preview always is; schedule-styles has those of a page by day. --}}
     {{-- ---- The posters: every flyer whole, standing on one line ---- --}}
-    .gk-posters { --po-ink: #fff; --po-2: #e6ebf5; --po-3: #d3dbe9; --po-when: color-mix(in srgb, var(--l2) 45%, #fff); --po-pic: #0b101c; --po-ring: rgb(255 255 255 / .14); --po-glow: 0 0 70px -4px color-mix(in srgb, var(--l1) 55%, transparent); --po-up: 0 0 90px 4px color-mix(in srgb, var(--l2) 60%, transparent); --po-book: #0e1524; --po-slot: rgb(255 255 255 / .1); }
+    .gk-posters { --po-ink: #fff; --po-3: #d3dbe9; --po-when: color-mix(in srgb, var(--l2) 45%, #fff); --po-pic: #0b101c; --po-ring: rgb(255 255 255 / .14); --po-glow: 0 0 70px -4px color-mix(in srgb, var(--l1) 55%, transparent); --po-up: 0 0 90px 4px color-mix(in srgb, var(--l2) 60%, transparent); --po-book: #0e1524; --po-slot: rgb(255 255 255 / .1); }
     .gk-posters { --H: clamp(280px, 44vh, 460px); display: flex; flex-wrap: wrap; justify-content: center; gap: 3rem clamp(1.25rem, 2.2vw, 2.5rem); }
     {{-- the list below was narrowed: these are not what it shows (schedule-calendar.js, leadFilterKey) --}}
     .gk-posters[hidden] { display: none; }
@@ -19,7 +19,6 @@
     .gk-poster:focus-visible { outline: 3px solid var(--po-ink); outline-offset: 6px; border-radius: .5rem; }
     .gk-poster-say { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; padding-top: 1rem; }
     .gk-poster-when { font-size: 1rem; line-height: 1.35; font-weight: 700; color: var(--po-when); }
-    .gk-poster-time { font-size: 1rem; line-height: 1.35; color: var(--po-2); }
     .gk-poster-name { font-size: 1.3125rem; line-height: 1.18; font-weight: 800; letter-spacing: -.015em; color: var(--po-ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; padding-bottom: .16em; margin-bottom: -.16em; }
     .gk-poster-where { font-size: 1rem; line-height: 1.35; color: var(--po-3); overflow-wrap: anywhere; }
     .gk-poster .gk-row-chips { margin-top: .375rem; }
@@ -45,7 +44,7 @@
     .is-solo .gk-poster { width: auto; flex-flow: row wrap; align-items: flex-start; gap: clamp(1.5rem, 3.5vw, 4rem); }
     .is-solo .gk-poster-pic { flex: none; max-width: 100%; height: auto; }
     .is-solo .gk-poster-say { flex: 1 1 13rem; max-width: 30rem; padding: 0; gap: .5rem; }
-    .is-solo :is(.gk-poster-when, .gk-poster-time) { font-size: 1.25rem; }
+    .is-solo .gk-poster-when { font-size: 1.25rem; }
     .is-solo .gk-poster-name { font-size: clamp(2rem, 3.6vw, 3.5rem); line-height: 1.02; letter-spacing: -.03em; -webkit-line-clamp: 5; }
     .is-solo .gk-poster-where { font-size: 1.125rem; }
 

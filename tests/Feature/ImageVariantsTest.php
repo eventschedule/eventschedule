@@ -1657,9 +1657,9 @@ class ImageVariantsTest extends TestCase
 
         $this->assertStringContainsString(
             'srcset="'.url('/storage/flyer_abc123_w480.webp').' 480w, '.url('/storage/flyer_abc123_w960.webp')
-                .' 960w" sizes="(max-width: 760px) 234px, min(382px, 18.8vw)"',
+                .' 960w" sizes="(max-width: 760px) 210px, 255px"',
             $html,
-            'A 3:4 poster in the street is up to 382px wide, so it needs the 960 on a 2x screen'
+            'A 3:4 flyer in the street is 255px wide, so it needs the 960 on a 2x screen'
         );
 
         // No derivatives at all: a plain src on the original, exactly as before this phase.

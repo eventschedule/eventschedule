@@ -19,8 +19,7 @@
         @endif
     </span>
     <span class="gk-poster-say">
-        <span class="gk-poster-when"><time datetime="{{ $poster['start']->format('Y-m-d\TH:i:sP') }}">{{ $poster['word'] ?? $poster['day'] }}</time></span>
-        @if ($poster['time'])<span class="gk-poster-time"><bdi dir="ltr">{{ $poster['time'] }}</bdi></span>@endif
+        <span class="gk-poster-when"><time datetime="{{ $poster['start']->format('Y-m-d\TH:i:sP') }}">{{ $poster['word'] ?? $poster['day'] }}@if ($poster['time']), <bdi dir="ltr">{{ $poster['time'] }}</bdi>@endif</time></span>
         <span class="gk-poster-name" dir="{{ $posterDir }}">{{ $poster['name'] }}</span>
         @if ($poster['where'])<span class="gk-poster-where">{{ $poster['where'] }}</span>@endif
         @include('partials.guest-ticket-chips', ['chipEvent' => $posterEvent, 'chipDate' => $posterDate, 'chipRole' => $role])
