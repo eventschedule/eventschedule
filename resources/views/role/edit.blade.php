@@ -3559,35 +3559,19 @@
                         </div>
                         @endif
                         {{-- Booking form options, saved by ScheduleFormFields::applyBookingFormConfig(). Rendered for
-                             every type, since a talent always uses the booking form; the script at the top of
-                             the page shows it only while the booking form is the one guests get. --}}
-                        @php
-                            $bookingFormOptions = (new \App\Services\Schedules\BookingForm($role))->bookingFormConfig();
-                            $bookingFieldLabels = [
-                                'event_name' => __('messages.event_name'),
-                                'date_time' => __('messages.date_and_time'),
-                                'description' => __('messages.description'),
-                                'location' => __('messages.location'),
-                            ];
-                            // A venue is its own location, so that requirement never applies there.
-                            if ($role->isVenue()) {
-                                unset($bookingFieldLabels['location']);
-                            }
-                            // `phone` is requirable but deliberately absent from this list: every row
-                            // here is a field that is always on the form, so the checkbox answers one
-                            // question. Phone answers two (ask at all, then require), so it gets its
-                            // own nested block below instead.
-                        @endphp
+                             every type, since a talent always uses the booking form; role-edit/requests.js
+                             shows it only while the booking form is the one guests get. --}}
+                        @php $requestsEditor = new \App\View\Schedules\RequestsEditor($role); @endphp
                         <div class="mb-6" id="booking_form_section" data-always-booking="{{ $role->isTalent() ? '1' : '0' }}">
                             <input type="hidden" name="booking_form_submitted" value="1">
                             <x-input-label :value="__('messages.booking_form_required_fields')" />
                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-3">{{ __('messages.booking_form_required_fields_help') }}</p>
                             <div class="space-y-2 mb-6">
-                                @foreach ($bookingFieldLabels as $bookingFieldKey => $bookingFieldLabel)
+                                @foreach ($requestsEditor->bookingFields() as $bookingFieldKey => $bookingFieldLabel)
                                 <label class="flex items-center cursor-pointer">
                                     <input type="hidden" name="booking_required_fields[{{ $bookingFieldKey }}]" value="0">
                                     <input type="checkbox" id="booking_required_{{ $bookingFieldKey }}" name="booking_required_fields[{{ $bookingFieldKey }}]" value="1"
-                                        {{ old('booking_required_fields.'.$bookingFieldKey, $bookingFormOptions['required_fields'][$bookingFieldKey]) ? 'checked' : '' }}
+                                        {{ old('booking_required_fields.'.$bookingFieldKey, $requestsEditor->bookingOptions()['required_fields'][$bookingFieldKey]) ? 'checked' : '' }}
                                         class="rounded border-gray-300 dark:border-gray-700 text-[var(--brand-blue)] shadow-sm focus:ring-[var(--brand-blue)] dark:bg-gray-900" />
                                     <span class="ms-2 text-sm text-gray-700 dark:text-gray-300">{{ $bookingFieldLabel }}</span>
                                 </label>
@@ -3595,7 +3579,7 @@
                             </div>
                             <x-toggle name="booking_allow_online"
                                 label="{{ __('messages.booking_allow_online') }}"
-                                checked="{{ old('booking_allow_online', $bookingFormOptions['allow_online']) }}"
+                                checked="{{ old('booking_allow_online', $requestsEditor->bookingOptions()['allow_online']) }}"
                                 help="{{ __('messages.booking_allow_online_help') }}" />
 
                             {{-- The phone field, in the same shape as the appointment editor's
@@ -3604,17 +3588,17 @@
                             <div class="mt-6">
                                 <x-toggle name="booking_ask_phone"
                                     label="{{ __('messages.ask_for_phone_number') }}"
-                                    checked="{{ old('booking_ask_phone', $bookingFormOptions['ask_phone']) }}"
+                                    checked="{{ old('booking_ask_phone', $requestsEditor->bookingOptions()['ask_phone']) }}"
                                     help="{{ __('messages.booking_ask_phone_help') }}" />
                                 {{-- Nested: "required" only means anything while the field is asked
                                      for at all, and BookingForm::bookingFormRequires() normalises the
                                      stored value the same way. Hiding the row does not lose it: a
                                      hidden checked box still posts, and applyBookingFormConfig()
                                      only falls back to the stored value on an ABSENT key. --}}
-                                <div id="booking-require-phone-row" class="ms-14 mt-2 {{ old('booking_ask_phone', $bookingFormOptions['ask_phone']) ? '' : 'hidden' }}">
+                                <div id="booking-require-phone-row" class="ms-14 mt-2 {{ old('booking_ask_phone', $requestsEditor->bookingOptions()['ask_phone']) ? '' : 'hidden' }}">
                                     <x-toggle name="booking_required_fields[phone]" id="booking_required_phone"
                                         label="{{ __('messages.field_required') }}"
-                                        checked="{{ old('booking_required_fields.phone', $bookingFormOptions['required_fields']['phone']) }}" />
+                                        checked="{{ old('booking_required_fields.phone', $requestsEditor->bookingOptions()['required_fields']['phone']) }}" />
                                 </div>
                             </div>
                         </div>
@@ -3746,7 +3730,7 @@
                         <x-form-row group="engagement" tab="feedback" :title="__('messages.feedback')" :locked="$role->isPro() ? null : 'pro'" class="engagement-tab" />
                         <div id="engagement-tab-feedback" class="event-subrow-body engagement-tab-content" hidden>
 
-                        @php $emailDisabled = config('app.hosted') && ! $role->hasEmailSettings(); @endphp
+                        @php $feedbackEditor = new \App\View\Schedules\FeedbackEditor($role); @endphp
 
                         @if (! $role->isPro())
                             <div class="mb-6 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3">
@@ -3759,7 +3743,7 @@
                             </div>
                         @endif
 
-                        @if ($emailDisabled)
+                        @if ($feedbackEditor->needsEmailSettings())
                             <div class="mb-6 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3">
                                 <p class="text-sm text-amber-800 dark:text-amber-200 flex items-start gap-2">
                                     <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -3773,19 +3757,17 @@
                             </div>
                         @endif
 
-                        @php $feedbackDisabled = $emailDisabled || ! $role->isPro(); $feedbackShown = old('feedback_enabled', $role->feedback_enabled) && ! $feedbackDisabled; @endphp
-
                         <div class="mb-6">
                             <x-toggle name="feedback_enabled"
                                 label="{{ __('messages.feedback_enabled') }}"
                                 checked="{{ old('feedback_enabled', $role->feedback_enabled) }}"
                                 help="{{ __('messages.feedback_enabled_help') }}"
-                                :disabled="$feedbackDisabled" />
+                                :disabled="$feedbackEditor->disabled()" />
                         </div>
 
-                        <div class="mb-6" id="feedback-delay-wrapper" style="{{ $feedbackShown ? '' : 'display: none;' }}">
+                        <div class="mb-6" id="feedback-delay-wrapper" style="{{ $feedbackEditor->shown() ? '' : 'display: none;' }}">
                             <x-input-label for="feedback_delay_hours" value="{{ __('messages.feedback_delay') }}" />
-                            <select id="feedback_delay_hours" name="feedback_delay_hours" class="mt-1 block w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)]" {{ $feedbackDisabled ? 'disabled' : '' }}>
+                            <select id="feedback_delay_hours" name="feedback_delay_hours" class="mt-1 block w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)]" {{ $feedbackEditor->disabled() ? 'disabled' : '' }}>
                                 @foreach ([1, 2, 6, 12, 24, 48] as $hours)
                                 <option value="{{ $hours }}" {{ old('feedback_delay_hours', $role->feedback_delay_hours ?? 24) == $hours ? 'selected' : '' }}>
                                     {{ $hours }} {{ __('messages.feedback_hours') }}
@@ -3795,15 +3777,15 @@
                             <p id="feedback-delay-hint" class="mt-2 text-sm text-gray-500 dark:text-gray-400"></p>
                         </div>
 
-                        <div class="mb-6" id="feedback-public-wrapper" style="{{ $feedbackShown ? '' : 'display: none;' }}">
+                        <div class="mb-6" id="feedback-public-wrapper" style="{{ $feedbackEditor->shown() ? '' : 'display: none;' }}">
                             <x-toggle name="feedback_public"
                                 label="{{ __('messages.feedback_public') }}"
                                 checked="{{ old('feedback_public', $role->feedback_public) }}"
                                 help="{{ __('messages.feedback_public_help') }}"
-                                :disabled="$feedbackDisabled" />
+                                :disabled="$feedbackEditor->disabled()" />
                         </div>
 
-                        <div class="mb-6" id="feedback-test-wrapper" style="{{ $feedbackShown ? '' : 'display: none;' }}">
+                        <div class="mb-6" id="feedback-test-wrapper" style="{{ $feedbackEditor->shown() ? '' : 'display: none;' }}">
                             <button type="button" id="send-test-feedback-btn" class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 shadow-sm transition-all duration-200">
                                 <svg class="w-4 h-4 me-2 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
@@ -4459,25 +4441,18 @@
 
                             <div class="mb-6">
                                 <x-input-label for="default_category_id" :value="__('messages.default_category')" />
-                                @php
-                                    $effectiveDefaultCategories = get_translated_categories($role);
-                                    $savedDefaultId = old('default_category_id', $role->default_category_id);
-                                    $defaultIsOrphaned = $savedDefaultId && ! isset($effectiveDefaultCategories[$savedDefaultId]);
-                                @endphp
+                                @php $defaultCategoryEditor = new \App\View\Schedules\DefaultCategoryEditor($role); @endphp
                                 <select name="default_category_id" id="default_category_id"
                                     class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
                                     <option value="">{{ __('messages.none') }}</option>
-                                    @foreach($effectiveDefaultCategories as $id => $label)
-                                        <option value="{{ $id }}" {{ $savedDefaultId == $id ? 'selected' : '' }}>{{ $label }}</option>
+                                    @foreach($defaultCategoryEditor->choices() as $id => $label)
+                                        <option value="{{ $id }}" {{ $defaultCategoryEditor->chosen() == $id ? 'selected' : '' }}>{{ $label }}</option>
                                     @endforeach
-                                    @if($defaultIsOrphaned)
-                                        @php
-                                            $orphanName = (new \App\Services\Schedules\ScheduleCategories($role))->getCategoryName((int) $savedDefaultId) ?? '';
-                                        @endphp
-                                        <option value="{{ $savedDefaultId }}" selected disabled>{{ $orphanName }} ({{ __('messages.removed') }})</option>
+                                    @if($defaultCategoryEditor->removedName() !== null)
+                                        <option value="{{ $defaultCategoryEditor->chosen() }}" selected disabled>{{ $defaultCategoryEditor->removedName() }} ({{ __('messages.removed') }})</option>
                                     @endif
                                 </select>
-                                @if($defaultIsOrphaned)
+                                @if($defaultCategoryEditor->removedName() !== null)
                                 <div class="mt-2 flex items-start gap-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3">
                                     <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4a2 2 0 00-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
                                     <p class="text-sm text-amber-800 dark:text-amber-200">{{ __('messages.default_category_disabled_warning') }}</p>
@@ -5791,8 +5766,7 @@ window.RoleEditConfig = {
     testMailSetup: @json((new \App\View\Schedules\TestMailButtons($role, auth()->user()))->setup()),
     customLabelsOn: @json($role->isPro()),
     get isNewSchedule() { return {{ $role->exists ? 'false' : 'true' }}; },
-    get feedbackDisabled() { return {{ $feedbackDisabled ? 'true' : 'false' }}; },
-    get feedbackDelayHint() { return @json(__('messages.feedback_delay_hint', ['time' => '__TIME__'])); },
+    feedbackSetup: @json($feedbackEditor->setup()),
     subSchedulesSetup: @json($subSchedules->setup()),
     addressSetup: @json((new \App\View\Schedules\AddressEditor($role))->setup()),
     get csrfToken() { return '{{ csrf_token() }}'; },
@@ -5810,9 +5784,9 @@ window.RoleEditConfig = {
     customLabelsSetup: @json((new \App\View\Schedules\CustomLabelsEditor($role, $secondNameLabel))->setup()),
 @endif
     categoriesSetup: @json($categories->setup()),
+    defaultCategorySetup: @json($defaultCategoryEditor->setup()),
     roleHasSubdomain: @json($role->exists && $role->subdomain),
 @if ($role->exists && $role->subdomain)
-    get updateAllCategoriesUrl() { return '{{ route("role.update_all_categories", ["subdomain" => $role->subdomain]) }}'; },
     get updateAllSlugsUrl() { return '{{ route("role.update_all_slugs", ["subdomain" => $role->subdomain]) }}'; },
 @endif
     get phoneSendCodeUrl() { return '{{ $role->exists ? route("role.phone.send_code", ["subdomain" => $role->subdomain]) : "" }}'; },

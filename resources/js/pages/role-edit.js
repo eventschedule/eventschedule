@@ -28,6 +28,10 @@ import { init as initMergeVenue } from './role-edit/merge-venue.js';
 import { init as initGiftCards, initSwitch as initGiftCardSwitch } from './role-edit/gift-cards.js';
 import { init as initPush } from './role-edit/push.js';
 import { init as initGallery } from './role-edit/gallery.js';
+import { init as initRequests } from './role-edit/requests.js';
+import { initSwitch as initFeedbackSwitch, initDelayHint as initFeedbackDelayHint } from './role-edit/feedback.js';
+import { init as initBanner } from './role-edit/banner.js';
+import { init as initDefaultCategory } from './role-edit/default-category.js';
 import { init as initSponsors, initForm as initSponsorForm, initSortable as initSponsorsSortable, initLogoPreview as initSponsorLogoPreview, updateSponsorBackground, editSponsor, cancelEditSponsor, addSponsor, removeSponsor } from './role-edit/sponsors.js';
 import { init as initCalendars, initMemberSync as initMemberCalendarSync, initCaldav, initSyncButton as initCalendarSyncButton, loadGoogleCalendars, loadMicrosoftCalendars } from './role-edit/calendars.js';
 import { init as initCustomFields, initSortable as initCustomFieldsSortable, toggleFieldMore, addEventCustomField, removeEventCustomField, toggleEventFieldOptions, updateEventFieldFilterState, updateEventFieldRegexResult, gotoCustomFieldsTab, applyEventFieldRegexPreset } from './role-edit/custom-fields.js';
@@ -115,91 +119,7 @@ const RoleEditConfig = window.RoleEditConfig;
             // Last: the fields are seeded now, so whoever draws from them reads what the page shows.
             updatePreview();
             
-            // Handle accept_requests checkbox
-            const acceptRequestsCheckbox = document.querySelector('input[name="accept_requests"][type="checkbox"]');
-            const requireAccountSection = document.getElementById('require_account_section');
-            const requireApprovalSection = document.getElementById('require_approval_section');
-            const requestTermsSection = document.getElementById('request_terms_section');
-
-            if (acceptRequestsCheckbox && requireAccountSection) {
-                requireAccountSection.style.display = acceptRequestsCheckbox.checked ? 'block' : 'none';
-                acceptRequestsCheckbox.addEventListener('change', function() {
-                    requireAccountSection.style.display = this.checked ? 'block' : 'none';
-                });
-            }
-
-            if (acceptRequestsCheckbox && requireApprovalSection) {
-                requireApprovalSection.style.display = acceptRequestsCheckbox.checked ? 'block' : 'none';
-                acceptRequestsCheckbox.addEventListener('change', function() {
-                    requireApprovalSection.style.display = this.checked ? 'block' : 'none';
-                });
-            }
-
-            if (acceptRequestsCheckbox && requestTermsSection) {
-                requestTermsSection.style.display = acceptRequestsCheckbox.checked ? 'block' : 'none';
-                acceptRequestsCheckbox.addEventListener('change', function() {
-                    requestTermsSection.style.display = this.checked ? 'block' : 'none';
-                });
-            }
-
-            const eventRequestFormSection = document.getElementById('event_request_form_section');
-            const requireAccountCheckbox = document.querySelector('input[name="require_account"][type="checkbox"]');
-            if (acceptRequestsCheckbox && eventRequestFormSection) {
-                function toggleEventRequestForm() {
-                    const show = acceptRequestsCheckbox.checked && !(requireAccountCheckbox && requireAccountCheckbox.checked);
-                    eventRequestFormSection.style.display = show ? 'block' : 'none';
-                }
-                toggleEventRequestForm();
-                acceptRequestsCheckbox.addEventListener('change', toggleEventRequestForm);
-                if (requireAccountCheckbox) {
-                    requireAccountCheckbox.addEventListener('change', toggleEventRequestForm);
-                }
-            }
-
-            // The nested "required" row only makes sense while the phone field is asked for at all.
-            // Its own listener, not toggleBookingFormSection() below: that one governs the whole
-            // section and is bound to accept_requests / require_account / the form radios.
-            const bookingAskPhone = document.getElementById('booking_ask_phone');
-            const bookingRequirePhoneRow = document.getElementById('booking-require-phone-row');
-            if (bookingAskPhone && bookingRequirePhoneRow) {
-                bookingAskPhone.addEventListener('change', function () {
-                    bookingRequirePhoneRow.classList.toggle('hidden', !bookingAskPhone.checked);
-                });
-            }
-
-            // The booking form options only matter while guests get the booking form: always on a
-            // talent, otherwise with Require Account off and Booking Form picked (RoleController::request()).
-            // Hidden, the section still posts its values, so they are saved back unchanged.
-            const bookingFormSection = document.getElementById('booking_form_section');
-            if (acceptRequestsCheckbox && bookingFormSection) {
-                // With Require Account off the booking form is in use on either choice: picked, or
-                // behind "Fill in the details yourself" under the AI box (BookingForm::bookingFormOpens()).
-                function toggleBookingFormSection() {
-                    const usesBookingForm = bookingFormSection.dataset.alwaysBooking === '1'
-                        || !(requireAccountCheckbox && requireAccountCheckbox.checked);
-                    bookingFormSection.style.display = acceptRequestsCheckbox.checked && usesBookingForm ? 'block' : 'none';
-                }
-                toggleBookingFormSection();
-                acceptRequestsCheckbox.addEventListener('change', toggleBookingFormSection);
-                if (requireAccountCheckbox) {
-                    requireAccountCheckbox.addEventListener('change', toggleBookingFormSection);
-                }
-                document.querySelectorAll('input[name="event_request_form"]').forEach(function (radio) {
-                    radio.addEventListener('change', toggleBookingFormSection);
-                });
-            }
-
-            const requireApprovalCheckbox = document.querySelector('input[name="require_approval"][type="checkbox"]');
-            const approvedSubdomainsSection = document.getElementById('approved_subdomains_section');
-
-            if (acceptRequestsCheckbox && requireApprovalCheckbox && approvedSubdomainsSection) {
-                function toggleApprovedSubdomains() {
-                    approvedSubdomainsSection.style.display = (acceptRequestsCheckbox.checked && requireApprovalCheckbox.checked) ? 'block' : 'none';
-                }
-                toggleApprovedSubdomains();
-                acceptRequestsCheckbox.addEventListener('change', toggleApprovedSubdomains);
-                requireApprovalCheckbox.addEventListener('change', toggleApprovedSubdomains);
-            }
+            initRequests();
 
             initSchedulePickers();
 
@@ -704,45 +624,11 @@ var isNewSchedule = RoleEditConfig.isNewSchedule;
 var _scrollGuard = function() { window.scrollTo(0, 0); };
 window.addEventListener('scroll', _scrollGuard);
 
-// Toggle feedback delay dropdown and test button visibility
-var feedbackToggle = document.querySelector('input[name="feedback_enabled"][type="checkbox"]');
-var feedbackDelayWrapper = document.getElementById('feedback-delay-wrapper');
-var feedbackTestWrapper = document.getElementById('feedback-test-wrapper');
-var feedbackPublicWrapper = document.getElementById('feedback-public-wrapper');
-var feedbackDisabled = RoleEditConfig.feedbackDisabled;
-if (feedbackToggle && feedbackDelayWrapper) {
-    feedbackToggle.addEventListener('change', function() {
-        feedbackDelayWrapper.style.display = (this.checked && !feedbackDisabled) ? '' : 'none';
-        if (feedbackTestWrapper) feedbackTestWrapper.style.display = (this.checked && !feedbackDisabled) ? '' : 'none';
-        if (feedbackPublicWrapper) feedbackPublicWrapper.style.display = (this.checked && !feedbackDisabled) ? '' : 'none';
-    });
-}
+initFeedbackSwitch(RoleEditConfig.feedbackSetup);
 
-// Toggle banner message fields visibility
-var bannerToggle = document.querySelector('input[name="banner_enabled"][type="checkbox"]');
-var bannerMessageWrapper = document.getElementById('banner-message-wrapper');
-if (bannerToggle && bannerMessageWrapper) {
-    bannerToggle.addEventListener('change', function() {
-        bannerMessageWrapper.style.display = this.checked ? '' : 'none';
-    });
-}
+initBanner();
 
-// Feedback delay hint
-var feedbackDelaySelect = document.getElementById('feedback_delay_hours');
-var feedbackDelayHint = document.getElementById('feedback-delay-hint');
-if (feedbackDelaySelect && feedbackDelayHint) {
-    function updateFeedbackHint() {
-        var hours = parseInt(feedbackDelaySelect.value);
-        var exampleEnd = new Date();
-        exampleEnd.setHours(20, 0, 0, 0);
-        var sendAt = new Date(exampleEnd.getTime() + hours * 3600000);
-        var timeStr = sendAt.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
-        var dayNote = sendAt.getDate() !== exampleEnd.getDate() ? (' (+' + Math.ceil(hours / 24) + 'd)') : '';
-        feedbackDelayHint.textContent = RoleEditConfig.feedbackDelayHint.replace('__TIME__', timeStr + dayNote);
-    }
-    updateFeedbackHint();
-    feedbackDelaySelect.addEventListener('change', updateFeedbackHint);
-}
+initFeedbackDelayHint(RoleEditConfig.feedbackSetup);
 
 initImportLists(RoleEditConfig.importSetup);
 
@@ -2208,64 +2094,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     initTestImportButton();
 
-    // Default category: show/hide "Update all events" button
-    if (RoleEditConfig.roleHasSubdomain) {
-    (function() {
-        var select = document.getElementById('default_category_id');
-        var btn = document.getElementById('update-all-categories-btn');
-        var resultSpan = document.getElementById('update-all-categories-result');
-        if (!select || !btn) return;
-
-        var originalValue = select.value;
-
-        select.addEventListener('change', function() {
-            if (this.value && this.value !== originalValue) {
-                btn.style.display = '';
-            } else {
-                btn.style.display = 'none';
-            }
-            resultSpan.style.display = 'none';
-        });
-
-        btn.addEventListener('click', function() {
-            var categoryId = select.value;
-            if (!categoryId) return;
-
-            btn.disabled = true;
-            var originalText = btn.textContent;
-            btn.textContent = '...';
-            resultSpan.style.display = 'none';
-
-            fetch(RoleEditConfig.updateAllCategoriesUrl, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': RoleEditConfig.csrfToken
-                },
-                body: JSON.stringify({ category_id: categoryId })
-            })
-            .then(function(response) { return response.json(); })
-            .then(function(data) {
-                resultSpan.textContent = data.message;
-                resultSpan.className = data.success ? 'ml-2 text-sm text-green-600 dark:text-green-400' : 'ml-2 text-sm text-red-600 dark:text-red-400';
-                resultSpan.style.display = '';
-                if (data.success) {
-                    originalValue = categoryId;
-                    btn.style.display = 'none';
-                }
-            })
-            .catch(function(error) {
-                resultSpan.textContent = error.message;
-                resultSpan.className = 'ml-2 text-sm text-red-600 dark:text-red-400';
-                resultSpan.style.display = '';
-            })
-            .finally(function() {
-                btn.disabled = false;
-                btn.textContent = originalText;
-            });
-        });
-    })();
-    }
+    initDefaultCategory(RoleEditConfig.defaultCategorySetup);
 
     if (RoleEditConfig.roleHasSubdomain) {
     // Slug pattern: show/hide "Update all slugs" button

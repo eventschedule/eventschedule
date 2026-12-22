@@ -219,6 +219,7 @@ class ScheduleRequestsFormTest extends TestCase
         $this->assertStringNotContainsString(e(__('messages.default_category_disabled_warning')), $html);
 
         $this->assertSame([['3', $names[3], false]], $chosen($this->page($role, ['default_category_id' => '3'])));
+        $this->assertSame([], $chosen($this->page($role, ['name' => 'X', 'default_category_id' => null])), 'None chosen and refused stays None');
 
         // A default whose category was taken off the list is said, and cannot be posted again.
         $role->forceFill(['event_categories' => [['id' => 1, 'name' => $names[1]], ['id' => 3, 'name' => $names[3]]]])->save();
