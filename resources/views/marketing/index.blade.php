@@ -1,7 +1,7 @@
 {{--
     The homepage (2026-12-22): your name in lights. The visitor's name is lit up as a sign on the page
-    it makes, and that name and its light run through everything below: a place among real events, the
-    prices. What they typed and picked rides the sign-up links (?schedule=,
+    it makes, and that name and its light run through everything below: what their tickets cost
+    to sell, a place among real events, the prices. What they typed and picked rides the sign-up links (?schedule=,
     ?look=) and is what their first schedule starts as (RegisteredUserController::create(),
     NewSchedulePage).
 
@@ -40,10 +40,10 @@
     <div class="hm" data-hm>
         @include('marketing.partials.home-sign')
         @include('marketing.partials.home-page')
+        @include('marketing.partials.home-room')
         @include('marketing.partials.home-street')
         @include('marketing.partials.home-quotes')
         @include('marketing.partials.home-poster')
-        @include('marketing.partials.home-room')
         @include('marketing.partials.home-prices')
         @include('marketing.partials.home-close')
         {{-- A flyer held over the page, anywhere: homepage/flyer.js. --}}

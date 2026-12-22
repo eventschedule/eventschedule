@@ -374,9 +374,9 @@ class HomeFlyerTest extends TestCase
     public function test_a_sign_up_from_a_flyer_is_the_homepages(): void
     {
         config(['app.is_nexus' => true]);
-        $this->get('/flyer-maker/start/'.$this->token().'?hero=home_lights', ['Referer' => marketing_url('/')])->assertRedirect();
+        $this->get('/flyer-maker/start/'.$this->token().'?hero=lights_sell', ['Referer' => marketing_url('/')])->assertRedirect();
 
-        $this->assertSame('home_lights', session(HeroExperiment::SESSION_KEY));
+        $this->assertSame('lights_sell', session(HeroExperiment::SESSION_KEY));
     }
 
     /** Somebody who never makes an account leaves nothing behind: not the picture, and not what it said. */

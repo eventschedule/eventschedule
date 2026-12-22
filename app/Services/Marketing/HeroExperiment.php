@@ -74,7 +74,7 @@ final class HeroExperiment
     public const EXPERIMENT = 'home_hero';
 
     /** Rendered by the server while the test runs, and to visitors without JS. */
-    public const DEFAULT = 'home_lights';
+    public const DEFAULT = 'lights_sell';
 
     /** The homepage a variant shows: today's, or the new one (marketing/partials/home-page). */
     public const PAGE_FULL = 'full';
@@ -95,6 +95,9 @@ final class HeroExperiment
      * A variant may also carry 'page' => PAGE_NEW (see the class docblock).
      */
     public const VARIANTS = self::LIGHTS_ROUND + [
+        // Retired 2026-12-22, the day it went live: 'home_lights' ("A free event calendar, / your name
+        // in lights."). It left selling to the end of the subtitle.
+        //
         // Retired 2026-12-22 when the homepage was rewritten: 'home_today' and 'home_new', the page
         // round in NEW_PAGE_ROUND, level after five weeks.
         //
@@ -127,13 +130,15 @@ final class HeroExperiment
      * Round five, from 2026-12-22: the homepage was written again from nothing ("your name in
      * lights", marketing/index and partials/home-*), and stands alone. One arm, a baseline: the
      * traffic could only have told two pages apart if one were far better, and the last page round
-     * had ended level.
+     * had ended level. The headline is the one the homepage had from 2026-10-22 ('promote_sell', then
+     * 'home_today'), under a key of its own because the page below it is another: with the words the
+     * same, a change in its numbers is the page's.
      */
     public const LIGHTS_ROUND = [
-        'home_lights' => [
-            'line1' => 'A free event calendar,',
-            'line2' => 'your name in lights.',
-            'subtitle' => 'Classes, gigs and markets on a page of your own. Free sign-ups, bookings, and tickets with no platform fee.',
+        'lights_sell' => [
+            'line1' => 'Promote and sell',
+            'line2' => 'from your event calendar',
+            'subtitle' => 'Your name in lights, on a page of your own. Sell tickets and take bookings with zero platform fees, paid straight to you.',
         ],
     ];
 

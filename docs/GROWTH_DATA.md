@@ -423,8 +423,9 @@ credits, legacy `plan_expires` rows and trials, which is most paid-tier schedule
       the other is no longer printed, and the page kept is still counted.
   - `split` (schema 29): `even` for a page round, `adaptive` for a round of headlines, whose
     split moves toward the leader.
-  - The homepage was written again on 2026-12-22 and is one variant, `home_lights`, a baseline from
-    that day. `home_today` and `home_new`, the page round before it, stay in `signups.hero_variant`
+  - The homepage was written again on 2026-12-22 and is one variant, a baseline from that day:
+    `lights_sell`, under the headline the page before it had (`home_lights`, another headline, was live for a few
+    hours of it). `home_today` and `home_new`, the page round before it, stay in `signups.hero_variant`
     for the accounts that carry them; its counts cannot be compared with theirs as if at random,
     because they are of different weeks.
   - `rows` has one entry per CURRENT variant, largest `share` first (a page round keeps the order

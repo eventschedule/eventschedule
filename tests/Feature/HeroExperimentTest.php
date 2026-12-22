@@ -814,18 +814,18 @@ class HeroExperimentTest extends TestCase
         HeroExperiment::useVariants(null);
 
         $this->assertSame(HeroExperiment::LIGHTS_ROUND, HeroExperiment::VARIANTS);
-        $this->assertSame(['home_lights'], array_keys(HeroExperiment::VARIANTS));
-        $this->assertSame('home_lights', HeroExperiment::DEFAULT);
-        $this->assertSame(['home_lights' => 1.0], HeroExperiment::forPage()['weights']);
+        $this->assertSame(['lights_sell'], array_keys(HeroExperiment::VARIANTS));
+        $this->assertSame('lights_sell', HeroExperiment::DEFAULT);
+        $this->assertSame(['lights_sell' => 1.0], HeroExperiment::forPage()['weights']);
         $this->assertFalse(HeroExperiment::isFixed());
 
         $html = $this->get('/')->assertOk()->getContent();
         $this->assertSame(1, substr_count($html, '<h1'));
-        $this->assertStringContainsString('data-hero="l1">'.e(HeroExperiment::VARIANTS['home_lights']['line1']).'<', $html);
+        $this->assertStringContainsString('data-hero="l1">'.e(HeroExperiment::VARIANTS['lights_sell']['line1']).'<', $html);
         // Nothing to swap with one headline, so nothing is printed to swap it.
         $this->assertStringNotContainsString('window.esHeroCopy);', $html);
 
-        $this->beacon(['variant' => 'home_lights', 'event' => 'view'])->assertNoContent();
+        $this->beacon(['variant' => 'lights_sell', 'event' => 'view'])->assertNoContent();
         $this->beacon(['variant' => 'home_today', 'event' => 'view'])->assertStatus(422);
     }
 
