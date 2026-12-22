@@ -3,6 +3,7 @@
 use App\Http\Controllers\ComparisonController;
 use App\Http\Controllers\DiscoveryController;
 use App\Http\Controllers\DocsController;
+use App\Http\Controllers\HomeFlyerController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\ToolHandoffController;
@@ -216,6 +217,10 @@ if (config('app.is_nexus')) {
         Route::post('/event-flyer-maker/publish', [ToolHandoffController::class, 'publishFlyer'])
             ->name('flyer_maker.publish')
             ->withoutMiddleware(ValidateCsrfToken::class);
+        // "Drop your flyer here" on the homepage (HomeFlyerController), on the same terms: reading one
+        // keeps nothing, and keeping one is the button that makes the page real.
+        Route::post('/flyer/read', [HomeFlyerController::class, 'read'])->name('home_flyer.read')->withoutMiddleware(ValidateCsrfToken::class);
+        Route::post('/flyer/keep', [HomeFlyerController::class, 'keep'])->name('home_flyer.keep')->withoutMiddleware(ValidateCsrfToken::class);
         // A comparison or replacement page with no click in 26 weeks is a 301 to its hub, /compare
         // or /replace, which still sets that competitor or tool beside the app (2026-12-10).
         Route::get('/eventbrite-alternative', [ComparisonController::class, 'competitor'])->defaults('competitor', 'eventbrite')->name('marketing.compare_eventbrite');

@@ -169,6 +169,31 @@ trait CreatesScheduleData
         return $event->fresh();
     }
 
+    /**
+     * Make every event so far one the homepage would show, as StreetPick asks: a flyer whose shape is
+     * recorded, from an account that is not brand new. With $company, that many more schedules have
+     * something on, because fewer than three posters are no street (HomeStreet::FEWEST).
+     */
+    protected function settleForTheHomepage(int $company = 0): void
+    {
+        for ($i = 1; $i <= $company; $i++) {
+            $neighbour = $this->createRole($this->createOwner(), 'venue', ['name' => 'Neighbour '.$i]);
+            $this->createEvent($neighbour, [
+                'name' => 'Neighbour Night '.$i,
+                'flyer_image_url' => 'flyer_neighbour'.$i.'.png',
+                'starts_at' => Carbon::now()->addDays(20 + $i)->setTime(12, 0)->format('Y-m-d H:i:s'),
+            ]);
+        }
+
+        User::query()->update(['created_at' => now()->subMonth()]);
+
+        foreach (Event::whereNotNull('flyer_image_url')->where('flyer_image_url', '!=', '')->get() as $event) {
+            if (! $event->imageSourceDimensions()) {
+                $event->recordImageVariants($event->imageVariants() + ['src' => ['w' => 600, 'h' => 800]]);
+            }
+        }
+    }
+
     protected function createTicket(Event $event, array $attrs = []): Ticket
     {
         $ticket = new Ticket;

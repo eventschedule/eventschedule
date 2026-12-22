@@ -129,10 +129,16 @@ final class ToolHandoff
         return self::isToken(session(self::SESSION_KEY)) || self::isToken(session(self::LEGACY_SESSION_KEY));
     }
 
+    /** The hand-off waiting in the session, or null; it stays there. */
+    public static function waitingHandoff(): ?array
+    {
+        return self::find(session(self::SESSION_KEY) ?? session(self::LEGACY_SESSION_KEY));
+    }
+
     /** The kind of hand-off waiting in the session, for the sign-up page's note, or null. */
     public static function waitingKind(): ?string
     {
-        return self::find(session(self::SESSION_KEY) ?? session(self::LEGACY_SESSION_KEY))['kind'] ?? null;
+        return self::waitingHandoff()['kind'] ?? null;
     }
 
     /** Takes the waiting token out of the session: a token-shaped one, or null. */

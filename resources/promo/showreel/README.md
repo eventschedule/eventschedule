@@ -1,5 +1,9 @@
 # Plan, promote, sell: the Event Schedule showreel
 
+> **Since 2026-12-22 the homepage no longer plays this film.** The rewritten page has a
+> link that opens the 3-minute overview instead. What is said below about the
+> homepage describes the page before that; the videos are still in `public/videos`.
+
 A 28-second film built as one HTML page, so every frame is code: no After Effects project, no stock
 footage, nothing to license. It is a short sales piece in the homepage's own look (Red Hat Display,
 cool paper and navy, the "YOUR NAME" poster, the ticket, the 0% stamp, the room of 150 lights), cut

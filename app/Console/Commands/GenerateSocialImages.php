@@ -278,6 +278,8 @@ class GenerateSocialImages extends Command
         $options = (new ChromeOptions)->addArguments([
             '--window-size='.self::WIDTH.','.self::HEIGHT,
             '--disable-gpu',
+            // The homepage's sign is drawn with WebGL, here without a graphics card.
+            '--enable-unsafe-swiftshader',
             '--headless=new',
             '--disable-search-engine-choice-screen',
             '--force-device-scale-factor=1',
@@ -340,9 +342,6 @@ class GenerateSocialImages extends Command
                 // previews, so it shows the default copy, whichever variant this visit drew.
                 $heroCopy = json_encode(HeroExperiment::copyOf(HeroExperiment::DEFAULT));
                 $browser->script("(function (copy) { var set = function (name, text) { var el = document.querySelector('[data-hero=\"' + name + '\"]'); if (el) { el.textContent = text; } }; set('l1', copy.line1); set('l2', copy.line2); set('sub', copy.subtitle); })({$heroCopy})");
-                // And today's page, whichever page a page round's picker drew for this visit.
-                $browser->script("(function () { var hp = document.getElementById('hp'); if (hp) { hp.removeAttribute('data-home'); } })()");
-
                 // Force dark mode
                 $browser->script("document.documentElement.classList.add('dark')");
 
@@ -382,6 +381,20 @@ class GenerateSocialImages extends Command
                     var browseCard = document.createElement('style');
                     browseCard.textContent = '#bw .bw-hero { display: flex !important; align-items: center !important; height: {$heroHeight}px !important; padding: 0 !important; } #bw .bw-hero-in { display: block !important; max-width: 66rem !important; text-align: center !important; } #bw .bw-hero-say { width: 100% !important; } #bw .bw-hero-do, #bw .bw-stage, #bw .bw-faq, #bw .bw-keep, #bw .bw-end, #bw .bw-eyebrow span { display: none !important; } #bw .bw-eyebrow { display: block !important; margin-bottom: 1.5rem !important; font-size: 1.3rem !important; } #bw .bw-h1 { font-size: 4.7rem !important; } #bw .bw-lede { font-size: 1.5rem !important; max-width: 44rem !important; margin: 1.75rem auto 0 !important; }';
                     document.head.appendChild(browseCard);
+                ");
+
+                // The homepage (since 2026-12-22) opens on a name lit up as a sign. Its card is the sign
+                // and the headline, without the name box, which nobody can press on a picture. The
+                // focus event stops the names the sign tries on by itself; the resize sets it again
+                // in the card's own shape. .hm-hero exists on that page alone.
+                $browser->script("
+                    var lightsCard = document.createElement('style');
+                    lightsCard.textContent = '#hp .hm-hero { height: {$heroHeight}px !important; min-height: 0 !important; } #hp .hm-hero .hm-claim, #hp .hm-bar { display: none !important; } #hp .hm-hero .hm-box { margin: 2.5rem 4rem 1.5rem !important; } #hp .hm-foh { display: block !important; padding: 0 4rem 2.75rem !important; text-align: center !important; } #hp .hm h1 { font-size: 3rem !important; } #hp .hm h1 span { display: inline !important; } #hp .hm-foh::before { inset: 0 !important; } #hp .hm-foh p { max-width: none !important; margin-inline: auto !important; font-size: 1.3rem !important; }';
+                    document.head.appendChild(lightsCard);
+                    if (document.getElementById('hm-name')) {
+                        document.getElementById('hm-name').dispatchEvent(new Event('focus'));
+                        window.dispatchEvent(new Event('resize'));
+                    }
                 ");
 
                 // /saas (since its 2026-10 redesign) has a hero of two columns: its words, and

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Accounts\RegisterUser;
 use App\Http\Controllers\Controller;
+use App\Models\GuestPageSetting;
 use App\Models\MarketingDailyStat;
 use App\Models\PageView;
 use App\Models\User;
@@ -12,10 +13,14 @@ use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
 use App\Rules\ValidTurnstile;
 use App\Services\Accounts\Blocklist;
+use App\Services\Events\FlyerPage;
 use App\Services\Events\ToolHandoff;
+use App\Services\GuestPages\Aurora;
+use App\Services\GuestPages\PageDesign;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Utils\HoneypotUtils;
 use App\Utils\TurnstileUtils;
+use App\View\Accounts\KeptPage;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
@@ -59,28 +64,7 @@ class RegisteredUserController extends Controller
             session(['sms_token' => $smsToken]);
         }
 
-        // Preserve the marketing-page schedule-type choice across validation
-        // failures and the Google OAuth round-trip (same mechanism as sms_token)
-        $requestedType = request('type');
-        if (in_array($requestedType, ['talent', 'venue', 'curator'], true)) {
-            session(['signup_role_type' => $requestedType]);
-        }
-
-        // "Running a market, fair or expo?" from the marketing site: the kind of vendor map rides
-        // through sign-up with the type, so the new venue opens on its vendor map's setup.
-        $requestedVendorMap = request('vendor_map');
-        if (in_array($requestedVendorMap, VendorMapKinds::KINDS, true)) {
-            session(['signup_vendor_map' => $requestedVendorMap]);
-        }
-
-        // The name typed into the homepage's "your-name.eventschedule.com" box, kept the same way
-        // so RoleController::create() can start the new schedule with it. Only the shape that box
-        // produces (resources/js/marketing-home.js initClaim()); anything else is ignored.
-        $requestedName = request('schedule');
-        if (is_string($requestedName) && preg_match('/^[a-z0-9](?:[a-z0-9-]{0,28}[a-z0-9])?$/', $requestedName)) {
-            session(['signup_schedule_name' => $requestedName]);
-        }
-
+        $this->keepWhatTheyChose();
         $this->keepWhyTheyCame();
 
         if (! public_registration_enabled() && config('app.url') && ! config('app.is_testing') && ! selfhost_needs_setup() && User::exists()) {
@@ -133,7 +117,7 @@ class RegisteredUserController extends Controller
         }
 
         return view('auth.register', [
-            'smsPhone' => $smsPhone,
+            'smsPhone' => $smsPhone, 'keptPage' => $this->keptPage(),
         ]);
     }
 
@@ -685,6 +669,60 @@ class RegisteredUserController extends Controller
             && ! PageView::isSuspiciousRequest(request())
             && PageView::isFirstDailyVisit('signup_code_verified', $ip, request()->userAgent())) {
             MarketingDailyStat::record('signup_code_verified');
+        }
+    }
+
+    /** The page they made on the homepage, to show above the form. Every link from there names a design. */
+    private function keptPage(): ?array
+    {
+        return session('signup_schedule_design')
+            ? KeptPage::of(session('signup_schedule_name'), session('signup_schedule_look'), FlyerPage::find(session(ToolHandoff::SESSION_KEY)))
+            : null;
+    }
+
+    /**
+     * What a sign-up link says about the schedule they mean to make: its type, its vendor map, and
+     * the name and look given on the homepage. Kept in the session, so it survives a refused form
+     * and the trip to Google.
+     */
+    private function keepWhatTheyChose(): void
+    {
+        // Preserve the marketing-page schedule-type choice across validation
+        // failures and the Google OAuth round-trip (same mechanism as sms_token)
+        $requestedType = request('type');
+        if (in_array($requestedType, ['talent', 'venue', 'curator'], true)) {
+            session(['signup_role_type' => $requestedType]);
+        }
+
+        // "Running a market, fair or expo?" from the marketing site: the kind of vendor map rides
+        // through sign-up with the type, so the new venue opens on its vendor map's setup.
+        $requestedVendorMap = request('vendor_map');
+        if (in_array($requestedVendorMap, VendorMapKinds::KINDS, true)) {
+            session(['signup_vendor_map' => $requestedVendorMap]);
+        }
+
+        // The name typed into the homepage's "your-name.eventschedule.com" box, kept the same way
+        // so RoleController::create() can start the new schedule with it. Only the shape that box
+        // produces (resources/js/pages/homepage.js slugOf()); anything else is ignored.
+        $requestedName = request('schedule');
+        if (is_string($requestedName) && preg_match('/^[a-z0-9](?:[a-z0-9-]{0,28}[a-z0-9])?$/', $requestedName)) {
+            session(['signup_schedule_name' => $requestedName]);
+        }
+
+        // The look picked beside that box, for the same reason: the page they were shown is the page
+        // their first schedule starts as.
+        if (Aurora::isLook(request('look'))) {
+            session(['signup_schedule_look' => request('look')]);
+        }
+
+        // And the design that page was drawn in, which every link of the homepage names.
+        if (PageDesign::exists(request('design'))) {
+            session(['signup_schedule_design' => request('design')]);
+        }
+        // Light, when the homepage was (no style named: dark, which the page is by itself). The
+        // latest link decides, so a style left from an earlier one goes with it.
+        if (request('design')) {
+            session(['signup_schedule_style' => in_array(request('style'), GuestPageSetting::MODES, true) ? request('style') : null]);
         }
     }
 

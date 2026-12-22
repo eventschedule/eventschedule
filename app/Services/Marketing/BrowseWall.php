@@ -575,7 +575,7 @@ class BrowseWall
     }
 
     /** How a series repeats, in a word. English, like everything else on the marketing site. */
-    private static function rhythm(Event $event): ?string
+    public static function rhythm(Event $event): ?string
     {
         if (! $event->days_of_week) {
             return null;

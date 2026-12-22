@@ -1444,8 +1444,8 @@
 
                     <div class="st-main">
 
-                    <!-- Branding: always on the page -->
                     <div id="style-content-branding">
+                            @include('role.partials.page-design')
                             <div class="mb-6">
                                 <x-input-label :value="__('messages.profile_image')" />
                                 <input id="profile_image" name="profile_image" type="file" class="hidden"

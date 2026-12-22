@@ -81,7 +81,7 @@ final class ResolveVenue
         // before creating a new record. Catches dups regardless of how the
         // request arrived (AI import, manual create, guest import).
         $matchedExisting = false;
-        if (! $venue && $choice->venue_name) {
+        if (! $venue && $choice->venue_name && $choice->matchesExisting) {
             $normName = NameMatch::normalizeForMatch($choice->venue_name);
             $normCity = NameMatch::normalizeForMatch($choice->venue_city);
             $countryCode = $choice->venue_country_code

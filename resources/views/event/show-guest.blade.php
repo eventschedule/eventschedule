@@ -271,7 +271,14 @@
       $backUrl = \App\Support\EmbedEventView::calendarUrl($role);
     }
   @endphp
-  <div class="gk-stage gk-event-page {{ $embedEvent ? 'pb-6' : 'pb-20 sm:pb-8' }}" @if ($embedEvent) data-embed-root @endif>
+  @php
+    // How the page is drawn (Style > Page design): by the schedule whose look it wears, and never
+    // in a frame on another site.
+    $pageDesign = \App\Services\GuestPages\PageDesign::of(\App\Services\GuestPages\GuestTheme::lookRole($role, $otherRole ?? null), $embedEvent);
+    $designHead = $pageDesign->slot('event-head');
+  @endphp
+  @includeWhen($pageDesign->slot('event-styles'), $pageDesign->slot('event-styles'))
+  <div class="gk-stage gk-event-page{{ $pageDesign->stageClass() }} {{ $embedEvent ? 'pb-6' : 'pb-20 sm:pb-8' }}" @if ($embedEvent) data-embed-root @endif>
 
     {{-- Two columns on a laptop; on a phone their children are dealt into one, in the order the
          kit's .gk-o rules give (partials/guest-kit-styles says why). --}}
@@ -307,6 +314,9 @@
           @endif
         </nav>
     </div>
+    @if ($designHead)
+    <div class="gk-event-head">@include($designHead)</div>
+    @endif
 
       {{-- LEFT COLUMN: the flyer, the performers, the venue --}}
       <div class="contents">
@@ -732,9 +742,6 @@
         {{-- The head: a line saying when in the schedule's colour, the name, the short
              description. The facts row below says it all again in full. --}}
         @php
-          $headDt = $event->getStartDateTime($date, true, $event->scheduleTimezone());
-          $headHasTime = strlen((string) $event->starts_at) > 10;
-          $headYear = $headDt->year !== \Carbon\Carbon::now($event->scheduleTimezone())->year;
           // What Share gives: the short link (/{slug}) when it can only open this event, else the
           // page's own address (EventShareLink says when). A reader's ?lang= rides along.
           $shareUrl = $embedEvent ? null : \App\Services\Events\EventShareLink::for($event, $role);
@@ -742,31 +749,7 @@
               $shareUrl .= '?lang='.request()->query('lang');
           }
         @endphp
-        <div class="gk-ev-head">
-        <p class="gk-dateline" data-event-dateline>
-          <span>{{ $headDt->translatedFormat('l') }}</span><span class="gk-dateline-dot" aria-hidden="true">·</span><span>{{ \App\Utils\DateUtils::short($headDt, $headYear ? 'yMMMd' : 'MMMd', $headYear ? 'M j, Y' : 'M j') }}</span>@if ($headHasTime)<span class="gk-dateline-dot" aria-hidden="true">·</span><bdi dir="ltr">{{ $headDt->format(get_use_24_hour_time($role) ? 'H:i' : 'g:i A') }}</bdi>@endif
-        </p>
-        {{-- Event title --}}
-        <h1
-          id="gp-event-title"
-          @if ($embedEvent) tabindex="-1" data-embed-heading @endif
-          class="gk-title {{ mb_strlen($eventName) > 64 ? 'gk-title-s' : (mb_strlen($eventName) > 36 ? 'gk-title-m' : '') }} {{ $role->isRtl() ? 'rtl text-right' : '' }}"
-          dir="{{ content_dir_for_language($eventName, $displayLang) }}"
-        >
-          {!! str_replace(' , ', '<br>', e($eventName)) !!}
-          @if ($event->isPasswordProtected())
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="inline-block w-8 h-8 text-gray-400 ms-2 align-[-0.15em]"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
-          @endif
-        </h1>
-
-        {{-- Short description --}}
-        @if ($eventShortDescription)
-        <p id="gp-event-short-description" class="gk-subtitle {{ $role->isRtl() ? 'rtl text-right' : '' }}"
-          dir="{{ content_dir_for_language($eventShortDescription, $displayLang) }}">
-          {{ $eventShortDescription }}
-        </p>
-        @endif
-        </div>
+        @includeUnless($designHead, 'event.partials.head')
 
         {{-- When. The day in the tile, then what a visitor has to know to be there: the year
              when it is not this one, the hours with the zone they are in, how it repeats and the

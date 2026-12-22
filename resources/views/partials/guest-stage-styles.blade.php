@@ -130,6 +130,9 @@
         .gk-stage .gk-event-main { grid-column: 1; grid-row: 2; gap: 2.25rem; }
         .gk-stage .gk-event-side { grid-column: 2; grid-row: 2; gap: 1.25rem; }
         .gk-event > .gk-topline { grid-row: 1; margin-bottom: 1rem; }
+        {{-- a page design's own head (PageDesign, event-head) has a row across both columns --}}
+        .gk-event-head { grid-row: 2; }
+        .gk-stage .gk-event:has(> .gk-event-head) :is(.gk-event-main, .gk-event-side) { grid-row: 3; }
     }
     .gk-details { display: flex; flex-direction: column; gap: 1.75rem; }
     .gk-ev-head { display: flex; flex-direction: column; gap: .875rem; }
@@ -217,6 +220,7 @@
     .gk-topline { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 2.25rem; }
     .gk-topline .gk-crumbs { font-size: .9375rem; }
     .gk-event > .gk-topline { order: -1; grid-column: 1 / -1; margin-bottom: .25rem; }
+    .gk-event-head { order: 0; grid-column: 1 / -1; min-width: 0; }
     {{-- The bill (event page): each act a row of the section, its picture small, no card. --}}
     .gk-lineup { display: flex; flex-direction: column; gap: 1.5rem; }
     .gk-lineup > .gk-label { margin-bottom: -.5rem; }

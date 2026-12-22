@@ -46,10 +46,11 @@ use Throwable;
  * lang/<locale>/marketing.php). From 2026-10-04 to 2026-10-08 they were built from this copy, and
  * search clicks fell, so a search result no longer follows the default or the winner.
  *
- * A WHOLE-PAGE ROUND (from 2026-11): a variant may name a `page` ('new'; none means 'full',
- * today's homepage). The homepage then prints both pages in one document, the new one hidden, and
- * the picker, the first thing inside #hp, puts data-home on it before either page is parsed, so
- * the pick is still the browser's and the edge still stores one page. A set that names a page is FIXED (isFixed()): the
+ * A WHOLE-PAGE ROUND (2026-11-18 to 2026-12-22): a variant may name a `page` ('new'; none means
+ * 'full', the homepage). The two pages of that round are gone, and marketing/index prints one page
+ * whatever the set says: a next one needs its second page printed beside the first and shown by the
+ * picker before either is parsed, so the pick stays the browser's and the edge stores one page
+ * (docs/CACHING.md). What is kept here is the counting. A set that names a page is FIXED (isFixed()): the
  * traffic is split evenly and nothing is locked by the code, because clicks do not mean the same
  * thing on two pages with different numbers of buttons, and what the round is judged on (a signup
  * that goes on to save a schedule and an event) arrives days after the visit. A person ends it,
@@ -73,9 +74,9 @@ final class HeroExperiment
     public const EXPERIMENT = 'home_hero';
 
     /** Rendered by the server while the test runs, and to visitors without JS. */
-    public const DEFAULT = 'home_today';
+    public const DEFAULT = 'home_lights';
 
-    /** The homepage a variant shows: today's, or the new one (marketing/partials/home-new). */
+    /** The homepage a variant shows: today's, or the new one (marketing/partials/home-page). */
     public const PAGE_FULL = 'full';
 
     public const PAGE_NEW = 'new';
@@ -93,10 +94,9 @@ final class HeroExperiment
      *
      * A variant may also carry 'page' => PAGE_NEW (see the class docblock).
      */
-    public const VARIANTS = self::NEW_PAGE_ROUND + [
-        // Round four, from 2026-11-18: a page round, today's homepage ('home_today') against a
-        // completely new one ('home_new'), held in NEW_PAGE_ROUND. Split evenly, ended by a person
-        // on its look dates (LOOK_WEEKS), never by the code.
+    public const VARIANTS = self::LIGHTS_ROUND + [
+        // Retired 2026-12-22 when the homepage was rewritten: 'home_today' and 'home_new', the page
+        // round in NEW_PAGE_ROUND, level after five weeks.
         //
         // Retired 2026-11-18 when the page round began: 'promote_sell' ("Promote and sell / from
         // your event calendar", the one headline, a baseline from 2026-10-22; 'home_today' is the
@@ -124,12 +124,23 @@ final class HeroExperiment
     ];
 
     /**
-     * Round four, live from 2026-11-18 (VARIANTS is this set): today's page against the new
-     * homepage, "Keep the money" (marketing/partials/home-new, designed 2026-11-18).
-     *
-     * 'home_today' is today's page and headline word for word; 'home_new' is the new page, whose
-     * hero prints this copy, so the rules every variant keeps (24 characters a line, "event
-     * calendar" and bookings in the fold, no paid plan) hold for both heroes.
+     * Round five, from 2026-12-22: the homepage was written again from nothing ("your name in
+     * lights", marketing/index and partials/home-*), and stands alone. One arm, a baseline: the
+     * traffic could only have told two pages apart if one were far better, and the last page round
+     * had ended level.
+     */
+    public const LIGHTS_ROUND = [
+        'home_lights' => [
+            'line1' => 'A free event calendar,',
+            'line2' => 'your name in lights.',
+            'subtitle' => 'Classes, gigs and markets on a page of your own. Free sign-ups, bookings, and tickets with no platform fee.',
+        ],
+    ];
+
+    /**
+     * Round four, 2026-11-18 to 2026-12-22, kept as the shape of a PAGE round (tests/Feature/
+     * HeroExperimentTest): the homepage of the time ('home_today') against a challenger ('home_new').
+     * Neither page is in the app any more. Their counts stay under these keys.
      */
     public const NEW_PAGE_ROUND = [
         'home_today' => [

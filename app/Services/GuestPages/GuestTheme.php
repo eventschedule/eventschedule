@@ -308,13 +308,19 @@ final class GuestTheme
         return array_keys($hosts);
     }
 
-    /** The palette the owner picked, or null for Automatic. */
+    /** The palette the owner picked, or the key of the page design that brings one, or null for Automatic. */
     public static function pagePalette(Role $role, ?Role $otherRole = null, $event = null): ?string
     {
         $bg = self::lookOf($role, $otherRole, $event);
         $chosen = $bg->exists ? $bg->guestPageSetting->page_mode : 'auto';
 
-        return isset(self::PALETTES[$chosen]) ? $chosen : null;
+        if (isset(self::PALETTES[$chosen])) {
+            return $chosen;
+        }
+        // Automatic: the design's own ground, where it has one.
+        $design = PageDesign::of($bg);
+
+        return $design->palette() ? $design->key : null;
     }
 
     /**
@@ -324,7 +330,7 @@ final class GuestTheme
      */
     public function paletteCss(string $palette): string
     {
-        [$mode, $stage, $raised, $well, $ink, $ink2, $ink3] = self::PALETTES[$palette];
+        [$mode, $stage, $raised, $well, $ink, $ink2, $ink3] = self::PALETTES[$palette] ?? PageDesign::paletteOf($palette);
         $grounds = [$stage, $raised, $well];
         $darker = $mode === 'light';
         $fix = fn (string $c, float $r) => ColorUtils::shiftUntil($c, $grounds, $darker, $r) ?? ($darker ? '#111111' : '#f5f5f5');
@@ -361,7 +367,7 @@ final class GuestTheme
         // The owner's own choice, where they made one (Style > Background > Page style): a
         // palette is light or dark by itself.
         if ($palette = self::pagePalette($role, $otherRole, $event)) {
-            return self::PALETTES[$palette][0];
+            return (self::PALETTES[$palette] ?? PageDesign::paletteOf($palette))[0];
         }
         // A plain 'light' or 'dark' (not offered by the form; kept for a stored value of the first
         // version of this setting) forces the brightness with the accent-tinted colours.

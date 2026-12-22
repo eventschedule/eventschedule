@@ -740,10 +740,6 @@ class HeroExperimentTest extends TestCase
         $response = $this->get('/')->assertOk();
 
         $response->assertSee('data-hero="l1">'.e(self::ONE_ARM['promote_sell']['line1']).'<', false);
-        // No page round: today's page alone, with no new page and nothing that hides one.
-        $response->assertDontSee('class="hn"', false);
-        $response->assertDontSee('data-home="new"', false);
-        $response->assertSee('class="hp-full"', false);
         $response->assertSee('var variants =', false);
         $response->assertDontSee('Plan, promote, and sell');
         $this->assertSame(['promote_sell' => 1.0], HeroExperiment::forPage()['weights']);
@@ -805,38 +801,47 @@ class HeroExperimentTest extends TestCase
     }
 
     /*
-     * The page round, on the site's own variants: one headline on two homepages.
+     * The site's own variants, then a page round (two homepages, split evenly, ended by a person):
+     * its counting and its end. Only one homepage is in the app, so no test prints a second.
      */
 
-    /** The two arms differ in their page and in nothing a visitor reads above the fold. */
     /**
-     * The site runs round four: today's page against the new one, split evenly, both printed in
-     * the one stored copy of the page with today's on show. Mutation: put promote_sell back as
-     * the only arm, or make 'home_new' the default.
+     * The site runs one homepage under one headline, a baseline: served by the server, still picked
+     * and counted under a key of its own, and never credited with the round before it.
      */
-    public function test_the_site_runs_todays_page_against_the_new_one(): void
+    public function test_the_site_runs_one_homepage_and_counts_it(): void
     {
         HeroExperiment::useVariants(null);
 
-        $this->assertSame(['home_today', 'home_new'], array_keys(HeroExperiment::VARIANTS));
-        $this->assertSame(HeroExperiment::NEW_PAGE_ROUND, HeroExperiment::VARIANTS);
-        $this->assertSame('home_today', HeroExperiment::DEFAULT);
-        $this->assertSame(['home_today' => 'full', 'home_new' => 'new'], HeroExperiment::forPage()['pages']);
-        $this->assertSame(['home_today' => 0.5, 'home_new' => 0.5], HeroExperiment::forPage()['weights']);
-        $this->assertTrue(HeroExperiment::isFixed());
+        $this->assertSame(HeroExperiment::LIGHTS_ROUND, HeroExperiment::VARIANTS);
+        $this->assertSame(['home_lights'], array_keys(HeroExperiment::VARIANTS));
+        $this->assertSame('home_lights', HeroExperiment::DEFAULT);
+        $this->assertSame(['home_lights' => 1.0], HeroExperiment::forPage()['weights']);
+        $this->assertFalse(HeroExperiment::isFixed());
 
         $html = $this->get('/')->assertOk()->getContent();
-        $this->assertStringContainsString('<div class="hn">', $html);
-        $this->assertStringContainsString('class="hp-full"', $html);
-        $this->assertDoesNotMatchRegularExpression('/<div id="hp"[^>]*data-home/', $html);
-        // A retired key is no longer counted.
-        $this->beacon(['variant' => 'promote_sell', 'event' => 'view'])->assertStatus(422);
+        $this->assertSame(1, substr_count($html, '<h1'));
+        $this->assertStringContainsString('data-hero="l1">'.e(HeroExperiment::VARIANTS['home_lights']['line1']).'<', $html);
+        // Nothing to swap with one headline, so nothing is printed to swap it.
+        $this->assertStringNotContainsString('window.esHeroCopy);', $html);
+
+        $this->beacon(['variant' => 'home_lights', 'event' => 'view'])->assertNoContent();
+        $this->beacon(['variant' => 'home_today', 'event' => 'view'])->assertStatus(422);
     }
 
-    /**
-     * The round waiting to go live: today's page, word for word under a new key (so that nobody
-     * is carried into it from the baseline), against the new page with its own headline.
-     */
+    /** With several headlines the pick is written over the default right after it is parsed. */
+    public function test_the_pick_is_drawn_right_after_the_default(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $swap = strpos($html, 'window.esHeroCopy);');
+        $this->assertNotFalse($swap, 'the pick never reaches the page');
+        $this->assertGreaterThan(strpos($html, 'data-hero="sub"'), $swap);
+        $this->assertLessThan(strpos($html, 'id="hm-name"'), $swap);
+        $this->assertLessThan(strpos($html, 'data-hero="l1"'), strpos($html, 'window.esHeroCopy = '));
+    }
+
+    /** The last page round, 2026-11-18 to 2026-12-22, kept as the shape of one. */
     public function test_the_new_page_round_is_todays_page_against_the_new_one(): void
     {
         HeroExperiment::useVariants(self::PAGE_ROUND);
@@ -845,79 +850,6 @@ class HeroExperimentTest extends TestCase
         $this->assertNotSame(HeroExperiment::copyOf('home_today'), HeroExperiment::copyOf('home_new'));
         $this->assertSame(['home_today' => 'full', 'home_new' => 'new'], HeroExperiment::forPage()['pages']);
         $this->assertTrue(HeroExperiment::isFixed());
-    }
-
-    /**
-     * Both pages in one document, today's on show. The new one is hidden by a rule that is in the
-     * head, ahead of the content it hides, and the picker, the first thing inside #hp, says which
-     * page a visitor gets before either is parsed. Mutation: move the picker back into today's
-     * hero, or print a second h1.
-     */
-    public function test_a_running_page_round_prints_both_pages_with_todays_on_show(): void
-    {
-        HeroExperiment::useVariants(self::PAGE_ROUND);
-
-        $response = $this->get('/')->assertOk();
-        $html = $response->getContent();
-
-        $this->assertSame(['home_today' => 0.5, 'home_new' => 0.5], HeroExperiment::forPage()['weights']);
-        $response->assertSee('var pages = {"home_today":"full","home_new":"new"};', false);
-        $response->assertSee("root.setAttribute('data-home', 'new')", false);
-
-        $this->assertSame(1, substr_count($html, 'class="hp-full"'));
-        $this->assertSame(1, substr_count($html, '<div class="hn">'));
-        $this->assertDoesNotMatchRegularExpression('/<div id="hp"[^>]*data-home/', $html, 'the server put the new page on show while the round runs');
-
-        // Each page is hidden by a rule in the head: the new one unless #hp says new, and every
-        // part of today's (the dock at the foot of a phone's screen serves both) when it does.
-        $rule = strpos($html, '#hp:not([data-home="new"]) > .hn {');
-        $this->assertNotFalse($rule, 'nothing hides the new page');
-        $this->assertStringContainsString('#hp[data-home="new"] > :not(.hn):not(.hp-dock)', $html);
-        $this->assertLessThan(strpos($html, '<div id="hp"'), $rule, 'the rule that hides a page arrives after the page');
-
-        // The picker is the first thing inside #hp, ahead of both heroes.
-        $picker = strpos($html, 'var pages =');
-        $this->assertLessThan(strpos($html, 'id="top"'), $picker);
-        $this->assertLessThan(strpos($html, 'id="hn-top"'), $picker);
-        $this->assertGreaterThan(strpos($html, '<div id="hp"'), $picker);
-
-        // One h1 (today's hero; the new one is a heading by role while both are printed), one
-        // closing panel each, and one film.
-        $this->assertSame(1, substr_count($html, '<h1'));
-        $this->assertStringContainsString('<p class="hn-h1"  role="heading" aria-level="1"', $html);
-        $this->assertSame(1, substr_count($html, 'id="claim"'));
-        $this->assertSame(1, substr_count($html, 'id="hn-claim"'));
-        $this->assertSame(1, substr_count($html, 'id="showcase"'));
-
-        // The new hero prints its own variant's words.
-        $this->assertStringContainsString(e(self::PAGE_ROUND['home_new']['subtitle']), $html);
-
-        // Its wall shows today's posters and asks for none eagerly: today's page, hidden or not,
-        // already does, so neither page costs the other a download.
-        $new = substr($html, strpos($html, '<div class="hn">'));
-        $this->assertStringNotContainsString('loading="eager"', substr($new, 0, strpos($new, 'id="hn-claim"')));
-
-        // And no id twice, which two copies of a section would bring.
-        preg_match_all('/\sid="([^"]+)"/', $html, $ids);
-        $twice = array_keys(array_filter(array_count_values($ids[1]), fn ($n) => $n > 1));
-        $this->assertSame([], $twice);
-
-        // The page is still stored at the edge as one copy for everyone.
-        $this->assertStringContainsString('s-maxage=600', (string) $response->headers->get('Cache-Control'));
-        $this->assertSame([], $response->headers->getCookies());
-    }
-
-    /** ?home= shows a page to whoever asks, and is out of the way before anything is counted. */
-    public function test_the_preview_parameter_comes_before_the_pick_and_the_beacon(): void
-    {
-        HeroExperiment::useVariants(self::PAGE_ROUND);
-
-        $html = $this->get('/')->assertOk()->getContent();
-
-        $forced = strpos($html, 'var forced =');
-        $this->assertNotFalse($forced);
-        $this->assertLessThan(strpos($html, 'window.esHero ='), $forced);
-        $this->assertLessThan(strpos($html, "send('view')"), $forced);
     }
 
     /** An even split, whatever the counts say, and nothing the code locks. */
@@ -992,56 +924,23 @@ class HeroExperimentTest extends TestCase
         $this->assertSame('new', $rows['home_new']['page']);
     }
 
-    /**
-     * Ended on today's page: the new page is gone from the document at the next request, and
-     * the page that was kept is still picked and counted. This is also the off switch.
-     */
-    public function test_ending_on_todays_page_takes_the_new_page_out_at_once(): void
+    /** Ended by a person: everyone gets the kept arm at the next request, and it is still counted. */
+    public function test_ending_a_page_round_keeps_one_arm_at_once(): void
     {
         HeroExperiment::useVariants(self::PAGE_ROUND);
-        $this->get('/')->assertOk()->assertSee('<div class="hn">', false);
+        $this->get('/')->assertOk();
 
         $this->endAsAdmin(['variant' => 'home_today'])->assertRedirect()->assertSessionHas('message', __('messages.hero_test_ended_done'));
         auth()->logout();
         $this->flushSession();
 
         // No cache flush: the state's key moves with the End.
-        $response = $this->get('/')->assertOk();
-        $response->assertDontSee('<div class="hn">', false);
-        $response->assertDontSee('data-home="new"', false);
-        $response->assertSee('class="hp-full"', false);
-        $response->assertSee('var pages = {"home_today":"full"};', false);
+        $this->get('/')->assertOk()->assertSee('data-hero="l1">'.e(self::PAGE_ROUND['home_today']['line1']).'<', false);
 
         $this->assertSame(['home_today' => 1.0], HeroExperiment::forPage()['weights']);
         $this->assertSame('ended', HeroExperiment::report()['phase']);
         $this->beacon(['variant' => 'home_today', 'event' => 'view'])->assertNoContent();
         $this->assertSame(1, MarketingExperimentStat::where('variant', 'home_today')->value('visitors'));
-    }
-
-    /** Ended on the new page: it is the homepage, and none of today's page is sent. */
-    public function test_ending_on_the_new_page_makes_it_the_homepage(): void
-    {
-        HeroExperiment::useVariants(self::PAGE_ROUND);
-        $this->assertTrue(HeroExperiment::end('home_new'));
-
-        $response = $this->get('/')->assertOk();
-        $html = $response->getContent();
-
-        $this->assertMatchesRegularExpression('/<div id="hp"\s+data-home="new"/', $html);
-        $response->assertSee('<div class="hn">', false);
-        $response->assertDontSee('class="hp-full"', false);
-        $response->assertDontSee('id="top"', false);
-        $response->assertDontSee('id="showcase"', false);
-        $response->assertDontSee('<video', false);
-        $response->assertDontSee('data-video-facade', false);
-        // The posters still learn the address to print, from the page's own hidden note.
-        $response->assertSee('<span data-claim-echo hidden>', false);
-        $response->assertSee('var pages = {"home_new":"new"};', false);
-        // Its own closing panel, and its headline is now the page's one h1.
-        $this->assertSame(1, substr_count($html, 'id="hn-claim"'));
-        $this->assertSame(0, substr_count($html, 'id="claim"'));
-        $this->assertSame(1, substr_count($html, '<h1'));
-        $this->assertStringContainsString('<h1 class="hn-h1"', $html);
     }
 
     /** An End outlives a change of copy: it is a bare key, not a fingerprint of the set. */

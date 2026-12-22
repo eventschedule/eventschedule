@@ -7,6 +7,7 @@
     <x-slot:toc>
         {{-- The Style section's own order: its first screen, its four rows (Header, Background, Events, Custom CSS), then what surrounds the form. --}}
         <x-doc-nav-link href="#overview">Overview</x-doc-nav-link>
+        <x-doc-nav-link href="#page-design">Page design</x-doc-nav-link>
         <x-doc-nav-link href="#profile-image">Profile Image</x-doc-nav-link>
         <x-doc-nav-link href="#color-scheme">Accent Color</x-doc-nav-link>
         <x-doc-nav-link href="#typography">Font Family</x-doc-nav-link>
@@ -21,6 +22,7 @@
         <x-doc-nav-link href="#list-wording">Event List Wording</x-doc-nav-link>
         <x-doc-nav-link href="#custom-css">Custom CSS</x-doc-nav-link>
         <x-doc-nav-link href="#hiding-sections">Hiding Sections</x-doc-nav-link>
+        <x-doc-nav-link href="#ai-agent">Your AI agent</x-doc-nav-link>
         <x-doc-nav-link href="#live-preview">Live Preview</x-doc-nav-link>
         <x-doc-nav-link href="#ai-style-generator">AI Style Generator</x-doc-nav-link>
         <x-doc-nav-link href="#remove-branding">Remove Branding</x-doc-nav-link>
@@ -58,7 +60,7 @@
                 <tbody>
                     <tr>
                         <td><span class="font-semibold text-gray-900 dark:text-white">Always shown</span></td>
-                        <td><a href="#profile-image" class="doc-link">Square Profile Image</a>, <a href="#color-scheme" class="doc-link">Accent Color</a>, <a href="#typography" class="doc-link">Font Family</a></td>
+                        <td><a href="#page-design" class="doc-link">Page design</a>, <a href="#profile-image" class="doc-link">Square Profile Image</a>, <a href="#color-scheme" class="doc-link">Accent Color</a>, <a href="#typography" class="doc-link">Font Family</a></td>
                     </tr>
                     <tr>
                         <td><span class="font-semibold text-gray-900 dark:text-white">Header</span></td>
@@ -83,6 +85,33 @@
         <div class="doc-callout doc-callout-info">
             <div class="doc-callout-title">New here?</div>
             <p>If you have not created your account and first schedule yet, start with <a href="{{ route('marketing.docs.getting_started') }}" class="doc-link">Getting Started</a>. To set the schedule's name, description, links and other non-visual details, see <a href="{{ route('marketing.docs.creating_schedules') }}" class="doc-link">Creating Schedules</a>.</p>
+        </div>
+    </section>
+
+    <!-- Page design -->
+    <section id="page-design" class="doc-section">
+        <h2 class="doc-heading">
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-gray-500 dark:text-gray-400 flex-shrink-0">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+            </svg>
+            Page design
+        </h2>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">The first choice under <strong class="text-gray-900 dark:text-white">Edit Schedule &rarr; Style</strong> is the design of your schedule page and of each event's page. Both are free on every plan, and you can change your mind at any time: your events, links and other settings are the same in each.</p>
+        <div class="doc-fields">
+            <div class="doc-field">
+                <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Calm</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Your header, then your events in the layout you choose. Every schedule made before this setting existed uses it.</p>
+            </div>
+            <div class="doc-field">
+                <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Bold</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Your schedule's name lit up across the top of the page, with your next events under it as posters: each flyer whole, and a poster made from the date and the name for an event with no flyer. With more events than fit there, your list or calendar follows below. An event's page has the event's name in lights, over its details and its flyer.</p>
+            </div>
+        </div>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Bold takes its light from your <a href="#aurora" class="doc-link">Aurora</a> colors when that is your background, and from your <a href="#color-scheme" class="doc-link">accent color</a> otherwise. It is dark when <strong class="text-gray-900 dark:text-white">Page style</strong> (in the <a href="#backgrounds" class="doc-link">Background</a> row) is Automatic. Pick a light palette there and it is the same design by day: dark letters on a pale page, with the color shining out from behind them. Bold does not show the <a href="#header-images" class="doc-link">header image</a>, and its posters are always there: the setting that shows or hides the next event is Calm's. Your embedded calendar and event graphics do not change.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Want something else entirely? <a href="#ai-agent" class="doc-link">Have your AI agent design it</a>.</p>
+        <div class="doc-callout doc-callout-tip">
+            <div class="doc-callout-title">See it first</div>
+            <p><strong class="text-gray-900 dark:text-white">Preview: Bold</strong>, beside the choice, opens your real page in the Bold design in a new tab. Nothing changes for your visitors until you choose it and click <strong class="text-gray-900 dark:text-white">Save</strong>.</p>
         </div>
     </section>
 
@@ -603,6 +632,48 @@
 
         <h3 id="calendar-hooks" class="doc-subheading">Smaller hooks inside the calendar</h3>
         <p class="text-gray-600 dark:text-gray-300">A few elements inside the calendar carry older names that do not start with <code class="doc-inline-code">gp-</code>: <code class="doc-inline-code">#calendar-app</code>, <code class="doc-inline-code">#month-year-title</code>, <code class="doc-inline-code">#events-carousel</code> and <code class="doc-inline-code">#event-popup</code>, which is the card that opens beside a day when an event in the month is pointed at. They are useful for small adjustments, but they are internals rather than sections, and unlike the <code class="doc-inline-code">gp-</code> ids above they may change. Prefer a <code class="doc-inline-code">gp-</code> id whenever one covers what you want.</p>
+    </section>
+
+    <!-- Your AI agent -->
+    <section id="ai-agent" class="doc-section">
+        <h2 class="doc-heading">
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-gray-500 dark:text-gray-400 flex-shrink-0">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zM3.75 12h.007v.008H3.75V12zM3.75 17.25h.007v.008H3.75v-.008z" />
+            </svg>
+            Design it with your AI agent <x-doc-badge plan="pro" />
+        </h2>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Claude, ChatGPT or any other AI agent can write the <a href="#custom-css" class="doc-link">Custom CSS</a> for you. Say what the page should look like, in your own words, and paste back what it writes. The box takes CSS only, so nothing it writes can break your events, your tickets or your sales.</p>
+        <ol class="doc-list doc-list-numbered mb-6">
+            <li>Copy the brief below and fill in its first two lines.</li>
+            <li>Give it to your agent. One that can open web pages will read this guide and your page by itself. For one that cannot, save your page from the browser and attach the file.</li>
+            <li>Pick the font and the Page style it names, paste its answer under <strong class="text-gray-900 dark:text-white">Edit Schedule &rarr; Style &rarr; Custom CSS</strong> and click <strong class="text-gray-900 dark:text-white">Save</strong>.</li>
+            <li>Look at your schedule and at one event, on a phone too, in light and in dark. Tell the agent what to change, and paste again. To go back, empty the box and save.</li>
+        </ol>
+        <pre class="whitespace-pre-wrap"><code>{{ \App\Services\GuestPages\DesignBrief::text() }}</code></pre>
+
+        <h3 id="design-tokens" class="doc-subheading">The page's colors</h3>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Every public page takes its colors from these. Set them on <code class="doc-inline-code">html body</code> and the whole page follows, the list, the month, the event pages and the forms included. Pick a <a href="#backgrounds" class="doc-link">Page style</a> of the same brightness as well: Paper, Mist or Sand under a light design, and Carbon, Midnight or Espresso under a dark one. Your page is then always light or always dark, and the few parts that do not read these colors match the rest.</p>
+        <div class="doc-table-wrap">
+            <table class="doc-table">
+                <thead><tr><th>Token</th><th>What it colors</th></tr></thead>
+                <tbody>
+                    <tr><td><code class="doc-inline-code">--gk-stage</code></td><td>The ground of the page</td></tr>
+                    <tr><td><code class="doc-inline-code">--gk-stage-raised</code></td><td>A card on it: an event in the list, the venue</td></tr>
+                    <tr><td><code class="doc-inline-code">--gk-stage-well</code></td><td>A field, a chip, anything sunken</td></tr>
+                    <tr><td><code class="doc-inline-code">--gk-stage-ink</code></td><td>Text</td></tr>
+                    <tr><td><code class="doc-inline-code">--gk-stage-ink-2</code></td><td>Quieter text: descriptions</td></tr>
+                    <tr><td><code class="doc-inline-code">--gk-stage-ink-3</code></td><td>The quietest: labels, small print</td></tr>
+                    <tr><td><code class="doc-inline-code">--es-accent</code></td><td>The main buttons and highlights</td></tr>
+                    <tr><td><code class="doc-inline-code">--es-accent-text</code></td><td>Text on a main button</td></tr>
+                    <tr><td><code class="doc-inline-code">--es-accent-readable</code></td><td>The accent where it is text on the page</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">For everything else there are the ids under <a href="#hiding-sections" class="doc-link">Hiding Sections</a>, which stay the same from one release to the next. The classes that begin with <code class="doc-inline-code">gk-</code> are finer and may change, so look at your page after an update if your CSS uses them.</p>
+        <div class="doc-callout doc-callout-info">
+            <div class="doc-callout-title">Selfhosted: a whole design of your own</div>
+            <p>On a <a href="{{ route('marketing.docs.selfhost') }}" class="doc-link">selfhosted</a> install an agent can go further and write the page's own templates. A design is one folder, <code class="doc-inline-code">resources/views/designs/your-design</code>, and it appears under <a href="#page-design" class="doc-link">Page design</a> as soon as it is there. Point your agent at <a href="https://github.com/eventschedule/eventschedule/blob/main/docs/PAGE_DESIGNS.md" target="_blank" rel="noopener" class="doc-link">docs/PAGE_DESIGNS.md</a>. An update leaves your folder alone.</p>
+        </div>
     </section>
 
     <!-- Live Preview -->

@@ -26,7 +26,6 @@ return [
     'resources/views/marketing/demos.blade.php' => 596,
     'resources/views/marketing/docs/index.blade.php' => 562,
     'resources/views/marketing/features.blade.php' => 486,
-    'resources/views/marketing/index.blade.php' => 263,
     'resources/views/marketing/pricing.blade.php' => 373,
     'resources/views/marketing/saas.blade.php' => 301,
     'resources/views/marketing/selfhost.blade.php' => 479,

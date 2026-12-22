@@ -33,6 +33,7 @@ pre-flight, P9 to P11 are v1.0.132's, and steps 1 to 9 are v1.0.130's runbook.
 
 | Version | Tagged | What it needs from you |
 |---|---|---|
+| [Unreleased](#unreleased-the-homepage-written-again-2026-12-22) | not yet | `migrate` (one column); before: note the Homepage test card's numbers; after: purge `/`, then try the page on a phone |
 | [Unreleased](#unreleased-the-participants-tab-booking-details-issue-142-2026-11-28) | not yet | One migration (in the start command); check the Space grants no public read; after: upload a PDF on a test venue's participant and refuse a 6 MB file |
 | [Unreleased](#unreleased-guest-portal-redesign-2026-11-22) | not yet | One migration (in the start command); after: look at a schedule page, an event page and a checkout on a phone and a laptop |
 | [Unreleased](#unreleased-other-sites-on-browse-the-homepage-test-against-a-new-page-no-jquery-2026-11-18) | not yet | One migration (in the start command); before: check the site's custom header and footer code for jQuery; after: purge `/` at the edge, look at `/?home=new`, `/browse` and `/admin` |
@@ -115,6 +116,42 @@ included.
 
 A new secret goes in the console as an **encrypted, app-level** variable, never in a stored spec
 file.
+
+## Unreleased: the homepage, written again (2026-12-22)
+
+**What ships:** a new `/`. The visitor's name is lit up as a sign (WebGL, with a plain
+glow where there is none), and that name and its light run through a working example of their page,
+a street of real upcoming events with their own poster at its end, and a room that sells out. Both ride the sign-up link and are what a first
+schedule starts as (`?schedule=`, `?look=`, session `signup_schedule_look`). Both pages of the homepage test and the
+looping reel are gone, and the test is a baseline again, under a new key (`home_lights`).
+
+**Before the deploy:** note the numbers on the "Homepage test" card on `/admin/growth`: it shows
+only current variants, so the page round's two rows leave it.
+
+**Also new:** a flyer can be dropped on the page. AI reads it, the example becomes their page in the
+flyer's colours, and "Make it real" takes it through sign-up to a live schedule with the event on it.
+A schedule's page and its event pages have two designs (Style > Page design): Bold, the one on the homepage, and Calm,
+the page as it was. Every schedule that exists stays Calm; a sign-up from the homepage starts in the
+design it was looking at, light or dark as the site was (`?style=mist` when light, stored as the Page style).
+
+**Migration:** `2026_12_22_000000_add_page_design_to_guest_page_settings` (one column, small table).
+**Env, optional:** `MARKETING_FLYER_READS_PER_DAY` (300): how many flyers AI reads a day for everybody
+together; 0 switches the reading off and leaves the page working.
+
+**After the deploy:**
+1. Purge `/` in Cloudflare (or wait ten minutes).
+2. On a phone and a laptop, signed out: type a name, change what is on and the look, press Tickets,
+   then the button. The sign-up address carries `schedule=` and `look=`.
+3. Drop a flyer, press Make it real, sign up with a new address and save: the schedule is public with
+   the event and the flyer on it. `/admin/usage` counts one flyer reading.
+4. `/admin/growth`: the card shows one headline as a baseline, counting from zero.
+5. Look at the events under "Already in lights.": they are picked by rule (`StreetPick`), from
+   what `/browse` may show. An admin has Hide event and Hide schedule on each. A flyer's shape has to
+   be recorded for it to stand there, and with fewer than three that fit the section is not printed.
+
+**Watch:** signups per visitor on that card against the figure noted before, over two full weeks.
+
+*Undo:* console rollback. The old pages and their counts come back as they were.
 
 ## Released: the selfhost support intake stays closed (2026-12-17)
 

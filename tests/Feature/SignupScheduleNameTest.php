@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\GuestPages\Aurora;
 use App\Services\Schedules\Subdomains;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Socialite\Contracts\Provider;
@@ -17,7 +18,8 @@ use Tests\TestCase;
  * name in both, and rides every other sign-up link on the page), and until 2026-09 the name was
  * thrown away at the click: the link was a plain /sign_up.
  *
- * initClaim() in resources/js/marketing-home.js now adds ?schedule=<slug> to that link,
+ * pointLinks() in resources/js/pages/homepage.js (initClaim() in marketing-home.js on the other pages)
+ * now adds ?schedule=<slug> to that link, and on the homepage ?look=<palette> beside it,
  * RegisteredUserController::create() keeps it in the session (so it survives the Google round
  * trip, like signup_role_type), and RoleController::create() starts the first schedule with it.
  */
@@ -98,6 +100,52 @@ class SignupScheduleNameTest extends TestCase
             ->assertOk()
             ->assertDontSee('value="Blue Room"', false);
 
+        $this->assertNull(session('signup_schedule_name'));
+    }
+
+    /** The look picked beside the name on the homepage is kept the same way, if it is one. */
+    public function test_the_sign_up_page_keeps_a_look_and_nothing_else(): void
+    {
+        $this->get(route('sign_up', ['look' => 'ember']))->assertOk();
+        $this->assertSame('ember', session('signup_schedule_look'));
+
+        foreach (['?look=custom', '?look=%3Cscript%3E', '?look=', '?look[]=ember'] as $query) {
+            $this->flushSession();
+            $this->get(route('sign_up').$query)->assertOk();
+            $this->assertNull(session('signup_schedule_look'), "{$query} was kept");
+        }
+    }
+
+    /** Every look the homepage offers is one a schedule can start as. */
+    public function test_a_first_schedule_starts_in_the_look_that_was_picked(): void
+    {
+        preg_match_all('/data-hm-look="([a-z]+)"/', $this->get('/')->assertOk()->getContent(), $offered);
+        $offered[1] = array_values(array_unique($offered[1]));
+        $this->assertCount(6, $offered[1]);
+
+        $user = $this->createOwner();
+        foreach ($offered[1] as $look) {
+            $this->assertTrue(Aurora::isLook($look));
+            $page = $this->actingAs($user)->withSession(['signup_schedule_look' => $look])
+                ->get(route('new', ['type' => 'venue']))->assertOk();
+            $this->assertSame($look, $page->viewData('role')->auroraSetting->palette);
+        }
+    }
+
+    /** It is the first schedule's alone, and a visitor who signs in instead has dropped it. */
+    public function test_the_look_is_forgotten_with_the_name(): void
+    {
+        $user = $this->createOwner();
+        $this->createRole($user);
+        $this->actingAs($user)->withSession(['signup_schedule_look' => 'ember'])
+            ->get(route('new', ['type' => 'venue']))->assertOk();
+        $this->assertNull(session('signup_schedule_look'));
+
+        auth()->logout();
+        $this->flushSession();
+        $this->withSession(['signup_schedule_look' => 'ember', 'signup_schedule_name' => 'blue-room'])
+            ->get(route('login'))->assertOk();
+        $this->assertNull(session('signup_schedule_look'));
         $this->assertNull(session('signup_schedule_name'));
     }
 

@@ -322,7 +322,7 @@
             // read a mail that no longer applies to the address in the box.
             var heading = document.getElementById('signup-heading');
             var subheading = document.getElementById('signup-subheading');
-            if (heading) heading.textContent = @json(__('messages.signup_heading'));
+            if (heading) heading.textContent = heading.dataset.first;
             if (subheading) subheading.style.display = '';
             document.title = 'Event Schedule';
 
@@ -1868,18 +1868,18 @@
          written into a string is wrong on any install that changed its currency. "No credit card"
          is currency-free, which is why the claim is phrased that way. --}}
     @if (config('app.hosted'))
-    <div class="mb-7">
-        <h1 id="signup-heading" class="text-[1.875rem] font-bold leading-tight tracking-tight text-gray-900 dark:text-gray-100">
-            {{ __('messages.signup_heading') }}
+    <div class="mb-7">@includeWhen($keptPage, 'auth.kept-page')
+        <h1 id="signup-heading" data-first="{{ __($keptPage ? 'messages.signup_page_heading' : 'messages.signup_heading') }}" class="text-[1.875rem] font-bold leading-tight tracking-tight text-gray-900 dark:text-gray-100">
+            {{ __($keptPage ? 'messages.signup_page_heading' : 'messages.signup_heading') }}
         </h1>
         <p id="signup-subheading" class="mt-2 text-[0.9375rem] leading-normal text-gray-600 dark:text-gray-400">
-            {{ __('messages.signup_subheading') }}
+            {{ __($keptPage ? 'messages.signup_page_subheading' : 'messages.signup_subheading') }}
         </p>
         {{-- Sent here by a free tool's "Publish as a live event" (App\Services\Events\ToolHandoff):
              what happens to the agenda or the flyer they just made. --}}
         @if ($handoffKind = \App\Services\Events\ToolHandoff::waitingKind())
         <p class="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm leading-normal text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-100" data-handoff-signup-note="{{ $handoffKind }}">
-            {{ __("messages.{$handoffKind}_signup_note") }}
+            {{ __($keptPage['flyer'] ?? false ? 'messages.signup_page_flyer_note' : "messages.{$handoffKind}_signup_note") }}
         </p>
         @endif
 

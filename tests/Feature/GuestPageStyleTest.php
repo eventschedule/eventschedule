@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\GuestPageSetting;
 use App\Services\GuestPages\GuestTheme;
+use App\Services\GuestPages\PageDesign;
 use App\Utils\ColorUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -110,7 +111,8 @@ class GuestPageStyleTest extends TestCase
     {
         foreach (['#4e81fa', '#eab308', '#ffffff', '#000000', '#dc2626', '#a3e635'] as $accent) {
             $theme = GuestTheme::fromAccent($accent);
-            foreach (array_keys(GuestTheme::PALETTES) as $palette) {
+            $designs = array_filter(array_keys(PageDesign::choices()), PageDesign::paletteOf(...));
+            foreach ([...array_keys(GuestTheme::PALETTES), ...$designs] as $palette) {
                 preg_match_all('/(--[a-z0-9-]+): (#[0-9a-f]{6});/', $theme->paletteCss($palette), $m, PREG_SET_ORDER);
                 $t = [];
                 foreach ($m as [, $k, $v]) {

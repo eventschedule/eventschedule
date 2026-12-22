@@ -37,12 +37,9 @@ class MarketingHeroClaimTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * The hero's rendered text: everything from <section id="top"> to the poster wall that closes it.
-     * Since the 2026-10 redesign that is the headline, the name box, the phone's "your name" poster
-     * and the film's frame with its caption; the phone's poster strip is pictures only.
-     *
-     * Stops at the wall rather than the section end so the event names on the poster cards, which
-     * are live database rows and could contain anything, cannot satisfy or trip an assertion.
+     * The hero's rendered text: the whole of <section id="top">. Since 2026-12-22 that is the
+     * headline, the name box, the choices and the working page beside them. The posters of real
+     * events, which are live database rows, are a section of their own below it.
      */
     private function heroText(): string
     {
@@ -51,8 +48,8 @@ class MarketingHeroClaimTest extends TestCase
         $start = strpos($body, 'id="top"');
         $this->assertNotFalse($start, 'the hero section is gone from the homepage');
 
-        $end = strpos($body, 'es-wall absolute', $start);
-        $this->assertNotFalse($end, 'the hero poster wall has moved; this test needs a new end anchor');
+        $end = strpos($body, '</section>', $start);
+        $this->assertNotFalse($end, 'the hero section does not end');
 
         $hero = substr($body, $start, $end - $start);
 

@@ -174,15 +174,22 @@ final class Aurora
     }
 
     /**
-     * A new schedule's Aurora: a random palette, its accent and a random arrangement.
+     * A new schedule's Aurora: a palette, its accent and a random arrangement. The palette is the
+     * one picked on the homepage before signing up (isLook()), and a random one without a pick.
      *
      * @return array{palette: string, accent: string, seed: int}
      */
-    public static function randomStart(): array
+    public static function randomStart(mixed $look = null): array
     {
-        $palette = array_rand(self::PALETTES);
+        $palette = self::isLook($look) ? $look : array_rand(self::PALETTES);
 
         return ['palette' => $palette, 'accent' => self::PALETTES[$palette]['accent'], 'seed' => self::randomSeed()];
+    }
+
+    /** One of the curated palettes, by name: what a sign-up link may carry (?look=). */
+    public static function isLook(mixed $look): bool
+    {
+        return is_string($look) && isset(self::PALETTES[$look]);
     }
 
     public static function isPalette(?string $palette): bool

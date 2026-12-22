@@ -35,9 +35,8 @@ use Illuminate\Support\Collection;
  * no analogue here. Neither should be bent into the other.
  *
  * The homepage and /browse do NOT spread. They show one event for each schedule and stop there
- * (onePerSchedule() and App\Services\Marketing\BrowseWall::pick(), on the same scheduleKey()), so a list
- * shorter than its places is their honest state: the homepage wall fills the places left with
- * its demo flyers. Until 2026-10 the homepage took one from each schedule and then went round
+ * (StreetPick::pick() and BrowseWall::pick(), on the same scheduleKeys()), so a list shorter than
+ * its places is their honest state. Until 2026-10 the homepage took one from each schedule and then went round
  * again, and with sixteen schedules to fill 25 places it showed one of them five times. Both
  * still draw their events through candidates(), which is what stops one schedule owning the
  * pool.
@@ -57,7 +56,7 @@ class DiscoveryUtils
      *
      * Two rather than one so an active schedule can still show it runs more than one thing. The
      * homepage and /browse do not take turns at all: one event for each schedule, and no more
-     * (onePerSchedule(), BrowseWall::pick()).
+     * (StreetPick::pick(), BrowseWall::pick()).
      */
     public const MAX_PER_SCHEDULE = 2;
 
@@ -262,50 +261,6 @@ class DiscoveryUtils
     }
 
     /**
-     * One event for each schedule: the first it has in the order given, cut to $limit.
-     *
-     * What the homepage shows, on its wall and in its rail. Unlike spread() this DROPS: a
-     * schedule's second event is left off the list, not moved down it, so the list is as long
-     * as the number of schedules in the pool and never longer. The caller has to be able to
-     * stand a short list, which the homepage can (see DiscoveryWalls::home()).
-     *
-     * An event counts against every schedule on it (scheduleKeys()), not only the one its card
-     * names, so a second event that shares any of them is left off too.
-     *
-     * No fingerprints here. They exist to tell a schedule's repeats from its other events, and
-     * with one event a schedule there is nothing to tell apart.
-     */
-    public static function onePerSchedule(Collection $events, int $limit): Collection
-    {
-        // As in spread(): a no-op for the discovery queries, which eager-load roles in the
-        // order scheduleKey() reads them.
-        if ($events instanceof EloquentCollection) {
-            $events->loadMissing('roles');
-        }
-
-        $shown = [];
-        $placed = [];
-
-        foreach ($events as $event) {
-            if (count($placed) >= $limit) {
-                break;
-            }
-
-            $keys = self::scheduleKeys($event);
-
-            if (array_intersect_key($shown, array_flip($keys))) {
-                continue;
-            }
-
-            $shown += array_fill_keys($keys, true);
-            $placed[] = $event;
-        }
-
-        // take(0) and concat(), as in spread(): an Eloquent collection stays one, in this order.
-        return $events->take(0)->concat($placed)->values();
-    }
-
-    /**
      * The schedule an event is counted against, on every discovery surface.
      *
      * getViewableRole() rather than creator_role_id, because it is the schedule whose name the
@@ -332,7 +287,7 @@ class DiscoveryUtils
 
     /**
      * Every schedule an event shows up under, for the lists that take one event from each
-     * (onePerSchedule(), BrowseWall::pick()): the one its card names (scheduleKey()), the one
+     * (StreetPick::pick(), BrowseWall::pick()): the one its card names (scheduleKey()), the one
      * that made it, and each talent and venue that accepted it.
      *
      * The card names one schedule, but the event is on the others' pages too. Until 2026-10 only

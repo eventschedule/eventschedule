@@ -3189,6 +3189,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'agenda_signup_note' => 'A sua agenda está guardada. Registe-se e dê um nome ao seu calendário, e ela abrirá como o seu evento, pronta a publicar.',
     'flyer_handoff_expired' => 'Esta ligação do flyer expirou. Carregue novamente em "Publicar como evento ao vivo" no criador de flyers.',
     'flyer_signup_note' => 'O seu flyer está guardado. Registe-se e dê um nome ao seu calendário, e ele abrirá como o seu evento, pronto a publicar.',
+    'signup_page_subheading' => 'O nome, as cores e o design estão guardados. Registe-se e é sua: grátis e sem cartão de crédito.',
     'flyer_guide_when' => 'O seu flyer diz ":when". Escolha a primeira data e faça o evento repetir-se, se for o caso.',
     'flyer_guide_picture' => 'O flyer é a imagem do evento. Pode substituí-lo ou removê-lo antes de guardar.',
     'flyer_guide_step_details' => 'Verifique os detalhes',
@@ -3214,4 +3215,9 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'videos_skipped_for' => ':name ignorado',
     'videos_offered_again' => ':name é proposto novamente',
     'listed_automatically_on' => 'Também aparece automaticamente em :names, que incluem eventos como este; só eles o podem retirar.',
+    'flyer_page_live' => 'A sua página está publicada, com o seu evento. Partilhe a ligação.',
+    'flyer_page_ready' => 'Este flyer aparece na sua página assim que guardar.',
+    'flyer_page_next' => 'A seguir acrescenta a data e a hora, e este flyer aparece na sua página.',
+    'flyer_page_publish' => 'Publicar a minha página',
+    'page_design_help' => 'Marcante mostra o seu nome como um letreiro luminoso com os seus flyers por baixo, na sua cor de destaque ou nas cores Aurora, sem imagem de cabeçalho. Sereno é o seu cabeçalho e uma lista dos seus eventos.',
 ]);

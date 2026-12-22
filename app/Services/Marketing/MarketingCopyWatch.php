@@ -65,17 +65,23 @@ class MarketingCopyWatch
         'structured_data' => '~"@id"\s*:\s*"[^"]*/#software"~',
         // The marketing bundle's built files (resources/css/marketing.css, resources/js/marketing.js).
         'assets' => '~/build/assets/marketing(?:-app)?-[A-Za-z0-9_-]{6,}\.(?:css|js)~',
-        // The marketing pages' own type classes.
-        'layout' => '~class="[^"]*\bhp-h[12]\b~',
+        // The marketing pages' own type classes, and the homepage's sign.
+        'layout' => '~class="(?:[^"]*\bhp-h[12]|hm-sign)\b~',
     ];
 
     /** Sentences from the homepage and the pricing page. Two of them make one marker. */
     public const PHRASES = [
+        'Every light is a ticket.',
+        'Leave the lights on.',
+        'Compare plans, row by row',
+        'Or run it yourself.',
+    ];
+
+    /** Sentences of the homepage before 2026-12-22: a site copied from it still carries them. */
+    public const OLD_PHRASES = [
         'See Event Schedule in action',
         'Who uses Event Schedule',
         'More event management features',
-        'Compare plans, row by row',
-        'Or run it yourself.',
     ];
 
     /**
@@ -276,7 +282,7 @@ class MarketingCopyWatch
         }
 
         $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $phrases = count(array_filter(self::PHRASES, fn ($phrase) => str_contains($text, $phrase)));
+        $phrases = count(array_filter([...self::PHRASES, ...self::OLD_PHRASES], fn ($phrase) => str_contains($text, $phrase)));
         if ($phrases >= 2) {
             $found[] = 'phrases';
         }

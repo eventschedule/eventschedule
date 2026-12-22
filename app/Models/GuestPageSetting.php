@@ -23,10 +23,11 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property string $page_mode
  * @property string $list_image_size
+ * @property string $page_design
  */
 class GuestPageSetting extends Model
 {
-    public const DEFAULTS = ['show_next_event' => true, 'page_mode' => 'auto', 'list_image_size' => 'small'];
+    public const DEFAULTS = ['show_next_event' => true, 'page_mode' => 'auto', 'list_image_size' => 'small', 'page_design' => 'classic'];
 
     /**
      * list_image_size: how large each event's picture is drawn in the list (Style > Events), the

@@ -120,7 +120,8 @@
                         "guest_page_settings": {
                             "show_next_event": true,
                             "page_mode": "list",
-                            "list_image_size": "large"
+                            "list_image_size": "large",
+                            "page_design": "classic"
                         },
                         "ticket_reminder_settings": {
                             "enabled": true,
@@ -2876,7 +2877,8 @@
                         "created_at": "2031-03-14 10:00:00",
                         "updated_at": "2031-03-14 10:00:00",
                         "page_mode": "auto",
-                        "list_image_size": "large"
+                        "list_image_size": "large",
+                        "page_design": "classic"
                     }
                 ]
             },
@@ -4482,7 +4484,8 @@
                         "guest_page_settings": {
                             "show_next_event": true,
                             "page_mode": "list",
-                            "list_image_size": "large"
+                            "list_image_size": "large",
+                            "page_design": "classic"
                         },
                         "ticket_reminder_settings": {
                             "enabled": true,
@@ -6922,7 +6925,8 @@
                         "created_at": "2031-03-14 10:00:00",
                         "updated_at": "2031-03-14 10:00:00",
                         "page_mode": "auto",
-                        "list_image_size": "large"
+                        "list_image_size": "large",
+                        "page_design": "classic"
                     }
                 ]
             },
@@ -8351,7 +8355,8 @@
                         "guest_page_settings": {
                             "show_next_event": true,
                             "page_mode": "list",
-                            "list_image_size": "large"
+                            "list_image_size": "large",
+                            "page_design": "classic"
                         },
                         "ticket_reminder_settings": {
                             "enabled": true,
@@ -10841,7 +10846,8 @@
                         "created_at": "2031-03-14 10:00:00",
                         "updated_at": "2031-03-14 10:00:00",
                         "page_mode": "auto",
-                        "list_image_size": "large"
+                        "list_image_size": "large",
+                        "page_design": "classic"
                     }
                 ]
             },

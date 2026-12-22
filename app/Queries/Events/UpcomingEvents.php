@@ -87,9 +87,10 @@ class UpcomingEvents
      * one, and a one-off that has begun only when nothing else is to come.
      *
      * @param  Collection<int, array{event: Event, date: string}>  $upcoming
+     * @param  bool  $varied  at most one for each venue and performer; false takes every event
      * @return array<int, array{event: Event, date: string}>
      */
-    public function leadRowsOf(Collection $upcoming, string $category = '', int $count = 3, ?int $ownRoleId = null): array
+    public function leadRowsOf(Collection $upcoming, string $category = '', int $count = 3, ?int $ownRoleId = null, bool $varied = true): array
     {
         $first = $this->leadOf($upcoming, $category);
         if (! $first) {
@@ -99,7 +100,7 @@ class UpcomingEvents
         // At most one event for each venue and each performer, so three nights at one bar are
         // not the three cards; the schedule's own page is no venue or act of the three (on a
         // venue's page every event is there). From the roles the list already loaded.
-        $keysOf = fn (Event $event) => $event->relationLoaded('roles')
+        $keysOf = fn (Event $event) => $varied && $event->relationLoaded('roles')
             ? $event->roles->filter(fn ($role) => in_array($role->type, ['venue', 'talent'], true) && $role->id !== $ownRoleId)->pluck('id')->all()
             : [];
         $used = array_fill_keys($keysOf($first['event']), true);

@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Services\Marketing\TicketFees;
 use App\Services\Plans\PlatformPricing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
+use Illuminate\View\ViewException;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
@@ -31,7 +33,7 @@ class TicketFeesTest extends TestCase
     private const PAGES = ['/', '/compare', '/pricing', '/for-talent', '/ticket-fee-calculator'];
 
     /** The pages whose calculator recomputes in the browser. */
-    private const INTERACTIVE = ['/', '/compare', '/pricing', '/ticket-fee-calculator'];
+    private const INTERACTIVE = ['/compare', '/pricing', '/ticket-fee-calculator'];
 
     /** Every file a calculator is drawn or computed in. */
     private const SOURCES = [
@@ -143,7 +145,7 @@ class TicketFeesTest extends TestCase
             $this->assertSame(1, preg_match('/data-fee-tickets="(\d+)"/', $html, $tickets), "{$path} names no ticket count");
             $this->assertSame(1, preg_match('/data-fee-price="(\d+(?:\.\d+)?)"/', $html, $price), "{$path} names no ticket price");
 
-            preg_match_all('/data-fee-total="([a-z-]+)"[^>]*>\$([\d,]+\.\d{2})</', $html, $totals, PREG_SET_ORDER);
+            preg_match_all('/data-fee-total="([a-z-]+)"[^>]*>\$([\d,]+(?:\.\d{2})?)</', $html, $totals, PREG_SET_ORDER);
             $shown = array_column($totals, 2, 1);
 
             // Every page sets Eventbrite against us, and every total it prints is TicketFees'.
@@ -151,8 +153,10 @@ class TicketFeesTest extends TestCase
             $this->assertArrayHasKey('eventschedule', $shown, "{$path} renders no total of ours");
 
             foreach ($shown as $platform => $amount) {
+                $cost = TicketFees::cost($platform, (int) $tickets[1], (float) $price[1]);
+                // The homepage prints whole dollars, every other calculator the cents.
                 $this->assertSame(
-                    $this->money(TicketFees::cost($platform, (int) $tickets[1], (float) $price[1])),
+                    $path === '/' ? number_format($cost) : $this->money($cost),
                     $amount,
                     "{$path} prints a {$platform} total TicketFees does not"
                 );
@@ -281,13 +285,13 @@ class TicketFeesTest extends TestCase
      */
     public function test_the_calculator_refuses_a_platform_list_that_would_leave_a_ragged_row(): void
     {
-        $html = \Illuminate\Support\Facades\Blade::render('<x-marketing.fee-calculator :platforms="$p" />', [
+        $html = Blade::render('<x-marketing.fee-calculator :platforms="$p" />', [
             'p' => array_slice(TicketFees::CALCULATOR_PLATFORMS, 0, 4),
         ]);
         $this->assertStringContainsString('lg:grid-cols-4', $html);
 
-        $this->expectException(\Illuminate\View\ViewException::class);
-        \Illuminate\Support\Facades\Blade::render('<x-marketing.fee-calculator :platforms="$p" />', [
+        $this->expectException(ViewException::class);
+        Blade::render('<x-marketing.fee-calculator :platforms="$p" />', [
             'p' => array_slice(TicketFees::CALCULATOR_PLATFORMS, 0, 3),
         ]);
     }

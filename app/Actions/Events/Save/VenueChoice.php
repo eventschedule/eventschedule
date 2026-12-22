@@ -44,9 +44,11 @@ final readonly class VenueChoice
         private array $sent = [],
         private array $filledIn = [],
         private array $flags = [],
+        /** Whether a venue already here with the same name may stand in for the one described. */
+        public bool $matchesExisting = true,
     ) {}
 
-    public static function fromFields(EventFields $fields): self
+    public static function fromFields(EventFields $fields, bool $matchesExisting = true): self
     {
         $values = [];
         $sent = [];
@@ -63,7 +65,7 @@ final readonly class VenueChoice
             $values['venue_id'], $values['venue_name'], $values['venue_name_en'], $values['venue_email'],
             $values['venue_phone'], $values['venue_address1'], $values['venue_address2'], $values['venue_city'],
             $values['venue_state'], $values['venue_postal_code'], $values['venue_country_code'],
-            $values['venue_language_code'], $values['venue_website'], $sent, $filledIn, $flags,
+            $values['venue_language_code'], $values['venue_website'], $sent, $filledIn, $flags, $matchesExisting,
         );
     }
 

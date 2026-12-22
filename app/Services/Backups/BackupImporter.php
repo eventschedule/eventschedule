@@ -34,6 +34,7 @@ use App\Services\Audience\AudienceMailGuard;
 use App\Services\Events\EventTranslations;
 use App\Services\Events\EventUrls;
 use App\Services\GuestPages\Aurora;
+use App\Services\GuestPages\PageDesign;
 use App\Services\Links\WebAddresses;
 use App\Services\Links\YouTubeLinks;
 use App\Services\Participants\ParticipantBookings;
@@ -1014,6 +1015,11 @@ final class BackupImporter
         }
         if (in_array($data['guest_page_settings']['list_image_size'] ?? null, GuestPageSetting::LIST_IMAGE_SIZES, true)) {
             GuestPageSetting::store($role, ['list_image_size' => $data['guest_page_settings']['list_image_size']]);
+        }
+        // One this install has, and only where it is not the default (which needs no row).
+        $design = $data['guest_page_settings']['page_design'] ?? null;
+        if ($design !== PageDesign::CLASSIC && PageDesign::exists($design)) {
+            GuestPageSetting::store($role, ['page_design' => $design]);
         }
 
         if (is_array($data['ticket_reminder_settings'] ?? null)) {

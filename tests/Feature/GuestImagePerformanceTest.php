@@ -503,13 +503,14 @@ class GuestImagePerformanceTest extends TestCase
         $this->assertStringContainsString('width="1600" height="2133"', $flyer);
         $this->assertStringContainsString('fetchpriority="high"', $flyer);
 
-        // The calendar's card and the homepage wall keep the still.
+        // The calendar's card and the homepage's poster keep the still.
         $card = (new EventImages($event->fresh()))->cardImageFields();
         $stills = url('/storage/flyer_anim_w480.webp').' 480w, '.url('/storage/flyer_anim_w960.webp').' 960w';
         $this->assertSame(url('/storage/flyer_anim_w480.webp'), $card['image_thumb_url']);
         $this->assertSame(url('/storage/flyer_anim_w480.webp'), $card['flyer_thumb_url']);
         $this->assertSame($stills, $card['image_srcset']);
         $this->assertSame($stills, $card['flyer_srcset']);
+        $this->settleForTheHomepage(company: 2);
         $this->assertStringContainsString('flyer_anim_w480.webp', $this->page('/'));
     }
 

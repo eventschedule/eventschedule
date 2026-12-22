@@ -103,8 +103,10 @@ final class FlyerHandoff
      * rules() are kept, trimmed.
      *
      * @param  array<string, mixed>  $validated
+     * @param  array<string, mixed>  $page  what the flyer's own schedule starts as (FlyerPage), when
+     *                                      it came from the homepage and not from the flyer maker
      */
-    public static function store(array $validated, UploadedFile $image, string $type): string
+    public static function store(array $validated, UploadedFile $image, string $type, array $page = []): string
     {
         $expires = now()->addMinutes(ToolHandoff::TTL_MINUTES)->getTimestamp();
         $path = self::DIR.'/'.$expires.'-'.Str::lower(Str::random(40)).'.'.$type;
@@ -128,7 +130,7 @@ final class FlyerHandoff
             }
         }
 
-        return ToolHandoff::put('flyer', $fields + ['image' => $path]);
+        return ToolHandoff::put('flyer', $fields + ['image' => $path] + ($page ? ['page' => $page] : []));
     }
 
     /** The flyer a token stands for, or null for anything else (expired, made up, an agenda). */
@@ -178,7 +180,13 @@ final class FlyerHandoff
             return null;
         }
 
-        $path = self::imagePath(self::find($request->input('handoff_flyer')));
+        return self::localCopy(self::find($request->input('handoff_flyer')));
+    }
+
+    /** A flyer's waiting picture as a file of its own, removed when the request ends; null when it is gone. */
+    public static function localCopy(?array $flyer): ?UploadedFile
+    {
+        $path = self::imagePath($flyer);
         $stream = $path ? self::readStream($path) : null;
         if (! $stream) {
             return null;

@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\FederatedEvent;
 use App\Queries\Events\DiscoverableEvents;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -20,58 +21,36 @@ final class DiscoveryWalls
     public const NETWORK_TEASER = 6;
 
     /**
-     * The events behind the homepage poster wall, the mobile strip and the discover rail.
+     * The real events on the homepage, which its structured data lists too.
      *
-     * Same visibility rules as /browse: only events whose card shows a real image (own flyer, or
-     * a talent/venue schedule's profile photo), so the wall is guaranteed visually rich posters.
+     * Chosen from what /browse chooses from, dated events that have not ended and every series at its
+     * next date, and then by StreetPick, which asks more of an event than /browse does: a poster of
+     * its own, a title that is an event, an account that has been here a while. ONE event for each
+     * schedule, as on /browse. A short list is this page's honest state, and with fewer than
+     * HomeStreet::FEWEST the section is not there at all.
      *
-     * ONE event for each schedule, its soonest, and no more (DiscoveryUtils::onePerSchedule()),
-     * as on /browse (BrowseWall). The wall, the phone strip, the rail and the structured list all
-     * read this one collection, so the rule holds for all four. The wall above the fold is 25
-     * pictures with no names under them, and a schedule's second poster is very often its
-     * profile photo again. Until 2026-10 a schedule's other events followed once every schedule
-     * had had its turn, so the list was never short: with sixteen schedules for the 25 places,
-     * one of them was on the wall five times. A short list is this page's honest state now. The
-     * wall fills the places left with its demo flyers, and the rail drops its pinned scroll
-     * below four.
-     *
-     * Cached for `marketing.wall_cache_seconds`: this is five correlated subqueries plus an
-     * excludeLikelyTest() regex pass, run on the single most-hit page on the site, and its answer
-     * only moves when somebody publishes an event. Keyed on the app URL so a white-label nexus
-     * install cannot be served another install's wall, and busted by forget() from
-     * Event's saved/deleted hooks - the admin Hide/Unhide button is rendered ON this page, so a
-     * stale wall would contradict its own flash message and flip the event back on a re-click.
+     * Cached for `marketing.wall_cache_seconds`: this is the single most-hit page on the site, and the
+     * answer only moves when somebody publishes an event or one ends, which HomeStreet leaves out by
+     * itself. Keyed on the app URL so a white-label nexus install cannot be served another install's
+     * events, and busted by forget() from Event's saved/deleted hooks - the admin Hide/Unhide button
+     * is rendered ON this page, so a stale list would contradict its own flash message and flip the
+     * event back on a re-click.
      *
      * A TTL of 0 (the test default) skips the cache entirely.
      */
     public static function home()
     {
-        $limit = 25;
-        $perSchedule = 1;
+        // Picked INSIDE the closure, so the cache holds StreetPick::LIMIT models at most and never
+        // the whole pool.
+        $build = function () {
+            $now = Carbon::now('UTC');
+            $listed = fn () => DiscoverableEvents::all()
+                ->where('is_hidden_from_discovery', false)
+                ->whereNotNull('flyer_image_url')
+                ->where('flyer_image_url', '!=', '');
 
-        // Chosen INSIDE the closure so the cached collection is already one per schedule, and
-        // so the cache holds at most $limit models rather than the whole candidate pool.
-        $build = fn () => DiscoveryUtils::onePerSchedule(
-            DiscoveryUtils::candidates(
-                DiscoverableEvents::upcoming()
-                    ->where('is_hidden_from_discovery', false)
-                    ->where(function ($sub) {
-                        $sub->where(function ($f) {
-                            $f->whereNotNull('flyer_image_url')
-                                ->where('flyer_image_url', '!=', '');
-                        })
-                            ->orWhereHas('roles', function ($r) {
-                                $r->whereIn('roles.type', ['talent', 'venue'])
-                                    ->whereNotNull('roles.profile_image_url')
-                                    ->where('roles.profile_image_url', '!=', '');
-                            });
-                    })
-                    ->orderByRaw('CASE WHEN starts_at >= ? THEN 0 ELSE 1 END, starts_at IS NULL, starts_at ASC, events.id ASC', [Carbon::today()]),
-                $limit,
-                $perSchedule
-            ),
-            $limit
-        );
+            return StreetPick::pick(self::dated($listed(), $now)->concat(self::series($listed())), $now);
+        };
 
         $ttl = (int) config('marketing.wall_cache_seconds');
 
@@ -80,6 +59,39 @@ final class DiscoveryWalls
         }
 
         return Cache::remember(self::wallCacheKey(), $ttl, $build);
+    }
+
+    /**
+     * The dated half of a pool: events that have not ended, a few for each owning schedule, what is
+     * running now first and then by start.
+     */
+    private static function dated(Builder $listed, Carbon $now): Collection
+    {
+        $at = $now->format('Y-m-d H:i:s');
+
+        return DiscoveryUtils::candidates(
+            $listed
+                ->whereNull('days_of_week')
+                ->whereNotNull('starts_at')
+                ->whereRaw(
+                    'DATE_ADD(starts_at, INTERVAL ROUND(IF(duration IS NULL OR duration <= 0, ?, duration) * 60) MINUTE) >= ?',
+                    [BrowseWall::NO_LENGTH_HOURS, $at]
+                )
+                ->where(fn ($q) => $q->whereNull('duration')->orWhere('duration', '<=', BrowseWall::MAX_RUN_DAYS * 24))
+                ->orderByRaw('GREATEST(starts_at, ?) ASC, events.id ASC', [$at]),
+            BrowseWall::LIMIT,
+            1
+        );
+    }
+
+    /** The other half: every series, because when one is next on cannot be asked of SQL. */
+    private static function series(Builder $listed): Collection
+    {
+        return $listed
+            ->whereNotNull('days_of_week')
+            ->orderByDesc('events.id')
+            ->limit(BrowseWall::SERIES)
+            ->get();
     }
 
     /**
@@ -172,27 +184,8 @@ final class DiscoveryWalls
             });
 
         $build = function () use ($listed, $now) {
-            $at = $now->format('Y-m-d H:i:s');
-
-            $dated = DiscoveryUtils::candidates(
-                $listed()
-                    ->whereNull('days_of_week')
-                    ->whereNotNull('starts_at')
-                    ->whereRaw(
-                        'DATE_ADD(starts_at, INTERVAL ROUND(IF(duration IS NULL OR duration <= 0, ?, duration) * 60) MINUTE) >= ?',
-                        [BrowseWall::NO_LENGTH_HOURS, $at]
-                    )
-                    ->where(fn ($q) => $q->whereNull('duration')->orWhere('duration', '<=', BrowseWall::MAX_RUN_DAYS * 24))
-                    ->orderByRaw('GREATEST(starts_at, ?) ASC, events.id ASC', [$at]),
-                BrowseWall::LIMIT,
-                1
-            );
-
-            $series = $listed()
-                ->whereNotNull('days_of_week')
-                ->orderByDesc('events.id')
-                ->limit(BrowseWall::SERIES)
-                ->get();
+            $dated = self::dated($listed(), $now);
+            $series = self::series($listed());
 
             $listings = FederatedEvent::listable()
                 ->orderBy('next_occurrence_at')

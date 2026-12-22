@@ -1,4 +1,4 @@
-<x-app-guest-layout :role="$role" :fonts="$fonts" :has-inline-lang-toggle="(new \App\View\Schedules\ScheduleLook($role))->headerStyle() !== 'banner'" :ad-slot="true" :banner-bar="true" :example-bar="true" :cart="true" :page-title="isset($selectedGroup) && $selectedGroup ? $selectedGroup->translatedName() : null" :upcoming="$upcoming ?? null" :schedule-home="! (isset($selectedGroup) && $selectedGroup)" :mobile-banner-image="null">
+<x-app-guest-layout :role="$role" :fonts="$fonts" :has-inline-lang-toggle="\App\Services\GuestPages\PageDesign::of($role, request()->embed || request()->graphic)->headerStyle() !== 'banner'" :ad-slot="true" :banner-bar="true" :example-bar="true" :cart="true" :page-title="isset($selectedGroup) && $selectedGroup ? $selectedGroup->translatedName() : null" :upcoming="$upcoming ?? null" :schedule-home="! (isset($selectedGroup) && $selectedGroup)" :mobile-banner-image="null">
 
   @php
    $isRtl = is_rtl();
@@ -20,7 +20,10 @@
   @endphp
 
   @php
-    $headerStyle = (new \App\View\Schedules\ScheduleLook($role))->headerStyle();
+    // How the page is drawn (Style > Page design). Never in an embed or in the picture ?graphic=1
+    // renders, which are the list.
+    $pageDesign = \App\Services\GuestPages\PageDesign::of($role, request()->embed || request()->graphic);
+    $headerStyle = $pageDesign->headerStyle();
     // Fetched here (not in the banner partial) so an empty wall flips $hasHeaderImage
     // false and the page degrades exactly like header_image = 'none'.
     $logoWallRoles = ($headerStyle === 'banner' && $role->header_image === 'logos')
@@ -33,6 +36,25 @@
     // and the slim bar that follows it down the page all draw from it.
     $headActions = \App\Services\GuestPages\GuestHeader::actions($role, auth()->user());
   @endphp
+
+  {{-- What the page leads with, whichever design draws it (PageDesign::SLOTS, schedule-lead). --}}
+  @php
+    // ?category[]=x is an array, and a cast of it to a string is an error page.
+    $leadCategory = is_scalar(request('category')) ? (string) request('category') : '';
+    // The lead is chosen for the sub-schedule and the category of the address. An address
+    // that narrows by anything else (a shared "Room B" link, ?custom_1=...) gets none: it
+    // would name the schedule's next event whatever room it is in.
+    $leadNarrowed = collect(request()->query())->contains(
+        fn ($value, $key) => (str_starts_with((string) $key, 'custom_') || $key === 'city') && $value !== null && $value !== '' && $value !== []
+    );
+    // What the address narrows the page by, kept on the event's address (LeadCard).
+    $leadQuery = [
+        'category' => $leadCategory,
+        'schedule' => (isset($selectedGroup) && $selectedGroup) ? $selectedGroup->slug : null,
+        'layout' => requested_event_layout(),
+    ];
+  @endphp
+  @includeWhen($pageDesign->slot('schedule-styles'), $pageDesign->slot('schedule-styles'))
 
   <script {!! nonce_attr() !!}>
   (function() {
@@ -93,7 +115,7 @@ html[data-es-view="list"] #gp-calendar {
         @include('role.partials.headers.' . $headerStyle)
     @endif
     <div>
-      <div class="gk-stage gk-sched relative z-10">
+      <div class="gk-stage gk-sched relative z-10{{ $pageDesign->stageClass() }}">
         {{-- Mobile background wrapper - covers header and carousel only. It is the page's LCP
              element on a phone, so an upload is painted from its 960 derivative (a built-in
              background is already a phone-sized WebP), and the layout preloads the same URL
@@ -422,19 +444,11 @@ html[data-es-view="list"] #gp-calendar {
            Its picture has a box of its own shape from the start, so nothing moves when it
            arrives, and it does not ask for high priority: the header's picture has that. --}}
       @php
-        // ?category[]=x is an array, and a cast of it to a string is an error page.
-        $leadCategory = is_scalar(request('category')) ? (string) request('category') : '';
-        // The lead is chosen for the sub-schedule and the category of the address. An address
-        // that narrows by anything else (a shared "Room B" link, ?custom_1=...) gets none: it
-        // would name the schedule's next event whatever room it is in.
-        $leadNarrowed = collect(request()->query())->contains(
-            fn ($value, $key) => (str_starts_with((string) $key, 'custom_') || $key === 'city') && $value !== null && $value !== '' && $value !== []
-        );
         // Not in an embed, which is the list alone, nor in the picture ?graphic=1 renders, nor
         // where the owner turned it off (Style > Events).
         // The next three, each event once, the first large and two beside it (as the first three
         // apps lead IAW's gallery).
-        $leadRows = (request()->embed || request()->graphic || $leadNarrowed || ! $role->guestPageSetting->show_next_event)
+        $leadRows = ($pageDesign->slot('schedule-lead') || request()->embed || request()->graphic || $leadNarrowed || ! $role->guestPageSetting->show_next_event)
             ? []
             : app(\App\Queries\Events\UpcomingEvents::class)->leadRowsOf($upcoming ?? collect(), $leadCategory, 3, $role->id);
       @endphp

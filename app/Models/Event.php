@@ -416,15 +416,14 @@ class Event extends Model
     ];
 
     /**
-     * Columns that decide whether - or how - an event shows on the homepage poster wall, which
+     * Columns that decide whether - or how - an event shows on the homepage's street, which
      * DiscoveryWalls caches for `marketing.wall_cache_seconds`.
      *
-     * The first four are the wall's own visibility filters; the last three are what its cards
-     * print. Anything else (a description edit, a ticket price) leaves the wall identical, and
+     * The first four are the street's own visibility filters; the last three are what its posters
+     * print. Anything else (a description edit, a ticket price) leaves the street identical, and
      * busting the cache for those would cost the site's most-hit page five correlated subqueries
      * on every publish. `image_variants` is deliberately absent: the job writes it around
-     * Eloquent, and a cached model without it simply renders the (correct, larger) original
-     * until the TTL turns over.
+     * Eloquent, and an event whose flyer has no recorded shape yet waits for the TTL to turn over.
      */
     public const WALL_CACHE_FIELDS = [
         'is_hidden_from_discovery',

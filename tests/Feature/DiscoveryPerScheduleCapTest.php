@@ -31,8 +31,8 @@ use Tests\TestCase;
  * The invariant to protect on /search and /for-talent: the cap DEMOTES, it never drops.
  * /for-talent hides its whole section below 4, and a search that one schedule answers wants
  * every one of its dates. The homepage and /browse are the other rule since 2026-10: ONE event
- * for each schedule and no more, so a list shorter than its places is their honest state (the
- * homepage wall fills the rest with its demo flyers). See BrowseWallTest for /browse.
+ * for each schedule and no more, so a list shorter than its places is their honest state. See
+ * BrowseWallTest for /browse, and StreetPickTest for what else the homepage asks of an event.
  *
  * The second bug, 2026-10: nine of the 25 posters above the fold on the homepage were one
  * schedule's profile photo. The walk was doing what it says, over a pool it was never going to
@@ -42,7 +42,7 @@ use Tests\TestCase;
  *
  * The third, the same month: the homepage took one from each schedule and then went round
  * again, so sixteen schedules filled its 25 places and one of them was there five times. It
- * now takes one from each and stops (onePerSchedule()).
+ * now takes one from each and stops (StreetPick::pick()).
  */
 class DiscoveryPerScheduleCapTest extends TestCase
 {
@@ -117,41 +117,6 @@ class DiscoveryPerScheduleCapTest extends TestCase
             [1, 2, 3, 1, 2, 1],
             $this->schedules(DiscoveryUtils::spread($events, 6, 1))
         );
-    }
-
-    public function test_one_event_for_each_schedule_and_no_more(): void
-    {
-        // What the homepage asks for. Nothing is moved down the list: a schedule's second event
-        // is not on it, so six events from three schedules are three, and the list is short.
-        $events = $this->fakeEvents([
-            ['schedule' => 1, 'image' => 'a.png', 'at' => '2026-10-01 19:00:00'],
-            ['schedule' => 1, 'image' => 'b.png', 'at' => '2026-10-02 19:00:00'],
-            ['schedule' => 2, 'image' => 'c.png', 'at' => '2026-10-03 19:00:00'],
-            ['schedule' => 1, 'image' => 'd.png', 'at' => '2026-10-04 19:00:00'],
-            ['schedule' => 2, 'image' => 'e.png', 'at' => '2026-10-05 19:00:00'],
-            ['schedule' => 3, 'image' => 'f.png', 'at' => '2026-10-06 19:00:00'],
-        ]);
-
-        $picked = DiscoveryUtils::onePerSchedule($events, 25);
-
-        $this->assertInstanceOf(EloquentCollection::class, $picked);
-        $this->assertSame([1, 2, 3], $this->schedules($picked));
-        $this->assertSame(['a.png', 'c.png', 'f.png'], $this->flyerNames($picked), 'Each schedule gives its first, in the order handed in');
-
-        $this->assertSame([1, 2], $this->schedules(DiscoveryUtils::onePerSchedule($events, 2)), 'The limit counts schedules');
-    }
-
-    public function test_events_with_no_schedule_are_each_their_own_when_one_is_taken_from_each(): void
-    {
-        // A null key would make every schedule-less event ONE schedule, and all but the first
-        // would be dropped.
-        $events = $this->fakeEvents([
-            ['schedule' => null, 'image' => 'a.png', 'at' => '2026-10-01 19:00:00'],
-            ['schedule' => null, 'image' => 'b.png', 'at' => '2026-10-02 19:00:00'],
-            ['schedule' => null, 'image' => 'c.png', 'at' => '2026-10-03 19:00:00'],
-        ]);
-
-        $this->assertCount(3, DiscoveryUtils::onePerSchedule($events, 25));
     }
 
     public function test_a_repeat_waits_for_everything_that_is_not_one(): void
@@ -306,6 +271,7 @@ class DiscoveryPerScheduleCapTest extends TestCase
             'starts_at' => now()->addDays(9)->setTime(9, 30)->format('Y-m-d H:i:s'),
         ]);
 
+        $this->settleForTheHomepage();
         $response = $this->get('/')->assertOk();
 
         $this->assertSame(
@@ -314,7 +280,7 @@ class DiscoveryPerScheduleCapTest extends TestCase
             'One from each schedule, its soonest, and the rest of the festival is not there'
         );
 
-        // The wall, the phone strip, the rail and the structured list all read that one list:
+        // The street and the structured list both read that one list:
         // no other day of the festival is anywhere on the page.
         $response->assertSee('Loud Day 1')->assertSee('Quiet Night');
 
@@ -362,6 +328,7 @@ class DiscoveryPerScheduleCapTest extends TestCase
         ]);
         $otherNight->roles()->attach($curator->id, ['is_accepted' => true]);
 
+        $this->settleForTheHomepage();
         $this->assertSame(['room.png', 'other.png'], $this->flyers($this->get('/')->assertOk(), 'discoverEvents'));
         $this->assertSame(
             ['Room Paint Night', 'Other Night'],
@@ -384,6 +351,7 @@ class DiscoveryPerScheduleCapTest extends TestCase
             $this->createEvent($busy, [
                 'name' => 'Morning Call '.$i,
                 'creator_role_id' => $busy->id,
+                'flyer_image_url' => 'call.png',
                 'starts_at' => now()->addDays($i)->setTime(7, 30)->format('Y-m-d H:i:s'),
             ]);
         }
@@ -397,6 +365,7 @@ class DiscoveryPerScheduleCapTest extends TestCase
             'starts_at' => now()->addDays(DiscoveryUtils::CANDIDATE_POOL + 50)->setTime(20, 0)->format('Y-m-d H:i:s'),
         ]);
 
+        $this->settleForTheHomepage();
         // The homepage keeps one event for each schedule, so the busy calendar is there once
         // and the quiet room, a hundred and fifty days out, is still reached.
         $this->assertSame(
@@ -444,7 +413,7 @@ class DiscoveryPerScheduleCapTest extends TestCase
     public function test_the_homepage_caches_the_chosen_list_not_the_raw_pool(): void
     {
         // Choosing after Cache::remember would re-run the walk on every request for nothing,
-        // and would put the whole candidate pool in the cache instead of the 25 the wall wants.
+        // and would put the whole candidate pool in the cache instead of the few the street wants.
         //
         // This asserts on the CACHED VALUE, with a schedule that has three events in the pool,
         // so the pool and the list chosen from it are different lists.
@@ -468,6 +437,7 @@ class DiscoveryPerScheduleCapTest extends TestCase
             'starts_at' => now()->addDays(9)->setTime(9, 30)->format('Y-m-d H:i:s'),
         ]);
 
+        $this->settleForTheHomepage();
         $this->get('/')->assertOk();
 
         $cached = Cache::get(DiscoveryWalls::wallCacheKey());

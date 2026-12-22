@@ -139,6 +139,7 @@ class PasswordEventSharedSurfacesTest extends TestCase
         $this->lockedEvent($role, ['short_description' => 'Grand cru flight']);
         $this->openEvent($role, ['short_description' => 'Grand cru flight']);
 
+        $this->settleForTheHomepage();
         $wall = $this->get('/')->assertOk();
         $this->assertSame(['Open Tasting Night'], $wall->viewData('discoverEvents')->pluck('name')->all());
         $this->assertNothingLocked($wall->getContent(), 'the homepage wall');

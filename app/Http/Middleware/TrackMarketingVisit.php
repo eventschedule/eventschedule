@@ -69,6 +69,9 @@ class TrackMarketingVisit
         // The free tools' Publish (ToolHandoffController), posted by their cached pages.
         'agenda_maker.publish',
         'flyer_maker.publish',
+        // "Drop your flyer here" on the homepage (HomeFlyerController).
+        'home_flyer.read',
+        'home_flyer.keep',
     ];
 
     public function handle(Request $request, Closure $next): Response

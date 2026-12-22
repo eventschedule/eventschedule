@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\Analytics\AnalyticsService;
 use App\Services\Analytics\GuestFunnel;
 use App\Services\Events\EventUrls;
+use App\Services\GuestPages\PageDesign;
 use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleLimits;
@@ -85,6 +86,17 @@ class RoleGuestController extends Controller
         ]);
     }
 
+    /** What any address of the schedule may carry beside the page it names. */
+    private function readAddressExtras(Request $request, Role $role): void
+    {
+        // ?via=CODE: the promoter whose link brought this visitor (the schedule's Promoters tab).
+        PromoterLinks::capture($request, $role);
+
+        // ?design=<key>: the page as it would look, for its owner to see before choosing. An embed and
+        // the picture ?graphic=1 renders are the list, whatever the design.
+        PageDesign::preview($role, $request->embed || $request->graphic ? PageDesign::CLASSIC : $request->query('design'));
+    }
+
     public function viewGuest(Request $request, $subdomain, $slug = '', $id = null, $date = null)
     {
         $user = auth()->user();
@@ -125,8 +137,7 @@ class RoleGuestController extends Controller
             return $this->viewGuestUnclaimed($request, $role, $slug, $id, $date);
         }
 
-        // ?via=CODE: the promoter whose link brought this visitor (the schedule's Promoters tab).
-        PromoterLinks::capture($request, $role);
+        $this->readAddressExtras($request, $role);
 
         // The embeddable signup form (issue #125). Answered here, before any event, calendar or
         // analytics work: it renders nothing but the subscribe panel, and like every embed it is
@@ -156,6 +167,7 @@ class RoleGuestController extends Controller
         }
         $event = $address->event;
         $otherRole = $address->otherRole;
+        PageDesign::preview($otherRole ?? $role, $request->query('design')); // whose look the event's page wears
         $selectedGroup = $address->selectedGroup;
         $date = $address->date;
         $requestedOccurrence = $address->requestedOccurrence;

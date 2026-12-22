@@ -117,6 +117,18 @@
                     <input type="hidden" name="aurora_palette" value="{{ $role->auroraSetting->palette }}">
                     <input type="hidden" name="aurora_seed" value="{{ $role->auroraSetting->seed }}">
                     <input type="hidden" name="aurora_motion" value="1">
+                    @foreach (\App\Services\GuestPages\Aurora::colorList($role->auroraSetting->colors) as $ownColor)
+                    <input type="hidden" name="aurora_color{{ $loop->iteration }}" value="{{ $ownColor }}">
+                    @endforeach
+                    {{-- The design and the style the homepage showed them their page in (Style later). --}}
+                    <input type="hidden" name="page_design" value="{{ $pageDesign }}">
+                    <input type="hidden" name="page_mode" value="{{ $pageStyle }}">
+                    @if ($flyerPage && $flyerPage['about'] !== '')
+                    <input type="hidden" name="short_description" value="{{ $flyerPage['about'] }}">
+                    @endif
+                    @if ($flyerIsReady)
+                    <input type="hidden" name="publish_flyer" value="{{ $flyerPage['flyer']['token'] }}">
+                    @endif
 
                     @if ($errors->any())
                     <div role="alert" class="mb-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 p-3">
@@ -125,6 +137,21 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
                             </svg>
                             <p class="text-sm text-red-700 dark:text-red-300">{{ $errors->first() }}</p>
+                        </div>
+                    </div>
+                    @endif
+
+                    {{-- The flyer dropped on the homepage: it goes up with the schedule
+                         (RoleController::publishFlyer()), or opens the event form filled in. --}}
+                    @if ($flyerPage)
+                    <div class="mb-6 flex items-center gap-4 rounded-xl border border-gray-200 dark:border-white/10 p-3.5" data-flyer-page>
+                        <img src="{{ route('flyer_maker.image', ['token' => $flyerPage['flyer']['token']]) }}" alt="" class="h-24 w-auto max-w-[8rem] flex-none rounded-lg object-contain">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-gray-900 dark:text-gray-100 [overflow-wrap:anywhere]"><bdi>{{ $flyerPage['flyer']['title'] }}</bdi></p>
+                            @foreach (\App\Services\Events\FlyerPage::facts($flyerPage) as $fact)
+                            <p class="text-sm text-gray-700 dark:text-gray-300 [overflow-wrap:anywhere]"><bdi>{{ $fact }}</bdi></p>
+                            @endforeach
+                            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ $flyerIsReady ? __('messages.flyer_page_ready') : __('messages.flyer_page_next') }}</p>
                         </div>
                     </div>
                     @endif
@@ -140,7 +167,7 @@
                     <div class="mt-5">
                         <x-input-label for="address1" :value="__('messages.street_address')" class="font-semibold text-gray-900 dark:text-gray-100" />
                         <x-text-input id="address1" name="address1" type="text" class="mt-2 block w-full min-h-[3.25rem] rounded-xl"
-                            :value="old('address1')" autocomplete="off" required />
+                            :value="old('address1', $role->address1)" autocomplete="off" required />
                         <x-input-error :messages="$errors->get('address1')" class="mt-2" />
                     </div>
                     @endif
@@ -257,8 +284,8 @@
 
                     {{-- The way back is the link above the heading, so the card ends in one button. --}}
                     <button type="submit" class="mt-7 inline-flex min-h-[3.25rem] w-full items-center justify-center gap-2.5 rounded-xl bg-[var(--brand-button-bg)] px-6 text-base font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[var(--brand-button-bg-hover)] hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-blue)] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800">
-                        {{ $leadsToEventForm ? __('messages.setup_guide_save_continue') : __('messages.save') }}
-                        @if ($leadsToEventForm)
+                        {{ $flyerIsReady ? __('messages.flyer_page_publish') : ($leadsToEventForm ? __('messages.setup_guide_save_continue') : __('messages.save')) }}
+                        @if ($leadsToEventForm && ! $flyerIsReady)
                         <span aria-hidden="true" class="inline-block rtl:rotate-180">&rarr;</span>
                         @endif
                     </button>

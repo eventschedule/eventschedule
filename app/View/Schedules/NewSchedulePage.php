@@ -3,8 +3,10 @@
 namespace App\View\Schedules;
 
 use App\Models\AuroraSetting;
+use App\Models\GuestPageSetting;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Events\FlyerPage;
 use App\Services\GuestPages\Aurora;
 use App\Utils\ColorUtils;
 use Illuminate\Support\Str;
@@ -21,8 +23,13 @@ final class NewSchedulePage
      * @param  bool  $firstSchedule  the person owns no schedule yet
      * @param  mixed  $signupScheduleName  the name typed into the homepage's box, carried through
      *                                     sign-up (session signup_schedule_name); null when there is none
+     * @param  mixed  $signupLook  the Aurora palette picked beside that box (session signup_schedule_look)
+     * @param  mixed  $signupDesign  the design that page was drawn in (session signup_schedule_design)
+     * @param  mixed  $signupStyle  its page style, when the homepage was light (session signup_schedule_style)
+     * @param  array|null  $flyerPage  the page made from a flyer dropped there (FlyerPage::find()): its
+     *                                 name and the flyer's colours, which win over the two above
      */
-    public function load(User $user, $type, bool $firstSchedule, $signupScheduleName): array
+    public function load(User $user, $type, bool $firstSchedule, $signupScheduleName, mixed $signupLook = null, mixed $signupDesign = null, mixed $signupStyle = null, ?array $flyerPage = null): array
     {
         $role = new Role;
         $role->type = $type;
@@ -48,14 +55,19 @@ final class NewSchedulePage
         $role->show_sponsors = true;
         $role->font_family = 'Roboto';
         $role->font_color = '#ffffff';
-        // A new schedule's page is an Aurora, on a random palette whose accent the buttons take,
-        // so the two match (Aurora::randomStart()). The gradient and the built-in picture are
-        // still chosen, so switching the type later lands on something. role/partials/create-form
-        // carries all of these, the accent included, as hidden fields.
-        $auroraStart = Aurora::randomStart();
+        // A new schedule's page is an Aurora, on the palette picked on the homepage or a random
+        // one, whose accent the buttons take, so the two match (Aurora::randomStart()). The
+        // gradient and the built-in picture are still chosen, so switching the type later lands on
+        // something. role/partials/create-form carries all of these, the accent included, as
+        // hidden fields.
+        $auroraStart = Aurora::randomStart($signupLook);
         $role->accent_color = $auroraStart['accent'];
         $role->background = 'aurora';
         $role->setRelation('auroraSetting', new AuroraSetting(['palette' => $auroraStart['palette'], 'colors' => null, 'seed' => $auroraStart['seed'], 'motion' => true]));
+        if ($flyerPage && $flyerPage['colors']) {
+            $role->accent_color = $flyerPage['colors'][0];
+            $role->auroraSetting->forceFill(['palette' => 'custom', 'colors' => implode(', ', $flyerPage['colors'])]);
+        }
         $role->background_color = '#888888';
         $role->background_colors = ColorUtils::randomGradient();
         $role->background_image = ColorUtils::randomBackgroundImage();
@@ -91,11 +103,20 @@ final class NewSchedulePage
         } elseif ($firstSchedule && $user->pending_schedule_name) {
             $role->name = Str::headline($user->pending_schedule_name);
         }
+        if ($flyerPage) {
+            $role->name = $flyerPage['name'];
+            $role->short_description = $flyerPage['about'];
+            $role->address1 = $flyerPage['flyer']['address'] ?? '';
+        }
 
         return [
             'role' => $role,
             'user' => $user,
             'title' => __('messages.new_schedule'),
+            'pageDesign' => $flyerPage['design'] ?? $signupDesign ?? GuestPageSetting::DEFAULTS['page_design'],
+            'pageStyle' => ($flyerPage ? $flyerPage['style'] ?? null : $signupStyle) ?? GuestPageSetting::DEFAULTS['page_mode'],
+            'flyerPage' => $flyerPage,
+            'flyerIsReady' => $flyerPage && FlyerPage::isReady($flyerPage),
             ...StyleChoices::all(),
             // The links section is gated on $role->exists so this is never read here, but the
             // view must not depend on that gate staying put.

@@ -41,8 +41,9 @@ final readonly class UpdateScheduleInput
         public mixed $customDomainMainAddress = null,
         /** The page style (page_mode), as posted; null when not sent. */
         public mixed $pageMode = null,
-        /** The list's picture size (list_image_size), as posted; null when not sent. */
+        /** The list's picture size (list_image_size) and the page's design (page_design), as posted; null when not sent. */
         public mixed $listImageSize = null,
+        public mixed $pageDesign = null,
         /** The venue map is on (show_venues_map); null when the switch was not on the form. */
         public ?bool $showVenuesMap = null,
         /** The map opens on arrival (venues_map_open); null when its switch was not drawn. */

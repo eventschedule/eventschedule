@@ -3,12 +3,14 @@
 namespace App\Actions\Schedules;
 
 use App\Models\Group;
+use App\Models\GuestPageSetting;
 use App\Models\Role;
 use App\Queries\Schedules\ListingTargets;
 use App\Services\Admin\AuditService;
 use App\Services\Ai\Translator;
 use App\Services\Dashboard\SetupGuide;
 use App\Services\GuestPages\Aurora;
+use App\Services\GuestPages\PageDesign;
 use App\Services\Outbound\SafeFetch;
 use App\Services\Plans\GrantedNewSchedules;
 use App\Services\Schedules\ScheduleCalendarSync;
@@ -88,6 +90,14 @@ final class CreateSchedule
         } elseif ($input->auroraStart) {
             Aurora::saveSettings($role, $input->auroraStart['palette'], null, $input->auroraStart['seed'], true);
         }
+
+        // The page's design and its style, beside the schedule too (guest_page_settings): the first-schedule form
+        // carries the ones its owner was shown on the homepage. The defaults are not written: they are
+        // what a schedule with no row has.
+        GuestPageSetting::store($role, array_diff_assoc(array_filter([
+            'page_design' => PageDesign::exists($request->input('page_design')) ? $request->input('page_design') : null,
+            'page_mode' => in_array($request->input('page_mode'), GuestPageSetting::MODES, true) ? $request->input('page_mode') : null,
+        ]), GuestPageSetting::DEFAULTS));
 
         if (! $role->email_verified_at) {
             $role->sendEmailVerificationNotification();

@@ -40,6 +40,7 @@ class GuestSectionIdTest extends TestCase
         'resources/js/components/VenueMap.vue',
         'resources/views/role/show-guest.blade.php',
         'resources/views/event/show-guest.blade.php',
+        'resources/views/event/partials/head.blade.php',
         'resources/views/event/partials/interest-capture.blade.php',
         'resources/views/event/partials/more-events.blade.php',
         'resources/views/event/partials/faq-section.blade.php',

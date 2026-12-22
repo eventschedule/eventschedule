@@ -49,6 +49,9 @@ class UsageTrackingService
 
     const GEMINI_SUGGEST_EVENT_FAQS = 'gemini_suggest_event_faqs';
 
+    // A flyer dropped on the homepage by somebody with no schedule yet, so counted under role 0.
+    const GEMINI_READ_HOME_FLYER = 'gemini_read_home_flyer';
+
     // YouTube
     const YOUTUBE_SEARCH = 'youtube_search';
 

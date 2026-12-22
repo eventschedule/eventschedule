@@ -20,7 +20,7 @@
  */
 
 return [
-    '/' => '2026-12-15',
+    '/' => '2026-12-22',
     '/about' => '2026-12-10',
     '/accelevents-alternative' => '2026-12-10',
     '/accessibility' => '2026-10-08',
@@ -58,7 +58,7 @@ return [
     '/docs/saas/monetization' => '2026-11-28',
     '/docs/saas/twilio' => '2026-12-06',
     '/docs/scan-agenda' => '2026-12-10',
-    '/docs/schedule-styling' => '2026-12-20',
+    '/docs/schedule-styling' => '2026-12-22',
     '/docs/selfhost' => '2026-11-28',
     '/docs/selfhost/accessibility' => '2026-10-23',
     '/docs/selfhost/admin' => '2026-12-10',
@@ -174,7 +174,7 @@ return [
     '/paypal' => '2026-12-10',
     '/pretix-alternative' => '2026-12-10',
     '/pricing' => '2026-12-10',
-    '/privacy' => '2026-12-17',
+    '/privacy' => '2026-12-22',
     '/qr-code-generator-replacement' => '2026-12-10',
     '/replace' => '2026-12-10',
     '/saas' => '2026-12-10',

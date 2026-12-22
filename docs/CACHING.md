@@ -471,32 +471,30 @@ has to stay that way:
 - The weights baked into a cached page are up to ~20 minutes old (the app caches the
   evaluation for 10 minutes, the edge the page for 10 more). That is fine: they move slowly.
 
-**A page round** (from 2026-11-16) tests two homepages the same way, and for the same reason
-nothing about it is decided by the server:
+**A page round** (2026-11-18 to 2026-12-22) tested two whole homepages the same way. Both pages
+are gone, and `marketing/index` prints one page; what is kept is the counting (`HeroExperiment`: a
+variant's `page`, the even split, `end()`, the card on `/admin/growth`). A next one has to keep to
+what made the last one cacheable:
 
-- A variant may name a `page`. While such a round runs the homepage prints BOTH pages in one
-  document, inside `#hp`: today's sections, and the new page in `.hn`
-  (`marketing/partials/home-new`, its own hero to its own closing panel). The picker is the first
-  thing inside `#hp` and sets `data-home="new"` on it for a visitor given the new page, before
-  either page is parsed; the rules that read the attribute are in the page's head stylesheet
-  (`marketing/partials/home-new-styles`), so neither page is drawn and then taken away. Today's
-  hero keeps the one `<h1>`; the new page's headline is a heading by role until it is printed
-  alone. Its wall shows the same poster images as today's, so the eager ones are asked for once
-  whichever page is on show.
-  Never move those rules into the body, and never let the server print the attribute while a
-  round runs: the stored copy would show one page to everyone.
-- There is one URL, one title and one description, and today's whole text is in the HTML for
-  both. A second address, a redirect or a swap after load would each cost a flash, a second URL
-  to keep out of the index, or a request the edge cannot store.
-- `/?home=new` and `/?home=full` show a page to whoever asks. A query string is never stored
-  at the edge, and the picker leaves `window.esHero` unset for them, so nothing is beaconed,
-  stored or put on a sign-up link.
-- A person ends the round (`HeroExperiment::end()`, the card on `/admin/growth`). From the next
-  request the server prints the page it was ended on alone, which reaches visitors as the stored
-  copy of `/` turns over; purge `/` to make it immediate.
-- A script that works on today's middle must stand down when that middle is not drawn:
-  `initShowreel()` measures the film's frame before fetching, and a frame that is not drawn
-  measures as a box at the top of the window.
+- Both pages are printed in one document at one URL, and the picker, ahead of both, says which is
+  shown before either is parsed, by rules that are in the head. Never a second address, a redirect
+  or a swap after load, and never a pick made by the server: the stored copy would show one page to
+  everyone.
+- One `<h1>`, no id twice, and pictures both pages show asked for once.
+- A preview parameter shows a page to whoever asks and beacons nothing.
+- A person ends the round, and from the next request the server prints the kept page alone; purge
+  `/` to make it immediate.
+
+**The homepage's sign** (from 2026-12-22) is the same for every visitor too. The name, the kind and
+the light a visitor picks live in the page (`resources/js/pages/homepage.js`) and leave it only on
+the sign-up link (`?schedule=`, `?look=`), so nothing about them is stored at the edge or, before
+sign-up is opened, on the server.
+
+**The homepage's flyer** is the one thing the page asks the server for. `home_flyer.read` and
+`home_flyer.keep` are POSTs from the stored copy, so they are CSRF-exempt, start no session, are in
+`STATELESS_ROUTES` and `TrackMarketingVisit::NON_PAGE_ROUTES`, and answer `no-store`. Who may ask is
+decided without a session: the blocklist, a honeypot, `Sec-Fetch-Site`, Turnstile where it is set
+up, and the limits of `App\Services\Events\FlyerReads`.
 
 ## The CSP nonce
 

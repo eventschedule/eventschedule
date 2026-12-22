@@ -174,6 +174,7 @@ final class BackupExporter
             'show_next_event' => (bool) $role->guestPageSetting->show_next_event,
             'page_mode' => $role->guestPageSetting->page_mode ?? 'auto',
             'list_image_size' => $role->guestPageSetting->list_image_size ?? 'small',
+            'page_design' => $role->guestPageSetting->page_design ?? 'classic',
         ];
 
         // When ticket holders are reminded lives beside the schedule too (ticket_reminder_settings).

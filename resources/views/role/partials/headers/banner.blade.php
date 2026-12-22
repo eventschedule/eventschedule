@@ -44,7 +44,9 @@
           style="max-width: {{ $role->activeEventLayout() === 'list' ? '56rem' : '200rem' }}"
         >
           <div id="gp-header-image" class="gk-head-stage">
-            @if ($headWall)
+            @if ($designName = $pageDesign->slot('schedule-name'))
+            {{-- The design's own name stands in place of a header picture (PageDesign::SLOTS). --}}
+            @elseif ($headWall)
             {{-- Extra bottom padding when a profile image exists: it stands on this block's
                  lower edge and must not cover the last row. --}}
             <div id="gp-logo-wall" data-logo-wall role="group" aria-label="{{ $role->isVenue() ? \App\Services\Schedules\ScheduleTypeLabel::lineupPlural() : __('messages.venues') }}"
@@ -144,9 +146,13 @@
             </div>
 
             {{-- The page's one <h1>. --}}
+            @if ($designName)
+            @include($designName)
+            @else
             <h1 class="gk-head-name {{ \App\Services\GuestPages\GuestHeader::nameStep($headName) }}" style="font-family: '{{ str_replace('_', ' ', $role->font_family) }}', sans-serif;">
               {!! str_replace(' , ', '<br>', e($headName)) !!}
             </h1>
+            @endif
             @if ($role->translatedShortDescription())
             <p class="gk-head-tagline">{{ $role->translatedShortDescription() }}</p>
             @endif
@@ -236,6 +242,7 @@
               </div>
             </div>
 
+            @includeWhen($pageDesign->slot('schedule-lead'), $pageDesign->slot('schedule-lead'))
             @if ($role->translatedDescription())
             {{-- Cut by LINES, by the browser, and only when it overflows: the clamp is the
                  stylesheet's, so the full text never flashes, and the button under it is shown

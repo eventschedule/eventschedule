@@ -14,6 +14,7 @@ use App\Rules\SquareImage;
 use App\Rules\UsableTimezone;
 use App\Services\CustomFields\CustomFieldUtils;
 use App\Services\GuestPages\Aurora;
+use App\Services\GuestPages\PageDesign;
 use App\Services\Links\ShortLinks;
 use App\Services\Links\SocialPlatforms;
 use App\Services\Links\WebAddresses;
@@ -120,6 +121,7 @@ class RoleUpdateRequest extends FormRequest
             customDomainMainAddress: $form->boolean('custom_domain_main_address_submitted') ? $form->input('custom_domain_main_address') : null,
             pageMode: $form->input('page_mode'),
             listImageSize: $form->input('list_image_size'),
+            pageDesign: $form->input('page_design'),
             showVenuesMap: $form->has('show_venues_map') ? $form->boolean('show_venues_map') : null,
             venuesMapOpen: $form->has('venues_map_open') ? $form->boolean('venues_map_open') : null,
             customFields: $form->has('event_custom_fields_submitted') ? (array) $form->input('event_custom_fields', []) : null,
@@ -482,6 +484,7 @@ class RoleUpdateRequest extends FormRequest
             'show_sponsors' => ['sometimes', 'boolean'],
             'page_mode' => ['nullable', Rule::in(GuestPageSetting::MODES)],
             'list_image_size' => ['nullable', Rule::in(GuestPageSetting::LIST_IMAGE_SIZES)],
+            'page_design' => ['nullable', PageDesign::rule()],
             'show_venues_map' => ['sometimes', 'boolean'],
             'show_next_event' => ['sometimes', 'boolean'],
             'add_performers' => ['sometimes', 'boolean'],

@@ -79,6 +79,7 @@ class DiscoveryCharacterizationTest extends TestCase
     private function surfaces(): array
     {
         Cache::flush();
+        $this->settleForTheHomepage();
         $search = $this->get('/search?q=quartz');
 
         return [
@@ -154,13 +155,13 @@ class DiscoveryCharacterizationTest extends TestCase
         $this->event($this->schedule('E hall'), 'Festival gone', ['starts_at' => $at(-240), 'duration' => 48]);
 
         $found = $this->surfaces();
-        $this->assertSame(['Festival', 'This morning', 'Weekly since spring'], $found['home']);
         $this->assertSame(['Festival', 'This morning', 'Weekly since spring'], $found['search']);
-        // To the minute.
+        // To the minute, on both walls.
         $this->assertSame(['Festival', 'Weekly since spring'], $found['browse']);
+        $this->assertSame(['Festival', 'Weekly since spring'], $found['home']);
     }
 
-    /** The soonest first, then what began before today: the order the wall and /search share. */
+    /** The soonest first. /search puts what began before today last; the homepage knows when a series is next on. */
     public function test_the_soonest_are_first(): void
     {
         foreach (['Third' => 30, 'First' => 2, 'Second' => 9] as $name => $days) {
@@ -169,7 +170,8 @@ class DiscoveryCharacterizationTest extends TestCase
         $this->event($this->schedule('Series hall'), 'Series', ['starts_at' => now()->subDays(90)->format('Y-m-d H:i:s'), 'days_of_week' => '1111111', 'recurring_frequency' => 'weekly']);
 
         $order = fn ($response, $key) => $response->viewData($key)->map(fn ($e) => str_replace('Quartz ', '', $e->name))->values()->all();
-        $this->assertSame(['First', 'Second', 'Third', 'Series'], $order($this->get('/'), 'discoverEvents'));
+        $this->settleForTheHomepage();
+        $this->assertSame(['Series', 'First', 'Second', 'Third'], $order($this->get('/'), 'discoverEvents'));
         $this->assertSame(['First', 'Second', 'Third', 'Series'], $order($this->get('/search?q=quartz'), 'events'));
     }
 
