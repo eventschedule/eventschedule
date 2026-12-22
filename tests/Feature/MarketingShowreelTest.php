@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Tests\Support\HomepageHtml;
 use Tests\TestCase;
 
 /**
@@ -17,7 +18,7 @@ class MarketingShowreelTest extends TestCase
 
     private function html(): string
     {
-        return $this->get('/')->assertOk()->getContent();
+        return HomepageHtml::today($this->get('/')->assertOk()->getContent());
     }
 
     /** Pressed with a modifier key, or with no script, it is a link to the film like any other. */

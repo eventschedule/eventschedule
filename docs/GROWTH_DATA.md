@@ -423,16 +423,17 @@ credits, legacy `plan_expires` rows and trials, which is most paid-tier schedule
       the other is no longer printed, and the page kept is still counted.
   - `split` (schema 29): `even` for a page round, `adaptive` for a round of headlines, whose
     split moves toward the leader.
-  - The homepage was written again on 2026-12-22 and is one variant, a baseline from that day:
-    `lights_sell`, under the headline the page before it had (`home_lights`, another headline, was live for a few
-    hours of it). `home_today` and `home_new`, the page round before it, stay in `signups.hero_variant`
-    for the accounts that carry them; its counts cannot be compared with theirs as if at random,
-    because they are of different weeks.
+  - The homepage was written again on 2026-12-22 and since then is tested against the one before it,
+    a page round: `pair_lights` (today's page) and `pair_classic` (the page `home_today` was, words
+    and all), under one headline and split evenly from the same moment. `home_lights` and
+    `lights_sell`, some hours of that day each, and `home_today` and `home_new`, the page round before
+    it, stay in `signups.hero_variant` for the accounts that carry them; compare the two arms with each
+    other and never with those, which are of other weeks.
   - `rows` has one entry per CURRENT variant, largest `share` first (a page round keeps the order
     the variants are written in, the control first):
     - `key`, `headline`, `subtitle`, and `is_default` for the control;
-    - `page` (schema 29): `full` for today's homepage, `new` for the new one. A round of
-      headlines is `full` throughout;
+    - `page` (schema 29): `new` for today's homepage, `full` for the one before 2026-12-22. A round
+      of headlines is `new` throughout (`full` in a pull from before 2026-12-22);
     - `saved_schedule`, `saved_event` (schema 29): of the accounts counted in `signups`, how many
       own a schedule (deleted ones included) and how many made an event. Counted over exactly
       the accounts `signups` counts, so each sits inside it; these are not the verified,
@@ -457,7 +458,7 @@ credits, legacy `plan_expires` rows and trials, which is most paid-tier schedule
   - `winner` (`{key, date}`): the locked variant and the day it locked.
   - `reset_at`: the day the counts were last started over from `/admin/growth`, or null.
   - A page round's own fields (schema 29), null or empty for a round of headlines:
-    - `p_new_better`: the chance the new page brings more signups per visitor than today's.
+    - `p_new_better`: the chance the new page brings more signups per visitor than the old one.
       Drawn from a seed made of the counts, so the same counts always read the same figure;
     - `started_at`: the first day a current variant was counted since `reset_at`;
     - `looks`: the three dates, 4, 7 and 10 weeks after `started_at`, on which the round is meant
@@ -474,10 +475,11 @@ credits, legacy `plan_expires` rows and trials, which is most paid-tier schedule
       a page afresh on each view and in each new tab, so some people count in both arms. That
       pulls the two arms toward each other.
     - **A page that sends more visitors on to other pages has its `signups` understated more,**
-      because a signup made from another page is credited only with marketing consent. The new
-      page links out less than today's (no feature tour), so today's arm is the one understated.
+      because a signup made from another page is credited only with marketing consent. The two
+      pages both link out to features; the old one is longer and has more such links, so its arm is
+      the one understated.
     - **`marketing_pages` is not split by arm.** Its `reached_end` and `signup_clicks` for the
-      homepage move while a page round runs, because half the visitors get a page a quarter the
+      homepage move while a page round runs, because half the visitors get a page of another
       length.
   - `daily` (schema 21): `[{date, variant, visitors, clicks, signups}]` since `reset_at`, one entry
     per day and current variant that had anything. The same rows and cut as `rows`, so a variant's

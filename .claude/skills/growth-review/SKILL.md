@@ -133,16 +133,18 @@ Schema 9 also answers these directly:
   ```
 - `claims.claimable_with_contact` (schema 10): the placeholders the claim page and invitations can
   still reach. A stock, not what `claimed` came out of.
-- **The homepage page test (schema 29, from 2026-11-16):** `hero_test` now holds two homepages
-  under one headline, `home_full` (today's) and `home_light`, split evenly and ended by hand.
+- **The homepage page test (the 2026-12 round):** `hero_test` holds two whole homepages, each with
+  its own headline: `pair_lights` (`page` `new`, the one written in 2026-12) and `pair_classic`
+  (`page` `full`, the one that ran before it), split evenly and ended by hand. Earlier rounds'
+  keys (`home_full`, `home_light`, `home_today`) are another test and are not added to these.
   Read it only on its look dates, and decide on signups per visitor:
 
   ```bash
-  jq '.hero_test | {phase, split, ended, p_light_better, started_at, looks, next_look,
+  jq '.hero_test | {phase, split, ended, p_new_better, started_at, looks, next_look,
     rows: [.rows[] | {key, page, visitors, clicks, signups, saved_schedule, saved_event, signup_rate, schedule_rate}]}' $F
   ```
 
-  At the first two looks it ends only on `p_light_better` of 0.97 or more, or 0.03 or less, with
+  At the first two looks it ends only on `p_new_better` of 0.97 or more, or 0.03 or less, with
   400 visitors a page; the third look ends it, and between 0.05 and 0.95 the answer is "no
   difference large enough to see", which leaves the choice to schedules per visitor and to the
   user. Clicks are not comparable between the two pages. "Reading a page round" in

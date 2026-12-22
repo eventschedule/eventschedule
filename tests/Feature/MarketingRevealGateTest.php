@@ -24,6 +24,12 @@ class MarketingRevealGateTest extends TestCase
         foreach (File::allFiles(resource_path('views/marketing')) as $file) {
             $body = File::get($file->getPathname());
 
+            // A page's styles kept in a partial of their own are judged with the page they are for.
+            $page = str_replace('-styles.blade.php', '.blade.php', $file->getPathname());
+            if ($page !== $file->getPathname() && File::exists($page)) {
+                $body .= File::get($page);
+            }
+
             // Strip Blade and HTML comments first: several pages discuss data-reveal in a note
             // explaining why they do NOT use it, and privacy.blade.php is one of them.
             $code = preg_replace(['/\{\{--.*?--\}\}/s', '/<!--.*?-->/s'], '', $body);

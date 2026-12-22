@@ -261,6 +261,50 @@ class DiscoveryUtils
     }
 
     /**
+     * One event for each schedule: the first it has in the order given, cut to $limit.
+     *
+     * What the homepage before 2026-12-22 shows, on its wall and in its rail. Unlike spread() this DROPS: a
+     * schedule's second event is left off the list, not moved down it, so the list is as long
+     * as the number of schedules in the pool and never longer. The caller has to be able to
+     * stand a short list, which the homepage can (see DiscoveryWalls::classic()).
+     *
+     * An event counts against every schedule on it (scheduleKeys()), not only the one its card
+     * names, so a second event that shares any of them is left off too.
+     *
+     * No fingerprints here. They exist to tell a schedule's repeats from its other events, and
+     * with one event a schedule there is nothing to tell apart.
+     */
+    public static function onePerSchedule(Collection $events, int $limit): Collection
+    {
+        // As in spread(): a no-op for the discovery queries, which eager-load roles in the
+        // order scheduleKey() reads them.
+        if ($events instanceof EloquentCollection) {
+            $events->loadMissing('roles');
+        }
+
+        $shown = [];
+        $placed = [];
+
+        foreach ($events as $event) {
+            if (count($placed) >= $limit) {
+                break;
+            }
+
+            $keys = self::scheduleKeys($event);
+
+            if (array_intersect_key($shown, array_flip($keys))) {
+                continue;
+            }
+
+            $shown += array_fill_keys($keys, true);
+            $placed[] = $event;
+        }
+
+        // take(0) and concat(), as in spread(): an Eloquent collection stays one, in this order.
+        return $events->take(0)->concat($placed)->values();
+    }
+
+    /**
      * The schedule an event is counted against, on every discovery surface.
      *
      * getViewableRole() rather than creator_role_id, because it is the schedule whose name the

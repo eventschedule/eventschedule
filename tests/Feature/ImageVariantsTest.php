@@ -29,6 +29,7 @@ use League\Flysystem\Local\LocalFilesystemAdapter;
 use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToWriteFile;
 use Tests\Feature\Concerns\CreatesScheduleData;
+use Tests\Support\HomepageHtml;
 use Tests\TestCase;
 
 /**
@@ -1602,7 +1603,7 @@ class ImageVariantsTest extends TestCase
         }
 
         $this->settleForTheHomepage(company: 2);
-        $html = $this->get('/')->assertOk()->getContent();
+        $html = HomepageHtml::today($this->get('/')->assertOk()->getContent());
         $page = substr($html, strpos($html, 'id="top"'));
 
         $this->assertStringNotContainsString('loading="eager"', $page);
@@ -2094,7 +2095,7 @@ class ImageVariantsTest extends TestCase
         $role = $this->createRole($this->createOwner(), 'talent', ['name' => 'Blue Room']);
         $this->createEvent($role, ['name' => 'Autumn Session', 'flyer_image_url' => 'flyer_prio.png']);
 
-        $this->get('/')->assertOk()->assertDontSee('fetchpriority="high"', false);
+        $this->assertStringNotContainsString('fetchpriority="high"', HomepageHtml::today($this->get('/')->assertOk()->getContent()));
     }
 
     // --------------------------------------------- schedule header and background
