@@ -359,6 +359,18 @@
     .gk-peek-actions { display: flex; align-items: stretch; gap: .5rem; margin-top: auto; padding-top: .375rem; }
     .gk-peek-actions .gk-peek-btn { min-height: 2.75rem; }
     .gk-peek-actions svg { width: 1.125rem; height: 1.125rem; }
+    {{-- A curator taking an event it only lists off its calendar: quiet, in the red of what removes. --}}
+    .gk-peek-remove { display: flex; margin: 0; }
+    .gk-peek-remove button { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--gk-bad); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; }
+    .gk-peek-remove button:hover { text-decoration: underline; }
+    .gk-peek-remove button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: .25rem; }
+    .gk-dayp-has-remove { display: flex; align-items: center; }
+    .gk-dayp-has-remove .gk-dayp-row { flex: 1 1 auto; min-width: 0; }
+    .gk-dayp-remove { flex: none; margin: 0; }
+    .gk-dayp-remove button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: .625rem; background: none; color: var(--gk-ink-3); cursor: pointer; }
+    .gk-dayp-remove button:hover { background: var(--gk-well); color: var(--gk-bad); }
+    .gk-dayp-remove button:focus-visible { outline: 2px solid var(--gk-ink); outline-offset: -2px; }
+    .gk-dayp-remove svg { width: 1.125rem; height: 1.125rem; }
     .gk-peek-go { flex: 1 1 auto; flex-wrap: wrap; column-gap: .375rem; row-gap: 0; padding-block: .25rem; }
     .gk-peek-go-price { font-weight: 600; opacity: .86; }
     .gk-peek-go-price::before { content: '\00B7'; margin-inline-end: .375rem; }

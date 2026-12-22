@@ -225,4 +225,63 @@ class ScheduleAdminPagesJourneyTest extends DuskTestCase
             $this->metrics($browser, 1280, 900);
         });
     }
+
+    /** A curator takes an event it only lists off its calendar: from the card, the day's list and a phone. */
+    public function test_a_curator_removes_a_listed_event(): void
+    {
+        $curatorOwner = $this->person('Cora Reed', 'cora@gmail.com');
+        $curator = $this->role($curatorOwner, 'curator', 'cityguide', 'City Guide');
+        $venue = $this->role($this->person('Vic Moss', 'vic@gmail.com'), 'venue', 'cornerroom', 'Corner Room');
+
+        $own = $this->event($curator, 'Guide Walk', 0);
+        $listed = [];
+        foreach (['Aria Night', 'Blues Night', 'Choir Night'] as $name) {
+            $event = $this->event($venue, $name, 0);
+            $event->roles()->attach($curator->id, ['is_accepted' => true]);
+            $listed[] = $event;
+        }
+        $isListed = fn (Event $event) => DB::table('event_role')->where('event_id', $event->id)->where('role_id', $curator->id)->exists();
+        $ready = 'window.calendarVueApp && !window.calendarVueApp.isLoadingEvents && document.querySelector(".gk-cal-ev")';
+
+        $this->browse(function (Browser $browser) use ($curatorOwner, $own, $listed, $isListed, $ready) {
+            $browser->loginAs($curatorOwner);
+            $this->metrics($browser, 1440, 1000);
+
+            // The card of its own event has no such button; a listed one's has, and asks first.
+            $browser->visit('/cityguide/schedule')->waitUntil($ready, 15);
+            $open = fn (Event $event) => $browser->script('var el = document.querySelector(".gk-cal-ev"); window.calendarVueApp.monthShow(el, {id: "'.UrlUtils::encodeId($event->id).'", date: el.dataset.date, pin: true});');
+            $open($own);
+            $browser->waitForTextIn('#event-popup', 'Guide Walk')->assertMissing('#event-popup .gk-peek-remove button');
+            $open($listed[0]);
+            $browser->waitFor('#event-popup .gk-peek-remove button')->pause(400)->screenshot('curator-remove-card')
+                ->click('#event-popup .gk-peek-remove button')->waitForDialog()->dismissDialog();
+            $this->assertTrue($isListed($listed[0]), 'Cancel keeps it');
+            $open($listed[0]);
+            $browser->waitFor('#event-popup .gk-peek-remove button')->pause(400)
+                ->click('#event-popup .gk-peek-remove button')->waitForDialog()->acceptDialog()
+                ->waitForText('Event removed from your schedule', 10);
+            $this->assertFalse($isListed($listed[0]));
+
+            // The day's own list, which is the only way to a day's third event.
+            $browser->visit('/cityguide/schedule')->waitUntil($ready, 15)->click('.gk-cal-more')
+                ->waitFor('.gk-dayp-remove button')->pause(400)->screenshot('curator-remove-day');
+            $this->assertCount(2, $browser->elements('.gk-dayp-remove button'), 'one for each listed event and none for its own');
+            $browser->click('.gk-dayp-remove button')->waitForDialog()->acceptDialog()->waitForText('Event removed from your schedule', 10);
+            $this->assertCount(1, array_filter($listed, $isListed));
+
+            // A phone's list.
+            $this->metrics($browser, 390, 844);
+            $find = 'Array.prototype.slice.call(document.querySelectorAll(".gk-peek-remove button")).filter(function (n) { return n.offsetParent; })';
+            $browser->visit('/cityguide/schedule')->waitUntil($find.'.length > 0', 15);
+            $this->assertSame(1, $browser->script('var b = '.$find.'; b[0].scrollIntoView({block: "center"}); b[0].id = "remove-on-phone"; return b.length;')[0]);
+            $browser->pause(300)->screenshot('curator-remove-phone')->click('#remove-on-phone')->waitForDialog()->acceptDialog()
+                ->waitForText('Event removed from your schedule', 10);
+            $this->assertCount(0, array_filter($listed, $isListed));
+            $this->assertTrue($isListed($own));
+
+            $this->metrics($browser, 1280, 900);
+        });
+
+        $this->assertSame(4, Event::count(), 'the events themselves are untouched');
+    }
 }

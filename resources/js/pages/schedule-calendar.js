@@ -679,6 +679,8 @@ return {
                 go, details: go.plain ? null : url,
                 view: !CAN.guest && e.can_edit ? url : null,
                 edit: CAN.guest && e.can_edit ? this.editUrl(e) : null,
+                // A curator's own calendar: an event it only lists comes off here.
+                remove: e.remove_url || null,
                 links, share: CAN.share && !f.draft && !f.internal && !!e.guest_url, page: this.withLang(this.monthPage(e, f.first)), menu: false, copied: false,
                 step: sibs.length > 1 ? {
                     label: day(date).toLocaleDateString(lang, short) + ' · ' + say(L.n_of, { a: at + 1, b: sibs.length }),
@@ -989,6 +991,7 @@ return {
                     time: f.span && f.first < date ? '…' : this.monthTime(f.start), dot: this.getEventDotColor(e),
                     name: this.getEventDisplayName(e), locked: f.locked, sub,
                     img: (!f.locked && (e.image_thumb_url || e.image_url || e.flyer_url)) || null,
+                    remove: e.remove_url || null,
                 };
             });
             // In short where the panel is narrow.

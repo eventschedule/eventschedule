@@ -33,6 +33,7 @@ pre-flight, P9 to P11 are v1.0.132's, and steps 1 to 9 are v1.0.130's runbook.
 
 | Version | Tagged | What it needs from you |
 |---|---|---|
+| [Unreleased](#unreleased-the-homepage-tested-against-the-one-before-it-and-a-curators-remove-button-2026-12-22) | not yet | Nothing; after: purge `/`, look at `/?home=new` and `/?home=old`, and check that `/admin/growth` counts two pages from zero |
 | [Released](#released-the-film-and-the-features-are-back-on-the-homepage-2026-12-22) | live 2026-12-22 | Nothing; after: purge `/` |
 | [Released](#released-the-homepage-leads-on-selling-again-2026-12-22) | live 2026-12-22 | Nothing; after: purge `/` |
 | [Released](#released-the-homepages-lit-name-in-one-place-2026-12-22) | live 2026-12-22 | Nothing; after: purge `/` |
@@ -119,6 +120,19 @@ included.
 
 A new secret goes in the console as an **encrypted, app-level** variable, never in a stored spec
 file.
+
+## Unreleased: the homepage tested against the one before it, and a curator's remove button (2026-12-22)
+
+No migration, no env var.
+
+**What ships.**
+- Half the visitors to `/` see the homepage written in 2026-12 and half the one that ran before it, on one address (`HeroExperiment::PAIR_ROUND`, `pair_lights` and `pair_classic`). Both pages are in the one document and the browser draws one of them, because the edge caches `/` by its address alone; how is in `docs/CACHING.md`. A visitor with no script, a crawler included, gets the new page.
+- `/?home=new` and `/?home=old` show one page whoever is looking and count nothing: they are the addresses to hand to somebody.
+- A curator can take an event it only lists off its own calendar: "Remove from schedule" on the event's card, in a day's list and in a phone's list of the Schedule tab. The event itself is not touched, and one that came through a source stays off.
+
+**After.** Purge `/` at the edge. Open both addresses above. `/admin/growth` shows a card with two pages counting from zero; the counts of the page that ran alone since 2026-12-22 are not part of it. Its looks are 4, 7 and 10 weeks from the first visitor, and nothing ends by itself: the card's button ends it.
+
+**Undo.** Ending the test on `/admin/growth` leaves one page for everybody, with no deploy.
 
 ## Released: the film and the features are back on the homepage (2026-12-22)
 

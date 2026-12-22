@@ -15,6 +15,7 @@ use App\Utils\UrlUtils;
 use App\View\Events\EventCategory;
 use App\View\Events\EventImages;
 use App\View\Events\EventPrices;
+use App\View\Events\RemoveFromSchedule;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
@@ -91,10 +92,7 @@ trait CalendarDataTrait
             // event: without it they fell back to the page's clock, which is the viewer's on the
             // dashboard and the curator's on a curator's page.
             'zone' => $event->scheduleTimezone(),
-            'can_edit' => $canEdit,
-            'edit_url' => $canEdit
-                ? ($role ? app_url(route('event.edit', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)], false)) : app_url(route('event.edit_admin', ['hash' => UrlUtils::encodeId($event->id)], false)))
-                : null,
+            ...$this->cardActions($event, $role, $canEdit, $guestView ? [] : (array) $userAdminRoleIds),
             'recurring_end_type' => $event->recurring_end_type ?? 'never',
             'recurring_end_value' => $event->recurring_end_value,
             'recurring_frequency' => $event->recurring_frequency,
@@ -252,6 +250,24 @@ trait CalendarDataTrait
         $data['wording'] = null;
 
         return $data;
+    }
+
+    /**
+     * What the person may do with the event from its card. Taking it off the list is for a curator's own
+     * calendar (the Schedule tab): a page a visitor reads hands over no schedules, so it is never offered.
+     */
+    private function cardActions(Event $event, ?Role $role, bool $canEdit, array $manages): array
+    {
+        $hash = UrlUtils::encodeId($event->id);
+        $edit = $role
+            ? app_url(route('event.edit', ['subdomain' => $role->subdomain, 'hash' => $hash], false))
+            : app_url(route('event.edit_admin', ['hash' => $hash], false));
+
+        return [
+            'can_edit' => $canEdit,
+            'edit_url' => $canEdit ? $edit : null,
+            'remove_url' => RemoveFromSchedule::url($event, $role, $manages, $canEdit),
+        ];
     }
 
     /**

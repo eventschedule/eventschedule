@@ -71,6 +71,13 @@
                    @if ($monthNewTab) :target="monthPeek.go.edit ? null : '_blank'" :rel="monthPeek.go.edit ? null : 'noopener'" @endif
                    :aria-label="monthPeek.go.price ? monthPeek.go.label + ', ' + monthPeek.go.price : null" @click="countListTap(); monthPeek.go.plain && monthEmbedFollow($event, monthPeek.id)"><template v-if="monthPeek.go.edit">{!! $monthIcon($monthIcons['edit']) !!}</template><span class="gk-peek-go-l" v-text="monthPeek.go.label"></span><span v-if="monthPeek.go.price" class="gk-peek-go-price"><bdi v-text="monthPeek.go.price"></bdi></span></a>
             </div>
+            @if ($route === 'admin')
+            <form v-if="monthPeek.remove" method="POST" :action="monthPeek.remove" class="gk-peek-remove" data-confirm="{{ __('messages.uncurate_confirm') }}">
+                @csrf
+                @method('DELETE')
+                <button type="submit">{{ __('messages.uncurate') }}</button>
+            </form>
+            @endif
         </div>
 
         {{-- Add to calendar and share: two small tools at the picture's corner, out of the button's way. --}}
@@ -107,7 +114,7 @@
     </div>
     <p v-if="monthDayPanel.away" class="gk-dayp-away"><b>{{ __('messages.unavailable') }}:</b> <bdi v-text="monthDayPanel.away"></bdi></p>
     <ul class="gk-dayp-rows">
-        <li v-for="row in monthDayPanel.rows" :key="row.key">
+        <li v-for="row in monthDayPanel.rows" :key="row.key" :class="{ 'gk-dayp-has-remove': row.remove }">
             <a class="gk-dayp-row" :class="row.cls" :href="row.url"{!! $monthTarget !!} :data-ev="row.id" @click="countListTap(); monthEmbedFollow($event, row.id)">
                 <time class="gk-dayp-time"><i v-if="row.dot" class="gk-cal-dot gk-dayp-dot" :style="{ background: row.dot }"></i><bdi dir="ltr" v-text="row.time"></bdi></time>
                 <span class="gk-dayp-body">
@@ -116,6 +123,13 @@
                 </span>
                 <img v-if="row.img" class="gk-dayp-img" :src="row.img" alt="" loading="lazy"><span v-else></span>
             </a>
+            @if ($route === 'admin')
+            <form v-if="row.remove" method="POST" :action="row.remove" class="gk-dayp-remove" data-confirm="{{ __('messages.uncurate_confirm') }}">
+                @csrf
+                @method('DELETE')
+                <button type="submit" :aria-label="@js(__('messages.uncurate')) + ': ' + row.name" title="{{ __('messages.uncurate') }}">{!! $monthIcon($monthIcons['x']) !!}</button>
+            </form>
+            @endif
         </li>
     </ul>
     <div v-if="monthDayPanel.add" class="gk-dayp-foot"><a class="gk-peek-btn gk-peek-btn-secondary" :href="monthDayPanel.add">{{ __('messages.add_event') }}</a></div>
