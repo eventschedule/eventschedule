@@ -69,6 +69,14 @@
             {{ __('messages.edit_event') }}
         </a>
     </div>
+    @if (($route ?? '') == 'admin')
+    {{-- A curator's own calendar: an event it only lists comes off here (App\View\Events\RemoveFromSchedule). --}}
+    <form v-if="event.remove_url" method="POST" :action="event.remove_url" class="gk-peek-remove" data-confirm="{{ __('messages.uncurate_confirm') }}" @click.stop>
+        @csrf
+        @method('DELETE')
+        <button type="submit">{{ __('messages.uncurate') }}</button>
+    </form>
+    @endif
 </div>
 <div v-if="(event.image_url || event.flyer_url) && !event.is_password_protected" data-reveal-media class="flex-shrink-0 w-40 max-w-[50%] self-stretch">
     {{-- A 160px column: the 480 derivative, or the 960 on a dense screen, never the original. --}}
