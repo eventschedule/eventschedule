@@ -33,6 +33,7 @@ pre-flight, P9 to P11 are v1.0.132's, and steps 1 to 9 are v1.0.130's runbook.
 
 | Version | Tagged | What it needs from you |
 |---|---|---|
+| [Unreleased](#unreleased-the-film-and-the-features-are-back-on-the-homepage-2026-12-22) | not yet | Nothing; after: purge `/` |
 | [Released](#released-the-homepage-leads-on-selling-again-2026-12-22) | live 2026-12-22 | Nothing; after: purge `/` |
 | [Released](#released-the-homepages-lit-name-in-one-place-2026-12-22) | live 2026-12-22 | Nothing; after: purge `/` |
 | [Released](#released-the-homepage-written-again-2026-12-22) | live 2026-12-22 | `migrate` (one column); before: note the Homepage test card's numbers; after: purge `/`, then try the page on a phone |
@@ -118,6 +119,13 @@ included.
 
 A new secret goes in the console as an **encrypted, app-level** variable, never in a stored spec
 file.
+
+## Unreleased: the film and the features are back on the homepage (2026-12-22)
+
+**What ships:** two sections after the ticket fees. The silent half-minute film plays while it is on
+screen (the files were still in `public/videos`), and pressing it opens the three-minute tour; the
+features stand below it as Plan, Promote and Sell, then twelve more by name, each a link to its page.
+No migration, no env. After: purge `/` in Cloudflare (or wait ten minutes).
 
 ## Released: the homepage leads on selling again (2026-12-22)
 

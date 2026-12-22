@@ -57,7 +57,7 @@ class HomepageTest extends TestCase
 
     private function script(): string
     {
-        return implode("\n", array_map(fn ($file) => File::get(resource_path('js/'.$file.'.js')), ['pages/homepage', 'pages/homepage/flyer', 'pages/homepage/room', 'pages/homepage/street', 'lit-sign']));
+        return implode("\n", array_map(fn ($file) => File::get(resource_path('js/'.$file.'.js')), ['pages/homepage', 'pages/homepage/film', 'pages/homepage/flyer', 'pages/homepage/room', 'pages/homepage/street', 'lit-sign']));
     }
 
     /** What the page hands to its script. */
@@ -461,9 +461,27 @@ class HomepageTest extends TestCase
         $ids = array_map(fn ($el) => $el->getAttribute('id'), iterator_to_array($x->query('//*[@id]')));
         $this->assertSame([], array_keys(array_filter(array_count_values($ids), fn ($n) => $n > 1)));
 
-        foreach (['top', 'how-it-works', 'showcase', 'fees', 'pricing', 'questions', 'claim'] as $anchor) {
+        foreach (['top', 'how-it-works', 'fees', 'film', 'features', 'showcase', 'pricing', 'questions', 'claim'] as $anchor) {
             $this->assertContains($anchor, $ids, "#{$anchor} is gone");
         }
+    }
+
+    /** Every feature leads to its page, and says which plan it needs. */
+    public function test_the_features_lead_somewhere_and_name_their_plan(): void
+    {
+        $x = $this->xpath();
+        $links = array_map(fn ($a) => parse_url($a->getAttribute('href'), PHP_URL_PATH), iterator_to_array($x->query('//section[@id="features"]//a')));
+
+        $this->assertCount(25, array_unique($links), 'twelve in the acts, twelve below and the way to all of them, each once');
+        foreach ($links as $path) {
+            $this->assertSame(200, $this->get($path)->getStatusCode(), $path);
+        }
+
+        $plans = [];
+        foreach ($x->query('//div[@class="hm-act"]//h4[small]') as $feature) {
+            $plans[$this->text($x->query('./a', $feature)->item(0))] = $this->text($x->query('./small', $feature)->item(0));
+        }
+        $this->assertSame(['Ticketing' => 'Pro', 'Passes and gift cards' => 'Pro', 'Reserved seating' => 'Enterprise'], $plans);
     }
 
     /** The page is one stored copy for everyone: the layout hides the bar from a signed-in visitor. */
@@ -517,8 +535,8 @@ class HomepageTest extends TestCase
         }
 
         $script = $this->script();
-        foreach (['frame', 'initPoster', 'initRoom'] as $function) {
-            $this->assertSame(1, preg_match('/^function '.$function.'\(.*?^\}/ms', $script, $body));
+        foreach (['frame', 'initFilm', 'initPoster', 'initRoom'] as $function) {
+            $this->assertSame(1, preg_match('/^(?:export )?function '.$function.'\(.*?^\}/ms', $script, $body));
             $this->assertMatchesRegularExpression('/\bstill\b/', $body[0], "{$function}() does not ask");
         }
     }

@@ -1,6 +1,5 @@
 {{-- A poster is read: a beam goes down it and each word flies to its field. Reading a poster is free
-     (docs/FEATURES.md, AI event parsing). The film is a link until it is pressed, and nothing comes
-     from YouTube before that. --}}
+     (docs/FEATURES.md, AI event parsing). --}}
 <section class="hm-poster hm-field" id="showcase">
     <div class="hm-w">
         <div class="hm-read" data-hm-read>
@@ -22,14 +21,9 @@
                 <div class="hm-acts">
                     <label class="hm-btn">Try it with your flyer<input type="file" accept="image/*" class="hm-vh" data-hm-file></label>
                     <button type="button" class="hm-tl" data-hm-again>Read it again</button>
-                    <a class="hm-tl" href="https://www.youtube.com/watch?v={{ \App\View\Marketing\HomePage::FILM }}" target="_blank" rel="noopener" data-hm-film>Watch the 3-minute tour</a>
                 </div>
                 <strong class="hm-trouble" role="alert" data-hm-trouble hidden></strong>
             </div>
         </div>
     </div>
-    <dialog class="hm-cinema" data-hm-cinema aria-label="Event Schedule in three minutes">
-        <div data-hm-screen></div>
-        <form method="dialog"><button type="submit" class="hm-tl">Close</button></form>
-    </dialog>
 </section>
