@@ -33,6 +33,7 @@ pre-flight, P9 to P11 are v1.0.132's, and steps 1 to 9 are v1.0.130's runbook.
 
 | Version | Tagged | What it needs from you |
 |---|---|---|
+| [Unreleased](#unreleased-the-homepage-leads-on-selling-again-2026-12-22) | not yet | Nothing; after: purge `/` |
 | [Released](#released-the-homepages-lit-name-in-one-place-2026-12-22) | live 2026-12-22 | Nothing; after: purge `/` |
 | [Released](#released-the-homepage-written-again-2026-12-22) | live 2026-12-22 | `migrate` (one column); before: note the Homepage test card's numbers; after: purge `/`, then try the page on a phone |
 | [Unreleased](#unreleased-the-participants-tab-booking-details-issue-142-2026-11-28) | not yet | One migration (in the start command); check the Space grants no public read; after: upload a PDF on a test venue's participant and refuse a 6 MB file |
@@ -118,6 +119,12 @@ included.
 A new secret goes in the console as an **encrypted, app-level** variable, never in a stored spec
 file.
 
+## Unreleased: the homepage leads on selling again (2026-12-22)
+
+**What ships:** the headline is "Promote and sell from your event calendar" once more, over the new
+page, and the ticket fees stand right after the example page. The homepage's numbers are counted under
+a new key, `lights_sell`. No migration, no env. After: purge `/` in Cloudflare (or wait ten minutes).
+
 ## Released: the homepage's lit name in one place (2026-12-22)
 
 **What ships:** the name is lit on the example page only, which moves up into the first screen under
@@ -133,7 +140,7 @@ a row of real upcoming events with a place for theirs at its end, and what a nig
 four platforms, with sliders for how many and at what price. Every sign-up button says "Start free",
 the header's included (on `/` only). Name and light ride the sign-up link and are what a first
 schedule starts as (`?schedule=`, `?look=`, session `signup_schedule_look`). Both pages of the homepage test and the
-looping reel are gone, and the test is a baseline again, under a new key (`home_lights`).
+looping reel are gone, and the test is a baseline again, under a new key (`home_lights`, `lights_sell` since the evening).
 
 **Before the deploy:** note the numbers on the "Homepage test" card on `/admin/growth`: it shows
 only current variants, so the page round's two rows leave it.
