@@ -21,6 +21,9 @@ final class FlyerLook
     /** Most pictures read in one go. Past it, a picture nobody has looked at waits for the next. */
     public const READS = 30;
 
+    /** ... and most seconds spent reading them: the page waits for this, and storage may be slow. */
+    public const SECONDS = 2.0;
+
     /** One flat colour over more than this of a square or wide picture is a logo on its ground. */
     private const FLAT = 0.55;
 
@@ -32,6 +35,8 @@ final class FlyerLook
     private array $known = [];
 
     private int $reads = 0;
+
+    private float $spent = 0;
 
     /** @param Collection<int, Event> $events whose answers are looked up together */
     public function __construct(Collection $events)
@@ -52,12 +57,14 @@ final class FlyerLook
         }
 
         if (! array_key_exists($key, $this->known)) {
-            if ($this->reads >= self::READS) {
+            if ($this->reads >= self::READS || $this->spent >= self::SECONDS) {
                 return false;
             }
 
             $this->reads++;
+            $from = microtime(true);
             $logo = self::isLogo(self::file($event));
+            $this->spent += microtime(true) - $from;
             Cache::put($key, (int) $logo, $logo === null ? now()->addMinutes(self::RETRY_MINUTES) : now()->addDays(self::DAYS));
             $this->known[$key] = (bool) $logo;
         }

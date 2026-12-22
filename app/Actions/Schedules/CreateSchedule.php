@@ -9,6 +9,7 @@ use App\Queries\Schedules\ListingTargets;
 use App\Services\Admin\AuditService;
 use App\Services\Ai\Translator;
 use App\Services\Dashboard\SetupGuide;
+use App\Services\Events\FlyerPage;
 use App\Services\GuestPages\Aurora;
 use App\Services\GuestPages\PageDesign;
 use App\Services\Outbound\SafeFetch;
@@ -149,7 +150,7 @@ final class CreateSchedule
         // second schedule that happened to share the name would inherit the address.
         $claimed = $input->signupScheduleName ?? ($input->onboarding && $firstSchedule ? $user->pending_schedule_name : null);
         if (is_string($claimed)
-            && Str::slug((string) $request->name) === $claimed
+            && in_array($claimed, [Str::slug((string) $request->name), FlyerPage::slugOf((string) $request->name)], true)
             && Subdomains::isCleanSubdomain($claimed)
             && ! Role::where('subdomain', $claimed)->exists()) {
             $role->subdomain = $claimed;

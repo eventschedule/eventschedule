@@ -283,6 +283,33 @@ class HomeFlyerTest extends TestCase
         }
     }
 
+    /** The address over the page on the homepage is the one it gets, however long its name. */
+    public function test_a_page_with_a_long_name_gets_the_address_it_was_shown(): void
+    {
+        $this->assertSame('harbor-nights', FlyerPage::slugOf('Harbor Nights'));
+        $this->assertSame('the-harbor-society-for', FlyerPage::slugOf('The Harbor Society for Contemporary Sound'));
+        $this->assertSame('orchestrionmuseumsgesellschaft', FlyerPage::slugOf('Orchestrionmuseumsgesellschaftsabend'));
+        $this->assertNull(FlyerPage::slugOf('★'));
+
+        $token = $this->token(['page_name' => 'The Harbor Society for Contemporary Sound']);
+        $this->assertStringContainsString('schedule=the-harbor-society-for&', $this->get('/flyer-maker/start/'.$token)->headers->get('Location'));
+        $this->actingAs(User::factory()->create())->withSession(['signup_schedule_design' => 'lights', 'signup_schedule_name' => 'the-harbor-society-for', ToolHandoff::SESSION_KEY => $token]);
+        $role = $this->submitNewScheduleForm('talent');
+
+        $this->assertSame(['The Harbor Society for Contemporary Sound', 'the-harbor-society-for'], [$role->name, $role->subdomain]);
+    }
+
+    /** Its picture gone, the flyer is spent all the same: the old form cannot publish it again. */
+    public function test_a_published_flyer_is_spent_without_its_picture(): void
+    {
+        $token = $this->token();
+        Storage::disk(config('filesystems.default'))->delete(FlyerPage::find($token)['flyer']['image']);
+        $role = $this->makeItReal(User::factory()->create(), 'talent', $token);
+
+        $this->assertSame('Harbor Soul Night', $role->events()->sole()->name);
+        $this->assertNull(FlyerPage::find($token));
+    }
+
     private function makeItReal(User $user, string $type, string $token): Role
     {
         $this->actingAs($user)->withSession(['signup_schedule_design' => 'lights', 'signup_schedule_name' => 'harbor-nights', ToolHandoff::SESSION_KEY => $token]);

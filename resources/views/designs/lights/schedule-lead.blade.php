@@ -9,6 +9,7 @@
     );
     $lightsMore = \App\Services\GuestPages\LightsDesign::listAdds($role, $lightsRows);
     // A list that would say nothing the posters do not is left out (is-whole-bill, by the styles).
+    // The posters are the list then, and not the `#gp-next-event` an owner's CSS may hide.
     $lightsWhole = ! $lightsMore && ! $leadNarrowed && $role->activeEventLayout() === 'list';
     $lightsRows = $lightsWhole ? $lightsRows : array_slice($lightsRows, 0, \App\Services\GuestPages\LightsDesign::POSTERS_ABOVE_LIST);
     $lightsTypes = $headActions['book'] ? $role->bookableAppointmentTypes()->take(4) : collect();
@@ -19,7 +20,7 @@
     $lightsSum = array_sum(array_map(fn ($shape) => $shape['ratio'] * $shape['tall'], $lightsShapes)) + ($lightsTypes->isNotEmpty() ? .75 : 0);
 @endphp
 @if ($lightsCount)
-<div class="gk-posters {{ $lightsWhole ? 'is-whole-bill' : '' }} {{ $lightsCount === 1 ? 'is-solo' : ($lightsCount <= 4 ? 'is-row' : '') }}" id="gp-next-event" style="--top: {{ $lightsTop }}; --sum: {{ $lightsSum }}">
+<div class="gk-posters {{ $lightsWhole ? 'is-whole-bill' : '' }} {{ $lightsCount === 1 ? 'is-solo' : ($lightsCount <= 4 ? 'is-row' : '') }}" @if (! $lightsWhole) id="gp-next-event" @endif style="--top: {{ $lightsTop }}; --sum: {{ $lightsSum }}">
     {{-- The posters' tickets, and the plan their price depends on, in one query each (the fifty events of $upcoming are loaded without theirs). --}}
     @php (new \Illuminate\Database\Eloquent\Collection(array_column($lightsRows, 'event')))->loadMissing(['tickets', ...\App\Http\Controllers\RoleGuestController::creatorPlanRelations()]); @endphp
     @foreach ($lightsRows as $lightsRow)

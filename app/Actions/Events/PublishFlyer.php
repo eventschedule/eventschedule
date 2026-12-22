@@ -59,9 +59,8 @@ final class PublishFlyer
             flyer: $picture,
             venue: VenueChoice::fromFields($fields, matchesExisting: false),
         ))->event;
-        if ($picture) {
-            FlyerHandoff::used($flyer['token']);
-        }
+        // Spent, whether or not its picture could still be read.
+        FlyerHandoff::used($flyer['token']);
 
         return $saved;
     }

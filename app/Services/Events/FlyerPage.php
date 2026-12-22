@@ -62,7 +62,18 @@ final class FlyerPage
     /** The address its name makes, in the shape sign-up takes, or null (a name with no Latin letters). */
     public static function slug(array $page): ?string
     {
-        $slug = trim(mb_substr(Str::slug($page['name']), 0, 30), '-');
+        return self::slugOf($page['name']);
+    }
+
+    /** At most 30 characters, cut at a word: the address the homepage wrote over the page (homepage.js, slugOf()). */
+    public static function slugOf(string $name): ?string
+    {
+        $slug = Str::slug($name);
+
+        if (strlen($slug) > 30) {
+            $cut = strrpos(substr($slug, 0, 31), '-');
+            $slug = rtrim(substr($slug, 0, $cut > 11 ? $cut : 30), '-');
+        }
 
         return $slug !== '' ? $slug : null;
     }

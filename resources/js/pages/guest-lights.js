@@ -44,7 +44,7 @@ function fit() {
         return;
     }
     width = box.clientWidth;
-    fitName(sign, mast.dataset.name, window.innerWidth < 700 ? 4 : (mast.dataset.name.length > 36 ? 3 : 2));
+    fitName(sign, mast.dataset.name, window.innerWidth < 700 ? 4 : (mast.dataset.name.length > 36 ? 3 : 2), 'span', 28);
     light.stale = true;
     ask();
 }

@@ -5,12 +5,13 @@ namespace Tests\Feature;
 use App\Services\Events\ToolHandoff;
 use App\Services\GuestPages\LightsDesign;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /** The page somebody made on the homepage is shown back to them where they are asked for an account. */
 class SignupKeptPageTest extends TestCase
 {
-    use RefreshDatabase;
+    use CreatesScheduleData, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -61,5 +62,17 @@ class SignupKeptPageTest extends TestCase
         $this->get(route('sign_up', ['flyer' => $token, 'design' => 'lights']))->assertOk()
             ->assertSee('★ &lt;★&gt;', false)
             ->assertDontSee('★ <★>', false);
+    }
+
+    /** An address somebody has, or that no schedule is given, is not promised: their name stands there alone. */
+    public function test_an_address_they_cannot_have_is_not_shown(): void
+    {
+        $this->createRole($this->createOwner(), 'venue', ['subdomain' => 'blue-room']);
+
+        foreach (['blue-room' => 'Blue Room', 'login' => 'Login'] as $slug => $name) {
+            $this->flushSession();
+            $html = $this->get(route('sign_up', ['schedule' => $slug, 'design' => 'lights']))->assertOk()->getContent();
+            $this->assertMatchesRegularExpression('/data-kept-page><bdi[^>]*>'.$name.'<\/bdi><\/p>/', $html);
+        }
     }
 }

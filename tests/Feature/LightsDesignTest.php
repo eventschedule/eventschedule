@@ -113,6 +113,39 @@ class LightsDesignTest extends TestCase
     }
 
     /** The calendar somebody put in their own site, and the picture made of it, are not a sign. */
+    /**
+     * Posters above a list go with it when a visitor narrows it (schedule-calendar.js hides
+     * #gp-next-event), so their own `display` must not win over `hidden`. Posters that ARE the list
+     * have no such id, or an owner's CSS that hides the cards would leave a page with no events.
+     */
+    public function test_the_posters_go_when_the_list_is_narrowed(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'venue');
+        GuestPageSetting::store($role, ['page_design' => 'lights']);
+        $this->createEvent($role, ['name' => 'First Night', 'creator_role_id' => $role->id, 'starts_at' => now()->addDays(2)]);
+        $html = $this->page($role);
+        $this->assertMatchesRegularExpression('/class="gk-posters[^"]*is-whole-bill/', $html);
+        $this->assertStringNotContainsString('id="gp-next-event"', $html);
+
+        $this->createEvent($role, ['name' => 'Long Gone', 'creator_role_id' => $role->id, 'starts_at' => now()->subDays(30)]);
+        $html = $this->page($role);
+        $this->assertMatchesRegularExpression('/class="gk-posters[^>]*id="gp-next-event"/', $html);
+        $this->assertStringContainsString('.gk-posters[hidden] { display: none; }', $html);
+    }
+
+    /** The light is drawn over the header, so whatever is pressed there stands in front of it: the way back to a curator too. */
+    public function test_the_way_back_stands_in_front_of_the_light(): void
+    {
+        $curator = $this->createRole($this->createOwner(), 'curator');
+        $role = $this->createRole($this->createOwner(), 'venue');
+        GuestPageSetting::store($role, ['page_design' => 'lights']);
+        $this->createEvent($role, ['name' => 'First Night', 'creator_role_id' => $role->id, 'starts_at' => now()->addDays(2)])->roles()->attach($curator->id, ['is_accepted' => true]);
+        $html = $this->page($role, '?from='.$curator->subdomain);
+
+        $this->assertStringContainsString('class="gk-came-from"', $html);
+        $this->assertMatchesRegularExpression('/:is\([^)]*\.gk-came-from,[^)]*\.gk-head-about\) \{ position: relative; z-index: 1; \}/', $html);
+    }
+
     public function test_an_embed_and_the_graphic_stay_as_they_are(): void
     {
         $role = $this->createRole($this->createOwner(), 'venue');

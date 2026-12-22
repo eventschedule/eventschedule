@@ -60,6 +60,8 @@
     #hp .hm-lamp:hover i { transform: scale(1.18); }
     #hp .hm-lamp[aria-pressed=true] i { box-shadow: 0 0 0 3px var(--night), 0 0 0 5px #fff, 0 0 26px 6px var(--a); }
     #hp .hm canvas.hm-gl { display: none; position: absolute; inset: 0; width: 100%; height: 100%; }
+    #hp .hm-sign i { font-style: normal; }
+    #hp .hm-lit .hm-sign i { color: #fff; }
     #hp .hm-lit canvas.hm-gl { display: block; }
     {{-- the bar: name, light, button. Script hides it whenever it would be in the way. --}}
     #hp .hm-bar { position: fixed; z-index: 30; right: 100px; bottom: 20px; transform: translateY(160%); visibility: hidden; display: flex; align-items: center; gap: 14px; padding: 7px 7px 7px 20px; border-radius: 18px; background: #0b0f1a; color: #fff; border: 1px solid rgba(255, 255, 255, .2); box-shadow: 0 20px 44px -14px rgba(4, 8, 20, .8); transition: transform .3s, visibility 0s .3s; }

@@ -35,8 +35,7 @@ function widthOf(text) {
 }
 
 /** Breaks a name into the lines that fill a box best. */
-function linesFor(name, width, height, most) {
-    const words = name.trim().toLocaleUpperCase().split(/\s+/);
+function linesFor(words, width, height, most) {
     const best = { size: 0, lines: null, line: LINE };
     // An event's name may be forty words: each stretch of it is measured once.
     const widths = new Map();
@@ -63,18 +62,74 @@ function linesFor(name, width, height, most) {
     return best;
 }
 
-/** Sets a name in `el`, as large as the box around it allows. Somebody's words: always textContent. */
-export function fitName(el, name, most = 2, tag = 'span') {
+// An emoji, with whatever joins on to it. The letters of a lit sign are see-through over a ground of
+// light, which leaves an emoji as a white blob: in an <i> of its own it keeps its colours.
+const PICTURES = /((?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2})(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic})*)/u;
+
+function put(el, text) {
+    el.append(...text.split(PICTURES).map((part, i) => {
+        if (i % 2 === 0) {
+            return part;
+        }
+        const picture = document.createElement('i');
+        picture.textContent = part;
+
+        return picture;
+    }));
+}
+
+/** Fills one line after another at one size. A word wider than the box (or a name with no spaces) is broken. */
+function linesAt(words, width, size) {
+    const lines = [''];
+    const add = (text, gap) => {
+        const longer = lines.at(-1) + (lines.at(-1) ? gap : '') + text;
+        const fits = widthOf(longer) * size <= width;
+        if (fits || !lines.at(-1)) {
+            lines[lines.length - 1] = longer;
+        } else {
+            lines.push(text);
+        }
+    };
+    words.forEach((word) => {
+        if (widthOf(word) * size <= width) {
+            add(word, ' ');
+        } else {
+            lines.push('');
+            Array.from(word).forEach((letter) => add(letter, ''));
+        }
+    });
+
+    return lines.filter(Boolean);
+}
+
+/**
+ * Sets a name in `el`, as large as the box around it allows, and with `least` never smaller than
+ * that: the box grows for a name that needs it. Somebody's words: always textContent.
+ */
+export function fitName(el, name, most = 2, tag = 'span', least = 0) {
     const box = el.parentElement;
-    const { size, lines, line: spacing } = linesFor(name, box.clientWidth * 0.985, box.clientHeight, most);
+    // In the page's language, as its CSS does it: a Turkish i keeps its dot, in any browser.
+    const words = name.trim().toLocaleUpperCase(document.documentElement.lang || undefined).split(/\s+/);
+    const width = box.clientWidth * 0.985;
+    if (least) {
+        box.style.height = '';
+    }
+    let { size, lines, line: spacing } = linesFor(words, width, box.clientHeight, most);
     if (!lines) {
         return;
+    }
+    if (size < least) {
+        size = least;
+        lines = linesAt(words, width, size);
+        spacing = LINE_WITH_ACCENTS;
+        box.style.height = lines.length * size * spacing + 'px';
     }
     el.style.fontSize = size + 'px';
     el.style.lineHeight = spacing;
     el.replaceChildren(...lines.map((line) => {
         const part = document.createElement(tag);
-        part.textContent = line;
+        put(part, line);
+
         return part;
     }));
 }

@@ -83,6 +83,7 @@
     #hp .hm-mast .hm-sign { font-size: min(9vw, 110px); }
     html:not(.dark) #hp .hm-mast .hm-sign { color: var(--ink); text-shadow: 0 0 .3em var(--l2), 0 0 .9em var(--l1); }
     html:not(.dark) #hp .hm-mast.hm-lit .hm-sign { background: none; text-shadow: none; }
+    html:not(.dark) #hp .hm-mast.hm-lit .hm-sign i { color: inherit; }
     #hp .hm-says { font-size: 20px; line-height: 1.45; color: var(--ink2); text-wrap: balance; }
     #hp .hm-does { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
     #hp .hm-does button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 20px; border-radius: 12px; border: 1px solid var(--line); background: var(--btn); color: var(--ink); font-size: 16px; font-variation-settings: 'wght' 700; transition: background .2s, transform .15s; }

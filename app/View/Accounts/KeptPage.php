@@ -2,10 +2,13 @@
 
 namespace App\View\Accounts;
 
+use App\Models\Role;
 use App\Services\Events\FlyerPage;
 use App\Services\GuestPages\Aurora;
 use App\Services\GuestPages\LightsDesign;
+use App\Services\Schedules\Subdomains;
 use App\View\Marketing\HomePage;
+use Illuminate\Support\Str;
 
 /**
  * The page somebody made on the homepage, as the sign-up page shows it back to them above the form
@@ -28,10 +31,12 @@ final class KeptPage
             return null;
         }
 
+        // Only an address they can have is shown: not one no schedule is given, nor one that is taken.
+        $free = $slug && Subdomains::isCleanSubdomain($slug) && ! Role::where('subdomain', $slug)->exists();
+
         return [
-            // A name with no Latin letters makes no address, and is shown itself.
-            'title' => $slug ?: $page['name'],
-            'domain' => $slug ? HomePage::suffix() : '',
+            'title' => $free ? $slug : ($page['name'] ?? Str::headline($slug)),
+            'domain' => $free ? HomePage::suffix() : '',
             'lights' => ($page['colors'] ?? []) ?: LightsDesign::palette(Aurora::isLook($look) ? $look : 'glacier'),
             'flyer' => $page !== null,
         ];

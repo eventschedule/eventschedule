@@ -135,6 +135,23 @@ class StreetPickTest extends TestCase
         $this->assertTrue((new FlyerLook(collect([$event])))->isPoster($event));
     }
 
+    /** The page waits for these pictures, so slow storage gets two seconds of it and no more. */
+    public function test_slow_storage_does_not_hold_the_page(): void
+    {
+        $this->assertLessThanOrEqual(2.0, FlyerLook::SECONDS);
+        [$one, $two] = [$this->event('One', [], [500, 500]), $this->event('Two', [], [500, 500])];
+        $looks = new FlyerLook(collect([$one, $two]));
+        (new \ReflectionProperty($looks, 'spent'))->setValue($looks, FlyerLook::SECONDS);
+        $asked = 0;
+        Storage::shouldReceive('get')->andReturnUsing(function () use (&$asked) {
+            $asked++;
+        });
+
+        $this->assertFalse($looks->isPoster($one));
+        $this->assertFalse($looks->isPoster($two));
+        $this->assertSame(0, $asked);
+    }
+
     public function test_a_new_account_and_a_scam_wait(): void
     {
         $new = $this->event('Brand new');

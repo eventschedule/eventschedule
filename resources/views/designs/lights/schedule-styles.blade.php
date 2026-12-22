@@ -18,7 +18,7 @@
     .gk-lights:has(.is-whole-bill) :is(.gk-head-tools, .gk-tools-band, #gp-calendar) { display: none; }
 
     {{-- everything else stands in front of the light --}}
-    .gk-lights #gp-header :is(.gk-head-logo, .gk-head-tagline, .gk-head-actions, .gk-head-more-actions, .gk-head-facts, .gk-head-social, .gk-posters, .gk-dark-house) { position: relative; z-index: 1; }
+    .gk-lights #gp-header :is(.gk-came-from, .gk-head-logo, .gk-head-tagline, .gk-head-actions, .gk-head-more-actions, .gk-head-facts, .gk-head-social, .gk-posters, .gk-dark-house, .gk-head-about) { position: relative; z-index: 1; }
     html:not(.dark) .gk-lights #gp-header .gk-head-logo { box-shadow: 0 0 0 3px #fff, 0 16px 44px -8px color-mix(in srgb, var(--l1) 70%, #0b0f1a); }
 
     @include('designs.lights.poster-styles')

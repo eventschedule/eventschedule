@@ -19,12 +19,24 @@
     .gk-lights :is(#gp-header, .gk-ev-lit) .gk-sign { max-width: none; font-family: "Sign", "Red Hat Display", sans-serif; font-variation-settings: 'wght' 900; font-weight: 900; font-size: min(calc(86vw / var(--n) / .68), 17vh, 11rem); text-transform: uppercase; letter-spacing: -.045em; line-height: .86; text-align: center; white-space: nowrap; color: #fff; padding-block: .24em; margin-block: -.24em; text-shadow: 0 0 .06em #fff, 0 0 .3em var(--l2), 0 0 .9em var(--l1); }
     .gk-sign span { display: block; width: max-content; margin: -.02em auto; padding: .02em .05em .02em 0; }
     .gk-lights :is(#gp-header, .gk-ev-lit) .hm-lit .gk-sign { text-shadow: none; color: transparent; background: radial-gradient(circle at var(--sx, 50%) var(--sy, 50%), #fff 0, #fff 45%, color-mix(in srgb, var(--l2) 13%, #fff) 100%); -webkit-background-clip: text; background-clip: text; }
+    .gk-sign i { font-style: normal; }
+    .hm-lit .gk-sign i { color: #fff; }
 
     {{-- by day, in one of the light page styles: ink letters, and the light is colour on the page --}}
     html:not(.dark) .gk-lights :is(#gp-header, .gk-ev-lit) .gk-sign { color: #0b0f1a; text-shadow: 0 0 .3em var(--l2), 0 0 .9em var(--l1); }
     html:not(.dark) .gk-lights :is(#gp-header, .gk-ev-lit) .hm-lit .gk-sign { color: #0b0f1a; background: none; text-shadow: none; }
+    html:not(.dark) .hm-lit .gk-sign i { color: inherit; }
     @@media (max-width: 47.99rem) {
         .gk-mast-box { width: 91vw; height: clamp(110px, 25vh, 210px); }
+    }
+    {{-- a printer leaves the light out, and letters cut out of it would go with it. Plain ink: a
+         browser that leaves the dark ground out as well darkens it by itself --}}
+    @@media print {
+        .gk-mast-gl { display: none; }
+        .gk-mast-box { height: auto !important; }
+        .gk-sign { background: none !important; color: #fff !important; text-shadow: none !important; font-size: 2.5rem !important; line-height: 1.05 !important; white-space: normal !important; }
+        .gk-sign span { width: auto; }
+        html:not(.dark) .gk-sign { color: #0b0f1a !important; }
     }
     @@media (prefers-reduced-motion: reduce) {
         .gk-mast-gl { transition: none; }
