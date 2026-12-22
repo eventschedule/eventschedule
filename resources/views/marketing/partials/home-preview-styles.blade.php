@@ -12,8 +12,7 @@
     #hp .hm-kinds { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; }
     #hp .hm-kinds button { min-height: 44px; padding: 0 20px; border-radius: 22px; border: 2px solid var(--edge2); background: none; color: var(--on); font-size: 16px; font-variation-settings: 'wght' 700; white-space: nowrap; transition: background .15s, color .15s; }
     #hp .hm-kinds button:hover { background: color-mix(in srgb, var(--on) 10%, transparent); }
-    #hp .hm-kinds button[aria-pressed=true] { background: var(--on); border-color: var(--on); color: #fff; }
-    .dark #hp .hm-kinds button[aria-pressed=true] { color: #05070d; }
+    #hp .hm-kinds button[aria-pressed=true] { background: var(--on); border-color: var(--on); color: #05070d; }
 
     {{-- a flyer on the page: what is happening to it, in the place of the examples' buttons --}}
     #hp .hm-aid { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 26px; }
@@ -241,7 +240,7 @@
         #hp .hm-aid > div:first-of-type { width: 100%; justify-content: space-between; }
         #hp .hm-aid .hm-btn { order: -1; flex: 1 0 100%; margin-bottom: 4px; }
         #hp .hm-kept { padding-inline: 8px; }
-        #hp .hm-page { padding: 24px 0 56px; }
+        #hp .hm-page { padding: 14px 0 56px; }
         #hp .hm-page .hm-w { padding-inline: 12px; }
         #hp .hm-top { gap: 14px; margin-bottom: 14px; }
         #hp .hm-page h2 { padding-inline: 8px; font-size: clamp(30px, 9vw, 36px); }
@@ -250,6 +249,13 @@
         #hp .hm-kinds { flex: none; flex-wrap: nowrap; width: calc(100% + 24px); margin-inline: -12px; padding: 3px 20px; overflow-x: auto; scrollbar-width: none; }
         #hp .hm-kinds::-webkit-scrollbar { display: none; }
         #hp .hm-kinds button { padding: 0 15px; }
+        {{-- one row to swipe, so that the name lights up as near under its box as it can --}}
+        #hp .hm-top:has(.hm-aid[hidden]) { flex-wrap: nowrap; align-items: center; gap: 10px; margin-inline: -12px; padding: 3px 12px; overflow-x: auto; scrollbar-width: none; }
+        #hp .hm-top:has(.hm-aid[hidden])::-webkit-scrollbar { display: none; }
+        #hp .hm-top:has(.hm-aid[hidden]) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        #hp .hm-top:has(.hm-aid[hidden]) .hm-pick { flex: none; }
+        #hp .hm-top:has(.hm-aid[hidden]) .hm-pick button { padding: 0 14px; }
+        #hp .hm-top:has(.hm-aid[hidden]) .hm-kinds { width: auto; margin: 0; padding: 0; overflow: visible; }
         #hp .hm-frame { --in: 16px; border-radius: 18px; }
         #hp .hm-adr { padding: 13px 16px; font-size: 15px; }
         #hp .hm-mast { gap: 18px; padding-block: 26px 22px; }

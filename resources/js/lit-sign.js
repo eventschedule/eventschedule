@@ -136,11 +136,11 @@ export function fitName(el, name, most = 2, tag = 'span', least = 0) {
 
 const VERTEX = '#version 300 es\nin vec2 v;void main(){gl_Position=vec4(v,0,1);}';
 
-// m the mask, r the canvas, s the lamp, t time, p power, fl where a wet floor begins (0: none),
+// m the mask, r the canvas, s the lamp, t time, p power,
 // a b c the three colours, day 0 at night and 1 by day, gd the ground of a page by day.
 const FRAGMENT = `#version 300 es
 precision highp float;
-uniform sampler2D m; uniform vec2 r, s; uniform float t, p, fl, day; uniform vec3 a, b, c, gd; out vec4 o;
+uniform sampler2D m; uniform vec2 r, s; uniform float t, p, day; uniform vec3 a, b, c, gd; out vec4 o;
 float h(vec2 q) { q = fract(q * vec2(123.34, 456.21)); q += dot(q, q + 45.32); return fract(q.x * q.y); }
 float n(vec2 q) {
     vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f);
@@ -149,17 +149,12 @@ float n(vec2 q) {
 float fog(vec2 q) { return n(q) * .55 + n(q * 2.1 + 7.) * .3 + n(q * 4.3 + 3.) * .15; }
 void main() {
     vec2 u = gl_FragCoord.xy / r; u.y = 1. - u.y;
-    float as = r.x / r.y, dim = 1.; vec2 q = u;
-    if (fl > 0. && u.y > fl) {
-        float d = u.y - fl; q.y = fl - d * 1.15;
-        q.x += (n(vec2(u.x * 9., d * 90. - t * .5)) - .5) * .05 * smoothstep(0., .25, d) + (n(vec2(u.x * 70., d * 260.)) - .5) * .008;
-        dim = .62 * exp(-d * 2.6);
-    }
+    float as = r.x / r.y;
     float j = h(gl_FragCoord.xy * .013 + fract(t * .37)); const int N = STEPS;
-    vec2 d = (s - q) * .94 / float(N), x = q + d * j; float w = 1., z = 0.;
+    vec2 d = (s - u) * .94 / float(N), x = u + d * j; float w = 1., z = 0.;
     for (int i = 0; i < N; i++) { z += textureLod(m, x, 1.6).r * w; w *= .957; x += d; }
     z /= float(N) * .42;
-    float g = textureLod(m, q, 3.5).r * .3 + textureLod(m, q, 5.).r * .4 + textureLod(m, q, 6.5).r * .6;
+    float g = textureLod(m, u, 3.5).r * .3 + textureLod(m, u, 5.).r * .4 + textureLod(m, u, 6.5).r * .6;
     vec2 e = vec2(u.x * as, u.y);
     float f = fog(e * 2.2 + vec2(t * .05, -t * .09)), f2 = fog(e * 5. + vec2(-t * .12, t * .04) + f);
     float k = smoothstep(.12, .88, u.x + (f - .5) * .7);
@@ -169,7 +164,7 @@ void main() {
     vec3 sun = mix(gd, hue, min(.94, 1. - exp(-(ray * 1.9 + g * 1.25) * p)));
     col = pow(col, vec3(1.75));
     vec3 l = col * ray * 2.3 + col * g * g * 1.7 + vec3(1.) * pow(min(z, 1.5), 3.4) * .3 + vec3(1.) * pow(g, 4.) * .5;
-    l *= p * dim; l = 1. - exp(-l * 1.35);
+    l *= p; l = 1. - exp(-l * 1.35);
     l += vec3(.016, .024, .047); l += (h(gl_FragCoord.xy * .021 + fract(t)) - .5) * .022;
     sun += (h(gl_FragCoord.xy * .021 + fract(t)) - .5) * .012;
     o = vec4(mix(l, sun, day), 1);
@@ -179,8 +174,7 @@ export class Light {
     /**
      * @param el      what carries .hm-lit while the light runs, and what a pointer moves the lamp over
      * @param options sign, canvas; colours: three hex colours; lines(): the most lines of the sign;
-     *                floor: a wet floor under the letters; quality: canvas pixels to a CSS pixel;
-     *                still: jump to the end of every change; keep: the picture will be read back
+     *                quality: canvas pixels to a CSS pixel; still: jump to the end of every change
      */
     constructor(el, options) {
         this.el = el;
@@ -232,13 +226,13 @@ export class Light {
             return;
         }
         this.asked = true;
-        const gl = this.canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: !!this.options.keep });
+        const gl = this.canvas.getContext('webgl2', { alpha: false, antialias: false });
         const program = gl && this.program(gl);
         if (!program) {
             return;
         }
         this.uniforms = {};
-        'm r s t p fl a b c day gd'.split(' ').forEach((name) => { this.uniforms[name] = gl.getUniformLocation(program, name); });
+        'm r s t p a b c day gd'.split(' ').forEach((name) => { this.uniforms[name] = gl.getUniformLocation(program, name); });
         this.mask = document.createElement('canvas').getContext('2d');
         this.gl = gl;
         this.stale = true;
@@ -297,20 +291,17 @@ export class Light {
         let x = 0;
         let y = 0;
         let count = 0;
-        let lowest = 0;
         const middles = [];
         this.letters((text, left, base, line) => {
             this.write(mask, text, left, base);
             x += (line.left + line.width / 2 - box.left) / width;
             y += (line.top + line.height / 2 - box.top) / height;
-            lowest = base;
             middles.push((line.top + line.height / 2 - box.top) / height);
             count++;
         });
         this.middle = [x / count, y / count];
         // A lamp at the letters' edge would throw no light past it, and end the picture in a line.
         this.reach = [Math.min(...middles), Math.max(...middles)];
-        this.floor = this.options.floor ? (lowest + this.fontSize() * 0.1) / height : 0;
 
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask.canvas);
         gl.generateMipmap(gl.TEXTURE_2D);
@@ -387,7 +378,6 @@ export class Light {
         gl.uniform2f(u.s, ...this.lamp);
         gl.uniform1f(u.t, t % 600);
         gl.uniform1f(u.p, this.power + (this.options.still ? 0 : this.kick));
-        gl.uniform1f(u.fl, this.floor);
         gl.uniform3f(u.a, ...this.now[0]);
         gl.uniform3f(u.b, ...this.now[1]);
         gl.uniform3f(u.c, ...this.now[2]);
@@ -395,44 +385,4 @@ export class Light {
         gl.uniform3f(u.gd, ...this.ground);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
-}
-
-/** The sign as a picture to keep: 1080 by 1350, their name in their light. */
-export async function picture(name, colours) {
-    const stage = document.createElement('div');
-    stage.style.cssText = 'position:fixed;left:-2000px;top:0;width:540px;height:675px';
-    const canvas = document.createElement('canvas');
-    canvas.className = 'hm-gl';
-    const box = document.createElement('div');
-    box.style.cssText = 'position:absolute;left:30px;top:120px;width:480px;height:300px;display:grid;place-content:center';
-    const sign = document.createElement('div');
-    sign.className = 'hm-sign';
-    box.append(sign);
-    stage.append(canvas, box);
-    document.querySelector('.hm').append(stage);
-
-    const light = new Light(stage, { sign, canvas, colours, floor: true, quality: 2, still: true, keep: true });
-    light.wake();
-    fitName(sign, name, 3);
-    light.size();
-    light.aim = [light.middle[0] + 0.08, light.middle[1]];
-    light.draw(performance.now(), 0.016);
-
-    const out = document.createElement('canvas');
-    out.width = 1080;
-    out.height = 1350;
-    const x = out.getContext('2d');
-    x.drawImage(canvas, 0, 0, 1080, 1350);
-    x.scale(2, 2);
-    x.fillStyle = '#fff';
-    light.type(x);
-    light.letters((text, left, base) => light.write(x, text, left, base));
-    x.letterSpacing = '0px';
-    x.textAlign = 'center';
-    x.font = '700 19px "Sign", sans-serif';
-    x.fillText('Doors open soon', 270, 622);
-    stage.remove();
-    light.gl.getExtension('WEBGL_lose_context')?.loseContext();
-
-    return new Promise((done) => { out.toBlob(done, 'image/png'); });
 }

@@ -172,8 +172,7 @@ function eventFrom(value, url) {
  * @param page   the homepage's element
  * @param urls   read, keep and the captcha's site key (window.HomePage.flyer)
  * @param shell  what the page does with it: show(flyer, event, from), update(event), written(): it
- *               has been read, off(), name(text), touched(): somebody is at the page, still: no
- *               motion, current() -> { name, design, colours }
+ *               has been read, off(), name(text), still: no motion, current() -> { name, design, colours }
  */
 export function initFlyer(page, urls, shell) {
     const one = (selector) => page.querySelector(selector);
@@ -226,7 +225,6 @@ export function initFlyer(page, urls, shell) {
 
     function change(word) {
         shut(false);
-        shell.touched();
         edited = word;
         word.classList.add('is-open');
         all('[data-hm-pane]').forEach((pane) => { pane.hidden = pane.dataset.hmPane !== word.dataset.hmEdit; });

@@ -5,8 +5,8 @@
      section of the fees. The script sets them (App\View\Marketing\HomePage::LOOKS); the first look is
      written here. A button is --f1 or white, and nothing on the page is the brand's blue.
 
-     THE GROUND. The sign, the real events, the prices and the close are night on any site (.hm-night);
-     the sections between (.hm-field) are night on a dark site and pale on a light one.
+     THE GROUND. Night on any site (.hm-night), but for the poster (.hm-field), which is pale on a light
+     one. The fees stand on the light itself.
 
      THE SIGN. The letters are drawn twice (designs/lights/sign-font). An element with .hm-lit has its light running; without it the letters glow by
      text-shadow, which is all a browser with no WebGL gets. --}}
@@ -78,29 +78,16 @@
         #hp .hm-bar .hm-btn { min-height: 50px; }
     }
 
-    {{-- ---- 1. The sign ---- --}}
-    #hp .hm-hero { position: relative; overflow: hidden; padding-bottom: clamp(48px, 6vw, 88px); }
-    {{-- the light fades before the words end --}}
-    #hp .hm :is(.hm-hero, .hm-close) canvas.hm-gl { bottom: auto; height: calc(var(--sign) + 210px); -webkit-mask: linear-gradient(#000 62%, transparent); mask: linear-gradient(#000 62%, transparent); }
-    #hp .hm-hero { --sign: clamp(170px, min(20vw, 36svh), 300px); }
-    #hp .hm-hero .hm-box { position: relative; z-index: 1; height: var(--sign); margin: 18px var(--pad); display: flex; align-items: center; justify-content: center; container-type: size; }
-    {{-- What the script's fitName() comes to for "Your name" (2.884em and 5.761em wide, lines of .86em), so
-         that the sign does not move when it takes over: two lines, or one where the box is wide enough. --}}
-    #hp .hm-hero .hm-sign { font-size: min(58.14cqh, 34.15cqw); }
-    @@container (min-aspect-ratio: 17/5) {
-        #hp .hm-hero .hm-sign:not([style]) { font-size: min(116.28cqh, 17.1cqw); }
-        #hp .hm-hero .hm-sign:not([style]) span { display: inline; }
-        #hp .hm-hero .hm-sign:not([style]) span + span::before { content: " "; }
-    }
-    #hp .hm-foh { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(32px, 5vw, 72px); align-items: start; padding-inline: var(--pad); }
+    {{-- ---- 1. The headline and the box ---- --}}
+    #hp .hm-hero { position: relative; padding-block: clamp(32px, 4.2vw, 60px) clamp(22px, 2.6vw, 36px); }
+    #hp .hm-foh { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); gap: 32px clamp(32px, 4.4vw, 64px); align-items: center; padding-inline: var(--pad); }
     #hp .hm-claim { min-width: 0; }
-    #hp .hm h1 { font-size: clamp(36px, 3.55vw, 52px); line-height: 1.05; letter-spacing: -.035em; font-variation-settings: 'wght' 800; }
+    #hp .hm h1 { font-size: clamp(38px, 4.2vw, 62px); line-height: 1.02; letter-spacing: -.04em; font-variation-settings: 'wght' 800; }
     #hp .hm h1 span { display: block; }
     #hp .hm-lead p { font-size: 20px; line-height: 1.5; color: #c9d3e3; margin-top: 22px; max-width: 32em; text-wrap: pretty; }
     #hp .hm-claim label { display: block; font-variation-settings: 'wght' 700; margin-bottom: 10px; }
     #hp .hm-claim .hm-under { flex-wrap: wrap; margin-top: 14px; }
     #hp .hm-claim .hm-lamps { margin-right: -11px; }
-    #hp .hm-see { display: none; }
     {{-- the flyer: the second way in, and it looks like the second --}}
     #hp .hm-claim .hm-drop { position: relative; display: flex; align-items: center; gap: 18px; margin: 14px 0 0; padding: 14px 18px; border: 2px dashed #5d6b83; border-radius: 12px; line-height: 1.5; cursor: pointer; transition: border-color .2s, background .2s; }
     #hp .hm-drop:hover { border-color: #8896ad; background: rgba(136, 150, 173, .1); }
@@ -117,18 +104,24 @@
         #hp .hm-foh { grid-template-columns: minmax(0, 1fr); }
     }
     @@media (max-width: 760px) {
-        {{-- while a name is typed, the sign it lights stands right over the box, clear of the keyboard --}}
-        #hp .is-naming :is(.hm-lead, .hm-foh .hm-drop) { display: none; }
-        #hp .hm-see:not([hidden]) { display: inline-flex; font-size: 17px; margin-top: 8px; }
+        {{-- while a name is typed, the sign it lights stands right under the box, clear of the keyboard --}}
+        #hp .is-naming :is(.hm-lead, .hm-foh .hm-drop),
+        #hp .hm:has(#hm-name:focus) :is(.hm-foh .hm-under, .hm-top) { display: none; }
+        #hp .is-naming .hm-hero { padding-block: 14px 6px; }
+        #hp .is-naming .hm-foh .hm-nb { flex-direction: row; }
+        #hp .is-naming .hm-foh .hm-nb input { flex: 1; width: auto; }
+        #hp .is-naming .hm-foh .hm-nb .hm-btn { width: auto; padding: 0 16px; font-size: 17px; }
         {{-- a first visit's cookie question waits until the page is moved (home-hero-picker) --}}
         html.hm-first-look [data-cookie-consent] { display: none; }
         #hp .hm h1 { font-size: clamp(28px, 8.4vw, 36px); }
-        #hp .hm-hero { --sign: clamp(130px, 20svh, 172px); padding-bottom: 36px; }
-        #hp .hm-hero .hm-box { margin: 22px 14px 18px; }
+        #hp .hm-hero { padding-block: 22px 8px; }
         #hp .hm-foh { gap: 20px; }
         #hp .hm-lead p { font-size: 18px; margin-top: 10px; }
         #hp .hm-claim .hm-lamps { margin-inline: -11px; }
-        #hp .hm-drop-pick { display: none; }
+        #hp .hm-drop-pick,
+        #hp .hm-drop-say > span { display: none; }
+        #hp .hm-claim .hm-drop { gap: 14px; margin-top: 8px; padding: 8px 14px; }
+        #hp .hm-drop-art { width: 28px; height: 36px; }
     }
 
     {{-- a flyer held over the page: the whole window is the box --}}
@@ -166,13 +159,13 @@
     #hp .hm-st-one small { display: block; margin-top: 4px; font-size: 16px; line-height: 1.5; color: #b3bfd1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     {{-- theirs --}}
     #hp .hm-st-mine { flex: none; width: 241px; }
-    #hp .hm-st-card { display: block; height: var(--H); padding: 18px; border: 3px solid #fff; border-radius: 6px; background: var(--night); box-shadow: 0 0 34px var(--f1); overflow: hidden; transition: box-shadow .2s; }
-    #hp .hm-st-mine:hover .hm-st-card { box-shadow: 0 0 60px 4px var(--f1); }
+    #hp .hm-st-card { display: block; height: var(--H); padding: 20px; border-radius: 6px; background: var(--f1); overflow: hidden; transition: box-shadow .2s; }
+    #hp .hm-st-mine:hover .hm-st-card { box-shadow: 0 0 0 3px #fff; }
     #hp .hm-st-card .hm-hold { height: 100%; display: flex; align-items: center; justify-content: center; }
-    #hp .hm-st-card .hm-nm { font-size: 68px; text-align: center; color: #fff; text-shadow: 0 0 .05em var(--l2), 0 0 .16em var(--l2), 0 0 .5em var(--l1); }
+    #hp .hm-st-card .hm-nm { font-size: 68px; text-align: center; color: #05070d; }
     #hp .hm-st-card .hm-nm b { margin-inline: auto; }
     #hp .hm-st-card img { display: none; }
-    #hp .is-own .hm-st-card { padding: 0; }
+    #hp .is-own .hm-st-card { padding: 0; background: var(--night); }
     #hp .is-own .hm-st-card .hm-hold { display: none; }
     #hp .is-own .hm-st-card img { display: block; width: 100%; height: 100%; object-fit: contain; }
     #hp .hm-st-mine .hm-tl { min-height: 32px; font-size: 16px; }
@@ -299,16 +292,11 @@
     }
 
     {{-- ---- 7. Leave the lights on ---- --}}
-    #hp .hm-close { --sign: clamp(170px, min(24vw, 42svh), 350px); position: relative; overflow: hidden; padding: clamp(20px, 3vw, 40px) 0 clamp(56px, 7.6vw, 112px); }
-    #hp .hm-close .hm-box { position: relative; z-index: 1; height: var(--sign); margin: 0 var(--pad) 32px; display: flex; align-items: center; justify-content: center; }
-    #hp .hm-close .hm-sign { font-size: clamp(56px, 13vw, 190px); }
-    #hp .hm-close .hm-claim { position: relative; z-index: 1; width: min(600px, 100% - 40px); margin-inline: auto; }
-    #hp .hm-close h2 { font-size: clamp(38px, 4.4vw, 62px); text-align: center; margin-bottom: 28px; }
-    #hp .hm .hm-save { display: none; }
-    #hp .hm-lit .hm-claim .hm-save { display: inline-flex; }
-    @@media (max-width: 760px) {
-        #hp .hm-close { --sign: clamp(130px, 20svh, 172px); }
-        #hp .hm-close .hm-box { margin: 10px 14px 34px; }
+    #hp .hm-close { padding: clamp(72px, 10vw, 150px) 0 clamp(80px, 11vw, 164px); border-top: 1px solid var(--rule); }
+    #hp .hm-close .hm-claim { width: min(640px, 100% - 40px); margin-inline: auto; }
+    #hp .hm-close h2 { font-size: clamp(44px, 6.4vw, 92px); line-height: .98; letter-spacing: -.045em; font-variation-settings: 'wght' 900; text-align: center; margin: 0 -100px 36px; }
+    @@media (max-width: 900px) {
+        #hp .hm-close h2 { margin-inline: 0; }
     }
 
     {{-- ---- The film ---- --}}

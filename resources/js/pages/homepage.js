@@ -1,12 +1,11 @@
 /*
- * The marketing homepage. A visitor's name is lit up as a sign,
- * and that name, its light and what they put on run through every section below and onto every
- * sign-up link (?schedule=, ?look=, ?design=), where their first schedule starts as them.
+ * The marketing homepage. A visitor's name is lit up as a sign on the page it makes, and that
+ * name, its light and what they put on run through every section below and onto every sign-up link (?schedule=, ?look=, ?design=), where their first schedule starts as them.
  *
  * Plain DOM script over finished server markup: everything typed reaches the page as textContent.
  * With motion off nothing moves by itself, and a change is drawn once.
  */
-import { Light, clamp, fitName, font, picture } from '../lit-sign.js';
+import { Light, clamp, fitName, font } from '../lit-sign.js';
 import { initFlyer } from './homepage/flyer.js';
 import { Room } from './homepage/room.js';
 import { initStreet } from './homepage/street.js';
@@ -24,12 +23,11 @@ const say = (selector, text, root = page) => all(selector, root).forEach((el) =>
     }
 });
 
-// `lent` is a name the sign tries on by itself until somebody touches the page.
-const state = { name: '', lent: '', kind: '', look: '', lookChosen: false, design: 'lights' };
+const state = { name: '', kind: '', look: '', lookChosen: false, design: 'lights' };
 // Their flyer, while one is on the page (homepage/flyer.js), and its event.
 let flyer = null;
 let own = null;
-const shown = () => state.name.trim() || state.lent || 'Your name';
+const shown = () => state.name.trim() || 'Your name';
 
 // The address sign-up accepts (RegisteredUserController::create()): letters, digits and single
 // hyphens, thirty at most, never one at either end. A long name ends at a whole word.
@@ -142,8 +140,7 @@ function drawName() {
     all('[data-hm-nm]').forEach((el) => fitName(el, shown(), 4, 'b'));
     say('[data-hm-shown]', shown());
     say('[data-hm-letter]', Array.from(shown())[0].toUpperCase());
-    say('[data-hm-slug]', slugOf(name || state.lent) || 'your-name');
-    one('[data-hm-see]').hidden = !name;
+    say('[data-hm-slug]', slugOf(name) || 'your-name');
     all('[data-hm-name]').forEach((input) => {
         if (input !== document.activeElement) {
             input.value = state.name;
@@ -202,7 +199,6 @@ function relight(from, change) {
 }
 
 function chooseLook(look, from) {
-    stopTour();
     state.lookChosen = true;
     if (look === state.look) {
         pointLinks();
@@ -351,7 +347,6 @@ function swapOwn(on) {
 
 const shell = {
     show({ colours, day, ratio }, event, from) {
-        stopTour();
         hush();
         closeTicket();
         data.looks[OWN] = { lights: colours, day };
@@ -376,7 +371,7 @@ const shell = {
             drawLook(OWN);
             drawName();
             one(small.matches ? '[data-hm-aid]' : '[data-hm-top]').scrollIntoView({ block: 'start', behavior: 'instant' });
-            const mast = lights[1];
+            const [mast] = lights;
             mast.wake();
             mast.stale = true;
         });
@@ -385,10 +380,9 @@ const shell = {
     written() {
         page.classList.remove('is-reading');
         page.classList.add('is-written');
-        lights[1].kick = 1.1;
+        lights[0].kick = 1.1;
         setTimeout(() => page.classList.remove('is-written'), 1800);
     },
-    touched: stopTour,
     still,
     off() {
         own = null;
@@ -410,54 +404,6 @@ const shell = {
     current: () => ({ name: state.name.trim(), design: state.design, colours: data.looks[state.look].lights }),
 };
 
-/* ---- While nobody has touched the page, the sign tries on a few names, once, and stops at theirs ---- */
-
-let tour = [['Still Water Yoga', 'lagoon'], ['Laugh Cellar', 'ember'], ['Sunday Market', 'meadow'], ['', '']];
-let tourTimer = 0;
-
-function stopTour() {
-    clearTimeout(tourTimer);
-    tour = null;
-    if (state.lent) {
-        state.lent = '';
-        drawName();
-    }
-}
-
-function initTour() {
-    if (still) {
-        return;
-    }
-    const first = state.look;
-    const next = () => {
-        if (!tour) {
-            return;
-        }
-        const [name, look] = tour.shift();
-        state.lent = name;
-        drawLook(look || first);
-        lights[0].kick = 1.1;
-        drawName();
-        if (tour.length) {
-            tourTimer = setTimeout(next, 1500);
-        } else {
-            tour = null;
-        }
-    };
-    tourTimer = setTimeout(next, 2200);
-    ['pointerdown', 'keydown'].forEach((press) => window.addEventListener(press, () => tour && stopTour(), { once: true, capture: true }));
-    // It stops as soon as the first screen is left: the names below it are the visitor's.
-    new IntersectionObserver((entries, watch) => {
-        if (entries[entries.length - 1].intersectionRatio < 0.6) {
-            watch.disconnect();
-            if (tour) {
-                stopTour();
-                drawLook(first);
-            }
-        }
-    }, { threshold: [0, 0.6] }).observe(lights[0].el);
-}
-
 /* ---- The page works: press a poster and somebody has bought a ticket. Tear it and they are in. ---- */
 
 const ticket = one('[data-hm-ticket]');
@@ -478,7 +424,6 @@ function closeTicket() {
 
 function sell(button) {
     const event = own || shownEvents()[button.dataset.hmEvent];
-    stopTour();
     closeTicket();
     hush();
     if (event.price === 'venue') {
@@ -763,7 +708,7 @@ function barIsInTheWay() {
     const top = window.innerHeight - bar.offsetHeight - 32;
     const left = window.innerWidth - bar.offsetWidth - 112;
 
-    return all('h2, h3, p, dd, td, tbody th, input, summary, a, button, .hm-lum, .hm-close .hm-box').some((el) => !bar.contains(el) && !el.classList.contains('hm-vh')
+    return all('h2, h3, p, dd, td, tbody th, input, summary, a, button, .hm-lum').some((el) => !bar.contains(el) && !el.classList.contains('hm-vh')
         && over(el, top, left) && getComputedStyle(el).visibility !== 'hidden');
 }
 
@@ -840,8 +785,7 @@ function initAdminPills() {
 
 function initNames() {
     all('[data-hm-name]').forEach((input) => {
-        input.addEventListener('focus', stopTour);
-        // On a phone the keyboard leaves room for the sign and the box, and nothing between them.
+        // On a phone the keyboard leaves room for the box and the sign under it, and nothing between them.
         // Put back only when no name was typed, and not under a finger on its way to the button.
         if (input.id === 'hm-name') {
             input.addEventListener('focus', () => {
@@ -857,7 +801,6 @@ function initNames() {
             }, 400));
         }
         input.addEventListener('input', () => {
-            stopTour();
             state.name = input.value;
             lights.forEach((light) => { light.kick = 0.7; });
             drawName();
@@ -883,13 +826,11 @@ function initPresses() {
             chooseLook(looks[(looks.indexOf(state.look) + 1) % looks.length], el);
         },
         '[data-hm-kind]': (el) => {
-            stopTour();
             drawKind(el.dataset.hmKind);
         },
         '[data-hm-event]': sell,
         '[data-hm-ticket-close]': closeTicket,
         '[data-hm-design]': (el) => {
-            stopTour();
             relight(el, () => drawDesign(el.dataset.hmDesign));
         },
         '[data-hm-skin]': (el) => drawSkin(el.dataset.hmSkin),
@@ -905,7 +846,6 @@ function initPresses() {
         '[data-hm-social]': (el) => did(`This opens your ${el.dataset.hmSocial}.`),
         '[data-hm-mail]': () => did('They are on your list, and hear about your next date by email.'),
         '[data-hm-time]': (el) => {
-            stopTour();
             closeTicket();
             all('[data-hm-time]').forEach((other) => other.setAttribute('aria-pressed', String(other === el)));
             did(`Booked for ${el.textContent}. That time is off your page now.`);
@@ -919,16 +859,7 @@ function initPresses() {
                 input.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
             }
         },
-        '[data-hm-save]': async () => {
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(await picture(shown(), data.looks[state.look].lights));
-            link.download = (slugOf(state.name) || 'your-name') + '-in-lights.png';
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-        },
     };
-    // The picture is the light's: without WebGL there is none to keep.
-    one('[data-hm-save]').hidden = !document.createElement('canvas').getContext('webgl2');
     page.addEventListener('click', (event) => {
         Object.keys(presses).forEach((selector) => {
             const el = event.target.closest(selector);
@@ -942,9 +873,7 @@ function initPresses() {
 function init() {
     [state.look] = Object.keys(data.looks);
     [state.kind] = Object.keys(data.kinds);
-    addLight(one('.hm-hero'), { lines: () => (small.matches ? 3 : 2) });
     addLight(one('.hm-mast'), { lines: () => 2 });
-    addLight(one('.hm-close'), { lines: () => (small.matches ? 3 : 2), floor: true });
     initRoom();
     flyer = initFlyer(page, data.flyer, shell);
     // With a flyer on the page, every way to sign-up takes it along.
@@ -967,14 +896,10 @@ function init() {
     const kept = all('[data-hm-name]').find((input) => input.value);
     if (kept) {
         state.name = kept.value;
-        tour = null;
     }
     document.fonts.load(font(100), 'A').catch(() => {}).then(() => {
         drawName();
         watch();
-        if (tour) {
-            initTour();
-        }
         let width = window.innerWidth;
         let timer = 0;
         window.addEventListener('resize', () => {

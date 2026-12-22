@@ -1,9 +1,7 @@
-{{-- The first screen: a name lit up as a sign, and one first step, the box that changes it. A flyer
-     is the quieter second way in, beneath. The sign itself is hidden from a screen reader, which
-     gets the headline, the label and the address instead. The headline is HeroExperiment's. --}}
-<section class="hm-hero hm-night" id="top" data-hm-lit>
-    <canvas class="hm-gl" aria-hidden="true"></canvas>
-    <div class="hm-box" aria-hidden="true"><div class="hm-sign"><span>Your</span><span>Name</span></div></div>
+{{-- The first screen: the headline, and one first step, the box for a name. What is typed lights up on
+     the page right under it (home-page), which is the only place on the homepage with the light. A
+     flyer is the quieter second way in, beneath. The headline is HeroExperiment's. --}}
+<section class="hm-hero hm-night" id="top">
     <div class="hm-foh">
         <div class="hm-lead">
             <h1>
@@ -32,7 +30,6 @@
                 <input id="hm-name" type="text" data-hm-name maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Your studio, club or band">
                 <a class="hm-btn" href="{{ $home['signUp'] }}" data-hm-keep>Start free</a>
             </div>
-            <a class="hm-tl hm-see" href="#how-it-works" data-hm-see hidden>See your page</a>
             <div class="hm-under">
                 <bdi dir="ltr"><b data-hm-slug>your-name</b>{{ $home['suffix'] }}</bdi>
                 @include('marketing.partials.home-lamps')

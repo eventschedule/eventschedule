@@ -487,6 +487,26 @@ class HomepageTest extends TestCase
     }
 
     /** What moves by itself does so only behind the class a visitor who asked for less never gets. */
+    /** The light is on the page the name makes and nowhere else, or the second one is a repeat of the first. */
+    public function test_the_name_is_lit_in_one_place(): void
+    {
+        $x = $this->xpath();
+
+        $this->assertSame(1, $x->query('//canvas[contains(@class, "hm-gl")]')->length);
+        $this->assertSame(1, $x->query('//section[@id="how-it-works"]//div[@data-hm-lit]//div[contains(@class, "hm-sign")]')->length);
+        $this->assertSame(1, $x->query('//div[contains(@class, "hm-sign")]')->length);
+        $this->assertSame(1, substr_count($this->script(), 'addLight(one('));
+    }
+
+    /** The name and the colour are the visitor's: they change when somebody types or presses, never by themselves. */
+    public function test_the_name_and_its_colour_never_change_by_themselves(): void
+    {
+        $script = $this->script();
+
+        $this->assertStringNotContainsString('Tour', $script);
+        $this->assertDoesNotMatchRegularExpression('/set(?:Timeout|Interval)\([^;]*(?:drawLook|drawName|chooseLook)/', $script);
+    }
+
     public function test_nothing_moves_for_a_visitor_who_asked_for_less_motion(): void
     {
         $styles = implode("\n", array_map(fn ($file) => File::get(resource_path('views/marketing/partials/'.$file.'.blade.php')), ['home-styles', 'home-preview-styles']));
@@ -497,7 +517,7 @@ class HomepageTest extends TestCase
         }
 
         $script = $this->script();
-        foreach (['frame', 'initTour', 'initPoster', 'initRoom'] as $function) {
+        foreach (['frame', 'initPoster', 'initRoom'] as $function) {
             $this->assertSame(1, preg_match('/^function '.$function.'\(.*?^\}/ms', $script, $body));
             $this->assertMatchesRegularExpression('/\bstill\b/', $body[0], "{$function}() does not ask");
         }

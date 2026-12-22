@@ -33,6 +33,7 @@ pre-flight, P9 to P11 are v1.0.132's, and steps 1 to 9 are v1.0.130's runbook.
 
 | Version | Tagged | What it needs from you |
 |---|---|---|
+| [Unreleased](#unreleased-the-homepages-lit-name-in-one-place-2026-12-22) | not yet | Nothing; after: purge `/` |
 | [Released](#released-the-homepage-written-again-2026-12-22) | live 2026-12-22 | `migrate` (one column); before: note the Homepage test card's numbers; after: purge `/`, then try the page on a phone |
 | [Unreleased](#unreleased-the-participants-tab-booking-details-issue-142-2026-11-28) | not yet | One migration (in the start command); check the Space grants no public read; after: upload a PDF on a test venue's participant and refuse a 6 MB file |
 | [Unreleased](#unreleased-guest-portal-redesign-2026-11-22) | not yet | One migration (in the start command); after: look at a schedule page, an event page and a checkout on a phone and a laptop |
@@ -116,6 +117,13 @@ included.
 
 A new secret goes in the console as an **encrypted, app-level** variable, never in a stored spec
 file.
+
+## Unreleased: the homepage's lit name in one place (2026-12-22)
+
+**What ships:** the name is lit on the example page only, which moves up into the first screen under
+the headline and the box; the header and the close have none, and the place kept for theirs among the
+real events is a flat colour. Names and colours no longer change by themselves. "Save the picture" is
+gone with the sign it saved. No migration, no env. After: purge `/` in Cloudflare (or wait ten minutes).
 
 ## Released: the homepage, written again (2026-12-22)
 
