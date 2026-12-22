@@ -69,6 +69,12 @@ class ScheduleRequestsJourneyTest extends DuskTestCase
         return $browser->script('return '.$expression.';')[0];
     }
 
+    /** What the browser reported as uncaught since it was last asked, while the page was loading included. */
+    private function uncaught(Browser $browser): array
+    {
+        return array_values(array_map(fn ($entry) => $entry['message'], array_filter($browser->driver->manage()->getLog('browser'), fn ($entry) => $entry['level'] === 'SEVERE' && str_contains($entry['message'], 'Uncaught'))));
+    }
+
     /** Presses a switch or a radio button as a click does, and nothing if it stands as asked already. */
     private function set(Browser $browser, string $id, bool $on): void
     {
@@ -157,7 +163,10 @@ class ScheduleRequestsJourneyTest extends DuskTestCase
             $this->assertSame(['require_account', 'require_approval', 'request_terms'], $this->shown($browser));
 
             // An event schedule's guests always get the booking form, whatever is stored about accounts.
+            // Its page has none of the parts about accounts and approval, and opens with no error for it.
+            $this->uncaught($browser);
             $this->open($browser, 'talentsched', 'engagement-tab-requests');
+            $this->assertSame([], $this->uncaught($browser));
             $this->assertSame(['booking_form', 'request_terms'], $this->shown($browser));
             $this->set($browser, 'accept_requests', false);
             $this->assertSame([], $this->shown($browser));
@@ -325,15 +334,15 @@ class ScheduleRequestsJourneyTest extends DuskTestCase
             $this->assertSame($this->js($browser, 'document.querySelector("meta[name=\"csrf-token\"]").content'), $call['headers']['X-CSRF-TOKEN']);
             $this->assertSame(['category_id' => '2'], json_decode($call['body'], true));
 
-            $browser->script('window.__answer({ success: false, message: "Not <this> one" });');
-            $browser->pause(100);
-            $this->assertSame(['button' => '', 'words' => $words, 'busy' => false, 'result' => '', 'says' => 'Not <this> one', 'look' => $red], $this->category($browser));
-
-            $put($browser);
-            $this->assertSame('none', $this->category($browser)['result'], 'asked again, the last answer goes');
             $browser->script('window.__fail();');
             $browser->pause(100);
             $this->assertSame(['button' => '', 'words' => $words, 'busy' => false, 'result' => '', 'says' => 'The line is down', 'look' => $red], $this->category($browser));
+
+            $put($browser);
+            $this->assertSame('none', $this->category($browser)['result'], 'asked again, the last answer goes');
+            $browser->script('window.__answer({ success: false, message: "Not <this> one" });');
+            $browser->pause(100);
+            $this->assertSame(['button' => '', 'words' => $words, 'busy' => false, 'result' => '', 'says' => 'Not <this> one', 'look' => $red], $this->category($browser));
 
             // Another choice clears what was said; the real server then does it.
             $this->choose($browser, '3');
