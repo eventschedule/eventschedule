@@ -1,10 +1,12 @@
 {{-- The first screen: the headline, and one first step, the box for a name. What is typed lights up on
      the page right under it (home-page), which is the only place on the homepage with the light. A
-     flyer is the quieter second way in, beneath. The headline is HeroExperiment's. --}}
+     flyer is the quieter second way in, beneath. The headline is HeroExperiment's; the line above it is the page's search
+     keyword (config/marketing_keywords.php), whatever the headline says. --}}
 <section class="hm-hero hm-night" id="top">
     <div class="hm-foh">
         <div class="hm-lead">
             <h1>
+                <x-marketing.hero-eyebrow class="hm-free">Free event calendar. No credit card.</x-marketing.hero-eyebrow>
                 <span data-hero="l1">{{ $hero['default']['line1'] }}</span>
                 <span data-hero="l2">{{ $hero['default']['line2'] }}</span>
             </h1>

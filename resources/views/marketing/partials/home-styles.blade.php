@@ -84,6 +84,7 @@
     #hp .hm-claim { min-width: 0; }
     #hp .hm h1 { font-size: clamp(38px, 4.2vw, 62px); line-height: 1.02; letter-spacing: -.04em; font-variation-settings: 'wght' 800; }
     #hp .hm h1 span { display: block; }
+    #hp .hm h1 .hm-free { margin-bottom: 14px; font-size: 18px; line-height: 1.4; letter-spacing: 0; font-variation-settings: 'wght' 600; color: var(--f1); }
     #hp .hm-lead p { font-size: 20px; line-height: 1.5; color: #c9d3e3; margin-top: 22px; max-width: 32em; text-wrap: pretty; }
     #hp .hm-claim label { display: block; font-variation-settings: 'wght' 700; margin-bottom: 10px; }
     #hp .hm-claim .hm-under { flex-wrap: wrap; margin-top: 14px; }
@@ -114,6 +115,7 @@
         {{-- a first visit's cookie question waits until the page is moved (home-hero-picker) --}}
         html.hm-first-look [data-cookie-consent] { display: none; }
         #hp .hm h1 { font-size: clamp(28px, 8.4vw, 36px); }
+        #hp .hm h1 .hm-free { margin-bottom: 8px; font-size: 16px; }
         #hp .hm-hero { padding-block: 22px 8px; }
         #hp .hm-foh { gap: 20px; }
         #hp .hm-lead p { font-size: 18px; margin-top: 10px; }
