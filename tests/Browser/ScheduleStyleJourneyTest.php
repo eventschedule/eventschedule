@@ -212,6 +212,7 @@ class ScheduleStyleJourneyTest extends DuskTestCase
             'timezone' => 'Europe/Paris', 'language_code' => 'fr', 'header_image' => 'none',
         ]);
         $this->role('hebrewlook', ['language_code' => 'he', 'font_family' => 'Bangers', 'background' => 'image', 'background_image' => 'Autumn', 'header_image' => 'logos']);
+        $this->role('keptlook', ['background' => 'image', 'background_image' => 'Autumn', 'background_image_url' => 'demo_header_circus.jpg']);
         $this->role('auroralook', ['background' => 'aurora', 'header_style' => 'compact', 'header_image' => 'none']);
 
         $this->browse(function (Browser $browser) {
@@ -233,6 +234,11 @@ class ScheduleStyleJourneyTest extends DuskTestCase
             $this->assertSame(['style_header_image', 'logo_wall_settings'], $this->drawn($browser, ['style_header_image', 'style_header_image_note', 'custom_header_input', 'logo_wall_settings']));
             $this->assertClean($browser);
             $this->noErrors($browser);
+
+            // A stored picture behind a built-in one is out of sight as the page opens.
+            $this->open($browser, 'keptlook');
+            $this->assertSame(['background_builtin_note'], $this->drawn($browser, ['background_image_existing', 'custom_image_input', 'background_builtin_note']));
+            $this->assertClean($browser);
 
             $this->open($browser, 'auroralook');
             $this->assertSame(['style_background_aurora'], $this->drawn($browser, [...self::PANES, 'aurora_custom_colors']));
@@ -402,6 +408,10 @@ class ScheduleStyleJourneyTest extends DuskTestCase
             $this->assertStringStartsWith('data:image/png', $this->js($browser, 'window.StyleStudio.state.logo'));
             $this->assertStyleDirty($browser);
 
+            // Large is over 2.5 MB: a file just under it is not.
+            $this->choose($browser, 'profile_image', 'profile_image_preview', $this->picture(300, 300, 2_600_000));
+            $this->assertSame(['', 'none'], $this->js($browser, '(function () { var w = document.getElementById("profile_image_size_warning"); return [w.textContent, w.style.display]; })()'));
+
             // Not a square, then not a square and too large, then too large alone, then neither.
             $warning = fn () => [$this->text($browser, 'profile_image_size_warning'), $this->js($browser, 'document.getElementById("profile_image_size_warning").style.display')];
             $this->choose($browser, 'profile_image', 'profile_image_preview', $this->picture(300, 200));
@@ -496,6 +506,10 @@ class ScheduleStyleJourneyTest extends DuskTestCase
             $this->assertSame(['', '', '', '', null], $this->js($browser, '[document.getElementById("background_image_url").value, document.getElementById("background_image_url_filename").textContent, document.getElementById("background_image_preview").getAttribute("src"), document.getElementById("background_image_size_warning").textContent, document.getElementById("ai_background_image")]'));
             $this->assertSame([], $this->drawn($browser, ['background_image_size_warning', 'background_image_preview_clear', 'background_image_preview']));
             $this->assertSame(['', true], $note());
+
+            // Chosen again after that, it is drawn again.
+            $this->choose($browser, 'background_image_url', 'background_image_preview', $this->picture(1920, 1080));
+            $this->assertSame(['background_image_preview_clear', 'background_image_preview'], $this->drawn($browser, ['background_image_preview_clear', 'background_image_preview']));
             $this->noErrors($browser);
         });
     }
@@ -582,6 +596,15 @@ class ScheduleStyleJourneyTest extends DuskTestCase
             $this->assertSame('none', $browser->value('#header_image'));
             $this->assertStringContainsString('image_type=header', $this->js($browser, 'window.__calls[window.__calls.length - 1].url'));
             $this->assertSame([__('messages.failed_to_delete_image')], $this->js($browser, 'window.__alerts'));
+            $this->noErrors($browser);
+
+            // With another header chosen and not saved yet, the stored one's end leaves that one the choice, with its own block.
+            $this->open($browser, 'stored');
+            $this->choose($browser, 'header_image_url', 'header_image_url_preview', $this->picture(900, 300));
+            $this->press($browser, '#delete_header_image_button [data-delete-image-url]');
+            $this->act($browser, 'window.__answer(200);', 300);
+            $this->assertSame('', $browser->value('#header_image'));
+            $this->assertSame(['custom_header_input', 'header_image_url_preview_clear'], $this->drawn($browser, ['delete_header_image_button', 'custom_header_input', 'header_image_url_preview_clear']));
             $this->noErrors($browser);
         });
     }
@@ -696,10 +719,12 @@ class ScheduleStyleJourneyTest extends DuskTestCase
             $given = fn (string $n) => ['profile_image_url' => $url('demo_profile_vinyl.jpg'), 'profile_image_filename' => 'logo-'.$n.'.png', 'header_image_url' => $url('demo_header_bar.jpg'), 'header_image_filename' => 'header-'.$n.'.png', 'background_image_url' => $url('demo_header_circus.jpg'), 'background_image_filename' => 'ground-'.$n.'.png'];
             $made = 'Array.prototype.map.call(document.getElementById("edit-form").querySelectorAll("#ai_profile_image, #ai_header_image, #ai_background_image"), function (f) { return [f.type, f.name, f.value]; })';
             $this->act($browser, self::HEAR, 0);
+            $this->act($browser, 'window.__choice = []; document.getElementById("header_image").addEventListener("change", function (e) { window.__choice.push(e.target.value); });', 0);
             foreach (['one', 'two'] as $n) {
                 $this->act($browser, 'window.__heard = []; window.handleAiStyleResults('.json_encode($given($n)).');', 350);
                 $this->assertSame([['hidden', 'ai_profile_image', "logo-{$n}.png"], ['hidden', 'ai_header_image', "header-{$n}.png"], ['hidden', 'ai_background_image', "ground-{$n}.png"]], $this->js($browser, $made));
             }
+            $this->assertSame('', $this->js($browser, 'window.__choice[0]'), 'the dialog makes its picture the choice, before the wall hears of it');
             $this->assertSame(['', ''], [$browser->value('#header_image'), $browser->value('#background_image')]);
             $this->assertTrue($this->js($browser, 'document.getElementById("background_type_image").checked'));
             $this->assertSame(['header_image change', 'background_type_image change', 'background_image change'], $this->js($browser, 'window.__heard'));
