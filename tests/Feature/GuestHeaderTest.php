@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Role;
 use App\Queries\Events\UpcomingEvents;
 use App\Services\GuestPages\GuestHeader;
 use App\Services\Schedules\ScheduleSelling;
@@ -420,9 +421,8 @@ class GuestHeaderTest extends TestCase
         $edit = $this->actingAs($owner)->get('/'.$washed->subdomain.'/edit')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('~<option value="gradient" SELECTED>\s*'.preg_quote(__('messages.header_image_gradient'), '~').'</option>~', $edit);
         $this->assertStringNotContainsString('images/headers/gradient', $edit);
-        // The form's script is a module since F2a (docs/REFACTOR_PLAN.md); the page's island holds the list.
-        $this->assertStringContainsString('get headerImageKeywords() { return ["none","gradient","logos"]; }', $edit);
-        $this->assertStringContainsString('RoleEditConfig.headerImageKeywords.indexOf(value) === -1', file_get_contents(resource_path('js/pages/role-edit.js')), 'the form\'s script knows the value names no picture');
+        // The Style tab's pickers and preview know which values name no picture (resources/js/style/state.js).
+        $this->assertStringContainsString("export const HEADER_KEYWORDS = ['".implode("', '", Role::HEADER_IMAGE_KEYWORDS)."'];", file_get_contents(resource_path('js/style/state.js')));
     }
 
     public function test_the_name_is_text_whatever_it_holds_and_steps_down_when_long(): void

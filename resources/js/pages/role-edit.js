@@ -317,14 +317,6 @@ const RoleEditConfig = window.RoleEditConfig;
             note.hidden = lines.length === 0;
         }
 
-        // The Header Image choices that name no picture (Role::HEADER_IMAGE_KEYWORDS): anything
-        // else that is not blank is a built-in header, with a thumbnail of its own.
-        // A declaration with the list inside it, so it can be called from anywhere in this
-        // script, whatever has run by then.
-        function isBuiltInHeader(value) {
-            return !! value && RoleEditConfig.headerImageKeywords.indexOf(value) === -1;
-        }
-
         // The Style tab's preview and pickers are drawn by its islands (resources/js/style-studio.js),
         // which read the fields when they hear this. The name is the one a dozen places in this
         // page already call whenever a field of the tab has changed; the HTML it used to build by

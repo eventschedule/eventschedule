@@ -5804,7 +5804,6 @@ window.RoleEditConfig = {
     get scriptFontFamily() { return @json($scriptFontFamily); },
     get scriptLanguageCode() { return @json($scriptLanguageCode); },
     get scriptTimezone() { return @json(\App\Utils\TimezoneUtils::canonicalize(old('timezone', $role->timezone)) ?? old('timezone', $role->timezone)); },
-    get headerImageKeywords() { return @json(\App\Models\Role::HEADER_IMAGE_KEYWORDS); },
 };
 </script>
 
