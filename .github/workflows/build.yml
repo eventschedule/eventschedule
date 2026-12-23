@@ -111,7 +111,7 @@ jobs:
           draft: false
           prerelease: false
           name: "Latest Release"
-          tag_name: "v1.0.157"
+          tag_name: "v1.0.158"
           # The tag goes on the commit the zip was built from, not on whatever main is
           # when the build ends: v1.0.157 was tagged three commits later.
           target_commitish: ${{ github.sha }}
