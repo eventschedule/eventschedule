@@ -293,4 +293,38 @@ class ApiFeedbackTest extends TestCase
             ->assertOk()
             ->assertJsonCount(0, 'data');
     }
+
+    /** Listing somebody else's event shows its approved fan content, never what waits for approval. */
+    public function test_a_curator_that_only_lists_an_event_never_reads_its_moderation_queue(): void
+    {
+        $venueOwner = $this->createOwner();
+        $venue = $this->createRole($venueOwner, 'venue');
+        $event = $this->createEvent($venue);
+
+        $curatorOwner = $this->createOwner();
+        $curator = $this->createCurator($curatorOwner);
+        $event->roles()->attach($curator->id, ['is_accepted' => true]);
+        $own = $this->createEvent($curator);
+
+        foreach ([true, false] as $approved) {
+            $row = ['event_id' => $event->id, 'user_id' => $venueOwner->id, 'is_approved' => $approved];
+            EventComment::create(['guest_name' => 'Dana Guest', 'comment' => 'On the venue\'s event'] + $row);
+            EventPhoto::create(['photo_url' => 'crowd.jpg'] + $row);
+            EventVideo::create(['youtube_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'] + $row);
+        }
+        EventComment::create(['event_id' => $own->id, 'guest_name' => 'Dana Guest', 'comment' => 'On the curator\'s own', 'is_approved' => false]);
+
+        $key = ['X-API-Key' => $this->apiKey($curatorOwner)];
+        $this->getJson('/api/fan-content', $key)->assertOk()->assertJsonPath('meta.total', 3);
+        $this->getJson('/api/fan-content?is_approved=0', $key)->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.comment', 'On the curator\'s own');
+        foreach (['event_id='.UrlUtils::encodeId($event->id), 'subdomain='.$venue->subdomain] as $filter) {
+            $this->getJson('/api/fan-content?is_approved=0&'.$filter, $key)->assertOk()->assertJsonPath('meta.total', 0);
+        }
+
+        // The venue moderates its own event, as before.
+        $this->getJson('/api/fan-content?is_approved=0', ['X-API-Key' => $this->apiKey($venueOwner)])
+            ->assertOk()->assertJsonPath('meta.total', 3);
+    }
 }
