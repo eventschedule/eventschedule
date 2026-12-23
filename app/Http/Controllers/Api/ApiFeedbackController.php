@@ -8,7 +8,10 @@ use App\Models\EventFeedback;
 use App\Models\EventPhoto;
 use App\Models\EventVideo;
 use App\Utils\UrlUtils;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -126,7 +129,7 @@ class ApiFeedbackController extends Controller
      * GET /api/fan-content - fan comments, photos and videos in one feed.
      *
      * Defaults to approved rows only, which is what an external site wants to display.
-     * Pass is_approved=0 to review the moderation queue instead.
+     * Pass is_approved=0 to review the moderation queue instead, on the events you can edit.
      */
     public function fanContent(Request $request)
     {
@@ -170,22 +173,7 @@ class ApiFeedbackController extends Controller
         $total = 0;
 
         foreach ($models as $model) {
-            // user: submitterName() reads it for every row.
-            $query = $model::with(['event', 'user'])
-                ->where('is_approved', $isApproved)
-                ->whereHas('event.roles', fn ($q) => $q->whereIn('roles.id', $roleIds));
-
-            if ($request->filled('event_id')) {
-                $query->where('event_id', UrlUtils::decodeId($request->event_id));
-            }
-
-            if ($request->filled('subdomain')) {
-                $query->whereHas('event.roles', fn ($q) => $q->where('roles.subdomain', $request->subdomain));
-            }
-
-            if ($request->filled('event_date')) {
-                $query->where('event_date', $request->event_date);
-            }
+            $query = $this->fanContentQuery($model, $isApproved, $roleIds, $request);
 
             $total += (clone $query)->toBase()->getCountForPagination();
 
@@ -196,7 +184,7 @@ class ApiFeedbackController extends Controller
 
         $rows = $rows->sortByDesc('created_at')->values();
 
-        $paginator = new \Illuminate\Pagination\LengthAwarePaginator(
+        $paginator = new LengthAwarePaginator(
             $rows->forPage($page, $perPage)->values(),
             $total,
             $perPage,
@@ -205,5 +193,31 @@ class ApiFeedbackController extends Controller
         );
 
         return $this->paginatedResponse($paginator, $request);
+    }
+
+    /** One kind of fan content, on the events of these schedules, under the request's filters. */
+    private function fanContentQuery(string $model, bool $isApproved, Collection $roleIds, Request $request): Builder
+    {
+        // user: submitterName() reads it for every row.
+        $query = $model::with(['event', 'user'])
+            ->where('is_approved', $isApproved)
+            ->whereHas('event.roles', fn ($q) => $q->whereIn('roles.id', $roleIds))
+            // What waits for approval is for the people who can edit the event, as on the web. A
+            // curator that only lists it reads what is approved, which its page shows anybody.
+            ->when(! $isApproved, fn ($q) => $q->whereHas('event', fn ($event) => $event->editableBy(auth()->user())));
+
+        if ($request->filled('event_id')) {
+            $query->where('event_id', UrlUtils::decodeId($request->event_id));
+        }
+
+        if ($request->filled('subdomain')) {
+            $query->whereHas('event.roles', fn ($q) => $q->where('roles.subdomain', $request->subdomain));
+        }
+
+        if ($request->filled('event_date')) {
+            $query->where('event_date', $request->event_date);
+        }
+
+        return $query;
     }
 }

@@ -1940,7 +1940,7 @@
                                     <tr><td><code class="doc-inline-code">event_id</code></td><td>Filter by event (encoded event ID)</td></tr>
                                     <tr><td><code class="doc-inline-code">subdomain</code></td><td>Filter by schedule subdomain</td></tr>
                                     <tr><td><code class="doc-inline-code">event_date</code></td><td>Filter by event date (Y-m-d)</td></tr>
-                                    <tr><td><code class="doc-inline-code">is_approved</code></td><td>Defaults to true. Pass 0 to read the pending moderation queue instead</td></tr>
+                                    <tr><td><code class="doc-inline-code">is_approved</code></td><td>Defaults to true. Pass 0 to read the pending moderation queue instead, on the events you can edit. A curator that only lists an event reads its approved items</td></tr>
                                 </tbody>
                             </table>
                         </div>
