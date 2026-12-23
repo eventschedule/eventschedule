@@ -42,6 +42,8 @@
                         <p class="realtime-cut text-sm font-medium text-gray-900 dark:text-white truncate" dir="auto">@{{ row.name }}</p>
                         <a v-if="row.email" :href="'mailto:' + row.email" :title="row.email" class="block text-xs text-gray-500 dark:text-gray-400 truncate hover:underline"><bdi dir="ltr">@{{ row.email }}</bdi></a>
                         <p v-if="row.source" class="{{ $sourceInline }} text-xs text-gray-500 dark:text-gray-400 truncate"><bdi>@{{ row.source.primary }}</bdi><span v-if="row.source.secondary"> · <bdi dir="ltr">@{{ row.source.secondary }}</bdi></span></p>
+                        {{-- Which homepage they signed up from, while two are tested against each other. --}}
+                        <p v-if="row.homepage" class="{{ $sourceInline }} mt-1"><span v-if="row.homepage" class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap" :class="row.homepage === 'new' ? 'bg-[var(--brand-blue-a10)] text-[var(--brand-blue)]' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'">@{{ row.homepage === 'new' ? msg.homepageNew : msg.homepageOld }}</span></p>
                         <component v-if="row.on_site === 'now'" :is="canShow(row.person_id) ? 'button' : 'span'" :type="canShow(row.person_id) ? 'button' : undefined"
                                    @click="showPerson(row.person_id)"
                                    class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-green-700 dark:text-green-400 rounded text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-blue)]"
@@ -62,6 +64,7 @@
                     <p v-else class="text-sm text-gray-400 dark:text-gray-500" :title="msg.sourceUnknown">
                         <span aria-hidden="true">-</span><span class="sr-only">@{{ msg.sourceUnknown }}</span>
                     </p>
+                    <span v-if="row.homepage" class="mt-1 inline-flex px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap" :class="row.homepage === 'new' ? 'bg-[var(--brand-blue-a10)] text-[var(--brand-blue)]' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'">@{{ row.homepage === 'new' ? msg.homepageNew : msg.homepageOld }}</span>
                 </div>
 
                 {{-- Progress: schedule, event, ticket type. The segments carry their step as a

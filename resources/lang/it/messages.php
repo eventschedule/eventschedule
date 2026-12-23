@@ -6540,6 +6540,8 @@ return [
     'realtime_no_events_yet' => 'Nessun evento ancora',
     'realtime_referred_by' => 'Segnalato da :name',
     'realtime_source_unknown' => 'Non rilevato',
+    'realtime_homepage_old' => 'Home page vecchia',
+    'realtime_homepage_new' => 'Home page nuova',
     'realtime_settings_title' => 'Visitatori in tempo reale',
     'realtime_settings_description' => 'Una vista dal vivo di chi è sul sito in questo momento, in Amministratore > Tempo reale.',
     'realtime_settings_toggle' => 'Registra le visualizzazioni di pagina in tempo reale',

@@ -99,6 +99,8 @@
                 'lastSignup' => __('messages.realtime_last_signup'),
                 'signedUpMark' => __('messages.realtime_signed_up_marker'),
                 'sourceUnknown' => __('messages.realtime_source_unknown'),
+                'homepageNew' => __('messages.realtime_homepage_new'),
+                'homepageOld' => __('messages.realtime_homepage_old'),
                 'colName' => __('messages.name'),
                 'colProgress' => __('messages.funnel_progress'),
                 'onSiteNow' => __('messages.realtime_on_site_now'),

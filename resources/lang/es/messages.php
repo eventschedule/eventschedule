@@ -6541,6 +6541,8 @@ return [
     'realtime_no_events_yet' => 'Aún sin eventos',
     'realtime_referred_by' => 'Recomendado por :name',
     'realtime_source_unknown' => 'Sin datos',
+    'realtime_homepage_old' => 'Página de inicio anterior',
+    'realtime_homepage_new' => 'Página de inicio nueva',
     'realtime_settings_title' => 'Visitantes en tiempo real',
     'realtime_settings_description' => 'Una vista en vivo de quién está en el sitio ahora mismo, en Administrador > Tiempo real.',
     'realtime_settings_toggle' => 'Registrar vistas de página en vivo',

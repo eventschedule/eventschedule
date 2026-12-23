@@ -14,6 +14,7 @@ use App\Services\Accounts\SignupSource;
 use App\Services\Admin\AuditService;
 use App\Services\Admin\PublicPageUrl;
 use App\Services\Demo\DemoService;
+use App\Services\Marketing\HeroExperiment;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Carbon;
@@ -343,7 +344,7 @@ class RealtimeActivity
         $users = User::with('referredBy:id,name')->whereIn('id', $userIds)
             // Every column SignupSource::forUser() reads. Leave one out and this page and the admin
             // dashboard name different sources for the same person, with no error.
-            ->get(['id', 'name', 'email', 'signup_intent', 'utm_source', 'utm_medium', 'utm_campaign', 'referrer_url', 'landing_page', 'referred_by_user_id'])
+            ->get(['id', 'name', 'email', 'signup_intent', 'utm_source', 'utm_medium', 'utm_campaign', 'referrer_url', 'landing_page', 'referred_by_user_id', 'hero_variant'])
             ->keyBy('id');
 
         // Models, for the guest page's address; every column PublicPageUrl::schedule() reads.
@@ -403,6 +404,7 @@ class RealtimeActivity
                 'initials' => RealtimeDashboard::initials($user ? ($user->name ?: $user->email) : '?'),
                 'ago' => max(0, $nowTs - $item['at']->getTimestamp()),
                 'source' => $user ? $this->signupSource($user) : null,
+                'homepage' => HeroExperiment::homepageOf($user?->hero_variant),
                 'schedule' => $schedule ? [
                     'name' => $schedule->name,
                     'url' => route('admin.schedules.edit', ['role' => UrlUtils::encodeId($schedule->id)]),
@@ -434,6 +436,7 @@ class RealtimeActivity
                 'key' => $key, 'label' => $labels[$index], 'count' => $reached[$index],
             ])->all(),
             'stage_titles' => array_slice($labels, 1),
+            'homepages' => $this->homepages($items, $users),
             'hours' => $hours,
             'rows' => $rows,
             'marks' => $marks,
@@ -441,6 +444,27 @@ class RealtimeActivity
                 ? __('messages.realtime_showing_newest', ['shown' => number_format(count($rows)), 'total' => number_format($total)])
                 : null,
             'last_ago' => null,
+        ];
+    }
+
+    /**
+     * How many of them each homepage sent, while two homepages are tested against each other, and
+     * the rest of them, so the three add up to the total. Empty with no such test.
+     *
+     * @return list<array{key: string, label: string, count: int}>
+     */
+    private function homepages(Collection $items, Collection $users): array
+    {
+        if (! HeroExperiment::isFixed()) {
+            return [];
+        }
+
+        $counts = $items->countBy(fn ($item) => HeroExperiment::homepageOf($users->get($item['row']->user_id)?->hero_variant) ?? 'other');
+
+        return [
+            ['key' => HeroExperiment::PAGE_NEW, 'label' => __('messages.realtime_homepage_new'), 'count' => $counts[HeroExperiment::PAGE_NEW] ?? 0],
+            ['key' => HeroExperiment::PAGE_FULL, 'label' => __('messages.realtime_homepage_old'), 'count' => $counts[HeroExperiment::PAGE_FULL] ?? 0],
+            ['key' => 'other', 'label' => __('messages.other'), 'count' => $counts['other'] ?? 0],
         ];
     }
 

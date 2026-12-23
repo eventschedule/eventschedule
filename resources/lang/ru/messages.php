@@ -6543,6 +6543,8 @@ return [
     'realtime_no_events_yet' => 'Событий пока нет',
     'realtime_referred_by' => 'По рекомендации :name',
     'realtime_source_unknown' => 'Нет данных',
+    'realtime_homepage_old' => 'Старая главная',
+    'realtime_homepage_new' => 'Новая главная',
     'realtime_settings_title' => 'Посетители в реальном времени',
     'realtime_settings_description' => 'Живая картина того, кто сейчас на сайте, в разделе Админ > Реальное время.',
     'realtime_settings_toggle' => 'Записывать просмотры страниц в реальном времени',

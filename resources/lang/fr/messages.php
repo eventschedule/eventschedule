@@ -6546,6 +6546,8 @@ return [
     'realtime_no_events_yet' => 'Aucun événement pour l\'instant',
     'realtime_referred_by' => 'Recommandé par :name',
     'realtime_source_unknown' => 'Non renseigné',
+    'realtime_homepage_old' => 'Ancienne page d\'accueil',
+    'realtime_homepage_new' => 'Nouvelle page d\'accueil',
     'realtime_settings_title' => 'Visiteurs en temps réel',
     'realtime_settings_description' => 'Une vue en direct des personnes présentes sur le site en ce moment, dans Administrateur > Temps réel.',
     'realtime_settings_toggle' => 'Enregistrer les vues de page en direct',

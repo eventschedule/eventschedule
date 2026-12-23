@@ -6540,6 +6540,8 @@ return [
     'realtime_no_events_yet' => 'עדיין אין אירועים',
     'realtime_referred_by' => 'בהמלצת :name',
     'realtime_source_unknown' => 'אין נתונים',
+    'realtime_homepage_old' => 'דף הבית הישן',
+    'realtime_homepage_new' => 'דף הבית החדש',
     'realtime_settings_title' => 'מבקרים בזמן אמת',
     'realtime_settings_description' => 'תצוגה חיה של מי שנמצא באתר כרגע, בנתיב מנהל > זמן אמת.',
     'realtime_settings_toggle' => 'תיעוד צפיות בדפים בזמן אמת',
