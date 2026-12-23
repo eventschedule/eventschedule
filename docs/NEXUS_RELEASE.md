@@ -9,7 +9,7 @@ selfhosters update from is a **separate, later act** - see [Selfhost release](#s
 
 ## Production runs the `hosted` branch, and it moves only with the owner's go-ahead (since 2026-12-20)
 
-The freeze of 2026-11-30 ended with the deploy of 2026-12-20: production runs the refactor campaign. Since 2026-12-22 `hosted` points at `266a01d36` (`daacfadc0` plus the homepage's headline, order, film and features, which are `858250050`, `c8e9b9b8a` and `fef0bc2b7` on `main`: picked over so that a refactor on `main` did not ship with them; the commits before it are tagged `hosted-before-2026-12-22d` (`43c88982a`), `hosted-before-2026-12-22c` (`daacfadc0`), `hosted-before-2026-12-22b` (`98cd471a5`), `hosted-before-2026-12-22` (`187d406bb`), `hosted-before-2026-12-21d` (`77b6c9b8f`), `hosted-before-2026-12-21c` (`fe18fe884`), `-21b` (`60a725032`) and `hosted-before-2026-12-21` (`ff4adde0c`)). Before that it pointed at `ff4adde0c`, which is `main`'s `7a8d70e88` (rehearsed in hosted mode, CI green three times, deployed 2026-12-20 05:05 UTC) plus the OpenAI model fix of issue #150 (deployed 07:20 UTC). The commit before it is tagged `hosted-before-2026-12-20`.
+The freeze of 2026-11-30 ended with the deploy of 2026-12-20: production runs the refactor campaign. Since 2026-12-23 `hosted` points at `d5202f971` (`266a01d36` plus the homepage test, a curator's remove button and the guide, which are `c7171187b`, `f581f185c`, `4489f4260` and `0d87fe2f9` on `main`: picked over so that the schedule form's refactor on `main` did not ship with them; the commits before it are tagged `hosted-before-2026-12-23` (`266a01d36`), `hosted-before-2026-12-22d` (`43c88982a`), `hosted-before-2026-12-22c` (`daacfadc0`), `hosted-before-2026-12-22b` (`98cd471a5`), `hosted-before-2026-12-22` (`187d406bb`), `hosted-before-2026-12-21d` (`77b6c9b8f`), `hosted-before-2026-12-21c` (`fe18fe884`), `-21b` (`60a725032`) and `hosted-before-2026-12-21` (`ff4adde0c`)). Before that it pointed at `ff4adde0c`, which is `main`'s `7a8d70e88` (rehearsed in hosted mode, CI green three times, deployed 2026-12-20 05:05 UTC) plus the OpenAI model fix of issue #150 (deployed 07:20 UTC). The commit before it is tagged `hosted-before-2026-12-20`.
 
 - **The app spec builds `hosted`** for both components (`eventschedule` and `scheduler`), with `deploy_on_push` off, so a push to `hosted` deploys nothing by itself. The spec is not changed to deploy: a spec PUT can redeploy the commit already built.
 - **A deploy:** pick a `main` commit whose CI is green; tag the current `hosted` commit (`hosted-before-<date>`) and push the tag; `git push origin <sha>:hosted --force-with-lease=hosted:<old sha>`; `POST /v2/apps/$APP/deployments` with `{}`; read each component's build log for the PHP version it installed (the buildpack takes the newest PHP that composer's `^8.2` allows, so a new PHP minor can arrive with any deploy); wait for ACTIVE; then the checks under "Every deploy". The web container's run command migrates.
@@ -33,7 +33,7 @@ pre-flight, P9 to P11 are v1.0.132's, and steps 1 to 9 are v1.0.130's runbook.
 
 | Version | Tagged | What it needs from you |
 |---|---|---|
-| [Unreleased](#unreleased-the-homepage-tested-against-the-one-before-it-and-a-curators-remove-button-2026-12-22) | not yet | Nothing; after: purge `/`, look at `/?home=new` and `/?home=old`, and check that `/admin/growth` counts two pages from zero |
+| [Released](#released-the-homepage-tested-against-the-one-before-it-and-a-curators-remove-button-2026-12-23) | live 2026-12-23 | Nothing; after: purge `/`, look at `/?home=new` and `/?home=old`, and check that `/admin/growth` counts two pages from zero |
 | [Released](#released-the-film-and-the-features-are-back-on-the-homepage-2026-12-22) | live 2026-12-22 | Nothing; after: purge `/` |
 | [Released](#released-the-homepage-leads-on-selling-again-2026-12-22) | live 2026-12-22 | Nothing; after: purge `/` |
 | [Released](#released-the-homepages-lit-name-in-one-place-2026-12-22) | live 2026-12-22 | Nothing; after: purge `/` |
@@ -121,7 +121,7 @@ included.
 A new secret goes in the console as an **encrypted, app-level** variable, never in a stored spec
 file.
 
-## Unreleased: the homepage tested against the one before it, and a curator's remove button (2026-12-22)
+## Released: the homepage tested against the one before it, and a curator's remove button (2026-12-23)
 
 No migration, no env var.
 
