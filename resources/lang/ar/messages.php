@@ -6541,6 +6541,8 @@ return [
     'realtime_no_events_yet' => 'لا توجد أحداث بعد',
     'realtime_referred_by' => 'بتوصية من :name',
     'realtime_source_unknown' => 'لا توجد بيانات',
+    'realtime_homepage_old' => 'الصفحة الرئيسية القديمة',
+    'realtime_homepage_new' => 'الصفحة الرئيسية الجديدة',
     'realtime_settings_title' => 'الزوار في الوقت الفعلي',
     'realtime_settings_description' => 'عرض مباشر لمن هم على الموقع الآن، في مدير > الوقت الفعلي.',
     'realtime_settings_toggle' => 'تسجيل مشاهدات الصفحات المباشرة',

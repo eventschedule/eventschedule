@@ -6614,6 +6614,8 @@ return [
     'realtime_no_events_yet' => 'Henüz etkinlik yok',
     'realtime_referred_by' => 'Yönlendiren: :name',
     'realtime_source_unknown' => 'Kaydedilmedi',
+    'realtime_homepage_old' => 'Eski ana sayfa',
+    'realtime_homepage_new' => 'Yeni ana sayfa',
     'realtime_settings_title' => 'Canlı ziyaretçiler',
     'realtime_settings_description' => 'Şu anda sitede kimlerin olduğunun canlı görünümü, Yönetim > Canlı altında.',
     'realtime_settings_toggle' => 'Canlı sayfa görüntülemelerini kaydet',

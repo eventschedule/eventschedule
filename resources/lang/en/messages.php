@@ -6614,6 +6614,8 @@ return [
     'realtime_no_events_yet' => 'No events yet',
     'realtime_referred_by' => 'Referred by :name',
     'realtime_source_unknown' => 'Not recorded',
+    'realtime_homepage_old' => 'Old homepage',
+    'realtime_homepage_new' => 'New homepage',
     'realtime_settings_title' => 'Realtime visitors',
     'realtime_settings_description' => 'A live view of who is on the site right now, at Admin > Realtime.',
     'realtime_settings_toggle' => 'Record live page views',

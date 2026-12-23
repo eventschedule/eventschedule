@@ -43,6 +43,15 @@
         </div>
     </div>
 
+    {{-- Which homepage sent them, while two are tested against each other. "Other" is everybody the
+         test did not send: another page, or before it began. --}}
+    <dl v-if="signups.homepages && signups.homepages.length" class="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm" data-signups-homepages>
+        <div v-for="page in signups.homepages" :key="page.key" class="inline-flex items-baseline gap-1.5">
+            <dt class="text-gray-600 dark:text-gray-400">@{{ page.label }}</dt>
+            <dd class="font-semibold tabular-nums text-gray-900 dark:text-white">@{{ fmt(page.count) }}</dd>
+        </div>
+    </dl>
+
     {{-- How far these people have got: the steps after the account itself, which is the count
          above, each with the share who reached it. Cells, not a sentence: as a sentence it
          wrapped and left an arrow starting a line. --}}

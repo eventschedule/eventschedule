@@ -288,6 +288,15 @@ final class HeroExperiment
     }
 
     /**
+     * Which homepage an account signed up from (users.hero_variant): PAGE_NEW, PAGE_FULL, or null for
+     * one that did not come from the homepage, or came before the test that is running.
+     */
+    public static function homepageOf(?string $key): ?string
+    {
+        return self::isFixed() && self::isVariant($key) ? self::pageOf($key) : null;
+    }
+
+    /**
      * Whether this set tests pages: an even split that the code never moves and never locks.
      * A set of headlines alone (no variant names a page) keeps the moving split and its lock.
      */

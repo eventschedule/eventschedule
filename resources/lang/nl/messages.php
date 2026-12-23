@@ -6543,6 +6543,8 @@ return [
     'realtime_no_events_yet' => 'Nog geen evenementen',
     'realtime_referred_by' => 'Doorverwezen door :name',
     'realtime_source_unknown' => 'Niet vastgelegd',
+    'realtime_homepage_old' => 'Oude homepage',
+    'realtime_homepage_new' => 'Nieuwe homepage',
     'realtime_settings_title' => 'Bezoekers in realtime',
     'realtime_settings_description' => 'Een live overzicht van wie er nu op de site is, onder Beheerder > Realtime.',
     'realtime_settings_toggle' => 'Live paginaweergaven vastleggen',

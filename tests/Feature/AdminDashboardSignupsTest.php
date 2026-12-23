@@ -179,4 +179,22 @@ class AdminDashboardSignupsTest extends TestCase
         $this->assertSame('campaign', $onDashboard['channel']);
         $this->assertSame($onDashboard['channel'], $onRealtime['channel']);
     }
+
+    /** Which homepage a person signed up from, and nothing for one the running test did not send. */
+    public function test_a_sign_up_says_which_homepage_it_came_from(): void
+    {
+        foreach (['pair_lights', 'pair_classic', 'home_light', null] as $minutes => $variant) {
+            $person = $this->account(['created_at' => now()->subMinutes($minutes + 1), 'hero_variant' => $variant]);
+            DB::table('audit_logs')->insert([
+                'user_id' => $person->id, 'action' => AuditService::AUTH_REGISTER, 'model_type' => 'User', 'model_id' => $person->id,
+                'ip_address' => '203.0.113.9', 'user_agent' => 'Mozilla/5.0', 'created_at' => now()->subMinutes($minutes + 1),
+            ]);
+        }
+
+        $signups = (new RealtimeActivity)->build(true)['signups'];
+
+        $this->assertSame(['new', 'full', null, null], array_column($signups['rows'], 'homepage'));
+        // The panel's three counts add up to its total.
+        $this->assertSame(['new' => 1, 'full' => 1, 'other' => 2], array_column($signups['homepages'], 'count', 'key'));
+    }
 }

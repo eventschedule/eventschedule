@@ -6541,6 +6541,8 @@ return [
     'realtime_no_events_yet' => 'Noch keine Veranstaltungen',
     'realtime_referred_by' => 'Empfohlen von :name',
     'realtime_source_unknown' => 'Nicht erfasst',
+    'realtime_homepage_old' => 'Alte Startseite',
+    'realtime_homepage_new' => 'Neue Startseite',
     'realtime_settings_title' => 'Besucher in Echtzeit',
     'realtime_settings_description' => 'Eine Live-Ansicht, wer gerade auf der Website ist, unter Admin > Echtzeit.',
     'realtime_settings_toggle' => 'Live-Seitenaufrufe erfassen',

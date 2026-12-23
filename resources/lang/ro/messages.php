@@ -6561,6 +6561,8 @@ return [
     'realtime_no_events_yet' => 'Niciun eveniment încă',
     'realtime_referred_by' => 'Recomandat de :name',
     'realtime_source_unknown' => 'Fără date',
+    'realtime_homepage_old' => 'Pagina principală veche',
+    'realtime_homepage_new' => 'Pagina principală nouă',
     'realtime_settings_title' => 'Vizitatori în timp real',
     'realtime_settings_description' => 'O imagine în direct a celor care sunt pe site chiar acum, în Admin > Timp real.',
     'realtime_settings_toggle' => 'Înregistrează vizualizările de pagină în direct',

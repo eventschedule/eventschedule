@@ -6542,6 +6542,8 @@ return [
     'realtime_no_events_yet' => 'Sündmusi veel pole',
     'realtime_referred_by' => 'Soovitas :name',
     'realtime_source_unknown' => 'Andmed puuduvad',
+    'realtime_homepage_old' => 'Vana avaleht',
+    'realtime_homepage_new' => 'Uus avaleht',
     'realtime_settings_title' => 'Külastajad reaalajas',
     'realtime_settings_description' => 'Reaalajas ülevaade sellest, kes praegu saidil on, asukohas Haldus > Reaalaeg.',
     'realtime_settings_toggle' => 'Salvesta lehevaatamised reaalajas',
