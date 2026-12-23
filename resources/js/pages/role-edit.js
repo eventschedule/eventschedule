@@ -2723,7 +2723,10 @@ document.addEventListener('DOMContentLoaded', function() {
 // Names other code reads off the window (L4): they were globals of the inline script. The calendar
 // publish switch's script (role/partials/calendar-publish-script) reloads a provider's calendar
 // list, and the browser tests call addGroupField(), toggleSubdomainEdit() and addEventCustomField()
-// and wait on updateEventFieldFilterState.
+// and wait on updateEventFieldFilterState. The Style tab's picture walls (StylePictureWall.vue) take back
+// a picture that is not saved yet with clearHeaderFileInput() and clearRoleFileInput().
+window.clearHeaderFileInput = clearHeaderFileInput;
+window.clearRoleFileInput = clearRoleFileInput;
 window.loadGoogleCalendars = loadGoogleCalendars;
 window.loadMicrosoftCalendars = loadMicrosoftCalendars;
 window.addGroupField = addGroupField;

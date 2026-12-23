@@ -586,6 +586,32 @@ class ScheduleStyleJourneyTest extends DuskTestCase
         });
     }
 
+    /** The wall's own Remove, under its pictures: the one an owner presses, for a picture not saved yet. */
+    public function test_the_walls_remove_takes_back_a_picture_just_chosen(): void
+    {
+        $this->role('wallremove', ['background' => 'image', 'background_image' => 'Autumn', 'header_image' => 'none']);
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser, 'wallremove');
+            foreach ([
+                ['#style-tab-advanced', '#style-content-advanced', 'header_image_url', 'header_image_url_preview', 'header_image', 'none'],
+                ['#style-tab-background', '#style-content-background', 'background_image_url', 'background_image_preview', 'background_image', ''],
+            ] as [$row, $pane, $input, $preview, $field, $after]) {
+                $this->press($browser, $row);
+                $this->choose($browser, $input, $preview, $this->picture(2000, 900));
+                $this->assertSame('', $browser->value('#'.$field), $field);
+                $browser->waitFor($pane.' [data-own="remove"]', 5);
+                $this->act($browser, 'document.querySelector("'.$pane.' [data-own=\"remove\"]").click();', 300);
+
+                $this->assertSame([], $this->js($browser, 'window.__errors'), $field);
+                $this->assertSame(['', 0], $this->js($browser, '[document.getElementById("'.$input.'").value, document.getElementById("'.$input.'").files.length]'), $field);
+                $this->assertSame([], $this->drawn($browser, [$preview.'_clear']), $field);
+                $this->assertSame($after, $browser->value('#'.$field), $field);
+                $this->assertSame('', $this->js($browser, 'window.StyleStudio.state.'.($field === 'header_image' ? 'headerUpload' : 'backgroundUpload')), $field);
+            }
+        });
+    }
+
     public function test_the_logo_walls_order_is_kept_as_it_is_dragged(): void
     {
         $role = $this->role('wallact', ['header_image' => 'logos']);
