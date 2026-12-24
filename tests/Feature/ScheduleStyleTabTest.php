@@ -58,10 +58,13 @@ class ScheduleStyleTabTest extends TestCase
     private function viewSource(): string
     {
         // With its Blade comments taken out, so a sentence about what used to be there does not
-        // count as it being there. The form's script follows it: a module since F2a (docs/REFACTOR_PLAN.md).
+        // count as it being there. The form's script follows it, with the Style tab's own modules
+        // (F2a and F2b of docs/REFACTOR_PLAN.md).
         return preg_replace('/\{\{--.*?--\}\}/s', '', file_get_contents(resource_path('views/role/edit.blade.php')))
-            .file_get_contents(resource_path('js/pages/role-edit.js'))
-            .file_get_contents(resource_path('js/pages/role-edit/style-pictures.js'));
+            .implode('', array_map(
+                fn (string $script) => file_get_contents(resource_path('js/pages/'.$script)),
+                ['role-edit.js', 'role-edit/style.js', 'role-edit/style-pictures.js', 'role-edit/style-preview.js', 'role-edit/ai-style.js'],
+            ));
     }
 
     public function test_the_rows_follow_the_page_from_top_to_bottom(): void

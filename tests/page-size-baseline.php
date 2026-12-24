@@ -16,10 +16,10 @@ return [
     'resources/views/auth/register.blade.php' => 2419,
     'resources/views/event/edit.blade.php' => 4977,
     'resources/views/event/import.blade.php' => 1585,
-    'resources/views/event/show-guest.blade.php' => 3306,
+    'resources/views/event/show-guest.blade.php' => 3289,
     'resources/views/event/tickets.blade.php' => 2475,
     'resources/views/partials/admin-page-styles.blade.php' => 1841,
     'resources/views/partials/form-kit-styles.blade.php' => 1725,
-    'resources/views/role/edit.blade.php' => 5893,
+    'resources/views/role/edit.blade.php' => 5881,
     'resources/views/role/partials/calendar.blade.php' => 2615,
 ];
