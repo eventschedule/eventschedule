@@ -35,81 +35,22 @@ import { init as initDefaultCategory } from './role-edit/default-category.js';
 import { init as initEventSlugs } from './role-edit/event-slugs.js';
 import { init as initAddressCheck, onChangeCountry, onValidateClick, viewMap } from './role-edit/address.js';
 import { updatePreview, watchTheme } from './role-edit/style-preview.js';
-import { init as initStylePictures, clearRoleFileInput, clearHeaderFileInput, previewImage, syncLogo, toggleCustomImageInput, toggleCustomHeaderInput, deleteRoleImage, initLogoWallOrder } from './role-edit/style-pictures.js';
+import { init as initStylePictures, clearRoleFileInput, clearHeaderFileInput, previewImage, toggleCustomImageInput, toggleCustomHeaderInput, deleteRoleImage, initLogoWallOrder } from './role-edit/style-pictures.js';
+import { init as initStyle, seedLook, updateFontOptions, onChangeBackground, onChangeAuroraPalette, tryAurora, toggleHeaderImageForStyle, showStyleTab } from './role-edit/style.js';
 import { init as initSponsors, initForm as initSponsorForm, initSortable as initSponsorsSortable, initLogoPreview as initSponsorLogoPreview, updateSponsorBackground, editSponsor, cancelEditSponsor, addSponsor, removeSponsor } from './role-edit/sponsors.js';
 import { init as initCalendars, initMemberSync as initMemberCalendarSync, initCaldav, initSyncButton as initCalendarSyncButton, loadGoogleCalendars, loadMicrosoftCalendars } from './role-edit/calendars.js';
 import { init as initCustomFields, initSortable as initCustomFieldsSortable, toggleFieldMore, addEventCustomField, removeEventCustomField, toggleEventFieldOptions, updateEventFieldFilterState, updateEventFieldRegexResult, gotoCustomFieldsTab, applyEventFieldRegexPreset } from './role-edit/custom-fields.js';
 
 const RoleEditConfig = window.RoleEditConfig;
 
-// The shared helpers the page printed in its head slot, ahead of the form: the font list and the
-// backgrounds, and the DOMContentLoaded handler that seeds the style fields.
+// What the page printed in its head slot, ahead of the form: the Style tab's own script, and the
+// DOMContentLoaded handler that seeds its fields and sets up the ones that follow from others.
         initStylePictures(RoleEditConfig.stylePicturesSetup);
 
-        var allFonts = RoleEditConfig.allFonts;
+        initStyle(RoleEditConfig.styleSetup);
 
-        var languageSubsetMap = {
-            'he': 'hebrew',
-            'ar': 'arabic',
-            'ru': 'cyrillic'
-        };
-
-        function filterFontsByLanguage(langCode) {
-            var requiredSubset = languageSubsetMap[langCode];
-            if (!requiredSubset) {
-                return allFonts;
-            }
-            return allFonts.filter(function(font) {
-                return font.subsets && font.subsets.indexOf(requiredSubset) !== -1;
-            });
-        }
-
-        function updateFontOptions() {
-            var langCode = esVal(document.getElementById('language_code'));
-            var filteredFonts = filterFontsByLanguage(langCode);
-            var select = document.getElementById('font_family');
-            var currentValue = select.value;
-
-            select.innerHTML = '';
-            filteredFonts.forEach(function(font) {
-                var option = document.createElement('option');
-                option.value = font.value;
-                option.textContent = font.label;
-                if (font.value === currentValue) {
-                    option.selected = true;
-                }
-                select.appendChild(option);
-            });
-
-            // If current font is not compatible, select the first available font. Said as a
-            // change once the page has finished setting itself up (the Style tab's pickers and the
-            // save bar both hear it); while it is setting up, it is not one.
-            if (select.value !== currentValue) {
-                select.selectedIndex = 0;
-                if (window.FormKit && window.FormKit.isArmed()) {
-                    select.dispatchEvent(new Event('change', { bubbles: true }));
-                }
-            }
-        }
-
-        
-        
         document.addEventListener('DOMContentLoaded', () => {
-            esSetVal(document.getElementById('background'), RoleEditConfig.scriptBackground);
-            esSetVal(document.getElementById('background_colors'), RoleEditConfig.scriptBackgroundColors);
-
-            // If stored background_colors doesn't match any preset option, select "Custom"
-            var bgColors = document.getElementById('background_colors');
-            var storedBgColors = RoleEditConfig.scriptBackgroundColors;
-            if (storedBgColors && esVal(bgColors) !== storedBgColors) {
-                esSetVal(bgColors, '');
-                // Pre-populate custom color inputs from stored values
-                var storedColors = storedBgColors.split(', ');
-                if (storedColors.length >= 1) esSetVal(document.getElementById('custom_color1'), storedColors[0]);
-                if (storedColors.length >= 2) esSetVal(document.getElementById('custom_color2'), storedColors[1]);
-            }
-
-            esSetVal(document.getElementById('font_family'), RoleEditConfig.scriptFontFamily);
+            seedLook();
             esSetVal(document.getElementById('language_code'), RoleEditConfig.scriptLanguageCode);
             esSetVal(document.getElementById('timezone'), RoleEditConfig.scriptTimezone);
 
@@ -129,75 +70,6 @@ const RoleEditConfig = window.RoleEditConfig;
             initSchedulePickers();
 
         });
-
-        // The Background row shows the pane of the type chosen.
-        function onChangeBackground() {
-            var checked = document.querySelector('input[name="background"]:checked');
-            var background = checked ? checked.value : '';
-
-            ['aurora', 'image', 'gradient', 'solid'].forEach(function (type) {
-                var pane = document.getElementById('style_background_' + type);
-                if (pane) {
-                    pane.style.display = type === background ? '' : 'none';
-                }
-            });
-        }
-
-        // Aurora's own three colours are asked for only on Custom.
-        function onChangeAuroraPalette() {
-            var select = document.getElementById('aurora_palette');
-            var custom = document.getElementById('aurora_custom_colors');
-            if (select && custom) {
-                custom.hidden = select.value !== 'custom';
-            }
-        }
-
-        // "Try Aurora", beside the built-in pictures and under a picture too small for a wide
-        // window: chooses the type, as pressing its pill would. Nothing is saved until Save.
-        function tryAurora() {
-            var pill = document.getElementById('background_type_aurora');
-            if (pill && ! pill.checked) {
-                pill.checked = true;
-                pill.dispatchEvent(new Event('input', { bubbles: true }));
-                pill.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-            onChangeBackground();
-            if (pill) {
-                pill.focus();
-            }
-        }
-
-        // The two colours of a gradient of the owner's own are asked only while "Custom" is the
-        // gradient chosen.
-        function toggleCustomColors() {
-            var colors = document.getElementById('background_colors');
-            var custom = document.getElementById('custom_colors');
-            if (colors && custom) {
-                custom.style.display = colors.value === '' ? '' : 'none';
-            }
-        }
-
-        document.addEventListener('style:sync', function () {
-            toggleCustomColors();
-            syncLogo();
-        });
-
-        
-        // The header image belongs to the Banner style only. With another style chosen its
-        // pictures give way to one line that says so; the chosen value is kept and still posted.
-        function toggleHeaderImageForStyle() {
-            const styleRadio = document.querySelector('input[name="header_style"]:checked');
-            const style = styleRadio ? (styleRadio.value || 'banner') : 'banner';
-            const group = document.getElementById('style_header_image');
-            const note = document.getElementById('style_header_image_note');
-            if (group) {
-                group.style.display = (style === 'banner') ? '' : 'none';
-            }
-            if (note) {
-                note.hidden = style === 'banner';
-            }
-        }
-
 
 // Called by name from the page by the browser tests (SharedScriptsJourneyTest): kept on window (L4).
 window.onValidateClick = onValidateClick;
@@ -275,16 +147,6 @@ initBanner();
 initFeedbackDelayHint(RoleEditConfig.feedbackSetup);
 
 initImportLists(RoleEditConfig.importSetup);
-
-// The Style tab's rows. Branding is always on the page; Header (advanced), Background, Events
-// (animation) and Custom CSS open in place.
-function showStyleTab(tabName) {
-    if (tabName === 'animation' || tabName === 'background' || tabName === 'advanced' || tabName === 'css') {
-        window.FormKit.openRow('style', tabName);
-    } else {
-        window.FormKit.closeRows('style');
-    }
-}
 
 initSubSchedules(RoleEditConfig.subSchedulesSetup);
 

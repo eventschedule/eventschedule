@@ -5718,9 +5718,6 @@
 
         @php
             $scriptValue = fn ($value) => is_scalar($value) ? (string) $value : '';
-            $scriptBackground = $scriptValue(old('background', $role->background));
-            $scriptBackgroundColors = $scriptValue(old('background_colors', $role->background_colors));
-            $scriptFontFamily = $scriptValue(old('font_family', $role->font_family));
             $scriptLanguageCode = $scriptValue(old('language_code', $role->language_code));
         @endphp
 {{-- The one data island of the form's script (resources/js/pages/role-edit.js, which the layout
@@ -5793,10 +5790,7 @@ window.RoleEditConfig = {
     pushSetup: @json((new \App\View\Schedules\PushEditor)->setup()),
     // The head slot's script: the shared helpers and the style fields' seeding.
     stylePicturesSetup: @json((new \App\View\Schedules\StylePicturesEditor)->setup()),
-    get allFonts() { return @json($fonts); },
-    get scriptBackground() { return @json($scriptBackground); },
-    get scriptBackgroundColors() { return @json($scriptBackgroundColors); },
-    get scriptFontFamily() { return @json($scriptFontFamily); },
+    styleSetup: @json((new \App\View\Schedules\StyleEditor($role, $fonts))->setup()),
     get scriptLanguageCode() { return @json($scriptLanguageCode); },
     get scriptTimezone() { return @json(\App\Utils\TimezoneUtils::canonicalize(old('timezone', $role->timezone)) ?? old('timezone', $role->timezone)); },
 };
