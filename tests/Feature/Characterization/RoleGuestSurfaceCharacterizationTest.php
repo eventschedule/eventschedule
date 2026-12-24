@@ -436,6 +436,8 @@ class RoleGuestSurfaceCharacterizationTest extends TestCase
         $event = $this->createRecurringEvent($role, [
             'name' => 'Loose Date Event',
             'creator_role_id' => $role->id,
+            // Mid-June and every day after: a start counted from today is 12/31 itself on 24 December.
+            'starts_at' => date('Y').'-06-15 20:00:00',
         ]);
 
         $response = $this->get('/'.$role->subdomain.'/'.$event->slug.'?date='.urlencode('12/31'));
