@@ -719,12 +719,12 @@ class ScheduleStyleJourneyTest extends DuskTestCase
             $given = fn (string $n) => ['profile_image_url' => $url('demo_profile_vinyl.jpg'), 'profile_image_filename' => 'logo-'.$n.'.png', 'header_image_url' => $url('demo_header_bar.jpg'), 'header_image_filename' => 'header-'.$n.'.png', 'background_image_url' => $url('demo_header_circus.jpg'), 'background_image_filename' => 'ground-'.$n.'.png'];
             $made = 'Array.prototype.map.call(document.getElementById("edit-form").querySelectorAll("#ai_profile_image, #ai_header_image, #ai_background_image"), function (f) { return [f.type, f.name, f.value]; })';
             $this->act($browser, self::HEAR, 0);
-            $this->act($browser, 'window.__choice = []; document.getElementById("header_image").addEventListener("change", function (e) { window.__choice.push(e.target.value); });', 0);
+            $this->act($browser, 'document.getElementById("background_image").value = "Autumn"; window.__choice = {}; ["header_image", "background_image"].forEach(function (id) { document.getElementById(id).addEventListener("change", function (e) { if (! (id in window.__choice)) { window.__choice[id] = e.target.value; } }); });', 0);
             foreach (['one', 'two'] as $n) {
                 $this->act($browser, 'window.__heard = []; window.handleAiStyleResults('.json_encode($given($n)).');', 350);
                 $this->assertSame([['hidden', 'ai_profile_image', "logo-{$n}.png"], ['hidden', 'ai_header_image', "header-{$n}.png"], ['hidden', 'ai_background_image', "ground-{$n}.png"]], $this->js($browser, $made));
             }
-            $this->assertSame('', $this->js($browser, 'window.__choice[0]'), 'the dialog makes its picture the choice, before the wall hears of it');
+            $this->assertSame(['', ''], $this->js($browser, '[window.__choice.header_image, window.__choice.background_image]'), 'the dialog makes its pictures the choice, before the walls hear of them');
             $this->assertSame(['', ''], [$browser->value('#header_image'), $browser->value('#background_image')]);
             $this->assertTrue($this->js($browser, 'document.getElementById("background_type_image").checked'));
             $this->assertSame(['header_image change', 'background_type_image change', 'background_image change'], $this->js($browser, 'window.__heard'));
@@ -740,6 +740,18 @@ class ScheduleStyleJourneyTest extends DuskTestCase
             $this->press($browser, '[data-clear-file-input="background_image_url"]');
             $this->assertSame([], $this->js($browser, $made));
             $this->noErrors($browser);
+
+            // A logo alone changes no field a person could: the tab is unsaved all the same.
+            $this->open($browser, 'aiplain', true);
+            $this->act($browser, 'window.handleAiStyleResults('.json_encode(array_slice($given('four'), 0, 2)).');', 250);
+            $this->assertStyleDirty($browser);
+
+            // A header in the place of the owner's own: the row's line shows the new one.
+            $this->open($browser, 'aifull', true);
+            $chip = '(document.querySelector("[data-summary=\\"style:advanced\\"] .event-row-chip") || { style: {} }).style.background';
+            $this->assertStringContainsString('demo_header_bar', (string) $this->js($browser, $chip));
+            $this->act($browser, 'window.handleAiStyleResults('.json_encode(['header_image_url' => $url('demo_header_circus.jpg'), 'header_image_filename' => 'header-five.png']).');', 350);
+            $this->assertStringContainsString('demo_header_circus', (string) $this->js($browser, $chip));
 
             // An address with no file is not a picture; one over a stored picture stands in front of it.
             $this->open($browser, 'aifull', true);
@@ -764,6 +776,9 @@ class ScheduleStyleJourneyTest extends DuskTestCase
             $this->act($browser, 'document.getElementById("short_description").value = "  ";', 0);
             $this->assertSame([], $this->js($browser, 'window.getScheduleDetailsCurrentValues()'));
 
+            $this->act($browser, 'window.handleAiScheduleDetailsResults({ short_description: "One line" });');
+            $this->assertSame(['section-details'], $this->js($browser, 'window.FormKit.dirtySections()'));
+
             $this->open($browser, 'aiwords', true);
             $browser->waitUntil('!! document.getElementById("description")._easyMDE', 10);
             $this->assertSame(['short_description', 'description'], $this->js($browser, 'window.getScheduleDetailsCurrentValues()'));
@@ -785,6 +800,8 @@ class ScheduleStyleJourneyTest extends DuskTestCase
             $this->act($browser, 'var field = document.getElementById("description"); field._easyMDE = null; field.value = "Plain";', 0);
             $this->assertSame('Plain', $this->js($browser, 'window.getScheduleDetailsExtraData().description'));
             $this->assertSame(['short_description', 'description'], $this->js($browser, 'window.getScheduleDetailsCurrentValues()'));
+            $this->act($browser, 'window.handleAiScheduleDetailsResults({ short_description: "Three rooms" });', 0);
+            $this->assertSame('Plain', $browser->value('#description'));
             $this->act($browser, 'window.handleAiScheduleDetailsResults({ description: "Plainer" });', 0);
             $this->assertSame('Plainer', $browser->value('#description'));
             $this->noErrors($browser);
