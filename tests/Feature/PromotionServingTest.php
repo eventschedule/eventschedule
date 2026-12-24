@@ -13,6 +13,8 @@ use App\Services\Promotions\PromotionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -346,5 +348,53 @@ class PromotionServingTest extends TestCase
         $this->assertSame(3, (int) $rows->first()->impressions);
         // Same visitor all three times.
         $this->assertSame(1, (int) $rows->first()->unique_visitors);
+    }
+
+    /**
+     * MariaDB refuses a selected column that is neither grouped by nor inside an aggregate, even
+     * where it follows from the key (1055, issue #153), and MySQL, which CI runs, does not. So the
+     * query itself is read: every plain column it selects is one it groups by.
+     */
+    public function test_the_candidate_query_groups_by_every_column_it_selects(): void
+    {
+        $this->advertiserCampaign();
+        $asked = [];
+        DB::listen(function ($query) use (&$asked) {
+            $asked[] = $query->sql;
+        });
+
+        $this->assertNotNull($this->pick());
+
+        $queries = array_values(array_filter($asked, fn ($sql) => str_contains($sql, 'group by') && str_contains($sql, 'boost_campaigns')));
+        $this->assertCount(1, $queries);
+        $this->assertSame(1, preg_match('~^select (.*?) from .* group by (.*?)(?: order by .*| limit .*)?$~s', $queries[0], $parts));
+
+        $selected = array_map(fn ($column) => explode(' as ', trim($column))[0], explode(', ', $parts[1]));
+        $plain = array_values(array_filter($selected, fn ($column) => ! str_contains($column, '(')));
+
+        $this->assertGreaterThan(5, count($plain));
+        $this->assertSame([], array_values(array_diff($plain, array_map('trim', explode(',', $parts[2])))));
+    }
+
+    /** A promotion that cannot be picked costs the page its ad and nothing else, and it is reported. */
+    public function test_a_failing_promotion_never_takes_the_event_page_down(): void
+    {
+        $this->pinAppUrl('https://eventschedule.test');
+        Exceptions::fake();
+        $picks = 0;
+        $this->mock(PromotionService::class)->shouldReceive('pick')->andReturnUsing(function () use (&$picks) {
+            $picks++;
+            throw new \RuntimeException('the promotions query was refused');
+        });
+        $event = $this->createEvent($this->host, ['name' => 'Garden Party', 'starts_at' => now()->addDays(3)]);
+
+        $this->get($event->getGuestUrl($this->host->subdomain), [
+            'User-Agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36',
+            'Accept-Language' => 'en-US,en;q=0.9',
+            'Accept' => 'text/html',
+        ])->assertOk()->assertSee('Garden Party')->assertDontSee('es-promo-slot" role', false);
+
+        $this->assertSame(1, $picks, 'asked once, and never again after it failed');
+        Exceptions::assertReported(fn (\RuntimeException $e) => $e->getMessage() === 'the promotions query was refused');
     }
 }

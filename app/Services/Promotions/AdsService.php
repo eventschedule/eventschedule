@@ -154,7 +154,14 @@ class AdsService
         $isAdsCrawler = PageView::isGoogleAdsCrawler($request->userAgent());
 
         if (! $isAdsCrawler && self::nativeConfigured()) {
-            $native = app(PromotionService::class)->pick($role, $event, $request);
+            // An ad never takes its page down: a pick that fails is reported and the page has no
+            // promotion (issue #153, where one refused query was a 500 on every event page). Never
+            // asked a second time, because pick() may have charged the advertiser before it failed.
+            try {
+                $native = app(PromotionService::class)->pick($role, $event, $request);
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
         // Priority 1: a matching paid native promotion.

@@ -229,7 +229,14 @@ class PromotionService
                         ->whereColumn('er.role_id', 'c.role_id')
                         ->where('er.is_accepted', true);
                 })
-                ->groupBy('c.id')
+                // Every column named, not c.id alone: MySQL knows the others follow from the key,
+                // MariaDB does not and refuses the query with a 1055, which was a 500 on every
+                // event page that asked for a promotion (issue #153).
+                ->groupBy(
+                    'c.id', 'c.role_id', 'c.event_id', 'c.network_targeting', 'c.pricing_model',
+                    'c.unit_rate_micros', 'c.budget_micros', 'c.spent_micros', 'c.scheduled_end',
+                    'r.user_id', 'r.name',
+                )
                 ->select(
                     'c.id', 'c.role_id', 'c.event_id', 'c.network_targeting', 'c.pricing_model',
                     'c.unit_rate_micros', 'c.budget_micros', 'c.spent_micros', 'c.scheduled_end',
