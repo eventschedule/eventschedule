@@ -5733,14 +5733,8 @@ window.RoleEditConfig = {
     ai: @json((config('services.google.gemini_key') || config('services.openai.api_key')) && !is_demo_mode() && $role->isEnterprise()),
     // The tail: the moved-address map, the gallery editor's island and the main script.
     t: {
-        image_size_warning_u: @json(__('messages.image_size_warning'), JSON_UNESCAPED_UNICODE),
-        image_not_square_u: @json(__('messages.image_not_square'), JSON_UNESCAPED_UNICODE),
-        background_too_narrow_u: @json(__('messages.background_too_narrow'), JSON_UNESCAPED_UNICODE),
-        background_portrait_u: @json(__('messages.background_portrait'), JSON_UNESCAPED_UNICODE),
         clear: @json(__('messages.clear')),
         color: @json(__('messages.color')),
-        are_you_sure_u: @json(__('messages.are_you_sure'), JSON_UNESCAPED_UNICODE),
-        failed_to_delete_image: @json(__('messages.failed_to_delete_image')),
         save: @json(__('messages.save')),
         verify_u: @json(__('messages.verify'), JSON_UNESCAPED_UNICODE),
         add_link: @json(__('messages.add_link')),
@@ -5798,6 +5792,7 @@ window.RoleEditConfig = {
     giftCardsSetup: @json((new \App\View\Schedules\GiftCardsEditor($role))->setup()),
     pushSetup: @json((new \App\View\Schedules\PushEditor)->setup()),
     // The head slot's script: the shared helpers and the style fields' seeding.
+    stylePicturesSetup: @json((new \App\View\Schedules\StylePicturesEditor)->setup()),
     get allFonts() { return @json($fonts); },
     get scriptBackground() { return @json($scriptBackground); },
     get scriptBackgroundColors() { return @json($scriptBackgroundColors); },
