@@ -599,30 +599,64 @@ class ScheduleLinksJourneyTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             $this->open($browser, 'linkcancel');
             $video = 'https://www.youtube.com/watch?v=abcdefghijk';
-            $this->act($browser, 'window.__hold = true;', 0);
-            $this->press($browser, '#links-tab-youtube_videos .btn-show-add-link');
-            $this->act($browser, 'document.getElementById("link").value = "'.$video.'"; document.getElementById("btn-save-link").click(); window.__first = window.__answer;');
+            $videos = '#links-tab-youtube_videos .btn-show-add-link';
+            // Looks this up and leaves it unanswered: window.__first answers it later.
+            $start = function (string $typed) use ($browser) {
+                $this->act($browser, 'window.__hold = true; document.getElementById("link").value = '.json_encode($typed).'; document.getElementById("btn-save-link").click(); window.__first = window.__answer;');
+            };
+            $button = fn () => $this->js($browser, '[document.getElementById("btn-save-link").disabled, document.getElementById("btn-save-link").textContent.trim()]');
+            $late = function (array $answer) use ($browser) {
+                $this->act($browser, 'window.__first('.json_encode($answer).');', 300);
+                $this->assertSame([[], []], [$this->sent($browser), $this->sent($browser, 'youtube_links')], 'neither list was given the link that was taken back');
+                $this->assertSame([], $this->rows($browser));
+                $this->assertTrue($this->dialogOpen($browser), 'the dialog opened since stays open');
+                $this->assertNull($this->refusal($browser));
+            };
+
+            $this->press($browser, $videos);
+            $start($video);
             $this->press($browser, '.btn-hide-add-link');
             $this->openDialog($browser);
-            $this->act($browser, 'document.getElementById("link").value = "https://promee.example"; window.__first('.json_encode($this->answer($video)).');', 300);
+            $this->assertSame([false, __('messages.add')], $button());
+            $this->act($browser, 'document.getElementById("link").value = "https://promee.example";', 0);
+            $late($this->answer($video));
+            $this->assertSame('https://promee.example', $browser->value('#link'), 'with what was typed in it');
 
-            $this->assertSame([[], []], [$this->sent($browser), $this->sent($browser, 'youtube_links')], 'neither list was given the link that was taken back');
-            $this->assertTrue($this->dialogOpen($browser), 'and the dialog opened since stays open, with what was typed');
-            $this->assertSame('https://promee.example', $browser->value('#link'));
-            $this->assertSame([false, __('messages.add')], $this->js($browser, '[document.getElementById("btn-save-link").disabled, document.getElementById("btn-save-link").textContent.trim()]'));
+            // The same for a refusal, while the next address is looked up: that one goes on.
+            $start($video);
+            $this->press($browser, '.btn-hide-add-link');
+            $this->openDialog($browser);
+            $this->act($browser, 'document.getElementById("link").value = "https://promee.example"; document.getElementById("btn-save-link").click();');
+            $late(['status' => 422, 'body' => ['error' => 'Too late.']]);
+            $this->assertSame([true, __('messages.checking')], $button());
+            $this->act($browser, 'window.__answer('.json_encode($this->answer('https://promee.example')).');', 300);
+            $this->assertSame(['https://promee.example'], array_column($this->sent($browser), 'url'));
+            $this->inRow($browser, 'https://promee.example', '.btn-remove-link');
+
+            // Opened for another list from the keyboard, behind the dialog, with no Cancel between.
+            $this->press($browser, $videos);
+            $start($video);
+            $this->openDialog($browser);
+            $this->assertSame([false, __('messages.add')], $button());
+            $late($this->answer($video));
+            $this->noErrors($browser);
         });
     }
 
     /** One address in a list twice: both used to leave what is sent, and one row stayed on the page. */
     public function test_removing_one_of_two_equal_links_leaves_the_other(): void
     {
-        $this->role('linktwice', ['social_links' => json_encode([['url' => self::PROMEE], ['url' => self::PROMEE]])]);
+        $this->role('linktwice', ['social_links' => json_encode([['url' => self::PROMEE, 'name' => 'first'], ['url' => self::INSTAGRAM], ['url' => self::PROMEE, 'name' => 'second'], ['url' => self::PROMEE, 'name' => 'third']])]);
 
         $this->browse(function (Browser $browser) {
             $this->open($browser, 'linktwice');
-            $this->inRow($browser, self::PROMEE, '.btn-remove-link');
-            $this->assertCount(count($this->rows($browser)), $this->sent($browser), 'what is on screen is what is sent');
+            $this->press($browser, '#links-tab-social_links .link-list > li:nth-child(3) .btn-remove-link');
+            $this->assertSame([['url' => self::PROMEE, 'name' => 'first'], ['url' => self::INSTAGRAM], ['url' => self::PROMEE, 'name' => 'third']], $this->sent($browser), 'the one the row stands for');
+            $this->press($browser, '#links-tab-social_links .link-list > li:nth-child(1) .btn-remove-link');
+            $this->assertSame([['url' => self::INSTAGRAM], ['url' => self::PROMEE, 'name' => 'third']], $this->sent($browser));
+            $this->assertSame([self::INSTAGRAM, self::PROMEE], array_column(array_column($this->rows($browser), 'data'), 'linkUrl'), 'what is on screen is what is sent');
             $this->assertSame('link-list', $this->shown($browser, 'social_links'));
+            $this->noErrors($browser);
         });
     }
 
@@ -635,10 +669,25 @@ class ScheduleLinksJourneyTest extends DuskTestCase
             $this->open($browser, 'linkenter');
             $this->act($browser, 'document.getElementById("edit-form").addEventListener("submit", function (e) { e.preventDefault(); e.stopImmediatePropagation(); window.__sent = true; }, true);', 0);
             $this->inRow($browser, self::PROMEE, '.btn-edit-link-slug');
-            $browser->driver->switchTo()->activeElement()->sendKeys(['tickets', WebDriverKeys::ENTER]);
+            // The Enter that ends a word being composed (Japanese, Chinese) is the keyboard's own.
+            $browser->driver->switchTo()->activeElement()->sendKeys('ticket');
+            $this->act($browser, 'document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true }));');
+            $this->assertTrue($this->row($browser, self::PROMEE)['editing']);
+            $browser->driver->switchTo()->activeElement()->sendKeys(['s', WebDriverKeys::ENTER]);
             $browser->pause(200);
             $this->assertNotTrue($this->js($browser, 'window.__sent'), 'the form is not sent');
             $this->assertSame('tickets', $this->sent($browser)[0]['slug'] ?? null);
+            $this->assertFalse($this->row($browser, self::PROMEE)['editing']);
+
+            // Enter on Cancel is Cancel.
+            $this->inRow($browser, self::PROMEE, '.btn-edit-link-slug');
+            $browser->driver->switchTo()->activeElement()->sendKeys(['other', WebDriverKeys::TAB]);
+            $this->assertStringContainsString('btn-cancel-link-slug', $this->js($browser, 'document.activeElement.className'));
+            $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::ENTER);
+            $browser->pause(200);
+            $this->assertFalse($this->row($browser, self::PROMEE)['editing']);
+            $this->assertSame('tickets', $this->sent($browser)[0]['slug']);
+            $this->noErrors($browser);
         });
     }
 }
