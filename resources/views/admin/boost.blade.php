@@ -48,9 +48,9 @@
     </x-slot>
 
     @php
-        // Every figure on this page is Meta-boost money, billed in the ad account's
-        // currency. It used to render a literal '$' regardless.
-        $boostCurrency = config('services.meta.default_currency', 'USD');
+        // Meta-boost money is billed in the ad account's currency. It used to render a literal '$'
+        // regardless.
+        $boostCurrency = \App\Services\Promotions\BoostBillingService::adCurrency();
         $boostSymbol = \App\Utils\MoneyUtils::symbol($boostCurrency);
 
         // Markup, refunds, credit, spending limits and billing records are hosted only. A plain

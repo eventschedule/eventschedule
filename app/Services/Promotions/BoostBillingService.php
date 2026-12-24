@@ -650,4 +650,21 @@ class BoostBillingService
 
         return $code ?: PlatformCurrency::code();
     }
+
+    /**
+     * The currency the admin Boost page labels ad spend, refunds, credit and limits with: the Meta
+     * ad account's (META_DEFAULT_CURRENCY). Left at its default, with no ad account and no Meta
+     * campaign ever made, there is no such money, and the zeros print in the platform's currency
+     * like the markup beside them (issue #152: a site in rand read R0 in one tile, $0 in the next).
+     */
+    public static function adCurrency(): string
+    {
+        $currency = config('services.meta.default_currency') ?: 'USD';
+
+        if ($currency === 'USD' && ! config('services.meta.ad_account_id') && ! BoostCampaign::meta()->exists()) {
+            return PlatformCurrency::code();
+        }
+
+        return $currency;
+    }
 }

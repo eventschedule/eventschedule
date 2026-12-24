@@ -162,6 +162,39 @@ class BoostMarkupCurrencyTest extends TestCase
         $this->assertStringContainsString('$40', $this->tileValueAfter($html, __('messages.boost_markup_revenue')));
     }
 
+    /** Issue #152: R0 in the markup tile and $0 in the ones beside it, on an install with no ad account. */
+    public function test_the_boost_page_is_in_one_currency_where_there_is_no_ad_account(): void
+    {
+        config(['app.hosted' => true, 'services.meta.default_currency' => 'USD']);
+        $this->useCurrency('ZAR');
+        $this->adminActing();
+
+        $html = $this->get(route('admin.boost'))->assertOk()->getContent();
+        preg_match_all('~<div class="page-stat-value[^>]*>(.*?)</div>~s', $html, $tiles);
+        $money = array_values(array_filter(array_map(fn ($tile) => trim(strip_tags($tile)), $tiles[1]), fn ($tile) => preg_match('~^\D+\d~', $tile)));
+
+        // Markup, ad spend, refunds, cost per click and per thousand views.
+        $this->assertSame(['R0', 'R0', 'R0', 'R0', 'R0'], $money);
+    }
+
+    /** What Meta charges in is never relabelled: an ad account, or a campaign once made, keeps its currency. */
+    public function test_ad_money_keeps_the_ad_accounts_currency(): void
+    {
+        $this->useCurrency('ZAR');
+        $this->assertSame('ZAR', BoostBillingService::adCurrency());
+
+        // A currency the operator set is theirs, ad account or not.
+        config(['services.meta.default_currency' => 'EUR']);
+        $this->assertSame('EUR', BoostBillingService::adCurrency());
+
+        config(['services.meta.default_currency' => 'USD', 'services.meta.ad_account_id' => '123']);
+        $this->assertSame('USD', BoostBillingService::adCurrency());
+
+        config(['services.meta.ad_account_id' => null]);
+        $this->chargeOf(40, 'USD');
+        $this->assertSame('USD', BoostBillingService::adCurrency());
+    }
+
     /** The rendered text immediately following a stat panel's label. */
     private function tileValueAfter(string $html, string $label): string
     {
