@@ -1923,9 +1923,21 @@ document.addEventListener('DOMContentLoaded', function() {
             return li;
         }
 
+        // The lookup the dialog waits for. Cancel and the next opening end it: its answer, when it
+        // comes, joins no list.
+        var lookup = 0;
+        var saveLinkBtn = document.getElementById('btn-save-link');
+        var saveLinkText = saveLinkBtn.textContent;
+        function endLookup() {
+            lookup++;
+            saveLinkBtn.disabled = false;
+            saveLinkBtn.textContent = saveLinkText;
+        }
+
         // Open modal
         document.querySelectorAll('.btn-show-add-link').forEach(function(btn) {
             btn.addEventListener('click', function() {
+                endLookup();
                 currentLinkType = this.getAttribute('data-link-type');
                 document.getElementById('link_type').value = currentLinkType;
                 // A network's button types its address in and names the dialog after it; every
@@ -1948,6 +1960,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // Close modal
         document.querySelectorAll('.btn-hide-add-link').forEach(function(btn) {
             btn.addEventListener('click', function() {
+                endLookup();
                 addLinkModal.style.display = 'none';
                 addLinkModal.classList.add('hidden');
             });
@@ -1962,7 +1975,6 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         // Save link (fetch preview, append to list)
-        var saveLinkBtn = document.getElementById('btn-save-link');
         saveLinkBtn.addEventListener('click', function() {
             var linkInput = document.getElementById('link');
             var linkUrl = linkInput.value.trim();
@@ -1993,7 +2005,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             // Loading state
-            var origText = saveLinkBtn.textContent;
+            var asked = ++lookup;
             saveLinkBtn.disabled = true;
             // The link is looked up here, and kept only by the form's own Save.
             saveLinkBtn.textContent = RoleEditConfig.t.checking;
@@ -2012,6 +2024,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 return r.json();
             })
             .then(function(link) {
+                if (asked !== lookup) return;
                 // Add to data array
                 linkData[currentLinkType].push({
                     name: link.name,
@@ -2041,13 +2054,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 linkInput.value = '';
             })
             .catch(function(err) {
+                if (asked !== lookup) return;
                 errorEl.textContent = (err && err.error) ? err.error :
                     ((err && err.errors && err.errors.url) ? err.errors.url[0] : RoleEditConfig.t.error_occurred);
                 errorEl.style.display = '';
             })
             .finally(function() {
-                saveLinkBtn.disabled = false;
-                saveLinkBtn.textContent = origText;
+                if (asked === lookup) endLookup();
             });
         });
 

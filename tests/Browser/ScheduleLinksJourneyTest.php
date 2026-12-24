@@ -589,4 +589,26 @@ class ScheduleLinksJourneyTest extends DuskTestCase
         $this->assertSame(['https://vimeo.com/12345'], array_map(fn ($l) => $l->url, $role->fresh()->decodeLinks('youtube_links')));
         $this->assertSame([self::INSTAGRAM], array_map(fn ($l) => $l->url, $role->fresh()->decodeLinks('social_links')));
     }
+
+    /** Its answer still joined the list, and whichever list the dialog had been opened for since. */
+    public function test_a_lookup_that_was_cancelled_adds_nothing(): void
+    {
+        $this->role('linkcancel');
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser, 'linkcancel');
+            $video = 'https://www.youtube.com/watch?v=abcdefghijk';
+            $this->act($browser, 'window.__hold = true;', 0);
+            $this->press($browser, '#links-tab-youtube_videos .btn-show-add-link');
+            $this->act($browser, 'document.getElementById("link").value = "'.$video.'"; document.getElementById("btn-save-link").click(); window.__first = window.__answer;');
+            $this->press($browser, '.btn-hide-add-link');
+            $this->openDialog($browser);
+            $this->act($browser, 'document.getElementById("link").value = "https://promee.example"; window.__first('.json_encode($this->answer($video)).');', 300);
+
+            $this->assertSame([[], []], [$this->sent($browser), $this->sent($browser, 'youtube_links')], 'neither list was given the link that was taken back');
+            $this->assertTrue($this->dialogOpen($browser), 'and the dialog opened since stays open, with what was typed');
+            $this->assertSame('https://promee.example', $browser->value('#link'));
+            $this->assertSame([false, __('messages.add')], $this->js($browser, '[document.getElementById("btn-save-link").disabled, document.getElementById("btn-save-link").textContent.trim()]'));
+        });
+    }
 }
