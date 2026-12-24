@@ -2187,6 +2187,15 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
 
+        // Enter in the box saves the name typed in it, not the whole form.
+        document.querySelectorAll('.links-tab-content').forEach(function(tab) {
+            tab.addEventListener('keydown', function(e) {
+                if (e.key !== 'Enter' || e.isComposing || !e.target.classList.contains('link-slug-input')) return;
+                e.preventDefault();
+                e.target.closest('.link-slug-editor').querySelector('.btn-save-link-slug').click();
+            });
+        });
+
         function renderSlugRow(li) {
             var parts = slugRowParts(li);
             // Clearing the field does not clear the short link: the row falls back to the slug

@@ -5,6 +5,7 @@ namespace Tests\Browser;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Links\ShortLinks;
+use Facebook\WebDriver\WebDriverKeys;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
@@ -622,6 +623,22 @@ class ScheduleLinksJourneyTest extends DuskTestCase
             $this->inRow($browser, self::PROMEE, '.btn-remove-link');
             $this->assertCount(count($this->rows($browser)), $this->sent($browser), 'what is on screen is what is sent');
             $this->assertSame('link-list', $this->shown($browser, 'social_links'));
+        });
+    }
+
+    /** It used to send the whole form, without the name. */
+    public function test_enter_saves_a_short_links_name_and_not_the_form(): void
+    {
+        $this->role('linkenter', ['social_links' => json_encode([['url' => self::PROMEE]])]);
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser, 'linkenter');
+            $this->act($browser, 'document.getElementById("edit-form").addEventListener("submit", function (e) { e.preventDefault(); e.stopImmediatePropagation(); window.__sent = true; }, true);', 0);
+            $this->inRow($browser, self::PROMEE, '.btn-edit-link-slug');
+            $browser->driver->switchTo()->activeElement()->sendKeys(['tickets', WebDriverKeys::ENTER]);
+            $browser->pause(200);
+            $this->assertNotTrue($this->js($browser, 'window.__sent'), 'the form is not sent');
+            $this->assertSame('tickets', $this->sent($browser)[0]['slug'] ?? null);
         });
     }
 }
