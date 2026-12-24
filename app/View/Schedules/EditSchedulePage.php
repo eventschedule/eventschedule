@@ -72,6 +72,7 @@ final class EditSchedulePage
             'mergeCandidates' => $mergeCandidates,
             'mergeSuggestion' => $mergeSuggestion,
             'socialClickTotals' => $this->socialClickTotals($role),
+            'linksRole' => TypedLinks::on($role),
             'listAnimationPreviewEvents' => $this->listAnimationPreviewEvents($role),
         ];
     }

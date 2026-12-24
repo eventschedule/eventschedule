@@ -2293,13 +2293,13 @@
                         <p class="event-group-label">{{ __('messages.social_links') }}</p>
                         <div id="links-tab-social_links" class="links-tab-content">
                             <ul role="list" class="link-list divide-y divide-gray-200 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden"
-                                {!! (!$role->social_links || $role->social_links == '[]') ? 'style="display:none"' : '' !!}>
-                                @if ($role->social_links && $role->social_links != '[]')
+                                {!! (!$linksRole->social_links || $linksRole->social_links == '[]') ? 'style="display:none"' : '' !!}>
+                                @if ($linksRole->social_links && $linksRole->social_links != '[]')
                                 @php
                                     // The live short link for every row, decided once for the whole
                                     // set so the AP cannot disagree with what viewGuest resolves.
-                                    $socialLinkSlugs = $role->shortLinkSlugs();
-                                    $socialClickKeys = $role->socialClickKeys();
+                                    $socialLinkSlugs = $linksRole->shortLinkSlugs();
+                                    $socialClickKeys = $linksRole->socialClickKeys();
                                     // Everything already spoken for, so the numbered placeholder the
                                     // editor offers cannot fail the validation it is checked against.
                                     $socialTakenSlugs = array_merge(
@@ -2309,7 +2309,7 @@
                                     );
                                     $socialHostPrefix = preg_replace('/^https?:\/\//', '', $schedulePathBase);
                                 @endphp
-                                @foreach($role->decodeLinks('social_links') as $link)
+                                @foreach($linksRole->decodeLinks('social_links') as $link)
                                 @php
                                     $linkPlatform = \App\Services\Links\SocialPlatforms::detectPlatform($link->url);
                                     // The address this row answers to right now: what the owner typed,
@@ -2415,7 +2415,7 @@
                                 @endif
                             </ul>
                             <div class="link-empty-state"
-                                {!! ($role->social_links && $role->social_links != '[]') ? 'style="display:none"' : '' !!}>
+                                {!! ($linksRole->social_links && $linksRole->social_links != '[]') ? 'style="display:none"' : '' !!}>
                                 <p class="event-empty">{{ __('messages.no_social_links') }}</p>
                             </div>
                             <button type="button"
@@ -2444,7 +2444,7 @@
                              counts, as it does for the setup guide (Role::askedPlatforms()). --}}
                         @php
                             $socialAskWebsite = \App\Services\Links\SocialPlatforms::askedAccountPlatform(is_string($role->website) ? $role->website : null);
-                            $socialAskHave = collect($role->decodeLinks('social_links'))
+                            $socialAskHave = collect($linksRole->decodeLinks('social_links'))
                                 ->map(fn ($link) => \App\Services\Links\SocialPlatforms::askedAccountPlatform($link->url))
                                 ->push($socialAskWebsite)
                                 ->filter()->flip()->all();
@@ -2479,9 +2479,9 @@
                         <div id="page-tab-videos" class="event-subrow-body page-tab-content" hidden>
                         <div id="links-tab-youtube_videos" class="links-tab-content">
                             <ul role="list" class="link-list divide-y divide-gray-200 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden"
-                                {!! (!$role->youtube_links || $role->youtube_links == '[]') ? 'style="display:none"' : '' !!}>
-                                @if ($role->youtube_links && $role->youtube_links != '[]')
-                                @foreach($role->decodeLinks('youtube_links') as $link)
+                                {!! (!$linksRole->youtube_links || $linksRole->youtube_links == '[]') ? 'style="display:none"' : '' !!}>
+                                @if ($linksRole->youtube_links && $linksRole->youtube_links != '[]')
+                                @foreach($linksRole->decodeLinks('youtube_links') as $link)
                                 <li class="p-4 bg-white dark:bg-gray-800" data-link-url="{{ $link->url }}">
                                     <div class="flex items-start gap-4">
                                         <div class="flex-shrink-0 text-gray-500 dark:text-gray-400 pt-1">
@@ -2506,7 +2506,7 @@
                                 @endif
                             </ul>
                             <div class="link-empty-state"
-                                {!! ($role->youtube_links && $role->youtube_links != '[]') ? 'style="display:none"' : '' !!}>
+                                {!! ($linksRole->youtube_links && $linksRole->youtube_links != '[]') ? 'style="display:none"' : '' !!}>
                                 <p class="event-empty">{{ __('messages.no_youtube_videos') }}</p>
                             </div>
                             <button type="button"
