@@ -2243,14 +2243,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 var linkType = btn.getAttribute('data-link-type');
                 var linkUrl = btn.getAttribute('data-link-url');
 
-                // Remove from data array
+                // Remove from data array. An address can be in a list twice: the one this row stands
+                // for goes, by its place among its equals.
+                var li = btn.closest('li');
+                var place = Array.prototype.filter.call(li.parentElement.children, function(row) {
+                    return row.dataset.linkUrl === linkUrl;
+                }).indexOf(li);
                 linkData[linkType] = linkData[linkType].filter(function(l) {
-                    return l && l.url !== linkUrl;
+                    return l && (l.url !== linkUrl || place-- !== 0);
                 });
 
                 // Remove from DOM
-                var li = btn.closest('li');
-                if (li) li.remove();
+                li.remove();
 
                 // Update state
                 updateLinkInput(linkType);

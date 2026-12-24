@@ -611,4 +611,17 @@ class ScheduleLinksJourneyTest extends DuskTestCase
             $this->assertSame([false, __('messages.add')], $this->js($browser, '[document.getElementById("btn-save-link").disabled, document.getElementById("btn-save-link").textContent.trim()]'));
         });
     }
+
+    /** One address in a list twice: both used to leave what is sent, and one row stayed on the page. */
+    public function test_removing_one_of_two_equal_links_leaves_the_other(): void
+    {
+        $this->role('linktwice', ['social_links' => json_encode([['url' => self::PROMEE], ['url' => self::PROMEE]])]);
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser, 'linktwice');
+            $this->inRow($browser, self::PROMEE, '.btn-remove-link');
+            $this->assertCount(count($this->rows($browser)), $this->sent($browser), 'what is on screen is what is sent');
+            $this->assertSame('link-list', $this->shown($browser, 'social_links'));
+        });
+    }
 }
