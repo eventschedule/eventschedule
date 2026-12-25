@@ -1,14 +1,17 @@
 <x-auth-layout>
-    {{-- 2026-11 redesign: the roomy card of the sign-up page (the layout draws it whenever a page
-         has a top bar), with the way to the other page in that bar and the page's name as its title. --}}
+    {{-- The 2026-12 redesign: the layout draws a page with a top bar in two halves. Google comes
+         first (about half of all sign-ins), then the address and password, one button, one line. --}}
     <x-slot name="topBar">
-        @if (public_registration_enabled())
-        <a class="text-sm font-semibold text-[var(--brand-blue)] hover:underline" href="{{ route('sign_up') }}">{{ __('messages.create_new_account') }}</a>
-        @else
-        <span aria-hidden="true"></span>
-        @endif
+        <p class="auth-split-switch">
+            @if (public_registration_enabled())
+            <span class="is-question">{{ __('messages.new_here') }}</span>
+            <a href="{{ route('sign_up') }}">{{ __('messages.create_account') }}</a>
+            @else
+            <span aria-hidden="true"></span>
+            @endif
+        </p>
     </x-slot>
-    <h1 class="mb-6 text-[1.875rem] font-bold leading-tight tracking-tight text-gray-900 dark:text-gray-100">{{ __('messages.log_in') }}</h1>
+    <h1 class="auth-split-title mb-8">{{ __('messages.log_in') }}</h1>
 
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
@@ -40,100 +43,90 @@
     </div>
     @endif
 
-    <form method="POST" action="{{ route('login') }}" class="w-full">
+    @if (config('services.google.client_id') || facebook_login_enabled())
+    <div class="space-y-3">
+        @if (config('services.google.client_id'))
+        <x-google-button :last-used="$lastLoginMethod === 'google'">{{ __('messages.continue_with_google') }}</x-google-button>
+        @endif
+        @if (facebook_login_enabled())
+        <x-facebook-button :last-used="$lastLoginMethod === 'facebook'">{{ __('messages.continue_with_facebook') }}</x-facebook-button>
+        @endif
+    </div>
+    <div class="auth-split-or">{{ __('messages.or') }}</div>
+    @endif
+
+    <form method="POST" action="{{ route('login') }}" class="w-full" id="login-form">
         @csrf
         <x-honeypot />
+        <input type="hidden" name="remember" value="on">
 
-        <!-- Email Address -->
         <div>
             <x-input-label for="email" :value="__('messages.email')" />
             {{-- is_string, not a bare request('email'): ?email[]=x hands this an ARRAY, which reaches
                  ComponentAttributeBag::__toString()'s trim() and 500s on an unauthenticated page. --}}
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email"
+            <x-text-input id="email" class="block w-full" type="email" name="email" :aria-invalid="$errors->has('email') ? 'true' : 'false'"
                 :value="old('email', is_string(request('email')) ? request('email') : null)" required autofocus autocomplete="username" />
-
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+            <x-input-error :messages="$errors->get('email')" class="mt-2" role="alert" />
         </div>
 
-        <!-- Password -->
-        <div class="mt-4">
+        {{-- The reset link sits on the label's line and comes after the field in the page, so Tab
+             goes from the address to the password and not to the link. --}}
+        <div class="auth-split-pass mt-6">
             <x-input-label for="password" :value="__('messages.password')" />
-
-            <x-password-input id="password" class="block mt-1 w-full"
-                            name="password"
-                            required autocomplete="current-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+            <div class="is-field">
+                <x-password-input id="password" class="block w-full" name="password" required autocomplete="current-password"
+                    :aria-invalid="$errors->has('password') ? 'true' : 'false'" />
+                <x-input-error :messages="$errors->get('password')" class="mt-2" role="alert" />
+            </div>
+            <a class="is-link" href="{{ route('password.request') }}">{{ __('messages.forgot_your_password') }}</a>
         </div>
 
-        <!-- Remember Me -->
-        <div class="block mt-4 hidden">
-            <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="rounded dark:bg-gray-900 border-gray-300 dark:border-gray-700 text-[var(--brand-blue)] shadow-sm focus:ring-[var(--brand-blue)] dark:focus:ring-offset-gray-800" name="remember" CHECKED>
-                <span class="ms-2 text-sm text-gray-600 dark:text-gray-400">{{ __('messages.remember_me') }}</span>
-            </label>
-        </div>
+        <x-turnstile quiet />
 
-        <x-turnstile />
+        <button type="submit" id="login-btn" class="auth-split-go mt-6">{{ __('messages.log_in') }}</button>
 
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button>
-                {{ __('messages.log_in') }}
-            </x-primary-button>
-        </div>
-    </form>
-
-    @if (config('services.google.client_id') || facebook_login_enabled())
-    <div class="w-full mt-6 mb-4">
-        {{-- Flex rule with the label between the halves, not a line behind an opaque label:
-             .auth-card is a gradient, so no flat colour can mask it. The two auth pages disagreed
-             about which flat colour to use (gray-900 here, gray-800 on sign-up) and neither was
-             right. Same fix as event/guest-submit.blade.php:569-571. --}}
-        <div class="mb-8 flex items-center gap-4">
-            <div class="flex-1 h-px bg-gray-300 dark:bg-gray-600"></div>
-            <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('messages.or') }}</span>
-            <div class="flex-1 h-px bg-gray-300 dark:bg-gray-600"></div>
-        </div>
-
-        {{-- Google first: it is the proven path and about half of all sign-ins. --}}
-        <div class="space-y-3">
-            @if (config('services.google.client_id'))
-            <x-google-button :last-used="$lastLoginMethod === 'google'">{{ __('messages.log_in_with_google') }}</x-google-button>
-            @endif
-            @if (facebook_login_enabled())
-            <x-facebook-button :last-used="$lastLoginMethod === 'facebook'">{{ __('messages.log_in_with_facebook') }}</x-facebook-button>
-            @endif
-        </div>
-
-        {{-- The social buttons collect no checkbox, so the terms are stated beside it and
-             pressing it is the consent. Both documents are replaceable by the operator, so
-             policy_url() resolves them, never marketing_url(). --}}
-        @if (config('app.hosted'))
-        <p class="mt-3 text-xs text-center text-gray-500 dark:text-gray-400">
-            {!! str_replace([':terms', ':privacy'], [
-                '<a href="' . policy_url('terms') . '" target="_blank" class="underline hover:no-underline">' . __('messages.terms_of_service') . '</a>',
-                '<a href="' . policy_url('privacy') . '" target="_blank" class="underline hover:no-underline">' . __('messages.privacy_policy') . '</a>'
-            ], __('messages.by_continuing_you_accept')) !!}
-        </p>
+        {{-- Google and Facebook make an account from this page too, so the line is here as well. --}}
+        @if (config('app.hosted') && (config('services.google.client_id') || facebook_login_enabled()))
+        @include('partials.auth-terms-line')
         @endif
-
-        {{-- Sign-up is offered in the top bar (the 2026-11 redesign); only the reset link stays here. --}}
-        <div class="flex items-center justify-end mt-8">
-            <a class="hover:underline text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--brand-blue)] dark:focus:ring-offset-gray-800" href="{{ route('password.request') }}">
-                {{ __('messages.reset_password') }}
-            </a>
-        </div>
-    </div>
-    @else
-        {{-- Sign-up is offered in the top bar (the 2026-11 redesign); only the reset link stays here. --}}
-        <div class="flex items-center justify-end mt-8">
-            <a class="hover:underline text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--brand-blue)] dark:focus:ring-offset-gray-800" href="{{ route('password.request') }}">
-                {{ __('messages.reset_password') }}
-            </a>
-        </div>
-    @endif
+    </form>
     @include('partials.social-login-guard')
     <script {!! nonce_attr() !!}>
+        // One press per login, and it waits for Turnstile: the widget is out of sight unless
+        // Cloudflare asks something, so a quick press can be ahead of its token. Past eight
+        // seconds (not counting a challenge on screen) the form goes anyway and the server answers.
+        (function () {
+            var form = document.getElementById('login-form');
+            var button = document.getElementById('login-btn');
+            var widget = form.querySelector('.cf-turnstile');
+            var busy = false, asking = false;
+            window.turnstileShown = function () { asking = true; widget.classList.add('mt-6'); };
+            window.turnstileHidden = function () { asking = false; };
+            function token() {
+                var field = form.querySelector('input[name="cf-turnstile-response"]');
+                return field ? field.value : '';
+            }
+            form.addEventListener('submit', function (e) {
+                if (busy) { e.preventDefault(); return; }
+                busy = true;
+                button.setAttribute('aria-busy', 'true');
+                if (!widget || token()) return;
+                e.preventDefault();
+                var waited = 0;
+                var poll = setInterval(function () {
+                    waited += asking ? 0 : 250;
+                    if (!token() && waited < 8000) return;
+                    clearInterval(poll);
+                    form.submit();
+                }, 250);
+            });
+            window.addEventListener('pageshow', function (e) {
+                if (!e.persisted) return;
+                busy = false;
+                button.removeAttribute('aria-busy');
+            });
+        })();
+
         document.cookie = "browser_timezone=" + Intl.DateTimeFormat().resolvedOptions().timeZone + ";path=/;max-age=3600;SameSite=Lax";
         (function () {
             // A browser set to Portugal's Portuguese gets pt-PT (its first Portuguese, when it

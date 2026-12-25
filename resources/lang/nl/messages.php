@@ -9625,4 +9625,5 @@ return [
     'page_design_lights' => 'Opvallend',
     'page_design_classic' => 'Rustig',
     'page_design_help' => 'Opvallend zet je naam in lichtletters met je flyers eronder, in je accentkleur of de Aurora-kleuren, zonder headerafbeelding. Rustig toont je header en een lijst van je evenementen.',
+    'new_here' => 'Nieuw hier?',
 ];

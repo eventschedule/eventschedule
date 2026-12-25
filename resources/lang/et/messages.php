@@ -9624,4 +9624,5 @@ return [
     'page_design_lights' => 'Julge',
     'page_design_classic' => 'Rahulik',
     'page_design_help' => 'Julge kujundus näitab sinu nime valgusreklaamina ja plakateid selle all, sinu rõhuvärvis või Virmaliste värvides, ilma päisepildita. Rahulik näitab päist ja sündmuste loendit.',
+    'new_here' => 'Uus siin?',
 ];

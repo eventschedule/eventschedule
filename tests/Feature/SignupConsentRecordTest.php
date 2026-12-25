@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Socialite\Contracts\Provider;
+use Laravel\Socialite\Facades\Socialite;
 use Tests\TestCase;
 
 /**
@@ -98,9 +100,9 @@ class SignupConsentRecordTest extends TestCase
     }
 
     /**
-     * A rendered consent row must contain two real links, in every locale.
+     * The rendered consent line must contain two real links, in every locale.
      *
-     * This covers the HOSTED row only, which uses i_accept_the_terms_and_privacy. The selfhost row
+     * This covers the HOSTED line only, which uses by_continuing_you_accept. The selfhost row
      * is a different key and cannot be reached from here, because closing registration means
      * app.hosted = false, which routes/web.php reads at boot. That one is covered by the
      * placeholder test above - and it is the one Hebrew was broken in.
@@ -114,9 +116,9 @@ class SignupConsentRecordTest extends TestCase
             $html = $this->get(app_url('/sign_up'))->getContent();
 
             $this->assertMatchesRegularExpression(
-                '/<label for="terms".*?<a href="[^"]+".*?<a href="[^"]+"/s',
+                '/<p class="auth-split-terms" data-terms-line>\s*(?:(?!<\/p>).)*?<a href="[^"]+"(?:(?!<\/p>).)*?<a href="[^"]+"/s',
                 $html,
-                $locale.' renders a consent box that does not link both documents'
+                $locale.' renders a consent line that does not link both documents'
             );
         }
     }
@@ -167,11 +169,11 @@ class SignupConsentRecordTest extends TestCase
         $socialUser->shouldReceive('getAvatar')->andReturn(null);
         $socialUser->user = ['locale' => 'en'];
 
-        $provider = \Mockery::mock(\Laravel\Socialite\Contracts\Provider::class);
+        $provider = \Mockery::mock(Provider::class);
         $provider->shouldReceive('redirectUrl')->andReturnSelf();
         $provider->shouldReceive('user')->andReturn($socialUser);
 
-        \Laravel\Socialite\Facades\Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 
         $this->get(route('auth.google.callback'));
     }
@@ -193,80 +195,56 @@ class SignupConsentRecordTest extends TestCase
     }
 
     /**
-     * Google and Facebook take no tick on /sign_up: pressing them is the consent, stated beside
-     * them - the design SocialAuthController records, and what /login already did.
-     *
-     * From 2026-09-23 to 09-30 the email path's box sat above the social buttons and a
-     * [data-requires-terms] listener cancelled their click until it was ticked, on the path that
-     * brings in most accounts (and /login let the same visitor through Google with no tick).
+     * One line covers every way in: the owner retired the email path's tick box on 2026-12-25.
+     * It is on the page once, under the button both steps end in, and nothing asks for a tick.
      */
-    public function test_the_social_buttons_are_not_gated_by_the_consent_box(): void
+    public function test_one_line_under_the_button_covers_email_and_google_alike(): void
     {
         config(['app.hosted' => true, 'app.is_testing' => false, 'services.google.client_id' => 'x']);
 
-        $html = $this->get(app_url('/sign_up'))->getContent();
+        $line = str_replace([':terms', ':privacy'], [__('messages.terms_of_service'), __('messages.privacy_policy')], __('messages.by_continuing_you_accept'));
 
-        $this->assertStringNotContainsString('data-requires-terms', $html);
+        foreach (['/sign_up' => 'id="create-account-btn"', '/login' => 'id="login-btn"'] as $path => $button) {
+            $html = $this->get(app_url($path))->assertOk()->getContent();
 
-        $this->assertSame(1, preg_match('/<div id="google-signup-section"[^>]*>(.*?)<div id="email-entry"/s', $html, $social));
-
-        $clickwrap = str_replace([':terms', ':privacy'], [__('messages.terms_of_service'), __('messages.privacy_policy')], __('messages.by_continuing_you_accept'));
-        $this->assertStringContainsString(
-            $clickwrap,
-            preg_replace('/\s+/', ' ', strip_tags($social[1])),
-            'the social section does not state the terms beside its buttons'
-        );
-        $this->assertStringNotContainsString('id="terms"', $social[1], 'the consent box is back in front of the social buttons');
+            $this->assertSame(1, preg_match_all('/<p class="auth-split-terms" data-terms-line>(.*?)<\/p>/s', $html, $found, PREG_OFFSET_CAPTURE), $path);
+            $this->assertSame($line, trim(preg_replace('/\s+/', ' ', strip_tags($found[1][0][0]))), $path);
+            $this->assertGreaterThan(strpos($html, $button), $found[1][0][1], $path.': the line is not under the button');
+            $this->assertStringNotContainsString('type="checkbox" value="1" required', $html);
+            $this->assertStringNotContainsString('id="terms"', $html, $path);
+        }
     }
 
     /**
-     * The box belongs to the email path, so it sits on it: under the address and directly above
-     * Continue, where it reads as part of that step rather than a gate on every way in.
+     * The form says what the line says: store() still refuses a sign-up without `terms`, and
+     * records terms_accepted_at from it, so both posts (the script's and a plain one) carry it.
      */
-    public function test_the_consent_box_sits_between_the_address_and_continue(): void
-    {
-        config(['app.hosted' => true, 'app.is_testing' => false, 'services.google.client_id' => 'x']);
-
-        $html = $this->get(app_url('/sign_up'))->getContent();
-
-        $social = strpos($html, 'id="google-signup-section"');
-        $email = strpos($html, 'id="email"');
-        $terms = strpos($html, 'id="terms-field"');
-        $continue = strpos($html, 'id="send-code-btn"');
-
-        $this->assertNotFalse($social);
-        $this->assertNotFalse($email);
-        $this->assertNotFalse($terms);
-        $this->assertNotFalse($continue);
-        $this->assertSame(1, substr_count($html, 'id="terms-field"'));
-        $this->assertLessThan($email, $social, 'Google no longer comes first');
-        $this->assertGreaterThan($email, $terms, 'the consent box is above the address');
-        $this->assertLessThan($continue, $terms, 'the consent box is below Continue');
-
-        // Step two reads code, Name, Password, box, Create account. The sixth digit's
-        // auto-submit moves to the first unfilled field in PAGE order, so on a restored code
-        // step (box unticked, Name and Password empty) this order is what sends it to Name.
-        $this->assertLessThan($terms, strpos($html, 'id="name"'), 'Name comes after the consent box');
-        $this->assertLessThan($terms, strpos($html, 'id="password"'), 'Password comes after the consent box');
-    }
-
-    /**
-     * The sixth digit used to check the box FIRST - from when it sat at the top of the form - and
-     * after the move that sent focus down past an empty Name and Password to the box. It now
-     * reaches the box only as the first unfilled field, through the form's own validity check.
-     */
-    public function test_the_sixth_digit_reaches_the_consent_box_only_in_page_order(): void
+    public function test_the_form_carries_the_acceptance_the_server_records(): void
     {
         config(['app.hosted' => true, 'app.is_testing' => false]);
 
         $html = $this->get(app_url('/sign_up'))->getContent();
 
-        $this->assertSame(1, preg_match('/function maybeAutoSubmit\(codeInput\) \{(.*?)\n        \}\n/s', $html, $body));
-        $this->assertSame(1, substr_count($body[1], 'requireTerms()'), 'maybeAutoSubmit() asks for the tick more than once');
-        $this->assertMatchesRegularExpression(
-            "/!form\.checkValidity\(\)\) \{[\s\S]*?Array\.prototype\.find\.call\(form\.elements[\s\S]*?if \(next && next\.id === 'terms'\) \{\s*requireTerms\(\);/",
-            $body[1],
-            'the tick is asked for outside the first-unfilled-field branch'
-        );
+        $this->assertSame(1, preg_match('/<form method="POST" action="[^"]*sign_up"[^>]*>(.*?)<\/form>/s', $html, $form));
+        $this->assertSame(1, substr_count($form[1], '<input type="hidden" name="terms" value="1">'));
+        $this->assertStringContainsString('new FormData(form)', $html);
+        $this->assertStringNotContainsString('requireTerms', $html);
+    }
+
+    /** Google first, then the address, the news box, Continue: the order the page is read in. */
+    public function test_the_first_step_reads_google_address_news_continue(): void
+    {
+        config(['app.hosted' => true, 'app.is_testing' => false, 'services.google.client_id' => 'x']);
+
+        $html = $this->get(app_url('/sign_up'))->getContent();
+
+        $order = array_map(fn (string $id) => strpos($html, 'id="'.$id.'"'), ['google-signup-section', 'email', 'name', 'password', 'product-updates-field', 'send-code-btn', 'create-account-btn']);
+        $this->assertNotContains(false, $order);
+        $sorted = $order;
+        sort($sorted);
+        $this->assertSame($sorted, $order);
+
+        // Still the objection it was, and still unticked: news is on unless somebody says no.
+        $this->assertMatchesRegularExpression('/<input id="no_product_updates" name="no_product_updates" type="checkbox" value="1"\s+class/', $html);
     }
 }

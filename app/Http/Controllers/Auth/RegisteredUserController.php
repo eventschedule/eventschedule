@@ -617,10 +617,10 @@ class RegisteredUserController extends Controller
             'sms_token' => ['nullable', 'string', 'max:60'],
         ];
 
-        // Accepting the terms and the privacy policy is a legal record, so it is checked here and
-        // not only by the checkbox's `required` attribute - that attribute is now armed by the
-        // sign-up form's reveal script, which puts consent behind one JavaScript function. Hosted
-        // only: on selfhost the first account is the operator installing their own software, and a
+        // Accepting the terms and the privacy policy is a legal record, so it is checked here. The
+        // form carries it as a hidden field: the line under its button (partials/auth-terms-line)
+        // says that pressing on accepts both, for the email path as for Google. Hosted only: on
+        // selfhost the first account is the operator installing their own software, and a
         // missing field there is a failed install rather than a missing consent.
         if (config('app.hosted')) {
             $validationRules['terms'] = ['accepted'];

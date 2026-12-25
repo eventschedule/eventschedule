@@ -9623,4 +9623,5 @@ return [
     'page_design_lights' => 'Llamativo',
     'page_design_classic' => 'Sereno',
     'page_design_help' => 'Llamativo muestra tu nombre como un letrero luminoso con tus flyers debajo, en tu color de acento o los de Aurora, sin imagen de cabecera. Sereno es tu cabecera y una lista de tus eventos.',
+    'new_here' => '¿Eres nuevo?',
 ];

@@ -147,14 +147,6 @@
                 var googleSection = document.getElementById('google-signup-section');
                 if (googleSection) googleSection.style.display = 'none';
 
-                // The consent box only when it is already ticked. A ticked box still posts while
-                // hidden, so this is not the #124 trap (an UNFILLED required control nobody can
-                // see). Unticked - a reload or the mail's ?step=code link, both fresh pages - it
-                // stays, and requireTerms() re-shows it in any case before asking for the tick.
-                var termsBox = document.getElementById('terms');
-                var termsField = document.getElementById('terms-field');
-                if (termsField && termsBox && termsBox.checked) termsField.style.display = 'none';
-
                 // The product-email box is a step-one question. Ticked or not it still posts while
                 // hidden, and what was answered at Continue is already with the server.
                 var productUpdatesField = document.getElementById('product-updates-field');
@@ -274,7 +266,7 @@
             if (codeMessage) codeMessage.innerHTML = '';
 
             // The rest of the inverse. Without it the page sat in a hybrid state: the panel gone,
-            // but Name, Password, Terms, Submit and an empty REQUIRED "Verification code" box all
+            // but Name, Password, Submit and an empty REQUIRED "Verification code" box all
             // still on screen, with nothing left to explain where a code would come from.
             hideSignupFields();
             setCreateAccountEnabled(false);
@@ -283,12 +275,9 @@
             var sendCodeBtn = document.getElementById('send-code-btn');
             if (sendCodeBtn) sendCodeBtn.style.display = '';
 
-            // And what showCodeSentState() folded away: the social buttons, a ticked consent box and
-            // the product-email box.
+            // And what showCodeSentState() folded away: the social buttons and the product-email box.
             var googleSection = document.getElementById('google-signup-section');
             if (googleSection) googleSection.style.display = '';
-            var termsField = document.getElementById('terms-field');
-            if (termsField) termsField.style.display = '';
             var productUpdatesField = document.getElementById('product-updates-field');
             if (productUpdatesField) productUpdatesField.style.display = '';
 
@@ -554,12 +543,6 @@
                 var codeMessage = document.getElementById('code-message');
                 var emailInput = document.getElementById('email');
 
-                // Both checks, then one decision, so an unticked box and a bad address are reported
-                // together rather than one per press. requireTerms() focuses the box, but the box
-                // sits BELOW the address, so a bad address takes the focus back: it is the first
-                // thing to fix in reading order.
-                var termsOk = requireTerms();
-
                 var emailError = null;
                 if (!email) {
                     emailError = @json(__('messages.please_enter_email_address'));
@@ -570,9 +553,8 @@
                 if (emailError) {
                     showCodeMessageError(emailError);
                     emailInput.focus();
+                    return;
                 }
-
-                if (!termsOk || emailError) return;
 
                 // A likely typo of a big provider stops the first press only, with the fix on
                 // screen. A second press sends to what was typed: it is a suggestion, and
@@ -752,33 +734,6 @@
                     input.setSelectionRange(end, end);
                 }
             } catch (e) {}
-        }
-
-        /**
-         * The email path's consent box. It gates the code request, and the sixth digit's
-         * auto-submit reaches it when the box is the next field to fill (maybeAutoSubmit()).
-         * Google and Facebook take no tick (their consent is the line beside them, as on /login).
-         *
-         * The code request is a fetch, so it is not covered by the form's own constraint
-         * validation - this is the check for it. Returns false and says why, at the box, when it
-         * is not ticked.
-         */
-        function requireTerms() {
-            var terms = document.getElementById('terms');
-            var error = document.getElementById('terms-error');
-            if (!terms || terms.checked) return true;
-
-            showTermsField();
-            if (error) error.style.display = 'block';
-            terms.focus();
-            return false;
-        }
-
-        // showCodeSentState() folds a ticked box away; anything that asks about it again has to
-        // put it back first, or the error and the focus land on something nobody can see.
-        function showTermsField() {
-            var field = document.getElementById('terms-field');
-            if (field) field.style.display = '';
         }
 
         function readTurnstileToken() {
@@ -1146,35 +1101,6 @@
                 });
             }
 
-            // Google and Facebook are deliberately NOT stopped by the box: pressing them is the
-            // consent, stated beside them, exactly as on /login (which creates accounts through the
-            // same callback). A tick in front of the path that brings in most accounts was friction
-            // on the wrong path - see SocialAuthController, where the consent is recorded.
-            var termsBox = document.getElementById('terms');
-            if (termsBox) {
-                termsBox.addEventListener('change', function () {
-                    var error = document.getElementById('terms-error');
-                    if (error && this.checked) error.style.display = 'none';
-                });
-            }
-
-            // Continue looks ready once it is: an address and the tick. Only a class (see
-            // .is-waiting): the button stays pressable, and pressing it early still explains
-            // what is missing. Autofill fires `change` without `input` in some browsers.
-            var readinessBtn = document.getElementById('send-code-btn');
-            var readinessEmail = document.getElementById('email');
-            if (readinessBtn && readinessEmail && termsBox) {
-                var markReadiness = function () {
-                    var address = readinessEmail.value.trim();
-                    var ready = termsBox.checked && address.indexOf('@') > 0 && readinessEmail.checkValidity();
-                    readinessBtn.classList.toggle('is-waiting', ! ready);
-                };
-                readinessEmail.addEventListener('input', markReadiness);
-                readinessEmail.addEventListener('change', markReadiness);
-                termsBox.addEventListener('change', markReadiness);
-                markReadiness();
-            }
-
             var changeEmailBtn = document.getElementById('change-email-btn');
             if (changeEmailBtn) {
                 changeEmailBtn.addEventListener('click', function(e) {
@@ -1298,9 +1224,6 @@
             var general = document.getElementById('signup-form-error');
             if (general) general.style.display = 'none';
 
-            var termsError = document.getElementById('terms-error');
-            if (termsError) termsError.style.display = 'none';
-
             // The summary a full-page submit rendered at the top is about an earlier attempt.
             var serverSummary = document.getElementById('signup-server-errors');
             if (serverSummary) serverSummary.remove();
@@ -1320,17 +1243,6 @@
 
             Object.keys(errors).forEach(function (field) {
                 var message = Array.isArray(errors[field]) ? errors[field][0] : errors[field];
-
-                if (field === 'terms') {
-                    var termsError = document.getElementById('terms-error');
-                    showTermsField();
-                    if (termsError) {
-                        termsError.textContent = message;
-                        termsError.style.display = 'block';
-                    }
-                    firstField = firstField || document.getElementById('terms');
-                    return;
-                }
 
                 if (field === 'email') {
                     var codeMessage = document.getElementById('code-message');
@@ -1482,9 +1394,7 @@
         /**
          * Submit once the sixth digit lands, so the code step ends where it started.
          *
-         * Gated on the consent box being ticked: an auto-submit that trips `terms => accepted`
-         * would report a failure the visitor did not cause. requestSubmit() runs constraint
-         * validation, and revealSignupFields() has already armed `required` on everything by the
+         * requestSubmit() runs constraint validation, and revealSignupFields() has already armed `required` on everything by the
          * time a code can be entered, so the form either submits or reports which field is missing.
          */
         var autoSubmitted = false;
@@ -1496,8 +1406,8 @@
             // seventh digit leaves the value at 6 and fires again. Each attempt calls
             // requestSubmit(), which on an incomplete form focuses the offending field and pops its
             // bubble - yanking the caret out of the code box, repeatedly, while somebody is typing
-            // in it. Worst after a failed submit, where the page reloads with the code restored and
-            // the terms box re-checked but the password field emptied by the browser.
+            // in it. Worst after a failed submit, where the page reloads with the code restored but
+            // the password field emptied by the browser.
             if (autoSubmitted) return;
 
             // Check the code before anything else, so a wrong one is reported while it is still
@@ -1516,25 +1426,13 @@
             // Not reportValidity(), whose "please fill in this field" bubble would scold somebody for
             // doing things in the order the page laid out. Once only, so a seventh keystroke does
             // not yank the caret out of the code box again.
-            //
-            // The consent box is one of those fields (it is `required`), and it sits under Password,
-            // directly above Create account. It is unticked only on a page restored into the code
-            // step (a reload, or the "Continue sign-up" link): the box was ticked before the code was
-            // sent, but this is a fresh page. When it is the next thing to fill, say why rather than
-            // just focusing it. It used to be checked FIRST, from when it sat at the top of the form,
-            // which after the move sent the sixth digit down past an empty Name and Password.
-            // Consent stays an explicit tick - it is never set for them.
             if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
                 if (!autoSubmitReported) {
                     autoSubmitReported = true;
                     var next = Array.prototype.find.call(form.elements, function (el) {
                         return el !== codeInput && el.willValidate && !el.checkValidity() && el.offsetParent !== null;
                     });
-                    if (next && next.id === 'terms') {
-                        requireTerms();
-                    } else if (next) {
-                        next.focus();
-                    }
+                    if (next) next.focus();
                 }
                 return;
             }
@@ -1766,47 +1664,15 @@
             /* The card is overflow:hidden, which still SCROLLS to reveal a focused element: the
                input's extra 44px reaches past the card's padding, so focusing it slid the whole
                card 20px sideways. clip cuts the same corners but cannot be scrolled; a browser
-               without it keeps the layout's overflow-hidden. */
+               without it keeps the layout's overflow-hidden. (The selfhost form's card: hosted has none.) */
             .auth-card {
                 overflow: clip;
             }
-            /* The hosted sign-up's card (.auth-card-roomy, set by the layout when the page has a top
-               bar): taller, rounder fields and labels that read as headings, as in the 2026-11
-               design. Scoped to that card, so the selfhost install form keeps the plain look. */
-            .auth-card-roomy :is(input[type="email"], input[type="text"]:not(.code-input), input[type="password"]) {
-                min-height: 3.25rem;
-                border-radius: 0.75rem;
-                font-size: 1rem;
-                padding-inline: 0.875rem;
-            }
-            .auth-card-roomy label:is([for="email"], [for="name"], [for="password"], [for="verification_code"]) {
-                font-weight: 600;
-                color: rgb(var(--ap-ink));
-            }
-            /* 18px boxes with the field border, as in the design: the 16px ones in a hairline
-               grey were the palest thing on the card. */
-            .auth-card-roomy :is(#terms, #no_product_updates) {
-                width: 1.125rem;
-                height: 1.125rem;
-                border-color: rgb(var(--ap-border-strong));
-            }
-            /* Room enough to tap on a phone, as each box is a row of its own. */
-            .auth-card-roomy :is(#terms-field > .relative, #product-updates-field) {
-                min-height: 2.75rem;
-                align-items: center;
-            }
-            .auth-card-roomy #product-updates-field {
-                margin-top: 0.25rem;
-            }
-            .auth-card-roomy .code-slot {
-                height: 3.75rem;
-            }
-            /* Continue until there is an address and a tick: quieter, but still pressable, so a
-               press can say what is missing (requireTerms(), the browser's email check). */
-            #send-code-btn.is-waiting:not(:disabled) {
-                opacity: 0.5;
-                box-shadow: none;
-            }
+            /* The rest of the look is the layout's (partials/auth-split-styles). A row of its own,
+               with room enough to tap on a phone. */
+            #product-updates-field { min-height: 2.75rem; align-items: center; }
+            #no_product_updates { width: 1.375rem; height: 1.375rem; border-color: var(--as-line); }
+            .auth-split .code-slot { height: 4rem; border-color: var(--as-line); border-radius: .625rem; }
 
             /* Step two's fields settle in rather than snapping into place. */
             @keyframes signup-step-enter {
@@ -1831,9 +1697,9 @@
          a link. The link also carries the address, so /login can prefill it. Hidden in step two
          (showCodeSentState()): a code only goes to an address that has no account. --}}
     <x-slot name="topBar">
-        <p class="text-sm text-gray-600 dark:text-gray-400" id="already-registered">
-            {{ __('messages.already_registered') }}
-            <a id="already-registered-link" class="ms-1 font-semibold text-[var(--brand-blue)] hover:underline rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--brand-blue)] dark:focus-visible:ring-offset-gray-900"
+        <p class="auth-split-switch" id="already-registered">
+            <span class="is-question">{{ __('messages.already_registered') }}</span>
+            <a id="already-registered-link"
                 href="{{ route('login') }}">{{ __('messages.log_in') }}</a>
         </p>
     </x-slot>
@@ -1848,8 +1714,6 @@
         // submit is silently abandoned and nothing is reported. That is the defect issue #124 was
         // about on the booking form, and Enter in the email field reaches a submit from step one.
         // revealSignupFields() arms name, password and the code the moment they become visible.
-        // The hosted terms box is the exception: it is on screen from the start, so it is always
-        // required.
         //
         // Not gated on is_testing any more: local installs run APP_TESTING=true, so the stepped
         // page was only ever seen in production and the one-screen fallback is what got reviewed.
@@ -1868,11 +1732,11 @@
          written into a string is wrong on any install that changed its currency. "No credit card"
          is currency-free, which is why the claim is phrased that way. --}}
     @if (config('app.hosted'))
-    <div class="mb-7">@includeWhen($keptPage, 'auth.kept-page')
-        <h1 id="signup-heading" data-first="{{ __($keptPage ? 'messages.signup_page_heading' : 'messages.signup_heading') }}" class="text-[1.875rem] font-bold leading-tight tracking-tight text-gray-900 dark:text-gray-100">
+    <div class="mb-8">@includeWhen($keptPage, 'auth.kept-page')
+        <h1 id="signup-heading" data-first="{{ __($keptPage ? 'messages.signup_page_heading' : 'messages.signup_heading') }}" class="auth-split-title">
             {{ __($keptPage ? 'messages.signup_page_heading' : 'messages.signup_heading') }}
         </h1>
-        <p id="signup-subheading" class="mt-2 text-[0.9375rem] leading-normal text-gray-600 dark:text-gray-400">
+        <p id="signup-subheading" class="auth-split-lead">
             {{ __($keptPage ? 'messages.signup_page_subheading' : 'messages.signup_subheading') }}
         </p>
         {{-- Sent here by a free tool's "Publish as a live event" (App\Services\Events\ToolHandoff):
@@ -1889,7 +1753,7 @@
              is fine, it is type="button". Its spoken name keeps the full "use a different email".
              The spam and expiry help is further down, under the code field, and only once it is
              needed (see showCodeHelp()). --}}
-        <p id="code-sent-panel" class="mt-2 text-[0.9375rem] leading-normal text-gray-600 dark:text-gray-400" style="display: none;">
+        <p id="code-sent-panel" class="auth-split-lead" style="display: none;">
             {{ __('messages.code_sent_to_prefix') }}
             <span class="font-semibold text-gray-900 dark:text-gray-100 [overflow-wrap:anywhere]"><bdi dir="ltr" id="code-sent-address"></bdi></span>.
             <button type="button" id="change-email-btn" class="font-medium text-[var(--brand-blue)] hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-blue)]">{{ __('messages.change') }}<span class="sr-only">: {{ __('messages.use_another_email') }}</span></button>
@@ -2022,31 +1886,12 @@
                 @endif
             </div>
 
-            {{-- No checkbox in front of these buttons: pressing one is the consent, so the terms are
-                 stated beside them, the same line as /login (whose Google button creates accounts
-                 through the same callback). SocialAuthController stamps terms_accepted_at on the new
-                 account. From 2026-09-23 to 09-30 the email path's box sat above them and gated
-                 them too, on the path that brings in most accounts. Both documents are replaceable
-                 by the operator, so policy_url() resolves them, never marketing_url(). --}}
-            <p class="mt-3 text-xs text-center text-gray-500 dark:text-gray-400">
-                {!! str_replace([':terms', ':privacy'], [
-                    '<a href="' . policy_url('terms') . '" target="_blank" class="underline hover:no-underline">' . __('messages.terms_of_service') . '</a>',
-                    '<a href="' . policy_url('privacy') . '" target="_blank" class="underline hover:no-underline">' . __('messages.privacy_policy') . '</a>'
-                ], __('messages.by_continuing_you_accept')) !!}
-            </p>
-
-            {{-- A flex rule, not a line behind an opaque label: .auth-card is a gradient, so no
-                 flat mask colour can match the surface behind it. --}}
-            <div class="mt-6 flex items-center gap-4">
-                <div class="flex-1 h-px bg-gray-300 dark:bg-gray-600"></div>
-                <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('messages.or') }}</span>
-                <div class="flex-1 h-px bg-gray-300 dark:bg-gray-600"></div>
-            </div>
+            <div class="auth-split-or">{{ __('messages.or') }}</div>
         </div>
         @endif
 
         <!-- Email Address -->
-        <div class="mt-4">
+        <div @if (! config('app.hosted')) class="mt-4" @endif>
             @if (config('app.hosted'))
             {{-- Full width: the send button used to share this row and squeezed the address to
                  half the card. It now sits below the Turnstile widget, where the step ends.
@@ -2056,12 +1901,12 @@
                  read-only input is still what the form posts. --}}
             <div id="email-entry">
                 <x-input-label for="email" :value="__('messages.email')" />
-                <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email', base64_decode(is_string(request()->email) ? request()->email : ''))" required
+                <x-text-input id="email" class="block w-full" type="email" name="email" :value="old('email', base64_decode(is_string(request()->email) ? request()->email : ''))" required
                     autofocus autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" aria-describedby="signup-code-hint" />
                 {{-- Says, before the button is pressed, what pressing it does and why: without it
                      the send button read as an odd alternative to signing up rather than the
                      first half of it. Inside #email-entry, so it folds away with the address. --}}
-                <p id="signup-code-hint" class="mt-2 text-[0.8125rem] text-gray-600 dark:text-gray-400">{{ __('messages.signup_code_hint') }}</p>
+                <p id="signup-code-hint" class="mt-2 text-sm text-gray-600 dark:text-gray-400">{{ __('messages.signup_code_hint') }}</p>
                 {{-- "Did you mean jane@gmail.com?" for a likely typo of a big provider, filled in by
                      updateEmailSuggestion(). A code sent to gmial.com is a code nobody receives. --}}
                 <p id="email-suggestion" class="mt-2 text-sm text-gray-700 dark:text-gray-300" style="display: none;"></p>
@@ -2175,33 +2020,9 @@
         </div>
 
         @if (config('app.hosted'))
-        {{-- The email path's consent box, directly above the button it applies to: Continue in step
-             one (under the address) and Create account in step two (under the password). Google
-             and Facebook take no tick - their consent is the line beside them - so the box sits
-             below them, where it no longer reads as a gate on every way in. Always required: it is
-             on screen from the first moment, so the #124 rule (never require a control inside a
-             hidden container) does not apply to it. Continue unticked is stopped client-side by
-             requireTerms(); the server still validates `terms => accepted` on this path. Both
-             documents are replaceable by the operator, so policy_url() resolves them, never
-             marketing_url(). --}}
-        <div id="terms-field" class="mt-7">
-            <div class="relative flex items-start">
-                <div class="flex h-6 items-center">
-                    <input id="terms" name="terms" type="checkbox" value="1" {{ old('terms') ? 'checked' : '' }} required aria-describedby="terms-error"
-                        class="h-4 w-4 rounded border-gray-300 dark:border-gray-700 dark:bg-gray-900 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] dark:focus:ring-offset-gray-800">
-                </div>
-                <div class="ms-3 text-sm leading-6">
-                    <label for="terms" class="text-gray-900 dark:text-gray-200">
-                        {!! str_replace([':terms', ':privacy'], [
-                            '<a href="' . policy_url('terms') . '" target="_blank" class="text-[var(--brand-blue)] hover:underline">' . __('messages.terms_of_service') . '</a>',
-                            '<a href="' . policy_url('privacy') . '" target="_blank" class="text-[var(--brand-blue)] hover:underline">' . __('messages.privacy_policy') . '</a>'
-                        ], __('messages.i_accept_the_terms_and_privacy')) !!}
-                    </label>
-                </div>
-            </div>
-            <p id="terms-error" role="alert" class="mt-1 text-sm text-red-600 dark:text-red-400" style="display: none;">{{ __('messages.terms_must_be_accepted') }}</p>
-            <x-input-error :messages="$errors->get('terms')" class="mt-2" />
-        </div>
+        {{-- No tick box: the line under the button (partials/auth-terms-line) says that pressing on
+             accepts both documents, and this is what store() records it from. --}}
+        <input type="hidden" name="terms" value="1">
 
         {{-- The chance to object at sign-up that product email (users.is_subscribed, on by default:
              platform newsletters, onboarding tips, owner digests) needs. Unticked means "send them";
@@ -2214,12 +2035,12 @@
              ?step=code link) where this box is unticked again, so the answer does not ride on the
              page: Continue posts it with the code request, sendVerificationCode() keeps it against
              the address, and store() reads it back. --}}
-        <div id="product-updates-field" class="mt-3 relative flex items-start">
+        <div id="product-updates-field" class="mt-3 relative flex">
             <div class="flex h-6 items-center">
                 <input id="no_product_updates" name="no_product_updates" type="checkbox" value="1" {{ old('no_product_updates') ? 'checked' : '' }}
                     class="h-4 w-4 rounded border-gray-300 dark:border-gray-700 dark:bg-gray-900 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] dark:focus:ring-offset-gray-800">
             </div>
-            <label for="no_product_updates" class="ms-3 text-sm leading-6 text-gray-600 dark:text-gray-300">{{ __('messages.no_product_updates') }}</label>
+            <label for="no_product_updates" class="ms-3 text-gray-900 dark:text-gray-200">{{ __('messages.no_product_updates') }}</label>
         </div>
         <script {!! nonce_attr() !!}>
             (function () {
@@ -2286,7 +2107,7 @@
         {{-- Below the Turnstile widget rather than beside the email field, so the address gets
              the full width and the step reads top to bottom: address, check, go. The id is what
              the script block drives (busy state, cooldown, hidden in step two), so keep it. --}}
-        <button type="button" id="send-code-btn" class="mt-7 w-full min-h-[3.25rem] inline-flex items-center justify-center gap-2.5 px-4 py-3 bg-gradient-to-r from-[var(--brand-button-bg-light)] to-[var(--brand-button-bg)] hover:from-[var(--brand-button-bg)] hover:to-[var(--brand-button-bg-hover)] border border-transparent rounded-xl font-semibold text-base text-white shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all duration-200">
+        <button type="button" id="send-code-btn" class="auth-split-go mt-4">
             {{ __('messages.signup_continue') }}
             <span aria-hidden="true" class="inline-block rtl:rotate-180">&rarr;</span>
         </button>
@@ -2381,7 +2202,7 @@
                 <div id="signup-form-error" role="alert" class="mb-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 p-3" style="display: none;">
                     <p id="signup-form-error-text" class="text-sm text-red-700 dark:text-red-300"></p>
                 </div>
-                <button type="submit" id="create-account-btn" disabled class="w-full min-h-[3.25rem] inline-flex items-center justify-center gap-2.5 px-4 py-3 bg-gradient-to-r from-[var(--brand-button-bg-light)] to-[var(--brand-button-bg)] hover:from-[var(--brand-button-bg)] hover:to-[var(--brand-button-bg-hover)] border border-transparent rounded-xl font-semibold text-base text-white shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all duration-200">
+                <button type="submit" id="create-account-btn" disabled class="auth-split-go">
                     {{ __('messages.create_account') }}
                     <span aria-hidden="true" class="inline-block rtl:rotate-180">&rarr;</span>
                 </button>
@@ -2393,6 +2214,10 @@
             </div>
         </div>
 
+
+        @if (config('app.hosted'))
+        @include('partials.auth-terms-line')
+        @endif
 
         @if (selfhost_needs_setup())
         </div>

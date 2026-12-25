@@ -13,7 +13,7 @@
  */
 
 return [
-    'resources/views/auth/register.blade.php' => 2419,
+    'resources/views/auth/register.blade.php' => 2244,
     'resources/views/event/edit.blade.php' => 4977,
     'resources/views/event/import.blade.php' => 1585,
     'resources/views/event/show-guest.blade.php' => 3289,

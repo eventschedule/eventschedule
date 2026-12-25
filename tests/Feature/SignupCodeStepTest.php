@@ -6,6 +6,7 @@ use App\Models\MarketingDailyStat;
 use App\Models\User;
 use App\Notifications\SignupVerificationCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -154,23 +155,6 @@ class SignupCodeStepTest extends TestCase
     }
 
     /**
-     * A ticked consent box folds away in step two; an unticked one never does.
-     *
-     * A ticked box still posts while hidden, so folding it is not the #124 trap. An unticked one
-     * (a reload, the mail's ?step=code link) has to stay, and anything that asks about it again
-     * puts it back first, or the error and the focus land on something nobody can see.
-     */
-    public function test_the_terms_box_only_folds_away_once_ticked(): void
-    {
-        $html = $this->signupPage()->assertOk()->getContent();
-
-        $this->assertStringContainsString("if (termsField && termsBox && termsBox.checked) termsField.style.display = 'none';", $html);
-        $this->assertMatchesRegularExpression('/function requireTerms\\(\\) \\{[^}]*?showTermsField\\(\\);[^}]*?terms\\.focus\\(\\)/', $html);
-        $this->assertMatchesRegularExpression("/if \\(field === 'terms'\\) \\{\\s*var termsError[^;]*;\\s*showTermsField\\(\\);/", $html);
-        $this->assertMatchesRegularExpression("/function changeEmail\\(\\)[\\s\\S]*?termsField\\.style\\.display = ''/", $html);
-    }
-
-    /**
      * "Don't email me product news" is a step-one question.
      *
      * It used to sit under the password in step two as well. It folds away inside the same
@@ -290,8 +274,8 @@ class SignupCodeStepTest extends TestCase
      */
     public function test_the_email_subject_carries_the_code(): void
     {
-        $notification = new \App\Notifications\SignupVerificationCode('123456');
-        $notifiable = (new \Illuminate\Notifications\AnonymousNotifiable)->route('mail', 'someone@eventschedule-test.org');
+        $notification = new SignupVerificationCode('123456');
+        $notifiable = (new AnonymousNotifiable)->route('mail', 'someone@eventschedule-test.org');
 
         $subject = $notification->toMail($notifiable)->envelope()->subject;
 
@@ -306,8 +290,8 @@ class SignupCodeStepTest extends TestCase
      */
     public function test_the_mail_preview_text_leads_with_the_code(): void
     {
-        $notification = new \App\Notifications\SignupVerificationCode('123456');
-        $notifiable = (new \Illuminate\Notifications\AnonymousNotifiable)->route('mail', 'someone@eventschedule-test.org');
+        $notification = new SignupVerificationCode('123456');
+        $notifiable = (new AnonymousNotifiable)->route('mail', 'someone@eventschedule-test.org');
 
         $html = $notification->toMail($notifiable)->render();
 
@@ -406,7 +390,7 @@ class SignupCodeStepTest extends TestCase
     }
 
     /**
-     * .auth-card is a gradient, so a flat colour behind the "or" label cannot match it.
+     * the ground differs by palette, so a flat colour behind the "or" label cannot match it.
      *
      * The two auth pages disagreed about WHICH flat colour to use, which is the tell.
      */
@@ -419,6 +403,21 @@ class SignupCodeStepTest extends TestCase
             $this->assertStringNotContainsString('px-2 bg-white dark:bg-gray-800', $html, $path);
             $this->assertStringNotContainsString('px-2 bg-white dark:bg-gray-900', $html, $path);
         }
+    }
+
+    /**
+     * On /login the widget shows only when Cloudflare asks something, so its token can come after
+     * the press: the form has to wait for it, or a quick login posts none and is refused.
+     */
+    public function test_login_waits_for_a_turnstile_token_it_cannot_show(): void
+    {
+        config(['app.hosted' => true, 'app.is_testing' => false, 'services.turnstile.site_key' => 'site', 'services.turnstile.secret_key' => 'secret']);
+
+        $html = $this->get(app_url('/login'))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/class="cf-turnstile[^>]*data-appearance="interaction-only"[^>]*data-before-interactive-callback="turnstileShown"/', $html);
+        $this->assertStringContainsString("if (!widget || token()) return;\n                e.preventDefault();", $html);
+        $this->assertStringContainsString('window.turnstileShown = function', $html);
     }
 
     /** Somebody who has just typed their address should not have to type it again on /login. */
@@ -801,14 +800,6 @@ class SignupCodeStepTest extends TestCase
         // One entry per visit: a reload keeps history.state, and a second push would need two Backs.
         $this->assertMatchesRegularExpression('/try \{\s*if \(!\(history\.state && history\.state\.signupStep === 2\)\) \{\s*history\.pushState/', $html);
         $this->assertMatchesRegularExpression("/addEventListener\('popstate'[\s\S]*?if \(inStepTwo && !toStepTwo\) \{\s*changeEmail\(\);/", $html);
-    }
-
-    /** An unticked box and a bad address are reported by the same press, not one per press. */
-    public function test_continue_reports_terms_and_address_together(): void
-    {
-        $html = $this->signupPage()->assertOk()->getContent();
-
-        $this->assertMatchesRegularExpression('/var termsOk = requireTerms\(\);[\s\S]*?if \(emailError\) \{[\s\S]*?if \(!termsOk \|\| emailError\) return;/', $html);
     }
 
     /** The typo suggestion stops the first press only, never a resend, and is built without innerHTML. */

@@ -1603,17 +1603,6 @@ div.EasyMDEContainer.es-editor .editor-toolbar .es-editor-modes > button[aria-pr
     pointer-events: none;
 }
 
-/* The sign-in pages' roomy card (the layout sets it when a page has a top bar): flat, and lifted
-   off the page by the 2026-11 design's soft blue shadow (--ap-shadow-lift, a plain deep shadow
-   in dark mode) rather than a grey edge. */
-.auth-card.auth-card-roomy {
-    background: rgb(var(--ap-surface));
-    box-shadow: var(--ap-shadow-lift);
-}
-.auth-card.auth-card-roomy::before {
-    display: none;
-}
-
 /* In dark mode panels carry no border - the shadow does the separation. Kept
    dark-scoped because light panels rely on their `border border-gray-200`
    markup class, which an unconditional reset would silently erase. */

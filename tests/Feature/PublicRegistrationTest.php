@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\GoogleProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -31,7 +34,7 @@ class PublicRegistrationTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('policyProvider')]
+    #[DataProvider('policyProvider')]
     public function test_registration_policy(bool $hosted, bool $allow, bool $expected): void
     {
         config(['app.hosted' => $hosted, 'app.allow_registration' => $allow]);
@@ -69,11 +72,11 @@ class PublicRegistrationTest extends TestCase
         $googleUser->shouldReceive('getAvatar')->andReturn(null);
         $googleUser->user = ['locale' => 'en'];
 
-        $provider = \Mockery::mock(\Laravel\Socialite\Two\GoogleProvider::class);
+        $provider = \Mockery::mock(GoogleProvider::class);
         $provider->shouldReceive('redirectUrl')->andReturnSelf();
         $provider->shouldReceive('user')->andReturn($googleUser);
 
-        \Laravel\Socialite\Facades\Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
     }
 
     public function test_google_oauth_cannot_create_an_account_on_a_closed_selfhost(): void
@@ -130,9 +133,10 @@ class PublicRegistrationTest extends TestCase
 
         $response = $this->get(route('login'));
         $response->assertOk();
-        $response->assertDontSee(__('messages.create_new_account'));
+        $response->assertDontSee(__('messages.create_account'));
+        $response->assertDontSee(__('messages.new_here'));
         // Password reset is not a registration path and must stay reachable.
-        $response->assertSee(__('messages.reset_password'));
+        $response->assertSee(__('messages.forgot_your_password'));
     }
 
     public function test_login_page_offers_sign_up_when_registration_is_open(): void
@@ -144,7 +148,7 @@ class PublicRegistrationTest extends TestCase
 
         $this->get(route('login'))
             ->assertOk()
-            ->assertSee(__('messages.create_new_account'))
-            ->assertSee(__('messages.reset_password'));
+            ->assertSee(__('messages.create_account'))
+            ->assertSee(__('messages.forgot_your_password'));
     }
 }

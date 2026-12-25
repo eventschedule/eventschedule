@@ -9696,4 +9696,5 @@ return [
     'page_design_lights' => 'Bold',
     'page_design_classic' => 'Calm',
     'page_design_help' => 'Bold puts your name up in lights with your flyers standing under it, in your accent or Aurora colors, without a header picture. Calm is your header and a list of your events.',
+    'new_here' => 'New here?',
 ];

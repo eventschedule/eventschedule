@@ -9,6 +9,8 @@ use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\FacebookProvider;
 use Laravel\Socialite\Two\GoogleProvider;
 use Mockery;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 /**
@@ -82,7 +84,7 @@ class FacebookAuthTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('unconfiguredProvider')]
+    #[DataProvider('unconfiguredProvider')]
     public function test_no_facebook_ui_anywhere_until_both_values_are_set(?string $id, ?string $secret): void
     {
         $this->configureFacebook($id, $secret);
@@ -94,12 +96,11 @@ class FacebookAuthTest extends TestCase
         // Not the bare anchor name: the Help button's anchor map lists it on every AP page.
         $this->assertStringNotContainsString('id="section-facebook"', $html);
         $this->assertStringNotContainsString('data-section="section-facebook"', $html);
-        $this->assertStringNotContainsString(__('messages.log_in_with_facebook'), $html);
         $this->assertStringNotContainsString(__('messages.continue_with_facebook'), $html);
         $this->assertStringNotContainsString(__('messages.verify_with_facebook'), $html);
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('unconfiguredProvider')]
+    #[DataProvider('unconfiguredProvider')]
     public function test_every_facebook_route_404s_until_both_values_are_set(?string $id, ?string $secret): void
     {
         $this->configureFacebook($id, $secret);
@@ -122,7 +123,6 @@ class FacebookAuthTest extends TestCase
 
         $html = $this->renderedSurfaces($user);
 
-        $this->assertStringContainsString(__('messages.log_in_with_facebook'), $html);
         $this->assertStringContainsString(__('messages.continue_with_facebook'), $html);
         $this->assertStringContainsString('id="section-facebook"', $html);
         $this->assertStringContainsString(__('messages.verify_with_facebook'), $html);
@@ -223,7 +223,7 @@ class FacebookAuthTest extends TestCase
     public function test_a_pending_link_survives_the_two_factor_step(): void
     {
         $this->configureFacebook();
-        $google2fa = new \PragmaRX\Google2FA\Google2FA;
+        $google2fa = new Google2FA;
         $secret = $google2fa->generateSecretKey();
 
         $owner = User::factory()->create(['email' => 'secure@example.com']);

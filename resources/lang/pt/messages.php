@@ -9624,4 +9624,5 @@ return [
     'page_design_lights' => 'Marcante',
     'page_design_classic' => 'Sereno',
     'page_design_help' => 'Marcante mostra o seu nome como um letreiro luminoso com os seus flyers embaixo, na sua cor de destaque ou nas cores Aurora, sem imagem de cabeçalho. Sereno é o seu cabeçalho e uma lista dos seus eventos.',
+    'new_here' => 'Novo por aqui?',
 ];

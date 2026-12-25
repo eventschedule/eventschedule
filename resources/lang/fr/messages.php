@@ -9628,4 +9628,5 @@ return [
     'page_design_lights' => 'Audacieux',
     'page_design_classic' => 'Sobre',
     'page_design_help' => 'Audacieux affiche votre nom en enseigne lumineuse avec vos affiches en dessous, dans votre couleur d’accent ou celles d’Aurore, sans image d’en-tête. Sobre présente votre en-tête et la liste de vos événements.',
+    'new_here' => 'Nouveau ici ?',
 ];

@@ -9623,4 +9623,5 @@ return [
     'page_design_lights' => 'Auffällig',
     'page_design_classic' => 'Ruhig',
     'page_design_help' => 'Auffällig zeigt Ihren Namen als Leuchtschrift mit Ihren Flyern darunter, in Ihrer Akzentfarbe oder den Aurora-Farben, ohne Kopfzeilenbild. Ruhig zeigt Ihre Kopfzeile und eine Liste Ihrer Veranstaltungen.',
+    'new_here' => 'Neu hier?',
 ];

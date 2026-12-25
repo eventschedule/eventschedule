@@ -9643,4 +9643,5 @@ return [
     'page_design_lights' => 'Îndrăzneț',
     'page_design_classic' => 'Calm',
     'page_design_help' => 'Îndrăzneț îți arată numele ca o firmă luminoasă, cu afișele tale sub ea, în culoarea ta de accent sau în culorile aurorei, fără imagine de antet. Calm arată antetul și o listă a evenimentelor tale.',
+    'new_here' => 'Ești nou aici?',
 ];

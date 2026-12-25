@@ -9696,4 +9696,5 @@ return [
     'page_design_lights' => 'Cesur',
     'page_design_classic' => 'Sakin',
     'page_design_help' => 'Cesur tasarım adınızı ışıklı bir tabela olarak, afişlerinizi de altında, vurgu renginizde veya Kutup ışığı renklerinde, başlık görseli olmadan gösterir. Sakin tasarım başlığınızı ve etkinliklerinizin listesini gösterir.',
+    'new_here' => 'Yeni misiniz?',
 ];
