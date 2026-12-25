@@ -504,7 +504,7 @@ class SharedScriptsJourneyTest extends DuskTestCase
             $browser->loginAs($owner)->visit('/'.$role->subdomain.'/edit')->waitFor('#edit-form', 15)->pause(500);
 
             $browser->script('["address1","city","state","postal_code"].forEach(function (id) { document.getElementById(id).value = ""; }); onValidateClick();');
-            $this->assertSame(__('messages.an_error_occurred').'|block', $this->validated($browser), 'nothing typed');
+            $this->assertSame(__('messages.please_enter_address').'|block', $this->validated($browser), 'nothing typed');
 
             $browser->script('document.getElementById("address1").value = "131 west third"; document.getElementById("city").value = "new york"; onValidateClick();');
             $this->assertSame(__('messages.an_error_occurred').'|block', $this->validated($browser), 'no geocoding set up');
