@@ -7,7 +7,7 @@
  *
  *   type    the schedule type its own page sends to sign-up (/sign_up?type=...), so pressing
  *           "Start for free" beside an audience opens the form its page would have opened.
- *           UseCasesPageTest reads every audience page and fails if one disagrees.
+ *           DaylightPagesTest reads every audience page and fails if one disagrees.
  *   blurb   (nine venues only) the sentence this page has always printed for that venue, where
  *           it is not the one /for-venues prints from config/marketing_audiences.php.
  *   find    words a visitor might type that are not the name or one of the tags. Lower case.

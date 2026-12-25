@@ -2,12 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\View\Marketing\FeaturesPage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * The small print at the foot of /features ("And the small print, which is mostly good news") is
- * the one list of everything the app does that has no banner of its own. Until 2026-10 fifteen of
+ * The thirty more under the board of /features (App\View\Marketing\FeaturesPage::more()) are the one
+ * list of everything the app does that has no key of its own. Until 2026-10 fifteen of
  * its twenty-eight rows were plain text and seven linked into the user guide, so a visitor who
  * wanted to know what "Venue logo wall" meant had nowhere to go, or was dropped into a manual.
  *
@@ -21,8 +22,8 @@ use Tests\TestCase;
  * generators and the scheduled graphic email were on neither the list nor a banner above it, and
  * the Enterprise features that do have a banner were not named at all. So every feature in the
  * Free, Pro and Enterprise tables of docs/FEATURES.md is accounted for here by name (ACCOUNTED): it
- * is a row carrying that plan's badge, or the plan's own line under the list links the page that
- * covers it, or it is left out for a reason written beside it. A feature added to that file fails
+ * is a row carrying that plan's badge, or a key of the board leads to the page that covers it, or
+ * it is left out for a reason written beside it. A feature added to that file fails
  * the build until somebody decides which.
  */
 class MarketingFeaturesSmallPrintTest extends TestCase
@@ -48,8 +49,8 @@ class MarketingFeaturesSmallPrintTest extends TestCase
      * Where each feature of docs/FEATURES.md stands on /features, keyed by its name in that file.
      *
      *   ROW       the name of its row in the small print, which must carry the plan's badge
-     *   ABOVE     the feature page of the key on the board that covers it, which that plan's
-     *             line under the list must link
+     *   ABOVE     the feature page of the key on the board that covers it (a key's own plan is held by
+     *             DaylightPagesTest)
      *   LEFT_OUT  why the page does not list it
      */
     private const ACCOUNTED = [
@@ -89,8 +90,8 @@ class MarketingFeaturesSmallPrintTest extends TestCase
         'Free event registration / RSVP' => [self::ABOVE, '/features/registration'],
         'Free ticket rows ($0) and free registration' => [self::ABOVE, '/features/registration'],
         'Ticket sales windows and volume discounts' => [self::ROW, 'Sales windows and group rates'],
-        'Participants tab (booking details)' => [self::ABOVE, '/features/participants'],
-        'Participant files and photos' => [self::ABOVE, '/features/participants'],
+        'Participants tab (booking details)' => [self::ROW, 'Participants tab'],
+        'Participant files and photos' => [self::LEFT_OUT, 'the Pro half of the Participants tab, said in that row'],
         'Ticket presets' => [self::LEFT_OUT, 'a setup shortcut on the Tickets tab and in the schedule\'s settings; no feature page describes it for a plan line to link'],
         'Ticket-type custom fields' => [self::LEFT_OUT, 'the free corner of custom fields, which its own page states; the banner is the Pro feature'],
         'Appointment booking (1 free appointment type)' => [self::ABOVE, '/features/appointments'],
@@ -118,7 +119,7 @@ class MarketingFeaturesSmallPrintTest extends TestCase
         'Sell paid tickets' => [self::ABOVE, '/features/ticketing'],
         'Payment gateways (Stripe, PayPal, Payfast, Razorpay, Invoice Ninja, payment link, cash)' => [self::ABOVE, '/features/ticketing'],
         'Refunds, full or partial' => [self::ROW, 'Refunds, full or partial'],
-        'Invoice Ninja integration' => [self::ABOVE, '/invoiceninja'],
+        'Invoice Ninja integration' => [self::ABOVE, '/features/ticketing'],
         'Passes & subscriptions' => [self::ABOVE, '/features/passes'],
         'Individual tickets' => [self::ROW, 'Individual tickets'],
         'Unlimited appointment types, paid bookings, advanced scheduling' => [self::ABOVE, '/features/appointments'],
@@ -158,10 +159,10 @@ class MarketingFeaturesSmallPrintTest extends TestCase
         // ---- Enterprise
         'Agenda scanning' => [self::ROW, 'Agenda scanning'],
         'FAQ suggestions' => [self::LEFT_OUT, 'a helper inside the Free event FAQ, like the AI details generator beside it'],
-        'AI flyer generation' => [self::ROW, 'AI flyers and styles'],
-        'AI style generation' => [self::ROW, 'AI flyers and styles'],
-        'AI schedule details generation' => [self::ROW, 'AI-written descriptions'],
-        'AI event details generation' => [self::ROW, 'AI-written descriptions'],
+        'AI flyer generation' => [self::ROW, 'AI flyers, styles and descriptions'],
+        'AI style generation' => [self::ROW, 'AI flyers, styles and descriptions'],
+        'AI schedule details generation' => [self::ROW, 'AI flyers, styles and descriptions'],
+        'AI event details generation' => [self::ROW, 'AI flyers, styles and descriptions'],
         'Save parsed event parts' => [self::ROW, 'Agenda scanning'],
         'AI text processing on graphics' => [self::LEFT_OUT, 'a field of the graphic page, described beside the scheduled email it rides in'],
         'Email scheduling (graphic emails)' => [self::ROW, 'Scheduled graphic emails'],
@@ -178,53 +179,29 @@ class MarketingFeaturesSmallPrintTest extends TestCase
         'Priority support' => [self::LEFT_OUT, 'a service commitment, not something the app does; /pricing lists it and no feature page describes it'],
     ];
 
-    private function page(): \DOMXPath
-    {
-        $html = $this->get('/features')->assertOk()->getContent();
-
-        $dom = new \DOMDocument;
-        @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$html);
-
-        return new \DOMXPath($dom);
-    }
-
-    /** The rows of the list as [name, href, plan], read from the rendered page. */
+    /** The thirty more under the board as [name, href, plan], read from the rendered page. */
     private function rows(): array
     {
-        $xpath = $this->page();
-
+        $dom = new \DOMDocument;
+        @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$this->get('/features')->assertOk()->getContent());
+        $xpath = new \DOMXPath($dom);
         $rows = [];
 
-        foreach ($xpath->query('//*[@id="also-list"]/div') as $row) {
-            $term = $xpath->query('./dt', $row)->item(0);
-            $this->assertNotNull($term, 'a row of the small print has no name');
-
-            $link = $xpath->query('./a', $term)->item(0);
-            $name = trim(preg_replace('/\s+/u', ' ', $xpath->query('./*[1]', $term)->item(0)?->textContent ?? ''));
-
-            $rows[] = [$name, $link?->getAttribute('href'), $row->getAttribute('data-also-row')];
+        foreach ($xpath->query('//details[@data-p]') as $row) {
+            $name = trim($xpath->query('./summary/text()', $row)->item(0)?->textContent ?? '');
+            $rows[] = [$name, $xpath->query('.//a', $row)->item(0)?->getAttribute('href'), FeaturesPage::PLANS[$row->getAttribute('data-p')]];
         }
 
         return $rows;
     }
 
-    /** The plan lines under the list, as plan => [the paths that line links]. */
-    private function planLines(): array
+    /** The paths the forty keys of the board lead to. */
+    private function boardPaths(): array
     {
-        $xpath = $this->page();
-        $lines = [];
-
-        foreach ($xpath->query('//*[@id="also-above"]/p[@data-also-above]') as $line) {
-            $paths = [];
-
-            foreach ($xpath->query('.//a', $line) as $link) {
-                $paths[] = parse_url($link->getAttribute('href'), PHP_URL_PATH) ?: '/';
-            }
-
-            $lines[$line->getAttribute('data-also-above')] = $paths;
-        }
-
-        return $lines;
+        return array_values(array_unique(array_map(
+            fn (array $key) => parse_url($key['url'], PHP_URL_PATH),
+            array_merge(...array_values(array_map('array_values', FeaturesPage::board())))
+        )));
     }
 
     /** The features of docs/FEATURES.md as name => plan, from its Free, Pro and Enterprise tables. */
@@ -266,7 +243,7 @@ class MarketingFeaturesSmallPrintTest extends TestCase
         $rows = $this->rows();
 
         $this->assertNotEmpty($rows, 'the small print of /features was not found');
-        $this->assertSame(0, count($rows) % 6, 'the list no longer ends on a full row at two columns and at three');
+        $this->assertSame(0, count($rows) % 3, 'the three columns are no longer the same length');
 
         foreach ($rows as [$name, $href]) {
             $this->assertNotEmpty($href, "\"$name\" has no link: every row of the small print names a feature page");
@@ -325,8 +302,7 @@ class MarketingFeaturesSmallPrintTest extends TestCase
             $rowPlans[$name] = $plan;
         }
 
-        $lines = $this->planLines();
-        $this->assertSame(['Free', 'Pro', 'Enterprise'], array_keys($lines), 'each plan has one line under the small print');
+        $board = $this->boardPaths();
 
         foreach (self::ACCOUNTED as $feature => [$kind, $where]) {
             $plan = $features[$feature];
@@ -335,7 +311,7 @@ class MarketingFeaturesSmallPrintTest extends TestCase
                 $this->assertArrayHasKey($where, $rowPlans, "\"$feature\" is accounted for by a row called \"$where\", and the small print has no such row");
                 $this->assertSame($plan, $rowPlans[$where], "\"$where\" carries the {$rowPlans[$where]} badge, and docs/FEATURES.md lists \"$feature\" under $plan");
             } elseif ($kind === self::ABOVE) {
-                $this->assertContains($where, $lines[$plan], "\"$feature\" is $plan and is covered by $where, which the $plan line under the small print does not link");
+                $this->assertContains($where, $board, "\"$feature\" is covered by $where, which no key of the board leads to");
             } else {
                 $this->assertSame(self::LEFT_OUT, $kind);
                 $this->assertNotSame('', trim($where), "\"$feature\" is left out with no reason given");
@@ -352,7 +328,7 @@ class MarketingFeaturesSmallPrintTest extends TestCase
             'Audit log' => 'on every plan, described on the team scheduling page',
             'Nearby accommodation map' => 'the Accommodation Affiliate table, operator-enabled and free',
             // Rows that are there only where the install has switched the feature on, and the
-            // true rows that take their places where it has not (resources/views/marketing/features).
+            // true rows that take their places where it has not (FeaturesPage::more()).
             'Add to Google Wallet' => 'Add to Google Wallet, where GoogleWalletService::isConfigured()',
             'Google and Apple Wallet' => 'Add to Google Wallet and Add to Apple Wallet, where both are configured',
             'Push notifications' => 'Push notifications (Pro), where OneSignal is configured',
@@ -373,21 +349,6 @@ class MarketingFeaturesSmallPrintTest extends TestCase
                 isset($accountedRows[$name]) || isset($elsewhere[$name]),
                 "\"$name\" is a row that stands for no feature of docs/FEATURES.md; map a feature to it, or list it with where it comes from"
             );
-        }
-    }
-
-    public function test_each_plan_line_links_feature_pages_that_answer(): void
-    {
-        foreach ($this->planLines() as $plan => $paths) {
-            $this->assertNotEmpty($paths, "the $plan line under the small print links nothing");
-
-            foreach (array_unique($paths) as $path) {
-                $this->assertTrue(
-                    str_starts_with($path, '/features/') || array_key_exists($path, self::FEATURE_PAGES_ELSEWHERE),
-                    "the $plan line links $path, which is not a feature page"
-                );
-                $this->get($path)->assertOk();
-            }
         }
     }
 }

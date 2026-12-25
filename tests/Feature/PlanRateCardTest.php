@@ -55,12 +55,12 @@ class PlanRateCardTest extends TestCase
         return $cells;
     }
 
-    public function test_the_faq_and_the_pricing_page_print_the_same_rows(): void
+    public function test_the_faq_prints_the_rate_card(): void
     {
         $rows = PlanRateCard::rows();
 
         $this->assertSame($rows, $this->table('/faq', 'es-desk-rate'));
-        $this->assertSame($rows, $this->table('/pricing', 'pc-table'));
+        // /pricing prints the rows that differ by plan (DaylightPagesTest).
     }
 
     public function test_a_limit_never_takes_the_affirmative_ink(): void

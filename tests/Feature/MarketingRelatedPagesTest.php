@@ -65,7 +65,7 @@ class MarketingRelatedPagesTest extends TestCase
         $views = [];
 
         foreach ($files as $file) {
-            if (! str_contains(file_get_contents($file), 'x-marketing.related-pages')) {
+            if (! preg_match('~<x-(marketing\.related-pages|daylight\.related)\b~', file_get_contents($file))) {
                 continue;
             }
 

@@ -800,48 +800,32 @@ class HeroExperimentTest extends TestCase
             ->assertDontSee(__('messages.hero_test_chance_best'));
     }
 
-    /*
-     * The site's own variants, then a page round (two homepages, split evenly, ended by a person):
-     * its counting and its end. What the two look like in one document is HomepagePairTest's.
-     */
-
     /**
-     * The site runs today's homepage against the one before it, evenly, under keys of their own: nobody
-     * from the rounds before is carried into either.
+     * The site runs one homepage under one headline since 2026-12-25: everybody gets it, it is still
+     * counted, and nobody from the rounds before is carried into it. A page round (two homepages, split
+     * evenly, ended by a person) can still be run; its counting and its end are below.
      */
-    public function test_the_site_runs_two_homepages_evenly(): void
+    public function test_the_site_runs_one_homepage_for_everyone(): void
     {
         HeroExperiment::useVariants(null);
 
-        $this->assertSame(['pair_lights', 'pair_classic'], array_keys(HeroExperiment::PAIR_ROUND));
-        $this->assertSame(HeroExperiment::PAIR_ROUND, HeroExperiment::VARIANTS);
-        $this->assertSame('pair_lights', HeroExperiment::DEFAULT);
-        $this->assertTrue(HeroExperiment::isFixed());
+        $this->assertSame(['home_daylight'], array_keys(HeroExperiment::VARIANTS));
+        $this->assertSame('home_daylight', HeroExperiment::DEFAULT);
 
         $page = HeroExperiment::forPage();
-        $this->assertSame(['pair_lights' => 0.5, 'pair_classic' => 0.5], $page['weights']);
-        $this->assertSame(['pair_lights' => 'new', 'pair_classic' => 'full'], $page['pages']);
-        $this->assertSame('new', $page['page']);
-        $this->assertTrue($page['both']);
+        $this->assertCount(1, $page['variants']);
+        $this->assertSame(HeroExperiment::copyOf('home_daylight'), $page['default']);
 
-        foreach (['pair_lights', 'pair_classic'] as $key) {
-            $this->beacon(['variant' => $key, 'event' => 'view'])->assertNoContent();
-        }
-        foreach (['lights_sell', 'home_today'] as $retired) {
+        $this->beacon(['variant' => 'home_daylight', 'event' => 'view'])->assertNoContent();
+        foreach (['pair_lights', 'pair_classic', 'lights_sell', 'home_today'] as $retired) {
             $this->beacon(['variant' => $retired, 'event' => 'view'])->assertStatus(422);
         }
-    }
-
-    /** One homepage under one headline has nothing to swap, and a headline that names no page is today's. */
-    public function test_a_round_of_one_headline_prints_todays_homepage_alone(): void
-    {
-        HeroExperiment::useVariants(HeroExperiment::LIGHTS_ROUND);
 
         $html = $this->get('/')->assertOk()->getContent();
         $this->assertSame(1, substr_count($html, '<h1'));
-        $this->assertStringContainsString('data-hm-name', $html);
-        $this->assertStringNotContainsString('<template', $html);
         $this->assertStringNotContainsString('window.esHeroCopy);', $html);
+        // An address handed to a partner while two pages were compared still opens the one there is.
+        $this->assertStringContainsString('data-hero-stage', $this->get('/?home=old')->assertOk()->getContent());
     }
 
     /** With several headlines the pick is written over the default right after it is parsed. */
@@ -852,7 +836,6 @@ class HeroExperimentTest extends TestCase
         $swap = strpos($html, 'window.esHeroCopy);');
         $this->assertNotFalse($swap, 'the pick never reaches the page');
         $this->assertGreaterThan(strpos($html, 'data-hero="sub"'), $swap);
-        $this->assertLessThan(strpos($html, 'id="hm-name"'), $swap);
         $this->assertLessThan(strpos($html, 'data-hero="l1"'), strpos($html, 'window.esHeroCopy = '));
     }
 

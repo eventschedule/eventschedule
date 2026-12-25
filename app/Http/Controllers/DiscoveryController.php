@@ -78,7 +78,7 @@ class DiscoveryController extends Controller
             || $federatedInstance !== '' || $federatedCountry !== '' || $scalar('language') !== ''
             || $request->has('federated_limit');
 
-        return view('marketing.browse', BrowsePage::data(
+        return view('marketing.daylight.browse', BrowsePage::data(
             isAdmin: $isAdmin,
             networkView: $networkView,
             federatedCountry: $federatedCountry,

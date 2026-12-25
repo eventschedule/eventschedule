@@ -271,7 +271,7 @@ class PlatformPricingTest extends TestCase
 
         // Rendered through the view factory, not over HTTP: marketing routes are registered at
         // boot inside if (config('app.is_nexus')), which a test cannot config() its way past.
-        $this->assertStringContainsString(plan_price(4321), view('marketing.pricing')->render());
+        $this->assertStringContainsString(plan_price(4321), view('marketing.daylight.pricing')->render());
         $this->assertStringContainsString(plan_price(8765), view('marketing.custom-domain')->render());
     }
 

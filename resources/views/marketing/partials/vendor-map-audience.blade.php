@@ -1,7 +1,7 @@
 {{--
     The body of an audience page written for the vendor map: /for-craft-fairs, /for-flea-markets
     and /for-conferences-and-expos. Each page keeps its own words, examples, questions, colours and
-    typefaces, and its own sign-up link (which UseCasesPageTest reads from the page's own file);
+    typefaces, and its own sign-up link (which DaylightPagesTest reads from the page's own file);
     this partial lays them out around the product's real screens.
 
     $vma keys:

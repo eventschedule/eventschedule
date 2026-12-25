@@ -353,8 +353,8 @@ purge from the release flow is the obvious follow-up and is not wired up.
 Two things the origin used to do per page view cannot happen when the origin never sees the
 view. Both now run as nonce'd inline scripts at the end of `layouts/marketing.blade.php`,
 for guests only (sections 1 and 2). The homepage headline test (section 3) is browser-side
-for the same reason; its picker lives in `marketing/index.blade.php`, right after the
-subtitle.
+for the same reason; its picker is `marketing/daylight/hero-picker.blade.php`, in
+the homepage's head.
 
 ### 1. The page-view beacon
 
@@ -471,26 +471,26 @@ has to stay that way:
 - The weights baked into a cached page are up to ~20 minutes old (the app caches the
   evaluation for 10 minutes, the edge the page for 10 more). That is fine: they move slowly.
 
-**A page round** tests two whole homepages the same way. The one running (from 2026-12-22,
-`HeroExperiment::PAIR_ROUND`) sets today's homepage against the one before it
-(`marketing/partials/home-classic`):
+**A page round** tests two whole homepages the same way. None is running: the last one
+(`HeroExperiment::PAIR_ROUND`, 2026-12-22) was ended by hand on 2026-12-25, when the redesigned
+homepage took the place of both pages. What one needs (that round's views are in git before that day):
 
 - Both pages are printed in one document at one URL, and the picker, in the head, says which of them
   the browser builds (`window.esHome`) before either is parsed. Never a second address, a redirect
   or a swap after load, and never a pick made by the server: the stored copy would show one page to
   everyone.
 - The page not picked stays inside a `<template>`: not drawn, not run, its pictures not fetched, its
-  ids and styles not in the way. The old page is printed in one. Today's is closed off by an opening
-  tag that an inline script writes only for a visitor given the old page, so a crawler and a visitor
+  ids and styles not in the way. The other page is printed in one. Today's is closed off by an opening
+  tag that an inline script writes only for a visitor given the other, so a crawler and a visitor
   with no script have today's.
-- `/?home=new` and `/?home=old` show that page to whoever asks (links for a partner) and beacon
-  nothing. The parameter is read in the browser, and the canonical address stays `/`.
+- A parameter read in the browser may show either page to whoever asks (links for a partner), beaconing
+  nothing. `/?home=new` and `/?home=old` were such links; both open the one homepage now.
 - A person ends the round, and from the next request the server prints the kept page alone; purge
   `/` to make it immediate.
 
-**The homepage's sign** (from 2026-12-22) is the same for every visitor too. The name, the kind and
-the light a visitor picks live in the page (`resources/js/pages/homepage.js`) and leave it only on
-the sign-up link (`?schedule=`, `?look=`), so nothing about them is stored at the edge or, before
+**The homepage's example page** is the same for every visitor too. The link a visitor types and the
+flyer they choose live in the page (`resources/js/pages/daylight/home.js`) and leave it only with
+sign-up (`?schedule=`), so nothing about them is stored at the edge or, before
 sign-up is opened, on the server.
 
 **The homepage's flyer** is the one thing the page asks the server for. `home_flyer.read` and

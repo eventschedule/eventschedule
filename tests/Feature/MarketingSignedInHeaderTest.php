@@ -6,6 +6,7 @@ use App\Http\Middleware\MarkSignedIn;
 use App\Models\User;
 use App\Services\Demo\DemoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Cookie;
 use Tests\TestCase;
 
@@ -27,7 +28,7 @@ class MarketingSignedInHeaderTest extends TestCase
         $this->pinAppUrl('https://eventschedule.test');
     }
 
-    private function marker(\Illuminate\Testing\TestResponse $response): ?Cookie
+    private function marker(TestResponse $response): ?Cookie
     {
         foreach ($response->headers->getCookies() as $cookie) {
             if ($cookie->getName() === MarkSignedIn::COOKIE) {
@@ -40,12 +41,15 @@ class MarketingSignedInHeaderTest extends TestCase
 
     public function test_the_anonymous_copy_carries_both_pairs_and_the_script_that_picks_one(): void
     {
-        $html = $this->get('/pricing')->assertOk()->getContent();
+        // The seven pages of the daylight look have a header of their own; the rest share the older one.
+        foreach (['/pricing' => 'Sign in', '/about' => 'Sign In'] as $path => $signIn) {
+            $html = $this->get($path)->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/class="es-auth-guest[^"]*"[^>]*>\s*Sign In/', $html);
-        $this->assertMatchesRegularExpression('/class="es-auth-user[^"]*"[^>]*>\s*Dashboard/', $html);
-        $this->assertStringContainsString('html:not(.es-signed-in) .es-auth-user { display: none !important; }', $html);
-        $this->assertStringContainsString('es_signed_in=1', $html);
+            $this->assertMatchesRegularExpression('/class="es-auth-guest[^"]*"[^>]*>\s*'.$signIn.'/', $html);
+            $this->assertMatchesRegularExpression('/class="es-auth-user[^"]*"[^>]*>\s*Dashboard/', $html);
+            $this->assertStringContainsString('html:not(.es-signed-in) .es-auth-user { display: none !important; }', $html);
+            $this->assertStringContainsString('es_signed_in=1', $html);
+        }
     }
 
     public function test_the_anonymous_copy_is_still_cookie_free(): void
@@ -68,7 +72,7 @@ class MarketingSignedInHeaderTest extends TestCase
 
         // The server-rendered branch still says it on its own.
         $response->assertSee('Dashboard');
-        $response->assertDontSee('Get Started');
+        $response->assertDontSee('>Sign in<', false);
     }
 
     public function test_a_remembered_visitor_keeps_the_marker_as_long_as_the_remember_cookie(): void
@@ -142,6 +146,6 @@ class MarketingSignedInHeaderTest extends TestCase
         $response = $this->actingAs($demo)->get('/pricing');
 
         $this->assertNull($this->marker($response));
-        $response->assertSee('Get Started');
+        $response->assertSee('>Sign in<', false);
     }
 }

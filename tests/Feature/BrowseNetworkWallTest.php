@@ -104,9 +104,8 @@ class BrowseNetworkWallTest extends TestCase
         $response
             ->assertSee('Federated Summer Show')
             ->assertSee('aria-label="Federated Summer Show, on operator.test, opens in a new tab"', false)
-            ->assertSee('<a href="https://operator.test/example" target="_blank" rel="noopener">Example Club</a>', false)
+            ->assertSee('<a href="https://operator.test/example" target="_blank" rel="noopener"><bdi>Example Club</bdi></a>', false)
             ->assertSee('<bdi dir="ltr">operator.<wbr>test</bdi>', false)
-            ->assertSee('class="bw-globe"', false)
             ->assertSee('data-federated-click="'.UrlUtils::encodeId($listing->id).'"', false)
             // And the switch to their view, with the count.
             ->assertSee('href="'.marketing_url('/browse?show=network').'"', false)
@@ -131,7 +130,7 @@ class BrowseNetworkWallTest extends TestCase
         $this->assertSame(['Night 1', 'Night 2', 'Night 3', 'Night 4'], array_column($wall, 'name'));
         $this->assertSame(['Night 5', 'Night 6', 'Night 7'], array_column($response->viewData('teaser')['tiles'], 'name'));
         $this->assertSame(7, $response->viewData('networkTotal'));
-        $response->assertSee('More from other sites')->assertSee('See all 7');
+        $response->assertSeeText('More from other sites')->assertSee('See all 7');
     }
 
     /** The wall counts a site's schedule once; their own view lists every event of it. */
@@ -373,10 +372,8 @@ class BrowseNetworkWallTest extends TestCase
     /** The old address of their section, which welcome mail already sent names, goes to the view. */
     public function test_the_old_section_address_is_taken_to_their_view(): void
     {
-        $this->get('/browse')
-            ->assertOk()
-            ->assertSee("location.hash === '#network'", false)
-            ->assertSee('location.replace('.json_encode(marketing_url('/browse?show=network'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP).')', false);
+        $this->get('/browse')->assertOk()->assertSee('"network":'.json_encode(marketing_url('/browse?show=network'), JSON_HEX_TAG | JSON_HEX_AMP), false);
+        $this->assertStringContainsString("window.location.hash === '#network'", (string) file_get_contents(resource_path('js/pages/daylight/browse.js')));
     }
 
     /** Search shows each listing's blurb beside it, from the tile itself. */

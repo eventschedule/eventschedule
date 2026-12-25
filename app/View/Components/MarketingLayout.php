@@ -29,6 +29,14 @@ class MarketingLayout extends Component
          * marketing/partials/hp-kit, whose notes say what that does to the page's markup.
          */
         public bool $hp = false,
+        /**
+         * 'daylight': the look of 2026-12 (resources/css/daylight.css), with its own header and
+         * footer. $page names the header's current link and the page's script,
+         * resources/js/pages/daylight/{page}.js; $green is the Selfhost page's colour.
+         */
+        public string $look = '',
+        public string $page = '',
+        public bool $green = false,
     ) {}
 
     /**

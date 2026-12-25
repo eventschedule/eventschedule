@@ -239,6 +239,61 @@ final class TicketFees
     }
 
     /**
+     * The same cost in the three parts a visitor sees: the platform's own fee on tickets, its
+     * subscription, and card processing (its own, or Stripe's on your account). Each is the ONE
+     * formula with a part of the rate switched off, so no rate is typed here. A platform with
+     * several plans is read at the one costOf() picks, the cheapest for the event.
+     *
+     * @param  array<string, array<string, mixed>>|null  $rates
+     * @return array{total: float, fees: float, plan: float, processing: float}
+     */
+    public static function parts(string $platform, int|float $tickets, int|float $price, ?array $rates = null): array
+    {
+        $rates ??= self::rates();
+        $stripe = $rates['stripe'];
+        $rate = $rates[$platform];
+
+        if (! empty($rate['plans'])) {
+            $base = $rate;
+            unset($base['plans']);
+            $plans = array_map(fn (array $plan) => array_merge($base, $plan), $rate['plans']);
+            usort($plans, fn ($a, $b) => self::costOf($a, $stripe, $tickets, $price) <=> self::costOf($b, $stripe, $tickets, $price));
+            $rate = $plans[0];
+        }
+
+        $own = array_merge($rate, ['processing' => 0, 'stripe' => false]);
+        $total = self::costOf($rate, $stripe, $tickets, $price);
+        $take = self::costOf($own, $stripe, $tickets, $price);
+        $fees = self::costOf(array_merge($own, ['monthly' => 0]), $stripe, $tickets, $price);
+
+        return ['total' => $total, 'fees' => $fees, 'plan' => $take - $fees, 'processing' => $total - $take];
+    }
+
+    /**
+     * The first ticket from which the other platform costs more than we do, or null when it never
+     * does at this size. Found by asking the formula, not by algebra.
+     *
+     * @param  array<string, array<string, mixed>>|null  $rates
+     */
+    public static function aheadFrom(string $rival, int $tickets, int|float $price, ?array $rates = null): ?int
+    {
+        $rates ??= self::rates();
+        $ahead = fn (int $count) => self::cost($rival, $count, $price, $rates) > self::cost('eventschedule', $count, $price, $rates);
+
+        if (! $ahead($tickets)) {
+            return null;
+        }
+
+        [$low, $high] = [1, $tickets];
+        while ($low < $high) {
+            $middle = intdiv($low + $high, 2);
+            [$low, $high] = $ahead($middle) ? [$low, $middle] : [$middle + 1, $high];
+        }
+
+        return $low;
+    }
+
+    /**
      * The rates a calculator's script needs: the listed platforms and Stripe, and nothing a
      * visitor's browser has no use for.
      *

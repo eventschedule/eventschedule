@@ -71,17 +71,21 @@ class MarketingCopyWatch
 
     /** Sentences from the homepage and the pricing page. Two of them make one marker. */
     public const PHRASES = [
-        'Every seat is a ticket.',
-        'Leave the lights on.',
-        'Compare plans, row by row',
-        'Or run it yourself.',
+        'AI reads the date, place and price, then puts the event on your page.',
+        'Guests pick an open time in their own timezone, free or paid. Never double-booked.',
+        'Pick what you need and your plan is marked.',
+        'No card. No expiry. Nothing to cancel.',
     ];
 
-    /** Sentences of the homepage before 2026-12-22: a site copied from it still carries them. */
+    /** Sentences of the pages before 2026-12-25: a site copied from them still carries them. */
     public const OLD_PHRASES = [
         'See Event Schedule in action',
         'Who uses Event Schedule',
         'More event management features',
+        'Every seat is a ticket.',
+        'Leave the lights on.',
+        'Compare plans, row by row',
+        'Or run it yourself.',
     ];
 
     /**

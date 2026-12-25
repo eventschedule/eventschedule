@@ -2,8 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\SupportChatController;
+use App\Models\BackupJob;
+use App\Models\LegalDocument;
 use App\Models\User;
+use App\Services\Admin\AdminAlertService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -63,18 +68,18 @@ class GdprNoticesTest extends TestCase
     public function test_a_selfhost_install_without_its_own_privacy_policy_is_told_to_publish_one(): void
     {
         config(['app.is_nexus' => false, 'app.cookie_consent_banner' => true]);
-        \App\Services\Admin\AdminAlertService::flush();
+        AdminAlertService::flush();
 
-        $types = fn () => \App\Services\Admin\AdminAlertService::items()->pluck('type')->all();
+        $types = fn () => AdminAlertService::items()->pluck('type')->all();
         $this->assertContains('privacy_policy_missing', $types());
 
-        \App\Models\LegalDocument::create(['type' => 'privacy', 'content' => '## Our policy']);
-        \App\Services\Admin\AdminAlertService::flush();
+        LegalDocument::create(['type' => 'privacy', 'content' => '## Our policy']);
+        AdminAlertService::flush();
         $this->assertNotContains('privacy_policy_missing', $types());
 
         config(['app.is_nexus' => true]);
-        \App\Models\LegalDocument::query()->delete();
-        \App\Services\Admin\AdminAlertService::flush();
+        LegalDocument::query()->delete();
+        AdminAlertService::flush();
         $this->assertNotContains('privacy_policy_missing', $types(), 'the nexus publishes the built-in policy itself');
     }
 
@@ -103,9 +108,9 @@ class GdprNoticesTest extends TestCase
         $this->actingAs($admin);
 
         try {
-            app(\App\Http\Controllers\SupportChatController::class)->presencePing(request());
+            app(SupportChatController::class)->presencePing(request());
             $this->fail('presence answered an admin without two-factor authentication');
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+        } catch (HttpException $e) {
             $this->assertSame(403, $e->getStatusCode());
         }
     }
@@ -134,7 +139,7 @@ class GdprNoticesTest extends TestCase
     {
         config(['services.google.analytics' => 'G-TEST123']);
 
-        $html = $this->get('/')->assertOk()->getContent();
+        $html = $this->get('/about')->assertOk()->getContent();
         $footer = substr($html, strrpos($html, '<footer'));
         $bar = strpos($footer, 'Bottom Bar');
         $this->assertNotFalse($bar, 'the footer no longer marks where its link columns end');
@@ -154,6 +159,17 @@ class GdprNoticesTest extends TestCase
         config(['services.google.analytics' => null]);
         if (! cookie_banner_required()) {
             $this->assertStringNotContainsString('data-cookie-consent-reopen', $this->get('/')->assertOk()->getContent());
+        }
+    }
+
+    /** And so can the pages of the daylight look, whose footer is their own. */
+    public function test_the_daylight_footer_reopens_the_banner(): void
+    {
+        config(['services.google.analytics' => 'G-TEST123']);
+
+        foreach (['/', '/pricing'] as $path) {
+            $html = $this->get($path)->assertOk()->getContent();
+            $this->assertSame(1, substr_count(substr($html, strrpos($html, '<footer')), 'data-cookie-consent-reopen'), $path);
         }
     }
 
@@ -185,6 +201,6 @@ class GdprNoticesTest extends TestCase
             ->assertDontSee('action="'.route('profile.data_export').'"', false);
 
         $this->actingAs($user)->post(route('profile.data_export'))->assertSessionHas('error');
-        $this->assertSame(0, \App\Models\BackupJob::where('user_id', $user->id)->where('type', 'personal')->count());
+        $this->assertSame(0, BackupJob::where('user_id', $user->id)->where('type', 'personal')->count());
     }
 }

@@ -28,7 +28,7 @@ class UnconfiguredFeatureClaimsPagesBTest extends TestCase
     private const OUTLOOK_PAGES = [
         // Not 'microsoft 365' alone: the layout's SoftwareApplication node (SeoUtils) names it on
         // every marketing page, and that node is not this page's own copy.
-        'marketing.index' => 'google calendar, outlook or caldav',
+        'marketing.index' => 'google calendar, outlook and any caldav server',
         'marketing.integrations' => 'microsoft graph',
         'marketing.google_calendar' => 'outlook and caldav connect',
         'marketing.for_talent' => 'outlook and caldav calendars work the same way',
@@ -46,7 +46,7 @@ class UnconfiguredFeatureClaimsPagesBTest extends TestCase
         'marketing.stripe' => 'google and outlook calendars',
         'marketing.sub_schedules' => 'google, outlook and caldav',
         'marketing.team_scheduling' => 'outlook and caldav included',
-        'marketing.use_cases' => 'google calendar, outlook or caldav',
+        'marketing.use_cases' => 'google calendar, outlook and caldav',
         'marketing.why_create_account' => 'google, outlook and caldav',
         'marketing.wordpress_event_calendar' => 'google calendar or outlook',
         'marketing.privacy' => 'outlook calendar data',

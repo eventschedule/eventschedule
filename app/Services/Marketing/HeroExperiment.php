@@ -47,7 +47,8 @@ use Throwable;
  * search clicks fell, so a search result no longer follows the default or the winner.
  *
  * A WHOLE-PAGE ROUND: a variant may name a `page` ('new' or none, today's homepage; 'full', the one
- * before it). marketing/index then prints both in one document and the picker says which of them the
+ * before it). None is running: the homepage since 2026-12-25 (marketing/daylight/home) prints one page.
+ * To run one, the view prints both in one document and a script in the head says which of them the
  * browser builds, before either is parsed, so the pick stays the browser's and the edge stores one page
  * (docs/CACHING.md). A set that names a page is FIXED (isFixed()): the
  * traffic is split evenly and nothing is locked by the code, because clicks do not mean the same
@@ -73,16 +74,16 @@ final class HeroExperiment
     public const EXPERIMENT = 'home_hero';
 
     /** Rendered by the server while the test runs, and to visitors without JS. */
-    public const DEFAULT = 'pair_lights';
+    public const DEFAULT = 'home_daylight';
 
-    /** The homepage a variant shows: the one before 2026-12-22 (partials/home-classic), or today's. */
+    /** The homepage a variant shows: the one a page round sets today's against, or today's. */
     public const PAGE_FULL = 'full';
 
     public const PAGE_NEW = 'new';
 
     /**
      * line1/line2 must each fit the 24-character .es-mask budget (see the h1 in
-     * marketing/index.blade.php), and every variant must pass MarketingHeroClaimTest's rules:
+     * marketing/daylight/home.blade.php), and every variant must pass MarketingHeroClaimTest's rules:
      * say "event calendar", say it takes bookings, name no paid plan. HeroExperimentTest
      * checks each one.
      *
@@ -93,7 +94,17 @@ final class HeroExperiment
      *
      * A variant may also carry 'page' => PAGE_NEW (see the class docblock).
      */
-    public const VARIANTS = self::PAIR_ROUND + [
+    public const VARIANTS = [
+        // The homepage of the 2026-12-25 redesign (marketing/daylight/home), the one page everybody is
+        // shown: a baseline, still counted, and never compared by chance with the pages before it.
+        'home_daylight' => [
+            'line1' => 'Promote and sell',
+            'line2' => 'from your event calendar',
+            'subtitle' => 'One page for your events and your open hours. Sell tickets and take bookings with zero platform fees, and scan people in at the door.',
+        ],
+        // Retired 2026-12-25, stopped by hand two days in, long before its first look: 'pair_lights'
+        // and 'pair_classic' (PAIR_ROUND), the homepage of 2026-12-22 against the one before it.
+        //
         // Retired 2026-12-22 when the pair round began: 'lights_sell', the new homepage alone, live for
         // some hours of that day (LIGHTS_ROUND). 'pair_lights' is the same page and words under a new
         // key, so both pages of the round count from the same moment.
@@ -142,7 +153,7 @@ final class HeroExperiment
 
     /**
      * Round five, some hours of 2026-12-22: the homepage was written again from nothing ("your name in
-     * lights", marketing/index and partials/home-*), and stands alone. One arm, a baseline: the
+     * lights"), and stands alone. One arm, a baseline: the
      * traffic could only have told two pages apart if one were far better, and the last page round
      * had ended level. The headline is the one the homepage had from 2026-10-22 ('promote_sell', then
      * 'home_today'), under a key of its own because the page below it is another: with the words the

@@ -44,7 +44,6 @@ class GoogleAnalyticsDisclosureTest extends TestCase
      * test_the_allow_lists_have_no_stale_entries() fails if one stops matching.
      */
     private const ALLOWED_VIEWS = [
-        'marketing/partials/home-classic.blade.php' => 'the old homepage says the built-in analytics need no Google Analytics account',
         'marketing/faq.blade.php' => 'says the product has no Google Analytics integration for schedules',
         'marketing/docs/selfhost/admin.blade.php' => 'operator docs: what ANALYTICS_ID and the header code box do',
     ];

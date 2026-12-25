@@ -81,9 +81,12 @@ class ReleaseZipTrimTest extends TestCase
         'config/docs.php' => 'the user guide',
         'resources/views/components/doc-screenshot.blade.php' => 'the user guide',
         'resources/views/components/marketing/feature-banner.blade.php' => 'a marketing page',
+        'resources/views/components/daylight/squares.blade.php' => 'a marketing page',
         'resources/views/components/marketing/example-link.blade.php' => 'a marketing page',
-        // The homepage's posters: its view is left out with them.
-        'app/View/Marketing/HomePage.php' => 'the marketing homepage',
+        // The daylight pages' pictures: their views are left out with them.
+        'app/View/Marketing/DaylightHome.php' => 'the marketing homepage',
+        'app/View/Marketing/UseCasesPage.php' => 'a marketing page',
+        'app/View/Marketing/PosterRows.php' => 'a marketing page',
         // The /examples page (MarketingController::demos()).
         'app/Services/Marketing/ExampleSchedules.php' => 'the /examples page',
         // The blog's share pictures and the blog writer (nexus only).
@@ -202,6 +205,20 @@ class ReleaseZipTrimTest extends TestCase
         foreach ($this->shippedSources($list) as $relative => $contents) {
             if (in_array($relative, self::NEXUS_ONLY_VIEW_CALLERS, true)) {
                 continue;
+            }
+
+            // A composer names the view it is for and never loads it.
+            if ($relative === 'app/Providers/AppServiceProvider.php') {
+                $contents = str_replace("View::composer(['marketing.partials.header', 'marketing.daylight.header']", '', $contents);
+            }
+
+            // The marketing layout's other look, head, header and footer, which only the left-out
+            // daylight pages ask for: no view that ships may.
+            if ($relative === 'resources/views/layouts/marketing.blade.php') {
+                $this->assertSame(2, substr_count($contents, "@if (\$look === 'daylight')"));
+                $contents = preg_replace("~@include\('marketing\.daylight\.(head|header|footer)'~", '', $contents);
+            } elseif (str_starts_with($relative, 'resources/views/')) {
+                $this->assertStringNotContainsString('look="daylight"', $contents, $relative);
             }
 
             foreach ($this->viewsNamedIn($contents) as [$name, $isPrefix]) {
