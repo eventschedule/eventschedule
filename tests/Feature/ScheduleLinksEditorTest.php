@@ -28,6 +28,7 @@ class ScheduleLinksEditorTest extends TestCase
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue');
         $role->groups()->create(['name' => 'Workshops', 'slug' => 'Workshops']);
+        $role->groups()->create(['name' => 'No address yet', 'slug' => null]);
         $html = $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $role->subdomain]))->assertOk()->getContent();
 
         $this->assertSame(1, preg_match('/^\s*linksSetup: (\{.*\}),$/m', $html, $m), 'one island key linksSetup');
@@ -41,7 +42,7 @@ class ScheduleLinksEditorTest extends TestCase
         $this->assertSame($token[1], $setup['csrfToken']);
         $this->assertSame(ShortLinks::reservedPathSlugs(), $setup['reservedSlugs']);
         $this->assertSame(SocialPlatforms::getUniquePlatforms(), $setup['platformSlugs']);
-        $this->assertSame(['workshops'], $setup['groupSlugs'], 'as they are compared: in small letters');
+        $this->assertSame(['workshops'], $setup['groupSlugs'], 'as they are compared: in small letters, and only the ones there are');
         $this->assertSame(__('messages.short_link_invalid', ['slug' => '']), $setup['shortLinkInvalid']);
         $this->assertStringContainsString(':slug', $setup['shortLinkReserved']);
         $this->assertStringContainsString(':slug', $setup['shortLinkTaken']);
