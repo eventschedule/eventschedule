@@ -115,12 +115,15 @@ class RemindUnconfirmedSubscribers extends Command
      */
     private function recentlyReminded(Collection $due): array
     {
-        return $due->isEmpty() ? [] : RoleSubscriber::query()
+        if ($due->isEmpty()) {
+            return [];
+        }
+
+        return array_fill_keys(RoleSubscriber::query()
             ->whereIn('email', $due->pluck('email')->unique()->values()->all())
             ->where('confirm_reminded_at', '>=', now()->subDays(self::UNTIL_DAYS))
             ->pluck('email')
-            ->mapWithKeys(fn ($email) => [$email => true])
-            ->all();
+            ->all(), true);
     }
 
     /**
