@@ -41,6 +41,12 @@ trait AccountSetupTrait
             setValue("name", '.json_encode($name).');
             setValue("email", '.json_encode($email).');
             setValue("password", '.json_encode($password).');
+            // Only the selfhosted form, which is the one this suite signs up through, has the box.
+            var terms = document.getElementById("terms");
+            if (terms && !terms.checked) {
+                terms.checked = true;
+                terms.dispatchEvent(new Event("change", { bubbles: true }));
+            }
         ');
 
         // requestSubmit() runs HTML5 constraint validation and does NOTHING when it fails: no
