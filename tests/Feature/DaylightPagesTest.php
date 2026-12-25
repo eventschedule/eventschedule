@@ -428,4 +428,30 @@ class DaylightPagesTest extends TestCase
             $this->assertStringNotContainsString('innerHTML', $source, $file->getFilename().': what somebody typed reaches the page as text');
         }
     }
+
+    /**
+     * The chat button, the cookie banner and the accessibility menu are drawn beside these pages, not
+     * inside them, and most of the look's rules are written for a bare class. One it shared with the
+     * chat button (.group, the space above a section) blew the button up on 2026-12-25.
+     */
+    public function test_the_look_shares_no_class_with_what_is_drawn_beside_the_page(): void
+    {
+        $css = preg_replace('#/\*.*?\*/#s', '', file_get_contents(resource_path('css/daylight.css')));
+        preg_match_all('/([^{}]+)\{/', $css, $selectors);
+        $ours = [];
+        foreach (explode(',', implode(',', $selectors[1])) as $selector) {
+            if (! preg_match('/(^|[\s>(])\.es\b/', $selector)) {
+                preg_match_all('/\.([a-zA-Z_][\w-]*)/', $selector, $found);
+                $ours = [...$ours, ...$found[1]];
+            }
+        }
+        $this->assertContains('chapter', $ours, 'the stylesheet was not read');
+
+        foreach (['js/components/SupportChatWidget.vue', 'views/partials/cookie-banner.blade.php', 'js/components/AccessibilityWidget.vue'] as $file) {
+            preg_match_all('/class="([^"]*)"/', file_get_contents(resource_path($file)), $static);
+            $theirs = preg_split('/[^\w:\/.\[\]#-]+/', implode(' ', $static[1]), -1, PREG_SPLIT_NO_EMPTY);
+            $this->assertNotEmpty($theirs);
+            $this->assertSame([], array_values(array_unique(array_intersect($theirs, $ours))), "$file has a class the new look also styles");
+        }
+    }
 }

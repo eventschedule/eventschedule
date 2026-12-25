@@ -182,7 +182,7 @@ html.dark .es .blue{color:#7ea2ff}
 .t tfoot :is(th,td){border-top:1px solid var(--line2);border-bottom:0;font-weight:600}
 
 /* features */
-.group{padding-top:144px}
+.chapter{padding-top:144px}
 .group-top{display:flex;flex-wrap:wrap;gap:16px 72px;align-items:flex-end;justify-content:space-between}
 .group-top h2{flex:1 1 480px}
 .group-top .lead{flex:1 1 380px;max-width:510px}
@@ -205,7 +205,7 @@ html.dark .es .blue{color:#7ea2ff}
 .thirty summary:hover{color:var(--link)}
 .thirty p{padding:0 40px 18px 0;font-size:16px;color:var(--ink2)}
 @media (max-width:1000px){.group-body{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:640px){.feats{grid-template-columns:minmax(0,1fr)}.group-pic{padding:20px}.group{padding-top:104px}}
+@media (max-width:640px){.feats{grid-template-columns:minmax(0,1fr)}.group-pic{padding:20px}.chapter{padding-top:104px}}
 .sale{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid var(--line);line-height:1.35}
 .sale>div>span{display:block;font-size:15px;color:var(--ink2)}
 .sale>div:last-child{text-align:right}
@@ -645,15 +645,15 @@ html.dark .rich .bill p span:nth-child(even){color:#7ea2ff}
 .rich .opening .lead{max-width:640px;margin:22px auto 0;text-wrap:balance}
 .rich .panel{background:radial-gradient(60% 70% at 8% 100%,color-mix(in srgb,var(--glow-b) 24%,transparent),transparent 74%),radial-gradient(70% 80% at 100% 0,color-mix(in srgb,var(--glow-a) 22%,transparent),transparent 74%),var(--ice)}
 .rich .aside{background:var(--ice)}
-.rich .group{padding-top:92px}
+.rich .chapter{padding-top:92px}
 .rich .group-body{margin-top:32px}
-.rich .group>.group-top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px 56px;align-items:end}
-.rich .group:has(.flip)>.group-top{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
-@media (max-width:1000px){.rich .group>.group-top,.rich .group:has(.flip)>.group-top{grid-template-columns:minmax(0,1fr)}}
+.rich .chapter>.group-top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px 56px;align-items:end}
+.rich .chapter:has(.flip)>.group-top{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+@media (max-width:1000px){.rich .chapter>.group-top,.rich .chapter:has(.flip)>.group-top{grid-template-columns:minmax(0,1fr)}}
 .rich .group-pic{padding:30px}
 .rich .thirty{margin-top:28px}
 .rich .thirty summary{min-height:51px}
-@media (max-width:640px){.page.rich main>section.opening{padding-top:112px!important}.page.rich main>section.night{padding-top:56px!important}.page.rich main>section.night.fall{padding-top:226px!important}.rich .group{padding-top:84px}}
+@media (max-width:640px){.page.rich main>section.opening{padding-top:112px!important}.page.rich main>section.night{padding-top:56px!important}.page.rich main>section.night.fall{padding-top:226px!important}.rich .chapter{padding-top:84px}}
 
 /* night: anything inside picks up the dark room's colours */
 .night{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:var(--night);
