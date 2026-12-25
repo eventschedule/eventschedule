@@ -194,6 +194,12 @@ Schedule::call(function () {
     Artisan::call('app:send-event-interest-mail', ['--apply' => true]);
 })->hourly()->name('send-event-interest-mail')->withoutOverlapping(30)->appendOutputTo(storage_path('logs/scheduler.log'));
 
+// Keep in sync with AppController::translateData(). Every install: whoever signed up asked for it.
+// One reminder a sign-up, claimed on role_subscribers.confirm_reminded_at before it is sent.
+Schedule::call(function () {
+    Artisan::call('app:remind-unconfirmed-subscribers', ['--apply' => true]);
+})->hourly()->name('remind-unconfirmed-subscribers')->withoutOverlapping(30)->appendOutputTo(storage_path('logs/scheduler.log'));
+
 // Keep in sync with AppController::translateData(). Not gated on config('app.hosted'): a ticket
 // holder's reminder is the same promise on every install. The claim on sales.reminder_sent_at is a
 // conditional UPDATE, so the two rails cannot both send one (SendTicketReminders).

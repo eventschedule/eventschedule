@@ -48,7 +48,7 @@ return [
     '/docs/event-graphics' => '2026-12-13',
     '/docs/getting-started' => '2026-12-25',
     '/docs/gift-cards' => '2026-10-23',
-    '/docs/managing-schedules' => '2026-12-21',
+    '/docs/managing-schedules' => '2026-12-25',
     '/docs/newsletters' => '2026-12-10',
     '/docs/referral-program' => '2026-11-28',
     '/docs/saas' => '2026-12-08',

@@ -121,8 +121,7 @@ class AppController extends Controller
         try {
             (new ProcessScheduledNewsletters)();
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command ProcessScheduledNewsletters failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('ProcessScheduledNewsletters', $e);
         }
 
         // Process queued jobs (emails, etc.). --sleep=0: Worker::daemon() sleeps BEFORE
@@ -158,8 +157,7 @@ class AppController extends Controller
         try {
             \Artisan::call('app:place-venues');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:place-venues failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:place-venues', $e);
         }
 
         // Feeds: the addresses schedules keep reading for events. A feed is due about once
@@ -170,8 +168,7 @@ class AppController extends Controller
         try {
             \Artisan::call('app:import-feeds');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:import-feeds failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:import-feeds', $e);
         }
     }
 
@@ -184,23 +181,20 @@ class AppController extends Controller
                 try {
                     \Artisan::call('app:sync-domain-statuses');
                 } catch (\Throwable $e) {
-                    \Log::error('Scheduled command app:sync-domain-statuses failed: '.$e->getMessage());
-                    report($e);
+                    $this->commandFailed('app:sync-domain-statuses', $e);
                 }
             }
 
             try {
                 \Artisan::call('app:sync-curator-sources');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command app:sync-curator-sources failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('app:sync-curator-sources', $e);
             }
 
             try {
                 \Artisan::call('realtime:prune');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command realtime:prune failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('realtime:prune', $e);
             }
 
             // The vendor map's mail. Keep in sync with routes/console.php; the per-map lock
@@ -208,8 +202,7 @@ class AppController extends Controller
             try {
                 \Artisan::call('app:send-vendor-map-notices');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command app:send-vendor-map-notices failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('app:send-vendor-map-notices', $e);
             }
         }
     }
@@ -224,8 +217,7 @@ class AppController extends Controller
             try {
                 \Artisan::call('caldav:sync');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command caldav:sync failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('caldav:sync', $e);
             }
 
             // Keep in sync with routes/console.php: not on hosted.
@@ -233,38 +225,33 @@ class AppController extends Controller
                 try {
                     \Artisan::call('app:support-chat-sync');
                 } catch (\Throwable $e) {
-                    \Log::error('Scheduled command app:support-chat-sync failed: '.$e->getMessage());
-                    report($e);
+                    $this->commandFailed('app:support-chat-sync', $e);
                 }
             }
 
             try {
                 \Artisan::call('microsoft:sync');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command microsoft:sync failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('microsoft:sync', $e);
             }
 
             try {
                 \Artisan::call('google:sync');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command google:sync failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('google:sync', $e);
             }
 
             if (MetaAdsService::shouldSync()) {
                 try {
                     \Artisan::call('boost:sync');
                 } catch (\Throwable $e) {
-                    \Log::error('Scheduled command boost:sync failed: '.$e->getMessage());
-                    report($e);
+                    $this->commandFailed('boost:sync', $e);
                 }
             }
             try {
                 \Artisan::call('boost:expire-pending');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command boost:expire-pending failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('boost:expire-pending', $e);
             }
 
             // Gated separately from boost:sync: an operator can run the on-network
@@ -279,8 +266,7 @@ class AppController extends Controller
                 try {
                     \Artisan::call('promo:sync');
                 } catch (\Throwable $e) {
-                    \Log::error('Scheduled command promo:sync failed: '.$e->getMessage());
-                    report($e);
+                    $this->commandFailed('promo:sync', $e);
                 }
             }
         }
@@ -299,8 +285,7 @@ class AppController extends Controller
             try {
                 \Artisan::call('calendar:scan-exposures');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command calendar:scan-exposures failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('calendar:scan-exposures', $e);
             }
         }
     }
@@ -325,20 +310,17 @@ class AppController extends Controller
         try {
             \Artisan::call('app:release-tickets');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:release-tickets failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:release-tickets', $e);
         }
         try {
             \Artisan::call('app:expire-waitlist');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:expire-waitlist failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:expire-waitlist', $e);
         }
         try {
             \Artisan::call('app:send-graphic-emails');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:send-graphic-emails failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:send-graphic-emails', $e);
         }
         // In the hourly block, not the daily one: the first nudge is due an hour
         // after signup and the window it targets closes fast.
@@ -351,8 +333,7 @@ class AppController extends Controller
                 \Artisan::call('app:send-onboarding-nudges', ['--apply' => true]);
             }
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:send-onboarding-nudges failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:send-onboarding-nudges', $e);
         }
         // Keep in sync with routes/console.php, hosted-gated like the onboarding nudges.
         // Hourly because each sends in the owner's own local morning; never --now.
@@ -361,22 +342,19 @@ class AppController extends Controller
                 \Artisan::call('app:send-activation-nudges', ['--apply' => true]);
             }
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:send-activation-nudges failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:send-activation-nudges', $e);
         }
         try {
             if (config('app.hosted')) {
                 \Artisan::call('app:send-owner-digests', ['--apply' => true]);
             }
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:send-owner-digests failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:send-owner-digests', $e);
         }
         try {
             \Artisan::call('app:send-feedback-requests');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:send-feedback-requests failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:send-feedback-requests', $e);
         }
         // Keep in sync with routes/console.php. Not gated on config('app.hosted'): this
         // keeps a promise made to a guest, and on selfhost the subscribe panel is the only
@@ -386,8 +364,7 @@ class AppController extends Controller
         try {
             \Artisan::call('app:send-event-announcements', ['--apply' => true]);
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:send-event-announcements failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:send-event-announcements', $e);
         }
         // Keep in sync with routes/console.php. Ungated for the same reason as the
         // announcement above: it keeps a promise made to a guest on a public event page,
@@ -396,27 +373,29 @@ class AppController extends Controller
         try {
             \Artisan::call('app:send-event-interest-mail', ['--apply' => true]);
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:send-event-interest-mail failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:send-event-interest-mail', $e);
+        }
+        // Keep in sync with routes/console.php: one reminder to confirm a sign-up, every install.
+        try {
+            \Artisan::call('app:remind-unconfirmed-subscribers', ['--apply' => true]);
+        } catch (\Throwable $e) {
+            $this->commandFailed('app:remind-unconfirmed-subscribers', $e);
         }
         // Keep in sync with routes/console.php: ticket holders' reminders, every install.
         try {
             \Artisan::call('app:send-ticket-reminders', ['--apply' => true]);
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:send-ticket-reminders failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:send-ticket-reminders', $e);
         }
         try {
             \Artisan::call('app:send-carpool-reminders');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:send-carpool-reminders failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:send-carpool-reminders', $e);
         }
         try {
             \Artisan::call('app:send-appointment-reminders');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:send-appointment-reminders failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:send-appointment-reminders', $e);
         }
     }
 
@@ -444,22 +423,19 @@ class AppController extends Controller
                 }
             }
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:charge-installments failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:charge-installments', $e);
         }
         try {
             \Artisan::call('federation:push');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command federation:push failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('federation:push', $e);
         }
 
         if (config('app.hosted')) {
             try {
                 \Artisan::call('app:setup-demo');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command app:setup-demo failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('app:setup-demo', $e);
             }
         }
 
@@ -467,8 +443,7 @@ class AppController extends Controller
             try {
                 \Artisan::call('app:record-mrr');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command app:record-mrr failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('app:record-mrr', $e);
             }
         }
 
@@ -477,8 +452,7 @@ class AppController extends Controller
         try {
             \Artisan::call('app:prune-cache');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:prune-cache failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:prune-cache', $e);
         }
 
         // The vendor map's private pictures (AI photos after a day). Keep in sync with
@@ -486,8 +460,7 @@ class AppController extends Controller
         try {
             \Artisan::call('app:prune-vendor-map-drafts');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:prune-vendor-map-drafts failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:prune-vendor-map-drafts', $e);
         }
 
         // The flyers the flyer maker's Publish left waiting (FlyerHandoff). Keep in sync with
@@ -495,8 +468,7 @@ class AppController extends Controller
         try {
             \Artisan::call('app:prune-tool-handoffs');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:prune-tool-handoffs failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:prune-tool-handoffs', $e);
         }
 
         // Run the slow one last: federation:maintain downloads images and deletes
@@ -504,8 +476,7 @@ class AppController extends Controller
         try {
             \Artisan::call('federation:maintain');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command federation:maintain failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('federation:maintain', $e);
         }
     }
 
@@ -537,8 +508,7 @@ class AppController extends Controller
                     \Artisan::call('app:translate', ['--max-seconds' => config('usage.translation_max_seconds', 240)]);
                     Cache::put('td_translate', true, now()->addMinutes(15));
                 } catch (\Throwable $e) {
-                    \Log::error('Scheduled command app:translate failed: '.$e->getMessage());
-                    report($e);
+                    $this->commandFailed('app:translate', $e);
                 } finally {
                     $translateLock->release();
                 }
@@ -564,8 +534,7 @@ class AppController extends Controller
         try {
             \Artisan::call('app:check-version');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:check-version failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:check-version', $e);
         }
 
         // Keeps the stored GitHub star count warm so the "star us" badges never make an
@@ -574,8 +543,7 @@ class AppController extends Controller
         try {
             \Artisan::call('app:check-github-stars');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:check-github-stars failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:check-github-stars', $e);
         }
 
         // Republish the admin translation manager's overrides from the database onto this
@@ -590,59 +558,50 @@ class AppController extends Controller
         try {
             \Artisan::call('translations:publish', ['--no-prune' => true]);
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command translations:publish failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('translations:publish', $e);
         }
         try {
             \Artisan::call('google:refresh-webhooks');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command google:refresh-webhooks failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('google:refresh-webhooks', $e);
         }
         try {
             \Artisan::call('microsoft:refresh-webhooks');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command microsoft:refresh-webhooks failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('microsoft:refresh-webhooks', $e);
         }
         try {
             \Artisan::call('audit:prune');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command audit:prune failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('audit:prune', $e);
         }
         try {
             \Artisan::call('app:cleanup-webhook-deliveries');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:cleanup-webhook-deliveries failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:cleanup-webhook-deliveries', $e);
         }
         try {
             \Artisan::call('app:cleanup-backups');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:cleanup-backups failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:cleanup-backups', $e);
         }
         // Unsaved gallery uploads. Keep in sync with routes/console.php.
         try {
             \Artisan::call('app:prune-gallery-drafts');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:prune-gallery-drafts failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:prune-gallery-drafts', $e);
         }
         // Personal data past its retention period. Keep in sync with routes/console.php.
         try {
             \Artisan::call('app:prune-personal-data');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:prune-personal-data failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:prune-personal-data', $e);
         }
         // Not hosted-gated: a selfhost install with a YouTube key gets the same rot.
         try {
             \Artisan::call('app:recheck-video-embeds');
         } catch (\Throwable $e) {
-            \Log::error('Scheduled command app:recheck-video-embeds failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:recheck-video-embeds', $e);
         }
     }
 
@@ -653,8 +612,7 @@ class AppController extends Controller
             try {
                 \Artisan::call('boost:charge-statements');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command boost:charge-statements failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('boost:charge-statements', $e);
             }
         }
 
@@ -665,14 +623,12 @@ class AppController extends Controller
             try {
                 \Artisan::call('app:generate-sub-audience-blog');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command app:generate-sub-audience-blog failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('app:generate-sub-audience-blog', $e);
             }
             try {
                 \Artisan::call('app:generate-daily-blog-post');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command app:generate-daily-blog-post failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('app:generate-daily-blog-post', $e);
             }
         }
 
@@ -682,8 +638,7 @@ class AppController extends Controller
             try {
                 \Artisan::call('app:check-marketing-copies');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command app:check-marketing-copies failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('app:check-marketing-copies', $e);
             }
         }
 
@@ -691,14 +646,12 @@ class AppController extends Controller
             try {
                 \Artisan::call('app:send-subscription-reminders');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command app:send-subscription-reminders failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('app:send-subscription-reminders', $e);
             }
             try {
                 \Artisan::call('app:process-referral-credits');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command app:process-referral-credits failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('app:process-referral-credits', $e);
             }
         }
 
@@ -706,8 +659,7 @@ class AppController extends Controller
             try {
                 \Artisan::call('app:import-curator-events');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command app:import-curator-events failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('app:import-curator-events', $e);
             }
         }
     }
@@ -718,20 +670,17 @@ class AppController extends Controller
             try {
                 \Artisan::call('app:notify-request-changes');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command app:notify-request-changes failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('app:notify-request-changes', $e);
             }
             try {
                 \Artisan::call('app:notify-fan-content-changes');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command app:notify-fan-content-changes failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('app:notify-fan-content-changes', $e);
             }
             try {
                 \Artisan::call('app:notify-poll-option-changes');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command app:notify-poll-option-changes failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('app:notify-poll-option-changes', $e);
             }
             Cache::put('notified_pending_today', true, now()->endOfDay());
         }
@@ -745,8 +694,7 @@ class AppController extends Controller
             try {
                 \Artisan::call('app:update-geoip');
             } catch (\Throwable $e) {
-                \Log::error('Scheduled command app:update-geoip failed: '.$e->getMessage());
-                report($e);
+                $this->commandFailed('app:update-geoip', $e);
             }
         }
     }
@@ -790,10 +738,16 @@ class AppController extends Controller
                 try {
                     \Artisan::call('app:auto-update');
                 } catch (\Throwable $e) {
-                    \Log::error('Scheduled command app:auto-update failed: '.$e->getMessage());
-                    report($e);
+                    $this->commandFailed('app:auto-update', $e);
                 }
             }
         }
+    }
+
+    /** One scheduled command failing is recorded, and never stops the ones after it. */
+    private function commandFailed(string $command, \Throwable $e): void
+    {
+        \Log::error('Scheduled command '.$command.' failed: '.$e->getMessage());
+        report($e);
     }
 }

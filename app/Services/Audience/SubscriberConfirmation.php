@@ -21,13 +21,6 @@ final class SubscriberConfirmation
         // while the owner reviewed, sent one after review was turned off, is no longer waiting.
         $subscriber->forceFill(['confirm_token' => RoleSubscriber::newToken(), 'held_at' => null])->save();
 
-        $mailable = new SubscriptionConfirmation(
-            $role,
-            $subscriber,
-            route('subscriber.show_confirm', ['token' => $subscriber->confirm_token]),
-            route('subscriber.show_unsubscribe', ['token' => $subscriber->token]),
-        );
-
         // roleId is passed so it goes out from the schedule's own SMTP where one is configured.
         //
         // The try/catch is not defensive padding. This used to read "Queued, never Mail::send(),
@@ -51,14 +44,47 @@ final class SubscriberConfirmation
         // The response body is identical in every case, which is the enumeration vector that
         // matters for an endpoint reachable on every schedule page.
         try {
-            SendQueuedEmail::dispatch(
-                $mailable,
-                $subscriber->email,
-                $role->id,
-                $subscriber->locale ?: ($role->language_code ?: app()->getLocale()),
-            );
+            self::dispatch($role, $subscriber, self::mailable($role, $subscriber));
         } catch (\Throwable $e) {
             report($e);
         }
+    }
+
+    /**
+     * The same email once more, for a sign-up nobody confirmed (app:remind-unconfirmed-subscribers).
+     * It carries the link the first one did, so whichever of the two is opened works. False when it
+     * could not be sent, for the command to let go of its claim.
+     */
+    public static function remind(Role $role, RoleSubscriber $subscriber): bool
+    {
+        try {
+            self::dispatch($role, $subscriber, self::mailable($role, $subscriber)->asReminder());
+
+            return true;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
+    }
+
+    private static function mailable(Role $role, RoleSubscriber $subscriber): SubscriptionConfirmation
+    {
+        return new SubscriptionConfirmation(
+            $role,
+            $subscriber,
+            route('subscriber.show_confirm', ['token' => $subscriber->confirm_token]),
+            route('subscriber.show_unsubscribe', ['token' => $subscriber->token]),
+        );
+    }
+
+    private static function dispatch(Role $role, RoleSubscriber $subscriber, SubscriptionConfirmation $mailable): void
+    {
+        SendQueuedEmail::dispatch(
+            $mailable,
+            $subscriber->email,
+            $role->id,
+            $subscriber->locale ?: ($role->language_code ?: app()->getLocale()),
+        );
     }
 }

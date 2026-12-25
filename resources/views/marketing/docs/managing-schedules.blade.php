@@ -775,6 +775,7 @@
             <li>The heading gives the total, and the line under it splits it into confirmed, awaiting confirmation and unsubscribed</li>
             <li>Each row has the person's <strong>name</strong> with their <strong>email address</strong> under it, a <strong>status</strong> and the <strong>date</strong> they signed up, ten rows to a page</li>
             <li>The status is <strong>Confirmed</strong>, <strong>Awaiting confirmation</strong> or <strong>Unsubscribed</strong>. Only confirmed addresses are ever emailed, and the tab says so while any are still waiting: they do not count as newsletter recipients until they click the link in the email sent to them</li>
+            <li>Somebody who has not confirmed after a day is sent <strong>one reminder</strong>, automatically, with the same link. There is never a second one, and nothing is sent to an address that has unsubscribed</li>
             <li>An <strong>Account</strong> badge beside a name means that person also has an account here, so the schedule is on their Following page and they can manage it themselves</li>
             <li>A <strong>Website</strong> badge means the person signed up through the form embedded on your website</li>
             <li><strong>Delete</strong>, for owners and admins, removes a subscriber after a confirmation. It removes them from both lists at once, so they stop receiving newsletters as well as the digest</li>

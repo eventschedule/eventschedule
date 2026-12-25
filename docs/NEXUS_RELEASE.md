@@ -33,6 +33,7 @@ pre-flight, P9 to P11 are v1.0.132's, and steps 1 to 9 are v1.0.130's runbook.
 
 | Version | Tagged | What it needs from you |
 |---|---|---|
+| Unreleased: one reminder to confirm a sign-up (2026-12-25) | not yet | One migration (in the start command: `role_subscribers.confirm_reminded_at`); after: the Scheduler card lists `remind-unconfirmed-subscribers`, whose first run mails the unconfirmed sign-ups of the last week, once each |
 | [Released](#released-the-homepage-tested-against-the-one-before-it-and-a-curators-remove-button-2026-12-23) | live 2026-12-23 | Nothing; after: purge `/`, look at `/?home=new` and `/?home=old`, and check that `/admin/growth` counts two pages from zero |
 | [Released](#released-the-film-and-the-features-are-back-on-the-homepage-2026-12-22) | live 2026-12-22 | Nothing; after: purge `/` |
 | [Released](#released-the-homepage-leads-on-selling-again-2026-12-22) | live 2026-12-22 | Nothing; after: purge `/` |

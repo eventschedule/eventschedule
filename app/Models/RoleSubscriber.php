@@ -34,6 +34,7 @@ class RoleSubscriber extends Model
     protected $casts = [
         'confirmed_at' => 'datetime',
         'held_at' => 'datetime',
+        'confirm_reminded_at' => 'datetime',
     ];
 
     /**

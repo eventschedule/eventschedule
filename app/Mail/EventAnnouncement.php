@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Mail\Concerns\ResolvesScheduleSender;
+use App\Models\Event;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
 use Illuminate\Bus\Queueable;
@@ -31,7 +32,7 @@ class EventAnnouncement extends Mailable
     use Queueable, ResolvesScheduleSender, SerializesModels;
 
     /**
-     * @param  Collection<int, \App\Models\Event>  $events
+     * @param  Collection<int, Event>  $events
      */
     public function __construct(
         public Role $role,
@@ -54,8 +55,6 @@ class EventAnnouncement extends Mailable
     }
 
     /**
-     * The header SubscriptionConfirmation never set.
-     *
      * POST /sub/u/{token} has been CSRF-exempt for RFC 8058 one-click since the feature shipped,
      * but nothing advertised it, so no mail client could offer the native affordance. Bulk mail
      * without it earns spam complaints instead of unsubscribes.

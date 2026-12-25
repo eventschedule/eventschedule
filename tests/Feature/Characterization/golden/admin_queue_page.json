@@ -416,6 +416,15 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "remind-unconfirmed-subscribers",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "not_yet_run",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "send-ticket-reminders",
                         "expression": "0 * * * *",
                         "interval": 3600,
@@ -1259,6 +1268,15 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "remind-unconfirmed-subscribers",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "send-ticket-reminders",
                         "expression": "0 * * * *",
                         "interval": 3600,
@@ -2049,6 +2067,15 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "remind-unconfirmed-subscribers",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "send-ticket-reminders",
                         "expression": "0 * * * *",
                         "interval": 3600,
@@ -2813,6 +2840,15 @@
                     {
                         "@object": "stdClass",
                         "name": "send-event-interest-mail",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "remind-unconfirmed-subscribers",
                         "expression": "0 * * * *",
                         "interval": 3600,
                         "row": null,
