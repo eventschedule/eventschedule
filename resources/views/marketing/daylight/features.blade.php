@@ -71,7 +71,7 @@
 </div>
 </section>
 <div class="to-day" aria-hidden="true" style="height: 176px"></div>
-<section id="sell" class="wrap group" style="padding-top: 16px">
+<section id="sell" class="wrap chapter" style="padding-top: 16px">
 <div class="group-top"><h2>Take <span class="lit">the money</span></h2><p class="lead">Tickets, passes, gift cards and paid bookings, with zero platform fees and payouts straight to your own Stripe account.</p></div>
 <div class="group-body">
 <div class="panel group-pic"><x-daylight.squares in pale tone="blue" lit="2,0" />
@@ -90,7 +90,7 @@
 </div>
 </section>
 
-<section id="schedule" class="wrap group">
+<section id="schedule" class="wrap chapter">
 <div class="group-top"><h2>Keep the calendar <span class="lit">straight</span></h2><p class="lead">Two-way sync with the calendar you already live in, repeating events that build themselves, and AI that turns a flyer into a listing.</p></div>
 <div class="group-body flip">
 <div class="panel group-pic"><x-daylight.squares in pale tone="blue" lit="-4,4" />
@@ -110,7 +110,7 @@
 <p class="aside"><b>Running a market, a fair or an expo?</b> The vendor map puts every stall on a plan your vendors claim from one link and shoppers open from a QR code at the gate. Drawing it is free. <a class="inline" href="{{ marketing_url('/features/vendor-map') }}">See the vendor map</a></p>
 </section>
 
-<section id="promote" class="wrap group">
+<section id="promote" class="wrap chapter">
 <div class="group-top"><h2>Fill <span class="lit">the room</span></h2><p class="lead">Publishing an event already tells the people who subscribed. Newsletters, shareable graphics and Meta ads cover everyone else.</p></div>
 <div class="group-body">
 <div class="panel group-pic p-dusk"><x-daylight.squares in lit="3,5 -4,0" />
@@ -132,7 +132,7 @@
 </div>
 </section>
 
-<section id="engage" class="wrap group">
+<section id="engage" class="wrap chapter">
 <div class="group-top"><h2>Turn a crowd <br><span class="lit">into a following</span></h2><p class="lead">Fan videos, polls, star ratings and <span class="nw">privacy-first</span> analytics, so the people who showed up once have a reason to come back.</p></div>
 <div class="group-body flip">
 <div class="panel group-pic p-night night"><x-daylight.squares in lit="-4,0" />
@@ -158,7 +158,7 @@
 </div>
 </section>
 
-<section id="own-it" class="wrap group">
+<section id="own-it" class="wrap chapter">
 <div class="group-top"><h2>Make it <span class="lit">yours</span></h2><p class="lead">Your domain, your branding, your team, your server. Event Schedule is open source, so nothing here is locked behind us.</p></div>
 <div class="group-body">
 <div class="panel group-pic"><x-daylight.squares in pale tone="blue" lit="3,6" />
