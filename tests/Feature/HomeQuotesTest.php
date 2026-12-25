@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use App\Services\Accounts\AccountBlockService;
+use App\Services\Accounts\AccountDeletionService;
 use App\Services\Marketing\HomeQuotes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -40,7 +42,7 @@ class HomeQuotesTest extends TestCase
         $response = $this->get('/')->assertOk();
 
         $response->assertSee('id="quotes"', false);
-        $response->assertSee('hp-quotes is-1', false);
+        $this->assertSame(1, substr_count($response->getContent(), '<figure'));
         $response->assertSee('We kept every &lt;b&gt;dollar&lt;/b&gt; of the door.', false);
         $response->assertDontSee('<b>dollar</b>', false);
         $response->assertSee('The Corner Room');
@@ -50,7 +52,7 @@ class HomeQuotesTest extends TestCase
 
     /**
      * Said by a person when the operator names one: their name first, then what they do, with
-     * the schedule's picture and page beside them. A long quote is set as one.
+     * the schedule's picture and page beside them.
      */
     public function test_a_named_person_leads_the_attribution(): void
     {
@@ -59,8 +61,7 @@ class HomeQuotesTest extends TestCase
 
         $html = $this->get('/')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<b><bdi>Robin Example</bdi></b>\s*<i><bdi>Harbour Hall</bdi></i>#', $html);
-        $this->assertStringContainsString('hp-quote is-long', $html);
+        $this->assertMatchesRegularExpression('#<b><bdi>Robin Example</bdi></b>\s*<bdi>Harbour Hall</bdi>#', $html);
     }
 
     public function test_a_quote_whose_schedule_is_gone_is_left_off(): void
@@ -85,7 +86,7 @@ class HomeQuotesTest extends TestCase
         $response = $this->get('/')->assertOk();
 
         $response->assertSee('Kept quote');
-        $response->assertSee('hp-quotes is-1', false);
+        $this->assertSame(1, substr_count($response->getContent(), '<figure'));
         $response->assertDontSee('Deleted quote');
         $response->assertDontSee('Blocked quote');
     }
@@ -94,7 +95,7 @@ class HomeQuotesTest extends TestCase
     public function test_a_quote_on_a_schedule_nobody_runs_is_left_off(): void
     {
         $role = $this->createRole($this->createOwner(), 'talent', ['name' => 'Placeholder Act']);
-        \Illuminate\Support\Facades\DB::table('role_user')->where('role_id', $role->id)->update(['level' => 'follower']);
+        DB::table('role_user')->where('role_id', $role->id)->update(['level' => 'follower']);
         HomeQuotes::save([['role_id' => $role->id, 'quote' => 'Nobody said this', 'title' => '']]);
 
         $this->get('/')->assertOk()->assertDontSee('Nobody said this');
@@ -112,7 +113,7 @@ class HomeQuotesTest extends TestCase
         HomeQuotes::save([['role_id' => $role->id, 'quote' => 'Said before the address changed', 'title' => '']]);
         $this->get('/')->assertOk()->assertSee('Said before the address changed');
 
-        \Illuminate\Support\Facades\DB::table('roles')->where('id', $role->id)->update(['email_verified_at' => null, 'phone_verified_at' => null]);
+        DB::table('roles')->where('id', $role->id)->update(['email_verified_at' => null, 'phone_verified_at' => null]);
         Cache::flush();
 
         $this->get('/'.$role->subdomain)->assertNotFound();
@@ -130,7 +131,7 @@ class HomeQuotesTest extends TestCase
             ['role_id' => $staying->id, 'quote' => 'Still here', 'title' => '', 'name' => ''],
         ]);
 
-        app(\App\Services\Accounts\AccountDeletionService::class)->prepare($leaving);
+        app(AccountDeletionService::class)->prepare($leaving);
 
         Cache::flush();
         $this->assertSame([['role_id' => $staying->id, 'quote' => 'Still here', 'title' => '', 'name' => '']], HomeQuotes::stored());

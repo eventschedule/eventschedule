@@ -37,15 +37,13 @@ class MarketingHeroClaimTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * The hero's rendered text: the whole of <section id="top">. Since 2026-12-22 that is the
-     * headline, the name box, the choices and the working page beside them. The posters of real
-     * events, which are live database rows, are a section of their own below it.
+     * The hero's rendered text: the section the headline is in (data-hero-stage).
      */
     private function heroText(): string
     {
         $body = $this->get('/')->assertOk()->getContent();
 
-        $start = strpos($body, 'id="top"');
+        $start = strpos($body, 'data-hero-stage');
         $this->assertNotFalse($start, 'the hero section is gone from the homepage');
 
         $end = strpos($body, '</section>', $start);

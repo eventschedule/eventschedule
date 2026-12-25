@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Support\HomepageHtml;
 use Tests\TestCase;
 
 /**
@@ -142,7 +141,7 @@ class MarketingKeywordMapTest extends TestCase
                 continue;
             }
 
-            $html = HomepageHtml::today($response->getContent());
+            $html = $response->getContent();
             $phrases = $this->phrases($entry);
 
             preg_match('~<title>(.*?)</title>~s', $html, $title);

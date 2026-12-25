@@ -22,9 +22,9 @@ class MarketingHouseStyleTest extends TestCase
 
     /**
      * The pages rebuilt around the homepage's own pieces (hero, line-up, bill, night band).
-     * The homepage carries its own copy of the styles inline and is not one of them.
+     * The seven pages of the daylight look (DaylightPagesTest) are not among them.
      */
-    private const PAGES = ['/features', '/pricing', '/use-cases', '/selfhost', '/docs', '/examples'];
+    private const PAGES = ['/examples', '/saas'];
 
     /**
      * The marketing views that deliberately do NOT take the house style: the homepage (its own
@@ -78,7 +78,7 @@ class MarketingHouseStyleTest extends TestCase
 
         $this->assertSame([], $missing, 'these marketing pages do not take the house style (add :hp="true" to their layout tag)');
 
-        foreach (['components/docs-page.blade.php', 'blog/index.blade.php', 'blog/show.blade.php', 'errors/404.blade.php', 'marketing/docs/index.blade.php'] as $view) {
+        foreach (['components/docs-page.blade.php', 'blog/index.blade.php', 'blog/show.blade.php', 'errors/404.blade.php'] as $view) {
             $this->assertStringContainsString(':hp="true"', File::get(resource_path('views/'.$view)), "{$view} lost the house style");
         }
     }
@@ -106,37 +106,6 @@ class MarketingHouseStyleTest extends TestCase
         foreach (['marketing/partials/hp-kit.blade.php', 'marketing/partials/hp-head.blade.php'] as $view) {
             $this->assertDoesNotMatchRegularExpression('/<x-[a-z]/', File::get(resource_path('views/'.$view)),
                 "{$view} writes a component tag, which the source-scanning tests read as a use of it");
-        }
-    }
-
-    /** initClaim() takes the first link beside the box as the box's own button. */
-    public function test_the_shared_finale_keeps_the_claim_box_and_its_button_together(): void
-    {
-        foreach (['/features', '/pricing', '/use-cases'] as $path) {
-            $html = $this->get($path)->assertOk()->getContent();
-
-            $this->assertSame(1, preg_match('#<div class="hp-claimrow">(.*?)</div>\s*(?:<p class="hp-finale-foot"|</div>|<p)#s', $html, $row), "{$path} has no claim row");
-            $this->assertStringContainsString('id="es-claim-input"', $row[1]);
-            $this->assertSame(1, preg_match('#<a href="([^"]+)"#', $row[1], $link), "{$path}: the claim box has no button beside it");
-            $this->assertStringContainsString('/sign_up', $link[1]);
-        }
-    }
-
-    public function test_the_features_page_keeps_its_night_chapter_and_its_board(): void
-    {
-        $html = $this->get('/features')->assertOk()->getContent();
-
-        $start = strpos($html, '<div class="hp-dark is-run">');
-        $this->assertNotFalse($start, 'the night chapter lost its run');
-        $this->assertNotFalse(strpos($html, 'id="promote"', $start), 'chapter 03 is no longer inside the night run');
-        $this->assertLessThan(strpos($html, 'id="engage"'), strpos($html, 'id="promote"', $start), 'the night run does not end before chapter 04');
-
-        // The board under the hero is the page's index: forty keys, and each bank's heading
-        // links the chapter it stands for (FeaturesPageTest holds the board itself).
-        $this->assertSame(40, preg_match_all('/<a href="[^"]+"\s+class="fb-key[^"]*"\s+data-fb-key="/', $html), 'the board no longer holds forty keys');
-        foreach (['sell', 'schedule', 'promote', 'engage', 'own-it'] as $chapter) {
-            $this->assertStringContainsString('href="#'.$chapter.'"', $html, "no bank links #{$chapter}");
-            $this->assertStringContainsString('id="'.$chapter.'"', $html);
         }
     }
 }

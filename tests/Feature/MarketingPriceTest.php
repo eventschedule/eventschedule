@@ -97,12 +97,6 @@ class MarketingPriceTest extends TestCase
         'for-restaurants.blade.php' => [
             '${{ $sitting[\'price\'] }}',
         ],
-        'pricing.blade.php' => [
-            '/month + Stripe, 0% platform fee',
-            'number_format($calcEb, 2)',
-            'number_format($calcEs, 2)',
-            'number_format($calcSave, 2)',
-        ],
     ];
 
     /** Price literals that are ours, across every generation. Retired ones must not come back. */
@@ -542,7 +536,7 @@ class MarketingPriceTest extends TestCase
         // the layout's one node, SeoUtils::softwareApplication(), which every one of these
         // renders - so this also holds that node to the configured amounts.
         $expectations = [
-            'marketing.pricing' => '77',
+            'marketing.daylight.pricing' => '77',
             'marketing.gift-cards' => '77',
             'marketing.white-label' => '77',
             'marketing.custom-domain' => '88',

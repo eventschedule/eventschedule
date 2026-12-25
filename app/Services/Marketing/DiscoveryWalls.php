@@ -62,48 +62,6 @@ final class DiscoveryWalls
     }
 
     /**
-     * The poster wall and the event rail of the homepage before 2026-12-22, chosen as that page chose
-     * them, while it is tested against the new one (HeroExperiment::PAIR_ROUND). Goes with it.
-     */
-    public static function classic(): Collection
-    {
-        $limit = 25;
-        $perSchedule = 1;
-
-        // Chosen INSIDE the closure so the cached collection is already one per schedule, and
-        // so the cache holds at most $limit models rather than the whole candidate pool.
-        $build = fn () => DiscoveryUtils::onePerSchedule(
-            DiscoveryUtils::candidates(
-                DiscoverableEvents::upcoming()
-                    ->where('is_hidden_from_discovery', false)
-                    ->where(function ($sub) {
-                        $sub->where(function ($f) {
-                            $f->whereNotNull('flyer_image_url')
-                                ->where('flyer_image_url', '!=', '');
-                        })
-                            ->orWhereHas('roles', function ($r) {
-                                $r->whereIn('roles.type', ['talent', 'venue'])
-                                    ->whereNotNull('roles.profile_image_url')
-                                    ->where('roles.profile_image_url', '!=', '');
-                            });
-                    })
-                    ->orderByRaw('CASE WHEN starts_at >= ? THEN 0 ELSE 1 END, starts_at IS NULL, starts_at ASC, events.id ASC', [Carbon::today()]),
-                $limit,
-                $perSchedule
-            ),
-            $limit
-        );
-
-        $ttl = (int) config('marketing.wall_cache_seconds');
-
-        if ($ttl <= 0) {
-            return $build();
-        }
-
-        return Cache::remember(self::classicCacheKey(), $ttl, $build);
-    }
-
-    /**
      * The dated half of a pool: events that have not ended, a few for each owning schedule, what is
      * running now first and then by start.
      */
@@ -280,12 +238,6 @@ final class DiscoveryWalls
         return 'marketing.wall.'.md5((string) config('app.url'));
     }
 
-    /** The cache key classic() reads and writes. */
-    public static function classicCacheKey(): string
-    {
-        return self::wallCacheKey().'.classic';
-    }
-
     /**
      * The cache key browse() reads and writes: which events and listings /browse's wall is
      * chosen from. Named for its shape (v2: local and network ids, the teaser and the count): a
@@ -300,13 +252,12 @@ final class DiscoveryWalls
      * Drop the cached homepage wall, and what /browse's wall is chosen from.
      *
      * Called from Event's saved/deleted hooks (see Event::WALL_CACHE_FIELDS) and from the admin
-     * discovery toggle. Three Cache::forgets, so it is cheap enough to run on every qualifying
+     * discovery toggle. Two Cache::forgets, so it is cheap enough to run on every qualifying
      * save; the next hit on each page pays for its rebuild.
      */
     public static function forget(): void
     {
         Cache::forget(self::wallCacheKey());
         Cache::forget(self::browseCacheKey());
-        Cache::forget(self::classicCacheKey());
     }
 }

@@ -278,8 +278,6 @@ class GenerateSocialImages extends Command
         $options = (new ChromeOptions)->addArguments([
             '--window-size='.self::WIDTH.','.self::HEIGHT,
             '--disable-gpu',
-            // The homepage's sign is drawn with WebGL, here without a graphics card.
-            '--enable-unsafe-swiftshader',
             '--headless=new',
             '--disable-search-engine-choice-screen',
             '--force-device-scale-factor=1',
@@ -360,8 +358,7 @@ class GenerateSocialImages extends Command
                 // Pages in the house style (the layout's :hp flag, which is nearly every page but the
                 // for-* ones) keep everything inside a wrapper with the id "hp", so the hero is that
                 // wrapper's first section, not main's: the rules below name both parents for that
-                // reason. The homepage and the five pages rebuilt around it (Features, Pricing, Use
-                // Cases, Selfhost, the docs home) have a hero of their own shape (.hp-hero), which
+                // reason. Some have a hero of their own shape (.hp-hero), which
                 // these extra rules centre on the page's sky, without what means nothing on a card:
                 // the name box, the film, the blank "your name" poster, the buttons, the chapter
                 // index and the docs search.
@@ -372,28 +369,23 @@ class GenerateSocialImages extends Command
                     document.head.appendChild(style);
                 ");
 
-                // /browse (since its 2026-10 redesign) keeps everything inside #bw, so like the
-                // homepage its hero is not main's first section. Its card is its words, centred:
-                // without the search box and the chips, which mean nothing on a card, and without
-                // the wall, which on the capture database is whatever events it happens to hold
-                // (the card before this one read "0 showing"). #bw exists on that page alone.
+                // The pages of the 2026-12-25 redesign (the layout's look="daylight", one .es element) open
+                // on boxes to fill in and walls of posters, which mean nothing on a card. Theirs is the
+                // logo, the headline and the line under it, on the blue squares of the site.
                 $browser->script("
-                    var browseCard = document.createElement('style');
-                    browseCard.textContent = '#bw .bw-hero { display: flex !important; align-items: center !important; height: {$heroHeight}px !important; padding: 0 !important; } #bw .bw-hero-in { display: block !important; max-width: 66rem !important; text-align: center !important; } #bw .bw-hero-say { width: 100% !important; } #bw .bw-hero-do, #bw .bw-stage, #bw .bw-faq, #bw .bw-keep, #bw .bw-end, #bw .bw-eyebrow span { display: none !important; } #bw .bw-eyebrow { display: block !important; margin-bottom: 1.5rem !important; font-size: 1.3rem !important; } #bw .bw-h1 { font-size: 4.7rem !important; } #bw .bw-lede { font-size: 1.5rem !important; max-width: 44rem !important; margin: 1.75rem auto 0 !important; }';
-                    document.head.appendChild(browseCard);
-                ");
-
-                // The homepage (since 2026-12-22) opens on a name lit up as a sign. Its card is the sign
-                // and the headline, without the name box, which nobody can press on a picture. The
-                // focus event stops the names the sign tries on by itself; the resize sets it again
-                // in the card's own shape. .hm-hero exists on that page alone.
-                $browser->script("
-                    var lightsCard = document.createElement('style');
-                    lightsCard.textContent = '#hp .hm-hero { height: {$heroHeight}px !important; min-height: 0 !important; } #hp .hm-hero .hm-claim, #hp .hm-bar { display: none !important; } #hp .hm-hero .hm-box { margin: 2.5rem 4rem 1.5rem !important; } #hp .hm-foh { display: block !important; padding: 0 4rem 2.75rem !important; text-align: center !important; } #hp .hm h1 { font-size: 3rem !important; } #hp .hm h1 span { display: inline !important; } #hp .hm-foh::before { inset: 0 !important; } #hp .hm-foh p { max-width: none !important; margin-inline: auto !important; font-size: 1.3rem !important; }';
-                    document.head.appendChild(lightsCard);
-                    if (document.getElementById('hm-name')) {
-                        document.getElementById('hm-name').dispatchEvent(new Event('focus'));
-                        window.dispatchEvent(new Event('resize'));
+                    var es = document.querySelector('.es.page');
+                    if (es) {
+                        var card = document.createElement('div');
+                        card.style.cssText = 'position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 26px; padding: 0 90px; text-align: center; background: linear-gradient(180deg, rgba(6,10,28,.30), rgba(6,10,28,.86)), url(/images/marketing/squares-blue.svg) center / cover #17349c;';
+                        var parts = [es.querySelector('header .logo, header a'), es.querySelector('h1'), es.querySelector('h1 ~ .lead, .lead')];
+                        parts.forEach(function (part, i) {
+                            if (part) {
+                                var copy = part.cloneNode(true);
+                                copy.style.cssText = ['transform: scale(1.35); margin: 0 0 14px; color: #fff;', 'font-size: 76px; line-height: 1.04; margin: 0; max-width: 1020px; color: #fff; text-align: center;', 'font-size: 27px; line-height: 1.45; margin: 0; max-width: 860px; color: #dbe5ff; text-align: center;'][i];
+                                card.appendChild(copy);
+                            }
+                        });
+                        es.appendChild(card);
                     }
                 ");
 

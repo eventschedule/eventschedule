@@ -312,6 +312,10 @@
         </script>
     @endif
 
+    @if ($look === 'daylight')
+        @include('marketing.daylight.head')
+    @endif
+
     @include('partials.theme-script', ['variants' => false])
 
     {{-- The page is the edge's one anonymous copy for everyone (docs/CACHING.md), so the header
@@ -340,6 +344,17 @@
         {{ __('accessibility.skip_to_main') }}
     </a>
 
+    @if ($look === 'daylight')
+        {{-- One element carries the look: its colours, its type and everything it scopes. English
+             reads left to right whatever ?lang= says, because these pages are not translated. --}}
+        <div class="es page rich{{ $green ? ' green' : '' }}" dir="ltr" lang="en">
+            @include('marketing.daylight.header', ['active' => $page])
+            <main id="main-content" tabindex="-1">
+                {{ $slot }}
+            </main>
+            @include('marketing.daylight.footer')
+        </div>
+    @else
     @include('marketing.partials.header')
 
     {{-- overflow-x: clip so nothing inside can put a horizontal scrollbar on a
@@ -363,6 +378,7 @@
     </main>
 
     @include('marketing.partials.footer')
+    @endif
 
     @include('partials.cookie-banner')
 

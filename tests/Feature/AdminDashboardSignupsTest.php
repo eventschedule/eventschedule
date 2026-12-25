@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Admin\AdminDashboard;
 use App\Services\Admin\AuditService;
 use App\Services\Demo\DemoService;
+use App\Services\Marketing\HeroExperiment;
 use App\Services\Realtime\RealtimeActivity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -183,6 +184,11 @@ class AdminDashboardSignupsTest extends TestCase
     /** Which homepage a person signed up from, and nothing for one the running test did not send. */
     public function test_a_sign_up_says_which_homepage_it_came_from(): void
     {
+        // A page round, which the site is not running now: with one homepage there is nothing to tell.
+        $this->assertEmpty((new RealtimeActivity)->build(true)['signups']['homepages'] ?? []);
+        HeroExperiment::useVariants(HeroExperiment::PAIR_ROUND);
+        $this->beforeApplicationDestroyed(fn () => HeroExperiment::useVariants(null));
+
         foreach (['pair_lights', 'pair_classic', 'home_light', null] as $minutes => $variant) {
             $person = $this->account(['created_at' => now()->subMinutes($minutes + 1), 'hero_variant' => $variant]);
             DB::table('audit_logs')->insert([

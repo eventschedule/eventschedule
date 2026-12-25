@@ -56,11 +56,11 @@ class SeatingClaimTest extends TestCase
         // It shipped as an Enterprise feature and for a while appeared on no pricing surface at
         // all, so a buyer comparing plans had no way to learn it existed.
         $pricing = $this->get(route('marketing.pricing'))->assertOk()->getContent();
-        $this->assertStringContainsString('Allocated (reserved) seating', $pricing);
+        $this->assertStringContainsString('Reserved seating', $pricing);
 
         $features = $this->get(route('marketing.features'))->assertOk()->getContent();
         $this->assertStringContainsString('Reserved seating', $features);
-        $this->assertStringContainsString('Can buyers choose their own seat?', $features);
+        $this->assertStringContainsString('buyers pick their own seats', $features);
     }
 
     public function test_the_pages_a_seated_venue_reads_say_the_feature_exists(): void

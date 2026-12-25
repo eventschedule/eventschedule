@@ -258,7 +258,7 @@ class DiscoveryHiddenScheduleTest extends TestCase
 
         $home = $this->admin()->get('/')->assertOk();
         $home->assertSee('data-discovery-event="'.$event->hashedId().'"', false)
-            ->assertSee(json_encode(route('discovery.controls')), false)
+            ->assertSee(json_encode(route('discovery.controls'), JSON_UNESCAPED_SLASHES), false)
             ->assertDontSee('Hide schedule')
             ->assertDontSee(route('marketing.discovery.toggle', $event->hashedId()), false);
 

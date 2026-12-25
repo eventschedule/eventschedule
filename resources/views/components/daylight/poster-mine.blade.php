@@ -1,0 +1,1 @@
+<div class="mine" aria-hidden="true"><x-daylight.squares in pale tone="blue" lit="2,2 -2,3" /><small><span>On the wall</span><span>This week</span></small><b data-claim-name>Your name</b><span class="mono"><span data-claim-slug>your-name</span><wbr>{{ \App\View\Marketing\HomePage::suffix() }}</span></div>

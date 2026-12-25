@@ -104,7 +104,7 @@ class BrowseWallTest extends TestCase
         $response = $this->get('/browse')->assertOk();
 
         $this->assertSame([], $this->names($response));
-        $response->assertSee('No upcoming events yet');
+        $response->assertSeeText('No upcoming events yet');
     }
 
     public function test_an_event_with_no_length_is_on_for_six_hours(): void
@@ -292,11 +292,10 @@ class BrowseWallTest extends TestCase
         }
 
         $html = $this->get('/browse')->assertOk()->getContent();
-        $wall = $this->between($html, 'class="bw-wall"', 'class="bw-after"');
+        $wall = $this->between($html, 'data-browsing', 'id="faq"');
 
         // marketing.css hides anything carrying data-reveal until marketing-home.js runs.
         $this->assertStringNotContainsString('data-reveal', $wall);
-        $this->assertSame(1, substr_count($wall, 'fetchpriority="high"'), 'One picture is asked for ahead of the rest');
         $this->assertGreaterThanOrEqual(2, substr_count($wall, 'loading="eager"'));
         $this->assertSame(1, preg_match_all('/<h1\b/', $html));
     }

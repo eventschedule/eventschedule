@@ -2,7 +2,7 @@
      event), rendered by DiscoveryController::discoveryControls() for the page's script to put
      above the band: what it did, and Undo, the Hidden schedules list or the password
      confirmation it needs. --}}
-<div @class(['hp-admin-note', 'is-bad' => ! empty($notice['bad'])]) role="status">
+<div @class(['bw-flash', 'is-bad' => ! empty($notice['bad'])]) role="status">
     <p>{{ $notice['text'] }}</p>
     @if (! empty($notice['undo']))
         <form method="POST" action="{{ $notice['undo']['action'] }}">

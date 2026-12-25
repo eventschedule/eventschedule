@@ -31,8 +31,8 @@ if (config('app.is_nexus')) {
         $onTheBaseDomain = ! config('app.is_testing');
 
         Route::get('/', [MarketingController::class, 'index'])->name('marketing.index');
-        Route::view('/features', 'marketing.features')->name('marketing.features');
-        Route::view('/pricing', 'marketing.pricing')->name('marketing.pricing');
+        Route::view('/features', 'marketing.daylight.features')->name('marketing.features');
+        Route::view('/pricing', 'marketing.daylight.pricing')->name('marketing.pricing');
         Route::get('/about', [MarketingController::class, 'about'])->name('marketing.about');
         Route::get('/examples', [MarketingController::class, 'demos'])->name('marketing.demos');
         Route::get('/search', [DiscoveryController::class, 'search'])->name('marketing.search');
@@ -196,7 +196,7 @@ if (config('app.is_nexus')) {
         Route::view('/for-live-qa-sessions', 'marketing.for-live-qa-sessions')->name('marketing.for_live_qa_sessions');
         Route::get('/for-watch-parties', fn () => redirect()->route('marketing.for_bars', [], 301));
         Route::view('/for-ai-agents', 'marketing.for-ai-agents')->name('marketing.for_ai_agents');
-        Route::view('/use-cases', 'marketing.use-cases')->name('marketing.use_cases');
+        Route::view('/use-cases', 'marketing.daylight.usecases')->name('marketing.use_cases');
         Route::get('/compare', [ComparisonController::class, 'index'])->name('marketing.compare');
         Route::view('/ticket-fee-calculator', 'marketing.ticket-fee-calculator')->name('marketing.ticket_fee_calculator');
         Route::view('/event-agenda-maker', 'marketing.event-agenda-maker')->name('marketing.event_agenda_maker');
@@ -299,7 +299,7 @@ if (config('app.is_nexus')) {
         Route::get('/saas', [MarketingController::class, 'saas'])->name('marketing.saas');
         // No search index handed to the page: the search box fetches the cached
         // /docs/search-index.json instead of having 364 rows inlined.
-        Route::view('/docs', 'marketing.docs.index')->name('marketing.docs');
+        Route::view('/docs', 'marketing.daylight.docs')->name('marketing.docs');
         // Fetched lazily by the docs search on first focus. Kept under /docs/ so the
         // {subdomain} negative lookaheads already exclude it.
         Route::get('/docs/search-index.json', [DocsController::class, 'searchIndex'])->name('marketing.docs.search_index');
