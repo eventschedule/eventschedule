@@ -289,6 +289,10 @@ class ScheduleLinksJourneyTest extends DuskTestCase
             $row = $this->row($browser, 'https://promee.example/third');
             $this->assertSame([null, 'https://promee.example/third', 'https://promee.example/third'], [$row['address'], $row['name'], $row['line']]);
             $this->assertSame(['there', 'why', 'instagram', 'facebook', 'linkedin', 'twitter'], $this->asked($browser), 'neither is one of the four networks');
+
+            // A row drawn here is hidden like one the page came with.
+            $this->inRow($browser, 'https://promee.example/third', '.btn-toggle-link-shown');
+            $this->assertSame([null, null, __('messages.link_hidden_from_page')], array_column($this->rows($browser), 'note'));
             $this->noErrors($browser);
         });
     }
@@ -344,6 +348,7 @@ class ScheduleLinksJourneyTest extends DuskTestCase
             foreach ([
                 'instagram.com/band' => 'https://instagram.com/band', 'promee.example' => 'https://promee.example',
                 'http://promee.example/a' => 'http://promee.example/a', 'band' => 'band', '@band' => '@band', 'ftp://promee.example' => 'ftp://promee.example',
+                'mailto:band@promee.example' => 'mailto:band@promee.example',
             ] as $typed => $asked) {
                 $this->assertSame($asked, $look($typed), $typed);
             }
@@ -357,6 +362,7 @@ class ScheduleLinksJourneyTest extends DuskTestCase
                 'https://www.instagram.com/band' => self::insta('band'), 'https://www.instagram.com/@the.band' => self::insta('the.band'),
                 'band' => self::insta('band'), '@band' => self::insta('band'), 'the.band' => self::insta('the.band'),
                 'https://www.instagram.com/https://instagram.com/other?igsh=1' => 'https://instagram.com/other?igsh=1',
+                'https://www.instagram.com/http://instagram.com/other' => 'http://instagram.com/other', 'https://www.instagram.com/m.facebook.com/band' => 'https://m.facebook.com/band',
                 'https://www.instagram.com/instagram.com/other' => 'https://instagram.com/other', 'www.instagram.com/other' => 'https://www.instagram.com/other',
                 'threads.net/@band' => 'https://threads.net/@band', 'http://fb.com/band' => 'http://fb.com/band',
                 'https://www.instagram.com/' => $needsName, '@' => $needsName, 'instagram.com' => $needsName, 'HTTPS://WWW.INSTAGRAM.COM/' => $needsName, 'www.instagram.com' => $needsName,
@@ -370,7 +376,7 @@ class ScheduleLinksJourneyTest extends DuskTestCase
             foreach ([
                 'https://www.linkedin.com/company/in/jane-doe' => 'https://www.linkedin.com/in/jane-doe', '/in/jane-doe' => 'https://www.linkedin.com/in/jane-doe',
                 'https://www.linkedin.com/company/acme' => 'https://www.linkedin.com/company/acme', 'linkedin.com' => $needsName,
-                'https://www.linkedin.com/company/' => $needsName,
+                'https://www.linkedin.com/company/' => $needsName, 'https://www.linkedin.com/company' => $needsName,
             ] as $typed => $asked) {
                 $this->assertSame($asked, $look($typed), $typed);
             }
@@ -470,7 +476,8 @@ class ScheduleLinksJourneyTest extends DuskTestCase
             $this->assertArrayNotHasKey('slug', $this->sent($browser)[1]);
 
             // One it may: made of what was typed, live at once, on the row and in what is sent.
-            $type(self::PROMEE, '  --My Tickets!  & More_ '.str_repeat('x', 40));
+            $typed = '  --My Tickets!  & More_ '.str_repeat('x', 40);
+            $type(self::PROMEE, $typed);
             // Cut at 30 before the dashes at its ends come off.
             $slug = substr('my-tickets-more-'.str_repeat('x', 40), 0, 29);
             $row = $this->row($browser, self::PROMEE);
@@ -488,12 +495,17 @@ class ScheduleLinksJourneyTest extends DuskTestCase
 
             // Letters the page cannot spell in a to z are the server's to spell.
             $this->inRow($browser, self::PROMEE, '.btn-edit-link-slug');
+            $this->assertSame($typed, $this->row($browser, self::PROMEE)['typed'], 'opened again on what was typed, not on the offer');
             $type(self::PROMEE, ' כרטיסים ');
             $this->assertSame('כרטיסים', $this->sent($browser)[1]['slug']);
 
             // Emptied: back to the name its domain gives it, and nothing is sent for it.
             $this->inRow($browser, 'https://chat.example/room', '.btn-edit-link-slug');
             $this->assertSame('chatroom', $this->row($browser, 'https://chat.example/room')['typed'], 'the name it has, not the one offered');
+            $type('https://chat.example/room', 'Chatroom');
+            $row = $this->row($browser, 'https://chat.example/room');
+            $this->assertSame([false, null, 'chatroom'], [$row['editing'], $row['wrong'], $this->sent($browser)[2]['slug']], 'its own name is not taken');
+            $this->inRow($browser, 'https://chat.example/room', '.btn-edit-link-slug');
             $type('https://chat.example/room', ' ');
             $row = $this->row($browser, 'https://chat.example/room');
             $this->assertSame([$base.'/chat', '', true], [$row['address'], $row['data']['linkCustom'], $row['live']]);
@@ -613,6 +625,14 @@ class ScheduleLinksJourneyTest extends DuskTestCase
                 $this->assertNull($this->refusal($browser));
             };
 
+            // Answered with the dialog closed.
+            $this->press($browser, $videos);
+            $start($video);
+            $this->press($browser, '.btn-hide-add-link');
+            $this->act($browser, 'window.__first('.json_encode($this->answer($video)).');', 300);
+            $this->assertSame([[], [], false], [$this->sent($browser), $this->sent($browser, 'youtube_links'), $this->dialogOpen($browser)]);
+
+            // Answered with the dialog open for the other list.
             $this->press($browser, $videos);
             $start($video);
             $this->press($browser, '.btn-hide-add-link');
@@ -646,7 +666,7 @@ class ScheduleLinksJourneyTest extends DuskTestCase
     /** One address in a list twice: both used to leave what is sent, and one row stayed on the page. */
     public function test_removing_one_of_two_equal_links_leaves_the_other(): void
     {
-        $this->role('linktwice', ['social_links' => json_encode([['url' => self::PROMEE, 'name' => 'first'], ['url' => self::INSTAGRAM], ['url' => self::PROMEE, 'name' => 'second'], ['url' => self::PROMEE, 'name' => 'third']])]);
+        $this->role('linktwice', ['social_links' => json_encode([['url' => self::PROMEE, 'name' => 'first'], ['url' => self::INSTAGRAM], ['url' => self::PROMEE, 'name' => 'second'], ['url' => self::PROMEE, 'name' => 'third']]), 'youtube_links' => json_encode([['url' => 'https://vimeo.com/1', 'name' => 'One'], ['url' => 'https://vimeo.com/2', 'name' => 'Two']])]);
 
         $this->browse(function (Browser $browser) {
             $this->open($browser, 'linktwice');
@@ -656,6 +676,9 @@ class ScheduleLinksJourneyTest extends DuskTestCase
             $this->assertSame([['url' => self::INSTAGRAM], ['url' => self::PROMEE, 'name' => 'third']], $this->sent($browser));
             $this->assertSame([self::INSTAGRAM, self::PROMEE], array_column(array_column($this->rows($browser), 'data'), 'linkUrl'), 'what is on screen is what is sent');
             $this->assertSame('link-list', $this->shown($browser, 'social_links'));
+
+            $this->press($browser, '#links-tab-youtube_videos .btn-remove-link');
+            $this->assertSame([['url' => 'https://vimeo.com/2', 'name' => 'Two']], $this->sent($browser, 'youtube_links'), 'a video saved before stays');
             $this->noErrors($browser);
         });
     }

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
+use App\View\Schedules\TypedLinks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -100,5 +101,25 @@ class ScheduleLinksFormTest extends TestCase
         $this->assertSame([[], 'empty line', 'empty line'], $this->drawn($html, 'social_links', 'social_links'));
         $this->assertSame([[], 'empty line', 'empty line'], $this->drawn($html, 'youtube_videos', 'youtube_links'));
         $this->assertSame(1, preg_match('/<p class="social-ask-why" >/', $html), 'and the line saying why the networks are asked for is back');
+    }
+
+    public function test_the_first_links_typed_are_drawn_after_a_refused_save(): void
+    {
+        $this->role->forceFill(['social_links' => null, 'youtube_links' => null])->save();
+        $html = $this->refused([['url' => 'https://x.com/typed']], [['url' => 'https://vimeo.com/2', 'name' => 'Typed video']]);
+
+        $this->assertSame([['https://x.com/typed'], 'list', 'list'], $this->drawn($html, 'social_links', 'social_links'));
+        $this->assertSame([['https://vimeo.com/2'], 'list', 'list'], $this->drawn($html, 'youtube_videos', 'youtube_links'));
+    }
+
+    /** The rest of the page asks the schedule itself, which holds what is saved. */
+    public function test_the_schedule_itself_is_left_as_it_was_saved(): void
+    {
+        request()->setLaravelSession($session = app('session.store'));
+        $session->put('_old_input', ['social_links' => '[]']);
+
+        $this->assertSame('[]', TypedLinks::on($this->role)->social_links);
+        $this->assertSame([self::STORED], array_column(json_decode($this->role->social_links, true), 'url'));
+        $this->assertFalse($this->role->isDirty());
     }
 }
