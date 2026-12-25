@@ -49,6 +49,10 @@ export function onValidateClick() {
     esHide(document.getElementById('accept_button'));
     var ci = window.getCountryInput('country_code');
     var country = ci ? ci.getSelectedCountryData() : null;
+    // The server answers 400 to an address it cannot place and to one that is empty but for its country.
+    var typed = ['address1', 'city', 'state', 'postal_code'].some(function(id) {
+        return String(esVal(document.getElementById(id)) || '').trim() !== '';
+    });
     esPost(setup.validateAddressUrl, {
         _token: setup.csrfToken,
         address1: esVal(document.getElementById('address1')),
@@ -73,7 +77,8 @@ export function onValidateClick() {
     }, function(xhr, status, error) {
         var answer = document.getElementById('address_response');
         if (answer) {
-            answer.textContent = setup.t.an_error_occurred_u;
+            var unplaced = typed ? setup.t.address_not_found_u : setup.t.please_enter_address_u;
+            answer.textContent = xhr && xhr.status === 400 ? unplaced : setup.t.an_error_occurred_u;
         }
     });
 }
@@ -112,6 +117,11 @@ function acceptAddress(event) {
         esSetVal(document.getElementById('city'), validatedAddress['city']);
         esSetVal(document.getElementById('state'), validatedAddress['state']);
         esSetVal(document.getElementById('postal_code'), validatedAddress['postal_code']);
+        // The picker writes the country that is posted, and leaves an empty or unknown one alone.
+        var ci = window.getCountryInput('country_code');
+        if (ci) {
+            ci.setCountry(validatedAddress['country']);
+        }
 
         // A field written here fires no input event: the tab is marked by hand, and its
         // line and the save bar follow.

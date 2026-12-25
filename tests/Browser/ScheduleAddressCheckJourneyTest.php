@@ -222,8 +222,8 @@ class ScheduleAddressCheckJourneyTest extends DuskTestCase
             // Asked again: Accept goes while the page waits, and a refusal does not bring it back.
             $this->press($browser, 'validate_button');
             $this->assertSame([$searching, true, false], $this->check($browser));
-            $this->answer($browser, 400, ['error' => 'Address validation failed']);
-            $this->assertSame([$error, true, false], $this->check($browser));
+            $this->answer($browser, 500, ['error' => 'Failed to validate address']);
+            $this->assertSame([$error, true, false], $this->check($browser), 'not the address\'s fault');
 
             $this->press($browser, 'validate_button');
             $browser->script('window.__fail();');
@@ -275,6 +275,95 @@ class ScheduleAddressCheckJourneyTest extends DuskTestCase
 
         $venue->refresh();
         $this->assertSame(['131 West 3rd Street', 'New York', 'New York', '10012', 'us'], array_map(fn ($field) => $venue->$field, self::FIELDS));
+    }
+
+    /** The server answers both with a 400 (ValidateAddressCharacterizationTest); every other refusal is not about what was typed. */
+    public function test_an_address_nobody_knows_is_said_to_be_that(): void
+    {
+        $this->role('nowherevenue');
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser, 'nowherevenue', 'section-address');
+            $this->press($browser, 'validate_button');
+            $this->answer($browser, 400, ['error' => 'Address validation failed']);
+            $this->assertSame([__('messages.address_not_found'), true, false], $this->check($browser));
+
+            // Nothing typed but the country, which is always there: nothing was looked for.
+            $this->type($browser, ['address1' => '', 'city' => '']);
+            $this->press($browser, 'validate_button');
+            $this->answer($browser, 400, ['error' => 'No address provided']);
+            $this->assertSame([__('messages.please_enter_address'), true, false], $this->check($browser));
+
+            // View map has the country to open, so it never has nothing to say an older answer would stand above.
+            $this->press($browser, 'view_map_button');
+            $this->assertStringEndsWith('query=United%20States', $this->js($browser, 'window.__opened[0][0]'));
+            $this->assertSame('', $this->js($browser, 'document.getElementById("address_note").textContent'));
+
+            // Any one part is an address to look for.
+            foreach (['address1', 'city', 'state', 'postal_code'] as $part) {
+                $this->type($browser, ['address1' => '', 'city' => '', 'state' => '', 'postal_code' => '', $part => 'Nowhere']);
+                $this->press($browser, 'validate_button');
+                $this->answer($browser, 400, ['error' => 'Address validation failed']);
+                $this->assertSame(__('messages.address_not_found'), $this->check($browser)[0], $part);
+            }
+            foreach ([419, 429, 500] as $status) {
+                $this->press($browser, 'validate_button');
+                $this->answer($browser, $status, ['message' => 'x']);
+                $this->assertSame(__('messages.an_error_occurred'), $this->check($browser)[0], $status);
+            }
+            $this->assertSame([], $this->js($browser, 'window.__errors'));
+        });
+    }
+
+    /** The country is a part of the address that was found: a street in London was kept in the United States. */
+    public function test_accept_takes_the_country_too(): void
+    {
+        $venue = $this->role('abroadvenue');
+
+        $this->browse(function (Browser $browser) {
+            $this->open($browser, 'abroadvenue', 'section-address');
+            $found = ['address1' => '10 Downing Street', 'city' => 'London', 'state' => 'England', 'postal_code' => 'SW1A 2AA'];
+            $shown = 'window.getCountryInput("country_code").getSelectedCountryData().iso2';
+
+            // An answer that names none, or one the picker does not know, leaves the one chosen.
+            foreach (['', 'ZZ'] as $country) {
+                $this->press($browser, 'validate_button');
+                $this->answer($browser, 200, ['data' => $found + ['country' => $country, 'formatted_address' => 'London']]);
+                $this->press($browser, 'accept_button');
+                $this->assertSame(['10 Downing Street', 'us', 'us'], [$this->fields($browser)[0], $this->fields($browser)[4], $this->js($browser, $shown)], $country);
+            }
+
+            $this->press($browser, 'validate_button');
+            $this->answer($browser, 200, ['data' => $found + ['country' => 'GB', 'formatted_address' => 'London']]);
+            $this->press($browser, 'accept_button');
+            $this->assertSame([...array_values($found), 'gb'], $this->fields($browser));
+            $this->assertSame('gb', $this->js($browser, $shown), 'the picker shows it');
+            $this->assertSame([], $this->js($browser, 'window.__errors'));
+
+            $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
+            $browser->waitForLocation('/abroadvenue/schedule', 30);
+        });
+
+        $this->assertSame('gb', $venue->fresh()->country_code);
+    }
+
+    public function test_the_buttons_stand_apart_in_every_direction(): void
+    {
+        $this->role('rowvenue');
+
+        $this->browse(function (Browser $browser) {
+            foreach (['en' => 'ltr', 'he' => 'rtl'] as $language => $direction) {
+                $this->owner->forceFill(['language_code' => $language])->save();
+                $this->open($browser, 'rowvenue', 'section-address');
+                $this->press($browser, 'validate_button');
+                $this->answer($browser, 200, ['data' => ['formatted_address' => 'Somewhere']]);
+                $gaps = $this->js($browser, '(function () {
+                    var at = ["view_map_button", "validate_button", "accept_button"].map(function (id) { return document.getElementById(id).getBoundingClientRect(); }).sort(function (a, b) { return a.left - b.left; });
+                    return [getComputedStyle(document.getElementById("view_map_button")).direction, Math.round(at[1].left - at[0].right), Math.round(at[2].left - at[1].right)];
+                })()');
+                $this->assertSame([$direction, 16, 16], $gaps);
+            }
+        });
     }
 
     /** An answer taken by a press is a change like one typed: the tab is marked, the save bar and the tab's line follow. */

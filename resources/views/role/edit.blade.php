@@ -1211,7 +1211,7 @@
 
 
                         <div class="mb-6">
-                            <div class="flex items-center space-x-4">
+                            <div class="flex items-center gap-4">
                                 <x-secondary-button id="view_map_button">{{ __('messages.view_map') }}</x-secondary-button>
                                 @if (config('services.google.backend'))
                                 <x-secondary-button id="validate_button">{{ __('messages.validate_address') }}</x-secondary-button>
