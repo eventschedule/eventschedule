@@ -761,6 +761,22 @@ class AppUpdateEndToEndTest extends TestCase
         $this->assertSame('updated', $this->runUpdate()['status']);
     }
 
+    /** Nothing is built on the machine of somebody who runs the published image, so there is nothing to build again. */
+    public function test_the_published_docker_image_is_told_to_pull_the_newer_one(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        config(['self-update.finish_updates' => null, 'self-update.published_image' => 'true']);
+        $this->preflight(null, container: true, mounts: "overlay / overlay rw 0 0\n");
+
+        $result = $this->runUpdate();
+
+        $this->assertSame(__('messages.app_update_docker_image'), $result['message']);
+        $this->assertStringContainsString('docker compose pull && docker compose up -d', $result['detail']);
+        $this->assertStringNotContainsString('build', $result['detail']);
+        $this->assertNotContains('download', $this->asked);
+    }
+
     public function test_a_server_without_zip_is_told_before_the_download(): void
     {
         $this->scratchInstall();

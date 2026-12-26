@@ -680,6 +680,7 @@ return [
     'app_update_roll_back_failed' => 'Não foi possível copiar a nova versão, e alguns arquivos da versão que você tinha não puderam ser restaurados. Eles estão em :folder: no servidor, copie o conteúdo dessa pasta sobre a pasta do aplicativo.',
     'app_update_backup_failed' => 'Não foi possível guardar antes uma cópia da versão que você tem, então a atualização não foi instalada e nada foi alterado. Verifique se é possível gravar na pasta storage e se há espaço livre em disco e tente novamente.',
     'app_update_docker' => 'Esta instalação roda no Docker, então é atualizada criando a imagem novamente, e não por esta página. Execute isto na pasta onde está o seu docker-compose.yml:',
+    'app_update_docker_image' => 'Esta instalação usa a imagem oficial do Docker, então é atualizada baixando a imagem mais recente, e não por esta página. Se você a instalou por uma loja de aplicativos, atualize-a por lá. Caso contrário, execute isto na pasta onde está o seu docker-compose.yml:',
     'app_update_git' => 'Esta instalação é uma cópia do git, então é atualizada com o git, e não por esta página. Execute isto no servidor, na pasta do aplicativo:',
     'app_update_needs_zip' => 'A atualização precisa da extensão zip do PHP, que este servidor não tem. Instale-a, reinicie o PHP e tente novamente.',
     'app_update_git_button' => 'Se o git recusar porque há arquivos alterados, esta instalação já foi atualizada antes com o botão desta página. Você pode continuar usando o botão: adicione :setting ao arquivo .env no servidor e recarregue esta página.',

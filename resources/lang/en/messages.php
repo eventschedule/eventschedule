@@ -1549,6 +1549,7 @@ return [
     'app_update_roll_back_failed' => 'The new version could not be copied in, and some files of the version you had could not be put back. They are in :folder: on the server, copy what is in that folder over the app\'s own folder.',
     'app_update_backup_failed' => 'The version you have could not be kept as a copy first, so the update was not installed and nothing was changed. Check that the storage folder can be written and that the disk has free space, then try again.',
     'app_update_docker' => 'This install runs in Docker, so it is updated by building its image again, not from this page. Run this in the folder that holds your docker-compose.yml:',
+    'app_update_docker_image' => 'This install runs from the official Docker image, so it is updated by getting the newer image, not from this page. If you installed it from an app store, update it there. Otherwise run this in the folder that holds your docker-compose.yml:',
     'app_update_git' => 'This install is a git checkout, so it is updated with git, not from this page. Run this in the app\'s folder on the server:',
     'app_update_needs_zip' => 'The update needs PHP\'s zip extension, which this server does not have. Install it, restart PHP, then try again.',
     'app_update_git_button' => 'If git refuses because files have changed, this install was updated with the Update button before. You can keep using the button: add :setting to the .env file on the server, then reload this page.',

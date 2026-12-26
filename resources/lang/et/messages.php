@@ -1209,6 +1209,7 @@ return [
     'app_update_roll_back_failed' => 'Uut versiooni ei õnnestunud kopeerida ja osa teie senise versiooni faile ei õnnestunud taastada. Need on kaustas :folder: kopeerige serveris selle kausta sisu rakenduse kausta peale.',
     'app_update_backup_failed' => 'Teie praegusest versioonist ei õnnestunud enne koopiat teha, seega värskendust ei paigaldatud ja midagi ei muudetud. Kontrollige, et kausta storage saab kirjutada ja kettal on vaba ruumi, ning proovige uuesti.',
     'app_update_docker' => 'See paigaldus töötab Dockeris, seega värskendatakse seda tõmmist uuesti ehitades, mitte sellelt lehelt. Käivitage see kaustas, kus on teie docker-compose.yml:',
+    'app_update_docker_image' => 'See paigaldus töötab ametlikust Dockeri tõmmisest, seega värskendatakse seda uuema tõmmise allalaadimisega, mitte sellelt lehelt. Kui paigaldasite selle rakenduste poest, värskendage seda seal. Muul juhul käivitage see kaustas, kus on teie docker-compose.yml:',
     'app_update_git' => 'See paigaldus on giti koopia, seega värskendatakse seda gitiga, mitte sellelt lehelt. Käivitage serveris rakenduse kaustas:',
     'app_update_needs_zip' => 'Värskendus vajab PHP zip-laiendust, mida selles serveris pole. Paigaldage see, taaskäivitage PHP ja proovige uuesti.',
     'app_update_git_button' => 'Kui git keeldub, sest faile on muudetud, on seda paigaldust juba varem selle lehe nupuga värskendatud. Võite nuppu edasi kasutada: lisage :setting serveris faili .env ja laadige see leht uuesti.',

@@ -25,6 +25,9 @@ class UpdatePreflight
      */
     private const DOCKER = "(grep -q '^APP_KEY=.' .env || (echo; docker compose exec -T app grep '^APP_KEY=' .env) >> .env) && git pull && docker compose build --no-cache && docker compose up -d";
 
+    /** Getting the newer published image, whose key is in its volume and so outlives it. */
+    private const DOCKER_IMAGE = 'docker compose pull && docker compose up -d';
+
     /**
      * @param  PublishedRelease  $release  the one waiting
      * @param  string  $oldestPhp  the oldest PHP the install was seen running on
@@ -33,10 +36,20 @@ class UpdatePreflight
     public function obstacle(PublishedRelease $release, string $oldestPhp, array $folders): ?UpdateObstacle
     {
         return match ($this->installKind()) {
-            'docker' => new UpdateObstacle('docker', 'messages.app_update_docker', 'This install runs from a Docker image, which an update inside the container does not change. Build the image again instead, where your docker-compose.yml is: '.self::DOCKER, command: self::DOCKER),
+            'docker' => $this->forDocker(),
             'git' => new UpdateObstacle('git', 'messages.app_update_git', 'This install is a git checkout, which is updated with git, not with the release zip: '.self::GIT.'. If git refuses because files have changed, an update was installed here from the release zip before: keep to those, with SELF_UPDATER_FINISH_UPDATES=true in .env, and update again.', command: self::GIT, hint: 'messages.app_update_git_button'),
             default => $this->forPhp($release, $oldestPhp) ?? $this->forZip() ?? $this->forRoom($release, $folders),
         };
+    }
+
+    /** An image is replaced, never updated from inside: pulled when it is the published one, else built. */
+    private function forDocker(): UpdateObstacle
+    {
+        if (filter_var(config('self-update.published_image'), FILTER_VALIDATE_BOOL)) {
+            return new UpdateObstacle('docker', 'messages.app_update_docker_image', 'This install runs from the published Docker image, which an update inside the container does not change. Update it in the app store it came from, or get the newer image where your docker-compose.yml is: '.self::DOCKER_IMAGE, command: self::DOCKER_IMAGE);
+        }
+
+        return new UpdateObstacle('docker', 'messages.app_update_docker', 'This install runs from a Docker image, which an update inside the container does not change. Build the image again instead, where your docker-compose.yml is: '.self::DOCKER, command: self::DOCKER);
     }
 
     /**

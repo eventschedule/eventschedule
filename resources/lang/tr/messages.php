@@ -1549,6 +1549,7 @@ return [
     'app_update_roll_back_failed' => 'Yeni sürüm kopyalanamadı ve mevcut sürümünüzün bazı dosyaları geri yüklenemedi. Bunlar sunucuda :folder içinde: o klasördeki dosyaları uygulamanın kendi klasörünün üzerine kopyalayın.',
     'app_update_backup_failed' => 'Mevcut sürümünüzün önce bir kopyası alınamadı, bu yüzden güncelleme yüklenmedi ve hiçbir şey değiştirilmedi. Storage klasörüne yazılabildiğini ve diskte boş alan olduğunu kontrol edip tekrar deneyin.',
     'app_update_docker' => 'Bu kurulum Docker\'da çalışıyor, bu yüzden bu sayfadan değil, imajı yeniden oluşturularak güncellenir. docker-compose.yml dosyanızın bulunduğu klasörde şunu çalıştırın:',
+    'app_update_docker_image' => 'Bu kurulum resmi Docker imajıyla çalışıyor, bu yüzden bu sayfadan değil, yeni imaj indirilerek güncellenir. Bir uygulama mağazasından kurduysanız oradan güncelleyin. Aksi halde docker-compose.yml dosyanızın bulunduğu klasörde şunu çalıştırın:',
     'app_update_git' => 'Bu kurulum bir git çalışma kopyası, bu yüzden bu sayfadan değil, git ile güncellenir. Sunucuda uygulamanın klasöründe şunu çalıştırın:',
     'app_update_needs_zip' => 'Güncelleme, bu sunucuda bulunmayan PHP zip eklentisine ihtiyaç duyuyor. Yükleyin, PHP\'yi yeniden başlatın ve tekrar deneyin.',
     'app_update_git_button' => 'Git dosyalar değiştiği için reddederse, bu kurulum daha önce Güncelle düğmesiyle güncellenmiştir. Düğmeyi kullanmaya devam edebilirsiniz: sunucudaki .env dosyasına :setting ekleyin, ardından bu sayfayı yeniden yükleyin.',
