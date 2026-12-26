@@ -6,6 +6,7 @@ use App\Actions\Ticketing\CheckOutInput;
 use App\Models\Event;
 use App\Models\User;
 use App\Rules\NoFakeEmail;
+use App\Rules\NotBlocklisted;
 use App\Rules\ValidTurnstile;
 use App\Services\Seating\SeatHoldService;
 use App\Services\Ticketing\PromoterLinks;
@@ -158,7 +159,7 @@ class TicketCheckoutRequest extends FormRequest
         $rules['legs.*.donation_amount'] = ['nullable', 'numeric', 'min:0', 'max:100000000'];
 
         if (! auth()->user() && $this->create_account && config('app.hosted')) {
-            $rules['email'] = ['required', 'string', 'email', 'max:255', 'unique:'.User::class, new NoFakeEmail];
+            $rules['email'] = ['required', 'string', 'email', 'max:255', 'unique:'.User::class, new NoFakeEmail, new NotBlocklisted];
             $rules['password'] = ['required', 'string', 'min:8'];
             $rules['terms'] = ['accepted'];
         }

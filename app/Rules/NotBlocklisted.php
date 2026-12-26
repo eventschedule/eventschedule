@@ -14,7 +14,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
  *
  * On the email field of every form that makes an account a person can sign in to, and with
  * `address: false` on the form that changes an account's address, where who is asking is
- * already known. Not on checkout or a newsletter form: the list is about accounts.
+ * already known. On checkout and a registration only where "Create an account" is ticked, and
+ * never on a newsletter form: the list is about accounts.
  *
  * On hosted it also refuses an address at a throwaway mail service (SpamWatch::throwawayDomain()):
  * the support and billing scams that were blocked in 2026-11 signed up with them, and nobody else

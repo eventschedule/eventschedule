@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
 use App\Rules\NoFakeEmail;
+use App\Rules\NotBlocklisted;
 use App\Services\Admin\AuditService;
 use App\Services\Analytics\GuestFunnel;
 use App\Services\Outbound\WebhookService;
@@ -296,7 +297,7 @@ class TicketCheckoutController extends Controller
 
         if (! $user && $request->create_account && config('app.hosted')) {
             $request->validate([
-                'email' => ['required', 'string', 'email', 'max:255', 'unique:'.User::class, new NoFakeEmail],
+                'email' => ['required', 'string', 'email', 'max:255', 'unique:'.User::class, new NoFakeEmail, new NotBlocklisted],
                 'password' => ['required', 'string', 'min:8'],
                 'terms' => ['accepted'],
             ]);
