@@ -505,6 +505,10 @@ const EventEditConfig = window.EventEditConfig;
         esHide(document.getElementById('accept_button'));
         var ci = window.getCountryInput('venue_country_code');
         var country = ci ? ci.getSelectedCountryData() : null;
+        // The server answers 400 to an address it cannot place and to one that is empty but for its country.
+        var typed = ['venue_address1', 'venue_city', 'venue_state', 'venue_postal_code'].some(function(id) {
+            return String(esVal(document.getElementById(id)) || '').trim() !== '';
+        });
         esPost(EventEditConfig.validateAddressUrl, {
             _token: EventEditConfig.csrfToken,
             address1: esVal(document.getElementById('venue_address1')),
@@ -529,7 +533,8 @@ const EventEditConfig = window.EventEditConfig;
         }, function(xhr, status, error) {
             var answer = document.getElementById('address_response');
             if (answer) {
-                answer.textContent = EventEditConfig.t.an_error_occurred + ': ' + error;
+                var unplaced = typed ? EventEditConfig.t.address_not_found : EventEditConfig.t.please_enter_address;
+                answer.textContent = xhr && xhr.status === 400 ? unplaced : EventEditConfig.t.an_error_occurred + ': ' + error;
             }
         });
     }
@@ -547,7 +552,17 @@ const EventEditConfig = window.EventEditConfig;
             var url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address);
             window.open(url, '_blank');
         } else {
-            alert(EventEditConfig.t.please_enter_address);
+            // Said where Validate answers, and not in a dialog; an older answer goes, and its Accept with it.
+            var answer = document.getElementById('address_response');
+            if (answer) {
+                answer.textContent = EventEditConfig.t.please_enter_address;
+            }
+            esShow(answer);
+            esHide(document.getElementById('accept_button'));
+            var street = document.getElementById('venue_address1');
+            if (street) {
+                street.focus();
+            }
         }
     }
 
@@ -564,6 +579,11 @@ const EventEditConfig = window.EventEditConfig;
                 window.vueApp.venueCity = validatedAddress['city'];
                 window.vueApp.venueState = validatedAddress['state'];
                 window.vueApp.venuePostalCode = validatedAddress['postal_code'];
+            }
+            // The picker tells Vue (bindVenueCountryChange), and leaves an empty or unknown one alone.
+            var ci = window.getCountryInput('venue_country_code');
+            if (ci) {
+                ci.setCountry(validatedAddress['country']);
             }
 
             // Hide the address response and accept button after accepting

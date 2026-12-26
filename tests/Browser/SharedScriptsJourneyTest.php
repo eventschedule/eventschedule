@@ -524,7 +524,7 @@ class SharedScriptsJourneyTest extends DuskTestCase
             $browser->waitUntil('document.getElementById("venue_address1") !== null && document.getElementById("address_response") !== null', 10)->pause(300);
 
             $browser->script('onValidateClick();');
-            $this->assertSame(__('messages.an_error_occurred').': Bad Request|block', $this->validated($browser), 'nothing typed');
+            $this->assertSame(__('messages.please_enter_address').'|block', $this->validated($browser), 'nothing typed');
 
             $browser->script('
                 var set = function (id, value) {
@@ -644,12 +644,12 @@ class SharedScriptsJourneyTest extends DuskTestCase
             $browser->script('window.vueApp.isInPerson = true; window.vueApp.venueType = "create_new";');
             $browser->waitUntil('document.getElementById("validate_button") !== null', 10)->pause(300);
 
-            // Nothing typed: the server's status text follows the generic line. Pressed through the
-            // page, as a person's click would: the venue's section may be folded away.
+            // Nothing typed: the page asks for an address. Pressed through the page, as a person's
+            // click would: the venue's section may be folded away.
             $browser->script('document.getElementById("validate_button").click();');
             $browser->waitUntil('document.getElementById("address_response").textContent.indexOf("...") === -1', 10);
             $ui = $this->addressUi($browser);
-            $this->assertSame(__('messages.an_error_occurred').': Bad Request', $ui[0]);
+            $this->assertSame(__('messages.please_enter_address'), $ui[0]);
             $this->assertSame(['block', 'block', 'none', 'none'], [$ui[1], $ui[2], $ui[3], $ui[4]]);
 
             $browser->script('
