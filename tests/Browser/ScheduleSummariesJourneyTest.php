@@ -387,6 +387,7 @@ class ScheduleSummariesJourneyTest extends DuskTestCase
             foreach (['to' => $to('CalDAV'), 'both' => $this->m('sync_summary_both'), '' => '~'.$this->m('sync_summary_off')] as $value => $expected) {
                 $this->assertSame($expected, $this->line($browser, 'integration:caldav', [$this->radio('caldav_sync_direction', (string) $value) => true]));
             }
+            $this->assertSame($from('Outlook'), $this->line($browser, 'integration:microsoft', [$this->radio('microsoft_sync_direction', 'from') => true]));
             $said = $this->lines($browser, ['integration:email', 'integration:advanced', 'section-integrations'], [
                 '#email_settings_host' => 'smtp.example.org', '#calendar_description_template' => '{description}',
             ]);
@@ -497,9 +498,12 @@ class ScheduleSummariesJourneyTest extends DuskTestCase
             // The link lists are redrawn whole on every change: marked, and never a removal.
             $this->open($browser, 'section-page');
             $browser->script('window.__removes = null; document.addEventListener("formkit:removes", function (e) { window.__removes = e.detail; });
-                document.querySelector("#links-tab-youtube_videos").firstElementChild.appendChild(document.createElement("i")); document.querySelector("#links-tab-youtube_videos").lastElementChild.remove();');
+                document.querySelector("#links-tab-youtube_videos").firstElementChild.appendChild(document.createElement("i"));');
             $browser->pause(80);
-            $this->assertSame([['section-page'], []], [$this->js($browser, $dirty), $this->js($browser, 'window.__removes.items')]);
+            $this->assertSame(['section-page'], $this->js($browser, $dirty), 'a change inside a row is one too');
+            $browser->script('document.querySelector("#links-tab-youtube_videos").lastElementChild.remove();');
+            $browser->pause(80);
+            $this->assertSame([], $this->js($browser, 'window.__removes.items'));
         });
     }
 
@@ -521,6 +525,11 @@ class ScheduleSummariesJourneyTest extends DuskTestCase
                 (function () {
                     window.__seen = {};
                     Object.defineProperty(window, "StyleStudio", { configurable: true, get: function () { return undefined; }, set: function () {} });
+                    // The first draw is the one this looks at, not the one the Style islands ask for when they start.
+                    window.addEventListener("style:ready", function (e) { e.stopImmediatePropagation(); }, true);
+                    // A page that names no starting categories.
+                    document.addEventListener("DOMContentLoaded", function () { document.getElementById("event-categories-container").dataset.defaultCategories = ""; });
+                    window.addEventListener("DOMContentLoaded", function () { window.__seen.lineAtStart = document.querySelector("[data-summary=\"section-details\"]").textContent.trim(); });
                     window.addEventListener("load", function () {
                         var at = performance.now();
                         window.__seen.armedAtLoad = window.FormKit.isArmed();
@@ -541,11 +550,14 @@ class ScheduleSummariesJourneyTest extends DuskTestCase
             $this->forget($browser, $slow);
             $seen = $this->js($browser, 'window.__seen');
             $this->assertFalse($seen['armedAtLoad']);
-            $this->assertSame('New York · English', $seen['lineAtLoad'], 'the lines are there before the page has loaded');
+            $this->assertSame(['New York · English', 'New York · English'], [$seen['lineAtStart'], $seen['lineAtLoad']], 'the lines are there before the page has loaded');
             $this->assertSame([], $seen['dirty']);
             $this->assertGreaterThanOrEqual(590, $seen['armedAfter']);
             $this->assertLessThan(3000, $seen['armedAfter']);
             $this->assertGreaterThanOrEqual(4900, $seen['fieldsAfter']);
+            // With no starting categories to compare with, none is none and not "0 defaults".
+            $browser->script('document.getElementById("event-categories-container").innerHTML = "";');
+            $this->assertSame('~'.$this->m('none'), $this->line($browser, 'customize:categories'));
 
             // With the islands running, the tab keeps its look.
             $this->open($browser);
@@ -584,8 +596,14 @@ class ScheduleSummariesJourneyTest extends DuskTestCase
             $this->assertSame([$this->js($browser, 'document.getElementById("copy-schedule-link-btn").getAttribute("data-copy-text")')], $this->js($browser, 'window.__copied'));
             $browser->pause(2100);
             $this->assertSame($this->m('copy'), $this->js($browser, $label));
-            // A browser that refuses the clipboard says nothing and breaks nothing.
-            $browser->script('window.__errors = 0; window.addEventListener("unhandledrejection", function () { window.__errors++; }); navigator.clipboard.writeText = function () { return Promise.reject(new Error("no")); }; document.getElementById("copy-schedule-link-btn").click();');
+            // A browser that refuses the clipboard says nothing and breaks nothing. (In a script of the page's own:
+            // a browser does not report what a driver's script left unanswered, as the first of the two shows.)
+            $browser->script('var own = document.createElement("script"); own.nonce = document.querySelector("script[nonce]").nonce;
+                own.textContent = "window.__errors = 0; window.addEventListener(\"unhandledrejection\", function () { window.__errors++; }); window.__refuse = function () { return Promise.reject(new Error(\"no\")); }; window.__refuse();";
+                document.body.appendChild(own);');
+            $browser->pause(150);
+            $this->assertSame(1, $this->js($browser, 'window.__errors'), 'an unanswered refusal is heard here');
+            $browser->script('window.__errors = 0; navigator.clipboard.writeText = window.__refuse; document.getElementById("copy-schedule-link-btn").click();');
             $browser->pause(150);
             $this->assertSame([$this->m('copy'), 0], [$this->js($browser, $label), $this->js($browser, 'window.__errors')]);
         });
