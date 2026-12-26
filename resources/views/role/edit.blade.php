@@ -5644,7 +5644,6 @@ window.RoleEditConfig = {
     gallerySetup: @json($galleryEditor->setup()),
     testMailSetup: @json((new \App\View\Schedules\TestMailButtons($role, auth()->user()))->setup()),
     customLabelsOn: @json($role->isPro()),
-    get isNewSchedule() { return {{ $role->exists ? 'false' : 'true' }}; },
     feedbackSetup: @json($feedbackEditor->setup()),
     subSchedulesSetup: @json($subSchedules->setup()),
     addressSetup: @json((new \App\View\Schedules\AddressEditor($role))->setup()),

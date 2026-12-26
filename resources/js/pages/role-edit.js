@@ -138,8 +138,6 @@ initGallery(RoleEditConfig.gallerySetup);
 
 // The form's main script. It ran where it stood, after the form and the gallery editor; here it
 // runs after every inline script and before app.js.
-var isNewSchedule = RoleEditConfig.isNewSchedule;
-
 // Scroll guard: force page to stay at top during all initialization.
 var _scrollGuard = function() { window.scrollTo(0, 0); };
 window.addEventListener('scroll', _scrollGuard);
@@ -402,12 +400,6 @@ document.addEventListener('DOMContentLoaded', function() {
 window.addEventListener('load', function() {
     window.scrollTo(0, 0);
     requestAnimationFrame(function() {
-        if (isNewSchedule) {
-            var nameField = document.getElementById('name');
-            if (nameField) {
-                nameField.focus({ preventScroll: true });
-            }
-        }
         window.scrollTo(0, 0);
         setTimeout(function() {
             window.removeEventListener('scroll', _scrollGuard);
