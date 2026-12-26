@@ -18,91 +18,6 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Gift-cards "The Gift Envelope" styles.
-
-           CONCEPT: a gift card is the only thing on this platform with
-           TWO customers. One person pays and never comes; another
-           person turns up holding a code. The object that carries that
-           handoff is an envelope: an addressed paper pocket, a written
-           message, and a printed card tucked inside that keeps its own
-           running balance. Hero = the card in the envelope. Middle =
-           the handoff, buyer on one side, recipient on the other, a
-           perforated seam between them. Then the back of the card: a
-           real register table with a Balance column, because the
-           product's actual mechanism is a decrementing balance
-           (gift_cards.remaining_amount), not a one-shot coupon. Finale
-           = seal it and post it.
-
-           MATERIAL, NOT A NEW HUE. The palette rule for this rebuild is
-           to keep the page's existing accent family, which was
-           #2563eb -> #0ea5e9 -> #06b6d4, i.e. the shared chrome
-           gradient. Cyan and sky are claimed (for-djs, for-venues,
-           for-dance-groups) and the wheel is spent, so the accent stays
-           BLUE and the distinctiveness comes from three other places:
-             - MATERIAL: security-print card stock. The card face is a
-               deep navy printed object with a fine engraved cross-hatch
-               (two repeating-linear-gradients, i.e. a texture, not a
-               line drawing) and a foil-ink amount. Envelope paper is a
-               cool stock, one shade off the ground.
-             - STRUCTURE: a duplex handoff and a real <table> register
-               with a running balance, which is the feature argument.
-             - TYPOGRAPHY: tabular monospace for every figure and every
-               code, so amounts and the 12 character code line up like
-               print on a card.
-
-           FIXED PHYSICAL OBJECTS, pinned to render identically with
-           `.dark` on and off (verified with the verifier's --bands):
-             .es-gift-card  - a printed card is the same card under any
-                              lighting; nothing inside it has a dark
-                              variant, and its only animation moves
-                              `transform` (never opacity, which the band
-                              diff samples).
-             .es-gift-band  - the checkout screen and the finale.
-           Both carry overrides for the shared classes that secretly
-           flip in dark mode (.grid-overlay, .animate-shimmer,
-           .es-claim:focus-within), and neither contains .es-aurora,
-           .es-glare or .es-ring-glow, all of which change between
-           modes.
-
-           MEASURED (never text-gray-500: it is 4.83 on white but only
-           ~4.4 on this tinted ground; use .es-gift-muted at 7.13):
-             light  ink #12161f 16.47 | muted #4b5261 7.13 / 7.59 panel
-                    accent #1b45c4 7.09 / 7.54 panel / 6.54 tint
-                    heading stops #123a9e 8.99 and #1b45c4 7.09
-                    white on the #1b45c4 button 7.79
-             dark   ink #e9ecf5 16.33 | muted #a3abbd 8.38 / 7.56 panel
-                    accent #9cbcff 10.15 / 9.16 panel
-                    heading stops #b9cfff 12.34 and #8fb6ff 9.46
-             card   white 13.81 | #b9c9ea 8.29 | foil #dbe9ff 11.25
-                    and #a8cbff 8.32, all on the #132a5e stock
-             band   white 18.65 | #a3abbd 8.10 | #9cbcff 9.81, and on
-                    the #182342 inner panel 16.17 / 6.71 / 8.14
-           ============================================================== */
-
-        /* --- Ground and ink ---------------------------------------- */
-        .es-gift-page { background-color: #f3f4f8; color: #12161f; }
-        .dark .es-gift-page { background-color: #0c0e14; color: #e9ecf5; }
-        .es-gift-ink { color: #12161f; }
-        .dark .es-gift-ink { color: #e9ecf5; }
-        .es-gift-muted { color: #4b5261; }
-        .dark .es-gift-muted { color: #a3abbd; }
-        .es-gift-accent { color: #1b45c4; }
-        .dark .es-gift-accent { color: #9cbcff; }
-        /* Always-lit accent, for the fixed band in both colour modes. */
-        .es-gift-lit { color: #9cbcff; }
-
-        .es-gift-grad {
-            background-image: linear-gradient(104deg, #123a9e, #1b45c4);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .dark .es-gift-grad,
-        .es-gift-band .es-gift-grad {
-            background-image: linear-gradient(104deg, #b9cfff, #8fb6ff);
-        }
-
         /* --- Surfaces --------------------------------------------- */
         .es-gift-panel {
             background-color: #fbfbfe;
@@ -120,12 +35,12 @@
         .dark .es-gift-sub { background-color: #1e2330; }
         .es-gift-tint {
             background-color: #e6ebf9;
-            border: 1px solid rgba(27, 69, 196, 0.22);
+            border: 1px solid rgba(31, 80, 220, 0.22);
             border-radius: 0.75rem;
         }
         .dark .es-gift-tint {
             background-color: #182342;
-            border-color: rgba(156, 188, 255, 0.26);
+            border-color: rgba(149, 179, 255, 0.26);
         }
         /* Section separators and list dividers. These are page-local rules
            rather than arbitrary-value Tailwind borders on purpose: this
@@ -138,86 +53,9 @@
         .dark .es-gift-split > * + * { border-top-color: rgba(233, 236, 245, 0.1); }
         .es-gift-micro { font-size: 0.62rem; }
 
-        /* Dot-nav tooltip: the shared markup reaches for a hex background,
-           so the surface is defined here instead. */
-        .es-gift-tip {
-            background-color: #ffffff;
-            border: 1px solid rgba(18, 22, 31, 0.14);
-            color: #12161f;
-        }
-        .dark .es-gift-tip {
-            background-color: #161a23;
-            border-color: rgba(233, 236, 245, 0.14);
-            color: #e9ecf5;
-        }
-
-        .es-gift-hover { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-        .es-gift-hover:hover {
-            border-color: rgba(27, 69, 196, 0.45);
-            box-shadow: 0 12px 30px -20px rgba(18, 22, 31, 0.55);
-        }
-        .dark .es-gift-hover:hover {
-            border-color: rgba(156, 188, 255, 0.42);
-            box-shadow: 0 12px 30px -20px rgba(0, 0, 0, 0.85);
-        }
-
-        /* --- Eyebrow, figures, stub tag --------------------------- */
-        .es-gift-tag {
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: #1b45c4;
-        }
-        .dark .es-gift-tag { color: #9cbcff; }
-        .es-gift-band .es-gift-tag { color: #9cbcff; }
-
         .es-gift-num {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
             font-variant-numeric: tabular-nums;
-        }
-
-        /* A perforated stub, the corner you tear off a gift voucher.
-           The perforation is a dot texture, not a drawing. */
-        .es-gift-stub {
-            position: relative;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.75rem;
-            height: 2rem;
-            padding-left: 0.5rem;
-            border: 1px solid rgba(18, 22, 31, 0.2);
-            border-radius: 0.3rem;
-            background-color: rgba(18, 22, 31, 0.035);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 0.78rem;
-            font-weight: 700;
-            color: #12161f;
-        }
-        .dark .es-gift-stub {
-            border-color: rgba(233, 236, 245, 0.22);
-            background-color: rgba(233, 236, 245, 0.05);
-            color: #e9ecf5;
-        }
-        .es-gift-band .es-gift-stub {
-            border-color: rgba(233, 236, 245, 0.22);
-            background-color: rgba(233, 236, 245, 0.05);
-            color: #e9ecf5;
-        }
-        .es-gift-stub::before {
-            content: "";
-            position: absolute;
-            top: 0.3rem;
-            bottom: 0.3rem;
-            left: 0.42rem;
-            width: 2px;
-            background-image: radial-gradient(circle, #1b45c4 0.9px, transparent 1.1px);
-            background-size: 2px 5px;
-        }
-        .dark .es-gift-stub::before,
-        .es-gift-band .es-gift-stub::before {
-            background-image: radial-gradient(circle, #9cbcff 0.9px, transparent 1.1px);
         }
 
         /* --- The envelope ----------------------------------------- */
@@ -254,8 +92,6 @@
         .es-gift-addr {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.74rem;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
             color: #4b5261;
         }
         .dark .es-gift-addr { color: #a3abbd; }
@@ -301,7 +137,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 1.05rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
             color: #ffffff;
         }
         /* A stamp box: a bordered square of print, which is typography. */
@@ -318,7 +153,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.6rem;
             line-height: 1.25;
-            letter-spacing: 0.08em;
             color: #ffffff;
         }
         /* Foil sweep. Transform only: the band diff samples opacity. */
@@ -390,8 +224,6 @@
         .es-gift-table thead th {
             font-size: 0.62rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4b5261;
             border-bottom: 1px solid rgba(18, 22, 31, 0.16);
         }
@@ -414,8 +246,8 @@
         }
         .es-gift-out { color: #12161f; }
         .dark .es-gift-out { color: #e9ecf5; }
-        .es-gift-in { color: #1b45c4; }
-        .dark .es-gift-in { color: #9cbcff; }
+        .es-gift-in { color: #1f50dc; }
+        .dark .es-gift-in { color: #95b3ff; }
 
         /* --- Chips and plan tags ---------------------------------- */
         .es-gift-chip {
@@ -426,8 +258,6 @@
             padding: 0.1rem 0.55rem;
             font-size: 0.66rem;
             font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
             color: #12161f;
             white-space: nowrap;
         }
@@ -441,54 +271,30 @@
             padding: 0.1rem 0.5rem;
             font-size: 0.6rem;
             font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
         }
         .es-gift-plan-free { border-color: rgba(18, 22, 31, 0.22); color: #4b5261; }
         .dark .es-gift-plan-free { border-color: rgba(233, 236, 245, 0.26); color: #a3abbd; }
         .es-gift-plan-pro {
-            border-color: rgba(27, 69, 196, 0.5);
+            border-color: rgba(31, 80, 220, 0.5);
             background-color: #e6ebf9;
-            color: #1b45c4;
+            color: #1f50dc;
         }
         .dark .es-gift-plan-pro {
-            border-color: rgba(156, 188, 255, 0.45);
+            border-color: rgba(149, 179, 255, 0.45);
             background-color: #182342;
-            color: #9cbcff;
-        }
-
-        /* --- Buttons ---------------------------------------------- */
-        .es-gift-btn {
-            background-color: #1b45c4;
-            color: #ffffff;
-            transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .es-gift-btn:hover {
-            background-color: #1739a8;
-            transform: translateY(-1px);
-            box-shadow: 0 16px 30px -18px rgba(23, 57, 168, 0.95);
+            color: #95b3ff;
         }
         .es-gift-ghost {
             border: 1px solid rgba(18, 22, 31, 0.22);
             color: #12161f;
             transition: border-color 0.2s ease, background-color 0.2s ease;
         }
-        .es-gift-ghost:hover { border-color: rgba(27, 69, 196, 0.5); background-color: #e6ebf9; }
+        .es-gift-ghost:hover { border-color: rgba(31, 80, 220, 0.5); background-color: #e6ebf9; }
         .dark .es-gift-ghost { border-color: rgba(233, 236, 245, 0.24); color: #e9ecf5; }
-        .dark .es-gift-ghost:hover { border-color: rgba(156, 188, 255, 0.45); background-color: #182342; }
-
-        /* --- The fixed band: a screen, dark in both modes ---------
-           A resolvable background-color sits under the gradient, so
-           text over it is scored against something real. */
-        .es-gift-band {
-            background-color: #0e1220;
-            background-image:
-                radial-gradient(ellipse 75% 55% at 50% 0%, rgba(27, 69, 196, 0.34), rgba(27, 69, 196, 0) 70%),
-                linear-gradient(180deg, #131829, #0e1220);
-        }
+        .dark .es-gift-ghost:hover { border-color: rgba(149, 179, 255, 0.45); background-color: #182342; }
         .es-gift-band-panel {
             background-color: #182342;
-            border: 1px solid rgba(156, 188, 255, 0.2);
+            border: 1px solid rgba(149, 179, 255, 0.2);
             border-radius: 0.75rem;
         }
         .es-gift-band-sub {
@@ -534,55 +340,11 @@
             pointer-events: none;
         }
 
-        /* Nothing inside the band or the card may change between colour
-           modes. These three shared classes carry their own .dark rules
-           in marketing.css and are invisible to a grep of this file. */
-        .es-gift-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(233, 236, 245, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(233, 236, 245, 0.05) 1px, transparent 1px);
-        }
-        .es-gift-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-gift-band .es-claim:focus-within {
-            border-color: rgba(156, 188, 255, 0.75);
-            box-shadow: 0 0 0 4px rgba(156, 188, 255, 0.22);
-        }
-
         /* Shared chrome that is hard-coded brand blue. */
-        .es-dot:hover .es-dot-pip { background-color: rgba(27, 69, 196, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(156, 188, 255, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #1b45c4; }
-        .dark .es-dot.is-active .es-dot-pip { background: #9cbcff; }
-
-        /* Focus rings. Never set a radius here: an outline already
-           follows the element's own corners. */
-        #es-gift-page a:focus-visible,
-        #es-gift-page summary:focus-visible,
-        #es-gift-page button:focus-visible,
-        #es-gift-page input:focus-visible {
-            outline: 2px solid #1b45c4;
-            outline-offset: 2px;
-        }
-        .dark #es-gift-page a:focus-visible,
-        .dark #es-gift-page summary:focus-visible,
-        .dark #es-gift-page button:focus-visible,
-        .dark #es-gift-page input:focus-visible {
-            outline-color: #9cbcff;
-        }
-        .es-gift-band a:focus-visible,
-        .es-gift-band summary:focus-visible,
-        .es-gift-band button:focus-visible,
-        .es-gift-band input:focus-visible {
-            outline-color: #9cbcff !important;
-        }
 
         @media (prefers-reduced-motion: reduce) {
             .es-gift-shine, .es-gift-float { animation: none !important; }
             .es-gift-shine { transform: rotate(14deg) translateX(240%); }
-            .es-gift-btn:hover { transform: none; }
         }
     </style>
 
@@ -685,20 +447,9 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The envelope'],
-            ['handoff', 'The handoff'],
-            ['register', 'The register'],
-            ['checkout', 'At checkout'],
-            ['setup', 'What you set'],
-            ['amounts', 'Amounts and rules'],
-            ['season', 'The gift season'],
-            ['faq', 'Questions'],
-            ['claim', 'Get started'],
-        ];
     @endphp
 
-    <div id="es-gift-page" class="es-gift-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the card in the envelope                            -->
@@ -706,29 +457,23 @@
     {{-- The nav overlays the top of the page, so the hero carries its own
          top padding rather than letting the envelope sit under it. --}}
     <section id="top" class="es-hero noise relative flex min-h-[calc(88svh-4rem)] scroll-mt-24 items-center overflow-hidden pb-16 pt-28">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 28% 30%, rgba(27, 69, 196, 0.24), rgba(27, 69, 196, 0) 62%); opacity: 0.5;"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 72% 60%, rgba(156, 188, 255, 0.18), rgba(156, 188, 255, 0) 62%); opacity: 0.45;"></div>
-            <div class="grid-pattern absolute inset-0 bg-[size:72px_72px] [mask-image:radial-gradient(ellipse_72%_62%_at_50%_38%,black_22%,transparent_74%)]"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
                 <div>
                     <h1 class="es-balance mb-7 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
-                        <x-marketing.hero-eyebrow class="block es-gift-tag es-fade-up es-d-1 mb-5">Sell gift cards</x-marketing.hero-eyebrow>
+                        <x-marketing.hero-eyebrow class="block hp-label es-fade-up es-d-1 mb-5">Sell gift cards</x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Sold to one person.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-gift-grad">Spent by another</span>.</span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="hp-ink-grad">Spent by another</span>.</span></span>
                     </h1>
 
-                    <p class="es-gift-muted es-fade-up es-d-2 mb-9 max-w-xl text-lg sm:text-xl">
+                    <p class="hp-muted es-fade-up es-d-2 mb-9 max-w-xl text-lg sm:text-xl">
                         A gift card is the only thing you sell that has two customers: the one who pays
                         and the one who turns up. You set the amounts. They write the message. The
                         balance follows the code until it runs out.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col gap-3 sm:flex-row">
-                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="es-gift-btn inline-flex items-center justify-center gap-2 rounded-lg px-7 py-4 text-base font-semibold">
+                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="hp-cta inline-flex items-center justify-center gap-2 rounded-lg px-7 py-4 text-base font-semibold">
                             Get started free
                             <svg aria-hidden="true" class="h-5 w-5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -774,7 +519,7 @@
                         </div>
                     </div>
 
-                    <p class="es-gift-muted mt-6 text-center text-xs">
+                    <p class="hp-muted mt-6 text-center text-xs">
                         Twelve characters, printed in three groups of four. No I, O, 0 or 1 in the alphabet, so nobody mistypes it.
                     </p>
                 </div>
@@ -788,21 +533,20 @@
     <section id="handoff" class="es-gift-rule-t scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-gift-stub mb-6" data-reveal aria-hidden="true"><span>01</span></div>
-                <p class="es-gift-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The handoff</p>
-                <h2 class="es-balance es-gift-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Two people, <span class="es-gift-grad">one code</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The handoff</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Two people, <span class="hp-ink-grad">one code</span>.
                 </h2>
-                <p class="es-gift-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The buyer never uses what they paid for, so the form asks for both of them by name.
                     Everything after that follows the code.
                 </p>
             </div>
 
             <div class="es-gift-hand" data-reveal-group="110">
-                <div class="es-gift-panel es-gift-hover p-6 sm:p-7" data-reveal="left">
-                    <p class="es-gift-tag mb-3">The buyer pays</p>
-                    <h3 class="es-gift-ink mb-4 text-xl font-bold">{{ $card['buyer'] }}, who is not coming</h3>
+                <div class="es-gift-panel hp-lift p-6 sm:p-7" data-reveal="left">
+                    <p class="hp-label mb-3">The buyer pays</p>
+                    <h3 class="hp-ink mb-4 text-xl font-bold">{{ $card['buyer'] }}, who is not coming</h3>
                     <ul class="space-y-3">
                         @foreach ([
                             'Picks one of your amounts on the gift card page.',
@@ -811,8 +555,8 @@
                             'Pays with whichever method you chose.',
                         ] as $step)
                             <li class="flex items-start gap-2.5">
-                                <svg aria-hidden="true" class="es-gift-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span class="es-gift-muted text-sm">{{ $step }}</span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span class="hp-muted text-sm">{{ $step }}</span>
                             </li>
                         @endforeach
                     </ul>
@@ -820,9 +564,9 @@
 
                 <div class="es-gift-seam" aria-hidden="true"></div>
 
-                <div class="es-gift-panel es-gift-hover p-6 sm:p-7" data-reveal="right">
-                    <p class="es-gift-tag mb-3">The recipient spends</p>
-                    <h3 class="es-gift-ink mb-4 text-xl font-bold">{{ $card['recipient'] }}, who is</h3>
+                <div class="es-gift-panel hp-lift p-6 sm:p-7" data-reveal="right">
+                    <p class="hp-label mb-3">The recipient spends</p>
+                    <h3 class="hp-ink mb-4 text-xl font-bold">{{ $card['recipient'] }}, who is</h3>
                     <ul class="space-y-3">
                         @foreach ([
                             'Gets an email holding the card, the code and the message.',
@@ -831,8 +575,8 @@
                             'Comes back with the same code until the balance is gone.',
                         ] as $step)
                             <li class="flex items-start gap-2.5">
-                                <svg aria-hidden="true" class="es-gift-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span class="es-gift-muted text-sm">{{ $step }}</span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span class="hp-muted text-sm">{{ $step }}</span>
                             </li>
                         @endforeach
                     </ul>
@@ -845,9 +589,9 @@
                     ['Or the same person twice', 'Send to myself makes the buyer the recipient, which is how a regular tops up their own credit rather than buying a present.'],
                     ['Nothing to print or post', 'The code is the card. There is no plastic to order, no stock to hold, and nothing to reprint when somebody loses it.'],
                 ] as [$t, $d])
-                    <div class="es-gift-panel es-gift-hover p-6" data-reveal>
-                        <h3 class="es-gift-ink mb-2 text-base font-bold">{{ $t }}</h3>
-                        <p class="es-gift-muted text-sm">{{ $d }}</p>
+                    <div class="es-gift-panel hp-lift p-6" data-reveal>
+                        <h3 class="hp-ink mb-2 text-base font-bold">{{ $t }}</h3>
+                        <p class="hp-muted text-sm">{{ $d }}</p>
                     </div>
                 @endforeach
             </div>
@@ -860,12 +604,11 @@
     <section id="register" class="es-gift-rule-t scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-gift-stub mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                <p class="es-gift-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The register</p>
-                <h2 class="es-balance es-gift-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    A balance, <span class="es-gift-grad">not a coupon</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The register</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    A balance, <span class="hp-ink-grad">not a coupon</span>.
                 </h2>
-                <p class="es-gift-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Every code carries its own running total. Spend less than it holds and the rest
                     waits for next time. Spend more and it pays what it can. Cancel the order, or
                     refund it in full, and the money goes back on.
@@ -874,8 +617,8 @@
 
             <div class="es-gift-panel mx-auto max-w-3xl overflow-hidden p-5 sm:p-7" data-reveal="panel">
                 <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 class="es-gift-ink text-lg font-bold">One card, four entries</h3>
-                    <span class="es-gift-num es-gift-muted text-xs" dir="ltr">{{ $card['code'] }}</span>
+                    <h3 class="hp-ink text-lg font-bold">One card, four entries</h3>
+                    <span class="es-gift-num hp-muted text-xs" dir="ltr">{{ $card['code'] }}</span>
                 </div>
 
                 <div class="overflow-x-auto">
@@ -892,25 +635,25 @@
                         <tbody>
                             @foreach ($register as [$entry, $what, $amount, $balance, $isIn])
                                 <tr>
-                                    <th scope="row" class="es-gift-ink whitespace-nowrap font-bold">{{ $entry }}</th>
-                                    <td class="es-gift-muted">{{ $what }}</td>
+                                    <th scope="row" class="hp-ink whitespace-nowrap font-bold">{{ $entry }}</th>
+                                    <td class="hp-muted">{{ $what }}</td>
                                     <td class="es-gift-figure {{ $isIn ? 'es-gift-in' : 'es-gift-out' }} font-semibold">{{ $amount }}</td>
-                                    <td class="es-gift-figure es-gift-ink font-semibold">{{ $balance }}</td>
+                                    <td class="es-gift-figure hp-ink font-semibold">{{ $balance }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
                         <tfoot>
                             <tr>
-                                <th scope="row" class="es-gift-ink whitespace-nowrap">Balance</th>
-                                <td class="es-gift-muted text-xs font-normal">Active, and spendable at the next event</td>
-                                <td class="es-gift-figure es-gift-muted text-xs font-normal">of $100</td>
-                                <td class="es-gift-figure es-gift-accent">$60</td>
+                                <th scope="row" class="hp-ink whitespace-nowrap">Balance</th>
+                                <td class="hp-muted text-xs font-normal">Active, and spendable at the next event</td>
+                                <td class="es-gift-figure hp-muted text-xs font-normal">of $100</td>
+                                <td class="es-gift-figure hp-accent">$60</td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
 
-                <p class="es-gift-muted es-gift-rule-t mt-5 pt-4 text-xs">
+                <p class="hp-muted es-gift-rule-t mt-5 pt-4 text-xs">
                     That third entry is an $81 order the card could not cover on its own. It paid its
                     last $60 and the customer paid the remaining $21. When the order was cancelled,
                     the $60 went back on to the card rather than evaporating.
@@ -918,17 +661,17 @@
             </div>
 
             <div class="mx-auto mt-6 grid max-w-3xl gap-4 sm:grid-cols-2" data-reveal-group="90">
-                <div class="es-gift-panel es-gift-hover p-6" data-reveal>
-                    <h3 class="es-gift-ink mb-2 text-base font-bold">Open a card, see its whole story</h3>
-                    <p class="es-gift-muted text-sm">
+                <div class="es-gift-panel hp-lift p-6" data-reveal>
+                    <h3 class="hp-ink mb-2 text-base font-bold">Open a card, see its whole story</h3>
+                    <p class="hp-muted text-sm">
                         The Gift Cards tab on your Sales page lists every card you have sold. Open one
                         and you get the buyer, the recipient, the message they wrote, and every order
                         the card was spent on.
                     </p>
                 </div>
-                <div class="es-gift-panel es-gift-hover p-6" data-reveal>
-                    <h3 class="es-gift-ink mb-2 text-base font-bold">What you still owe, in one figure</h3>
-                    <p class="es-gift-muted text-sm">
+                <div class="es-gift-panel hp-lift p-6" data-reveal>
+                    <h3 class="hp-ink mb-2 text-base font-bold">What you still owe, in one figure</h3>
+                    <p class="hp-muted text-sm">
                         The tab header totals the outstanding balance across every active card, per
                         currency. That is money already collected and not yet delivered, which is
                         worth knowing before you read the month's takings.
@@ -938,12 +681,12 @@
 
             <!-- Every state a card can be in -->
             <div class="mx-auto mt-10 max-w-3xl" data-reveal>
-                <h3 class="es-gift-ink mb-4 text-center text-lg font-bold">Seven states, and no others</h3>
+                <h3 class="hp-ink mb-4 text-center text-lg font-bold">Seven states, and no others</h3>
                 <dl class="es-gift-panel es-gift-split p-2">
                     @foreach ($states as [$state, $meaning])
                         <div class="flex flex-col gap-1 p-3 sm:flex-row sm:items-baseline sm:gap-4">
                             <dt class="w-40 shrink-0"><span class="es-gift-chip">{{ $state }}</span></dt>
-                            <dd class="es-gift-muted text-sm">{{ $meaning }}</dd>
+                            <dd class="hp-muted text-sm">{{ $meaning }}</dd>
                         </div>
                     @endforeach
                 </dl>
@@ -953,8 +696,8 @@
             <div class="mx-auto mt-6 grid max-w-3xl gap-4 sm:grid-cols-2" data-reveal-group="80">
                 @foreach ($actions as [$name, $detail])
                     <div class="es-gift-sub p-4" data-reveal>
-                        <p class="es-gift-ink text-sm font-bold">{{ $name }}</p>
-                        <p class="es-gift-muted mt-1 text-sm">{{ $detail }}</p>
+                        <p class="hp-ink text-sm font-bold">{{ $name }}</p>
+                        <p class="hp-muted mt-1 text-sm">{{ $detail }}</p>
                     </div>
                 @endforeach
             </div>
@@ -965,17 +708,16 @@
     <!-- 4. At checkout (03, fixed dark band)                         -->
     <!-- ============================================================ -->
     <section id="checkout" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-gift-band noise relative overflow-hidden rounded-[2rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-14 max-w-3xl text-center">
-                    <div class="es-gift-stub mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                    <p class="es-gift-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">At checkout</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">At checkout</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        The code goes in <span class="es-gift-grad">last</span>.
+                        The code goes in <span class="hp-ink-grad">last</span>.
                     </h2>
                     <p class="mt-5 text-lg text-gray-300" data-reveal style="--reveal-delay: 0.15s;">
                         A gift card is a payment instrument, not a discount, so it is applied after
@@ -988,14 +730,14 @@
                     <div class="es-gift-band-panel p-6 sm:p-7" data-reveal="panel">
                         <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
                             <h3 class="text-lg font-bold text-white">Order summary</h3>
-                            <span class="es-gift-lit es-gift-num text-xs">Sunday Matinee</span>
+                            <span class="hp-lit es-gift-num text-xs">Sunday Matinee</span>
                         </div>
 
                         <dl class="space-y-2.5">
                             @foreach ($order as [$label, $figure, $isCard])
                                 @php
-                                    $rowLabelClass = $isCard ? 'es-gift-lit' : 'text-gray-300';
-                                    $rowFigureClass = $isCard ? 'es-gift-lit' : 'text-white';
+                                    $rowLabelClass = $isCard ? 'hp-lit' : 'text-gray-300';
+                                    $rowFigureClass = $isCard ? 'hp-lit' : 'text-white';
                                 @endphp
                                 <div class="es-gift-band-sub flex items-baseline justify-between gap-4 p-3.5">
                                     <dt class="{{ $rowLabelClass }} min-w-0 text-sm" dir="ltr">{{ $label }}</dt>
@@ -1041,22 +783,21 @@
     <section id="setup" class="es-gift-rule-t scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-gift-stub mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                <p class="es-gift-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What you set</p>
-                <h2 class="es-balance es-gift-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Four decisions, <span class="es-gift-grad">then it sells itself</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">What you set</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Four decisions, <span class="hp-ink-grad">then it sells itself</span>.
                 </h2>
-                <p class="es-gift-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Everything lives in the Gift cards row of the Tickets tab on your schedule's Edit page.
                 </p>
             </div>
 
             <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4" data-reveal-group="100">
                 @foreach ($settings as $si => [$name, $detail])
-                    <div class="es-gift-panel es-gift-hover flex flex-col p-6" data-reveal>
-                        <p class="es-gift-num es-gift-accent mb-3 text-xs font-bold">0{{ $si + 1 }}</p>
-                        <h3 class="es-gift-ink mb-2 text-lg font-bold">{{ $name }}</h3>
-                        <p class="es-gift-muted text-sm">{{ $detail }}</p>
+                    <div class="es-gift-panel hp-lift flex flex-col p-6" data-reveal>
+                        <p class="es-gift-num hp-accent mb-3 text-xs font-bold">0{{ $si + 1 }}</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $name }}</h3>
+                        <p class="hp-muted text-sm">{{ $detail }}</p>
                     </div>
                 @endforeach
             </div>
@@ -1065,16 +806,16 @@
             <div class="mx-auto mt-8 max-w-3xl" data-reveal>
                 <div class="es-gift-panel p-6 sm:p-7">
                     <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 class="es-gift-ink text-base font-bold">What the buyer chooses from</h3>
-                        <span class="es-gift-muted text-xs">Your list, up to twelve amounts</span>
+                        <h3 class="hp-ink text-base font-bold">What the buyer chooses from</h3>
+                        <span class="hp-muted text-xs">Your list, up to twelve amounts</span>
                     </div>
                     <div class="flex flex-wrap gap-2" aria-hidden="true">
                         @foreach ($amountChips as [$amount, $isChosen])
-                            @php $chipClass = $isChosen ? 'es-gift-tint es-gift-accent' : 'es-gift-sub es-gift-ink'; @endphp
+                            @php $chipClass = $isChosen ? 'es-gift-tint hp-accent' : 'es-gift-sub hp-ink'; @endphp
                             <span class="es-gift-num {{ $chipClass }} rounded-lg px-3.5 py-2 text-sm font-bold">{{ $amount }}</span>
                         @endforeach
                     </div>
-                    <p class="es-gift-muted mt-4 text-sm">
+                    <p class="hp-muted mt-4 text-sm">
                         Whatever a buyer sends back, it is checked against this list before a card is
                         created. There is no box to type an amount into, so nobody can invent a
                         denomination you never offered.
@@ -1089,9 +830,9 @@
                     ['A line by the ticket selector', 'On event pages a small link sits next to the tickets, for the person who came to buy and leaves buying a present instead.'],
                     ['A link you can post anywhere', 'The settings page gives you the purchase link to copy. Put it in a newsletter, a bio, or a pinned post in December.'],
                 ] as [$t, $d])
-                    <div class="es-gift-panel es-gift-hover p-6" data-reveal>
-                        <h3 class="es-gift-ink mb-2 text-base font-bold">{{ $t }}</h3>
-                        <p class="es-gift-muted text-sm">{{ $d }}</p>
+                    <div class="es-gift-panel hp-lift p-6" data-reveal>
+                        <h3 class="hp-ink mb-2 text-base font-bold">{{ $t }}</h3>
+                        <p class="hp-muted text-sm">{{ $d }}</p>
                     </div>
                 @endforeach
             </div>
@@ -1100,9 +841,9 @@
             <div class="es-gift-tint mx-auto mt-10 max-w-3xl p-6" data-reveal>
                 <div class="mb-3 flex flex-wrap items-center gap-2">
                     <span class="es-gift-plan es-gift-plan-pro">Pro</span>
-                    <span class="es-gift-ink text-sm font-bold">Selling gift cards is on the Pro plan, at {{ plan_price($proMonthly) }} a month.</span>
+                    <span class="hp-ink text-sm font-bold">Selling gift cards is on the Pro plan, at {{ plan_price($proMonthly) }} a month.</span>
                 </div>
-                <p class="es-gift-muted text-sm">
+                <p class="hp-muted text-sm">
                     The money is collected on your own payment account and Event Schedule takes no cut
                     of it. Redemption is treated differently from selling: a card that has already been
                     bought stays spendable even if you switch selling off, because a sold card is an
@@ -1112,7 +853,7 @@
                 </p>
                 <p class="mt-3">
                     <span class="es-gift-plan es-gift-plan-free">Free</span>
-                    <span class="es-gift-muted ml-2 text-sm">The schedule itself, its public page and its link cost nothing.</span>
+                    <span class="hp-muted ml-2 text-sm">The schedule itself, its public page and its link cost nothing.</span>
                 </p>
             </div>
         </div>
@@ -1140,12 +881,11 @@
     <section id="amounts" class="es-gift-rule-t scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-gift-stub mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                <p class="es-gift-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Amounts and rules</p>
-                <h2 class="es-balance es-gift-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Pick amounts from <span class="es-gift-grad">what your tickets cost</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Amounts and rules</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Pick amounts from <span class="hp-ink-grad">what your tickets cost</span>.
                 </h2>
-                <p class="es-gift-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The best denominations are the ones a buyer can picture as a night out. Start from
                     your ticket prices, not from round numbers, and give each amount a reason to be on
                     the list. Here is one set, worked for a venue whose tickets run from $15 to $40.
@@ -1154,8 +894,8 @@
 
             <div class="es-gift-panel mx-auto max-w-3xl overflow-hidden p-5 sm:p-7" data-reveal="panel">
                 <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 class="es-gift-ink text-lg font-bold">Four amounts, four reasons</h3>
-                    <span class="es-gift-num es-gift-muted text-xs">Tickets $15 to $40</span>
+                    <h3 class="hp-ink text-lg font-bold">Four amounts, four reasons</h3>
+                    <span class="es-gift-num hp-muted text-xs">Tickets $15 to $40</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="es-gift-table text-sm">
@@ -1170,15 +910,15 @@
                         <tbody>
                             @foreach ($amountPlan as [$planAmount, $planBuys, $planWhy])
                                 <tr>
-                                    <th scope="row" class="es-gift-figure es-gift-accent whitespace-nowrap font-bold">{{ $planAmount }}</th>
-                                    <td class="es-gift-ink font-semibold">{{ $planBuys }}</td>
-                                    <td class="es-gift-muted">{{ $planWhy }}</td>
+                                    <th scope="row" class="es-gift-figure hp-accent whitespace-nowrap font-bold">{{ $planAmount }}</th>
+                                    <td class="hp-ink font-semibold">{{ $planBuys }}</td>
+                                    <td class="hp-muted">{{ $planWhy }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-                <p class="es-gift-muted es-gift-rule-t mt-5 pt-4 text-xs">
+                <p class="hp-muted es-gift-rule-t mt-5 pt-4 text-xs">
                     Leave a few dollars of headroom over a ticket price rather than matching it to the
                     cent: prices go up, and a card that falls a dollar short feels smaller than it is.
                     The customer pays any difference at checkout, so a card never has to cover a whole
@@ -1188,9 +928,9 @@
 
             <div class="mx-auto mt-6 grid max-w-5xl gap-4 md:grid-cols-2" data-reveal-group="90">
                 @foreach ($ruleCards as [$t, $d])
-                    <div class="es-gift-panel es-gift-hover flex flex-col p-6" data-reveal>
-                        <h3 class="es-gift-ink mb-2 text-base font-bold">{{ $t }}</h3>
-                        <p class="es-gift-muted text-sm">{{ $d }}</p>
+                    <div class="es-gift-panel hp-lift flex flex-col p-6" data-reveal>
+                        <h3 class="hp-ink mb-2 text-base font-bold">{{ $t }}</h3>
+                        <p class="hp-muted text-sm">{{ $d }}</p>
                     </div>
                 @endforeach
             </div>
@@ -1212,12 +952,11 @@
     <section id="season" class="es-gift-rule-t scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-gift-stub mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                <p class="es-gift-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The gift season</p>
-                <h2 class="es-balance es-gift-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Ready by November, <span class="es-gift-grad">spent by spring</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The gift season</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Ready by November, <span class="hp-ink-grad">spent by spring</span>.
                 </h2>
-                <p class="es-gift-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Gift buying peaks in the weeks before the end-of-year holidays. A venue, studio
                     or theatre that is ready before that rush catches all of it; one that switches
                     cards on in mid December catches the tail. A plan in five steps:
@@ -1226,22 +965,22 @@
 
             <ol class="mx-auto max-w-3xl space-y-4" data-reveal-group="90">
                 @foreach ($seasonSteps as $seasonIndex => [$when, $t, $d])
-                    <li class="es-gift-panel es-gift-hover flex flex-col gap-3 p-6 sm:flex-row sm:gap-6" data-reveal>
+                    <li class="es-gift-panel hp-lift flex flex-col gap-3 p-6 sm:flex-row sm:gap-6" data-reveal>
                         <div class="w-40 shrink-0">
-                            <p class="es-gift-num es-gift-accent text-xs font-bold">0{{ $seasonIndex + 1 }}</p>
-                            <p class="es-gift-ink mt-1 text-sm font-bold">{{ $when }}</p>
+                            <p class="es-gift-num hp-accent text-xs font-bold">0{{ $seasonIndex + 1 }}</p>
+                            <p class="hp-ink mt-1 text-sm font-bold">{{ $when }}</p>
                         </div>
                         <div>
-                            <h3 class="es-gift-ink mb-2 text-base font-bold">{{ $t }}</h3>
-                            <p class="es-gift-muted text-sm">{{ $d }}</p>
+                            <h3 class="hp-ink mb-2 text-base font-bold">{{ $t }}</h3>
+                            <p class="hp-muted text-sm">{{ $d }}</p>
                         </div>
                     </li>
                 @endforeach
             </ol>
 
             <div class="es-gift-tint mx-auto mt-8 max-w-3xl p-6" data-reveal>
-                <h3 class="es-gift-ink mb-2 text-base font-bold">Paid in cash? The code waits for you</h3>
-                <p class="es-gift-muted text-sm">
+                <h3 class="hp-ink mb-2 text-base font-bold">Paid in cash? The code waits for you</h3>
+                <p class="hp-muted text-sm">
                     A cash card is created as Pending Payment and nothing is emailed until you press
                     Mark Paid on the Gift Cards tab. If you sell cards over the counter in December,
                     mark each one as the money changes hands, or the recipient's email sits waiting
@@ -1262,32 +1001,32 @@
     <!-- ============================================================ -->
     <section class="es-gift-rule-t py-16">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-gift-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-reveal-group="70">
-                <a href="{{ marketing_url('/features/ticketing') }}" data-reveal class="es-gift-panel es-gift-hover group flex items-center justify-between gap-3 p-5">
+                <a href="{{ marketing_url('/features/ticketing') }}" data-reveal class="es-gift-panel hp-lift group flex items-center justify-between gap-3 p-5">
                     <div>
-                        <div class="es-gift-muted text-xs">The thing it is spent on</div>
-                        <div class="es-gift-ink text-base font-semibold">Ticketing</div>
+                        <div class="hp-muted text-xs">The thing it is spent on</div>
+                        <div class="hp-ink text-base font-semibold">Ticketing</div>
                     </div>
-                    <svg aria-hidden="true" class="es-gift-accent h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                    <svg aria-hidden="true" class="hp-accent h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                 </a>
-                <a href="{{ route('marketing.docs.subscriptions') }}" data-reveal class="es-gift-panel es-gift-hover group flex items-center justify-between gap-3 p-5">
+                <a href="{{ route('marketing.docs.subscriptions') }}" data-reveal class="es-gift-panel hp-lift group flex items-center justify-between gap-3 p-5">
                     <div>
-                        <div class="es-gift-muted text-xs">The other prepaid thing</div>
-                        <div class="es-gift-ink text-base font-semibold">Subscriptions &amp; Passes</div>
+                        <div class="hp-muted text-xs">The other prepaid thing</div>
+                        <div class="hp-ink text-base font-semibold">Subscriptions &amp; Passes</div>
                     </div>
-                    <svg aria-hidden="true" class="es-gift-accent h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                    <svg aria-hidden="true" class="hp-accent h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                 </a>
-                <a href="{{ route('marketing.docs.gift_cards') }}" data-reveal class="es-gift-panel es-gift-hover group flex items-center justify-between gap-3 p-5">
+                <a href="{{ route('marketing.docs.gift_cards') }}" data-reveal class="es-gift-panel hp-lift group flex items-center justify-between gap-3 p-5">
                     <div>
-                        <div class="es-gift-muted text-xs">Step by step</div>
-                        <div class="es-gift-ink text-base font-semibold">Gift Cards guide</div>
+                        <div class="hp-muted text-xs">Step by step</div>
+                        <div class="hp-ink text-base font-semibold">Gift Cards guide</div>
                     </div>
-                    <svg aria-hidden="true" class="es-gift-accent h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                    <svg aria-hidden="true" class="hp-accent h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                 </a>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-gift-accent inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-accent inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1305,10 +1044,9 @@
     <section id="faq" class="es-gift-rule-t scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-gift-stub mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                <p class="es-gift-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Questions</p>
-                <h2 class="es-balance es-gift-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Asked before <span class="es-gift-grad">the first one sells</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Questions</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Asked before <span class="hp-ink-grad">the first one sells</span>.
                 </h2>
             </div>
 
@@ -1316,12 +1054,12 @@
                 @foreach ($faqs as $faq)
                     <details name="faq" data-reveal class="es-gift-panel group/faq overflow-hidden">
                         <summary class="flex cursor-pointer items-center justify-between gap-4 p-6">
-                            <h3 class="es-gift-ink text-lg font-semibold">{{ $faq['q'] }}</h3>
-                            <svg aria-hidden="true" class="es-gift-muted h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <h3 class="hp-ink text-lg font-semibold">{{ $faq['q'] }}</h3>
+                            <svg aria-hidden="true" class="hp-muted h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                             </svg>
                         </summary>
-                        <p class="es-gift-muted faq-answer px-6 pb-6">{{ $faq['a'] }}</p>
+                        <p class="hp-muted faq-answer px-6 pb-6">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1335,7 +1073,7 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-gift-band es-gift-seal noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 pb-16 text-center shadow-2xl sm:px-12 lg:pb-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last es-gift-seal noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 pb-16 text-center shadow-2xl sm:px-12 lg:pb-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-25"></div>
                 </div>
@@ -1347,11 +1085,11 @@
                             <span>TO US</span>
                         </span>
                     </div>
-                    <p class="es-gift-tag mb-6">Free to start</p>
+                    <p class="hp-label mb-6">Free to start</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white md:text-5xl">
-                        Let somebody buy the night <span class="es-gift-grad">for somebody else</span>.
+                        Let somebody buy the night <span class="hp-ink-grad">for somebody else</span>.
                     </h2>
-                    <p class="mx-auto mb-10 max-w-xl text-lg text-gray-300 sm:text-xl">
+                    <p class="mx-auto mb-10 max-w-xl text-lg hp-muted sm:text-xl">
                         Set your amounts, share the link, and let the balance follow the code. None of
                         what you collect comes to us.
                     </p>
@@ -1361,9 +1099,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-lg border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="es-gift-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg px-8 py-4 text-lg font-semibold">
+                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg px-8 py-4 text-lg font-semibold">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get Started Free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1374,26 +1112,13 @@
                         </a>
                     </div>
 
-                    <p class="mt-6 text-sm text-gray-400">No credit card required</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Section dot navigation -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-gift-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <script src="{{ asset('vendor/canvas-confetti/confetti.browser.min.js') }}" {!! nonce_attr() !!} defer></script>

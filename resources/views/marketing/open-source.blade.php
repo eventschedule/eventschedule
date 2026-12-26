@@ -49,7 +49,7 @@
            or a request with its response. What is this page's own: the quotation with its
            line numbers, the marked line, the switch, the licence set as a document.
 
-           The house style (partials/hp-kit) gives the type, the palette and the shared parts.
+           The house style (daylight-kit.css) gives the type, the palette and the shared parts.
            Everything below is plain CSS on its tokens, because a utility class that is not
            already in the built stylesheet renders as nothing.
            ============================================================== --}}
@@ -805,14 +805,6 @@
         .os-needs { padding: 0.75rem clamp(1.25rem, 2.4vw, 1.9rem) 0; }
         .os-needs-top { font-family: var(--hp-mono); font-size: 0.72rem; font-weight: 700; font-variation-settings: normal; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hp-ink-3); }
         .os-needs-line { margin-top: 0.5rem; font-family: var(--hp-mono); font-size: 0.86rem; font-variation-settings: normal; line-height: 1.7; color: var(--hp-ink); }
-        .os-also { margin-top: clamp(1.5rem, 3vw, 2.25rem); padding: clamp(1.1rem, 2.4vw, 1.6rem); border: 1px solid var(--hp-line); border-radius: 1.25rem; background: var(--hp-bg-2); }
-        .os-also-h { font-family: var(--hp-mono); font-size: 0.72rem; font-weight: 700; font-variation-settings: normal; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hp-ink-3); }
-        .os-also ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 2rem; margin-top: 0.9rem; }
-        @media (min-width: 768px) { .os-also ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        .os-also li b { font-size: 1.02rem; color: var(--hp-ink); }
-        .os-also li b a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
-        .os-also-meta { display: block; margin-top: 0.15rem; font-family: var(--hp-mono); font-size: 0.78rem; font-variation-settings: normal; color: var(--hp-ink-3); }
-        .os-also p { margin-top: 0.35rem; font-size: 0.92rem; line-height: 1.55; color: var(--hp-ink-2); }
         .os-needs-note { margin-top: 0.6rem; font-size: 0.92rem; line-height: 1.55; color: var(--hp-ink-3); }
         .os-door { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem 4rem; margin-top: clamp(3rem, 7vw, 6rem); padding-top: clamp(2.5rem, 5vw, 4.5rem); border-top: 2px solid var(--hp-ink); }
         @media (min-width: 1024px) { .os-door { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
@@ -833,21 +825,6 @@
         .os-cases li { padding-block: 1.15rem; border-top: 1px solid var(--hp-line-2); }
         #hp .os-cases h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-size: 1.15rem; font-variation-settings: 'wght' 760; letter-spacing: -0.02em; }
         .os-cases p { margin-top: 0.4rem; font-size: 1rem; line-height: 1.55; color: var(--hp-ink-2); }
-
-        {{-- ---- Other open source calendars: ours across the top, four beside each other ---- --}}
-        .os-cmp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: clamp(2rem, 4vw, 3.25rem); }
-        @media (min-width: 720px) { .os-cmp { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (min-width: 1200px) { .os-cmp { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-        .os-cmp > .is-ours { grid-column: 1 / -1; border-color: var(--hp-blue); }
-        .os-cmp dl { display: grid; gap: 0.75rem; margin-top: 1rem; }
-        @media (min-width: 900px) { .os-cmp > .is-ours dl { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 2rem; } }
-        .os-cmp dt { font-family: var(--hp-mono); font-size: 0.68rem; font-weight: 700; font-variation-settings: normal; letter-spacing: 0.1em; text-transform: uppercase; color: var(--hp-ink-3); }
-        .os-cmp dd { margin-top: 0.15rem; font-size: 0.95rem; line-height: 1.5; color: var(--hp-ink); }
-        .os-cmp-pick { margin-top: auto; padding-top: 1.1rem; }
-        .os-cmp-pick p { padding-top: 0.9rem; border-top: 1px solid var(--hp-line-2); font-size: 0.95rem; line-height: 1.5; color: var(--hp-ink-2); }
-        .os-cmp-pick strong { color: var(--hp-ink); }
-        .os-cmp-pick .hp-more { margin-top: 0.75rem; }
-        .os-cmp-foot { max-width: 52rem; margin-top: 1.5rem; font-size: 0.92rem; line-height: 1.55; color: var(--hp-ink-3); }
 
         {{-- Motion off: everything of this page's stands still. Not the shared arrival
            (es-fade-up), which ends visible only by running: stopped part way it would leave the
@@ -1187,7 +1164,7 @@
             </div>
 
             <nav class="es-fade-up es-d-4 hp-toc" aria-label="On this page">
-                @foreach ([['switch', 'The switch'], ['proof', 'Check our work'], ['license', 'The licence'], ['api', 'The API'], ['install', 'Ways in'], ['compared', 'Alternatives']] as $tocIndex => [$tocId, $tocLabel])
+                @foreach ([['switch', 'The switch'], ['proof', 'Check our work'], ['license', 'The licence'], ['api', 'The API'], ['install', 'Ways in']] as $tocIndex => [$tocId, $tocLabel])
                     <a href="#{{ $tocId }}"><b>{{ sprintf('%02d', $tocIndex + 1) }}</b>{{ $tocLabel }}</a>
                 @endforeach
             </nav>
@@ -1697,100 +1674,6 @@
                     </li>
                 </ul>
             </div>
-        </div>
-    </section>
-
-    {{-- ============================================================
-         7. Other open source event calendars
-         ============================================================ --}}
-    @php
-        // Every line about another project is in config/open_source_alternatives.php, read from
-        // each project's own site and repository, so this section and /selfhost's table say the
-        // same thing.
-        $ourCard = [
-            'name' => 'Event Schedule',
-            'rows' => [
-                ['Licence', 'Attribution Assurance License, OSI-approved'],
-                ['Selfhost on', 'PHP 8.2 or newer with MySQL or MariaDB: ordinary PHP hosting, a VPS or Docker'],
-                ['Tickets', 'Paid tickets, free registration, check-in and refunds; every feature on a selfhosted install'],
-                ['Calendar sync', 'Two-way with Google Calendar and Outlook, plus CalDAV'],
-                ['Hosted option', 'eventschedule.com, free to publish, priced tickets on Pro'],
-                ['Credit on a selfhost', 'A small credit on public pages, which no setting removes'],
-            ],
-        ];
-        $alternatives = collect(config('open_source_alternatives.projects'));
-        $otherCards = $alternatives->where('card', true)->map(fn ($project) => [
-            'name' => $project['name'],
-            'path' => $project['path'],
-            'rows' => array_merge([
-                ['Licence', $project['licence']],
-                ['Selfhost on', $project['stack']],
-                ['Tickets', $project['tickets']],
-                ['Hosted option', $project['hosted']],
-            ], $project['rows'] ?? []),
-            'pick' => $project['pick'],
-        ])->values()->all();
-        $alsoProjects = $alternatives->where('card', false)->values()->all();
-        $alternativesChecked = \Carbon\Carbon::parse(config('open_source_alternatives.checked'))->format('F Y');
-    @endphp
-    <section id="compared" class="hp-sec os-sec">
-        <div class="hp-wrap">
-            <div class="hp-head">
-                <span class="hp-kicker" data-reveal>06 / Others like it</span>
-                <h2 class="hp-h2" data-reveal style="--reveal-delay: 0.08s;">
-                    Open source event calendars, <span class="hp-ink-grad">side by side.</span>
-                </h2>
-                <p class="hp-lead" data-reveal style="--reveal-delay: 0.14s;">
-                    Event Schedule is one of several open source event management projects you can read and run yourself. They differ most in three places: what the licence asks of you, what the server needs, and whether they sell tickets at all. Here is each on those lines, with the one reason to pick it over us.
-                </p>
-            </div>
-
-            <div class="os-cmp" data-reveal-group="80">
-                <article class="os-way is-ours" data-reveal>
-                    <div class="os-way-top"><span class="os-pill is-pro">This page</span></div>
-                    <h3>{{ $ourCard['name'] }}</h3>
-                    <dl>
-                        @foreach ($ourCard['rows'] as [$cmpLabel, $cmpValue])
-                            <div><dt>{{ $cmpLabel }}</dt><dd>{{ $cmpValue }}</dd></div>
-                        @endforeach
-                    </dl>
-                    <div class="os-cmp-pick">
-                        <p><strong>Pick it when</strong> you want ticketing and a public calendar in one app that runs on the PHP hosting most people already have, or hosted with no server at all.</p>
-                    </div>
-                </article>
-                @foreach ($otherCards as $cmpCard)
-                    <article class="os-way" data-reveal>
-                        <h3>{{ $cmpCard['name'] }}</h3>
-                        <dl>
-                            @foreach ($cmpCard['rows'] as [$cmpLabel, $cmpValue])
-                                <div><dt>{{ $cmpLabel }}</dt><dd>{{ $cmpValue }}</dd></div>
-                            @endforeach
-                        </dl>
-                        <div class="os-cmp-pick">
-                            <p><strong>Pick it when</strong> {{ $cmpCard['pick'] }}</p>
-                            <a href="{{ marketing_url($cmpCard['path']) }}" class="hp-more">
-                                {{ $cmpCard['name'] }} compared
-                                <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
-                            </a>
-                        </div>
-                    </article>
-                @endforeach
-            </div>
-            <div class="os-also" data-reveal>
-                <h3 class="os-also-h">Also searched for</h3>
-                <ul>
-                    @foreach ($alsoProjects as $also)
-                        <li>
-                            <b><a href="{{ $also['url'] }}" target="_blank" rel="noopener noreferrer">{{ $also['name'] }}</a></b>
-                            <span class="os-also-meta">{{ $also['short'][0] }} · {{ $also['short'][1] }}</span>
-                            <p>{{ $also['focus'] }}. {{ $also['licence'] === $also['short'][0] ? '' : $also['licence'].'. ' }}Tickets: {{ lcfirst($also['tickets']) }}. <strong>Pick it when</strong> {{ $also['pick'] }}</p>
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-            <p class="os-cmp-foot" data-reveal>
-                Read from each project's own website and repository in {{ $alternativesChecked }}. The cards with a link summarise a full comparison, set out feature by feature. The other projects change too: check their own documentation before you commit to a server.
-            </p>
         </div>
     </section>
 

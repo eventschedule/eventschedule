@@ -18,76 +18,6 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Embed-calendar "The Paste" styles.
-
-           THE CONCEPT. An embed is a transplant: one line leaves this
-           product and lives in a document somebody else owns. So the
-           page is built out of the two objects that transaction has -
-           the SLIP you copied, and the RECTANGLE it reserves in the
-           host page - and the product argument is the same sentence as
-           the metaphor: you paste once, and the rectangle is never out
-           of date again.
-
-           DEVICES THIS PAGE MUST NOT BUILD. /open-source owns "View
-           source": quotations of the app's own code with line numbers,
-           a marked line and path chips. /for-ai-agents owns "The Console": a request/response
-           ledger, a block-cursor status line and an always-dark code
-           surface. /selfhost owns "The Terminal" with window chrome.
-           So there is no gutter of line numbers, no +/- diff, no fake
-           browser bar with three traffic lights (the first-wave version
-           of this page had one, and it was a costume), and the code
-           surface here goes the OTHER way: it is white in both colour
-           modes, because it is a slip of paper you carry, not a
-           terminal.
-
-           MATERIAL / FIXED OBJECT. .es-paste-slip renders identically
-           with .dark on and off, and so does .es-paste-band. Verify
-           with --bands=.es-paste-band,.es-paste-slip (expect 0 diffs).
-           Nothing inside either one may use a `dark:` utility or a
-           shared class that carries its own .dark rule in
-           marketing.css, so .grid-overlay, .animate-shimmer,
-           .es-claim:focus-within and .es-paste-btn get band-scoped
-           overrides AFTER the base rules, .es-paste-plan gets a
-           slip-scoped one, and .es-aurora / .glass are never used
-           inside a band (they flip opacity and cannot be pinned).
-
-           COLOUR. The hue family stays what this page already had -
-           blue - but it is spent as a SELECTION HIGHLIGHT rather than
-           as gradient heading text, because a paste starts life as
-           selected text. #0b4fc7 (6.29 on the cool ground) and #9cc0ff
-           (11.6 on the ink ground). Deliberately not the shared brand
-           ramp #4E81FA -> #0EA5E9 -> #22D3EE, and deliberately not the
-           near-monochrome #1e40af / #8fb3ff that /open-source carried
-           until its 2026-10 rebuild. No cyan or
-           sky stop: /for-djs, /for-venues and /for-dance-groups hold
-           those.
-
-           MUTED INK. Never text-gray-500 here: #6b7280 measures 4.83 on
-           pure white but only ~4.4 on this page's tinted ground. Use
-           .es-paste-muted (6.76 on the ground, 7.6 on a white card),
-           .es-paste-dim inside a fixed-dark band (6.79), and
-           .es-paste-slip-dim on the always-white slip (5.99).
-
-           NO ARBITRARY-VALUE TAILWIND for anything design-critical: the
-           build is not run during this campaign, so a class that is not
-           already in public/build/assets/marketing-app-*.css silently
-           does nothing. Every colour and material below is a real rule.
-
-           BLADE RULE: no @supports() probe with a "#" hex in the
-           condition - it breaks compilation of every later
-           parenthesized directive.
-           ============================================================== */
-
-        /* --- Ground and ink ------------------------------------------- */
-        .es-paste-page { background-color: #eef1f6; color: #111722; }
-        .dark .es-paste-page { background-color: #0a0e14; color: #e6ecf5; }
-        .es-paste-ink { color: #111722; }
-        .dark .es-paste-ink { color: #e6ecf5; }
-        .es-paste-muted { color: #4a5462; }
-        .dark .es-paste-muted { color: #98a4b6; }
-        .es-paste-accent { color: #0b4fc7; }
-        .dark .es-paste-accent { color: #9cc0ff; }
         .es-paste-mono {
             font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
             font-variant-numeric: tabular-nums;
@@ -100,7 +30,6 @@
         .es-paste-rule { border-top: 1px solid rgba(17, 23, 34, 0.08); }
         .dark .es-paste-rule { border-top-color: rgba(230, 236, 245, 0.08); }
         .es-paste-xs { font-size: 0.62rem; }
-        .es-paste-track { letter-spacing: 0.24em; }
 
         /* --- THE SIGNATURE: the accent is a selection highlight behind a
                run of words, not a gradient. A paste begins as a
@@ -115,14 +44,6 @@
             box-decoration-break: clone;
         }
         .dark .es-paste-sel { background-color: #1c4b96; color: #e8f0ff; }
-
-        /* --- Cards ---------------------------------------------------- */
-        .es-paste-card {
-            background-color: #ffffff;
-            border: 1px solid rgba(17, 23, 34, 0.12);
-            border-radius: 1rem;
-        }
-        .dark .es-paste-card { background-color: #121926; border-color: rgba(230, 236, 245, 0.12); }
 
         /* --- The host document: someone else's page, with a rectangle
                reserved in the middle of it. This one DOES flip with the
@@ -172,7 +93,7 @@
         }
         .dark .es-paste-slot { background-color: #141d2d; }
         .es-paste-ants {
-            --es-ant: rgba(11, 79, 199, 0.9);
+            --es-ant: rgba(31, 80, 220, 0.9);
             background-image:
                 repeating-linear-gradient(90deg, var(--es-ant) 0 7px, rgba(0, 0, 0, 0) 7px 14px),
                 repeating-linear-gradient(90deg, var(--es-ant) 0 7px, rgba(0, 0, 0, 0) 7px 14px),
@@ -183,7 +104,7 @@
             background-repeat: no-repeat;
             animation: es-paste-march 1.6s linear infinite;
         }
-        .dark .es-paste-ants { --es-ant: rgba(156, 192, 255, 0.9); }
+        .dark .es-paste-ants { --es-ant: rgba(149, 179, 255, 0.9); }
         @keyframes es-paste-march {
             to { background-position: 14px 0, -14px 100%, 0 -14px, 100% 14px; }
         }
@@ -199,7 +120,7 @@
         }
         .es-paste-slip-ink { color: #111722; }
         .es-paste-slip-dim { color: #5a6473; }
-        .es-paste-slip-accent { color: #0b4fc7; }
+        .es-paste-slip-accent { color: #1f50dc; }
         .es-paste-slip-rule { border-top: 1px solid rgba(17, 23, 34, 0.1); }
         .es-paste-slip-code {
             font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -213,39 +134,11 @@
         .es-paste-slip .es-paste-sel,
         .dark .es-paste-slip .es-paste-sel { background-color: #c9dcff; color: #0d1727; }
         .es-paste-tilt { transform: rotate(-1.1deg); }
-
-        /* --- Fixed-dark band ----------------------------------------- */
-        .es-paste-band {
-            background-color: #101724;
-            background-image: radial-gradient(120% 100% at 50% 0%, #16202f 0%, #0d1420 55%, #070a10 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(230, 236, 245, 0.05);
-        }
         /* Inks for the fixed-dark surfaces. No `dark:` twin on purpose. */
         .es-paste-bright { color: #e6ecf5; }
         .es-paste-dim { color: #9aa7ba; }
-        .es-paste-lit { color: #9cc0ff; }
         /* Shared classes that flip with the colour mode, pinned inside a band. */
-        .es-paste-band .es-paste-sel { background-color: #1c4b96; color: #e8f0ff; }
-        .es-paste-band .es-paste-card { background-color: #121926; border-color: rgba(230, 236, 245, 0.12); }
-        .es-paste-band .es-paste-btn {
-            background-color: #9cc0ff;
-            color: #0a1020;
-            box-shadow: 0 18px 36px -14px rgba(11, 79, 199, 0.55);
-        }
-        .es-paste-band .es-paste-btn:hover { background-color: #bdd6ff; box-shadow: 0 22px 44px -14px rgba(11, 79, 199, 0.62); }
-        .es-paste-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(230, 236, 245, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(230, 236, 245, 0.05) 1px, transparent 1px);
-        }
-        .es-paste-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-paste-band .es-claim:focus-within {
-            border-color: rgba(156, 192, 255, 0.75);
-            box-shadow: 0 0 0 4px rgba(156, 192, 255, 0.22);
-        }
+        .hp-night .es-paste-sel { background-color: #1c4b96; color: #e8f0ff; }
         /* Ambient light inside a band, authored here rather than with
            .es-aurora, which flips its opacity with the colour mode. */
         .es-paste-glow {
@@ -254,30 +147,6 @@
             filter: blur(90px);
             pointer-events: none;
         }
-
-        /* --- Section mark: the reserved-slot glyph, then the number --- */
-        .es-paste-mark {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.55rem;
-            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-            font-size: 0.7rem;
-            font-weight: 800;
-            letter-spacing: 0.24em;
-            text-transform: uppercase;
-            color: #4a5462;
-        }
-        .es-paste-mark::before {
-            content: "";
-            flex: none;
-            width: 1.15rem; height: 0.7rem;
-            border: 2px dashed #0b4fc7;
-            border-radius: 2px;
-        }
-        .dark .es-paste-mark { color: #98a4b6; }
-        .dark .es-paste-mark::before { border-color: #9cc0ff; }
-        .es-paste-band .es-paste-mark { color: #9aa7ba; }
-        .es-paste-band .es-paste-mark::before { border-color: #9cc0ff; }
 
         /* --- Chips --------------------------------------------------- */
         .es-paste-chip {
@@ -291,8 +160,6 @@
             color: #4a5462;
             font-size: 0.74rem;
             font-weight: 600;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
         }
         .dark .es-paste-chip {
             border-color: rgba(230, 236, 245, 0.16);
@@ -309,18 +176,16 @@
             border-radius: 0.25rem;
             font-size: 0.62rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            border: 1px solid rgba(11, 79, 199, 0.4);
-            color: #0b4fc7;
+            border: 1px solid rgba(31, 80, 220, 0.4);
+            color: #1f50dc;
         }
-        .dark .es-paste-plan { border-color: rgba(156, 192, 255, 0.42); color: #9cc0ff; }
+        .dark .es-paste-plan { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; }
         .es-paste-plan-pro { border-color: rgba(17, 23, 34, 0.35); color: #111722; }
         .dark .es-paste-plan-pro { border-color: rgba(230, 236, 245, 0.38); color: #e6ecf5; }
         /* The slip is white in both modes, so the plan pill on it must not take the
-           dark-mode ink (#9cc0ff measures 1.84 on white). Pinned after the base rules. */
+           dark-mode ink (#95b3ff measures 1.84 on white). Pinned after the base rules. */
         .es-paste-slip .es-paste-plan,
-        .dark .es-paste-slip .es-paste-plan { border-color: rgba(11, 79, 199, 0.4); color: #0b4fc7; }
+        .dark .es-paste-slip .es-paste-plan { border-color: rgba(31, 80, 220, 0.4); color: #1f50dc; }
 
         /* --- The ledger: what travels with the line, what stays behind.
                Lives only inside the fixed-dark band, so its marks carry
@@ -337,7 +202,7 @@
             margin-top: 0.4rem;
             width: 0.6rem; height: 0.6rem;
             border-radius: 2px;
-            background: #9cc0ff;
+            background: #95b3ff;
         }
         .es-paste-out {
             flex: none;
@@ -363,66 +228,17 @@
             padding-top: 0;
             font-size: 0.7rem;
             font-weight: 800;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
             color: #4a5462;
         }
         .dark .es-paste-table thead th { color: #98a4b6; }
 
-        /* --- Links and buttons -------------------------------------- */
-        .es-paste-link { color: #0b4fc7; }
-        .es-paste-link:hover { color: #111722; }
-        .dark .es-paste-link { color: #9cc0ff; }
-        .dark .es-paste-link:hover { color: #e6ecf5; }
-
-        .es-paste-btn {
-            background-color: #0b4fc7;
-            color: #ffffff;
-            box-shadow: 0 18px 36px -14px rgba(11, 79, 199, 0.55);
-        }
-        .es-paste-btn:hover { background-color: #093fa2; box-shadow: 0 22px 44px -14px rgba(11, 79, 199, 0.62); }
-        .dark .es-paste-btn { background-color: #9cc0ff; color: #0a1020; }
-        .dark .es-paste-btn:hover { background-color: #bdd6ff; }
-
-        /* --- Card hover ---------------------------------------------- */
-        .es-paste-hover:hover { border-color: rgba(11, 79, 199, 0.45); }
-        .dark .es-paste-hover:hover { border-color: rgba(156, 192, 255, 0.45); }
-        .es-paste-hover:hover .es-paste-hover-title,
-        .es-paste-hover:hover .es-paste-hover-arrow { color: #0b4fc7; }
-        .dark .es-paste-hover:hover .es-paste-hover-title,
-        .dark .es-paste-hover:hover .es-paste-hover-arrow { color: #9cc0ff; }
-
         /* --- Shared-system recolours (brand blue by default) --------- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(11, 79, 199, 0.13), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.13), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(156, 192, 255, 0.12), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.12), transparent 60%);
         }
-        .es-dot:hover .es-dot-pip { background-color: rgba(11, 79, 199, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(156, 192, 255, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #0b4fc7; }
-        .dark .es-dot.is-active .es-dot-pip { background: #9cc0ff; }
-        /* Dot-nav tooltip. dark:bg-[#121926] is not in the built stylesheet, so
-           the tooltip kept its white ground under gray-300 ink in dark mode and
-           measured 1.47:1. Real rules in both modes instead. */
-        .es-paste-tip { background-color: #ffffff; border-color: rgba(17, 23, 34, 0.12); color: #374151; }
-        .dark .es-paste-tip { background-color: #121926; border-color: rgba(230, 236, 245, 0.14); color: #d1d5db; }
-
-        /* --- Focus rings. No border-radius here: setting it would change
-               the element's own shape on focus. ------------------- */
-        #es-paste-page a:focus-visible,
-        #es-paste-page summary:focus-visible,
-        #es-paste-page button:focus-visible {
-            outline: 2px solid #0b4fc7;
-            outline-offset: 3px;
-        }
-        .dark #es-paste-page a:focus-visible,
-        .dark #es-paste-page summary:focus-visible,
-        .dark #es-paste-page button:focus-visible { outline-color: #9cc0ff; }
-        .es-paste-band a:focus-visible,
-        .es-paste-band summary:focus-visible,
-        .es-paste-band button:focus-visible { outline-color: #9cc0ff !important; }
 
         @media (prefers-reduced-motion: reduce) {
             .es-paste-ants { animation: none !important; }
@@ -499,20 +315,9 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'Embed a calendar'],
-            ['steps', 'How to embed it'],
-            ['line', 'The iframe code'],
-            ['tag', 'Options'],
-            ['travels', 'What it shows'],
-            ['live', 'Live demo'],
-            ['plans', 'What it costs'],
-            ['faq', 'Questions'],
-            ['claim', 'Paste it'],
-        ];
     @endphp
 
-    <div id="es-paste-page" class="es-paste-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the slip landing in someone else's page             -->
@@ -528,18 +333,18 @@
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
                 <div>
-                    <h1 class="es-balance es-paste-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
-                            <svg aria-hidden="true" class="h-5 w-5 es-paste-accent" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                            <svg aria-hidden="true" class="h-5 w-5 hp-accent" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                             </svg>
-                            <span class="es-paste-muted text-sm font-medium tracking-wide">Embed an event calendar, free</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">Embed an event calendar, free</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Add your event calendar</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">to any website with <span class="es-paste-accent">one iframe.</span></span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">to any website with <span class="hp-accent">one iframe.</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-paste-muted mb-8 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-8 max-w-xl text-lg sm:text-xl">
                         To embed a calendar on your website, copy the code from Embed Schedule and paste it into your page: <span class="es-paste-sel es-paste-mono">one iframe tag</span> that works in WordPress, Squarespace, Wix, Webflow or plain HTML. It is free on every plan, needs no plugin, and stays up to date by itself, because the frame reads your live schedule every time it loads.
                     </p>
 
@@ -550,7 +355,7 @@
                     </div>
 
                     <div class="es-fade-up es-d-3 flex flex-col items-start gap-4 sm:flex-row">
-                        <a href="{{ app_url('/sign_up') }}" class="es-paste-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             Start for free
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -575,7 +380,7 @@
                             <span class="es-paste-bar" style="width: 3rem;"></span>
                             <span class="es-paste-bar" style="width: 2.2rem;"></span>
                             <span class="es-paste-bar" style="width: 2.6rem;"></span>
-                            <span class="es-paste-mono es-paste-muted ms-auto text-[0.6rem] tracking-tight">your-website.com/events</span>
+                            <span class="es-paste-mono hp-muted ms-auto text-[0.6rem] tracking-tight">your-website.com/events</span>
                         </div>
                         <div class="p-5 sm:p-6">
                             <div class="es-paste-bar es-paste-bar-head mb-4" style="width: 44%;"></div>
@@ -583,8 +388,8 @@
                             <div class="es-paste-bar mb-6" style="width: 74%;"></div>
 
                             <div class="es-paste-slot es-paste-ants flex h-40 items-end justify-between p-3 sm:h-48">
-                                <span class="es-paste-mono es-paste-accent text-[0.6rem] font-bold uppercase tracking-widest">width 100%</span>
-                                <span class="es-paste-mono es-paste-accent text-[0.6rem] font-bold uppercase tracking-widest">height 800</span>
+                                <span class="es-paste-mono hp-accent text-[0.6rem] font-bold uppercase tracking-widest">width 100%</span>
+                                <span class="es-paste-mono hp-accent text-[0.6rem] font-bold uppercase tracking-widest">height 800</span>
                             </div>
 
                             <div class="es-paste-bar mb-2 mt-6" style="width: 88%;"></div>
@@ -609,11 +414,10 @@
     <section id="steps" class="scroll-mt-24 es-paste-rule py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-paste-mark mb-6" data-reveal><span>01 &middot; how to</span></div>
-                <h2 class="es-balance es-paste-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
                     How to embed a calendar <span class="es-paste-sel">on your website</span>
                 </h2>
-                <p class="es-paste-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Three steps, about two minutes, and nothing to install.
                 </p>
             </div>
@@ -624,10 +428,10 @@
                     ['02', 'Paste it into your page', 'Put the code wherever the calendar belongs, in any block that accepts HTML or an embed. The builders below show where that is.'],
                     ['03', 'Leave it alone', 'The code never changes. Add an event, move a date or cancel a night, and the calendar on your site is already correct.'],
                 ] as [$stepNum, $stepTitle, $stepBody])
-                    <div class="es-paste-card flex flex-col p-7" data-reveal="panel">
-                        <div class="es-paste-accent es-paste-mono mb-3 text-2xl font-black">{{ $stepNum }}</div>
-                        <h3 class="es-paste-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
-                        <p class="es-paste-muted text-sm leading-relaxed">{{ $stepBody }}</p>
+                    <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                        <div class="hp-accent es-paste-mono mb-3 text-2xl font-black">{{ $stepNum }}</div>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $stepBody }}</p>
                     </div>
                 @endforeach
             </div>
@@ -637,10 +441,10 @@
                  the name of the block each builder takes raw HTML in, nothing about their plans:
                  the WordPress caveats are sourced on /wordpress-event-calendar, which this links. --}}
             <div class="mx-auto mt-16 mb-8 max-w-3xl text-center">
-                <h3 class="es-balance es-paste-ink text-2xl font-black tracking-tight md:text-3xl" data-reveal>
+                <h3 class="es-balance hp-ink text-2xl font-black tracking-tight md:text-3xl" data-reveal>
                     Adding the calendar to WordPress, Squarespace, Wix and the rest
                 </h3>
-                <p class="es-paste-muted mt-4" data-reveal>
+                <p class="hp-muted mt-4" data-reveal>
                     Every website builder has one block that takes raw HTML, and that is where the iframe goes.
                 </p>
             </div>
@@ -654,9 +458,9 @@
                     ['Google Sites', 'Choose Insert, then Embed, switch to the Embed code tab, and paste the tag.', null],
                     ['Any other page', 'Paste the tag into the HTML where the calendar should sit. A builder that offers an HTML, code or embed block takes it the same way.', null],
                 ] as [$builder, $builderHow, $builderLink])
-                    <div class="es-paste-card flex flex-col p-6" data-reveal="panel">
-                        <h4 class="es-paste-ink mb-2 font-bold">{{ $builder }}</h4>
-                        <p class="es-paste-muted text-sm leading-relaxed">{{ $builderHow }}</p>
+                    <div class="hp-tile flex flex-col p-6" data-reveal="panel">
+                        <h4 class="hp-ink mb-2 font-bold">{{ $builder }}</h4>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $builderHow }}</p>
                         @if ($builderLink)
                             <p class="mt-auto pt-4 text-sm">
                                 <x-link href="{{ $builderLink['href'] }}">{{ $builderLink['label'] }}</x-link>
@@ -678,11 +482,10 @@
     <section id="line" class="scroll-mt-24 es-paste-rule py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-paste-mark mb-6" data-reveal><span>02 &middot; the code</span></div>
-                <h2 class="es-balance es-paste-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                     The iframe code, <span class="es-paste-sel">in full.</span>
                 </h2>
-                <p class="es-paste-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     This is everything that goes into your page, as the Embed Schedule panel hands it to you.
                 </p>
             </div>
@@ -721,9 +524,9 @@
                         ['height="800"', 'Where it starts. The script fits the frame to the calendar from there; without it, give it room or let it scroll.'],
                         ['embed.js', 'A few kilobytes, loaded without holding up your page. Choose "Open the event\'s page in a new tab" in the Embed dialog and the code comes without it.'],
                     ] as [$part, $why])
-                        <div class="es-paste-card p-5" data-reveal>
-                            <code class="es-paste-mono es-paste-accent text-sm font-bold">{{ $part }}</code>
-                            <p class="es-paste-muted mt-2 text-sm leading-relaxed">{{ $why }}</p>
+                        <div class="hp-tile p-5" data-reveal>
+                            <code class="es-paste-mono hp-accent text-sm font-bold">{{ $part }}</code>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $why }}</p>
                         </div>
                     @endforeach
                 </div>
@@ -737,16 +540,15 @@
     <section id="tag" class="scroll-mt-24 es-paste-rule py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-paste-mark mb-6" data-reveal><span>03 &middot; options</span></div>
-                <h2 class="es-balance es-paste-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
                     Embed options live <span class="es-paste-sel">in the iframe URL.</span>
                 </h2>
-                <p class="es-paste-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Everything you can change about the embedded calendar is an attribute of the tag or a parameter on its URL. There is no settings screen on your side, and nothing to keep in sync.
                 </p>
             </div>
 
-            <div class="es-paste-card overflow-x-auto p-5 sm:p-7" data-reveal="panel">
+            <div class="hp-tile overflow-x-auto p-5 sm:p-7" data-reveal="panel">
                 <table class="es-paste-table">
                     <caption class="sr-only">Attributes of the iframe tag and query parameters of the embed URL, with what each one does</caption>
                     <thead>
@@ -759,14 +561,14 @@
                     <tbody>
                         @foreach ($knobs as [$token, $example, $effect])
                             <tr>
-                                <th scope="row" class="es-paste-mono es-paste-accent whitespace-nowrap font-bold">{{ $token }}</th>
-                                <td class="es-paste-mono es-paste-muted hidden whitespace-nowrap sm:table-cell">{{ $example }}</td>
-                                <td class="es-paste-muted">{{ $effect }}</td>
+                                <th scope="row" class="es-paste-mono hp-accent whitespace-nowrap font-bold">{{ $token }}</th>
+                                <td class="es-paste-mono hp-muted hidden whitespace-nowrap sm:table-cell">{{ $example }}</td>
+                                <td class="hp-muted">{{ $effect }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
-                <p class="es-paste-muted mt-5 text-xs leading-relaxed">
+                <p class="hp-muted mt-5 text-xs leading-relaxed">
                     Parameters go on the <code class="es-paste-mono">src</code> URL, after <code class="es-paste-mono">?embed=true</code>. The language switcher is hidden inside a frame, which is why the language is set with <code class="es-paste-mono">?lang=</code>.
                 </p>
             </div>
@@ -777,7 +579,7 @@
     <!-- 4. What travels with the line, what stays behind (dark band) -->
     <!-- ============================================================ -->
     <section id="travels" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-paste-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="es-paste-glow" style="width: 560px; height: 560px; left: 8%; top: -140px; background: radial-gradient(circle at 40% 40%, rgba(28, 75, 150, 0.5), rgba(28, 75, 150, 0) 65%);"></div>
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
@@ -785,7 +587,6 @@
 
             <div class="relative z-10 mx-auto max-w-6xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-paste-mark mb-6" data-reveal><span>04 &middot; what it shows</span></div>
                     <h2 class="es-balance es-paste-bright text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                         What the embedded calendar shows, and <span class="es-paste-sel">what it leaves out.</span>
                     </h2>
@@ -795,10 +596,10 @@
                 </div>
 
                 <div class="grid gap-6 lg:grid-cols-2" data-reveal-group="90">
-                    <div class="es-paste-card p-6 sm:p-8" data-reveal="panel">
+                    <div class="hp-tile p-6 sm:p-8" data-reveal="panel">
                         <div class="mb-1 flex items-center gap-3">
                             <span class="es-paste-in"></span>
-                            <h3 class="es-paste-lit es-paste-mono text-xs font-bold uppercase es-paste-track">In the frame</h3>
+                            <h3 class="hp-lit es-paste-mono text-xs font-bold uppercase">In the frame</h3>
                         </div>
                         <div class="mt-4">
                             @foreach ($travels as [$inTitle, $inBody])
@@ -813,10 +614,10 @@
                         </div>
                     </div>
 
-                    <div class="es-paste-card p-6 sm:p-8" data-reveal="panel">
+                    <div class="hp-tile p-6 sm:p-8" data-reveal="panel">
                         <div class="mb-1 flex items-center gap-3">
                             <span class="es-paste-out"></span>
-                            <h3 class="es-paste-dim es-paste-mono text-xs font-bold uppercase es-paste-track">Left out</h3>
+                            <h3 class="es-paste-dim es-paste-mono text-xs font-bold uppercase">Left out</h3>
                         </div>
                         <div class="mt-4">
                             @foreach ($staysBehind as [$outTitle, $outBody])
@@ -841,16 +642,15 @@
     <section id="live" class="scroll-mt-24 es-paste-rule py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-paste-mark mb-6" data-reveal><span>05 &middot; live demo</span></div>
-                <h2 class="es-balance es-paste-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                     An embedded calendar, <span class="es-paste-sel">live on this page.</span>
                 </h2>
-                <p class="es-paste-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Not a screenshot: a demo schedule in an ordinary iframe, with the same script beside it, pasted in the way you would paste it into your site.
                 </p>
             </div>
 
-            <div class="es-paste-card p-3 sm:p-4" data-reveal="panel">
+            <div class="hp-tile p-3 sm:p-4" data-reveal="panel">
                 <div class="es-paste-slot es-paste-ants overflow-hidden p-1.5">
                     <iframe src="{{ $demoUrl }}?embed=true&amp;events=onsite"
                             width="100%" height="800" loading="lazy"
@@ -862,8 +662,8 @@
                     <script src="{{ app_url('/embed.js') }}" async {!! nonce_attr() !!}></script>
                 </div>
                 <div class="mt-3 flex flex-wrap items-center justify-between gap-3 px-1">
-                    <span class="es-paste-mono es-paste-muted text-[0.65rem] uppercase tracking-widest">iframe &middot; width 100% &middot; height 800</span>
-                    <a href="{{ $demoUrl }}" target="_blank" rel="noopener" class="es-paste-link inline-flex items-center gap-1 text-sm font-medium hover:underline">
+                    <span class="es-paste-mono hp-muted text-[0.65rem] uppercase tracking-widest">iframe &middot; width 100% &middot; height 800</span>
+                    <a href="{{ $demoUrl }}" target="_blank" rel="noopener" class="hp-link inline-flex items-center gap-1 text-sm font-medium hover:underline">
                         View the full schedule
                         <svg aria-hidden="true" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
@@ -872,7 +672,7 @@
                 </div>
             </div>
 
-            <p class="es-paste-muted mx-auto mt-6 max-w-2xl text-center text-sm leading-relaxed" data-reveal>
+            <p class="hp-muted mx-auto mt-6 max-w-2xl text-center text-sm leading-relaxed" data-reveal>
                 Try a date. The event opens over this page, as it would over yours, and closes back to it. Tickets and registration open in a new tab, on a secure page.
             </p>
         </div>
@@ -884,57 +684,56 @@
     <section id="plans" class="scroll-mt-24 es-paste-rule py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-paste-mark mb-6" data-reveal><span>06 &middot; the price</span></div>
-                <h2 class="es-balance es-paste-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
                     The calendar embed is <span class="es-paste-sel">free.</span>
                 </h2>
-                <p class="es-paste-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     There are two embeds in Event Schedule, and they are easy to mix up.
                 </p>
             </div>
 
             <div class="grid gap-4 md:grid-cols-3" data-reveal-group="90">
-                <div class="es-paste-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex items-center gap-2">
                         <span class="es-paste-plan">Free</span>
-                        <span class="es-paste-muted es-paste-mono text-[0.65rem] uppercase tracking-widest">all plans</span>
+                        <span class="hp-muted es-paste-mono text-[0.65rem] uppercase tracking-widest">all plans</span>
                     </div>
-                    <h3 class="es-paste-ink mb-2 text-lg font-bold">The calendar embed</h3>
-                    <p class="es-paste-muted text-sm leading-relaxed">This page. Free on every plan, with no limit on how many sites you paste it into, and free on selfhosted installs too.</p>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">The calendar embed</h3>
+                    <p class="hp-muted text-sm leading-relaxed">This page. Free on every plan, with no limit on how many sites you paste it into, and free on selfhosted installs too.</p>
                 </div>
 
-                <div class="es-paste-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex items-center gap-2">
                         <span class="es-paste-plan es-paste-plan-pro">Pro</span>
-                        <span class="es-paste-muted es-paste-mono text-[0.65rem] uppercase tracking-widest">the other one</span>
+                        <span class="hp-muted es-paste-mono text-[0.65rem] uppercase tracking-widest">the other one</span>
                     </div>
-                    <h3 class="es-paste-ink mb-2 text-lg font-bold">The ticket widget</h3>
-                    <p class="es-paste-muted mb-4 text-sm leading-relaxed">A different tag for a different job: it puts the form itself on your page, rather than a calendar that links to it. The RSVP version is free on every plan; putting the ticket purchase form on your page is the Pro half.</p>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">The ticket widget</h3>
+                    <p class="hp-muted mb-4 text-sm leading-relaxed">A different tag for a different job: it puts the form itself on your page, rather than a calendar that links to it. The RSVP version is free on every plan; putting the ticket purchase form on your page is the Pro half.</p>
                     <div class="mt-auto">
                         <x-link href="{{ marketing_url('/features/embed-tickets') }}">Embed tickets</x-link>
                     </div>
                 </div>
 
-                <div class="es-paste-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex items-center gap-2">
                         <span class="es-paste-plan">Free</span>
-                        <span class="es-paste-muted es-paste-mono text-[0.65rem] uppercase tracking-widest">selfhosted</span>
+                        <span class="hp-muted es-paste-mono text-[0.65rem] uppercase tracking-widest">selfhosted</span>
                     </div>
-                    <h3 class="es-paste-ink mb-2 text-lg font-bold">On your own server</h3>
-                    <p class="es-paste-muted text-sm leading-relaxed">The same tag, with your install's own address in it instead of a subdomain. The embed is not gated on a plan, a licence key or a site count.</p>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">On your own server</h3>
+                    <p class="hp-muted text-sm leading-relaxed">The same tag, with your install's own address in it instead of a subdomain. The embed is not gated on a plan, a licence key or a site count.</p>
                 </div>
             </div>
 
             <div class="mt-10 grid gap-4 md:grid-cols-3" data-reveal-group="90">
-                <div class="es-paste-card p-6 md:col-span-1" data-reveal>
-                    <h3 class="es-paste-ink mb-1 text-base font-bold">Popular with</h3>
-                    <p class="es-paste-muted text-sm">The people who already have a website and just want the dates on it.</p>
+                <div class="hp-tile p-6 md:col-span-1" data-reveal>
+                    <h3 class="hp-ink mb-1 text-base font-bold">Popular with</h3>
+                    <p class="hp-muted text-sm">The people who already have a website and just want the dates on it.</p>
                 </div>
                 @foreach ([['/for-venues', 'Venues', 'One page for the whole room\'s programme, pasted into the site you already run.'], ['/for-libraries', 'Libraries', 'Story times, clubs and talks on the branch page, without a web team in the loop.']] as [$popHref, $popName, $popBlurb])
-                    <a href="{{ marketing_url($popHref) }}" class="es-paste-card es-paste-hover group flex flex-col p-6 transition-all duration-200 hover:shadow-md" data-reveal>
-                        <span class="es-paste-hover-title es-paste-ink mb-2 text-base font-bold transition-colors">For {{ $popName }}</span>
-                        <span class="es-paste-muted mb-4 text-sm leading-relaxed">{{ $popBlurb }}</span>
-                        <span class="es-paste-hover-arrow es-paste-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-widest transition-colors">
+                    <a href="{{ marketing_url($popHref) }}" class="hp-tile hp-lift group flex flex-col p-6 transition-all duration-200 hover:shadow-md" data-reveal>
+                        <span class="hp-lift-title hp-ink mb-2 text-base font-bold transition-colors">For {{ $popName }}</span>
+                        <span class="hp-muted mb-4 text-sm leading-relaxed">{{ $popBlurb }}</span>
+                        <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-widest transition-colors">
                             Read more
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
@@ -950,7 +749,7 @@
     <!-- ============================================================ -->
     <section class="es-paste-rule py-20">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-paste-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
             <div class="space-y-3" data-reveal-group="70">
                 <div data-reveal>
                     <x-feature-link-card
@@ -1010,7 +809,7 @@
                 </div>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-paste-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 w-4 h-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1028,24 +827,23 @@
     <section id="faq" class="scroll-mt-24 es-paste-rule py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <div class="es-paste-mark mb-6" data-reveal><span>07 &middot; questions</span></div>
-                <h2 class="es-balance es-paste-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-paste-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     What people ask before they put a calendar on their website.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-paste-card es-paste-hover group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-paste-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-paste-accent es-paste-mono flex-none text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-paste-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-paste-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-tile hp-lift group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent es-paste-mono flex-none text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-paste-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1057,18 +855,18 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-paste-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="es-paste-glow" style="width: 620px; height: 620px; left: 50%; margin-left: -310px; top: -220px; background: radial-gradient(circle at 50% 50%, rgba(28, 75, 150, 0.55), rgba(28, 75, 150, 0) 62%);"></div>
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                 </div>
 
                 <div class="relative z-10">
-                    <p class="es-paste-lit es-paste-mono mb-4 text-xs font-bold uppercase tracking-[0.3em]">Free on every plan</p>
+                    <p class="hp-lit es-paste-mono mb-4 text-xs font-bold uppercase tracking-[0.3em]">Free on every plan</p>
                     <h2 class="es-balance es-paste-bright mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight md:text-5xl">
                         Claim a schedule, <span class="es-paste-sel">embed it today.</span>
                     </h2>
-                    <p class="es-paste-dim mx-auto mb-10 max-w-2xl text-lg sm:text-xl">
+                    <p class="hp-muted mx-auto mb-10 max-w-2xl text-lg sm:text-xl">
                         Add your first event and paste the code into the site you already have. Nothing to install, and nothing to keep in sync.
                     </p>
 
@@ -1077,9 +875,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-paste-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get started free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1090,26 +888,13 @@
                         </a>
                     </div>
 
-                    <p class="es-paste-dim mt-6 text-sm">No credit card required</p>
+                    <p class="hp-muted mt-6 text-sm">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-paste-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <x-marketing.related-pages />

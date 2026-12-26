@@ -18,92 +18,8 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Installments "The Standing Order" styles.
-
-           CONCEPT: THE DATED SCHEDULE, AGREED IN ADVANCE. The thing that
-           makes this feature trustworthy is that nothing about it is a
-           surprise: the buyer sees every date and every amount before
-           they agree, and then those exact dates and amounts happen. So
-           the page is that schedule - a short column of dated rows, the
-           first one settled and the rest waiting - and every section
-           adds one more thing that is decided up front rather than
-           later.
-
-           WHY NOT A CALENDAR OR A PROGRESS BAR. A calendar pictures
-           choice, and there is none here: the dates follow from the
-           checkout date. A progress bar pictures completion, which is
-           the seller's view; the reason to buy is the BUYER's view, and
-           what they want is the list.
-
-           DELIBERATELY NOT: /features/check-in owns the live count and
-           its progress track; /stripe owns "The Payout";
-           /invoiceninja owns "The Ledger"; /features/promo-codes owns
-           the receipt and its order lines; /features/passes owns the
-           punch card and its count.
-
-           THE STATEMENT IS A PHYSICAL OBJECT, so .es-inst-statement is
-           FIXED in both colour modes.
-
-           COLOUR: blue-900, the deep end of the brand family, and the
-           reasoning is documented rather than hidden. Three feature
-           pages already spend blue at 600-800 (/features/gift-cards
-           #1b45c4, /features/allocated-seating #1d4ed8,
-           /features/embed-tickets #11429b) and none of them is reachable
-           from this page. Everything else in the ticketing family is
-           taken - sky, teal, emerald, amber, red, green, achromatic -
-           and violet is banned, so the honest choice is a documented
-           shade of the house colour rather than an invented ninth hue.
-           Identity is carried by the STRUCTURE, a dated column, not by
-           the accent.
-
-           Measured against the grounds this page actually paints:
-             light ground #f4f5f8: ink #0f1219 17.19, muted #4b5563 6.93,
-                                   accent #1e3a8a 9.50
-             dark ground  #0b0d12: ink #e7e9f0 16.02, muted #9aa0ae 7.42,
-                                   accent #bfdbfe 13.68
-             statement #141721 (fixed): ink #e7e9f0 14.74, muted #949aa8 6.34,
-                                   accent #bfdbfe 12.59
-           text-gray-500 is never used on the tinted ground. Use
-           .es-inst-muted.
-           ============================================================== */
-
-        .es-inst-page { background-color: #f4f5f8; color: #0f1219; }
-        .dark .es-inst-page { background-color: #0b0d12; color: #e7e9f0; }
-
-        .es-inst-ink { color: #0f1219; }
-        .dark .es-inst-ink { color: #e7e9f0; }
-        .es-inst-muted { color: #4b5563; }
-        .dark .es-inst-muted { color: #9aa0ae; }
-        .es-inst-accent { color: #1e3a8a; }
-        .dark .es-inst-accent { color: #bfdbfe; }
-
         .es-inst-rule { border-top: 1px solid rgba(15, 18, 25, 0.10); }
         .dark .es-inst-rule { border-top-color: rgba(231, 233, 240, 0.10); }
-
-        .es-inst-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #1e3a8a;
-        }
-        .dark .es-inst-tag { color: #bfdbfe; }
-
-        .es-inst-mark {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.75rem;
-            height: 2.75rem;
-            border-radius: 0.75rem;
-            border: 1.5px solid rgba(30, 58, 138, 0.35);
-            font-size: 0.8125rem;
-            font-weight: 800;
-            color: #1e3a8a;
-        }
-        .dark .es-inst-mark { border-color: rgba(191, 219, 254, 0.35); color: #bfdbfe; }
 
         .es-inst-panel {
             background-color: #ffffff;
@@ -125,7 +41,7 @@
         }
         .es-inst-statement-ink { color: #e7e9f0; }
         .es-inst-statement-muted { color: #949aa8; }
-        .es-inst-statement-accent { color: #bfdbfe; }
+        .es-inst-statement-accent { color: #95b3ff; }
         .es-inst-statement-rule { border-top: 1px solid rgba(255, 255, 255, 0.09); }
 
         /* Tabular figures so a column of money lines up as a column. */
@@ -143,47 +59,14 @@
             border: 1.5px solid rgba(231, 233, 240, 0.35);
             flex: none;
         }
-        .es-inst-leg-paid { background-color: #bfdbfe; border-color: #bfdbfe; }
+        .es-inst-leg-paid { background-color: #95b3ff; border-color: #95b3ff; }
         /* The same mark on a page panel (the missed-payment timeline), where the
            statement's pale border would vanish on white. */
-        .es-inst-panel .es-inst-leg { border-color: rgba(30, 58, 138, 0.45); }
-        .dark .es-inst-panel .es-inst-leg { border-color: rgba(191, 219, 254, 0.45); }
-
-        .es-inst-band { background-color: #0d1017; }
-        .es-inst-band-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #bfdbfe;
-        }
-        .es-inst-band-grad {
-            background-image: linear-gradient(90deg, #bfdbfe, #7dd3fc);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
-        /* Shared classes carry their own .dark rules in marketing.css and would
-           otherwise change inside a band that has none. */
-        .es-inst-band .grid-overlay { background-image:
-            linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px); }
-        .es-inst-band .es-claim:focus-within { border-color: rgba(191, 219, 254, 0.55); }
-
-        /* marketing.css:248 only rings a.feature-card|bento-card|persona-card. */
-        #es-inst-page a:focus-visible,
-        #es-inst-page summary:focus-visible,
-        #es-inst-page button:focus-visible {
-            outline: 2px solid #1e3a8a;
-            outline-offset: 2px;
-        }
-        .dark #es-inst-page a:focus-visible,
-        .dark #es-inst-page summary:focus-visible,
-        .dark #es-inst-page button:focus-visible { outline-color: #bfdbfe; }
+        .es-inst-panel .es-inst-leg { border-color: rgba(31, 80, 220, 0.45); }
+        .dark .es-inst-panel .es-inst-leg { border-color: rgba(149, 179, 255, 0.45); }
     </style>
 
-    <div id="es-inst-page" class="es-inst-page">
+    <div>
 
         <!-- ============================================================ -->
         <!-- 1. Hero: the statement                                       -->
@@ -192,22 +75,22 @@
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="grid items-center gap-12 lg:grid-cols-2">
                     <div>
-                        <h1 class="es-balance es-inst-ink text-4xl font-black tracking-tight md:text-6xl" data-reveal style="--reveal-delay: 0.05s;">
-                            <x-marketing.hero-eyebrow class="block es-inst-tag mb-4">Installment payments &middot; Pro &middot; Stripe</x-marketing.hero-eyebrow>
-                            Pay in installments, and the price stops being <span class="es-inst-accent">the reason not to.</span>
+                        <h1 class="es-balance hp-ink text-4xl font-black tracking-tight md:text-6xl" data-reveal style="--reveal-delay: 0.05s;">
+                            <x-marketing.hero-eyebrow class="block hp-label mb-4">Installment payments &middot; Pro &middot; Stripe</x-marketing.hero-eyebrow>
+                            Pay in installments, and the price stops being <span class="hp-accent">the reason not to.</span>
                         </h1>
-                        <p class="es-inst-muted mt-6 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                        <p class="hp-muted mt-6 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                             A course, a retreat, a weekend announced eight months out. Let the buyer pay for it monthly: the first payment at checkout, the ticket valid straight away, and the rest charged to the same card on dates they agreed to before they agreed to anything.
                         </p>
                         <div class="mt-8 flex flex-wrap gap-3" data-reveal style="--reveal-delay: 0.15s;">
-                            <a href="{{ app_url('/sign_up?intent=sell') }}" class="inline-flex items-center gap-2 rounded-xl bg-[#1e3a8a] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#182f70]">
+                            <a href="{{ app_url('/sign_up?intent=sell') }}" class="inline-flex items-center gap-2 rounded-xl bg-[#1f50dc] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#182f70]">
                                 Start for free
                             </a>
-                            <a href="{{ marketing_url('/docs/tickets') }}#installments" class="es-inst-ink inline-flex items-center gap-2 rounded-xl border border-gray-300 px-6 py-3 font-semibold transition-colors hover:border-[#1e3a8a] dark:border-white/15">
+                            <a href="{{ marketing_url('/docs/tickets') }}#installments" class="hp-ink inline-flex items-center gap-2 rounded-xl border border-gray-300 px-6 py-3 font-semibold transition-colors hover:border-[#1f50dc] dark:border-white/15">
                                 Read the guide
                             </a>
                         </div>
-                        <p class="es-inst-muted mt-4 text-sm" data-reveal style="--reveal-delay: 0.2s;">
+                        <p class="hp-muted mt-4 text-sm" data-reveal style="--reveal-delay: 0.2s;">
                             No interest and no fee. The total is the same whichever way they pay.
                         </p>
                     </div>
@@ -258,12 +141,11 @@
         <section id="setup" class="es-inst-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-inst-mark mb-6" data-reveal aria-hidden="true"><span>01</span></div>
-                    <p class="es-inst-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Three settings</p>
-                    <h2 class="es-balance es-inst-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Decided once, <span class="es-inst-accent">on the event.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Three settings</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Decided once, <span class="hp-accent">on the event.</span>
                     </h2>
-                    <p class="es-inst-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Turn it on under Tickets, then Payment, and answer three questions. Everything after that follows from the date somebody buys.
                     </p>
                 </div>
@@ -278,15 +160,15 @@
                 <div class="grid gap-4 md:grid-cols-3" data-reveal-group="90">
                     @foreach ($instSettings as [$isName, $isBody])
                         <div class="es-inst-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-inst-ink text-base font-bold">{{ $isName }}</h3>
-                            <p class="es-inst-muted mt-2 text-sm leading-relaxed">{{ $isBody }}</p>
+                            <h3 class="hp-ink text-base font-bold">{{ $isName }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $isBody }}</p>
                         </div>
                     @endforeach
                 </div>
 
                 <div class="es-inst-panel mt-8 p-6" data-reveal="panel">
-                    <h3 class="es-inst-ink text-base font-bold">Where it will not be offered, and why</h3>
-                    <p class="es-inst-muted mt-2 text-sm leading-relaxed">
+                    <h3 class="hp-ink text-base font-bold">Where it will not be offered, and why</h3>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
                         Each payment has to clear Stripe's own minimum charge, so an order split too many ways simply is not offered the option - and a promo code or a gift card applied at checkout can take an order under that line, or under your own floor, with the same result. It is also not offered on a basket spanning several events, or one containing a pass. The buyer is never shown a plan that cannot be carried out.
                     </p>
                 </div>
@@ -299,12 +181,11 @@
         <section id="buyer" class="es-inst-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-inst-mark mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                    <p class="es-inst-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">At checkout and after</p>
-                    <h2 class="es-balance es-inst-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Nothing about it <span class="es-inst-accent">is a surprise.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">At checkout and after</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Nothing about it <span class="hp-accent">is a surprise.</span>
                     </h2>
-                    <p class="es-inst-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Paying in full is the default, and choosing monthly is a decision the buyer makes with the whole schedule in front of them.
                     </p>
                 </div>
@@ -320,28 +201,28 @@
                 <div class="grid gap-4 sm:grid-cols-2" data-reveal-group="80">
                     @foreach ($instBuyer as [$ibName, $ibBody])
                         <div class="es-inst-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-inst-ink text-base font-bold">{{ $ibName }}</h3>
-                            <p class="es-inst-muted mt-2 text-sm leading-relaxed">{{ $ibBody }}</p>
+                            <h3 class="hp-ink text-base font-bold">{{ $ibName }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $ibBody }}</p>
                         </div>
                     @endforeach
                 </div>
 
                 <div class="mt-8 grid gap-4 md:grid-cols-2" data-reveal-group="90">
                     <div class="es-inst-panel p-6" data-reveal="panel">
-                        <h3 class="es-inst-ink text-base font-bold">If a payment fails</h3>
-                        <p class="es-inst-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">If a payment fails</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             A declined card is retried, and a plan that still falls into arrears puts the ticket on hold. At the door the scanner shows the name and the balance still owed rather than a flat refusal, and paying, or giving a new card, lifts the hold. The runway setting exists to leave time for all of that: the editor warns you while you are setting it up if the schedule you picked would not finish in time, and the checkout is the backstop, where an order whose last payment would land too late is simply not offered monthly payments.
                         </p>
                     </div>
                     <div class="es-inst-panel p-6" data-reveal="panel">
-                        <h3 class="es-inst-ink text-base font-bold">What you see</h3>
-                        <p class="es-inst-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">What you see</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             An Installments tab on the Sales page with each plan's progress and balance, plus a forecast of what is due and when. Money you have agreed but not yet collected is worth being able to look at.
                         </p>
                     </div>
                 </div>
                 <div class="mt-10 text-center">
-                    <a href="{{ marketing_url('/features') }}" class="es-inst-accent inline-flex items-center font-medium hover:underline">
+                    <a href="{{ marketing_url('/features') }}" class="hp-accent inline-flex items-center font-medium hover:underline">
                         See all features
                         <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -357,20 +238,19 @@
         <section id="when" class="es-inst-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-inst-mark mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                    <p class="es-inst-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Should you offer installment payments?</p>
-                    <h2 class="es-balance es-inst-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        A payment plan fits a big price <span class="es-inst-accent">sold a long way out.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Should you offer installment payments?</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        A payment plan fits a big price <span class="hp-accent">sold a long way out.</span>
                     </h2>
-                    <p class="es-inst-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Monthly payments help a buyer who wants to come and cannot pay it all this month. They cost you cash up front and a little chasing. That trade is worth making in some cases and not in others.
                     </p>
                 </div>
 
                 <div class="grid gap-4 md:grid-cols-2" data-reveal-group="90">
                     <div class="es-inst-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-inst-ink text-base font-bold">Offer it when</h3>
-                        <ul class="es-inst-muted mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Offer it when</h3>
+                        <ul class="hp-muted mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
                             <li>The ticket is a large share of what your audience can spend in a month: a residential course, a retreat, a festival weekend with a camping pass, a training that runs for weeks.</li>
                             <li>You go on sale months before the event, so there are months to spread the payments over.</li>
                             <li>You can wait for the money. The plan pays you month by month, so a venue deposit due now still comes out of what you already hold.</li>
@@ -378,8 +258,8 @@
                         </ul>
                     </div>
                     <div class="es-inst-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-inst-ink text-base font-bold">Leave it off when</h3>
-                        <ul class="es-inst-muted mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Leave it off when</h3>
+                        <ul class="hp-muted mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
                             <li>The ticket is cheap. Splitting it saves the buyer little, and each part must still clear Stripe's minimum charge.</li>
                             <li>Most tickets sell in the last few weeks. A plan has to finish before your runway, so late buyers would never be offered it.</li>
                             <li>You take payment through PayPal, Payfast, Razorpay, Invoice Ninja, a payment link or cash. Installments need Stripe, which can charge a saved card later.</li>
@@ -396,12 +276,11 @@
         <section id="schedule" class="es-inst-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-inst-mark mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                    <p class="es-inst-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">How to set up a payment plan</p>
-                    <h2 class="es-balance es-inst-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Count backwards <span class="es-inst-accent">from the doors.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">How to set up a payment plan</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Count backwards <span class="hp-accent">from the doors.</span>
                     </h2>
-                    <p class="es-inst-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Payments are a month apart, starting on the day of purchase, and the last one must land before your runway. So every number of payments has a last day it can be offered. After that day the buyer simply sees pay in full; the plan does not shrink to fit.
                     </p>
                 </div>
@@ -437,20 +316,20 @@
 
                     <div class="space-y-4" data-reveal-group="90">
                         <div class="es-inst-panel p-6" data-reveal="panel">
-                            <h3 class="es-inst-ink text-base font-bold">Pick the count for when most people buy</h3>
-                            <p class="es-inst-muted mt-2 text-sm leading-relaxed">
+                            <h3 class="hp-ink text-base font-bold">Pick the count for when most people buy</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">
                                 Not for your earliest buyer. If most of your bookings come in the three months before an event, a count that fits three months is the one that gets used. The options are 2, 3, 4, 5, 6, 8, 10 or 12 payments, and the buyer chooses only between that plan and paying in full.
                             </p>
                         </div>
                         <div class="es-inst-panel p-6" data-reveal="panel">
-                            <h3 class="es-inst-ink text-base font-bold">The first payment is the deposit</h3>
-                            <p class="es-inst-muted mt-2 text-sm leading-relaxed">
+                            <h3 class="hp-ink text-base font-bold">The first payment is the deposit</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">
                                 There is no separate deposit amount: the first payment is one equal share, taken at checkout. With four payments it is a quarter of the order, with two it is half. Want more up front? Choose fewer payments.
                             </p>
                         </div>
                         <div class="es-inst-panel p-6" data-reveal="panel">
-                            <h3 class="es-inst-ink text-base font-bold">Fourteen days of runway, not seven</h3>
-                            <p class="es-inst-muted mt-2 text-sm leading-relaxed">
+                            <h3 class="hp-ink text-base font-bold">Fourteen days of runway, not seven</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">
                                 A declined card is retried one, four and nine days after the first attempt. At the seven-day minimum, the last retry of a declined final payment can fall after the doors open. At fourteen, every retry is done at least five days before the event.
                             </p>
                         </div>
@@ -470,19 +349,19 @@
                     ];
                 @endphp
                 <div class="es-inst-panel mt-8 p-6 sm:p-8" data-reveal="panel">
-                    <h3 class="es-inst-ink text-base font-bold">What happens when the last payment fails, day by day</h3>
+                    <h3 class="hp-ink text-base font-bold">What happens when the last payment fails, day by day</h3>
                     <ol class="mt-5 space-y-4">
                         @foreach ($instTimeline as [$itWhen, $itWhat, $itBody])
                             <li class="flex items-start gap-3">
                                 <span class="es-inst-leg mt-1.5" aria-hidden="true"></span>
                                 <span class="min-w-0">
-                                    <span class="es-inst-ink block text-sm font-semibold"><span class="es-inst-figure">{{ $itWhen }}</span> &middot; {{ $itWhat }}</span>
-                                    <span class="es-inst-muted block text-sm leading-relaxed">{{ $itBody }}</span>
+                                    <span class="hp-ink block text-sm font-semibold"><span class="es-inst-figure">{{ $itWhen }}</span> &middot; {{ $itWhat }}</span>
+                                    <span class="hp-muted block text-sm leading-relaxed">{{ $itBody }}</span>
                                 </span>
                             </li>
                         @endforeach
                     </ol>
-                    <p class="es-inst-muted es-inst-rule mt-6 pt-4 text-sm leading-relaxed">
+                    <p class="hp-muted es-inst-rule mt-6 pt-4 text-sm leading-relaxed">
                         If the buyer's bank asks them to approve a payment, they get an email asking them to confirm it instead, and it does not count as a decline. Full details are in <x-link href="{{ marketing_url('/docs/tickets') }}#installments-missed">the guide's section on missed payments</x-link>.
                     </p>
                 </div>
@@ -495,12 +374,11 @@
         <section id="wording" class="es-inst-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-inst-mark mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                    <p class="es-inst-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">How to word a payment plan offer</p>
-                    <h2 class="es-balance es-inst-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Say the total, the count <span class="es-inst-accent">and the last day.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">How to word a payment plan offer</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Say the total, the count <span class="hp-accent">and the last day.</span>
                     </h2>
-                    <p class="es-inst-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Checkout shows every date and amount before the buyer agrees. Your event description is where they decide whether to get that far, so put the plan there in plain words.
                     </p>
                 </div>
@@ -520,20 +398,20 @@
 
                     <div class="space-y-4" data-reveal-group="90">
                         <div class="es-inst-panel p-6" data-reveal="panel">
-                            <h3 class="es-inst-ink text-base font-bold">Lead with the total</h3>
-                            <p class="es-inst-muted mt-2 text-sm leading-relaxed">
+                            <h3 class="hp-ink text-base font-bold">Lead with the total</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">
                                 "From a quarter a month" without the full price reads like a trick. Give the price, then the plan. A buyer who knows both trusts the monthly figure.
                             </p>
                         </div>
                         <div class="es-inst-panel p-6" data-reveal="panel">
-                            <h3 class="es-inst-ink text-base font-bold">Avoid the words of a loan</h3>
-                            <p class="es-inst-muted mt-2 text-sm leading-relaxed">
+                            <h3 class="hp-ink text-base font-bold">Avoid the words of a loan</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">
                                 Nobody lends anything here: you charge your own buyer's card on agreed dates through your own Stripe account. Words like credit or finance suggest a lender and a credit check that are not there.
                             </p>
                         </div>
                         <div class="es-inst-panel p-6" data-reveal="panel">
-                            <h3 class="es-inst-ink text-base font-bold">Decide your drop-out policy first</h3>
-                            <p class="es-inst-muted mt-2 text-sm leading-relaxed">
+                            <h3 class="hp-ink text-base font-bold">Decide your drop-out policy first</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">
                                 Two actions on a sale's menu on the Sales page match the two usual policies. Refund Ticket returns every payment collected so far, as a plan is refunded only in full. Cancel Ticket stops the payments still to come and frees the place, without refunding what was paid. Either way, write the rule down before the first booking.
                             </p>
                         </div>
@@ -558,17 +436,17 @@
         @endphp
         <section id="faq" class="es-inst-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-                <h2 class="es-inst-ink mb-10 text-center text-3xl font-black tracking-tight md:text-4xl" data-reveal>Installment questions</h2>
+                <h2 class="hp-ink mb-10 text-center text-3xl font-black tracking-tight md:text-4xl" data-reveal>Installment questions</h2>
                 <div class="space-y-3" data-reveal-group="60">
                     @foreach ($instFaqs as $faq)
                         <details class="es-inst-panel group p-5" data-reveal="panel">
-                            <summary class="es-inst-ink flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
+                            <summary class="hp-ink flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
                                 {{ $faq['q'] }}
                                 <svg class="h-5 w-5 shrink-0 transition-transform group-open:rotate-45" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6" />
                                 </svg>
                             </summary>
-                            <p class="es-inst-muted mt-3 text-sm leading-relaxed">{{ $faq['a'] }}</p>
+                            <p class="hp-muted mt-3 text-sm leading-relaxed">{{ $faq['a'] }}</p>
                         </details>
                     @endforeach
                 </div>
@@ -582,15 +460,15 @@
         <!-- ============================================================ -->
         <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
             <div class="mx-auto max-w-6xl">
-                <div class="es-inst-band noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-20" data-reveal="panel">
+                <div class="hp-night noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-20" data-reveal="panel">
                     <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                         <div class="grid-overlay absolute inset-0 opacity-25"></div>
                     </div>
 
                     <div class="relative z-10">
-                        <p class="es-inst-band-tag mb-6">Free to start</p>
+                        <p class="hp-label mb-6">Free to start</p>
                         <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white md:text-5xl">
-                            Sell the thing <span class="es-inst-band-grad">worth saving up for</span>.
+                            Sell the thing <span class="hp-ink-grad">worth saving up for</span>.
                         </h2>
                         <p class="mx-auto mb-10 max-w-xl text-lg text-gray-300 sm:text-xl">
                             Three payments, no interest, and a ticket that works from the first one.

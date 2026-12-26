@@ -22,10 +22,10 @@
 :root {
     /* Surfaces */
     --doc-ground: #ffffff;
-    --doc-ground-alt: #f9fafb;
+    --doc-ground-alt: #f4f6fb;
     --doc-surface: #ffffff;
-    --doc-surface-2: #f9fafb;
-    --doc-surface-3: #f3f4f6;
+    --doc-surface-2: #f4f6fb;
+    --doc-surface-3: #e9edf6;
     --doc-surface-solid: #ffffff;
 
     /* Borders */
@@ -35,9 +35,9 @@
 
     /* Text ramp - aligned to the tailwind.config.js gray overrides so tokens
        and utility classes never drift. */
-    --doc-text-strong: #1e1e1e;
-    --doc-text: #3e3e42;
-    --doc-text-muted: #6b7280;
+    --doc-text-strong: #0b1020;
+    --doc-text: #3b4560;
+    --doc-text-muted: #616a81;
     /*
      * "Faint" is used by .doc-nav-group-header, .doc-pager-label and
      * .doc-toc-title, which are all 11px uppercase labels. #9ca3af measured
@@ -46,18 +46,18 @@
      * as muted (4.83:1 on white) and the hierarchy is carried by size, weight
      * and letter-spacing instead of by contrast.
      */
-    --doc-text-faint: #6b7280;
+    --doc-text-faint: #616a81;
 
     /* Links - the same blue <x-link> renders, so the two are one thing */
-    --doc-link: #2563eb;
-    --doc-link-hover: #1d4ed8;
+    --doc-link: #1f50dc;
+    --doc-link-hover: #1b47c7;
     --doc-link-underline: rgba(37, 99, 235, 0.35);
 
     --doc-focus: #4e81fa;
 
     /* Section accent, overridden by the .doc-accent-* classes below */
-    --doc-hue: #2563eb;
-    --doc-hue-2: #06b6d4;
+    --doc-hue: #2457e6;
+    --doc-hue-2: #1683dd;
     --doc-hue-soft: rgba(37, 99, 235, 0.10);
     --doc-hue-text: #1d4ed8;
 
@@ -98,35 +98,38 @@
     --doc-shadow-md: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px -14px rgba(15, 23, 42, 0.30);
     --doc-shadow-lg: 0 1px 2px rgba(15, 23, 42, 0.06), 0 20px 44px -24px rgba(15, 23, 42, 0.38);
 
-    --doc-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Monaco, Consolas, monospace;
+    --doc-mono: 'Red Hat Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Monaco, Consolas, monospace;
 
-    /* Layout rhythm. The marketing header is sticky at h-16 (64px); the docs
-       scripts scroll to headerOffset 80. All three agree at 5rem. */
-    --doc-header-h: 4rem;
-    --doc-scroll-offset: 5rem;
-    --doc-rail-top: 5rem;
+    /* Layout rhythm. The header is sticky and 73px tall (64px on a phone); the
+       docs scripts scroll to headerOffset 90, the scroll offset and the rails' top. */
+    --doc-header-h: 4.5625rem;
+    --doc-scroll-offset: 5.6rem;
+    --doc-rail-top: 5.6rem;
+}
+@media (max-width: 640px) {
+    :root { --doc-header-h: 4.0625rem; }
 }
 
 .dark {
-    --doc-ground: #0a0a0f;
-    --doc-ground-alt: #0f0f14;
+    --doc-ground: #0a0e1a;
+    --doc-ground-alt: #10172a;
     --doc-surface: rgba(255, 255, 255, 0.04);
     --doc-surface-2: rgba(255, 255, 255, 0.055);
     --doc-surface-3: rgba(255, 255, 255, 0.09);
-    --doc-surface-solid: #15151c;
+    --doc-surface-solid: #161e34;
 
     --doc-border: rgba(255, 255, 255, 0.10);
     --doc-border-soft: rgba(255, 255, 255, 0.06);
     --doc-border-strong: rgba(255, 255, 255, 0.20);
 
-    --doc-text-strong: #ffffff;
-    --doc-text: #d1d5db;
-    --doc-text-muted: #9ca3af;
+    --doc-text-strong: #f4f6fc;
+    --doc-text: #c3cce0;
+    --doc-text-muted: #a3aec7;
     /* Same reasoning as the light block: #6b7280 measured 4.09:1 on the dark
        docs ground, so it matches muted (7.75:1) rather than failing. */
-    --doc-text-faint: #9ca3af;
+    --doc-text-faint: #a3aec7;
 
-    --doc-link: #6b9aff;
+    --doc-link: #95b3ff;
     --doc-link-hover: #a5c8ff;
     --doc-link-underline: rgba(107, 154, 255, 0.38);
 
@@ -693,8 +696,6 @@ a .doc-inline-code { color: inherit; }
     text-align: start;
     font-size: 0.6875rem;
     font-weight: 700;
-    letter-spacing: 0.055em;
-    text-transform: uppercase;
     white-space: nowrap;
     color: var(--doc-text-muted);
     background: var(--doc-surface-2);
@@ -798,8 +799,6 @@ a .doc-inline-code { color: inherit; }
     font-family: var(--doc-mono);
     font-size: 0.6875rem;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
 }
 
 .doc-copy-btn {
@@ -1180,8 +1179,6 @@ a.doc-shot-frame:focus-visible { outline: 2px solid var(--doc-focus); outline-of
     gap: 0.375rem;
     font-size: 0.6875rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--doc-text-faint);
 }
 
@@ -1260,8 +1257,6 @@ a.doc-shot-frame:focus-visible { outline: 2px solid var(--doc-focus); outline-of
     padding-inline-start: 0.875rem;
     font-size: 0.6875rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--doc-text-faint);
 }
 
@@ -1329,8 +1324,6 @@ a.doc-shot-frame:focus-visible { outline: 2px solid var(--doc-focus); outline-of
     background: none;
     font-size: 0.6875rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--doc-text-faint);
     text-decoration: none;
     transition: color 0.15s;
@@ -1457,7 +1450,6 @@ a.doc-nav-group-header:hover { color: var(--doc-text-strong); }
         max-height: none;
         padding: 1.25rem 1rem;
         background: var(--doc-surface-solid);
-        box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.6);
         /* transform on the PANEL is fine - the ban is on html/body only. */
         transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -1477,7 +1469,7 @@ a.doc-nav-group-header:hover { color: var(--doc-text-strong); }
     [dir="rtl"] .doc-rail-left.doc-drawer { transform: translateX(100%); }
     [dir="rtl"] .doc-rail-right.doc-drawer { transform: translateX(-100%); }
 
-    .doc-rail.doc-drawer.is-open { transform: translateX(0); }
+    .doc-rail.doc-drawer.is-open { transform: translateX(0); box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.6); }
 }
 
 @media (prefers-reduced-motion: reduce) {

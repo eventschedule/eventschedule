@@ -300,7 +300,7 @@
 
                              Both glyphs are decorative, so without aria-label the link would
                              announce as its own star count and nothing else - the same trap
-                             marketing/partials/header.blade.php documents for its copy of this
+                             marketing/daylight/header.blade.php has for its copy of this
                              badge. --}}
                         <a href="https://github.com/eventschedule/eventschedule" target="_blank" rel="noopener noreferrer"
                             title="{{ __('messages.star_on_github') }}"

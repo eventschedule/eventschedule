@@ -18,113 +18,6 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Invoiceninja "The Ledger" styles.
-
-           CONCEPT: the reader already keeps books. They do not want a
-           second set. So the page is a LEDGER - two facing columns, the
-           sale on the left and the posting on the right - and the
-           product argument is the same sentence as the metaphor: every
-           ticket sale is written into the Invoice Ninja company you
-           already use, in the same words you would have used, and the
-           two sides are reconciled to the cent before anything is
-           called paid.
-
-           THE DEVICES:
-             1. A green-bar accounting sheet (.es-ledg-sheet). Real
-                continuous-form ledger paper: cream stock with pale
-                green bars. It is a PHYSICAL OBJECT, so it renders
-                IDENTICALLY with .dark on and off - no dark: utilities
-                may be used inside it, and nothing inside it may carry
-                one. Verified with --bands=.es-ledg-sheet (0 diffs).
-             2. A real <table> of postings, one row per thing the
-                integration writes, each row traceable to code
-                (InvoiceNinja::findClient / createClient / createInvoice,
-                InvoiceNinjaGateway::invoiceninjaInvoiceCheckout).
-             3. Ledger typography instead of ornament: a serif
-                letterspaced caption face (.es-ledg-tag), tabular
-                monospace figures (.es-ledg-num), and the accountant's
-                3px DOUBLE RULE (border-bottom: 3px double) as the
-                section mark and the totals rule. No illustrations.
-             4. A dark reconciliation band (.es-ledg-band) that LEADS with
-                THE AGREEMENT: the two figures being compared and the
-                difference between them, footed on the sheet's own double
-                rule (.es-ledg-agree-rule). The three checks follow as
-                annotations on it.
-
-           ANTI-COLLISION, and this is binding. /stripe "The Payout" is
-           the sibling payments page and it already owns two things this
-           page must never borrow:
-             - the ROTATED RULED RUBBER STAMP as a recurring mark, down
-               to the word PAID (.es-payout-stamp / .es-payout-mark).
-               This page had one and it was removed; the hero entry now
-               carries a clerk's cross reference (.es-ledg-xref) into
-               folio 01 instead, which is ledger-native and is also a
-               real link.
-             - a NUMBERED GATE STACK in a dark band as the lead device
-               for the same webhook code path. Hence the agreement figure
-               above: this page argues the arithmetic, not the procedure.
-           Do not reintroduce either.
-
-           COLOUR: the page's existing accent hue family was emerald ->
-           teal -> cyan. Teal and cyan are both spoken for elsewhere in
-           the campaign, so the tail is dropped and only the EMERALD
-           head is kept, pushed deep and desaturated into ledger-ink
-           green - the green of a credit column, not a mint accent.
-           Nothing on the page is teal or cyan.
-
-           MEASURED (see scratchpad/ledg-pal.mjs):
-             light ground #f6f8f4: ink #131a15 16.57, muted #4b544d 7.35,
-               accent #0a6a44 6.22, grad stops #075e3c 7.35 / #0f7a4e 5.02
-             light card #fdfefc: muted 7.76, accent 6.57
-             dark ground #0c110e: ink #eaf1ea 16.58, muted #a2b0a7 8.44,
-               accent #62d69f 10.56, grad stops #7ee5b0 12.45 / #62d69f 10.56
-             dark card #161d18: muted 7.61, accent 9.52
-             sheet #fbfdf9 / bar #dfeadb: ink #1a2318 15.81 / 13.05,
-               muted #4d564d 7.45 / 6.15, accent #0a5c3c 7.86 / 6.49
-             band #101613: white 18.32, gray-400 7.22, lit #7ee0b0 11.50
-             band panel #18211c: #d7e2da 12.39, gray-400 6.50, lit 10.35
-             buttons: white on #0a6a44 6.65, on hover #085636 8.77
-           NEVER text-gray-500 on these grounds - use .es-ledg-muted.
-           ============================================================== */
-
-        /* --- Ground and ink --- */
-        .es-ledg-page { background-color: #f6f8f4; color: #131a15; }
-        .dark .es-ledg-page { background-color: #0c110e; color: #eaf1ea; }
-        .es-ledg-ink { color: #131a15; }
-        .dark .es-ledg-ink { color: #eaf1ea; }
-        .es-ledg-muted { color: #4b544d; }
-        .dark .es-ledg-muted { color: #a2b0a7; }
-        .es-ledg-accent { color: #0a6a44; }
-        .dark .es-ledg-accent { color: #62d69f; }
-        /* Always-lit accent, for use on the dark band in BOTH colour modes. */
-        .es-ledg-lit { color: #7ee0b0; }
-
-        .es-ledg-grad {
-            background-image: linear-gradient(96deg, #075e3c, #0f7a4e);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .dark .es-ledg-grad,
-        .es-ledg-band .es-ledg-grad {
-            background-image: linear-gradient(96deg, #7ee5b0, #62d69f);
-        }
-
-        /* --- Ledger typography ---------------------------------------
-           A letterspaced serif caption and tabular figures do the work
-           that an illustration would otherwise be asked to do. */
-        .es-ledg-tag {
-            font-family: ui-serif, Georgia, 'Times New Roman', serif;
-            font-size: 0.74rem;
-            font-weight: 700;
-            letter-spacing: 0.24em;
-            text-transform: uppercase;
-            color: #0a6a44;
-        }
-        .dark .es-ledg-tag { color: #62d69f; }
-        .es-ledg-band .es-ledg-tag { color: #7ee0b0; }
-
         .es-ledg-num {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
             font-variant-numeric: tabular-nums;
@@ -135,42 +28,20 @@
         .es-ledg-folio {
             display: inline-block;
             padding-bottom: 0.4rem;
-            border-bottom: 3px double #0a6a44;
+            border-bottom: 3px double #1f50dc;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-variant-numeric: tabular-nums;
             font-size: 0.7rem;
             font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
             color: #4b544d;
         }
-        .dark .es-ledg-folio { border-bottom-color: #62d69f; color: #a2b0a7; }
-        .es-ledg-band .es-ledg-folio { border-bottom-color: #7ee0b0; color: #9ca3af; }
-
-        /* --- Page surfaces --- */
-        .es-ledg-card {
-            background-color: #fdfefc;
-            border: 1px solid rgba(19, 26, 21, 0.12);
-            border-radius: 0.45rem;
-        }
-        .dark .es-ledg-card {
-            background-color: #161d18;
-            border-color: rgba(234, 241, 234, 0.13);
-        }
+        .dark .es-ledg-folio { border-bottom-color: #95b3ff; color: #a2b0a7; }
+        .hp-night .es-ledg-folio { border-bottom-color: #95b3ff; color: #9ca3af; }
         .es-ledg-sub {
             background-color: #eceee9;
             border-radius: 0.3rem;
         }
         .dark .es-ledg-sub { background-color: #1d2620; }
-        .es-ledg-hover { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-        .es-ledg-hover:hover {
-            border-color: rgba(10, 106, 68, 0.5);
-            box-shadow: 0 12px 30px -20px rgba(19, 26, 21, 0.55);
-        }
-        .dark .es-ledg-hover:hover {
-            border-color: rgba(98, 214, 159, 0.42);
-            box-shadow: 0 12px 30px -20px rgba(0, 0, 0, 0.85);
-        }
         .es-ledg-hair { height: 1px; margin: 3rem 0; background-color: rgba(19, 26, 21, 0.12); }
         .dark .es-ledg-hair { background-color: rgba(234, 241, 234, 0.14); }
         /* Section separators. These live here rather than in a
@@ -200,8 +71,6 @@
             font-family: ui-serif, Georgia, 'Times New Roman', serif;
             font-size: 0.72rem;
             font-weight: 700;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
             color: #0a5c3c;
         }
         /* A pale green bar, the paper's own stripe. */
@@ -227,8 +96,6 @@
             font-family: ui-serif, Georgia, 'Times New Roman', serif;
             font-size: 0.62rem;
             font-weight: 700;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
             color: #4d564d;
         }
         .es-ledg-xref-ref {
@@ -236,8 +103,6 @@
             border-bottom: 3px double rgba(10, 92, 60, 0.7);
             font-size: 0.74rem;
             font-weight: 700;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
             color: #0a5c3c;
             transition: color 0.2s ease, border-bottom-color 0.2s ease;
         }
@@ -263,8 +128,6 @@
             font-family: ui-serif, Georgia, 'Times New Roman', serif;
             font-size: 0.7rem;
             font-weight: 700;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
             color: #0a5c3c;
             white-space: nowrap;
         }
@@ -334,58 +197,32 @@
             padding: 0.1rem 0.5rem;
             font-size: 0.6rem;
             font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
         }
         .es-ledg-plan-free { border-color: rgba(19, 26, 21, 0.24); color: #4b544d; }
         .dark .es-ledg-plan-free { border-color: rgba(234, 241, 234, 0.26); color: #a2b0a7; }
         .es-ledg-plan-pro {
-            border-color: rgba(10, 106, 68, 0.5);
-            background-color: rgba(10, 106, 68, 0.08);
-            color: #0a6a44;
+            border-color: rgba(31, 80, 220, 0.5);
+            background-color: rgba(31, 80, 220, 0.08);
+            color: #1f50dc;
         }
         .dark .es-ledg-plan-pro {
-            border-color: rgba(98, 214, 159, 0.42);
-            background-color: rgba(98, 214, 159, 0.1);
-            color: #62d69f;
-        }
-
-        /* --- Buttons --- */
-        .es-ledg-btn {
-            background-color: #0a6a44;
-            color: #ffffff;
-            transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .es-ledg-btn:hover {
-            background-color: #085636;
-            transform: translateY(-1px);
-            box-shadow: 0 14px 30px -18px rgba(8, 86, 54, 0.95);
+            border-color: rgba(149, 179, 255, 0.42);
+            background-color: rgba(149, 179, 255, 0.1);
+            color: #95b3ff;
         }
         .es-ledg-ghost {
             border: 1px solid rgba(19, 26, 21, 0.22);
             color: #131a15;
             transition: border-color 0.2s ease, background-color 0.2s ease;
         }
-        .es-ledg-ghost:hover { border-color: rgba(10, 106, 68, 0.55); background-color: rgba(10, 106, 68, 0.06); }
+        .es-ledg-ghost:hover { border-color: rgba(31, 80, 220, 0.55); background-color: rgba(31, 80, 220, 0.06); }
         .dark .es-ledg-ghost { border-color: rgba(234, 241, 234, 0.24); color: #eaf1ea; }
-        .dark .es-ledg-ghost:hover { border-color: rgba(98, 214, 159, 0.45); background-color: rgba(98, 214, 159, 0.08); }
-
-        /* --- The reconciliation band --------------------------------
-           A resolvable background-color sits under the gradient so text
-           over it is scored against something real. */
-        .es-ledg-band {
-            border: 1px solid rgba(255, 255, 255, 0.09);
-            background-color: #101613;
-            background-image:
-                radial-gradient(ellipse 72% 52% at 50% 0%, rgba(10, 106, 68, 0.5), rgba(10, 106, 68, 0) 70%),
-                linear-gradient(180deg, #18211c, #101613);
-        }
+        .dark .es-ledg-ghost:hover { border-color: rgba(149, 179, 255, 0.45); background-color: rgba(149, 179, 255, 0.08); }
         .es-ledg-panel {
             background-color: #18211c;
             border: 1px solid rgba(255, 255, 255, 0.09);
             border-radius: 0.45rem;
         }
-        .es-ledg-band-ink { color: #d7e2da; }
 
         /* THE AGREEMENT. A reconciliation is two figures and the
            difference between them, so the band leads with one instead of
@@ -396,70 +233,8 @@
            onto the dark ground so the two objects read as one book. */
         .es-ledg-agree-rule { border-top: 3px double rgba(215, 226, 218, 0.5); }
 
-        /* Nothing inside the band may change between colour modes. These
-           three shared classes carry their own .dark rules in
-           marketing.css and are invisible to a grep of this file. */
-        .es-ledg-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(234, 241, 234, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(234, 241, 234, 0.05) 1px, transparent 1px);
-        }
-        .es-ledg-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-ledg-band .es-claim:focus-within {
-            border-color: rgba(126, 224, 176, 0.75);
-            box-shadow: 0 0 0 4px rgba(126, 224, 176, 0.22);
-        }
-
-        /* The dot-nav tooltip. Its colours live HERE, not in a
-           dark:bg-[#hex] utility: arbitrary Tailwind values that are not
-           already in the built bundle do nothing, and the tooltip then
-           kept a white ground under light ink in dark mode. */
-        .es-ledg-tip {
-            background-color: #ffffff;
-            border: 1px solid rgba(19, 26, 21, 0.14);
-            color: #374151;
-        }
-        .dark .es-ledg-tip {
-            background-color: #161d18;
-            border-color: rgba(234, 241, 234, 0.14);
-            color: #d1d5db;
-        }
-
         /* Shared chrome that is hard-coded brand blue. */
-        .es-dot:hover .es-dot-pip { background-color: rgba(10, 106, 68, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(98, 214, 159, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #0a6a44; }
-        .dark .es-dot.is-active .es-dot-pip { background: #62d69f; }
-
-        /* Focus rings. Never set border-radius here: an outline already
-           follows the element's own radius. */
-        #es-ledg-page a:focus-visible,
-        #es-ledg-page summary:focus-visible,
-        #es-ledg-page button:focus-visible,
-        #es-ledg-page input:focus-visible {
-            outline: 2px solid #0a6a44;
-            outline-offset: 2px;
-        }
-        .dark #es-ledg-page a:focus-visible,
-        .dark #es-ledg-page summary:focus-visible,
-        .dark #es-ledg-page button:focus-visible,
-        .dark #es-ledg-page input:focus-visible {
-            outline-color: #62d69f;
-        }
-        .es-ledg-band a:focus-visible,
-        .es-ledg-band summary:focus-visible,
-        .es-ledg-band button:focus-visible,
-        .es-ledg-band input:focus-visible {
-            outline-color: #7ee0b0 !important;
-        }
         .es-ledg-sheet a:focus-visible { outline-color: #0a5c3c !important; }
-
-        @media (prefers-reduced-motion: reduce) {
-            .es-ledg-btn:hover { transform: none; }
-        }
     </style>
 
     @php
@@ -665,53 +440,34 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The entry'],
-            ['fit', 'Who it suits'],
-            ['post', 'What gets posted'],
-            ['modes', 'Where the cart lives'],
-            ['buyer', 'What the buyer sees'],
-            ['audit', 'Before it is paid'],
-            ['month-end', 'Month end'],
-            ['connect', 'Connecting'],
-            ['notes', 'Small print'],
-            ['faq', 'Questions'],
-            ['claim', 'Get started'],
-        ];
     @endphp
 
-    <div id="es-ledg-page" class="es-ledg-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the entry, and the invoice that is also the ticket  -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero noise relative flex min-h-[calc(88svh-4rem)] scroll-mt-24 items-center overflow-hidden pb-16 pt-28">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 30% 30%, rgba(10, 106, 68, 0.26), rgba(10, 106, 68, 0) 62%); opacity: 0.55;"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 70% 40%, rgba(98, 214, 159, 0.16), rgba(98, 214, 159, 0) 62%); opacity: 0.5;"></div>
-            <div class="grid-pattern absolute inset-0 bg-[size:72px_72px] [mask-image:radial-gradient(ellipse_72%_62%_at_50%_38%,black_22%,transparent_74%)]"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
                 <div>
                     <h1 class="es-balance mb-7 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
-                        <x-marketing.hero-eyebrow class="es-ledg-tag es-fade-up es-d-1 flex items-center gap-3 mb-5">
+                        <x-marketing.hero-eyebrow class="hp-label es-fade-up es-d-1 flex items-center gap-3 mb-5">
                             @include('marketing.partials.integration-logo', ['name' => 'invoiceninja', 'class' => 'h-6 w-6 shrink-0'])
                             <span>Invoice Ninja ticketing</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">You already keep</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-ledg-grad">the books</span>.</span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="hp-ink-grad">the books</span>.</span></span>
                     </h1>
 
-                    <p class="es-ledg-muted es-fade-up es-d-2 mb-9 max-w-xl text-lg sm:text-xl">
+                    <p class="hp-muted es-fade-up es-d-2 mb-9 max-w-xl text-lg sm:text-xl">
                         So a ticket sale should not need a second set. Sell it in Event Schedule and
                         the entry is written into your Invoice Ninja company: a client, a line per
                         ticket type, the QR code on the invoice, and a payment reconciled to the cent.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col gap-3 sm:flex-row">
-                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="es-ledg-btn inline-flex items-center justify-center gap-2 rounded-md px-7 py-4 text-base font-semibold">
+                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="hp-cta inline-flex items-center justify-center gap-2 rounded-md px-7 py-4 text-base font-semibold">
                             Get started free
                             <svg aria-hidden="true" class="h-5 w-5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -876,7 +632,7 @@
                         </div>
                     </div>
 
-                    <p class="es-ledg-muted mt-5 text-xs">
+                    <p class="hp-muted mt-5 text-xs">
                         Illustration. {{ $entry['event'] }}, two seats at {{ number_format($entry['unit'], 2) }}, one promo code.
                     </p>
                 </div>
@@ -891,11 +647,11 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <p class="es-ledg-folio mb-6" data-reveal>Folio 01</p>
-                <p class="es-ledg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Who it suits</p>
-                <h2 class="es-balance es-ledg-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    For the buyer who <span class="es-ledg-grad">asks for an invoice</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Who it suits</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    For the buyer who <span class="hp-ink-grad">asks for an invoice</span>.
                 </h2>
-                <p class="es-ledg-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     A card checkout suits a person buying for themselves. An invoice suits an
                     organization buying for somebody else: it has a client on it, line items a
                     bookkeeper can read, and room to be paid next week by transfer. These are four
@@ -905,41 +661,41 @@
 
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="90">
                 @foreach ($fitScenarios as [$fitTitle, $fitBody])
-                    <div class="es-ledg-card p-6" data-reveal>
-                        <p class="es-ledg-tag mb-2">{{ $fitTitle }}</p>
-                        <p class="es-ledg-muted text-sm">{{ $fitBody }}</p>
+                    <div class="hp-tile p-6" data-reveal>
+                        <p class="hp-label mb-2">{{ $fitTitle }}</p>
+                        <p class="hp-muted text-sm">{{ $fitBody }}</p>
                     </div>
                 @endforeach
             </div>
 
             <div class="mt-4 grid gap-4 md:grid-cols-2" data-reveal-group="100">
-                <div class="es-ledg-card flex flex-col p-6 sm:p-8" data-reveal>
-                    <h3 class="es-ledg-ink mb-4 text-xl font-bold">Pick Invoice Ninja when</h3>
+                <div class="hp-tile flex flex-col p-6 sm:p-8" data-reveal>
+                    <h3 class="hp-ink mb-4 text-xl font-bold">Pick Invoice Ninja when</h3>
                     <ul class="space-y-3">
                         @foreach ($fitYes as $fitLine)
                             <li class="flex items-start gap-3">
-                                <svg aria-hidden="true" class="es-ledg-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span class="es-ledg-muted text-sm">{{ $fitLine }}</span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span class="hp-muted text-sm">{{ $fitLine }}</span>
                             </li>
                         @endforeach
                     </ul>
                 </div>
-                <div class="es-ledg-card flex flex-col p-6 sm:p-8" data-reveal>
-                    <h3 class="es-ledg-ink mb-4 text-xl font-bold">Pick another method when</h3>
+                <div class="hp-tile flex flex-col p-6 sm:p-8" data-reveal>
+                    <h3 class="hp-ink mb-4 text-xl font-bold">Pick another method when</h3>
                     <ul class="space-y-3">
                         @foreach ($fitNo as $fitLine)
                             <li class="flex items-start gap-3">
-                                <svg aria-hidden="true" class="es-ledg-muted mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" /></svg>
-                                <span class="es-ledg-muted text-sm">{{ $fitLine }}</span>
+                                <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" /></svg>
+                                <span class="hp-muted text-sm">{{ $fitLine }}</span>
                             </li>
                         @endforeach
                     </ul>
                 </div>
             </div>
 
-            <div class="es-ledg-card mt-4 p-6 sm:p-8" data-reveal>
-                <h3 class="es-ledg-ink mb-2 text-lg font-bold">One event, card buyers and invoiced companies</h3>
-                <p class="es-ledg-muted text-sm">
+            <div class="hp-tile mt-4 p-6 sm:p-8" data-reveal>
+                <h3 class="hp-ink mb-2 text-lg font-bold">One event, card buyers and invoiced companies</h3>
+                <p class="hp-muted text-sm">
                     Each event takes one payment method, so a conference that sells to the public by
                     card and to a few companies by invoice needs a plan. The simplest: keep the event
                     on Stripe, raise the company's invoice in Invoice Ninja yourself, and add its
@@ -960,11 +716,11 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <p class="es-ledg-folio mb-6" data-reveal>Folio 02</p>
-                <p class="es-ledg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What gets posted</p>
-                <h2 class="es-balance es-ledg-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    One purchase, <span class="es-ledg-grad">written on both sides</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">What gets posted</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    One purchase, <span class="hp-ink-grad">written on both sides</span>.
                 </h2>
-                <p class="es-ledg-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Nothing is summarised and nothing is exported later. At the moment of sale the
                     integration writes into your company, in the words you would have used yourself,
                     which is also why a corporate buyer ends up with paperwork they can expense.
@@ -1016,7 +772,7 @@
             <div class="mx-auto mt-8 max-w-2xl space-y-2" data-reveal>
                 <p>
                     <span class="es-ledg-plan es-ledg-plan-pro">Pro</span>
-                    <span class="es-ledg-muted ml-2 text-sm">
+                    <span class="hp-muted ml-2 text-sm">
                         Selling tickets that carry a price, and with it the Invoice Ninja connection and
                         every other payment method, refunds, the check-in dashboard, promo codes and
                         gift cards, at {{ plan_price($proMonthly) }} a month. Selfhosted installs get every Pro and
@@ -1025,7 +781,7 @@
                 </p>
                 <p>
                     <span class="es-ledg-plan es-ledg-plan-free">Free</span>
-                    <span class="es-ledg-muted ml-2 text-sm">
+                    <span class="hp-muted ml-2 text-sm">
                         The schedule itself, its public page, calendar sync, RSVP with a capacity per
                         date, the embeddable calendar, and scanning every arrival at the door. A free
                         schedule never invoices anyone, so it needs no payment method connected at all.
@@ -1042,11 +798,11 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <p class="es-ledg-folio mb-6" data-reveal>Folio 03</p>
-                <p class="es-ledg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Where the cart lives</p>
-                <h2 class="es-balance es-ledg-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Two places to <span class="es-ledg-grad">take the money</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Where the cart lives</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Two places to <span class="hp-ink-grad">take the money</span>.
                 </h2>
-                <p class="es-ledg-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     One setting, chosen once under payment methods. It decides which side of the
                     arrangement the buyer actually stands on while they pick their tickets.
                 </p>
@@ -1054,18 +810,18 @@
 
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="100">
                 @foreach ($modes as $mode)
-                    <div class="es-ledg-card es-ledg-hover flex flex-col p-6 sm:p-8" data-reveal>
+                    <div class="hp-tile hp-lift flex flex-col p-6 sm:p-8" data-reveal>
                         <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                            <h3 class="es-ledg-ink text-xl font-bold">{{ $mode['name'] }}</h3>
-                            <span class="es-ledg-tag">{{ $mode['sub'] }}</span>
+                            <h3 class="hp-ink text-xl font-bold">{{ $mode['name'] }}</h3>
+                            <span class="hp-label">{{ $mode['sub'] }}</span>
                         </div>
-                        <p class="es-ledg-muted mb-6 text-sm">{{ $mode['blurb'] }}</p>
+                        <p class="hp-muted mb-6 text-sm">{{ $mode['blurb'] }}</p>
 
                         <dl class="mt-auto space-y-1.5">
                             @foreach ($mode['rows'] as [$k, $v])
                                 <div class="es-ledg-sub flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-3.5 py-2.5">
-                                    <dt class="es-ledg-muted text-xs font-semibold uppercase tracking-wider">{{ $k }}</dt>
-                                    <dd class="es-ledg-ink min-w-0 text-sm font-semibold">{{ $v }}</dd>
+                                    <dt class="hp-muted text-xs font-semibold uppercase tracking-wider">{{ $k }}</dt>
+                                    <dd class="hp-ink min-w-0 text-sm font-semibold">{{ $v }}</dd>
                                 </div>
                             @endforeach
                         </dl>
@@ -1073,15 +829,15 @@
                 @endforeach
             </div>
 
-            <div class="es-ledg-card mt-4 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between" data-reveal>
-                <p class="es-ledg-muted max-w-2xl text-sm">
-                    <span class="es-ledg-ink font-semibold">Either way, the count still holds.</span>
+            <div class="hp-tile mt-4 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between" data-reveal>
+                <p class="hp-muted max-w-2xl text-sm">
+                    <span class="hp-ink font-semibold">Either way, the count still holds.</span>
                     In payment link mode the purchase page belongs to Invoice Ninja, so remaining
                     stock is checked again when the purchase is reported back, and quantities are
                     capped to what was actually left. And if a payment link cannot be created at all,
                     checkout quietly falls back to an invoice rather than failing in front of a buyer.
                 </p>
-                <a href="{{ route('marketing.docs.tickets') }}#invoiceninja-modes" class="es-ledg-accent inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold hover:underline">
+                <a href="{{ route('marketing.docs.tickets') }}#invoiceninja-modes" class="hp-accent inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold hover:underline">
                     Compare the modes in detail
                     <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                 </a>
@@ -1096,11 +852,11 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <p class="es-ledg-folio mb-6" data-reveal>Folio 04</p>
-                <p class="es-ledg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What the buyer sees</p>
-                <h2 class="es-balance es-ledg-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    From the ticket page <span class="es-ledg-grad">to the door</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">What the buyer sees</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    From the ticket page <span class="hp-ink-grad">to the door</span>.
                 </h2>
-                <p class="es-ledg-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     In invoice mode, the default. Worth reading before you announce the event,
                     because the buyer pays on an invoice rather than a card form, and the ticket
                     arrives after the payment does, not before.
@@ -1109,29 +865,29 @@
 
             <ol class="grid gap-4 md:grid-cols-2" data-reveal-group="90">
                 @foreach ($buyerSteps as [$bTitle, $bBody])
-                    <li class="es-ledg-card flex gap-4 p-6" data-reveal>
-                        <span class="es-ledg-num es-ledg-accent shrink-0 pt-0.5 text-sm font-bold" aria-hidden="true">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                    <li class="hp-tile flex gap-4 p-6" data-reveal>
+                        <span class="es-ledg-num hp-accent shrink-0 pt-0.5 text-sm font-bold" aria-hidden="true">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
                         <div>
-                            <h3 class="es-ledg-ink mb-1 text-lg font-bold">{{ $bTitle }}</h3>
-                            <p class="es-ledg-muted text-sm">{{ $bBody }}</p>
+                            <h3 class="hp-ink mb-1 text-lg font-bold">{{ $bTitle }}</h3>
+                            <p class="hp-muted text-sm">{{ $bBody }}</p>
                         </div>
                     </li>
                 @endforeach
             </ol>
 
             <div class="mt-4 grid gap-4 md:grid-cols-2" data-reveal-group="100">
-                <div class="es-ledg-card p-6" data-reveal>
-                    <h3 class="es-ledg-ink mb-2 text-lg font-bold">Say so on the event page</h3>
-                    <p class="es-ledg-muted text-sm">
+                <div class="hp-tile p-6" data-reveal>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Say so on the event page</h3>
+                    <p class="hp-muted text-sm">
                         A buyer who expects a ticket on the spot and gets an invoice may think the
                         purchase failed. One line in the event description does it: you will receive
                         an invoice, and your ticket follows by email once it is paid. If you accept
                         transfers, say how long you hold the seats.
                     </p>
                 </div>
-                <div class="es-ledg-card p-6" data-reveal>
-                    <h3 class="es-ledg-ink mb-2 text-lg font-bold">In payment link mode</h3>
-                    <p class="es-ledg-muted text-sm">
+                <div class="hp-tile p-6" data-reveal>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">In payment link mode</h3>
+                    <p class="hp-muted text-sm">
                         The cart moves to Invoice Ninja. The buyer goes to your purchase page for the
                         event, picks tickets there, applies the event's single promo code, and pays.
                         The purchase is reported back, the remaining stock is checked again, and the
@@ -1140,9 +896,9 @@
                 </div>
             </div>
 
-            <div class="es-ledg-card mt-4 p-6" data-reveal>
-                <h3 class="es-ledg-ink mb-2 text-lg font-bold">Companies that book often</h3>
-                <p class="es-ledg-muted text-sm">
+            <div class="hp-tile mt-4 p-6" data-reveal>
+                <h3 class="hp-ink mb-2 text-lg font-bold">Companies that book often</h3>
+                <p class="hp-muted text-sm">
                     Create the company as a client in Invoice Ninja before its first order, with its
                     name, address and tax number, and the booker's email as a contact in the event's
                     currency. The next purchase from that email is filed under that client, not a new
@@ -1158,7 +914,7 @@
     <!-- 4. Before it is marked paid (folio 05) - dark band           -->
     <!-- ============================================================ -->
     <section id="audit" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-ledg-band noise relative overflow-hidden rounded-[2rem] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div class="hp-night noise relative overflow-hidden rounded-[2rem] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
@@ -1166,9 +922,9 @@
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-14 max-w-3xl text-center">
                     <p class="es-ledg-folio mb-6" data-reveal>Folio 05</p>
-                    <p class="es-ledg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Before it is paid</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Before it is paid</p>
                     <h2 class="es-balance mb-5 text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Nothing is marked paid <span class="es-ledg-grad">on trust</span>.
+                        Nothing is marked paid <span class="hp-ink-grad">on trust</span>.
                     </h2>
                     <p class="text-lg text-gray-400" data-reveal style="--reveal-delay: 0.15s;">
                         A payment arriving from outside is an assertion, not a fact. It is agreed
@@ -1179,21 +935,21 @@
                 <!-- The agreement: the same entry as the hero, footed on the dark side. -->
                 <div class="es-ledg-panel mx-auto mb-10 max-w-2xl p-6 sm:p-7" data-reveal="panel">
                     <div class="mb-3 flex flex-wrap items-baseline justify-between gap-3">
-                        <p class="es-ledg-tag">The agreement</p>
+                        <p class="hp-label">The agreement</p>
                         <p class="es-ledg-num text-xs text-gray-400">Invoice #{{ $entry['invoice'] }}</p>
                     </div>
                     <dl>
                         <div class="flex items-baseline justify-between gap-4 py-1.5">
                             <dt class="text-sm text-gray-400">Reported paid in Invoice Ninja</dt>
-                            <dd class="es-ledg-num es-ledg-band-ink shrink-0 text-sm font-semibold">{{ number_format($entry['total'], 2) }} {{ $entry['currency'] }}</dd>
+                            <dd class="es-ledg-num hp-ink shrink-0 text-sm font-semibold">{{ number_format($entry['total'], 2) }} {{ $entry['currency'] }}</dd>
                         </div>
                         <div class="flex items-baseline justify-between gap-4 py-1.5">
                             <dt class="text-sm text-gray-400">What the sale should have cost</dt>
-                            <dd class="es-ledg-num es-ledg-band-ink shrink-0 text-sm font-semibold">{{ number_format($entry['total'], 2) }} {{ $entry['currency'] }}</dd>
+                            <dd class="es-ledg-num hp-ink shrink-0 text-sm font-semibold">{{ number_format($entry['total'], 2) }} {{ $entry['currency'] }}</dd>
                         </div>
                         <div class="es-ledg-agree-rule mt-2 flex items-baseline justify-between gap-4 pt-3">
-                            <dt class="es-ledg-band-ink text-sm font-semibold">Difference</dt>
-                            <dd class="es-ledg-num es-ledg-lit shrink-0 text-lg font-bold">{{ number_format(0, 2) }}</dd>
+                            <dt class="hp-ink text-sm font-semibold">Difference</dt>
+                            <dd class="es-ledg-num hp-lit shrink-0 text-lg font-bold">{{ number_format(0, 2) }}</dd>
                         </div>
                     </dl>
                     <p class="mt-4 text-xs text-gray-400">
@@ -1206,14 +962,14 @@
                 <div class="grid gap-4 md:grid-cols-3" data-reveal-group="110">
                     @foreach ($checks as [$n, $t, $d])
                         <div class="es-ledg-panel p-7" data-reveal="panel">
-                            <p class="es-ledg-lit es-ledg-num mb-3 text-sm font-bold">{{ $n }}</p>
+                            <p class="hp-lit es-ledg-num mb-3 text-sm font-bold">{{ $n }}</p>
                             <h3 class="mb-2 text-lg font-bold text-white">{{ $t }}</h3>
                             <p class="text-sm text-gray-400">{{ $d }}</p>
                         </div>
                     @endforeach
                 </div>
 
-                <p class="es-ledg-band-ink mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
+                <p class="hp-ink mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
                     Every one of those state changes is written to the audit log, tagged as having
                     come from Invoice Ninja, and the sale keeps the invoice's own id against it. A
                     disputed seat can be traced back to the entry that closed it.
@@ -1229,11 +985,11 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <p class="es-ledg-folio mb-6" data-reveal>Folio 06</p>
-                <p class="es-ledg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Reconciling at month end</p>
-                <h2 class="es-balance es-ledg-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Two lists that <span class="es-ledg-grad">should agree</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Reconciling at month end</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Two lists that <span class="hp-ink-grad">should agree</span>.
                 </h2>
-                <p class="es-ledg-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Every Invoice Ninja sale lives twice: as a sale on your Sales page and as an
                     invoice in your company. Most months they agree on their own. When they do not,
                     the pair of states tells you what happened.
@@ -1272,10 +1028,10 @@
             </div>
 
             <div class="mt-8 grid gap-4 md:grid-cols-3" data-reveal-group="90">
-                <div class="es-ledg-card flex flex-col p-6" data-reveal>
-                    <p class="es-ledg-tag mb-2">Step 1</p>
-                    <h3 class="es-ledg-ink mb-2 text-lg font-bold">Export the month</h3>
-                    <p class="es-ledg-muted text-sm">
+                <div class="hp-tile flex flex-col p-6" data-reveal>
+                    <p class="hp-label mb-2">Step 1</p>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Export the month</h3>
+                    <p class="hp-muted text-sm">
                         On the Sales page, filter to the events you want, turn on Include past events,
                         and press Export. The CSV has a row per sale with the amount, currency,
                         promo and gift card amounts, payment method, status and transaction
@@ -1283,10 +1039,10 @@
                         the invoice, the one in its address rather than the invoice number.
                     </p>
                 </div>
-                <div class="es-ledg-card flex flex-col p-6" data-reveal>
-                    <p class="es-ledg-tag mb-2">Step 2</p>
-                    <h3 class="es-ledg-ink mb-2 text-lg font-bold">Match on email and amount</h3>
-                    <p class="es-ledg-muted text-sm">
+                <div class="hp-tile flex flex-col p-6" data-reveal>
+                    <p class="hp-label mb-2">Step 2</p>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Match on email and amount</h3>
+                    <p class="hp-muted text-sm">
                         Keep the export's Invoice Ninja rows, list Invoice Ninja's invoices for the same
                         dates, then pair each sale with its invoice by the buyer's email, the date
                         and the total. Clients are
@@ -1294,10 +1050,10 @@
                         client.
                     </p>
                 </div>
-                <div class="es-ledg-card flex flex-col p-6" data-reveal>
-                    <p class="es-ledg-tag mb-2">Step 3</p>
-                    <h3 class="es-ledg-ink mb-2 text-lg font-bold">Deal with the leftovers</h3>
-                    <p class="es-ledg-muted text-sm">
+                <div class="hp-tile flex flex-col p-6" data-reveal>
+                    <p class="hp-label mb-2">Step 3</p>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Deal with the leftovers</h3>
+                    <p class="hp-muted text-sm">
                         Anything left unpaired is one of the rows above. Fix it on the side the
                         table names, and prefer recording a payment in Invoice Ninja to pressing Mark
                         Paid here: the webhook keeps the invoice id on the sale, where Mark Paid
@@ -1306,11 +1062,11 @@
                 </div>
             </div>
 
-            <p class="es-ledg-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
                 The one figure that never needs reconciling is a platform fee: Event Schedule takes
                 none, so the invoice total is what the sale was worth, and what your gateway in
                 Invoice Ninja charges is the only deduction.
-                <a href="{{ route('marketing.docs.tickets') }}#export" class="es-ledg-accent font-semibold hover:underline">What the export holds</a>
+                <a href="{{ route('marketing.docs.tickets') }}#export" class="hp-accent font-semibold hover:underline">What the export holds</a>
             </p>
         </div>
     </section>
@@ -1323,11 +1079,11 @@
             <div class="grid items-start gap-14 lg:grid-cols-2 lg:gap-16">
                 <div>
                     <p class="es-ledg-folio mb-6" data-reveal>Folio 07</p>
-                    <p class="es-ledg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Connecting</p>
-                    <h2 class="es-balance es-ledg-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Two fields, then it is <span class="es-ledg-grad">your server's business</span>.
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Connecting</p>
+                    <h2 class="es-balance hp-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Two fields, then it is <span class="hp-ink-grad">your server's business</span>.
                     </h2>
-                    <p class="es-ledg-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         An API token from Settings, Account Management, and the base address of your
                         install. Leave the address blank and it uses invoicing.co instead.
                     </p>
@@ -1339,14 +1095,14 @@
                             ['One webhook, cleaned up after', 'Connecting registers a single payment webhook on your company. Unlinking removes it again, and reconnecting prunes the one it replaces rather than leaving it behind.'],
                         ] as [$t, $d])
                             <li class="flex items-start gap-3" data-reveal>
-                                <svg aria-hidden="true" class="es-ledg-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span><span class="es-ledg-ink font-semibold">{{ $t }}</span> <span class="es-ledg-muted">- {{ $d }}</span></span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span><span class="hp-ink font-semibold">{{ $t }}</span> <span class="hp-muted">- {{ $d }}</span></span>
                             </li>
                         @endforeach
                     </ul>
 
                     <p class="mt-7" data-reveal>
-                        <a href="{{ route('marketing.docs.account_settings') }}#invoice-ninja" class="es-ledg-accent inline-flex items-center gap-1.5 text-sm font-semibold hover:underline">
+                        <a href="{{ route('marketing.docs.account_settings') }}#invoice-ninja" class="hp-accent inline-flex items-center gap-1.5 text-sm font-semibold hover:underline">
                             Read the setup guide
                             <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -1393,11 +1149,11 @@
 
             <div class="mt-16">
                 <div class="mx-auto mb-10 max-w-3xl text-center">
-                    <p class="es-ledg-tag mb-4" data-reveal>Setup, start to finish</p>
-                    <h3 class="es-balance es-ledg-ink text-2xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
-                        Eight steps to the <span class="es-ledg-grad">first paid ticket</span>.
+                    <p class="hp-label mb-4" data-reveal>Setup, start to finish</p>
+                    <h3 class="es-balance hp-ink text-2xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                        Eight steps to the <span class="hp-ink-grad">first paid ticket</span>.
                     </h3>
-                    <p class="es-ledg-muted mt-4" data-reveal style="--reveal-delay: 0.1s;">
+                    <p class="hp-muted mt-4" data-reveal style="--reveal-delay: 0.1s;">
                         Most of it happens in Invoice Ninja, once. Selling a ticket with a price is
                         part of Pro on eventschedule.com, and of every selfhosted install.
                     </p>
@@ -1405,11 +1161,11 @@
 
                 <ol class="grid gap-4 md:grid-cols-2" data-reveal-group="70">
                     @foreach ($setupSteps as [$sTitle, $sBody])
-                        <li class="es-ledg-card flex gap-4 p-6" data-reveal>
-                            <span class="es-ledg-num es-ledg-accent shrink-0 pt-0.5 text-sm font-bold" aria-hidden="true">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                        <li class="hp-tile flex gap-4 p-6" data-reveal>
+                            <span class="es-ledg-num hp-accent shrink-0 pt-0.5 text-sm font-bold" aria-hidden="true">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
                             <div>
-                                <h4 class="es-ledg-ink mb-1 text-base font-bold">{{ $sTitle }}</h4>
-                                <p class="es-ledg-muted text-sm">{{ $sBody }}</p>
+                                <h4 class="hp-ink mb-1 text-base font-bold">{{ $sTitle }}</h4>
+                                <p class="hp-muted text-sm">{{ $sBody }}</p>
                             </div>
                         </li>
                     @endforeach
@@ -1425,17 +1181,17 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <p class="es-ledg-folio mb-6" data-reveal>Folio 08</p>
-                <p class="es-ledg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Small print</p>
-                <h2 class="es-balance es-ledg-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    The four details <span class="es-ledg-grad">that come up</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Small print</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    The four details <span class="hp-ink-grad">that come up</span>.
                 </h2>
             </div>
 
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="90">
                 @foreach ($notes as [$nTitle, $nBody])
-                    <div class="es-ledg-card es-ledg-hover p-6" data-reveal>
-                        <h3 class="es-ledg-ink mb-2 text-lg font-bold">{{ $nTitle }}</h3>
-                        <p class="es-ledg-muted text-sm">{{ $nBody }}</p>
+                    <div class="hp-tile hp-lift p-6" data-reveal>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $nTitle }}</h3>
+                        <p class="hp-muted text-sm">{{ $nBody }}</p>
                     </div>
                 @endforeach
             </div>
@@ -1444,33 +1200,33 @@
 
             <!-- Invoice Ninja itself -->
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="80">
-                <a href="https://invoiceninja.com" target="_blank" rel="noopener noreferrer" data-reveal class="es-ledg-card es-ledg-hover group flex flex-col p-7">
+                <a href="https://invoiceninja.com" target="_blank" rel="noopener noreferrer" data-reveal class="hp-tile hp-lift group flex flex-col p-7">
                     <div class="mb-4 flex items-center gap-3">
                         @include('marketing.partials.integration-logo', ['name' => 'invoiceninja', 'class' => 'h-9 w-9 shrink-0'])
-                        <span class="es-ledg-tag">Invoice Ninja</span>
+                        <span class="hp-label">Invoice Ninja</span>
                     </div>
-                    <h3 class="es-ledg-ink mb-2 text-xl font-bold">Source-available invoicing</h3>
-                    <p class="es-ledg-muted mb-5 text-sm">
+                    <h3 class="hp-ink mb-2 text-xl font-bold">Source-available invoicing</h3>
+                    <p class="hp-muted mb-5 text-sm">
                         Invoicing, quotes, expenses and payment gateways, used by businesses around the
                         world, and selfhostable in the same way Event Schedule is.
                     </p>
-                    <span class="es-ledg-accent mt-auto inline-flex items-center gap-2 text-sm font-semibold transition-all group-hover:gap-3">
+                    <span class="hp-accent mt-auto inline-flex items-center gap-2 text-sm font-semibold transition-all group-hover:gap-3">
                         Visit invoiceninja.com
                         <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
                     </span>
                 </a>
 
-                <a href="{{ marketing_url('/features/integrations') }}" data-reveal class="es-ledg-card es-ledg-hover group flex flex-col p-7">
+                <a href="{{ marketing_url('/features/integrations') }}" data-reveal class="hp-tile hp-lift group flex flex-col p-7">
                     <div class="mb-4 flex items-center gap-3">
-                        <svg aria-hidden="true" class="es-ledg-accent h-9 w-9 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H18a3 3 0 010 6h-1.5m-6 6H6a3 3 0 010-6h1.5m0-3h9" /></svg>
-                        <span class="es-ledg-tag">Everything else</span>
+                        <svg aria-hidden="true" class="hp-accent h-9 w-9 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H18a3 3 0 010 6h-1.5m-6 6H6a3 3 0 010-6h1.5m0-3h9" /></svg>
+                        <span class="hp-label">Everything else</span>
                     </div>
-                    <h3 class="es-ledg-ink mb-2 text-xl font-bold">The other integrations</h3>
-                    <p class="es-ledg-muted mb-5 text-sm">
+                    <h3 class="hp-ink mb-2 text-xl font-bold">The other integrations</h3>
+                    <p class="hp-muted mb-5 text-sm">
                         Stripe, {{ outlook_sync_enabled() ? 'Google, Outlook and CalDAV' : 'Google and CalDAV' }} calendar sync, webhooks and the REST API.
                         Invoicing is one entry in a longer list.
                     </p>
-                    <span class="es-ledg-accent mt-auto inline-flex items-center gap-2 text-sm font-semibold transition-all group-hover:gap-3">
+                    <span class="hp-accent mt-auto inline-flex items-center gap-2 text-sm font-semibold transition-all group-hover:gap-3">
                         View all integrations
                         <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                     </span>
@@ -1490,7 +1246,7 @@
     <!-- ============================================================ -->
     <section class="es-ledg-rule-t py-16">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-ledg-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" data-reveal-group="70">
                 @foreach ([
                     ['/features/ticketing', 'Ticketing', 'Ticket types, QR check-in, zero platform fees'],
@@ -1498,12 +1254,12 @@
                     ['/features/integrations', 'Integrations', 'Calendars, payments, webhooks and the API'],
                     ['/open-source', 'Open Source', 'Both halves of this can run on your own server'],
                 ] as [$relHref, $relName, $relBlurb])
-                    <a href="{{ marketing_url($relHref) }}" data-reveal class="es-ledg-card es-ledg-hover group flex items-center justify-between gap-4 p-5">
+                    <a href="{{ marketing_url($relHref) }}" data-reveal class="hp-tile hp-lift group flex items-center justify-between gap-4 p-5">
                         <div class="min-w-0">
-                            <div class="es-ledg-ink text-lg font-semibold">{{ $relName }}</div>
-                            <div class="es-ledg-muted text-sm">{{ $relBlurb }}</div>
+                            <div class="hp-ink text-lg font-semibold">{{ $relName }}</div>
+                            <div class="hp-muted text-sm">{{ $relBlurb }}</div>
                         </div>
-                        <svg aria-hidden="true" class="es-ledg-accent h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg aria-hidden="true" class="hp-accent h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                         </svg>
                     </a>
@@ -1521,22 +1277,22 @@
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <p class="es-ledg-folio mb-6" data-reveal>Folio 09</p>
-                <p class="es-ledg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Questions</p>
-                <h2 class="es-balance es-ledg-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Asked at the <span class="es-ledg-grad">month end</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Questions</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Asked at the <span class="hp-ink-grad">month end</span>.
                 </h2>
             </div>
 
             <div class="space-y-4" data-reveal-group="80">
                 @foreach ($faqs as $faq)
-                    <details name="faq" data-reveal class="es-ledg-card group/faq overflow-hidden">
+                    <details name="faq" data-reveal class="hp-tile group/faq overflow-hidden">
                         <summary class="flex cursor-pointer items-center justify-between gap-4 p-6">
-                            <h3 class="es-ledg-ink text-lg font-semibold">{{ $faq['q'] }}</h3>
-                            <svg aria-hidden="true" class="es-ledg-muted h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <h3 class="hp-ink text-lg font-semibold">{{ $faq['q'] }}</h3>
+                            <svg aria-hidden="true" class="hp-muted h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                             </svg>
                         </summary>
-                        <p class="es-ledg-muted faq-answer px-6 pb-6">{{ $faq['a'] }}</p>
+                        <p class="hp-muted faq-answer px-6 pb-6">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1550,17 +1306,17 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-ledg-band noise relative overflow-hidden rounded-[2rem] px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2rem] px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-25"></div>
                 </div>
 
                 <div class="relative z-10">
-                    <p class="es-ledg-tag mb-6">Free to start</p>
+                    <p class="hp-label mb-6">Free to start</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white md:text-5xl">
-                        Sell the tickets. <span class="es-ledg-grad">Keep one set of books</span>.
+                        Sell the tickets. <span class="hp-ink-grad">Keep one set of books</span>.
                     </h2>
-                    <p class="mx-auto mb-10 max-w-xl text-lg text-gray-300 sm:text-xl">
+                    <p class="mx-auto mb-10 max-w-xl text-lg hp-muted sm:text-xl">
                         Connect the Invoice Ninja company you already use, and every sale posts itself.
                         No platform fee comes out of the ticket price.
                     </p>
@@ -1570,9 +1326,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-md border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="es-ledg-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-md px-8 py-4 text-lg font-semibold">
+                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-md px-8 py-4 text-lg font-semibold">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get started free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1583,26 +1339,13 @@
                         </a>
                     </div>
 
-                    <p class="mt-6 text-sm text-gray-400">No credit card required</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Section dot navigation -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-ledg-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <script src="{{ asset('vendor/canvas-confetti/confetti.browser.min.js') }}" {!! nonce_attr() !!} defer></script>

@@ -62,7 +62,7 @@
            Participants: "The folder behind the bill".
 
            The page is the product's own screens, on the house style kit
-           (partials/hp-kit). /features/lineup owns the public side of
+           (daylight-kit.css). /features/lineup owns the public side of
            the people on an event; this page is the team's private side.
            ============================================================== */
         .es-pt-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; align-items: center; }

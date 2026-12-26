@@ -12,109 +12,21 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For-faq "The Front Desk" styles.
-
-           CONCEPT: THE DESK IN THE LOBBY. Somebody arrives with a
-           question before they sign up. A front desk does two things
-           that no other object on this site does: it answers in ORDER,
-           and when it cannot answer it POINTS YOU DOWN A CORRIDOR. So
-           the page is built as a desk rather than as a stack of
-           accordions, and the two things the desk does become the two
-           structural devices:
-
-             - THE DIRECTORY BOARD, the engraved plaque on the wall
-               behind the desk. Nine corridors, numbered on a brass
-               tile, ruled apart by a hairline the way a plaque's rows
-               are, and each one carrying the RANGE OF FILING
-               REFERENCES that lives down it (01.01 to 01.04). It is
-               the hero AND it is the whole in-page navigation, which
-               is the point: a directory is nav that admits how big the
-               building is.
-             - THE DOCKET. Every answer carries a filing reference
-               (03.04) so it can be pointed at rather than described.
-               The reference is the grouping made visible, and it is
-               what the board's right-hand column indexes, so the hero,
-               the corridor plates and the answers are one object
-               system rather than three decorations.
-
-           DELIBERATELY NO DOTTED LEADERS. /for-comedians owns the
-           "numbered row + leader dots + right-hand value" rundown
-           board and at least four sibling pages already use leader
-           rows, so a fifth would be house furniture with a new
-           colour on it. The reference range is the column a rundown
-           board cannot carry, and the hairline rule reads as engraving
-           rather than as a table of contents.
-
-           And because the question people actually arrive with is "what
-           do I get for nothing", the counter carries a RATE CARD: a real
-           <table>, three plans across, a row per question, including the
-           rows that say no. The metaphor and the product argument are
-           the same sentence - the free plan is not a trial, so the desk
-           can answer without taking your card.
-
-           THE BOARD AND THE BAND ARE FIXED PHYSICAL OBJECTS. A brass-
-           lettered navy plaque is the same plaque in a dark lobby, so
-           .es-desk-board and .es-desk-band render IDENTICALLY with .dark
-           on and off. Shared classes that flip with the colour mode are
-           overridden inside them (grid-overlay, animate-shimmer,
-           es-claim:focus-within), and es-aurora is deliberately kept
-           OUT of both, because its opacity changes between modes.
-
-           COLOUR: the page keeps its existing hue family, blue, but
-           spends it as INK rather than as glow. Deep navy #1e3a8a and
-           #1d4ed8 on paper, #a8c3ff on the plaque. It is not the shared
-           brand blue -> sky -> cyan chrome gradient and it is not the
-           bright cyan/sky the audience pages took; a directory board is
-           painted, not lit.
-
-           NEVER use text-gray-500 here: #6b7280 measures only 4.35 on
-           this page's #f2f5fa ground. Use .es-desk-muted (6.62 on the
-           ground, 7.23 on a white card, 7.42 on a dark card).
-
-           BLADE RULE for this block: never use @supports probes here.
-           A "#" hex inside a parenthesized at-rule condition breaks
-           Blade compilation of every later parenthesized directive.
-           ============================================================== */
-
-        /* --- Ground and ink ------------------------------------------ */
-        .es-desk-page { background-color: #f2f5fa; color: #141b26; }
-        .dark .es-desk-page { background-color: #0b1119; color: #e9eef7; }
-        .es-desk-ink { color: #141b26; }
-        .dark .es-desk-ink { color: #e9eef7; }
-        .es-desk-muted { color: #4d5866; }
-        .dark .es-desk-muted { color: #9aabc4; }
-        .es-desk-accent { color: #1d4ed8; }
-        .dark .es-desk-accent { color: #a8c3ff; }
-        /* Always-lit accent, for use inside the fixed dark objects. */
-        .es-desk-lit { color: #a8c3ff; }
-
         .text-gradient-desk {
-            background-image: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 55%, #0e7490 100%);
+            background-image: linear-gradient(135deg, #1e3a8a 0%, #1f50dc 55%, #0e7490 100%);
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
         }
         .dark .text-gradient-desk {
-            background-image: linear-gradient(135deg, #a8c3ff 0%, #93c5fd 55%, #67e8f9 100%);
+            background-image: linear-gradient(135deg, #95b3ff 0%, #93c5fd 55%, #67e8f9 100%);
         }
         /* The fixed dark objects need the light stops unconditionally.
            `background-image`, never the `background` shorthand: the
            shorthand resets background-clip and the text goes solid. */
-        .es-desk-band .text-gradient-desk,
+        .hp-night .text-gradient-desk,
         .es-desk-board .text-gradient-desk {
-            background-image: linear-gradient(135deg, #a8c3ff 0%, #93c5fd 55%, #67e8f9 100%);
-        }
-
-        /* --- Cards and secondary surfaces ---------------------------- */
-        .es-desk-card {
-            border: 1px solid rgba(20, 27, 38, 0.12);
-            border-radius: 1rem;
-            background-color: #ffffff;
-        }
-        .dark .es-desk-card {
-            border-color: rgba(233, 238, 247, 0.12);
-            background-color: #151b22;
+            background-image: linear-gradient(135deg, #95b3ff 0%, #93c5fd 55%, #67e8f9 100%);
         }
         .es-desk-sub {
             background-color: #e7ebf3;
@@ -122,24 +34,13 @@
         .dark .es-desk-sub { background-color: #1b222a; }
         .es-desk-divide { border-color: rgba(20, 27, 38, 0.1); }
         .dark .es-desk-divide { border-color: rgba(233, 238, 247, 0.12); }
-
-        /* --- Eyebrow / small caps ----------------------------------- */
-        .es-desk-tag {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
-            color: #4d5866;
-        }
-        .dark .es-desk-tag { color: #9aabc4; }
-        .es-desk-band .es-desk-tag,
-        .es-desk-board .es-desk-tag { color: #a8c3ff; }
+        .es-desk-board .hp-label { color: #95b3ff; }
 
         /* --- THE DIRECTORY BOARD ------------------------------------ */
         .es-desk-board {
             background-color: #101a2b;
             background-image: linear-gradient(168deg, #16233a 0%, #101a2b 52%, #0b1220 100%);
-            border: 1px solid rgba(168, 195, 255, 0.16);
+            border: 1px solid rgba(149, 179, 255, 0.16);
             border-radius: 1.25rem;
             box-shadow: inset 0 1px 0 rgba(233, 238, 247, 0.07), 0 24px 50px -28px rgba(9, 14, 24, 0.7);
         }
@@ -149,11 +50,11 @@
             justify-content: space-between;
             gap: 1rem;
             padding: 1.15rem 1.1rem 0.8rem;
-            border-bottom: 1px solid rgba(168, 195, 255, 0.16);
+            border-bottom: 1px solid rgba(149, 179, 255, 0.16);
         }
         .es-desk-board-list { padding: 0.35rem 0.75rem 0.6rem; }
         /* Engraved rows: a hairline between them, no leader dots. */
-        .es-desk-board-list li + li { border-top: 1px solid rgba(168, 195, 255, 0.13); }
+        .es-desk-board-list li + li { border-top: 1px solid rgba(149, 179, 255, 0.13); }
         .es-desk-board-row {
             display: flex;
             align-items: baseline;
@@ -161,7 +62,7 @@
             padding: 0.6rem 0.35rem;
             transition: background-color 0.2s ease;
         }
-        .es-desk-board-row:hover { background-color: rgba(168, 195, 255, 0.07); }
+        .es-desk-board-row:hover { background-color: rgba(149, 179, 255, 0.07); }
         .es-desk-board-num {
             flex: none;
             display: inline-flex;
@@ -170,16 +71,15 @@
             min-width: 1.75rem;
             padding: 0.1rem 0.35rem;
             border-radius: 0.3rem;
-            background-color: rgba(168, 195, 255, 0.14);
+            background-color: rgba(149, 179, 255, 0.14);
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-variant-numeric: tabular-nums;
             font-size: 0.7rem;
             font-weight: 800;
-            letter-spacing: 0.06em;
-            color: #a8c3ff;
+            color: #95b3ff;
             transition: background-color 0.2s ease, color 0.2s ease;
         }
-        .es-desk-board-row:hover .es-desk-board-num { background-color: #a8c3ff; color: #101a2b; }
+        .es-desk-board-row:hover .es-desk-board-num { background-color: #95b3ff; color: #101a2b; }
         .es-desk-board-name {
             flex: 1 1 auto;
             min-width: 0;
@@ -203,7 +103,7 @@
         .es-desk-board-row:hover .es-desk-board-range { color: #e9eef7; }
         .es-desk-board-foot {
             padding: 0.85rem 1.1rem 1.15rem;
-            border-top: 1px solid rgba(168, 195, 255, 0.16);
+            border-top: 1px solid rgba(149, 179, 255, 0.16);
             font-size: 0.75rem;
             color: #9aabc4;
         }
@@ -233,9 +133,8 @@
             font-variant-numeric: tabular-nums;
             font-size: 0.72rem;
             font-weight: 800;
-            letter-spacing: 0.06em;
         }
-        .dark .es-desk-plate-num { background-color: #a8c3ff; color: #0b1119; }
+        .dark .es-desk-plate-num { background-color: #95b3ff; color: #0b1119; }
         .es-desk-plate-name {
             font-size: 1.35rem;
             font-weight: 800;
@@ -250,14 +149,14 @@
             gap: 0.35rem;
             font-size: 0.78rem;
             font-weight: 600;
-            color: #1d4ed8;
+            color: #1f50dc;
             /* 19px of text is under the WCAG 2.2 target-size minimum of 24.
                The padding buys the height, the negative margin gives it back,
                so the plate row it sits in does not grow. */
             padding-block: 0.3rem;
             margin-block: -0.3rem;
         }
-        .dark .es-desk-back { color: #a8c3ff; }
+        .dark .es-desk-back { color: #95b3ff; }
         .es-desk-back:hover { text-decoration: underline; }
 
         /* --- THE DOCKET: one filed answer --------------------------- */
@@ -287,9 +186,9 @@
             font-size: 0.72rem;
             font-weight: 700;
             letter-spacing: 0.04em;
-            color: #1d4ed8;
+            color: #1f50dc;
         }
-        .dark .es-desk-ref { color: #a8c3ff; }
+        .dark .es-desk-ref { color: #95b3ff; }
         .es-desk-q {
             flex: 1 1 auto;
             min-width: 0;
@@ -332,8 +231,6 @@
             border-top: 0;
             font-size: 0.7rem;
             font-weight: 800;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4d5866;
             white-space: nowrap;
         }
@@ -346,7 +243,7 @@
         .es-desk-cell { color: #4d5866; }
         .dark .es-desk-cell { color: #9aabc4; }
         .es-desk-yes { font-weight: 700; color: #1e3a8a; }
-        .dark .es-desk-yes { color: #a8c3ff; }
+        .dark .es-desk-yes { color: #95b3ff; }
         .es-desk-scroll { overflow-x: auto; }
         /* On a phone the card showed the Free column and cut Pro and Enterprise off the side,
            with nothing to say they were there. Each question becomes its own block: the
@@ -385,8 +282,6 @@
                 margin-bottom: 0.15rem;
                 font-size: 0.62rem;
                 font-weight: 800;
-                letter-spacing: 0.14em;
-                text-transform: uppercase;
                 color: #4d5866;
             }
             .dark .es-desk-rate tbody td::before { color: #9aabc4; }
@@ -404,36 +299,16 @@
             color: #4d5866;
             font-size: 0.74rem;
             font-weight: 600;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
         }
         .dark .es-desk-chip {
             border-color: rgba(233, 238, 247, 0.16);
             background-color: #151b22;
             color: #9aabc4;
         }
-        .es-desk-link { color: #1d4ed8; font-weight: 500; }
-        .es-desk-link:hover { color: #141b26; text-decoration: underline; }
-        .dark .es-desk-link { color: #a8c3ff; }
-        .dark .es-desk-link:hover { color: #e9eef7; }
         /* The board and the band are dark in BOTH colour modes, so links
            inside them take the light ink unconditionally. */
-        .es-desk-band .es-desk-link,
-        .es-desk-board .es-desk-link { color: #a8c3ff; }
-        .es-desk-band .es-desk-link:hover,
-        .es-desk-board .es-desk-link:hover { color: #e9eef7; }
-
-        .es-desk-btn {
-            background-color: #1e40af;
-            color: #ffffff;
-            box-shadow: 0 18px 36px -16px rgba(30, 64, 175, 0.55);
-        }
-        .es-desk-btn:hover { background-color: #1b3893; box-shadow: 0 22px 44px -16px rgba(30, 64, 175, 0.65); }
-        .dark .es-desk-btn { background-color: #a8c3ff; color: #0b1119; }
-        .dark .es-desk-btn:hover { background-color: #c2d5ff; }
-        /* Inside the fixed dark objects the button is the light one in both modes. */
-        .es-desk-band .es-desk-btn { background-color: #a8c3ff; color: #0b1119; }
-        .es-desk-band .es-desk-btn:hover { background-color: #c2d5ff; }
+        .es-desk-board .hp-link { color: #95b3ff; }
+        .es-desk-board .hp-link:hover { color: #e9eef7; }
 
         .es-desk-ghost {
             border: 1px solid rgba(233, 238, 247, 0.28);
@@ -441,42 +316,13 @@
             color: #e9eef7;
         }
         .es-desk-ghost:hover { background-color: rgba(233, 238, 247, 0.16); }
-
-        /* --- Hover treatment shared by dockets and referral cards --- */
-        .es-desk-hover:hover { border-color: rgba(29, 78, 216, 0.42); }
-        .dark .es-desk-hover:hover { border-color: rgba(168, 195, 255, 0.42); }
-        .es-desk-hover:hover .es-desk-hover-title { color: #1d4ed8; }
-        .dark .es-desk-hover:hover .es-desk-hover-title { color: #a8c3ff; }
-        .es-desk-hover-title { transition: color 0.2s ease; }
-
-        /* --- THE REFERRAL BAND: fixed dark in both colour modes ----- */
-        .es-desk-band {
-            background-color: #0c1420;
-            background-image: radial-gradient(125% 105% at 50% 0%, #16243a 0%, #0f1b2b 52%, #080e17 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(233, 238, 247, 0.05);
-        }
-        /* Shared classes carry their own `.dark` rules in marketing.css, so a
-           fixed object has to pin them back. Verified with --bands. */
-        .es-desk-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(233, 238, 247, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(233, 238, 247, 0.05) 1px, transparent 1px);
-        }
-        .es-desk-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-desk-band .es-claim:focus-within {
-            border-color: rgba(168, 195, 255, 0.78);
-            box-shadow: 0 0 0 4px rgba(168, 195, 255, 0.24);
-        }
         .es-desk-slip {
             border: 1px solid rgba(233, 238, 247, 0.14);
             border-radius: 1rem;
             background-color: rgba(233, 238, 247, 0.05);
             transition: border-color 0.2s ease;
         }
-        .es-desk-slip:hover { border-color: rgba(168, 195, 255, 0.45); }
+        .es-desk-slip:hover { border-color: rgba(149, 179, 255, 0.45); }
 
         /* --- Counter rule: the double hairline under a section head -- */
         .es-desk-rule {
@@ -488,22 +334,18 @@
             border-top-color: rgba(233, 238, 247, 0.16);
             border-bottom-color: rgba(233, 238, 247, 0.16);
         }
-        .es-desk-band .es-desk-rule {
+        .hp-night .es-desk-rule {
             border-top-color: rgba(233, 238, 247, 0.16);
             border-bottom-color: rgba(233, 238, 247, 0.16);
         }
 
         /* --- Shared-system recolours (brand blue by default) -------- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(29, 78, 216, 0.13), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.13), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(168, 195, 255, 0.11), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.11), transparent 60%);
         }
-        .es-dot:hover .es-dot-pip { background-color: rgba(29, 78, 216, 0.62); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(168, 195, 255, 0.62); }
-        .es-dot.is-active .es-dot-pip { background: #1e40af; }
-        .dark .es-dot.is-active .es-dot-pip { background: #a8c3ff; }
 
         /* --- The plaque sheen: one slow pass, gated ----------------- */
         .es-desk-sheen {
@@ -519,24 +361,8 @@
             0%, 72%, 100% { background-position: 150% 0; }
             36% { background-position: -50% 0; }
         }
-
-        /* --- Focus rings. No border-radius here: setting it changes the
-               element's own shape on focus. Outlines already follow it. */
-        #es-desk-page a:focus-visible,
-        #es-desk-page summary:focus-visible,
-        #es-desk-page button:focus-visible {
-            outline: 2px solid #1e40af;
-            outline-offset: 3px;
-        }
-        .dark #es-desk-page a:focus-visible,
-        .dark #es-desk-page summary:focus-visible,
-        .dark #es-desk-page button:focus-visible {
-            outline-color: #a8c3ff;
-        }
-        .es-desk-board a:focus-visible,
-        .es-desk-band a:focus-visible,
-        .es-desk-band button:focus-visible {
-            outline-color: #a8c3ff !important;
+        .es-desk-board a:focus-visible {
+            outline-color: #95b3ff !important;
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -555,6 +381,7 @@
             #top h1 + p { font-size: 1rem; line-height: 1.5rem; margin-bottom: 1.5rem; }
             #top div:has(> div > h1) { gap: 2rem; }
         }
+        #hp .hp-last .es-desk-ghost { color: #fff; }
     </style>
 
     @php
@@ -976,27 +803,11 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The desk'],
-            ['quick', 'Three answers'],
-            ['rate', 'The rate card'],
-            ['start', '01 Getting started'],
-            ['cost', '02 What it costs'],
-            ['tickets', '03 Tickets and money'],
-            ['dates', '04 Calendars and dates'],
-            ['audience', '05 Your audience'],
-            ['privacy', '06 Privacy'],
-            ['look', '07 Look and language'],
-            ['data', '08 What you can measure'],
-            ['code', '09 Open source'],
-            ['refer', 'Not answered here'],
-            ['claim', 'Sign up'],
-        ];
     @endphp
 
     <x-seo.faq-schema :items="$faqs" />
 
-    <div id="es-desk-page" class="es-desk-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the desk, and the directory board behind it         -->
@@ -1012,19 +823,19 @@
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
                 <div>
-                    <h1 class="es-balance es-desk-ink mb-8 text-[2.5rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.5rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
-                            <svg aria-hidden="true" class="h-5 w-5 es-desk-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <svg aria-hidden="true" class="h-5 w-5 hp-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            <span class="es-desk-muted text-sm font-medium tracking-wide">Event Schedule FAQ: {{ $faqCount }} questions, filed and numbered</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">Event Schedule FAQ: {{ $faqCount }} questions, filed and numbered</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Ask at the desk.</span></span>
                         <span class="es-mask es-mask-2"><span class="es-mask-line">Nobody needs your <span class="text-gradient-desk">card.</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-desk-muted mb-8 max-w-xl text-lg sm:text-xl">
-                        Everything anybody asks before signing up, grouped by corridor and answered in order. Plans, tickets, calendars, privacy, and the parts we do not do. Still stuck? <a href="mailto:{{ config('app.support_email') }}" class="es-desk-link">Email us</a> and a person replies.
+                    <p class="es-fade-up es-d-2 hp-muted mb-8 max-w-xl text-lg sm:text-xl">
+                        Everything anybody asks before signing up, grouped by corridor and answered in order. Plans, tickets, calendars, privacy, and the parts we do not do. Still stuck? <a href="mailto:{{ config('app.support_email') }}" class="hp-link">Email us</a> and a person replies.
                     </p>
 
                     <div class="es-fade-up es-d-3 mb-8 flex flex-col items-start gap-3 sm:flex-row">
@@ -1032,7 +843,7 @@
                             See what free includes
                             <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                         </a>
-                        <a href="{{ app_url('/sign_up') }}" class="es-desk-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5">
                             Start for free
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1049,14 +860,14 @@
 
                 <!-- The directory board: the hero device AND the page's nav. -->
                 <div class="es-fade-up es-d-4" data-reveal>
-                    <nav class="es-desk-board relative overflow-hidden" aria-label="Question directory">
+                    <nav class="es-desk-board relative overflow-hidden hp-on-dark" aria-label="Question directory">
                         <div class="es-desk-sheen" aria-hidden="true"></div>
                         <div class="relative">
                             {{-- A real header row: the left column names the corridors,
                                  the right one names what the right column holds. --}}
                             <div class="es-desk-board-head">
-                                <span class="es-desk-tag">Directory</span>
-                                <span class="es-desk-tag">References</span>
+                                <span class="hp-label">Directory</span>
+                                <span class="hp-label">References</span>
                             </div>
                             <ul class="es-desk-board-list">
                                 @foreach ($faqGroups as $boardGroup)
@@ -1070,7 +881,7 @@
                                 @endforeach
                             </ul>
                             <p class="es-desk-board-foot">
-                                {{ $faqCount }} answers in {{ count($faqGroups) }} corridors. Longer form lives in the <a href="{{ route('marketing.docs') }}" class="es-desk-link">user guide</a>.
+                                {{ $faqCount }} answers in {{ count($faqGroups) }} corridors. Longer form lives in the <a href="{{ route('marketing.docs') }}" class="hp-link">user guide</a>.
                             </p>
                         </div>
                     </nav>
@@ -1085,8 +896,8 @@
     <section id="quick" class="scroll-mt-24 border-t es-desk-divide py-16 lg:py-20">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-10 max-w-3xl text-center">
-                <p class="es-desk-tag mb-4" data-reveal>Asked first, every time</p>
-                <h2 class="es-balance es-desk-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <p class="hp-label mb-4" data-reveal>Asked first, every time</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Three answers before you <span class="text-gradient-desk">walk down a corridor.</span>
                 </h2>
                 <div class="es-desk-rule mx-auto mt-6 max-w-xs" aria-hidden="true"></div>
@@ -1094,13 +905,13 @@
 
             <div class="grid gap-4 md:grid-cols-3" data-reveal-group="90">
                 @foreach ($quickAnswers as $quick)
-                    <div class="es-desk-card flex flex-col p-6" data-reveal="panel">
+                    <div class="hp-tile flex flex-col p-6" data-reveal="panel">
                         <div class="mb-3 flex items-baseline gap-2">
                             <span class="es-desk-ref">{{ $quick['ref'] }}</span>
-                            <h3 class="es-desk-ink text-lg font-bold">{{ $quick['q'] }}</h3>
+                            <h3 class="hp-ink text-lg font-bold">{{ $quick['q'] }}</h3>
                         </div>
-                        <p class="es-desk-muted text-sm leading-relaxed">{{ $quick['a'] }}</p>
-                        <a href="{{ $quick['href'] }}" class="es-desk-link mt-auto inline-flex items-center gap-1 pt-4 text-sm">
+                        <p class="hp-muted text-sm leading-relaxed">{{ $quick['a'] }}</p>
+                        <a href="{{ $quick['href'] }}" class="hp-link mt-auto inline-flex items-center gap-1 pt-4 text-sm">
                             The long answer
                             <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                         </a>
@@ -1116,17 +927,17 @@
     <section id="rate" class="scroll-mt-24 border-t es-desk-divide py-20 lg:py-24">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-10 max-w-3xl text-center">
-                <p class="es-desk-tag mb-4" data-reveal>On the counter</p>
-                <h2 class="es-balance es-desk-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <p class="hp-label mb-4" data-reveal>On the counter</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     The rate card, <span class="text-gradient-desk">including the rows that say no.</span>
                 </h2>
-                <p class="es-desk-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     {{-- Counted, not written: this said "Thirteen" while the card had fifteen rows. --}}
                     {{ ucfirst(\Illuminate\Support\Number::spell(count($rateRows))) }} rows, three plans. If a page ever tells you newsletters, analytics, free registration or scanning a ticket at the door are paid features here, that page is out of date.
                 </p>
             </div>
 
-            <div class="es-desk-card p-4 sm:p-6" data-reveal="panel">
+            <div class="hp-tile p-4 sm:p-6" data-reveal="panel">
                 <div class="es-desk-scroll">
                     <table class="es-desk-rate" role="table">
                         <caption class="sr-only">What each Event Schedule plan includes, with monthly and yearly prices</caption>
@@ -1150,9 +961,9 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="es-desk-muted es-desk-sub mt-4 rounded-xl p-4 text-sm">
+                <p class="hp-muted es-desk-sub mt-4 rounded-xl p-4 text-sm">
                     A selfhosted install resolves to the Enterprise feature set at no cost. Paid plans start with a {{ $trialDays }}-day trial, and cancelling drops a schedule back to Free without taking the calendar down.
-                    <a href="{{ marketing_url('/pricing') }}" class="es-desk-link">Full pricing</a>
+                    <a href="{{ marketing_url('/pricing') }}" class="hp-link">Full pricing</a>
                 </p>
             </div>
         </div>
@@ -1175,31 +986,31 @@
                             Back to the directory
                         </a>
                     </div>
-                    <p class="es-desk-muted mt-4 max-w-2xl">{{ $group['note'] }}</p>
+                    <p class="hp-muted mt-4 max-w-2xl">{{ $group['note'] }}</p>
                     <div class="es-desk-rule mt-5" aria-hidden="true"></div>
                 </div>
 
                 <div class="space-y-3" data-reveal-group="60">
                     @foreach ($group['items'] as $itemIndex => $faq)
-                        <details name="faq-{{ $group['id'] }}" class="es-desk-docket es-desk-hover" data-reveal>
+                        <details name="faq-{{ $group['id'] }}" class="es-desk-docket hp-lift" data-reveal>
                             <summary class="es-desk-summary">
                                 <span class="es-desk-ref" aria-hidden="true">{{ $group['no'] }}.{{ str_pad($itemIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                                <span class="es-desk-q es-desk-hover-title">{{ $faq['q'] }}</span>
+                                <span class="es-desk-q hp-lift-title">{{ $faq['q'] }}</span>
                                 <svg aria-hidden="true" class="es-desk-arrow h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                             </summary>
                             <div class="es-desk-answer">
-                                <p class="faq-answer es-desk-muted leading-relaxed">{{ $faq['a'] }}</p>
+                                <p class="faq-answer hp-muted leading-relaxed">{{ $faq['a'] }}</p>
                                 @if (! empty($faq['links']))
                                     <div class="es-desk-refer">
-                                        <span class="es-desk-tag">Referred to</span>
+                                        <span class="hp-label">Referred to</span>
                                         @foreach ($faq['links'] as $link)
                                             @if (count($link) > 2)
-                                                <a href="{{ $link[1] }}" target="_blank" rel="noopener noreferrer" class="es-desk-link inline-flex items-center gap-1 text-sm">
+                                                <a href="{{ $link[1] }}" target="_blank" rel="noopener noreferrer" class="hp-link inline-flex items-center gap-1 text-sm">
                                                     {{ $link[0] }}
                                                     <svg aria-hidden="true" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
                                                 </a>
                                             @else
-                                                <a href="{{ $link[1] }}" class="es-desk-link inline-flex items-center gap-1 text-sm">
+                                                <a href="{{ $link[1] }}" class="hp-link inline-flex items-center gap-1 text-sm">
                                                     {{ $link[0] }}
                                                     <svg aria-hidden="true" class="h-3.5 w-3.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                                                 </a>
@@ -1213,7 +1024,7 @@
                 </div>
 
                 @if ($groupIndex === count($faqGroups) - 1)
-                    <p class="es-desk-muted mt-8 text-sm">
+                    <p class="hp-muted mt-8 text-sm">
                         That is the last corridor. Anything still unanswered goes to a person, below.
                     </p>
                 @endif
@@ -1225,16 +1036,16 @@
     <!-- 5. The referral slip (fixed dark in both colour modes)       -->
     <!-- ============================================================ -->
     <section id="refer" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-desk-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <p class="es-desk-tag mb-4" data-reveal>Not answered here</p>
+                    <p class="hp-label mb-4" data-reveal>Not answered here</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                        Then the desk hands you a <span class="es-desk-lit">slip.</span>
+                        Then the desk hands you a <span class="hp-lit">slip.</span>
                     </h2>
                     <div class="es-desk-rule mx-auto mt-6 max-w-xs" aria-hidden="true"></div>
                 </div>
@@ -1243,7 +1054,7 @@
                     <div class="es-desk-slip flex flex-col p-6" data-reveal="panel">
                         <h3 class="mb-2 text-lg font-bold text-white">The long version</h3>
                         <p class="mb-4 text-sm text-gray-400">The user guide walks through every screen, with the settings named as they appear in the admin portal.</p>
-                        <a href="{{ route('marketing.docs') }}" class="es-desk-link mt-auto inline-flex items-center gap-1 text-sm">
+                        <a href="{{ route('marketing.docs') }}" class="hp-link mt-auto inline-flex items-center gap-1 text-sm">
                             Read the user guide
                             <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </a>
@@ -1251,7 +1062,7 @@
                     <div class="es-desk-slip flex flex-col p-6" data-reveal="panel">
                         <h3 class="mb-2 text-lg font-bold text-white">A person</h3>
                         <p class="mb-4 text-sm text-gray-400">Write in with the question as you would ask it. There is no ticket queue to navigate and no chatbot in front of it.</p>
-                        <a href="mailto:{{ config('app.support_email') }}" class="es-desk-link mt-auto inline-flex items-center gap-1 text-sm">
+                        <a href="mailto:{{ config('app.support_email') }}" class="hp-link mt-auto inline-flex items-center gap-1 text-sm">
                             {{ config('app.support_email') }}
                             <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
                         </a>
@@ -1259,7 +1070,7 @@
                     <div class="es-desk-slip flex flex-col p-6" data-reveal="panel">
                         <h3 class="mb-2 text-lg font-bold text-white">The source</h3>
                         <p class="mb-4 text-sm text-gray-400">If the honest answer is "read the code", it is all public. Open an issue, or check whether somebody already has.</p>
-                        <a href="{{ $github }}" target="_blank" rel="noopener noreferrer" class="es-desk-link mt-auto inline-flex items-center gap-1 text-sm">
+                        <a href="{{ $github }}" target="_blank" rel="noopener noreferrer" class="hp-link mt-auto inline-flex items-center gap-1 text-sm">
                             GitHub
                             <svg aria-hidden="true" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
                         </a>
@@ -1281,16 +1092,16 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-desk-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                 </div>
                 <div class="relative z-10">
-                    <p class="es-desk-tag mb-4">Free forever</p>
+                    <p class="hp-label mb-4">Free forever</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        Take a name at the desk. <span class="es-desk-lit">Nothing to pay.</span>
+                        Take a name at the desk. <span class="hp-lit">Nothing to pay.</span>
                     </h2>
-                    <p class="mx-auto mb-10 max-w-2xl text-lg text-gray-300 sm:text-xl">
+                    <p class="mx-auto mb-10 max-w-2xl text-lg hp-muted sm:text-xl">
                         Pick an address, add your first event, and share the link. Ticketing and the rest are there when you want them, and no card is asked for until then.
                     </p>
 
@@ -1299,7 +1110,7 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-4 sm:px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-name" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-base font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
                     </div>
 
@@ -1310,7 +1121,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                             </svg>
                         </a>
-                        <a href="{{ app_url('/sign_up') }}" class="es-desk-btn group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5">
                             <span class="relative z-10 flex items-center gap-2">
                                 Start for free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1321,26 +1132,13 @@
                         </a>
                     </div>
 
-                    <p class="mt-6 text-sm text-gray-400">No credit card required</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-desk-card pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <script src="{{ asset('vendor/canvas-confetti/confetti.browser.min.js') }}" {!! nonce_attr() !!} defer></script>

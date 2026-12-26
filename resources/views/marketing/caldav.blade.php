@@ -18,99 +18,8 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For-caldav "The Open Protocol" styles.
-
-           THE CONCEPT IS THE PUBLISHED STANDARD, NOT THE ARROWS. CalDAV
-           is not a partnership, an API key or an integration someone
-           granted us. It is a document anybody can read, and this
-           integration is an implementation of it: CalDAVService speaks
-           PROPFIND, REPORT, PUT and DELETE against a URL you type in,
-           with Sabre\VObject writing plain iCalendar. So the page is
-           laid out AS a specification. A pinned spec sheet in the hero,
-           mono section marks numbered like clauses, a wire trace of the
-           six requests the client actually makes, a conformance table,
-           and a "Security Considerations" section, because every RFC
-           has one. The metaphor and the feature story are the same
-           sentence: nobody owns the protocol, which is why the same code
-           reaches a server we have never heard of.
-
-           ANTI-COLLISION, and this is binding:
-           - /outlook-calendar owns "The Meeting Request": a pinned
-             white document with label/value rows, a four-up response
-             strip, and a delivery ladder. This page must NOT restate
-             that shape. Its pinned object is a SPEC SHEET, keyed on
-             clause names rather than message fields; its mid-page
-             moment is a WIRE TRACE of HTTP verbs, which Outlook's page
-             deliberately never shows because Graph hides them; and its
-             record table is keyed on iCalendar PROPERTY names, not on
-             message fields.
-           - /features/calendar-sync owns "The Round Trip" (an itinerary
-             with two legs and a two-hue direction code). Direction here
-             is carried by mono enum VALUES (to / from / both / off),
-             never by a second hue.
-           - /google-calendar owns "The Invitation".
-           - There is exactly ONE accent hue on this page. No gradient
-             heading text anywhere: a gradient is scored at every stop
-             and a bright teal stop on a light ground is the standard
-             failure in this codebase.
-
-           COLOUR, measured not guessed. The page keeps its existing
-           teal family and runs the DARK end of it in light mode.
-           Page ground #f1f5f4 (L 0.9046) and #07100f (L 0.0046).
-             accent  #115e59  6.92 on the light ground, 7.59 on white
-             lit     #2dd4bf  10.55 on the band, 10.34 on the dark ground
-             muted   #46534f  7.20 on the light ground
-             muted   #9aaba7  8.03 on the dark ground, 7.5 on the band top
-             sheet muted #4d5a56  7.22 on the sheet's white
-           NEVER text-gray-500 on this ground: #6b7280 measures about
-           4.4 on #f1f5f4. Use .es-proto-muted.
-
-           FIXED PHYSICAL OBJECTS, pinned and verified with the
-           verifier's --bands flag:
-           - .es-proto-sheet, the specification. A printed standard
-             reads the same whoever opened it, so it renders IDENTICALLY
-             with `.dark` on and off. Nothing inside it may use a `dark:`
-             utility or a shared class that carries its own `.dark` rule
-             (no glass, no aurora, no shimmer), hence its own key / value
-             / gloss inks. It is a white surface, so muted text inside is
-             measured against WHITE: gray-400 on white is 2.43 and is
-             never used here.
-           - .es-proto-band, the always-dark bands. They re-ink
-             .grid-overlay, .animate-shimmer and .es-claim:focus-within
-             AFTER the base rules, because those shared classes flip
-             themselves in dark mode.
-
-           BLADE RULE for this block: never use @supports probes here. A
-           "#" hex inside a parenthesized at-rule condition breaks Blade
-           compilation of every later parenthesized directive.
-           ============================================================== */
-
-        /* --- Ground and ink --- */
-        .es-proto-page { background-color: #f1f5f4; color: #101c1a; }
-        .dark .es-proto-page { background-color: #07100f; color: #e7efec; }
-        .es-proto-ink { color: #101c1a; }
-        .dark .es-proto-ink { color: #e7efec; }
-        .es-proto-muted { color: #46534f; }
-        .dark .es-proto-muted { color: #9aaba7; }
-        .es-proto-accent { color: #115e59; }
-        .dark .es-proto-accent { color: #2dd4bf; }
-        /* Always-lit accent, for the fixed-dark bands in both colour modes. */
-        .es-proto-lit { color: #2dd4bf; }
-
         .es-proto-rule { border-top: 1px solid rgba(16, 28, 26, 0.1); }
         .dark .es-proto-rule { border-top-color: rgba(231, 239, 236, 0.1); }
-
-        /* --- The mono voice: clause names, properties, methods --- */
-        .es-proto-tag {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 0.72rem;
-            font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: #46534f;
-        }
-        .dark .es-proto-tag { color: #9aaba7; }
 
         /* A section mark, numbered like a clause in a spec. The rule under
            it is the only ornament: an abstract stroke, not a drawing. */
@@ -119,30 +28,27 @@
             align-items: baseline;
             gap: 0.55rem;
             padding-bottom: 0.4rem;
-            border-bottom: 2px solid #115e59;
+            border-bottom: 2px solid #1f50dc;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.74rem;
             font-weight: 800;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #101c1a;
         }
-        .dark .es-proto-sec { border-bottom-color: #2dd4bf; color: #e7efec; }
+        .dark .es-proto-sec { border-bottom-color: #95b3ff; color: #e7efec; }
 
         .es-proto-token {
             display: inline-flex;
             align-self: flex-start;
             padding: 0.16rem 0.45rem;
             border-radius: 0.25rem;
-            border: 1px solid rgba(17, 94, 89, 0.35);
-            color: #115e59;
+            border: 1px solid rgba(31, 80, 220, 0.35);
+            color: #1f50dc;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.1em;
             white-space: nowrap;
         }
-        .dark .es-proto-token { border-color: rgba(45, 212, 191, 0.4); color: #2dd4bf; }
+        .dark .es-proto-token { border-color: rgba(149, 179, 255, 0.4); color: #95b3ff; }
 
         .es-proto-chip {
             display: inline-flex;
@@ -158,14 +64,6 @@
             letter-spacing: 0.04em;
         }
         .dark .es-proto-chip { border-color: rgba(231, 239, 236, 0.16); background: rgba(231, 239, 236, 0.05); color: #b3c1bd; }
-
-        /* --- Cards --- */
-        .es-proto-card {
-            border: 1px solid rgba(16, 28, 26, 0.12);
-            border-radius: 1rem;
-            background: #ffffff;
-        }
-        .dark .es-proto-card { border-color: rgba(231, 239, 236, 0.12); background: rgba(231, 239, 236, 0.04); }
 
         .es-proto-caution {
             border: 1px solid rgba(16, 28, 26, 0.3);
@@ -195,15 +93,13 @@
             gap: 0.35rem 1rem;
             padding: 0.75rem 1.15rem;
             background: #eef2f1;
-            border-bottom: 2px solid #115e59;
+            border-bottom: 2px solid #1f50dc;
         }
         .es-proto-sheet-kind {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.7rem;
             font-weight: 800;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: #115e59;
+            color: #1f50dc;
         }
         .es-proto-sheet-id {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -224,8 +120,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
             color: #5a6763;
         }
         .es-proto-sheet-val { margin: 0; font-weight: 600; color: #101c1a; }
@@ -244,13 +138,11 @@
             gap: 0.35rem;
             padding: 0.15rem 0.5rem;
             border-radius: 0.25rem;
-            border: 1px solid rgba(17, 94, 89, 0.35);
-            color: #115e59;
+            border: 1px solid rgba(31, 80, 220, 0.35);
+            color: #1f50dc;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.66rem;
             font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
         }
         @media (min-width: 640px) {
             .es-proto-sheet-row { grid-template-columns: 8rem 1fr; }
@@ -295,14 +187,13 @@
             gap: 0.5rem 1.25rem;
             align-items: start;
             padding-inline-start: 1.1rem;
-            border-inline-start: 2px solid rgba(45, 212, 191, 0.3);
+            border-inline-start: 2px solid rgba(149, 179, 255, 0.3);
         }
         .es-proto-hop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 0.55rem; }
         .es-proto-num {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.7rem;
             font-weight: 800;
-            letter-spacing: 0.12em;
             color: rgba(154, 171, 167, 0.8);
         }
         .es-proto-verb {
@@ -311,13 +202,12 @@
             align-self: flex-start;
             padding: 0.2rem 0.55rem;
             border-radius: 0.3rem;
-            border: 1px solid rgba(45, 212, 191, 0.4);
-            background: rgba(45, 212, 191, 0.08);
-            color: #2dd4bf;
+            border: 1px solid rgba(149, 179, 255, 0.4);
+            background: rgba(149, 179, 255, 0.08);
+            color: #95b3ff;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.72rem;
             font-weight: 800;
-            letter-spacing: 0.12em;
         }
         .es-proto-path {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -332,14 +222,14 @@
             height: 0.5rem;
             margin-inline-end: 0.45rem;
             border-radius: 9999px;
-            background: #2dd4bf;
+            background: #95b3ff;
         }
         .es-proto-pip::after {
             content: "";
             position: absolute;
             inset: 0;
             border-radius: 9999px;
-            background: #2dd4bf;
+            background: #95b3ff;
             animation: es-proto-ping 2.6s ease-out infinite;
         }
         @keyframes es-proto-ping {
@@ -364,9 +254,9 @@
             overflow: hidden;
             margin-inline: auto;
             max-width: 46rem;
-            border: 1px solid rgba(45, 212, 191, 0.22);
+            border: 1px solid rgba(149, 179, 255, 0.22);
             border-radius: 0.9rem;
-            background: rgba(45, 212, 191, 0.22);
+            background: rgba(149, 179, 255, 0.22);
             text-align: start;
         }
         .es-proto-close-cell { padding: 0.8rem 1rem; background: #0a1413; }
@@ -375,8 +265,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.62rem;
             font-weight: 700;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
             color: #9aaba7;
         }
         .es-proto-close-val {
@@ -385,7 +273,7 @@
             font-size: 0.78rem;
             font-weight: 700;
             letter-spacing: 0.02em;
-            color: #2dd4bf;
+            color: #95b3ff;
         }
         @media (min-width: 640px) {
             .es-proto-close { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -428,7 +316,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.74rem;
             font-weight: 700;
-            letter-spacing: 0.06em;
             white-space: nowrap;
         }
         .dark .es-proto-table tbody th { color: #e7efec; }
@@ -436,8 +323,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
             color: #46534f;
         }
         .dark .es-proto-th { color: #9aaba7; }
@@ -449,109 +334,25 @@
             flex: none;
             padding: 0.1rem 0.45rem;
             border-radius: 0.25rem;
-            border: 1px solid rgba(17, 94, 89, 0.4);
-            color: #115e59;
+            border: 1px solid rgba(31, 80, 220, 0.4);
+            color: #1f50dc;
             font-size: 0.62rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
         }
-        .dark .es-proto-plan { border-color: rgba(45, 212, 191, 0.42); color: #2dd4bf; }
+        .dark .es-proto-plan { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; }
         .es-proto-plan-pro { border-color: rgba(16, 28, 26, 0.35); color: #101c1a; }
         .dark .es-proto-plan-pro { border-color: rgba(231, 239, 236, 0.38); color: #e7efec; }
-
-        /* --- Buttons and links --- */
-        .es-proto-btn {
-            background-color: #115e59;
-            color: #ffffff;
-            box-shadow: 0 18px 36px -14px rgba(17, 94, 89, 0.5);
-        }
-        .es-proto-btn:hover { background-color: #0c4642; box-shadow: 0 22px 44px -14px rgba(17, 94, 89, 0.6); }
-        .dark .es-proto-btn { background-color: #2dd4bf; color: #06110f; }
-        .dark .es-proto-btn:hover { background-color: #6ee7d7; }
-
-        .es-proto-link { color: #115e59; }
-        .es-proto-link:hover { color: #101c1a; }
-        .dark .es-proto-link { color: #2dd4bf; }
-        .dark .es-proto-link:hover { color: #e7efec; }
-
-        .es-proto-hover:hover { border-color: rgba(17, 94, 89, 0.45); }
-        .dark .es-proto-hover:hover { border-color: rgba(45, 212, 191, 0.45); }
-        .es-proto-hover:hover .es-proto-hover-title,
-        .es-proto-hover:hover .es-proto-hover-arrow { color: #115e59; }
-        .dark .es-proto-hover:hover .es-proto-hover-title,
-        .dark .es-proto-hover:hover .es-proto-hover-arrow { color: #2dd4bf; }
-
-        /* ==============================================================
-           FIXED-DARK BANDS. Same object in both colour modes, so every
-           shared class that carries its own `.dark` rule is re-inked
-           here, AFTER the base rules.
-           ============================================================== */
-        .es-proto-band {
-            background-color: #070f0e;
-            background-image: radial-gradient(120% 100% at 50% 0%, #0c1917 0%, #081211 55%, #040a09 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(231, 239, 236, 0.05);
-        }
-        .es-proto-band .es-proto-muted { color: #9aaba7; }
-        .es-proto-band .es-proto-tag { color: #2dd4bf; }
-        .es-proto-band .es-proto-sec { border-bottom-color: #2dd4bf; color: #ffffff; }
-        .es-proto-band .es-proto-card { border-color: rgba(231, 239, 236, 0.14); background: rgba(231, 239, 236, 0.05); }
-        .es-proto-band .es-proto-token { border-color: rgba(45, 212, 191, 0.4); color: #2dd4bf; }
-        .es-proto-band .es-proto-plan { border-color: rgba(45, 212, 191, 0.42); color: #2dd4bf; }
-        .es-proto-band .es-proto-plan-pro { border-color: rgba(231, 239, 236, 0.38); color: #e7efec; }
-        .es-proto-band .es-proto-btn { background-color: #2dd4bf; color: #06110f; }
-        .es-proto-band .es-proto-btn:hover { background-color: #6ee7d7; }
-        .es-proto-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(231, 239, 236, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(231, 239, 236, 0.05) 1px, transparent 1px);
-        }
-        .es-proto-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-proto-band .es-claim:focus-within {
-            border-color: rgba(45, 212, 191, 0.75);
-            box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.22);
-        }
+        .hp-night .es-proto-sec { border-bottom-color: #95b3ff; color: #ffffff; }
+        .hp-night .es-proto-token { border-color: rgba(149, 179, 255, 0.4); color: #95b3ff; }
+        .hp-night .es-proto-plan { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; }
+        .hp-night .es-proto-plan-pro { border-color: rgba(231, 239, 236, 0.38); color: #e7efec; }
 
         /* --- Shared-system recolours (brand blue by default) --- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(17, 94, 89, 0.12), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.12), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(45, 212, 191, 0.1), transparent 60%);
-        }
-        .es-dot:hover .es-dot-pip { background-color: rgba(17, 94, 89, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(45, 212, 191, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #115e59; }
-        .dark .es-dot.is-active .es-dot-pip { background: #2dd4bf; }
-
-        /* --- Dot-nav tooltip. Its own rule because an arbitrary-value
-               dark:bg-[...] is not in the built bundle. --- */
-        .es-proto-tip { background: #ffffff; color: #374151; border-color: rgba(16, 28, 26, 0.14); }
-        .dark .es-proto-tip { background: #101d1b; color: #d1d5db; border-color: rgba(231, 239, 236, 0.14); }
-
-        /* --- Focus rings. No border-radius here: setting it changes the
-               element's own shape on focus. Outlines already follow it. --- */
-        #es-proto-page a:focus-visible,
-        #es-proto-page summary:focus-visible,
-        #es-proto-page input:focus-visible,
-        #es-proto-page button:focus-visible {
-            outline: 2px solid #115e59;
-            outline-offset: 3px;
-        }
-        .dark #es-proto-page a:focus-visible,
-        .dark #es-proto-page summary:focus-visible,
-        .dark #es-proto-page input:focus-visible,
-        .dark #es-proto-page button:focus-visible {
-            outline-color: #2dd4bf;
-        }
-        .es-proto-band a:focus-visible,
-        .es-proto-band summary:focus-visible,
-        .es-proto-band input:focus-visible,
-        .es-proto-band button:focus-visible {
-            outline-color: #2dd4bf !important;
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.1), transparent 60%);
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -752,53 +553,29 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The standard'],
-            ['what-is-caldav', 'Terminology'],
-            ['servers', 'Interoperability'],
-            ['connect', 'Connecting'],
-            ['how-it-works', 'On the wire'],
-            ['direction', 'Direction'],
-            ['record', 'The record'],
-            ['timing', 'Timing'],
-            ['checks', 'Idempotence'],
-            ['security', 'Security'],
-            ['troubleshooting', 'Troubleshooting'],
-            ['open', 'Both ends open'],
-            ['faq', 'Questions'],
-            ['claim', 'Connect'],
-        ];
     @endphp
 
-    <div id="es-proto-page" class="es-proto-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the specification itself                            -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero noise relative flex min-h-[calc(88svh-4rem)] scroll-mt-24 items-center overflow-hidden py-16">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 28% 68%, rgba(17, 94, 89, 0.3), rgba(17, 94, 89, 0) 65%);"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 74% 30%, rgba(45, 212, 191, 0.2), rgba(45, 212, 191, 0) 65%);"></div>
-            <div class="es-spot absolute inset-0"></div>
-            <div class="es-rays absolute inset-0"></div>
-            <div class="grid-pattern absolute inset-0"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
                 <div>
-                    <h1 class="es-balance es-proto-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
-                            <svg aria-hidden="true" class="es-proto-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                            <svg aria-hidden="true" class="hp-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                             </svg>
-                            <span class="es-proto-muted text-sm font-medium tracking-wide">CalDAV calendar sync, no lock-in</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">CalDAV calendar sync, no lock-in</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">CalDAV is the calendar protocol</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-proto-accent">nobody owns.</span></span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="hp-accent">nobody owns.</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-proto-muted mb-8 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-8 max-w-xl text-lg sm:text-xl">
                         Apple Calendar speaks CalDAV. Fastmail speaks it. Your own Nextcloud speaks it. Event Schedule speaks it too, in six standard requests against a URL you type in yourself. No partnership, no API key, no permission from anyone.
                     </p>
 
@@ -814,7 +591,7 @@
                             See it on the wire
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-y-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                         </a>
-                        <a href="{{ app_url('/sign_up') }}" class="es-proto-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             Get started free
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -858,44 +635,44 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-proto-sec mb-6" data-reveal><span>&sect; 1</span><span>Terminology</span></div>
-                <h2 class="es-balance es-proto-ink mt-4 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                    One calendar on a server. <span class="es-proto-accent">Every app reads the same copy.</span>
+                <h2 class="es-balance hp-ink mt-4 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                    One calendar on a server. <span class="hp-accent">Every app reads the same copy.</span>
                 </h2>
-                <p class="es-proto-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     CalDAV is the standard way for a calendar app to read and write events that live on a server. It was published in 2007 as RFC 4791, and it is built on WebDAV, which is itself an extension of HTTP. The calendar belongs to the server. Your phone, your laptop and Event Schedule are all clients of it, so a change one of them makes is what the others read next.
                 </p>
             </div>
 
-            <p class="es-proto-tag mb-4 text-center" data-reveal>Four ways an event reaches a calendar</p>
+            <p class="hp-label mb-4 text-center" data-reveal>Four ways an event reaches a calendar</p>
             <div class="es-proto-strip" data-reveal="panel">
                 @foreach ($ways as [$wayName, $wayToken, $wayBody, $wayOn])
                     <div class="es-proto-cell @if ($wayOn) es-proto-cell-on @endif">
                         <span class="es-proto-token">{{ $wayToken }}</span>
-                        <h3 class="es-proto-ink text-lg font-bold">{{ $wayName }}</h3>
-                        <p class="es-proto-muted text-sm">{{ $wayBody }}</p>
+                        <h3 class="hp-ink text-lg font-bold">{{ $wayName }}</h3>
+                        <p class="hp-muted text-sm">{{ $wayBody }}</p>
                     </div>
                 @endforeach
             </div>
 
             <div class="mt-8 grid gap-6 md:grid-cols-2" data-reveal-group="90">
-                <div class="es-proto-card flex flex-col p-7" data-reveal="panel">
-                    <p class="es-proto-tag mb-3">Pick CalDAV when</p>
-                    <ul class="es-proto-list es-proto-muted space-y-2 text-sm leading-relaxed">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                    <p class="hp-label mb-3">Pick CalDAV when</p>
+                    <ul class="es-proto-list hp-muted space-y-2 text-sm leading-relaxed">
                         <li>The calendar is yours, or your team's, and you already live in it on your phone.</li>
                         <li>You want an entry you add in Apple Calendar or Thunderbird to turn up on your public schedule without retyping it.</li>
                         <li>Your calendar is on iCloud, Fastmail, Nextcloud or another server that speaks the standard.</li>
                         <li>You want to change a date in one place and have both sides agree.</li>
                     </ul>
                 </div>
-                <div class="es-proto-card flex flex-col p-7" data-reveal="panel">
-                    <p class="es-proto-tag mb-3">Pick the iCal feed when</p>
-                    <ul class="es-proto-list es-proto-muted space-y-2 text-sm leading-relaxed">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                    <p class="hp-label mb-3">Pick the iCal feed when</p>
+                    <ul class="es-proto-list hp-muted space-y-2 text-sm leading-relaxed">
                         <li>The people reading are your audience, and they should see your dates without being able to change them.</li>
                         <li>Nobody should have to hand a password to anything.</li>
                         <li>They use Google Calendar or Outlook, which subscribe to an address happily and cannot add your CalDAV server as an account.</li>
                         <li>A refresh every few hours on their side is soon enough.</li>
                     </ul>
-                    <a href="{{ marketing_url('/docs/sharing#calendar-feeds') }}" class="es-proto-link mt-auto inline-flex items-center gap-2 pt-4 text-sm font-medium hover:underline">
+                    <a href="{{ marketing_url('/docs/sharing#calendar-feeds') }}" class="hp-link mt-auto inline-flex items-center gap-2 pt-4 text-sm font-medium hover:underline">
                         How the iCal feed works
                         <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -904,9 +681,9 @@
                 </div>
             </div>
 
-            <div class="es-proto-card mt-8 overflow-x-auto p-5 sm:p-7" data-reveal="panel">
+            <div class="hp-tile mt-8 overflow-x-auto p-5 sm:p-7" data-reveal="panel">
                 <table class="es-proto-table">
-                    <caption class="es-proto-muted mb-4 text-start text-sm">Which calendar apps speak CalDAV, and what that means for connecting Event Schedule</caption>
+                    <caption class="hp-muted mb-4 text-start text-sm">Which calendar apps speak CalDAV, and what that means for connecting Event Schedule</caption>
                     <thead>
                         <tr>
                             <th scope="col" class="es-proto-th">App</th>
@@ -918,15 +695,15 @@
                         @foreach ($speakers as [$spApp, $spSpeaks, $spHow])
                             <tr>
                                 <th scope="row">{{ $spApp }}</th>
-                                <td class="es-proto-muted text-sm">{{ $spSpeaks }}</td>
-                                <td class="es-proto-muted text-sm">{{ $spHow }}</td>
+                                <td class="hp-muted text-sm">{{ $spSpeaks }}</td>
+                                <td class="hp-muted text-sm">{{ $spHow }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
 
-            <p class="es-proto-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
                 The point to take away: Event Schedule connects to the server, not to each device. Connect it once to the account your calendar lives in, and every phone, tablet and laptop signed in to that account sees the same events.
             </p>
         </div>
@@ -939,10 +716,10 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-proto-sec mb-6" data-reveal><span>&sect; 2</span><span>Interoperability</span></div>
-                <h2 class="es-balance es-proto-ink mt-4 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                    Not a list of partners. <span class="es-proto-accent">A list of clients.</span>
+                <h2 class="es-balance hp-ink mt-4 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                    Not a list of partners. <span class="hp-accent">A list of clients.</span>
                 </h2>
-                <p class="es-proto-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     These are the three hostnames the connection form suggests, and the honest fourth cell. Nothing here was negotiated with anybody.
                 </p>
             </div>
@@ -951,15 +728,15 @@
                 @foreach ($servers as [$srvName, $srvHost, $srvBody, $srvOn])
                     <div class="es-proto-cell @if ($srvOn) es-proto-cell-on @endif">
                         <span class="es-proto-token">{{ $srvHost }}</span>
-                        <h3 class="es-proto-ink text-lg font-bold">{{ $srvName }}</h3>
-                        <p class="es-proto-muted text-sm">{{ $srvBody }}</p>
+                        <h3 class="hp-ink text-lg font-bold">{{ $srvName }}</h3>
+                        <p class="hp-muted text-sm">{{ $srvBody }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <p class="es-proto-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
                 The connection lives on the schedule, set up once by its owner under Integrations.
-                <a href="{{ marketing_url('/docs/creating-schedules#integrations-caldav') }}" class="es-proto-link font-medium hover:underline">The setup steps, in the guide</a>
+                <a href="{{ marketing_url('/docs/creating-schedules#integrations-caldav') }}" class="hp-link font-medium hover:underline">The setup steps, in the guide</a>
             </p>
         </div>
     </section>
@@ -971,17 +748,17 @@
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-proto-sec mb-6" data-reveal><span>&sect; 3</span><span>Connecting</span></div>
-                <h2 class="es-balance es-proto-ink mt-4 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                    Three fields. <span class="es-proto-accent">Most failures are one of them.</span>
+                <h2 class="es-balance hp-ink mt-4 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                    Three fields. <span class="hp-accent">Most failures are one of them.</span>
                 </h2>
-                <p class="es-proto-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     A CalDAV connection is a server address, a username and a password. Each provider wants each of them in a particular shape, and the password is almost never the one you sign in with.
                 </p>
             </div>
 
-            <div class="es-proto-card overflow-x-auto p-5 sm:p-7" data-reveal="panel">
+            <div class="hp-tile overflow-x-auto p-5 sm:p-7" data-reveal="panel">
                 <table class="es-proto-table">
-                    <caption class="es-proto-muted mb-4 text-start text-sm">What to type in each field, by provider</caption>
+                    <caption class="hp-muted mb-4 text-start text-sm">What to type in each field, by provider</caption>
                     <thead>
                         <tr>
                             <th scope="col" class="es-proto-th">Provider</th>
@@ -994,9 +771,9 @@
                         @foreach ($providers as [$pvName, $pvUrl, $pvUser, $pvPass])
                             <tr>
                                 <th scope="row">{{ $pvName }}</th>
-                                <td class="es-proto-muted text-sm"><span dir="ltr" class="break-all font-mono text-xs">{{ $pvUrl }}</span></td>
-                                <td class="es-proto-muted text-sm">{{ $pvUser }}</td>
-                                <td class="es-proto-muted text-sm">{{ $pvPass }}</td>
+                                <td class="hp-muted text-sm"><span dir="ltr" class="break-all font-mono text-xs">{{ $pvUrl }}</span></td>
+                                <td class="hp-muted text-sm">{{ $pvUser }}</td>
+                                <td class="hp-muted text-sm">{{ $pvPass }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -1005,11 +782,11 @@
 
             <ol class="mt-8 grid gap-6 md:grid-cols-2" data-reveal-group="80">
                 @foreach ($connectSteps as [$stepTitle, $stepBody])
-                    <li class="es-proto-card flex gap-4 p-7" data-reveal="panel">
-                        <span class="es-proto-accent shrink-0 font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                    <li class="hp-tile flex gap-4 p-7" data-reveal="panel">
+                        <span class="hp-accent shrink-0 font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
                         <div>
-                            <h3 class="es-proto-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
-                            <p class="es-proto-muted text-sm leading-relaxed">{{ $stepBody }}</p>
+                            <h3 class="hp-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
+                            <p class="hp-muted text-sm leading-relaxed">{{ $stepBody }}</p>
                         </div>
                     </li>
                 @endforeach
@@ -1017,18 +794,18 @@
 
             <div class="mt-6 grid gap-6 md:grid-cols-2" data-reveal-group="90">
                 <div class="es-proto-caution p-6" data-reveal="panel">
-                    <p class="es-proto-tag mb-3">Use a calendar of its own</p>
-                    <p class="es-proto-muted text-sm leading-relaxed">Make a new calendar on your server for this, called something like Public events, rather than connecting the one you keep your dentist in. With From CalDAV or Bidirectional Sync, every event on the chosen calendar is read in, apart from ones marked private, declined or cancelled. New entries wait as drafts until you publish them, but a calendar that only ever holds public dates is one less thing to review.</p>
+                    <p class="hp-label mb-3">Use a calendar of its own</p>
+                    <p class="hp-muted text-sm leading-relaxed">Make a new calendar on your server for this, called something like Public events, rather than connecting the one you keep your dentist in. With From CalDAV or Bidirectional Sync, every event on the chosen calendar is read in, apart from ones marked private, declined or cancelled. New entries wait as drafts until you publish them, but a calendar that only ever holds public dates is one less thing to review.</p>
                 </div>
                 <div class="es-proto-caution p-6" data-reveal="panel">
-                    <p class="es-proto-tag mb-3">What happens next</p>
-                    <p class="es-proto-muted text-sm leading-relaxed">Writing starts with your next save: a published event goes out each time it is saved, and one that was already published before you connected goes out the next time you save it. Reading starts with the next fifteen-minute run. Turn on Publish new events automatically in the same row if you would rather skip the drafts.</p>
+                    <p class="hp-label mb-3">What happens next</p>
+                    <p class="hp-muted text-sm leading-relaxed">Writing starts with your next save: a published event goes out each time it is saved, and one that was already published before you connected goes out the next time you save it. Reading starts with the next fifteen-minute run. Turn on Publish new events automatically in the same row if you would rather skip the drafts.</p>
                 </div>
             </div>
 
-            <p class="es-proto-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
                 The same steps, with every field named as it is on the screen, are in the user guide.
-                <a href="{{ marketing_url('/docs/creating-schedules#integrations-caldav') }}" class="es-proto-link font-medium hover:underline">CalDAV Calendar in the guide</a>
+                <a href="{{ marketing_url('/docs/creating-schedules#integrations-caldav') }}" class="hp-link font-medium hover:underline">CalDAV Calendar in the guide</a>
             </p>
         </div>
     </section>
@@ -1037,7 +814,7 @@
     <!-- 3. On the wire (fixed-dark band)                             -->
     <!-- ============================================================ -->
     <section id="how-it-works" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-proto-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
@@ -1046,9 +823,9 @@
                 <div class="mx-auto mb-12 max-w-3xl text-center">
                     <div class="es-proto-sec mb-6" data-reveal><span>&sect; 4</span><span>On the wire</span></div>
                     <h2 class="es-balance mt-4 text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                        Six requests. <span class="es-proto-lit">All of them in the spec.</span>
+                        Six requests. <span class="hp-lit">All of them in the spec.</span>
                     </h2>
-                    <p class="es-proto-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                         This is the conversation, in the order it happens. A polled read opens with one more property request, which is what &sect; 8 is about. Read both once and there is no magic left in the word integration.
                     </p>
                 </div>
@@ -1069,20 +846,20 @@
                             <div>
                                 <h3 class="mb-1 text-lg font-bold text-white">{{ $question }}</h3>
                                 <p class="es-proto-path mb-2">{{ $path }}</p>
-                                <p class="es-proto-muted text-sm leading-relaxed">{{ $body }}</p>
+                                <p class="hp-muted text-sm leading-relaxed">{{ $body }}</p>
                             </div>
                         </div>
                     @endforeach
                 </div>
 
                 <div class="mt-12 grid gap-6 md:grid-cols-2" data-reveal-group="90">
-                    <div class="es-proto-card p-7" data-reveal="panel">
-                        <p class="es-proto-tag mb-3">No endpoint of ours</p>
-                        <p class="es-proto-muted text-sm leading-relaxed">Not one of those six is an Event Schedule endpoint. They are the requests the standard defines, which is exactly why the same client reaches a server we have never heard of, running software written by somebody we have never met.</p>
+                    <div class="hp-tile p-7" data-reveal="panel">
+                        <p class="hp-label mb-3">No endpoint of ours</p>
+                        <p class="hp-muted text-sm leading-relaxed">Not one of those six is an Event Schedule endpoint. They are the requests the standard defines, which is exactly why the same client reaches a server we have never heard of, running software written by somebody we have never met.</p>
                     </div>
-                    <div class="es-proto-card p-7" data-reveal="panel">
-                        <p class="es-proto-tag mb-3">Tested before it is saved</p>
-                        <p class="es-proto-muted text-sm leading-relaxed">A connection is only stored once a live request to your server has succeeded. A typo in the hostname fails on the form in front of you, rather than silently at three in the morning.</p>
+                    <div class="hp-tile p-7" data-reveal="panel">
+                        <p class="hp-label mb-3">Tested before it is saved</p>
+                        <p class="hp-muted text-sm leading-relaxed">A connection is only stored once a live request to your server has succeeded. A typo in the hostname fails on the form in front of you, rather than silently at three in the morning.</p>
                     </div>
                 </div>
             </div>
@@ -1096,10 +873,10 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-proto-sec mb-6" data-reveal><span>&sect; 5</span><span>Direction</span></div>
-                <h2 class="es-balance es-proto-ink mt-4 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                    Four states. <span class="es-proto-accent">That is the whole enum.</span>
+                <h2 class="es-balance hp-ink mt-4 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                    Four states. <span class="hp-accent">That is the whole enum.</span>
                 </h2>
-                <p class="es-proto-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     You choose one per schedule. There is no fifth setting hiding behind an upgrade.
                 </p>
             </div>
@@ -1108,26 +885,26 @@
                 @foreach ($directions as [$dirName, $dirValue, $dirBody, $dirOn])
                     <div class="es-proto-cell @if ($dirOn) es-proto-cell-on @endif">
                         <span class="es-proto-token">{{ $dirValue }}</span>
-                        <h3 class="es-proto-ink text-lg font-bold">{{ $dirName }}</h3>
-                        <p class="es-proto-muted text-sm">{{ $dirBody }}</p>
+                        <h3 class="hp-ink text-lg font-bold">{{ $dirName }}</h3>
+                        <p class="hp-muted text-sm">{{ $dirBody }}</p>
                     </div>
                 @endforeach
             </div>
 
             <div class="mt-8 grid gap-6 md:grid-cols-2" data-reveal-group="90">
-                <div class="es-proto-card p-7" data-reveal="panel">
+                <div class="hp-tile p-7" data-reveal="panel">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
-                        <h3 class="es-proto-ink text-lg font-bold">It sits on the schedule</h3>
+                        <h3 class="hp-ink text-lg font-bold">It sits on the schedule</h3>
                         <span class="es-proto-plan">Free</span>
                     </div>
-                    <p class="es-proto-muted text-sm">The schedule owner adds the server, picks the calendar and picks the direction, and the sync runs on that connection. Every schedule you own is configured on its own, so a second one can point at a completely different calendar.</p>
+                    <p class="hp-muted text-sm">The schedule owner adds the server, picks the calendar and picks the direction, and the sync runs on that connection. Every schedule you own is configured on its own, so a second one can point at a completely different calendar.</p>
                 </div>
-                <div class="es-proto-card p-7" data-reveal="panel">
+                <div class="hp-tile p-7" data-reveal="panel">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
-                        <h3 class="es-proto-ink text-lg font-bold">Drafts stay here</h3>
+                        <h3 class="hp-ink text-lg font-bold">Drafts stay here</h3>
                         <span class="es-proto-plan">Free</span>
                     </div>
-                    <p class="es-proto-muted text-sm">Only published events are written out. Put an event back into Draft and it is removed from your calendar again, so a show you are still arguing about does not appear on anybody's phone.</p>
+                    <p class="hp-muted text-sm">Only published events are written out. Put an event back into Draft and it is removed from your calendar again, so a show you are still arguing about does not appear on anybody's phone.</p>
                 </div>
             </div>
         </div>
@@ -1140,15 +917,15 @@
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-proto-sec mb-6" data-reveal><span>&sect; 6</span><span>Conformance</span></div>
-                <h2 class="es-balance es-proto-ink mt-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
-                    Property by property, <span class="es-proto-accent">both ways.</span>
+                <h2 class="es-balance hp-ink mt-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                    Property by property, <span class="hp-accent">both ways.</span>
                 </h2>
-                <p class="es-proto-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     No mystery mapping. These are iCalendar property names, what Event Schedule writes into each one, and what it takes back out of one that arrives.
                 </p>
             </div>
 
-            <div class="es-proto-card overflow-x-auto p-5 sm:p-7" data-reveal="panel">
+            <div class="hp-tile overflow-x-auto p-5 sm:p-7" data-reveal="panel">
                 <table class="es-proto-table">
                     <caption class="sr-only">How each iCalendar VEVENT property maps to an Event Schedule event, outbound and inbound</caption>
                     <thead>
@@ -1162,8 +939,8 @@
                         @foreach ($record as [$rProp, $rOut, $rIn])
                             <tr>
                                 <th scope="row">{{ $rProp }}</th>
-                                <td class="es-proto-muted text-sm">{{ $rOut }}</td>
-                                <td class="es-proto-muted text-sm">{{ $rIn }}</td>
+                                <td class="hp-muted text-sm">{{ $rOut }}</td>
+                                <td class="hp-muted text-sm">{{ $rIn }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -1171,19 +948,19 @@
             </div>
 
             <div class="mt-8 grid gap-6 md:grid-cols-2" data-reveal-group="90">
-                <div class="es-proto-card p-7" data-reveal="panel">
-                    <p class="es-proto-tag mb-3">Time</p>
-                    <h3 class="es-proto-ink mb-2 text-lg font-bold">Both ends store the instant</h3>
-                    <p class="es-proto-muted text-sm leading-relaxed">Times cross as UTC, which is what iCalendar is for: an absolute moment rather than a wall clock. Your client draws it in your own zone, and a colleague three timezones away sees the same show at their own eight o'clock.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <p class="hp-label mb-3">Time</p>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Both ends store the instant</h3>
+                    <p class="hp-muted text-sm leading-relaxed">Times cross as UTC, which is what iCalendar is for: an absolute moment rather than a wall clock. Your client draws it in your own zone, and a colleague three timezones away sees the same show at their own eight o'clock.</p>
                 </div>
-                <div class="es-proto-card p-7" data-reveal="panel">
-                    <p class="es-proto-tag mb-3">Arriving events</p>
-                    <h3 class="es-proto-ink mb-2 text-lg font-bold">Real events, not shadows</h3>
-                    <p class="es-proto-muted text-sm leading-relaxed">An event read from your calendar becomes a proper event on the schedule: accepted the moment it lands, given a URL from your own slug pattern, and filed under your default event category if you set one.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <p class="hp-label mb-3">Arriving events</p>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Real events, not shadows</h3>
+                    <p class="hp-muted text-sm leading-relaxed">An event read from your calendar becomes a proper event on the schedule: accepted the moment it lands, given a URL from your own slug pattern, and filed under your default event category if you set one.</p>
                 </div>
             </div>
 
-            <p class="es-proto-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 Sync is per event, not per date: a recurring event crosses as a single entry. Every individual date is covered by the published iCal feed for your schedule.
             </p>
         </div>
@@ -1196,27 +973,27 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-proto-sec mb-6" data-reveal><span>&sect; 7</span><span>Timing</span></div>
-                <h2 class="es-balance es-proto-ink mt-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
-                    One side is instant. <span class="es-proto-accent">The other is polled.</span>
+                <h2 class="es-balance hp-ink mt-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                    One side is instant. <span class="hp-accent">The other is polled.</span>
                 </h2>
-                <p class="es-proto-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     CalDAV has no way for your server to call us, so the honest answer is a schedule rather than a webhook.
                 </p>
             </div>
 
             <div class="grid gap-6 md:grid-cols-3" data-reveal-group="100">
                 @foreach ($timing as [$tKind, $tWhen, $tBody])
-                    <div class="es-proto-card flex flex-col p-7" data-reveal="panel">
-                        <p class="es-proto-tag mb-3">{{ $tKind }}</p>
-                        <h3 class="es-proto-ink mb-2 text-lg font-bold">{{ $tWhen }}</h3>
-                        <p class="es-proto-muted text-sm leading-relaxed">{{ $tBody }}</p>
+                    <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                        <p class="hp-label mb-3">{{ $tKind }}</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $tWhen }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $tBody }}</p>
                     </div>
                 @endforeach
             </div>
 
             <div class="es-proto-caution mt-6 p-6" data-reveal="panel">
-                <p class="es-proto-tag mb-3">Worth knowing</p>
-                <p class="es-proto-muted text-sm leading-relaxed">Fifteen minutes is the interval for reading, not for writing. If you need a change on your public page the second you make it, make it here: outbound is part of the save. And if you want near-instant traffic in the other direction, {{ $outlookLive ? 'Google Calendar and Outlook can push to us, because their APIs have somewhere to push to.' : 'Google Calendar can push to us, because its API has somewhere to push to.' }}</p>
+                <p class="hp-label mb-3">Worth knowing</p>
+                <p class="hp-muted text-sm leading-relaxed">Fifteen minutes is the interval for reading, not for writing. If you need a change on your public page the second you make it, make it here: outbound is part of the save. And if you want near-instant traffic in the other direction, {{ $outlookLive ? 'Google Calendar and Outlook can push to us, because their APIs have somewhere to push to.' : 'Google Calendar can push to us, because its API has somewhere to push to.' }}</p>
             </div>
         </div>
     </section>
@@ -1225,7 +1002,7 @@
     <!-- 7. Idempotence (fixed-dark band)                             -->
     <!-- ============================================================ -->
     <section id="checks" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-proto-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
@@ -1234,16 +1011,16 @@
                 <div class="mx-auto mb-12 max-w-3xl text-center">
                     <div class="es-proto-sec mb-6" data-reveal><span>&sect; 8</span><span>Idempotence</span></div>
                     <h2 class="es-balance mt-4 text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                        The hard part of two-way sync is <span class="es-proto-lit">doing nothing.</span>
+                        The hard part of two-way sync is <span class="hp-lit">doing nothing.</span>
                     </h2>
-                    <p class="es-proto-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                         A loop that runs every quarter hour has to be able to decide that nothing happened. Four guards do that, and three of them are just properties the calendar already publishes about itself.
                     </p>
                 </div>
 
                 <div class="grid gap-6 md:grid-cols-2" data-reveal-group="110">
                     @foreach ($checks as [$cTitle, $cToken, $cBody, $cPro])
-                        <div class="es-proto-card flex flex-col p-7" data-reveal="panel">
+                        <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
                                 <span class="es-proto-token">{{ $cToken }}</span>
                                 @if ($cPro)
@@ -1251,12 +1028,12 @@
                                 @endif
                             </div>
                             <h3 class="mb-2 text-lg font-bold text-white">{{ $cTitle }}</h3>
-                            <p class="es-proto-muted text-sm leading-relaxed">{{ $cBody }}</p>
+                            <p class="hp-muted text-sm leading-relaxed">{{ $cBody }}</p>
                         </div>
                     @endforeach
                 </div>
 
-                <p class="es-proto-muted mx-auto mt-10 max-w-2xl text-center text-sm" data-reveal>
+                <p class="hp-muted mx-auto mt-10 max-w-2xl text-center text-sm" data-reveal>
                     There is one more guard behind those: an arriving event whose name and start time already exist on your schedule is treated as the same event and left alone, which catches the copy you typed in by hand the week before you connected anything.
                 </p>
             </div>
@@ -1271,26 +1048,26 @@
             <div class="grid items-start gap-12 lg:grid-cols-[1fr_1.05fr]">
                 <div>
                     <div class="es-proto-sec mb-6" data-reveal><span>&sect; 9</span><span>Security considerations</span></div>
-                    <h2 class="es-balance es-proto-ink mb-5 mt-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
-                        Every specification has <span class="es-proto-accent">this section.</span>
+                    <h2 class="es-balance hp-ink mb-5 mt-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                        Every specification has <span class="hp-accent">this section.</span>
                     </h2>
-                    <p class="es-proto-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.1s;">
+                    <p class="hp-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.1s;">
                         CalDAV asks you to hand a password to a program and let it talk to a server on your behalf. That deserves saying out loud, in the same plain terms as the rest of the page.
                     </p>
                     <div class="es-proto-caution p-6" data-reveal="panel">
-                        <p class="es-proto-tag mb-3">Disconnecting</p>
-                        <p class="es-proto-muted text-sm leading-relaxed">Disconnecting is not deleting. It clears the credentials, the stored tag and the direction, and the sync stops. Every event already written to your calendar stays on your calendar, and everything already read in stays here.</p>
+                        <p class="hp-label mb-3">Disconnecting</p>
+                        <p class="hp-muted text-sm leading-relaxed">Disconnecting is not deleting. It clears the credentials, the stored tag and the direction, and the sync stops. Every event already written to your calendar stays on your calendar, and everything already read in stays here.</p>
                     </div>
                 </div>
 
-                <div class="es-proto-card p-7" data-reveal="panel">
+                <div class="hp-tile p-7" data-reveal="panel">
                     <dl>
                         @foreach ($security as [$sKey, $sValue, $sBody])
                             <div class="es-proto-terms">
-                                <dt class="es-proto-tag">{{ $sKey }}</dt>
+                                <dt class="hp-label">{{ $sKey }}</dt>
                                 <dd class="m-0">
-                                    <span class="es-proto-ink font-semibold">{{ $sValue }}</span>
-                                    <p class="es-proto-muted mt-1 text-sm leading-relaxed">{{ $sBody }}</p>
+                                    <span class="hp-ink font-semibold">{{ $sValue }}</span>
+                                    <p class="hp-muted mt-1 text-sm leading-relaxed">{{ $sBody }}</p>
                                 </dd>
                             </div>
                         @endforeach
@@ -1307,21 +1084,21 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-proto-sec mb-6" data-reveal><span>&sect; 10</span><span>Troubleshooting</span></div>
-                <h2 class="es-balance es-proto-ink mt-4 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                    What the message means, <span class="es-proto-accent">and what to change.</span>
+                <h2 class="es-balance hp-ink mt-4 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                    What the message means, <span class="hp-accent">and what to change.</span>
                 </h2>
-                <p class="es-proto-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Test Connection says why it failed, in the words below. When it fails with a number, that number is the HTTP status your server sent back, and the number tells you which field to look at.
                 </p>
             </div>
 
-            <div class="es-proto-card p-7" data-reveal="panel">
+            <div class="hp-tile p-7" data-reveal="panel">
                 <dl>
                     @foreach ($caldavErrors as [$errSays, $errMeans])
                         <div class="es-proto-terms">
-                            <dt class="es-proto-ink font-mono text-sm font-semibold">{{ $errSays }}</dt>
+                            <dt class="hp-ink font-mono text-sm font-semibold">{{ $errSays }}</dt>
                             <dd class="m-0">
-                                <p class="es-proto-muted text-sm leading-relaxed">{{ $errMeans }}</p>
+                                <p class="hp-muted text-sm leading-relaxed">{{ $errMeans }}</p>
                             </dd>
                         </div>
                     @endforeach
@@ -1330,11 +1107,11 @@
 
             <div class="mt-8 grid gap-6 md:grid-cols-2" data-reveal-group="90">
                 @foreach ($quiet as [$quietTitle, $quietChecks])
-                    <div class="es-proto-card flex flex-col p-7" data-reveal="panel">
-                        <p class="es-proto-tag mb-3">Connected, but</p>
-                        <h3 class="es-proto-ink mb-3 text-lg font-bold">{{ $quietTitle }}</h3>
-                        <p class="es-proto-muted mb-2 text-sm">Check, in this order, that:</p>
-                        <ul class="es-proto-list es-proto-muted space-y-2 text-sm leading-relaxed">
+                    <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                        <p class="hp-label mb-3">Connected, but</p>
+                        <h3 class="hp-ink mb-3 text-lg font-bold">{{ $quietTitle }}</h3>
+                        <p class="hp-muted mb-2 text-sm">Check, in this order, that:</p>
+                        <ul class="es-proto-list hp-muted space-y-2 text-sm leading-relaxed">
                             @foreach ($quietChecks as $quietCheck)
                                 <li>{{ $quietCheck }}</li>
                             @endforeach
@@ -1344,8 +1121,8 @@
             </div>
 
             <div class="es-proto-caution mt-6 p-6" data-reveal="panel">
-                <p class="es-proto-tag mb-3">Changed your password?</p>
-                <p class="es-proto-muted text-sm leading-relaxed">If you revoke the app password at your provider, or change the account password a connection was made with, the sync stops working at its next request. Disconnect in the CalDAV Calendar row, make a new app password, and connect again. Nothing already on either calendar is removed by doing that.</p>
+                <p class="hp-label mb-3">Changed your password?</p>
+                <p class="hp-muted text-sm leading-relaxed">If you revoke the app password at your provider, or change the account password a connection was made with, the sync stops working at its next request. Disconnect in the CalDAV Calendar row, make a new app password, and connect again. Nothing already on either calendar is removed by doing that.</p>
             </div>
         </div>
     </section>
@@ -1357,30 +1134,30 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-proto-sec mb-6" data-reveal><span>&sect; 11</span><span>Both ends open</span></div>
-                <h2 class="es-balance es-proto-ink mt-4 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                    An open standard on one side. <span class="es-proto-accent">Open source on the other.</span>
+                <h2 class="es-balance hp-ink mt-4 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                    An open standard on one side. <span class="hp-accent">Open source on the other.</span>
                 </h2>
-                <p class="es-proto-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     It is the same argument made twice: you can read what the protocol promises, and you can read what we actually do with it.
                 </p>
             </div>
 
             <div class="grid gap-6 md:grid-cols-2" data-reveal-group="100">
-                <div class="es-proto-card flex flex-col p-7" data-reveal="panel">
-                    <p class="es-proto-tag mb-3">Your server, both times</p>
-                    <h3 class="es-proto-ink mb-3 text-xl font-bold">Selfhost to selfhost</h3>
-                    <p class="es-proto-muted mb-4 text-sm leading-relaxed">Run Event Schedule on your own machine, point it at your own calendar server, and no third party is involved in your calendar at all. The calendar server does need an address on the public internet: private network addresses are refused even on your own install. The usage metering that exists on the hosted service does not run on your own install, so nothing is counted and nothing is reported.</p>
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                    <p class="hp-label mb-3">Your server, both times</p>
+                    <h3 class="hp-ink mb-3 text-xl font-bold">Selfhost to selfhost</h3>
+                    <p class="hp-muted mb-4 text-sm leading-relaxed">Run Event Schedule on your own machine, point it at your own calendar server, and no third party is involved in your calendar at all. The calendar server does need an address on the public internet: private network addresses are refused even on your own install. The usage metering that exists on the hosted service does not run on your own install, so nothing is counted and nothing is reported.</p>
                     <div class="mt-auto flex flex-wrap gap-2">
                         <span class="es-proto-chip">No cloud dependency</span>
                         <span class="es-proto-chip">Full data ownership</span>
                         <span class="es-proto-chip">Nothing metered</span>
                     </div>
                 </div>
-                <div class="es-proto-card flex flex-col p-7" data-reveal="panel">
-                    <p class="es-proto-tag mb-3">Read the client</p>
-                    <h3 class="es-proto-ink mb-3 text-xl font-bold">The implementation is public</h3>
-                    <p class="es-proto-muted mb-4 text-sm leading-relaxed">The requests it makes, the properties it asks for, the fields it writes and the guards that stop it looping are all in the repository. If you want to know exactly what happens to your calendar, you do not have to take our word for it.</p>
-                    <a href="{{ marketing_url('/open-source') }}" class="es-proto-link mt-auto inline-flex items-center gap-2 font-medium hover:underline">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                    <p class="hp-label mb-3">Read the client</p>
+                    <h3 class="hp-ink mb-3 text-xl font-bold">The implementation is public</h3>
+                    <p class="hp-muted mb-4 text-sm leading-relaxed">The requests it makes, the properties it asks for, the fields it writes and the guards that stop it looping are all in the repository. If you want to know exactly what happens to your calendar, you do not have to take our word for it.</p>
+                    <a href="{{ marketing_url('/open-source') }}" class="hp-link mt-auto inline-flex items-center gap-2 font-medium hover:underline">
                         How open source works here
                         <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1389,9 +1166,9 @@
                 </div>
             </div>
 
-            <ul class="es-proto-list es-proto-muted mx-auto mt-8 max-w-3xl space-y-2 text-sm" data-reveal>
+            <ul class="es-proto-list hp-muted mx-auto mt-8 max-w-3xl space-y-2 text-sm" data-reveal>
                 <li>Everything on this page is on the free plan. Zero platform fees on ticket sales is a separate promise, and also true.</li>
-                <li>Your audience does not need CalDAV or an account: your pages offer Subscribe to all events from your schedule, a live iCal feed Apple Calendar or any other calendar app can subscribe to, and every event has its own iCal download, per date. <a href="{{ marketing_url('/docs/sharing#calendar-feeds') }}" class="es-proto-link font-medium hover:underline">How calendar subscriptions work</a></li>
+                <li>Your audience does not need CalDAV or an account: your pages offer Subscribe to all events from your schedule, a live iCal feed Apple Calendar or any other calendar app can subscribe to, and every event has its own iCal download, per date. <a href="{{ marketing_url('/docs/sharing#calendar-feeds') }}" class="hp-link font-medium hover:underline">How calendar subscriptions work</a></li>
                 <li>{{ $outlookLive ? 'CalDAV, Google Calendar and Outlook are independent connections. Running one does not rule out the others.' : 'CalDAV and Google Calendar are independent connections. Running one does not rule out the other.' }}</li>
             </ul>
         </div>
@@ -1408,13 +1185,13 @@
     <!-- ============================================================ -->
     <section class="es-proto-rule py-16">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-proto-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group="70">
                 @foreach ($related as [$relHref, $relName, $relBlurb])
-                    <a href="{{ marketing_url($relHref) }}" class="es-proto-hover es-proto-card group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
-                        <span class="es-proto-hover-title es-proto-ink mb-2 text-sm font-semibold transition-colors">{{ $relName }}</span>
-                        <span class="es-proto-muted mb-4 text-xs leading-relaxed">{{ $relBlurb }}</span>
-                        <span class="es-proto-hover-arrow es-proto-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">
+                    <a href="{{ marketing_url($relHref) }}" class="hp-lift hp-tile group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
+                        <span class="hp-lift-title hp-ink mb-2 text-sm font-semibold transition-colors">{{ $relName }}</span>
+                        <span class="hp-muted mb-4 text-xs leading-relaxed">{{ $relBlurb }}</span>
+                        <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">
                             Read more
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
@@ -1422,13 +1199,13 @@
                 @endforeach
             </div>
             <div class="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
-                <a href="{{ marketing_url('/features/integrations') }}" class="es-proto-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features/integrations') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See all integrations
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                     </svg>
                 </a>
-                <a href="{{ marketing_url('/docs/creating-schedules#integrations-caldav') }}" class="es-proto-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/docs/creating-schedules#integrations-caldav') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     CalDAV setup guide
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1447,23 +1224,23 @@
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
                 <div class="es-proto-sec mb-6" data-reveal><span>&sect; 12</span><span>Questions</span></div>
-                <h2 class="es-balance es-proto-ink mb-4 mt-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 mt-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-proto-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     What people ask before they hand a calendar password to anything.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-proto-hover es-proto-card group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-proto-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-proto-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-proto-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-proto-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-lift hp-tile group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-proto-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1475,7 +1252,7 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-proto-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                 </div>
@@ -1483,9 +1260,9 @@
                 <div class="relative z-10">
                     <div class="es-proto-sec mb-6"><span>&sect; 13</span><span>Conformance statement</span></div>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        One standard. <span class="es-proto-lit">Two calendars.</span>
+                        One standard. <span class="hp-lit">Two calendars.</span>
                     </h2>
-                    <p class="es-proto-muted mx-auto mb-10 max-w-2xl text-lg sm:text-xl">
+                    <p class="hp-muted mx-auto mb-10 max-w-2xl text-lg sm:text-xl">
                         Pick a name, add your server, choose a direction. Both directions, hosted or on your own machine, at no cost on any plan.
                     </p>
 
@@ -1494,9 +1271,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-400 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-proto-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get started free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1507,7 +1284,7 @@
                         </a>
                     </div>
 
-                    <p class="es-proto-muted mt-6 text-sm">No credit card required</p>
+                    <p class="hp-muted mt-6 text-sm">No credit card required</p>
 
                     <dl class="es-proto-close mt-10">
                         @foreach ($closing as [$closeKey, $closeVal])
@@ -1523,19 +1300,6 @@
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-proto-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <x-marketing.related-pages />

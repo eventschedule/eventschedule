@@ -8,7 +8,6 @@
         $ways = SelfhostPage::ways();
         $features = SelfhostPage::features();
         [$before, $latest] = SelfhostPage::versions();
-        $checked = \Illuminate\Support\Carbon::parse(config('open_source_alternatives.checked'))->format('F Y');
         $night = \Illuminate\Support\Carbon::now()->startOfMonth()->addMonth()->nthOfMonth(2, \Carbon\CarbonInterface::SATURDAY)->locale('en');
         // Where the address a visitor types is written (selfhost.js).
         $domain = '<span data-t="domain">your-domain.com</span>';
@@ -160,22 +159,6 @@
 </table>
 </div></div>
 <div style="margin-top: 24px; display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center"><a class="btn quiet" href="{{ demo_url() }}" target="_blank" rel="noopener">Open the admin demo</a><a class="link" href="https://simpsons.eventschedule.com" target="_blank" rel="noopener">See the guest demo</a><a class="link" href="{{ marketing_url('/pricing') }}">Compare hosted plans</a></div>
-</section>
-
-<section id="alternatives" class="wrap" style="padding-top: 62px">
-<div class="group-top at" style="--at: 69.67%"><h2>Other selfhosted <br><span class="lit">event software</span></h2><p class="lead">We are not the only one. The real differences are the licence, what the server needs, and whether it sells tickets at all.</p></div>
-<div class="sheet tight" style="margin-top: 32px"><div style="overflow-x: auto">
-<table class="t stack" style="width: 100%; min-width: 980px">
-<thead><tr><th scope="col" style="width: 17%">Project</th><th scope="col" style="width: 17%">Licence</th><th scope="col" style="width: 20%">Runs on</th><th scope="col" style="width: 14%">Paid tickets</th><th scope="col" style="width: 32%">Pick it when</th></tr></thead>
-<tbody>
-<tr><th scope="row" class="hl">Event Schedule</th><td data-l="Licence" class="hl">AAL</td><td data-l="Runs on" class="hl">PHP 8.2+, MySQL or MariaDB, or Docker</td><td data-l="Tickets" class="hl">Yes, all included</td><td data-l="Pick it when" class="hl">you want a public calendar and ticketing in one app on ordinary PHP hosting</td></tr>
-@foreach (config('open_source_alternatives.projects') as $project)
-<tr><th scope="row">@if ($project['path'])<a class="inline" href="{{ marketing_url($project['path']) }}">{{ $project['name'] }}</a>@else{{ $project['name'] }}@endif</th><td data-l="Licence">{{ $project['short'][0] }}</td><td data-l="Runs on">{{ $project['short'][1] }}</td><td data-l="Tickets">{{ $project['short'][2] }}</td><td data-l="Pick it when">{{ rtrim($project['pick'], '.') }}</td></tr>
-@endforeach
-</tbody>
-</table>
-</div></div>
-<p style="margin-top: 18px; font-size: 16px; color: var(--ink2)">Read from each project's own website and repository in {{ $checked }}. <a class="inline" href="{{ marketing_url('/open-source') }}#compared">The longer comparison, with hosting and credits</a></p>
 </section>
 
 <section id="saas" class="wrap" style="padding-top: 62px">

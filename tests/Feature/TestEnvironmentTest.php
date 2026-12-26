@@ -2,8 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Services\Growth\SearchConsole;
 use App\Services\Marketing\GitHubUtils;
+use App\Services\Promotions\MetaAdsService;
+use App\Services\Schedules\DigitalOceanService;
+use App\Services\Venues\VenueMap;
+use App\Services\Wallet\AppleWalletService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Vite;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Depends;
 use Tests\TestCase;
@@ -56,7 +62,7 @@ class TestEnvironmentTest extends TestCase
      * No page render may reach the network.
      *
      * GitHubUtils::getStars() is called by two view composers - layouts.app-admin and
-     * marketing.partials.header - so it sat on the render path of nearly every admin and marketing
+     * marketing.daylight.header - so it sat on the render path of nearly every admin and marketing
      * page. Its hour-long cache makes that one call an hour in production, but CACHE_STORE is
      * `array` here and the container is rebuilt per test method, so the cache never hit and the
      * suite made one live GET to api.github.com per rendered page. Unauthenticated GitHub allows
@@ -125,7 +131,7 @@ class TestEnvironmentTest extends TestCase
     {
         $this->assertSame('', (string) config('services.digitalocean.api_token'), 'phpunit.xml must pin DO_API_TOKEN empty.');
         $this->assertSame('', (string) config('services.digitalocean.app_id'), 'phpunit.xml must pin DO_APP_ID empty.');
-        $this->assertFalse(app(\App\Services\Schedules\DigitalOceanService::class)->isConfigured());
+        $this->assertFalse(app(DigitalOceanService::class)->isConfigured());
     }
 
     /**
@@ -138,7 +144,7 @@ class TestEnvironmentTest extends TestCase
         foreach (['access_token', 'ad_account_id', 'page_id', 'business_id', 'system_user_id', 'login_config_id'] as $key) {
             $this->assertSame('', (string) config('services.meta.'.$key), 'phpunit.xml must pin META_'.strtoupper($key).' empty.');
         }
-        $this->assertFalse(\App\Services\Promotions\MetaAdsService::isBoostConfigured());
+        $this->assertFalse(MetaAdsService::isBoostConfigured());
     }
 
     /**
@@ -172,7 +178,7 @@ class TestEnvironmentTest extends TestCase
     public function test_no_test_reads_search_console_with_the_developers_key(): void
     {
         $this->assertSame('', (string) config('services.search_console.credentials'), 'phpunit.xml must pin SEARCH_CONSOLE_CREDENTIALS empty.');
-        $this->assertFalse(app(\App\Services\Growth\SearchConsole::class)->configured());
+        $this->assertFalse(app(SearchConsole::class)->configured());
     }
 
     /**
@@ -183,7 +189,7 @@ class TestEnvironmentTest extends TestCase
     {
         $this->assertSame('', (string) config('services.apple.wallet_certificate'), 'phpunit.xml must pin APPLE_WALLET_CERTIFICATE empty.');
         $this->assertSame('', (string) config('services.apple.wallet_pass_type_id'), 'phpunit.xml must pin APPLE_WALLET_PASS_TYPE_ID empty.');
-        $this->assertFalse(\App\Services\Wallet\AppleWalletService::isConfigured());
+        $this->assertFalse(AppleWalletService::isConfigured());
     }
 
     /**
@@ -204,7 +210,7 @@ class TestEnvironmentTest extends TestCase
 
         $this->assertSame(
             '',
-            (string) app(\Illuminate\Foundation\Vite::class)(['resources/js/app.js']),
+            (string) app(Vite::class)(['resources/js/app.js']),
             'refreshApplication() dropped the withoutVite() stub, so every @vite page 500s on CI.'
         );
     }
@@ -252,7 +258,7 @@ class TestEnvironmentTest extends TestCase
     {
         $this->assertSame('', (string) config('services.map.geocoder_url'), 'phpunit.xml must pin MAP_GEOCODER_URL empty.');
         $this->assertSame('', (string) config('services.map.tile_url'), 'phpunit.xml must pin MAP_TILE_URL empty.');
-        $this->assertFalse(\App\Services\Venues\VenueMap::available());
+        $this->assertFalse(VenueMap::available());
     }
 
     /**

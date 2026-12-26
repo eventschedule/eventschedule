@@ -1,5 +1,5 @@
 {{--
-    The blog's own look, on the house style's tokens (marketing/partials/hp-kit). Plain CSS on
+    The blog's own look, on the house style's tokens (resources/css/daylight-kit.css). Plain CSS on
     purpose: a Tailwind class that is not already in the built stylesheet renders as nothing, and
     the article's body is a post's stored HTML, which carries no classes at all.
 
@@ -15,7 +15,7 @@
     .blog-article > .hp-hero-sky { inset: 0 0 auto 0; height: 38rem; z-index: -1; }
     .blog-head { padding-block: clamp(1rem, 4vw, 3.25rem) clamp(1.25rem, 2.5vw, 2rem); }
     @media (min-width: 768px) { #hp .blog-title { margin-top: 0.9rem; } }
-    .blog-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-family: var(--hp-mono); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hp-ink-3); }
+    .blog-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 700; font-variation-settings: 'wght' 600; color: var(--hp-ink-3); }
     .blog-crumbs a { color: var(--hp-ink-3); min-height: 2.75rem; display: inline-flex; align-items: center; }
     @media (min-width: 768px) { .blog-crumbs a { min-height: 1.75rem; } }
     .blog-crumbs a:hover { color: var(--hp-blue); }
@@ -40,7 +40,7 @@
         .blog-rail > .blog-plug:first-child { margin-top: 0; }
         .blog-toc-inline, .blog-plug.is-inline { display: none; }
     }
-    .blog-toc-title { display: flex; align-items: center; min-height: 1.75rem; font-family: var(--hp-mono); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--hp-ink-3); }
+    .blog-toc-title { display: flex; align-items: center; min-height: 1.75rem; font-size: 0.875rem; font-weight: 700; font-variation-settings: 'wght' 600; color: var(--hp-ink-3); }
     .blog-toc ol { margin-top: 0.6rem; display: grid; gap: 0.35rem; }
     .blog-toc a { display: block; padding: 0.4rem 0; font-size: 0.95rem; line-height: 1.3; color: var(--hp-ink-2); overflow-wrap: anywhere; }
     .blog-toc a:hover { color: var(--hp-blue); }
@@ -115,7 +115,7 @@
     .blog-card-img { aspect-ratio: 2 / 1; background: var(--hp-bg-3); overflow: hidden; }
     .blog-card-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .blog-card-body { display: flex; flex: 1; flex-direction: column; gap: 0.6rem; padding: 1.35rem 1.4rem 1.3rem; overflow-wrap: anywhere; }
-    .blog-card-kicker { font-family: var(--hp-mono); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hp-ink-3); }
+    .blog-card-kicker { font-size: 0.875rem; font-weight: 700; font-variation-settings: 'wght' 600; color: var(--hp-ink-3); }
     #hp .blog-card-title { font-size: 1.25rem; line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; font-variation-settings: 'wght' 780; color: var(--hp-ink); text-wrap: balance; }
     .blog-card:hover .blog-card-title { color: var(--hp-blue); }
     .blog-card-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; font-size: 0.98rem; line-height: 1.5; color: var(--hp-ink-2); }

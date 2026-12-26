@@ -18,233 +18,26 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For white-label "The Blank Slate" styles.
-
-           CONCEPT: an engraved slate plate. Everything on your public
-           page is yours except one small credit at its foot, which
-           carries our name. White-label is not a decoration you
-           add, it is a SUBTRACTION - the maker's mark comes off the
-           plate and the space is left blank. The blank is the product,
-           so the page renders the blank at full size rather than
-           hiding it.
-
-           THE DEVICE IS THE PLATE PAIR plus THE REGISTER. Two identical
-           slate plates sit in the hero: the free one carries our credit at
-           the end of its foot, the white-labeled one carries the same
-           foot without it. Then a real <table> audits every surface where
-           our name can appear on something of yours, and what happens
-           to each. That table is the argument: the feature is a finite,
-           enumerable list, not a vibe.
-
-           EVERY ROW IS CODE-CHECKED:
-             - The credit at the foot ("Made with Event Schedule", beside
-               the privacy link): layouts/app-guest.blade.php, gated on
-               SchedulePlan::creditChipReason(), which answers 'free_plan' on
-               the nexus wherever SchedulePlan::showBranding() is true. The
-               nexus has run no footer strip since 2026-09-11, and the
-               strip's "Supported by Invoice Ninja" credit went with it.
-               Operators lost theirs on 2026-10-20 (Role::showFooterStrip()
-               is gone), so no install draws a strip now.
-             - The embed snippet's line: $embedBrandingLine in
-               components/embed-modal.blade.php - baked into the HTML
-               you paste, which is why the page tells you to re-copy it.
-             - The ticket widget: it carries the line TWICE. Once
-               server-rendered inside the frame
-               (event/show-guest-ticket-embed.blade.php:78), which goes
-               on its own, and once baked into the snippet you paste
-               (components/embed-ticket-modal.blade.php:75), which does
-               not. So BOTH embed snippets need re-copying; an earlier
-               draft of this page claimed only the calendar one did.
-             - The event-page card: event/show-guest.blade.php renders
-               messages.create_own_title, under both columns, when
-               SchedulePlan::showBranding() - the same fact as the credit, so
-               all seven rows now key off one tier (row 1 adds one
-               exception, the granted plan). It used to read
-               `! $event->isPro()`, which asked about every schedule on
-               the bill; if you find a footnote here claiming this row
-               is the odd one out, the footnote is stale.
-             - The newsletter footer: NewsletterService passes
-               showBranding into emails/newsletter.blade.php.
-             - The tab icon: app-guest.blade.php uses profile_image_url
-               as rel=icon when $role->isPro().
-             - Monetization: SchedulePlan::showAds() is false above free.
-           WHAT STAYS, and the page says all of it. One line of head
-           metadata: the BreadcrumbList JSON-LD in app-guest.blade.php
-           names marketing_url() as the site root - and even that roots
-           at the schedule once ScheduleUrls::servesOnCustomDomain(), because a
-           breadcrumb rooted on another domain is discarded anyway. The
-           <title> and og:site_name both carry the schedule's own name
-           on every plan and every install; see
-           AppGuestLayout::guestTitle(). The foot keeps its privacy link,
-           which opens OUR policy here (policy_url()), and section 03's
-           closing line and the FAQ say so. Then the credit, whose
-           cases live in SchedulePlan::creditChipReason(). On the nexus it is
-           register row 1 ('free_plan'), and the one plan above free
-           that keeps it is a plan an admin granted by hand, Pro or Enterprise
-           ('granted_plan'); row 1's after cell, section 03's granted
-           card and the "Is anything left?" FAQ must say so. Off the
-           nexus it is the normal case rather than an exception, whether
-           the install is a plain selfhost ('selfhost') or an operator's
-           own platform ('saas'), because the Attribution Assurance
-           License credit is owed by whoever redistributes the software,
-           not by the tenant who happens to be paying. Off the nexus it
-           is on EVERY tenant's pages, free and paid: until 2026-10-20 it
-           stood down for an operator's free tier, which carried the
-           operator's own footer strip instead, and that strip is gone.
-           Section 03's closing line, section 06, and BOTH the selfhost
-           FAQ and the operator FAQ have to keep saying so - a page
-           selling white-label that overclaims gets found out on day one.
-           TWO MORE STAY OFF THE PAGE, and section 03 has a card for
-           each: AbstractEventDesign::renderBranding() stamps
-           "eventschedule.com" in the bottom-right corner of every
-           hosted event graphic, gated on config('app.hosted') alone,
-           so no plan removes it; and GoogleWalletService::classPayload()
-           falls back to images/logo.png, our ES mark, as the pass logo
-           for a schedule with no profile image, on every plan. The
-           "Is anything left?" FAQ says both. If either gate changes,
-           change those two places with it. The pass half is itself
-           gated on GoogleWalletService::isConfigured() ($walletLive):
-           an install with no issuer account issues no pass, so there
-           is no fallback logo to own up to, and the card, the count
-           in the section 03 intro and the FAQ sentence drop out
-           together. The graphics card then spans both columns, so the
-           grid still closes its bottom row.
-
-           NOT USED HERE: a "before / after" toggle or a struck-through
-           line. The removal is not an animation and there is no state
-           to flip; both plates are shown at rest, side by side.
-
-           NEAREST NEIGHBOUR, checked: /features/custom-domain owns
-           "The Nameplate" (.es-plate), a small screwed brass plaque in
-           a green family that holds one address line. This is a
-           different object: a graphite slab, no fixings, that renders a
-           whole schedule and whose only subject is the recess at its
-           foot. Keep them apart - do not add screws, and do not let
-           this plate shrink to a one-line plaque.
-
-           COLOUR: the file's existing hue family was blue, so blue it
-           stays - but pulled all the way down to graphite. Slate rock,
-           #2c4a68 at 214deg / 41% / 29%: far too desaturated to read as
-           the shared brand blue -> sky -> cyan chrome gradient, and
-           nowhere near the saturated night navy /for-comedy-clubs took.
-           The page is deliberately almost colourless, because that is
-           what it is selling.
-
-           Measured: #2c4a68 8.03 on the ground / 8.86 on a card; ink
-           #14171a 15.74; muted #4c5257 6.93 on ground / 6.32 on sub.
-           Dark: #a9c6dd 10.29 on ground / 9.31 on card; #eef1f3 16.13;
-           #a3aab0 7.79 / 7.04 / 6.32. On the fixed slate plate:
-           #dfe4e8 11.90, #b0b8bf 7.58, #a9c6dd 8.57. Never
-           text-gray-500 - the tinted ground invalidates it.
-           ============================================================== */
-
-        /* --- Ground and ink --------------------------------------- */
-        .es-slate2-page { background-color: #eef0f1; color: #14171a; }
-        .dark .es-slate2-page { background-color: #131517; color: #eef1f3; }
-        .es-slate2-ink { color: #14171a; }
-        .dark .es-slate2-ink { color: #eef1f3; }
-        .es-slate2-muted { color: #4c5257; }
-        .dark .es-slate2-muted { color: #a3aab0; }
-        .es-slate2-accent { color: #2c4a68; }
-        .dark .es-slate2-accent { color: #a9c6dd; }
-        /* Always-lit accent, for text sitting on the fixed slate. */
-        .es-slate2-lit { color: #a9c6dd; }
-
-        .es-slate2-grad {
-            background-image: linear-gradient(100deg, #1f3a54, #3a6285);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .dark .es-slate2-grad {
-            background-image: linear-gradient(100deg, #b7d2e6, #8fb4d0);
-        }
-
-        /* --- Surfaces --------------------------------------------- */
-        .es-slate2-card {
-            background-color: #fafbfb;
-            border: 1px solid rgba(20, 23, 26, 0.12);
-            border-radius: 0.5rem;
-        }
-        .dark .es-slate2-card {
-            background-color: #1c1f22;
-            border-color: rgba(238, 241, 243, 0.13);
-        }
         .es-slate2-sub {
             background-color: #e3e6e8;
             border-radius: 0.35rem;
         }
         .dark .es-slate2-sub { background-color: #24282b; }
-        .es-slate2-hover { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-        .es-slate2-hover:hover {
-            border-color: rgba(44, 74, 104, 0.45);
-            box-shadow: 0 12px 28px -20px rgba(20, 23, 26, 0.55);
-        }
-        .dark .es-slate2-hover:hover {
-            border-color: rgba(169, 198, 221, 0.4);
-            box-shadow: 0 12px 28px -20px rgba(0, 0, 0, 0.85);
-        }
         /* Hairline section separator, used with border-t / border-y. */
         .es-slate2-rule { border-color: rgba(20, 23, 26, 0.1); }
         .dark .es-slate2-rule { border-color: rgba(238, 241, 243, 0.1); }
-
-        /* --- Typography ------------------------------------------- */
-        .es-slate2-tag {
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: #2c4a68;
-        }
-        .dark .es-slate2-tag { color: #a9c6dd; }
         .es-slate2-num {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
             font-variant-numeric: tabular-nums;
-        }
-
-        /* --- The engraved section numeral -------------------------
-           A small chip of slate with the numeral cut into it. Fixed:
-           it is the same object in both colour modes. */
-        .es-slate2-mark {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.4rem;
-            height: 2.4rem;
-            border-radius: 0.35rem;
-            background-color: #22262a;
-            background-image: linear-gradient(180deg, #292e33, #1b1f22);
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.08),
-                inset 0 0 0 1px rgba(0, 0, 0, 0.55),
-                0 8px 16px -12px rgba(0, 0, 0, 0.7);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 0.78rem;
-            font-weight: 700;
-            color: #dfe4e8;
-            text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
-        }
-
-        /* --- Buttons ---------------------------------------------- */
-        .es-slate2-btn {
-            background-color: #2c4a68;
-            color: #ffffff;
-            transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .es-slate2-btn:hover {
-            background-color: #365a7d;
-            transform: translateY(-1px);
-            box-shadow: 0 16px 30px -18px rgba(20, 23, 26, 0.9);
         }
         .es-slate2-ghost {
             border: 1px solid rgba(20, 23, 26, 0.22);
             color: #14171a;
             transition: border-color 0.2s ease, background-color 0.2s ease;
         }
-        .es-slate2-ghost:hover { border-color: rgba(44, 74, 104, 0.55); background-color: rgba(44, 74, 104, 0.07); }
+        .es-slate2-ghost:hover { border-color: rgba(31, 80, 220, 0.55); background-color: rgba(31, 80, 220, 0.07); }
         .dark .es-slate2-ghost { border-color: rgba(238, 241, 243, 0.24); color: #eef1f3; }
-        .dark .es-slate2-ghost:hover { border-color: rgba(169, 198, 221, 0.45); background-color: rgba(169, 198, 221, 0.09); }
+        .dark .es-slate2-ghost:hover { border-color: rgba(149, 179, 255, 0.45); background-color: rgba(149, 179, 255, 0.09); }
 
         /* --- Plan tags. Tiers ONLY, never a state. ---------------- */
         .es-slate2-plan {
@@ -255,13 +48,11 @@
             padding: 0.1rem 0.5rem;
             font-size: 0.6rem;
             font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
         }
         .es-slate2-plan-free { border-color: rgba(20, 23, 26, 0.24); color: #4c5257; }
         .dark .es-slate2-plan-free { border-color: rgba(238, 241, 243, 0.26); color: #a3aab0; }
-        .es-slate2-plan-pro { border-color: rgba(44, 74, 104, 0.5); color: #2c4a68; background-color: rgba(44, 74, 104, 0.08); }
-        .dark .es-slate2-plan-pro { border-color: rgba(169, 198, 221, 0.42); color: #a9c6dd; background-color: rgba(169, 198, 221, 0.1); }
+        .es-slate2-plan-pro { border-color: rgba(31, 80, 220, 0.5); color: #1f50dc; background-color: rgba(31, 80, 220, 0.08); }
+        .dark .es-slate2-plan-pro { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; background-color: rgba(149, 179, 255, 0.1); }
         .es-slate2-plan-enterprise { border-color: rgba(20, 23, 26, 0.5); color: #14171a; background-color: rgba(20, 23, 26, 0.06); }
         .dark .es-slate2-plan-enterprise { border-color: rgba(238, 241, 243, 0.42); color: #eef1f3; background-color: rgba(238, 241, 243, 0.08); }
 
@@ -275,12 +66,10 @@
             padding: 0.15rem 0.55rem;
             font-size: 0.62rem;
             font-weight: 700;
-            letter-spacing: 0.09em;
-            text-transform: uppercase;
             white-space: nowrap;
         }
-        .es-slate2-pill-off { border-color: rgba(44, 74, 104, 0.5); color: #2c4a68; background-color: rgba(44, 74, 104, 0.08); }
-        .dark .es-slate2-pill-off { border-color: rgba(169, 198, 221, 0.42); color: #a9c6dd; background-color: rgba(169, 198, 221, 0.1); }
+        .es-slate2-pill-off { border-color: rgba(31, 80, 220, 0.5); color: #1f50dc; background-color: rgba(31, 80, 220, 0.08); }
+        .dark .es-slate2-pill-off { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; background-color: rgba(149, 179, 255, 0.1); }
         .es-slate2-pill-keep { border-color: rgba(20, 23, 26, 0.28); color: #4c5257; }
         .dark .es-slate2-pill-keep { border-color: rgba(238, 241, 243, 0.28); color: #a3aab0; }
 
@@ -465,82 +254,12 @@
             40% { opacity: 0.9; }
             55% { transform: translateX(26%); opacity: 0; }
         }
-
-        /* --- The fixed dark band --------------------------------- */
-        .es-slate2-band {
-            background-color: #14171a;
-            background-image:
-                radial-gradient(ellipse 75% 55% at 50% 0%, rgba(44, 74, 104, 0.4), rgba(44, 74, 104, 0) 70%),
-                linear-gradient(180deg, #1b1f22, #14171a);
-        }
-        /* The band has no .dark variant, so anything inside it that HAS
-           one would render differently on an identical ground. */
-        .es-slate2-band .es-slate2-tag { color: #a9c6dd; }
-        .es-slate2-band .es-slate2-grad { background-image: linear-gradient(100deg, #b7d2e6, #8fb4d0); }
-        .es-slate2-band .es-slate2-muted { color: #a3aab0; }
-        .es-slate2-band .es-slate2-card { background-color: #1c1f22; border-color: rgba(238, 241, 243, 0.13); }
-        .es-slate2-band .es-slate2-pill-keep { border-color: rgba(238, 241, 243, 0.28); color: #a3aab0; }
-        /* Shared classes that carry their own .dark rules in marketing.css
-           and are invisible to a grep of this file. */
-        .es-slate2-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(238, 241, 243, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(238, 241, 243, 0.05) 1px, transparent 1px);
-        }
-        .es-slate2-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-slate2-band .es-claim:focus-within {
-            border-color: rgba(169, 198, 221, 0.75);
-            box-shadow: 0 0 0 4px rgba(169, 198, 221, 0.22);
-        }
-
-        /* The dot-nav tooltip. Its ground and ink live here because a
-           dark:bg-[#...] arbitrary value is not in the built bundle and
-           would leave grey ink on a white pill in dark mode. */
-        .es-slate2-tip {
-            background-color: #ffffff;
-            border: 1px solid rgba(20, 23, 26, 0.14);
-            color: #4c5257;
-        }
-        .dark .es-slate2-tip {
-            background-color: #1c1f22;
-            border-color: rgba(238, 241, 243, 0.16);
-            color: #a3aab0;
-        }
+        .hp-night .es-slate2-pill-keep { border-color: rgba(238, 241, 243, 0.28); color: #a3aab0; }
 
         /* Shared dot nav is hard-coded brand blue. */
-        .es-dot:hover .es-dot-pip { background-color: rgba(44, 74, 104, 0.65); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(169, 198, 221, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #2c4a68; }
-        .dark .es-dot.is-active .es-dot-pip { background: #a9c6dd; }
-
-        /* Focus rings. No border-radius here: an outline already follows
-           the element's own radius. */
-        #es-slate2-page a:focus-visible,
-        #es-slate2-page summary:focus-visible,
-        #es-slate2-page button:focus-visible,
-        #es-slate2-page input:focus-visible {
-            outline: 2px solid #2c4a68;
-            outline-offset: 2px;
-        }
-        .dark #es-slate2-page a:focus-visible,
-        .dark #es-slate2-page summary:focus-visible,
-        .dark #es-slate2-page button:focus-visible,
-        .dark #es-slate2-page input:focus-visible {
-            outline-color: #a9c6dd;
-        }
-        .es-slate2-band a:focus-visible,
-        .es-slate2-band summary:focus-visible,
-        .es-slate2-band button:focus-visible,
-        .es-slate2-band input:focus-visible {
-            outline-color: #a9c6dd !important;
-        }
 
         @media (prefers-reduced-motion: reduce) {
             .es-slate2-sheen { animation: none !important; opacity: 0; }
-            .es-slate2-btn:hover { transform: none; }
         }
     </style>
 
@@ -650,19 +369,9 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'Remove branding'],
-            ['register', 'What comes off'],
-            ['switch', 'How to remove it'],
-            ['tickets', 'Tickets'],
-            ['stays', 'What stays'],
-            ['yours', 'Your brand'],
-            ['faq', 'Questions'],
-            ['claim', 'Get started'],
-        ];
     @endphp
 
-    <div id="es-slate2-page" class="es-slate2-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the plate pair                                      -->
@@ -670,21 +379,15 @@
     {{-- The nav overlays the top of the page, so the hero carries extra
          top padding rather than letting the plates sit under it. --}}
     <section id="top" class="es-hero noise relative flex min-h-[calc(88svh-4rem)] scroll-mt-24 items-center overflow-hidden pb-16 pt-28">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 28% 30%, rgba(44, 74, 104, 0.26), rgba(44, 74, 104, 0) 62%); opacity: 0.55;"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 72% 60%, rgba(169, 198, 221, 0.18), rgba(169, 198, 221, 0) 62%); opacity: 0.45;"></div>
-            <div class="grid-pattern absolute inset-0 bg-[size:72px_72px] [mask-image:radial-gradient(ellipse_72%_62%_at_50%_36%,black_22%,transparent_74%)]"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto max-w-3xl text-center">
                 <h1 class="es-balance mb-7 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
-                    <x-marketing.hero-eyebrow class="block es-slate2-tag es-fade-up es-d-1 mb-5">Remove Event Schedule branding</x-marketing.hero-eyebrow>
+                    <x-marketing.hero-eyebrow class="block hp-label es-fade-up es-d-1 mb-5">Remove Event Schedule branding</x-marketing.hero-eyebrow>
                     <span class="es-mask"><span class="es-mask-line">White label your event pages</span></span>
-                    <span class="es-mask es-mask-2"><span class="es-mask-line">and <span class="es-slate2-grad">tickets</span>.</span></span>
+                    <span class="es-mask es-mask-2"><span class="es-mask-line">and <span class="hp-ink-grad">tickets</span>.</span></span>
                 </h1>
 
-                <p class="es-slate2-muted es-fade-up es-d-2 mx-auto mb-9 max-w-2xl text-lg sm:text-xl">
+                <p class="hp-muted es-fade-up es-d-2 mx-auto mb-9 max-w-2xl text-lg sm:text-xl">
                     Can you remove branding on the free plan? No: a free schedule carries a small
                     "Made with Event Schedule" credit at the foot of its pages. Pro removes it, with every
                     other mention of us on your pages, embeds, ticket widget and newsletters, the moment
@@ -692,7 +395,7 @@
                 </p>
 
                 <div class="es-fade-up es-d-3 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                    <a href="{{ app_url('/sign_up') }}" class="es-slate2-btn inline-flex items-center justify-center gap-2 rounded-lg px-7 py-4 text-base font-semibold">
+                    <a href="{{ app_url('/sign_up') }}" class="hp-cta inline-flex items-center justify-center gap-2 rounded-lg px-7 py-4 text-base font-semibold">
                         Get started free
                         <svg aria-hidden="true" class="h-5 w-5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                     </a>
@@ -711,7 +414,7 @@
                     @php $branded = $plate['branded']; @endphp
                     <div>
                         <div class="mb-3 flex items-baseline justify-between gap-3">
-                            <p class="es-slate2-tag">{{ $plate['label'] }}</p>
+                            <p class="hp-label">{{ $plate['label'] }}</p>
                             <span class="{{ $plate['planClass'] }}">{{ $plate['plan'] }}</span>
                         </div>
 
@@ -751,7 +454,7 @@
                             </div>
                         </div>
 
-                        <p class="es-slate2-muted mt-3 text-xs">{{ $plate['note'] }}</p>
+                        <p class="hp-muted mt-3 text-xs">{{ $plate['note'] }}</p>
                     </div>
                 @endforeach
             </div>
@@ -764,12 +467,11 @@
     <section id="register" class="es-slate2-rule scroll-mt-24 border-t py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>01</span></div>
-                <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The register</p>
-                <h2 class="es-balance es-slate2-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    What Pro removes: <span class="es-slate2-grad">seven places</span> our name appears.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The register</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    What Pro removes: <span class="hp-ink-grad">seven places</span> our name appears.
                 </h2>
-                <p class="es-slate2-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Every place the Event Schedule name appears on a free schedule, and what happens to
                     it on Pro or Enterprise. All seven read one fact, the schedule's plan, so they change
                     together. A plan belongs to a schedule, not to your account, so a second public
@@ -777,12 +479,12 @@
                 </p>
             </div>
 
-            <div class="es-slate2-card overflow-hidden p-5 sm:p-7" data-reveal="panel">
+            <div class="hp-tile overflow-hidden p-5 sm:p-7" data-reveal="panel">
                 <div class="overflow-x-auto">
                     <table class="es-slate2-reg w-full border-collapse text-left">
                         <caption class="sr-only">Each surface that can carry Event Schedule branding, what it shows on the free plan, and what white-label does to it</caption>
                         <thead>
-                            <tr class="es-slate2-tag">
+                            <tr class="hp-label">
                                 <th scope="col" class="pb-3 pe-4 font-bold">Surface</th>
                                 <th scope="col" class="pb-3 pe-4 font-bold">On the free plan</th>
                                 <th scope="col" class="pb-3 font-bold">With white-label on</th>
@@ -791,27 +493,27 @@
                         <tbody>
                             @foreach ($register as $reg)
                                 <tr class="es-slate2-rule border-t">
-                                    <th scope="row" class="es-slate2-ink w-1/4 py-4 pe-4 align-top text-sm font-bold">{{ $reg['surface'] }}</th>
-                                    <td class="es-slate2-muted w-2/5 py-4 pe-4 align-top text-sm">{{ $reg['free'] }}</td>
+                                    <th scope="row" class="hp-ink w-1/4 py-4 pe-4 align-top text-sm font-bold">{{ $reg['surface'] }}</th>
+                                    <td class="hp-muted w-2/5 py-4 pe-4 align-top text-sm">{{ $reg['free'] }}</td>
                                     <td class="py-4 align-top">
                                         <span class="es-slate2-pill es-slate2-pill-off">
                                             <svg aria-hidden="true" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                             {{ $reg['pill'] }}
                                         </span>
-                                        <span class="es-slate2-muted mt-1.5 block text-sm">{{ $reg['after'] }}</span>
+                                        <span class="hp-muted mt-1.5 block text-sm">{{ $reg['after'] }}</span>
                                     </td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-                <p class="es-slate2-muted mt-4 text-xs sm:hidden">Scroll the table sideways to see the third column.</p>
+                <p class="hp-muted mt-4 text-xs sm:hidden">Scroll the table sideways to see the third column.</p>
             </div>
 
-            <p class="es-slate2-muted mt-6 text-sm" data-reveal>
+            <p class="hp-muted mt-6 text-sm" data-reveal>
                 eventschedule.com runs no ads on any schedule, so the last row matters only on a
                 selfhosted install or an operator's own platform with ads switched on. Event Schedule is
-                <a href="{{ marketing_url('/open-source') }}" class="es-slate2-accent font-medium underline">open source</a>,
+                <a href="{{ marketing_url('/open-source') }}" class="hp-accent font-medium underline">open source</a>,
                 so you can read the checks rather than take our word for them.
             </p>
         </div>
@@ -824,12 +526,11 @@
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-2 lg:gap-16">
                 <div>
-                    <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                    <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">No switch</p>
-                    <h2 class="es-balance es-slate2-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        How to remove <span class="es-slate2-grad">the branding</span>.
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">No switch</p>
+                    <h2 class="es-balance hp-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        How to remove <span class="hp-ink-grad">the branding</span>.
                     </h2>
-                    <p class="es-slate2-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         Upgrade the schedule to Pro or Enterprise. There is no setting to find
                         afterwards: the check reads your plan, so the branding is gone on the next page
                         load, everywhere at once. The only thing left to do is on your own site.
@@ -842,35 +543,35 @@
                             ['It follows the plan both ways', 'Let a plan lapse and the credit comes back. Renew and it goes again.'],
                         ] as [$t, $d])
                             <li class="flex items-start gap-3" data-reveal>
-                                <svg aria-hidden="true" class="es-slate2-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span><span class="es-slate2-ink font-semibold">{{ $t }}</span> <span class="es-slate2-muted">- {{ $d }}</span></span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span><span class="hp-ink font-semibold">{{ $t }}</span> <span class="hp-muted">- {{ $d }}</span></span>
                             </li>
                         @endforeach
                     </ul>
 
                     <p class="mt-7" data-reveal>
                         <span class="es-slate2-plan es-slate2-plan-pro">Pro</span>
-                        <span class="es-slate2-muted ms-2 text-sm">Included on Pro at {{ plan_price($proMonthly) }} a month, and on Enterprise.</span>
+                        <span class="hp-muted ms-2 text-sm">Included on Pro at {{ plan_price($proMonthly) }} a month, and on Enterprise.</span>
                     </p>
                 </div>
 
                 <!-- The one thing you do have to do. Which copy of the name
                      lives where decides whether we can take it off for you. -->
                 <div class="es-bento group relative" data-tilt="3" data-reveal="panel">
-                    <div class="es-tilt-inner es-slate2-card overflow-hidden p-6 sm:p-7">
+                    <div class="es-tilt-inner hp-tile overflow-hidden p-6 sm:p-7">
                         <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                            <h3 class="es-slate2-ink text-lg font-bold">The one thing to redo</h3>
+                            <h3 class="hp-ink text-lg font-bold">The one thing to redo</h3>
                             <span class="es-slate2-pill es-slate2-pill-keep">Your side</span>
                         </div>
-                        <p class="es-slate2-muted mb-5 text-sm">
+                        <p class="hp-muted mb-5 text-sm">
                             Both embed snippets put the "Powered by" line in the HTML you copy, which
                             lives on your site, so we cannot reach it. Copy each one again.
                         </p>
 
-                        <div class="es-slate2-code overflow-x-auto p-4 text-xs leading-relaxed" aria-hidden="true">
+                        <div class="es-slate2-code overflow-x-auto p-4 text-xs leading-relaxed hp-on-dark" aria-hidden="true">
                             <p class="es-slate2-etch mb-2 text-[0.65rem] uppercase tracking-widest">What you paste, on Pro</p>
-                            <p class="es-slate2-lit">&lt;iframe src="northgate.eventschedule.com?embed=true"&gt;</p>
-                            <p class="es-slate2-lit">&lt;/iframe&gt;</p>
+                            <p class="hp-lit">&lt;iframe src="northgate.eventschedule.com?embed=true"&gt;</p>
+                            <p class="hp-lit">&lt;/iframe&gt;</p>
                         </div>
 
                         {{-- Where each copy of our name actually lives. This is the
@@ -878,23 +579,23 @@
                              not, and the ticket widget carries both. --}}
                         <dl class="mt-4 space-y-2">
                             <div class="es-slate2-sub flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 p-4">
-                                <dt class="es-slate2-ink text-xs font-semibold">Inside the frame</dt>
+                                <dt class="hp-ink text-xs font-semibold">Inside the frame</dt>
                                 <dd><span class="es-slate2-pill es-slate2-pill-off">Goes on its own</span></dd>
-                                <dd class="es-slate2-muted w-full text-xs">Rendered by us on every load, so the ticket widget's own footer disappears with nothing for you to do.</dd>
+                                <dd class="hp-muted w-full text-xs">Rendered by us on every load, so the ticket widget's own footer disappears with nothing for you to do.</dd>
                             </div>
                             <div class="es-slate2-sub flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 p-4">
-                                <dt class="es-slate2-ink text-xs font-semibold">Outside it, in your HTML</dt>
+                                <dt class="hp-ink text-xs font-semibold">Outside it, in your HTML</dt>
                                 <dd><span class="es-slate2-pill es-slate2-pill-keep">Re-copy</span></dd>
-                                <dd class="es-slate2-muted w-full text-xs">One extra paragraph under the iframe, in both snippets. It stays until you paste the new snippet over it.</dd>
+                                <dd class="hp-muted w-full text-xs">One extra paragraph under the iframe, in both snippets. It stays until you paste the new snippet over it.</dd>
                             </div>
                         </dl>
 
                         <div class="es-slate2-rule mt-5 border-t pt-4">
-                            <p class="es-slate2-muted text-xs">
+                            <p class="hp-muted text-xs">
                                 Both embeds:
-                                <a href="{{ marketing_url('/features/embed-calendar') }}" class="es-slate2-accent font-medium underline">calendar</a>
+                                <a href="{{ marketing_url('/features/embed-calendar') }}" class="hp-accent font-medium underline">calendar</a>
                                 and
-                                <a href="{{ marketing_url('/features/embed-tickets') }}" class="es-slate2-accent font-medium underline">tickets</a>.
+                                <a href="{{ marketing_url('/features/embed-tickets') }}" class="hp-accent font-medium underline">tickets</a>.
                             </p>
                         </div>
 
@@ -912,12 +613,11 @@
     <section id="tickets" class="es-slate2-rule scroll-mt-24 border-t py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Tickets</p>
-                <h2 class="es-balance es-slate2-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Removing branding <span class="es-slate2-grad">from your tickets</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Tickets</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Removing branding <span class="hp-ink-grad">from your tickets</span>.
                 </h2>
-                <p class="es-slate2-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Most of what a ticket buyer sees is already yours on the free plan. The one ticketing
                     surface that names us is the widget you embed on your own site.
                 </p>
@@ -929,17 +629,17 @@
                     ['The From line', 'Any plan', 'es-slate2-plan es-slate2-plan-free', 'Guest mail goes out from the platform\'s sending address until you add your own SMTP settings under Integrations. Then the From Address and From Name are yours too.'],
                     ['The embedded ticket widget', 'Pro', 'es-slate2-plan es-slate2-plan-pro', 'On the free plan a "Powered by Event Schedule" line sits under the form and another under the frame. Pro removes both; copy the snippet again for the second.'],
                 ] as [$t, $plan, $planClass, $d])
-                    <div class="es-slate2-card flex flex-col p-6 sm:p-7" data-reveal>
+                    <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal>
                         <div class="mb-4"><span class="{{ $planClass }}">{{ $plan }}</span></div>
-                        <h3 class="es-slate2-ink mb-2 text-lg font-bold">{{ $t }}</h3>
-                        <p class="es-slate2-muted text-sm">{{ $d }}</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $t }}</h3>
+                        <p class="hp-muted text-sm">{{ $d }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <p class="es-slate2-muted mt-8 text-center text-sm" data-reveal>
-                More on selling: <a href="{{ marketing_url('/features/ticketing') }}" class="es-slate2-accent font-medium underline">event ticketing</a>
-                and <a href="{{ marketing_url('/features/embed-tickets') }}" class="es-slate2-accent font-medium underline">embedded tickets</a>.
+            <p class="hp-muted mt-8 text-center text-sm" data-reveal>
+                More on selling: <a href="{{ marketing_url('/features/ticketing') }}" class="hp-accent font-medium underline">event ticketing</a>
+                and <a href="{{ marketing_url('/features/embed-tickets') }}" class="hp-accent font-medium underline">embedded tickets</a>.
             </p>
         </div>
     </section>
@@ -948,19 +648,18 @@
     <!-- 4. What stays (03, fixed dark band)                          -->
     <!-- ============================================================ -->
     <section id="stays" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-slate2-band noise relative overflow-hidden rounded-[2rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-14 max-w-3xl text-center">
-                    <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                    <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What stays</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">What stays</p>
                     <h2 class="es-balance mb-5 text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        What we <span class="es-slate2-grad">do not take off</span>.
+                        What we <span class="hp-ink-grad">do not take off</span>.
                     </h2>
-                    <p class="es-slate2-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         On a schedule you run here, one line of metadata stays in the page head, and
                         one kind of plan keeps the credit at the foot. {{ $walletLive ? 'Two more are' : 'One more is' }} not on your page at all.
                         Here are all {{ $walletLive ? 'four' : 'three' }}.
@@ -970,7 +669,7 @@
                 <div class="grid gap-5 md:grid-cols-2" data-reveal-group="100">
 
                     <!-- The head metadata: the breadcrumb root is the one string left. -->
-                    <div class="es-slate2-card flex flex-col p-6 sm:p-7" data-reveal>
+                    <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal>
                         <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                             <h3 class="text-lg font-bold text-white">The metadata in the page head</h3>
                             <span class="es-slate2-pill es-slate2-pill-keep">One line</span>
@@ -983,16 +682,16 @@
                             </span>
                         </div>
 
-                        <p class="es-slate2-muted mt-auto text-sm">
+                        <p class="hp-muted mt-auto text-sm">
                             The tab title and a shared link's preview carry your schedule's name and
                             your pictures on every plan. One string is left, in the page source: the
-                            breadcrumb data names <span class="es-slate2-lit">eventschedule.com</span>
+                            breadcrumb data names <span class="hp-lit">eventschedule.com</span>
                             as the site root, until you point a custom domain at the schedule.
                         </p>
                     </div>
 
                     <!-- The granted-plan credit -->
-                    <div class="es-slate2-card flex flex-col p-6 sm:p-7" data-reveal>
+                    <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal>
                         <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                             <h3 class="text-lg font-bold text-white">A plan somebody handed you</h3>
                             <span class="es-slate2-pill es-slate2-pill-keep">One case</span>
@@ -1005,7 +704,7 @@
                             </span>
                         </div>
 
-                        <p class="es-slate2-muted mt-auto text-sm">
+                        <p class="hp-muted mt-auto text-sm">
                             A Pro or Enterprise plan an admin granted by hand keeps the credit at the foot.
                             Plans paid through Stripe lose it, and so do plans earned through the
                             referral programme.
@@ -1014,13 +713,13 @@
 
                     <!-- The graphic credit: not on your page, on your post. -->
                     {{-- Spans both columns when the wallet card below is gated off ($walletLive), so the 2-column grid still closes its bottom row. --}}
-                    <div class="es-slate2-card flex flex-col p-6 sm:p-7{{ $walletLive ? '' : ' md:col-span-2' }}" data-reveal>
+                    <div class="hp-tile flex flex-col p-6 sm:p-7{{ $walletLive ? '' : ' md:col-span-2' }}" data-reveal>
                         <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                             <h3 class="text-lg font-bold text-white">The graphics you generate</h3>
                             <span class="es-slate2-pill es-slate2-pill-keep">One mark</span>
                         </div>
 
-                        <div class="es-slate2-code mb-5 p-4" aria-hidden="true">
+                        <div class="es-slate2-code mb-5 p-4 hp-on-dark" aria-hidden="true">
                             <div class="flex gap-2">
                                 @foreach (['#b45309', '#0f766e', '#7f1d1d'] as $sw)
                                     <span class="es-slate2-swatch" style="background-color: {{ $sw }};"></span>
@@ -1031,8 +730,8 @@
                             </div>
                         </div>
 
-                        <p class="es-slate2-muted mt-auto text-sm">
-                            <a href="{{ marketing_url('/features/event-graphics') }}" class="es-slate2-lit font-medium underline">Event graphics</a>
+                        <p class="hp-muted mt-auto text-sm">
+                            <a href="{{ marketing_url('/features/event-graphics') }}" class="hp-lit font-medium underline">Event graphics</a>
                             made here carry a small eventschedule.com credit in the corner, whatever
                             the plan. A selfhosted install draws none.
                         </p>
@@ -1040,18 +739,18 @@
 
                     @if ($walletLive)
                     <!-- The Wallet pass: your name and logo, ours only as a fallback. -->
-                    <div class="es-slate2-card flex flex-col p-6 sm:p-7" data-reveal>
+                    <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal>
                         <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                             <h3 class="text-lg font-bold text-white">A ticket in Google Wallet</h3>
                             <span class="es-slate2-pill es-slate2-pill-keep">A fallback</span>
                         </div>
 
-                        <div class="es-slate2-code mb-5 flex items-center gap-3 p-4" aria-hidden="true">
+                        <div class="es-slate2-code mb-5 flex items-center gap-3 p-4 hp-on-dark" aria-hidden="true">
                             <span class="es-slate2-tabicon"></span>
                             <span class="es-slate2-engraved truncate text-sm font-bold">{{ $plateName }}</span>
                         </div>
 
-                        <p class="es-slate2-muted mt-auto text-sm">
+                        <p class="hp-muted mt-auto text-sm">
                             A Google Wallet pass carries your schedule's name and logo on every plan,
                             and falls back to ours only if you have not uploaded a logo.
                         </p>
@@ -1059,12 +758,12 @@
                     @endif
                 </div>
 
-                <p class="es-slate2-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+                <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                     That is the whole list for a schedule hosted here, beside the Privacy Policy link at
                     the foot of every page, which opens our policy because we host the page. On a
                     selfhosted install the credit at the foot stays on every page, because the licence
                     asks for it. If any of it matters for your case,
-                    <a href="{{ marketing_url('/contact') }}" class="es-slate2-lit font-medium underline">ask us</a>
+                    <a href="{{ marketing_url('/contact') }}" class="hp-lit font-medium underline">ask us</a>
                     before you pay rather than after.
                 </p>
             </div>
@@ -1077,47 +776,46 @@
     <section id="yours" class="es-slate2-rule scroll-mt-24 border-t py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Your brand</p>
-                <h2 class="es-balance es-slate2-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Then put <span class="es-slate2-grad">your own brand</span> in.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Your brand</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Then put <span class="hp-ink-grad">your own brand</span> in.
                 </h2>
-                <p class="es-slate2-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Taking our name off is half the job. Most of the other half costs nothing.
                 </p>
             </div>
 
             <div class="grid gap-4 md:grid-cols-3" data-reveal-group="90">
-                <div class="es-slate2-card flex flex-col p-6 sm:p-7" data-reveal>
+                <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal>
                     <div class="mb-4"><span class="es-slate2-plan es-slate2-plan-free">Free</span></div>
-                    <h3 class="es-slate2-ink mb-2 text-lg font-bold">Your logo, colour and type</h3>
-                    <p class="es-slate2-muted text-sm">A profile image, a header image, an accent colour, a font, and an Aurora, solid, gradient or image background. Your logo heads every email your guests receive.</p>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Your logo, colour and type</h3>
+                    <p class="hp-muted text-sm">A profile image, a header image, an accent colour, a font, and an Aurora, solid, gradient or image background. Your logo heads every email your guests receive.</p>
                 </div>
-                <div id="banner" class="es-slate2-card flex flex-col scroll-mt-24 p-6 sm:p-7" data-reveal>
+                <div id="banner" class="hp-tile flex flex-col scroll-mt-24 p-6 sm:p-7" data-reveal>
                     <div class="mb-4"><span class="es-slate2-plan es-slate2-plan-pro">Pro</span></div>
-                    <h3 class="es-slate2-ink mb-2 text-lg font-bold">Your words, banner and CSS</h3>
-                    <p class="es-slate2-muted text-sm">
-                        <a href="{{ marketing_url('/features/custom-labels') }}" class="es-slate2-accent font-medium underline">Custom labels</a> rename "Events" to Classes or Sessions, a banner of your own runs across the top of your guest pages, and
-                        <a href="{{ marketing_url('/features/custom-css') }}" class="es-slate2-accent font-medium underline">Custom CSS</a> reaches what the settings cannot.
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Your words, banner and CSS</h3>
+                    <p class="hp-muted text-sm">
+                        <a href="{{ marketing_url('/features/custom-labels') }}" class="hp-accent font-medium underline">Custom labels</a> rename "Events" to Classes or Sessions, a banner of your own runs across the top of your guest pages, and
+                        <a href="{{ marketing_url('/features/custom-css') }}" class="hp-accent font-medium underline">Custom CSS</a> reaches what the settings cannot.
                     </p>
                 </div>
-                <div class="es-slate2-card flex flex-col p-6 sm:p-7" data-reveal>
+                <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal>
                     <div class="mb-4"><span class="es-slate2-plan es-slate2-plan-enterprise">Enterprise</span></div>
-                    <h3 class="es-slate2-ink mb-2 text-lg font-bold">Your own address</h3>
-                    <p class="es-slate2-muted text-sm">
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Your own address</h3>
+                    <p class="hp-muted text-sm">
                         Removing branding does not change the address. A
-                        <a href="{{ marketing_url('/features/custom-domain') }}" class="es-slate2-accent font-medium underline">custom domain</a>
+                        <a href="{{ marketing_url('/features/custom-domain') }}" class="hp-accent font-medium underline">custom domain</a>
                         serves the schedule from one you own, such as whatson.northgatehall.com.
                     </p>
                 </div>
             </div>
 
-            <p class="es-slate2-muted mt-8 text-center text-sm" data-reveal>
+            <p class="hp-muted mt-8 text-center text-sm" data-reveal>
                 Step by step in the user guide:
-                <x-link href="{{ route('marketing.docs.schedule_styling') }}#remove-branding" class="es-slate2-accent font-medium underline">removing branding</x-link>,
-                <x-link href="{{ route('marketing.docs.schedule_styling') }}#profile-image" class="es-slate2-accent font-medium underline">images</x-link>
+                <x-link href="{{ route('marketing.docs.schedule_styling') }}#remove-branding" class="hp-accent font-medium underline">removing branding</x-link>,
+                <x-link href="{{ route('marketing.docs.schedule_styling') }}#profile-image" class="hp-accent font-medium underline">images</x-link>
                 and
-                <x-link href="{{ route('marketing.docs.creating_schedules') }}#integrations-email" class="es-slate2-accent font-medium underline">email settings</x-link>.
+                <x-link href="{{ route('marketing.docs.creating_schedules') }}#integrations-email" class="hp-accent font-medium underline">email settings</x-link>.
             </p>
         </div>
     </section>
@@ -1127,7 +825,7 @@
     <!-- ============================================================ -->
     <section class="es-slate2-rule scroll-mt-24 border-t py-20">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-slate2-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
             <div class="space-y-3" data-reveal-group="80">
                 <div data-reveal>
                     <x-feature-link-card
@@ -1173,7 +871,7 @@
                 </div>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-slate2-accent inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-accent inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ms-1 h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1190,19 +888,19 @@
     <!-- ============================================================ -->
     <section class="es-slate2-rule scroll-mt-24 border-t py-16">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-slate2-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Popular with</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Popular with</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-reveal-group="70">
                 @foreach ([
                     ['/for-venues', 'Venues'],
                     ['/for-restaurants', 'Restaurants'],
                     ['/for-hotels-and-resorts', 'Hotels and Resorts'],
                 ] as [$relHref, $relName])
-                    <a href="{{ marketing_url($relHref) }}" data-reveal class="es-slate2-card es-slate2-hover group flex items-center justify-between p-5">
+                    <a href="{{ marketing_url($relHref) }}" data-reveal class="hp-tile hp-lift group flex items-center justify-between p-5">
                         <div>
-                            <div class="es-slate2-muted text-xs">Event Schedule for</div>
-                            <div class="es-slate2-ink text-base font-semibold">{{ $relName }}</div>
+                            <div class="hp-muted text-xs">Event Schedule for</div>
+                            <div class="hp-ink text-base font-semibold">{{ $relName }}</div>
                         </div>
-                        <svg aria-hidden="true" class="es-slate2-accent h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg aria-hidden="true" class="hp-accent h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                         </svg>
                     </a>
@@ -1221,23 +919,22 @@
     <section id="faq" class="es-slate2-rule scroll-mt-24 border-t py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-slate2-mark mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                <p class="es-slate2-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Questions</p>
-                <h2 class="es-balance es-slate2-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Asked before <span class="es-slate2-grad">upgrading</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Questions</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Asked before <span class="hp-ink-grad">upgrading</span>.
                 </h2>
             </div>
 
             <div class="space-y-4" data-reveal-group="80">
                 @foreach ($faqs as $faq)
-                    <details name="faq" data-reveal class="es-slate2-card group/faq overflow-hidden">
+                    <details name="faq" data-reveal class="hp-tile group/faq overflow-hidden">
                         <summary class="flex cursor-pointer items-center justify-between gap-4 p-6">
-                            <h3 class="es-slate2-ink text-lg font-semibold">{{ $faq['q'] }}</h3>
-                            <svg aria-hidden="true" class="es-slate2-muted h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <h3 class="hp-ink text-lg font-semibold">{{ $faq['q'] }}</h3>
+                            <svg aria-hidden="true" class="hp-muted h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                             </svg>
                         </summary>
-                        <p class="es-slate2-muted faq-answer px-6 pb-6">{{ $faq['a'] }}</p>
+                        <p class="hp-muted faq-answer px-6 pb-6">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1249,17 +946,17 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-slate2-band noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-25"></div>
                 </div>
 
                 <div class="relative z-10">
-                    <p class="es-slate2-tag mb-6">Free to start</p>
+                    <p class="hp-label mb-6">Free to start</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white md:text-5xl">
-                        Take the name off <span class="es-slate2-grad">and put yours on</span>.
+                        Take the name off <span class="hp-ink-grad">and put yours on</span>.
                     </h2>
-                    <p class="es-slate2-muted mx-auto mb-10 max-w-xl text-lg sm:text-xl">
+                    <p class="hp-muted mx-auto mb-10 max-w-xl text-lg sm:text-xl">
                         Claim the schedule for nothing, style it for nothing, and pay {{ plan_price($proMonthly) }} a
                         month when you want the credit at the foot gone.
                     </p>
@@ -1269,9 +966,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-lg border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-slate2-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg px-8 py-4 text-lg font-semibold">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg px-8 py-4 text-lg font-semibold">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get started free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1282,14 +979,14 @@
                         </a>
                     </div>
 
-                    <p class="es-slate2-muted mt-6 text-sm">No credit card required</p>
+                    <p class="hp-muted mt-6 text-sm">No credit card required</p>
 
                     {{-- The finale closes the loop the hero opened: the last
                          object on the page is the recess itself, at the same
                          height as the hero's, with nothing cut into it. --}}
                     <div class="mx-auto mt-12 max-w-md">
                         <div class="es-slate2-foot es-slate2-blank es-slate2-recess" aria-hidden="true"></div>
-                        <p class="es-slate2-muted mt-3 text-xs">Where our name would have been.</p>
+                        <p class="hp-muted mt-3 text-xs">Where our name would have been.</p>
                     </div>
                 </div>
             </div>
@@ -1297,19 +994,6 @@
     </section>
 
     <!-- Section dot navigation -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-slate2-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <script src="{{ asset('vendor/canvas-confetti/confetti.browser.min.js') }}" {!! nonce_attr() !!} defer></script>

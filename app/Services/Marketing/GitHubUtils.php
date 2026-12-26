@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Http;
  * for the other thing this app asks GitHub about.
  *
  * It was not always so. getStars() used to fetch inline behind a one-hour cache, and it is called
- * from nine places: the layouts.app-admin and marketing.partials.header view composers, and seven
+ * from nine places: the layouts.app-admin and marketing.daylight.header view composers, and seven
  * MarketingController actions. That put a blocking five-second request on the render path of
  * essentially every admin and marketing page, so a slow or unreachable GitHub delayed real page
  * loads - and because a failed lookup was only remembered for five minutes, it came back every five

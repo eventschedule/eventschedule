@@ -26,70 +26,6 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For ticketing "The Turnstile" styles. A turnstile is the only
-           machine in the building that touches BOTH halves of a ticket:
-           it will not turn until the ticket is valid, it turns once per
-           ticket, and it keeps a count. That is the whole argument of
-           this page - Event Schedule is that turnstile with an empty
-           coin slot. So the page is built as sale side / turn / door
-           side, and the mid-page moment is a gate log of the real
-           verdicts the scanner returns.
-
-           WHY NOT A DRAWING. CLAUDE.md forbids decorative outline
-           illustrations, so there is no turnstile rotor, no arm and no
-           gate anywhere in here. The concept is carried by MATERIAL and
-           TYPOGRAPHY instead: perforated ticket stock, a machined
-           counter plate, and monospace tabular readings.
-
-           WHY NOT "THE DOOR". /for-nightclubs already owns the doorway
-           and stands OUTSIDE the club in brushed steel. This page is
-           deliberately the mechanism just inside it, and it never uses
-           steel as its material.
-
-           COLOUR: the page keeps its inherited sky/blue family, spent
-           sparingly, because the campaign's hue wheel is spent and the
-           brief pins each page to its existing hue. Distinctiveness
-           comes from structure and material, not from a new hue.
-
-           MEASURED (never guessed):
-             light ground #f2f5f8: ink #0e1520 16.74, muted #4a5462 7.02,
-               accent #075985 6.91
-             dark ground  #080d13: ink #e8eef5 16.69, muted #93a4b8 7.65,
-               accent #7dd3fc 11.69
-             plate #161d25:  ink #e6edf4 14.38, muted #94a3b4 6.60,
-               lit #7dd3fc 10.19, admit #4ade80 9.75, refuse #fca5a5 8.95
-             band  #0c1219:  muted #93a4b8 7.38, lit #7dd3fc 11.28
-             stub  #f5f2ea:  ink #1a1712 15.97, muted #5b5344 6.79,
-               accent #075985 6.76
-           NEVER text-gray-500 on this page: 4.83 on pure white but only
-           ~4.2 on this tinted ground.
-
-           FIXED PHYSICAL OBJECTS, identical with .dark on and off:
-             .es-turn-plate  the machined counter plate
-             .es-turn-stub   the ticket stock and its counterfoil
-             .es-turn-band   the gate hall
-           Nothing inside those carries a dark: variant, and the shared
-           classes that flip themselves (grid-overlay, animate-shimmer,
-           es-claim:focus-within) are overridden per band below.
-
-           BLADE RULE for this block: never use @supports probes here. A
-           "#" hex inside a parenthesized at-rule condition breaks Blade
-           compilation of every later parenthesized directive.
-           ============================================================== */
-
-        /* --- Ground and ink --- */
-        .es-turn-page { background-color: #f2f5f8; color: #0e1520; }
-        .dark .es-turn-page { background-color: #080d13; color: #e8eef5; }
-        .es-turn-ink { color: #0e1520; }
-        .dark .es-turn-ink { color: #e8eef5; }
-        .es-turn-muted { color: #4a5462; }
-        .dark .es-turn-muted { color: #93a4b8; }
-        .es-turn-accent { color: #075985; }
-        .dark .es-turn-accent { color: #7dd3fc; }
-        /* Always-lit accent, for the fixed-dark surfaces in both modes. */
-        .es-turn-lit { color: #7dd3fc; }
-
         /* --- The perforation. The page's signature rule: every band is
                separated by a tear line, because a ticket is a thing that
                comes apart into a sold half and an admitted half. --- */
@@ -155,7 +91,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-variant-numeric: tabular-nums;
             font-weight: 800;
-            letter-spacing: 0.05em;
             line-height: 1;
             font-size: clamp(2.7rem, 9vw, 4rem);
             color: #e6edf4;
@@ -184,10 +119,10 @@
             height: 3px;
             min-width: 2.5rem;
             border-radius: 2px;
-            background-image: repeating-linear-gradient(90deg, rgba(7, 89, 133, 0.85) 0 11px, rgba(7, 89, 133, 0.16) 11px 18px);
+            background-image: repeating-linear-gradient(90deg, rgba(31, 80, 220, 0.85) 0 11px, rgba(31, 80, 220, 0.16) 11px 18px);
         }
         .dark .es-turn-rail {
-            background-image: repeating-linear-gradient(90deg, rgba(125, 211, 252, 0.85) 0 11px, rgba(125, 211, 252, 0.18) 11px 18px);
+            background-image: repeating-linear-gradient(90deg, rgba(149, 179, 255, 0.85) 0 11px, rgba(149, 179, 255, 0.18) 11px 18px);
         }
         @media (min-width: 1024px) {
             .es-turn-rail {
@@ -195,10 +130,10 @@
                 height: auto;
                 min-width: 0;
                 min-height: 3rem;
-                background-image: repeating-linear-gradient(180deg, rgba(7, 89, 133, 0.85) 0 11px, rgba(7, 89, 133, 0.16) 11px 18px);
+                background-image: repeating-linear-gradient(180deg, rgba(31, 80, 220, 0.85) 0 11px, rgba(31, 80, 220, 0.16) 11px 18px);
             }
             .dark .es-turn-rail {
-                background-image: repeating-linear-gradient(180deg, rgba(125, 211, 252, 0.85) 0 11px, rgba(125, 211, 252, 0.18) 11px 18px);
+                background-image: repeating-linear-gradient(180deg, rgba(149, 179, 255, 0.85) 0 11px, rgba(149, 179, 255, 0.18) 11px 18px);
             }
         }
         /* One notch of travel at a time: steps() is the whole point of the
@@ -214,10 +149,10 @@
                 width: 9px;
                 height: 9px;
                 border-radius: 9999px;
-                background-color: #075985;
-                box-shadow: 0 0 10px rgba(7, 89, 133, 0.65);
+                background-color: #1f50dc;
+                box-shadow: 0 0 10px rgba(31, 80, 220, 0.65);
             }
-            .dark .es-turn-tick { background-color: #7dd3fc; box-shadow: 0 0 10px rgba(125, 211, 252, 0.6); }
+            .dark .es-turn-tick { background-color: #95b3ff; box-shadow: 0 0 10px rgba(149, 179, 255, 0.6); }
             html.es-anim .es-turn-tick { animation: es-turn-step 5.4s steps(6, end) infinite; }
         }
         @keyframes es-turn-step {
@@ -232,41 +167,19 @@
             gap: 0.4rem;
             padding: 0.3rem 0.7rem;
             border-radius: 9999px;
-            border: 1px solid rgba(7, 89, 133, 0.35);
+            border: 1px solid rgba(31, 80, 220, 0.35);
             background-color: #f2f5f8;
-            color: #075985;
+            color: #1f50dc;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.72rem;
             font-weight: 800;
-            letter-spacing: 0.1em;
             white-space: nowrap;
         }
         .dark .es-turn-hub {
-            border-color: rgba(125, 211, 252, 0.35);
+            border-color: rgba(149, 179, 255, 0.35);
             background-color: #080d13;
-            color: #7dd3fc;
+            color: #95b3ff;
         }
-
-        /* --- Cards --- */
-        .es-turn-card {
-            border: 1px solid rgba(14, 21, 32, 0.12);
-            border-radius: 1rem;
-            background-color: #ffffff;
-        }
-        .dark .es-turn-card {
-            border-color: rgba(232, 238, 245, 0.12);
-            background-color: rgba(232, 238, 245, 0.04);
-        }
-        .es-turn-band .es-turn-card {
-            border-color: rgba(232, 238, 245, 0.14);
-            background-color: rgba(232, 238, 245, 0.05);
-        }
-        .es-turn-hover:hover { border-color: rgba(7, 89, 133, 0.45); }
-        .dark .es-turn-hover:hover { border-color: rgba(125, 211, 252, 0.45); }
-        .es-turn-hover:hover .es-turn-hover-title,
-        .es-turn-hover:hover .es-turn-hover-arrow { color: #075985; }
-        .dark .es-turn-hover:hover .es-turn-hover-title,
-        .dark .es-turn-hover:hover .es-turn-hover-arrow { color: #7dd3fc; }
 
         /* --- The ticket stub: real ticket stock, FIXED in both modes --- */
         .es-turn-stub {
@@ -280,7 +193,7 @@
         }
         .es-turn-stub-ink { color: #1a1712; }
         .es-turn-stub-muted { color: #5b5344; }
-        .es-turn-stub-accent { color: #075985; }
+        .es-turn-stub-accent { color: #1f50dc; }
         /* A QR has to be dark on light to scan, so this panel is fixed too. */
         .es-turn-qr {
             width: 5.5rem;
@@ -311,77 +224,11 @@
             border: 1px solid currentColor;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.12em;
         }
         .es-turn-verdict-pass { color: #4ade80; }
         .es-turn-verdict-warn { color: #fcd34d; }
         .es-turn-verdict-stop { color: #fca5a5; }
-
-        /* --- Fixed-dark band: the gate hall --- */
-        .es-turn-band {
-            background-color: #0c1219;
-            background-image: radial-gradient(125% 100% at 50% 0%, #16202b 0%, #0e151d 55%, #070c11 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(232, 238, 245, 0.05);
-        }
-        /* Shared classes that flip with the colour mode. Pinned per band so
-           the hall renders identically with .dark on and off. */
-        .es-turn-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(232, 238, 245, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(232, 238, 245, 0.05) 1px, transparent 1px);
-        }
-        .es-turn-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-turn-band .es-claim:focus-within {
-            border-color: rgba(125, 211, 252, 0.75);
-            box-shadow: 0 0 0 4px rgba(125, 211, 252, 0.22);
-        }
-        /* Ink for the band. No dark: variants: the hall is the same hall in
-           both colour modes, so these are single fixed values. */
-        .es-turn-band-ink { color: #e8eef5; }
-        .es-turn-band-muted { color: #93a4b8; }
-
-        /* --- Eyebrow labels --- */
-        .es-turn-tag {
-            font-size: 0.7rem;
-            font-weight: 800;
-            letter-spacing: 0.24em;
-            text-transform: uppercase;
-            color: #4a5462;
-        }
-        .dark .es-turn-tag { color: #93a4b8; }
-        .es-turn-band .es-turn-tag { color: #7dd3fc; }
-        .es-turn-plate .es-turn-tag { color: #94a3b4; }
-
-        /* --- Section mark: a gate number on a machined tab --- */
-        .es-turn-mark {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.35rem 0.8rem;
-            border-radius: 0.3rem;
-            border: 1px solid rgba(14, 21, 32, 0.18);
-            background-color: #ffffff;
-            color: #0e1520;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-variant-numeric: tabular-nums;
-            font-size: 0.78rem;
-            font-weight: 800;
-            letter-spacing: 0.08em;
-        }
-        .dark .es-turn-mark { border-color: rgba(232, 238, 245, 0.2); background-color: rgba(232, 238, 245, 0.05); color: #e8eef5; }
-        .es-turn-band .es-turn-mark { border-color: rgba(232, 238, 245, 0.2); background-color: rgba(232, 238, 245, 0.05); color: #e8eef5; }
-        .es-turn-mark::before {
-            content: "";
-            width: 2px;
-            align-self: stretch;
-            border-radius: 1px;
-            background-color: #075985;
-        }
-        .dark .es-turn-mark::before { background-color: #7dd3fc; }
-        .es-turn-band .es-turn-mark::before { background-color: #7dd3fc; }
+        .es-turn-plate .hp-label { color: #94a3b4; }
 
         /* --- Plan tags --- */
         .es-turn-plan {
@@ -392,12 +239,10 @@
             border-radius: 0.25rem;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            border: 1px solid rgba(7, 89, 133, 0.4);
-            color: #075985;
+            border: 1px solid rgba(31, 80, 220, 0.4);
+            color: #1f50dc;
         }
-        .dark .es-turn-plan { border-color: rgba(125, 211, 252, 0.42); color: #7dd3fc; }
+        .dark .es-turn-plan { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; }
         .es-turn-plan-pro { border-color: rgba(14, 21, 32, 0.35); color: #0e1520; }
         .dark .es-turn-plan-pro { border-color: rgba(232, 238, 245, 0.38); color: #e8eef5; }
 
@@ -408,8 +253,6 @@
         .es-turn-table thead th {
             font-size: 0.64rem;
             font-weight: 800;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4a5462;
             border-bottom: 1px solid rgba(14, 21, 32, 0.14);
         }
@@ -436,8 +279,6 @@
             color: #4a5462;
             font-size: 0.76rem;
             font-weight: 600;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
         }
         .dark .es-turn-chip {
             border-color: rgba(232, 238, 245, 0.16);
@@ -445,64 +286,12 @@
             color: #a9b6c4;
         }
 
-        /* --- Links and buttons --- */
-        .es-turn-link { color: #075985; }
-        .es-turn-link:hover { color: #0e1520; }
-        .dark .es-turn-link { color: #7dd3fc; }
-        .dark .es-turn-link:hover { color: #e8eef5; }
-        .es-turn-btn {
-            background-color: #075985;
-            box-shadow: 0 18px 36px -14px rgba(7, 89, 133, 0.5);
-        }
-        .es-turn-btn:hover { background-color: #044866; box-shadow: 0 22px 44px -14px rgba(7, 89, 133, 0.6); }
-        /* In dark mode the fill goes bright, so the label has to go dark. This
-           lives here rather than as dark:text-[#08131c], because that arbitrary
-           utility is not in the built CSS and would silently do nothing. */
-        .dark .es-turn-btn { background-color: #7dd3fc; color: #08131c; }
-        .dark .es-turn-btn:hover { background-color: #a5e2fd; }
-
-        /* --- Dot-nav tooltip --- */
-        .es-turn-tip {
-            border-radius: 9999px;
-            border-color: rgba(14, 21, 32, 0.12);
-            background-color: #ffffff;
-            color: #0e1520;
-        }
-        .dark .es-turn-tip {
-            border-color: rgba(232, 238, 245, 0.12);
-            background-color: #161d25;
-            color: #cbd5e1;
-        }
-
         /* --- Shared-system recolours (brand blue by default) --- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(7, 89, 133, 0.12), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.12), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(125, 211, 252, 0.1), transparent 60%);
-        }
-        .es-dot:hover .es-dot-pip { background-color: rgba(7, 89, 133, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(125, 211, 252, 0.6); }
-        .es-dot.is-active .es-dot-pip { background-color: #075985; }
-        .dark .es-dot.is-active .es-dot-pip { background-color: #7dd3fc; }
-
-        /* --- Focus rings. No border-radius here: setting it would change the
-               element's own shape on focus. Outlines already follow it. --- */
-        #es-turn-page a:focus-visible,
-        #es-turn-page summary:focus-visible,
-        #es-turn-page button:focus-visible {
-            outline: 2px solid #075985;
-            outline-offset: 3px;
-        }
-        .dark #es-turn-page a:focus-visible,
-        .dark #es-turn-page summary:focus-visible,
-        .dark #es-turn-page button:focus-visible {
-            outline-color: #7dd3fc;
-        }
-        .es-turn-band a:focus-visible,
-        .es-turn-band summary:focus-visible,
-        .es-turn-band button:focus-visible {
-            outline-color: #7dd3fc !important;
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.1), transparent 60%);
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -643,22 +432,9 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The gate'],
-            ['halves', 'Both halves'],
-            ['types', 'Ticket types'],
-            ['turn', 'The turn'],
-            ['fee', 'Zero at the gate'],
-            ['free', 'Before you upgrade'],
-            ['after', 'After the sale'],
-            ['choose', 'Before you choose'],
-            ['switch', 'Switching'],
-            ['faq', 'Questions'],
-            ['claim', 'Start selling'],
-        ];
     @endphp
 
-    <div id="es-turn-page" class="es-turn-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the gate and its counter                            -->
@@ -674,18 +450,18 @@
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
                 <div>
-                    <h1 class="es-balance es-turn-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
-                            <svg aria-hidden="true" class="es-turn-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <svg aria-hidden="true" class="hp-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
                             </svg>
-                            <span class="es-turn-muted text-sm font-medium tracking-wide">Event ticketing software, with zero platform fees</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">Event ticketing software, with zero platform fees</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">A ticket is only half of it.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">The other half is <span class="es-turn-accent">the turn.</span></span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">The other half is <span class="hp-accent">the turn.</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-turn-muted mb-10 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-10 max-w-xl text-lg sm:text-xl">
                         Event Schedule sells the ticket, mails the QR code, refuses it at the door if it is not valid, admits it once, and keeps the count. What it takes out of the ticket price: nothing.
                     </p>
 
@@ -694,7 +470,7 @@
                             Read the Ticketing guide
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
-                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="es-turn-btn group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="hp-cta group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             Start selling tickets
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -705,9 +481,9 @@
 
                 <!-- The counter plate. A turnstile's one organ is its counter. -->
                 <div class="es-fade-up es-d-4" data-reveal>
-                    <div class="es-turn-plate p-6 sm:p-7">
+                    <div class="es-turn-plate p-6 sm:p-7 hp-on-dark">
                         <div class="mb-5 flex items-baseline justify-between gap-3">
-                            <p class="es-turn-tag">Gate 01</p>
+                            <p class="hp-label">Gate 01</p>
                             <p class="es-turn-plate-muted es-turn-read text-xs">Sat 14 Nov</p>
                         </div>
 
@@ -727,7 +503,7 @@
                             </div>
                             <div class="es-turn-reg">
                                 <dt class="es-turn-plate-muted">Platform fee taken</dt>
-                                <dd class="es-turn-lit es-turn-read">0.00</dd>
+                                <dd class="hp-lit es-turn-read">0.00</dd>
                             </div>
                         </dl>
 
@@ -763,26 +539,25 @@
     <section id="halves" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-turn-mark mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                <p class="es-turn-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Both halves</p>
-                <h2 class="es-balance es-turn-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Most tools stop at the <span class="es-turn-accent">checkout page.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Both halves</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Most tools stop at the <span class="hp-accent">checkout page.</span>
                 </h2>
-                <p class="es-turn-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     A ticket comes apart into two halves: the one you sold and the one you admitted. Both live in the same place here, on the same event, counted against the same quantity.
                 </p>
             </div>
 
             <div class="es-turn-duplex">
-                <div class="es-turn-card p-6 sm:p-7" data-reveal="panel">
-                    <p class="es-turn-tag mb-5">The sale side</p>
+                <div class="hp-tile p-6 sm:p-7" data-reveal="panel">
+                    <p class="hp-label mb-5">The sale side</p>
                     <dl class="space-y-4" data-reveal-group="60">
                         {{-- A row with a third entry is one /features links to by name, so it carries that id. --}}
                         @foreach ($saleSide as $saleRow)
                             @php [$sTitle, $sBody] = $saleRow; $sAnchor = $saleRow[2] ?? null; @endphp
                             <div @if ($sAnchor) id="{{ $sAnchor }}" @endif class="scroll-mt-24" data-reveal>
-                                <dt class="es-turn-ink text-sm font-bold">{{ $sTitle }}</dt>
-                                <dd class="es-turn-muted mt-1 text-sm leading-relaxed">{{ $sBody }}</dd>
+                                <dt class="hp-ink text-sm font-bold">{{ $sTitle }}</dt>
+                                <dd class="hp-muted mt-1 text-sm leading-relaxed">{{ $sBody }}</dd>
                             </div>
                         @endforeach
                     </dl>
@@ -798,21 +573,21 @@
                     </div>
                 </div>
 
-                <div class="es-turn-card p-6 sm:p-7" data-reveal="panel">
-                    <p class="es-turn-tag mb-5">The door side</p>
+                <div class="hp-tile p-6 sm:p-7" data-reveal="panel">
+                    <p class="hp-label mb-5">The door side</p>
                     <dl class="space-y-4" data-reveal-group="60">
                         @foreach ($doorSide as $doorRow)
                             @php [$dTitle, $dBody] = $doorRow; $dAnchor = $doorRow[2] ?? null; @endphp
                             <div @if ($dAnchor) id="{{ $dAnchor }}" @endif class="scroll-mt-24" data-reveal>
-                                <dt class="es-turn-ink text-sm font-bold">{{ $dTitle }}</dt>
-                                <dd class="es-turn-muted mt-1 text-sm leading-relaxed">{{ $dBody }}</dd>
+                                <dt class="hp-ink text-sm font-bold">{{ $dTitle }}</dt>
+                                <dd class="hp-muted mt-1 text-sm leading-relaxed">{{ $dBody }}</dd>
                             </div>
                         @endforeach
                     </dl>
                 </div>
             </div>
 
-            <p class="es-turn-muted mx-auto mt-10 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-10 max-w-2xl text-center text-sm" data-reveal>
                 Nothing is exported between the two sides and nothing is re-keyed. The ticket that was bought is the ticket that gets scanned.
             </p>
         </div>
@@ -826,20 +601,19 @@
     <section id="types" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-turn-mark mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                <p class="es-turn-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Ticket types</p>
-                <h2 class="es-balance es-turn-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Name your prices. <span class="es-turn-accent">Or your seats.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Ticket types</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Name your prices. <span class="hp-accent">Or your seats.</span>
                 </h2>
-                <p class="es-turn-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Create as many ticket types as the event needs. Each one carries its own price, its own quantity, and optionally its own sales start and end date.
                 </p>
             </div>
 
-            <div class="es-turn-card p-4 sm:p-7" data-reveal="panel">
+            <div class="hp-tile p-4 sm:p-7" data-reveal="panel">
                 <div class="overflow-x-auto">
                     <table class="es-turn-table">
-                        <caption class="es-turn-muted mb-4 text-left text-xs">
+                        <caption class="hp-muted mb-4 text-left text-xs">
                             One event's ticket types, with what is left for the occurrence on Sat 14 Nov.
                         </caption>
                         <thead>
@@ -854,16 +628,16 @@
                         <tbody>
                             @foreach ($ticketTypes as [$tName, $tPrice, $tQty, $tWindow, $tLeft, $tNote])
                                 <tr>
-                                    <th scope="row" class="es-turn-ink text-sm font-bold">
+                                    <th scope="row" class="hp-ink text-sm font-bold">
                                         {{ $tName }}
                                         @if ($tNote)
-                                            <span class="es-turn-muted block text-[0.65rem] font-normal">{{ $tNote }}</span>
+                                            <span class="hp-muted block text-[0.65rem] font-normal">{{ $tNote }}</span>
                                         @endif
                                     </th>
-                                    <td class="es-turn-ink es-turn-num text-sm font-semibold">{{ $tPrice }}</td>
-                                    <td class="es-turn-muted es-turn-num hidden text-xs sm:table-cell">{{ $tQty }}</td>
-                                    <td class="es-turn-muted es-turn-num hidden text-xs md:table-cell">{{ $tWindow }}</td>
-                                    <td class="es-turn-muted es-turn-num text-xs">{{ $tLeft }}</td>
+                                    <td class="hp-ink es-turn-num text-sm font-semibold">{{ $tPrice }}</td>
+                                    <td class="hp-muted es-turn-num hidden text-xs sm:table-cell">{{ $tQty }}</td>
+                                    <td class="hp-muted es-turn-num hidden text-xs md:table-cell">{{ $tWindow }}</td>
+                                    <td class="hp-muted es-turn-num text-xs">{{ $tLeft }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -873,21 +647,21 @@
 
             {{-- Four, so the pair /features names in one row, sales windows and group rates, sit side by side. --}}
             <div class="mt-8 grid gap-4 md:grid-cols-2" data-reveal-group="90">
-                <div class="es-turn-card p-6" data-reveal="panel">
-                    <h3 class="es-turn-ink mb-2 text-base font-bold">A window is a date, not a countdown</h3>
-                    <p class="es-turn-muted text-sm leading-relaxed">A sales start and end are stored as single moments in time, so an early bird ends on the date you set. Separately, a per-event option keeps selling until the event ends rather than stopping at the start time.</p>
+                <div class="hp-tile p-6" data-reveal="panel">
+                    <h3 class="hp-ink mb-2 text-base font-bold">A window is a date, not a countdown</h3>
+                    <p class="hp-muted text-sm leading-relaxed">A sales start and end are stored as single moments in time, so an early bird ends on the date you set. Separately, a per-event option keeps selling until the event ends rather than stopping at the start time.</p>
                 </div>
-                <div class="es-turn-card p-6" data-reveal="panel">
-                    <h3 class="es-turn-ink mb-2 text-base font-bold">A group rate rewards the bigger order</h3>
-                    <p class="es-turn-muted text-sm leading-relaxed">Give a ticket type a minimum quantity, two or more, and a percentage or a fixed amount comes off once one order reaches it. It comes off that ticket line only, never off an add-on, and a promo code is then worked out on what is left, so the two never discount the same money twice.</p>
+                <div class="hp-tile p-6" data-reveal="panel">
+                    <h3 class="hp-ink mb-2 text-base font-bold">A group rate rewards the bigger order</h3>
+                    <p class="hp-muted text-sm leading-relaxed">Give a ticket type a minimum quantity, two or more, and a percentage or a fixed amount comes off once one order reaches it. It comes off that ticket line only, never off an add-on, and a promo code is then worked out on what is left, so the two never discount the same money twice.</p>
                 </div>
-                <div class="es-turn-card p-6" data-reveal="panel">
-                    <h3 class="es-turn-ink mb-2 text-base font-bold">Inventory is per date</h3>
-                    <p class="es-turn-muted text-sm leading-relaxed">On a recurring event, each occurrence gets its own count, so a sold-out Saturday does not close the Sunday. A combined limit can also cap the total across every ticket type at once.</p>
+                <div class="hp-tile p-6" data-reveal="panel">
+                    <h3 class="hp-ink mb-2 text-base font-bold">Inventory is per date</h3>
+                    <p class="hp-muted text-sm leading-relaxed">On a recurring event, each occurrence gets its own count, so a sold-out Saturday does not close the Sunday. A combined limit can also cap the total across every ticket type at once.</p>
                 </div>
-                <div class="es-turn-card p-6" data-reveal="panel">
-                    <h3 class="es-turn-ink mb-2 text-base font-bold">Seat maps are an Enterprise thing</h3>
-                    <p class="es-turn-muted text-sm leading-relaxed">Everything above sells by the number: a "Table of six" type prices a table and limits how many exist. Enterprise adds the real chart, where you draw the room once and the buyer takes seat H14 off it.</p>
+                <div class="hp-tile p-6" data-reveal="panel">
+                    <h3 class="hp-ink mb-2 text-base font-bold">Seat maps are an Enterprise thing</h3>
+                    <p class="hp-muted text-sm leading-relaxed">Everything above sells by the number: a "Table of six" type prices a table and limits how many exist. Enterprise adds the real chart, where you draw the room once and the buyer takes seat H14 off it.</p>
                 </div>
             </div>
         </div>
@@ -897,19 +671,18 @@
     <!-- 4. The turn: the ticket, and the verdict (fixed-dark band)    -->
     <!-- ============================================================ -->
     <section id="turn" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-turn-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-6xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-turn-mark mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                    <p class="es-turn-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The turn</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The turn</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        It turns <span class="es-turn-lit">once.</span>
+                        It turns <span class="hp-lit">once.</span>
                     </h2>
-                    <p class="mt-5 text-lg es-turn-band-muted" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="mt-5 text-lg hp-muted" data-reveal style="--reveal-delay: 0.15s;">
                         Point a phone camera at the code and what comes back is a decision, not a guess. Admitted on a first scan; warned if that code has already been through; refused with the reason named.
                     </p>
                 </div>
@@ -949,16 +722,16 @@
                             </div>
                         </div>
 
-                        <p class="mt-5 text-sm leading-relaxed es-turn-band-muted">
+                        <p class="mt-5 text-sm leading-relaxed hp-muted">
                             Turn on individual tickets and every guest on one order gets a stub of their own: their own confirmation email, their own code, and their own line in the check-in count.
                         </p>
                     </div>
 
                     <!-- The gate log: the verdicts the scanner really returns. -->
                     <div data-reveal="panel">
-                        <div class="es-turn-plate p-5 sm:p-6">
+                        <div class="es-turn-plate p-5 sm:p-6 hp-on-dark">
                             <div class="mb-4 flex items-baseline justify-between gap-3">
-                                <p class="es-turn-tag">Gate log</p>
+                                <p class="hp-label">Gate log</p>
                                 <p class="es-turn-plate-muted es-turn-read text-xs">doors 19:30</p>
                             </div>
                             <div class="es-turn-log text-xs">
@@ -977,17 +750,17 @@
                 </div>
 
                 <div class="mt-10 grid gap-4 md:grid-cols-3" data-reveal-group="90">
-                    <div class="es-turn-card p-6" data-reveal="panel">
-                        <h3 class="mb-2 text-base font-bold es-turn-band-ink">Progress, live</h3>
-                        <p class="text-sm leading-relaxed es-turn-band-muted">A percentage bar for the whole event, a breakdown per ticket type, and the last ten check-ins with names and times.</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <h3 class="mb-2 text-base font-bold hp-ink">Progress, live</h3>
+                        <p class="text-sm leading-relaxed hp-muted">A percentage bar for the whole event, a breakdown per ticket type, and the last ten check-ins with names and times.</p>
                     </div>
-                    <div class="es-turn-card p-6" data-reveal="panel">
-                        <h3 class="mb-2 text-base font-bold es-turn-band-ink">Filtered by date</h3>
-                        <p class="text-sm leading-relaxed es-turn-band-muted">Pick the event and the occurrence date, so a recurring event's Saturday count never mixes with its Sunday one.</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <h3 class="mb-2 text-base font-bold hp-ink">Filtered by date</h3>
+                        <p class="text-sm leading-relaxed hp-muted">Pick the event and the occurrence date, so a recurring event's Saturday count never mixes with its Sunday one.</p>
                     </div>
-                    <div class="es-turn-card p-6" data-reveal="panel">
-                        <h3 class="mb-2 text-base font-bold es-turn-band-ink">No hardware</h3>
-                        <p class="text-sm leading-relaxed es-turn-band-muted">Whatever phone is in your pocket. The dashboard works on the same phone, or on a tablet propped at the desk.</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <h3 class="mb-2 text-base font-bold hp-ink">No hardware</h3>
+                        <p class="text-sm leading-relaxed hp-muted">Whatever phone is in your pocket. The dashboard works on the same phone, or on a tablet propped at the desk.</p>
                     </div>
                 </div>
             </div>
@@ -1002,92 +775,91 @@
     <section id="fee" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-turn-mark mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                <p class="es-turn-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The fee</p>
-                <h2 class="es-balance es-turn-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Nothing is taken <span class="es-turn-accent">at the gate.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The fee</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Nothing is taken <span class="hp-accent">at the gate.</span>
                 </h2>
-                <p class="es-turn-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Card sales run through your own connected Stripe or PayPal account. The provider charges you its standard processing rate directly, and the platform fee line is the one that stays at zero.
                 </p>
             </div>
 
             <div class="grid items-start gap-8 lg:grid-cols-[1.05fr_1fr]">
-                <div class="es-turn-card p-6 sm:p-8" data-reveal="panel">
-                    <p class="es-turn-tag mb-5">One $25 ticket</p>
+                <div class="hp-tile p-6 sm:p-8" data-reveal="panel">
+                    <p class="hp-label mb-5">One $25 ticket</p>
                     <dl class="space-y-3 text-sm">
                         <div class="es-turn-reg">
-                            <dt class="es-turn-muted">Ticket price</dt>
-                            <dd class="es-turn-ink es-turn-read">25.00</dd>
+                            <dt class="hp-muted">Ticket price</dt>
+                            <dd class="hp-ink es-turn-read">25.00</dd>
                         </div>
                         <div class="es-turn-reg">
-                            <dt class="es-turn-muted">Event Schedule platform fee</dt>
-                            <dd class="es-turn-accent es-turn-read text-base">0.00</dd>
+                            <dt class="hp-muted">Event Schedule platform fee</dt>
+                            <dd class="hp-accent es-turn-read text-base">0.00</dd>
                         </div>
                         <div class="es-turn-reg">
-                            <dt class="es-turn-muted">Payment processing</dt>
-                            <dd class="es-turn-muted es-turn-read text-xs">Stripe's or PayPal's rate, billed by them</dd>
+                            <dt class="hp-muted">Payment processing</dt>
+                            <dd class="hp-muted es-turn-read text-xs">Stripe's or PayPal's rate, billed by them</dd>
                         </div>
                     </dl>
                     <div class="my-5" aria-hidden="true">
                         <hr class="es-turn-perf">
                     </div>
-                    <p class="es-turn-ink text-sm font-semibold">The rest lands in your own Stripe or PayPal account.</p>
-                    <p class="es-turn-muted mt-2 text-sm leading-relaxed">
+                    <p class="hp-ink text-sm font-semibold">The rest lands in your own Stripe or PayPal account.</p>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
                         Not in ours, and not on a payout schedule we control. Take cash at the door instead and there is nothing to process at all: add payment instructions to the confirmation email and mark the sale paid when you are handed the money.
                     </p>
-                    <p class="es-turn-muted mt-4 text-xs leading-relaxed">
+                    <p class="hp-muted mt-4 text-xs leading-relaxed">
                         We are not going to put a competitor's fee table next to this. Check whatever you use today against your own last event and draw your own conclusion.
                     </p>
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-2" data-reveal-group="80">
-                    <a href="{{ marketing_url('/stripe') }}" data-reveal class="es-turn-card es-turn-hover group flex flex-col p-6 transition-all duration-200 hover:shadow-md">
-                        <svg aria-hidden="true" class="es-turn-accent mb-4 h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
-                        <h3 class="es-turn-hover-title es-turn-ink mb-2 text-base font-bold transition-colors">Stripe</h3>
-                        <p class="es-turn-muted mb-4 text-sm leading-relaxed">Cards, Apple Pay and Google Pay, into your own connected account.</p>
-                        <span class="es-turn-hover-arrow es-turn-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold transition-colors">
+                    <a href="{{ marketing_url('/stripe') }}" data-reveal class="hp-tile hp-lift group flex flex-col p-6 transition-all duration-200 hover:shadow-md">
+                        <svg aria-hidden="true" class="hp-accent mb-4 h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
+                        <h3 class="hp-lift-title hp-ink mb-2 text-base font-bold transition-colors">Stripe</h3>
+                        <p class="hp-muted mb-4 text-sm leading-relaxed">Cards, Apple Pay and Google Pay, into your own connected account.</p>
+                        <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold transition-colors">
                             Learn more
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
                     </a>
 
-                    <a href="{{ route('marketing.paypal') }}" data-reveal class="es-turn-card es-turn-hover group flex flex-col p-6 transition-all duration-200 hover:shadow-md">
-                        <svg aria-hidden="true" class="es-turn-accent mb-4 h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-                        <h3 class="es-turn-hover-title es-turn-ink mb-2 text-base font-bold transition-colors">PayPal</h3>
-                        <p class="es-turn-muted mb-4 text-sm leading-relaxed">A PayPal balance or a card, into your own PayPal account, and one payment for a multi-event cart.</p>
-                        <span class="es-turn-hover-arrow es-turn-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold transition-colors">
+                    <a href="{{ route('marketing.paypal') }}" data-reveal class="hp-tile hp-lift group flex flex-col p-6 transition-all duration-200 hover:shadow-md">
+                        <svg aria-hidden="true" class="hp-accent mb-4 h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                        <h3 class="hp-lift-title hp-ink mb-2 text-base font-bold transition-colors">PayPal</h3>
+                        <p class="hp-muted mb-4 text-sm leading-relaxed">A PayPal balance or a card, into your own PayPal account, and one payment for a multi-event cart.</p>
+                        <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold transition-colors">
                             Learn more
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
                     </a>
 
-                    <a href="{{ marketing_url('/invoiceninja') }}" data-reveal class="es-turn-card es-turn-hover group flex flex-col p-6 transition-all duration-200 hover:shadow-md">
-                        <svg aria-hidden="true" class="es-turn-accent mb-4 h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                        <h3 class="es-turn-hover-title es-turn-ink mb-2 text-base font-bold transition-colors">Invoice Ninja</h3>
-                        <p class="es-turn-muted mb-4 text-sm leading-relaxed">Invoice or payment-link billing, for the buyers who need a real invoice.</p>
-                        <span class="es-turn-hover-arrow es-turn-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold transition-colors">
+                    <a href="{{ marketing_url('/invoiceninja') }}" data-reveal class="hp-tile hp-lift group flex flex-col p-6 transition-all duration-200 hover:shadow-md">
+                        <svg aria-hidden="true" class="hp-accent mb-4 h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                        <h3 class="hp-lift-title hp-ink mb-2 text-base font-bold transition-colors">Invoice Ninja</h3>
+                        <p class="hp-muted mb-4 text-sm leading-relaxed">Invoice or payment-link billing, for the buyers who need a real invoice.</p>
+                        <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold transition-colors">
                             Learn more
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
                     </a>
 
-                    <div data-reveal class="es-turn-card flex flex-col p-6">
-                        <svg aria-hidden="true" class="es-turn-accent mb-4 h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                        <h3 class="es-turn-ink mb-2 text-base font-bold">Payfast and Razorpay</h3>
-                        <p class="es-turn-muted text-sm leading-relaxed">For events priced in South African rand (Payfast) or Indian rupees (Razorpay), paid into your own account.</p>
+                    <div data-reveal class="hp-tile flex flex-col p-6">
+                        <svg aria-hidden="true" class="hp-accent mb-4 h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <h3 class="hp-ink mb-2 text-base font-bold">Payfast and Razorpay</h3>
+                        <p class="hp-muted text-sm leading-relaxed">For events priced in South African rand (Payfast) or Indian rupees (Razorpay), paid into your own account.</p>
                     </div>
 
-                    <div data-reveal class="es-turn-card flex flex-col p-6">
-                        <svg aria-hidden="true" class="es-turn-accent mb-4 h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
-                        <h3 class="es-turn-ink mb-2 text-base font-bold">Payment URL</h3>
-                        <p class="es-turn-muted text-sm leading-relaxed">Send buyers to whatever you already run, and keep the ticket record here.</p>
+                    <div data-reveal class="hp-tile flex flex-col p-6">
+                        <svg aria-hidden="true" class="hp-accent mb-4 h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
+                        <h3 class="hp-ink mb-2 text-base font-bold">Payment URL</h3>
+                        <p class="hp-muted text-sm leading-relaxed">Send buyers to whatever you already run, and keep the ticket record here.</p>
                     </div>
 
-                    <div data-reveal class="es-turn-card flex flex-col p-6">
-                        <svg aria-hidden="true" class="es-turn-accent mb-4 h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                        <h3 class="es-turn-ink mb-2 text-base font-bold">Cash at the door</h3>
-                        <p class="es-turn-muted text-sm leading-relaxed">Hold the ticket unpaid, then mark it paid. Unpaid holds can auto-release after a set number of hours so the seats go back on sale.</p>
+                    <div data-reveal class="hp-tile flex flex-col p-6">
+                        <svg aria-hidden="true" class="hp-accent mb-4 h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <h3 class="hp-ink mb-2 text-base font-bold">Cash at the door</h3>
+                        <p class="hp-muted text-sm leading-relaxed">Hold the ticket unpaid, then mark it paid. Unpaid holds can auto-release after a set number of hours so the seats go back on sale.</p>
                     </div>
                 </div>
             </div>
@@ -1096,32 +868,32 @@
                  match /stripe and the fee calculator to the cent. --}}
             <div class="mt-14 grid items-start gap-8 lg:grid-cols-[1fr_1.05fr]">
                 <div data-reveal>
-                    <p class="es-turn-tag mb-4">How ticketing software charges</p>
-                    <h3 class="es-turn-ink mb-4 text-2xl font-black tracking-tight">Three ways to be billed, and one bill everyone pays</h3>
-                    <p class="es-turn-muted mb-4 text-sm leading-relaxed">
+                    <p class="hp-label mb-4">How ticketing software charges</p>
+                    <h3 class="hp-ink mb-4 text-2xl font-black tracking-tight">Three ways to be billed, and one bill everyone pays</h3>
+                    <p class="hp-muted mb-4 text-sm leading-relaxed">
                         Every ticketing tool you look at charges in one of three shapes: a percentage plus a fixed
                         amount on each ticket, a flat amount per ticket, or a monthly subscription with nothing
                         per ticket. Many tools let you pass their share on to buyers as a service fee, which
                         changes the price your audience sees, not what the night costs.
                     </p>
-                    <p class="es-turn-muted mb-4 text-sm leading-relaxed">
+                    <p class="hp-muted mb-4 text-sm leading-relaxed">
                         On top of any of them sits card processing, which nobody escapes. Here that is the only
                         deduction: Stripe charges it on your own account, and we add nothing. The table shows
                         Stripe's published US card rate, {{ $feeRateLabel }} per charge, on one ticket per order.
                     </p>
-                    <p class="es-turn-muted text-sm leading-relaxed">
+                    <p class="hp-muted text-sm leading-relaxed">
                         Read the last column before you price a cheap ticket. The fixed part of the fee weighs most
                         on a small price, so a few dollars of entry loses a far bigger share than a hundred-dollar
                         seat. For a door charge that small, cash at the door or a free registration may serve you
                         better. To put named platforms side by side at your own price and volume, use the
-                        <x-link href="{{ marketing_url('/ticket-fee-calculator') }}" class="es-turn-link font-semibold">ticket fee calculator</x-link>.
+                        <x-link href="{{ marketing_url('/ticket-fee-calculator') }}" class="hp-link font-semibold">ticket fee calculator</x-link>.
                     </p>
                 </div>
 
-                <div class="es-turn-card p-4 sm:p-7" data-reveal="panel">
+                <div class="hp-tile p-4 sm:p-7" data-reveal="panel">
                     <div class="overflow-x-auto">
                         <table class="es-turn-table">
-                            <caption class="es-turn-muted mb-4 text-left text-xs">
+                            <caption class="hp-muted mb-4 text-left text-xs">
                                 One ticket per order, USD, at Stripe's published US card rate. The platform fee is zero on every row.
                             </caption>
                             <thead>
@@ -1136,17 +908,17 @@
                             <tbody>
                                 @foreach ($feeLadder as $rung)
                                     <tr>
-                                        <th scope="row" class="es-turn-ink es-turn-num text-sm font-bold">{{ $feeMoney($rung['price']) }}</th>
-                                        <td class="es-turn-muted es-turn-num text-sm">{{ $feeMoney($rung['fee']) }}</td>
-                                        <td class="es-turn-accent es-turn-num text-sm font-bold">{{ $feeMoney(0) }}</td>
-                                        <td class="es-turn-ink es-turn-num text-sm font-semibold">{{ $feeMoney($rung['keep']) }}</td>
-                                        <td class="es-turn-muted es-turn-num hidden text-xs sm:table-cell">{{ $rung['share'] }}%</td>
+                                        <th scope="row" class="hp-ink es-turn-num text-sm font-bold">{{ $feeMoney($rung['price']) }}</th>
+                                        <td class="hp-muted es-turn-num text-sm">{{ $feeMoney($rung['fee']) }}</td>
+                                        <td class="hp-accent es-turn-num text-sm font-bold">{{ $feeMoney(0) }}</td>
+                                        <td class="hp-ink es-turn-num text-sm font-semibold">{{ $feeMoney($rung['keep']) }}</td>
+                                        <td class="hp-muted es-turn-num hidden text-xs sm:table-cell">{{ $rung['share'] }}%</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
-                    <p class="es-turn-muted mt-4 text-xs leading-relaxed">
+                    <p class="hp-muted mt-4 text-xs leading-relaxed">
                         A priced ticket needs Pro, at {{ plan_price($proMonthly) }} a month whatever you sell. Stripe's
                         rate differs by country and card type, and PayPal sets its own; check yours in their dashboards.
                     </p>
@@ -1163,49 +935,48 @@
     <section id="free" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-turn-mark mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                <p class="es-turn-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Before you upgrade</p>
-                <h2 class="es-balance es-turn-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    You may not need <span class="es-turn-accent">any of this.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Before you upgrade</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    You may not need <span class="hp-accent">any of this.</span>
                 </h2>
-                <p class="es-turn-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     If the event is free and you only want a headcount, the free plan already does it, with no cap and no payment method to connect. Pro starts where the money does. Read this before you pay us anything.
                 </p>
             </div>
 
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="100">
-                <div class="es-turn-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex flex-wrap items-center gap-2">
-                        <h3 class="es-turn-ink text-lg font-black">Registration</h3>
+                        <h3 class="hp-ink text-lg font-black">Registration</h3>
                         <span class="es-turn-plan">Free</span>
                     </div>
-                    <p class="es-turn-muted mb-5 text-sm leading-relaxed">A name and an email. No payment method to connect, no ticket types to configure.</p>
-                    <ul class="es-turn-muted space-y-2.5 text-sm">
+                    <p class="hp-muted mb-5 text-sm leading-relaxed">A name and an email. No payment method to connect, no ticket types to configure.</p>
+                    <ul class="hp-muted space-y-2.5 text-sm">
                         @foreach (['A Register button on your event page', 'An optional RSVP limit, counted per occurrence date', 'A confirmation email carrying the guest\'s own QR code, to scan at the door', 'Registration notes in that email: directions, parking, what to bring', 'Guests can cancel their own registration from the email link', 'Every registration listed on the Sales tab'] as $freeItem)
                             <li class="flex gap-2.5">
-                                <svg aria-hidden="true" class="es-turn-accent mt-0.5 h-4 w-4 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-4 w-4 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>{{ $freeItem }}</span>
                             </li>
                         @endforeach
                     </ul>
-                    <p class="es-turn-muted mt-auto pt-5 text-xs leading-relaxed">Free on every plan. Newsletters are free too, up to 10 emails a month with each recipient counting as one, so you can email the people who came.</p>
+                    <p class="hp-muted mt-auto pt-5 text-xs leading-relaxed">Free on every plan. Newsletters are free too, up to 10 emails a month with each recipient counting as one, so you can email the people who came.</p>
                 </div>
 
-                <div class="es-turn-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex flex-wrap items-center gap-2">
-                        <h3 class="es-turn-ink text-lg font-black">The moment there is a price on it</h3>
+                        <h3 class="hp-ink text-lg font-black">The moment there is a price on it</h3>
                         <span class="es-turn-plan es-turn-plan-pro">Pro</span>
                     </div>
-                    <p class="es-turn-muted mb-5 text-sm leading-relaxed">Put a number in the price field and you are on Pro, which brings the rest of this page with it: {{ plan_price($proMonthly) }} a month with a {{ config('app.trial_days') }}-day free trial, and still zero platform fees.</p>
-                    <ul class="es-turn-muted space-y-2.5 text-sm">
+                    <p class="hp-muted mb-5 text-sm leading-relaxed">Put a number in the price field and you are on Pro, which brings the rest of this page with it: {{ plan_price($proMonthly) }} a month with a {{ config('app.trial_days') }}-day free trial, and still zero platform fees.</p>
+                    <ul class="hp-muted space-y-2.5 text-sm">
                         @foreach (['Ticket types with their own price, quantity and sales window', 'Promo codes, add-ons, gift cards and installment plans', 'Passes and season subscriptions across many events', 'Custom questions at checkout, and individual tickets per guest', 'The check-in dashboard and the sold-out waitlist', 'The ticket form embedded on the website you already have'] as $proItem)
                             <li class="flex gap-2.5">
-                                <svg aria-hidden="true" class="es-turn-accent mt-0.5 h-4 w-4 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-4 w-4 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>{{ $proItem }}</span>
                             </li>
                         @endforeach
                     </ul>
-                    <p class="es-turn-muted mt-auto pt-5 text-xs leading-relaxed">Registration and ticketing are mutually exclusive on one event. Need free and paid side by side? Add a $0 ticket type next to the paid ones.</p>
+                    <p class="hp-muted mt-auto pt-5 text-xs leading-relaxed">Registration and ticketing are mutually exclusive on one event. Need free and paid side by side? Add a $0 ticket type next to the paid ones.</p>
                 </div>
             </div>
         </div>
@@ -1219,12 +990,11 @@
     <section id="after" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-turn-mark mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                <p class="es-turn-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">After the sale</p>
-                <h2 class="es-balance es-turn-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    The part that happens <span class="es-turn-accent">on Monday.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">After the sale</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    The part that happens <span class="hp-accent">on Monday.</span>
                 </h2>
-                <p class="es-turn-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The count at the gate is only useful if it survives the night. These are the eight things the Sales list does once the doors are shut.
                 </p>
             </div>
@@ -1232,12 +1002,12 @@
             <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4" data-reveal-group="70">
                 @foreach ($afterSale as $afterRow)
                     @php [$aTitle, $aBody, $aPlan] = $afterRow; $aAnchor = $afterRow[3] ?? null; $aLink = $afterRow[4] ?? null; @endphp
-                    <div @if ($aAnchor) id="{{ $aAnchor }}" @endif class="es-turn-card flex scroll-mt-24 flex-col p-6" data-reveal="panel">
+                    <div @if ($aAnchor) id="{{ $aAnchor }}" @endif class="hp-tile flex scroll-mt-24 flex-col p-6" data-reveal="panel">
                         <span class="es-turn-plan es-turn-plan-pro mb-3 self-start">{{ $aPlan }}</span>
-                        <h3 class="es-turn-ink mb-2 text-base font-bold">{{ $aTitle }}</h3>
-                        <p class="es-turn-muted text-sm leading-relaxed">{{ $aBody }}</p>
+                        <h3 class="hp-ink mb-2 text-base font-bold">{{ $aTitle }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $aBody }}</p>
                         @if ($aLink)
-                            <a href="{{ route($aLink[0]) }}" class="es-turn-link mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold transition-colors">
+                            <a href="{{ route($aLink[0]) }}" class="hp-link mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold transition-colors">
                                 {{ $aLink[1] }}
                                 <svg aria-hidden="true" class="h-3.5 w-3.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                             </a>
@@ -1245,7 +1015,7 @@
                     </div>
                 @endforeach
             </div>
-            <p class="es-turn-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
                 On eventschedule.com, sale notification emails and feedback requests go out, and gift cards go on sale, once your schedule has its own email settings.
             </p>
         </div>
@@ -1278,12 +1048,11 @@
     <section id="choose" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-turn-mark mb-6" data-reveal aria-hidden="true"><span>08</span></div>
-                <p class="es-turn-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Before you choose</p>
-                <h2 class="es-balance es-turn-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Ten questions for any <span class="es-turn-accent">ticketing software.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Before you choose</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Ten questions for any <span class="hp-accent">ticketing software.</span>
                 </h2>
-                <p class="es-turn-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Ask them of every tool on your list, this one included. Each card says why the question
                     matters, then how Event Schedule answers it, so you can hold the others to the same standard.
                 </p>
@@ -1291,13 +1060,13 @@
 
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="70">
                 @foreach ($chooseGuide as $gi => [$gQ, $gWhy, $gHere, $gHref, $gLink])
-                    <div class="es-turn-card flex flex-col p-6" data-reveal="panel">
-                        <p class="es-turn-accent es-turn-num mb-2 text-xs font-bold">{{ str_pad($gi + 1, 2, '0', STR_PAD_LEFT) }}</p>
-                        <h3 class="es-turn-ink mb-2 text-base font-bold">{{ $gQ }}</h3>
-                        <p class="es-turn-muted mb-4 text-sm leading-relaxed">{{ $gWhy }}</p>
+                    <div class="hp-tile flex flex-col p-6" data-reveal="panel">
+                        <p class="hp-accent es-turn-num mb-2 text-xs font-bold">{{ str_pad($gi + 1, 2, '0', STR_PAD_LEFT) }}</p>
+                        <h3 class="hp-ink mb-2 text-base font-bold">{{ $gQ }}</h3>
+                        <p class="hp-muted mb-4 text-sm leading-relaxed">{{ $gWhy }}</p>
                         <hr class="es-turn-perf mb-4" aria-hidden="true">
-                        <p class="es-turn-ink mb-4 text-sm leading-relaxed"><span class="es-turn-tag me-1">Here</span> {{ $gHere }}</p>
-                        <a href="{{ $gHref }}" class="es-turn-link mt-auto inline-flex items-center gap-1 text-sm font-semibold transition-colors">
+                        <p class="hp-ink mb-4 text-sm leading-relaxed"><span class="hp-label me-1">Here</span> {{ $gHere }}</p>
+                        <a href="{{ $gHref }}" class="hp-link mt-auto inline-flex items-center gap-1 text-sm font-semibold transition-colors">
                             {{ $gLink }}
                             <svg aria-hidden="true" class="h-3.5 w-3.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </a>
@@ -1306,17 +1075,17 @@
             </div>
 
             <div class="mt-12" data-reveal>
-                <h3 class="es-turn-ink mb-6 text-center text-xl font-black">Or start from the event in front of you</h3>
+                <h3 class="hp-ink mb-6 text-center text-xl font-black">Or start from the event in front of you</h3>
                 <div class="grid gap-4 md:grid-cols-3" data-reveal-group="80">
                     @foreach ([
                         ['A free community night', 'You need registration, not ticketing: a name, an email and a QR code for the door. That costs nothing here, whatever your plan. Nor is there a payment method to connect.', marketing_url('/features/registration'), 'Free registration'],
                         ['A paid night every week', 'Check that capacity belongs to each date and that you can skip or move one date without touching the rest. Then work out what the fixed part of the card fee does to your price.', marketing_url('/features/recurring-events'), 'Recurring events'],
                         ['A seated show', 'Numbered seats need a seat map and a box office that can hold and move seats. Without one, sell sections as separate ticket types with their own stock.', marketing_url('/features/allocated-seating'), 'Allocated seating'],
                     ] as [$eTitle, $eBody, $eHref, $eLink])
-                        <div class="es-turn-card flex flex-col p-6" data-reveal="panel">
-                            <h4 class="es-turn-ink mb-2 text-base font-bold">{{ $eTitle }}</h4>
-                            <p class="es-turn-muted mb-4 text-sm leading-relaxed">{{ $eBody }}</p>
-                            <a href="{{ $eHref }}" class="es-turn-link mt-auto inline-flex items-center gap-1 text-sm font-semibold transition-colors">
+                        <div class="hp-tile flex flex-col p-6" data-reveal="panel">
+                            <h4 class="hp-ink mb-2 text-base font-bold">{{ $eTitle }}</h4>
+                            <p class="hp-muted mb-4 text-sm leading-relaxed">{{ $eBody }}</p>
+                            <a href="{{ $eHref }}" class="hp-link mt-auto inline-flex items-center gap-1 text-sm font-semibold transition-colors">
                                 {{ $eLink }}
                                 <svg aria-hidden="true" class="h-3.5 w-3.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                             </a>
@@ -1341,12 +1110,11 @@
     <section id="switch" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-turn-mark mb-6" data-reveal aria-hidden="true"><span>09</span></div>
-                <p class="es-turn-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Switching</p>
-                <h2 class="es-balance es-turn-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Moving tickets mid-season, <span class="es-turn-accent">without a second door.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Switching</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Moving tickets mid-season, <span class="hp-accent">without a second door.</span>
                 </h2>
-                <p class="es-turn-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The risk in changing ticketing tools is not the setup. It is a night where some guests hold
                     the old ticket, some hold the new one, and the door has two lists. Five steps avoid it.
                 </p>
@@ -1360,24 +1128,24 @@
                     ['04', 'Run one door', 'With the earlier buyers imported, every ticket for the night is on one list. One scanner admits them all, and the check-in count is the whole room, not the half that bought last.'],
                     ['05', 'Move the links last', 'Swap the buy links on your website, your social profiles and your mailing list for the event page, or put the ticket embed where the old widget was. Leave the old event page up with a line pointing here until its date has passed.'],
                 ] as [$mNum, $mTitle, $mBody])
-                    <li class="es-turn-card flex gap-5 p-6" data-reveal>
-                        <span class="es-turn-accent es-turn-num flex-none text-2xl font-black" aria-hidden="true">{{ $mNum }}</span>
+                    <li class="hp-tile flex gap-5 p-6" data-reveal>
+                        <span class="hp-accent es-turn-num flex-none text-2xl font-black" aria-hidden="true">{{ $mNum }}</span>
                         <div>
-                            <h3 class="es-turn-ink mb-1.5 text-base font-bold">{{ $mTitle }}</h3>
-                            <p class="es-turn-muted text-sm leading-relaxed">{{ $mBody }}</p>
+                            <h3 class="hp-ink mb-1.5 text-base font-bold">{{ $mTitle }}</h3>
+                            <p class="hp-muted text-sm leading-relaxed">{{ $mBody }}</p>
                         </div>
                     </li>
                 @endforeach
             </ol>
 
-            <p class="es-turn-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
                 The details are in the user guide:
-                <x-link href="{{ route('marketing.docs.ai_import') }}#eventbrite-import" class="es-turn-link font-semibold">Import from Eventbrite</x-link>,
-                <x-link href="{{ route('marketing.docs.tickets') }}#importing-attendees" class="es-turn-link font-semibold">importing attendees</x-link>
+                <x-link href="{{ route('marketing.docs.ai_import') }}#eventbrite-import" class="hp-link font-semibold">Import from Eventbrite</x-link>,
+                <x-link href="{{ route('marketing.docs.tickets') }}#importing-attendees" class="hp-link font-semibold">importing attendees</x-link>
                 and
-                <x-link href="{{ route('marketing.docs.tickets') }}#currency-lock" class="es-turn-link font-semibold">the currency lock</x-link>.
+                <x-link href="{{ route('marketing.docs.tickets') }}#currency-lock" class="hp-link font-semibold">the currency lock</x-link>.
                 Leaving Eventbrite in particular?
-                <x-link href="{{ marketing_url('/switch-from-eventbrite') }}" class="es-turn-link font-semibold">Switching from Eventbrite</x-link>
+                <x-link href="{{ marketing_url('/switch-from-eventbrite') }}" class="hp-link font-semibold">Switching from Eventbrite</x-link>
                 walks through it.
             </p>
         </div>
@@ -1391,17 +1159,17 @@
     <section class="scroll-mt-24 py-20 lg:py-24">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <h2 class="es-balance es-turn-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal>
                     Three steps
                 </h2>
             </div>
 
             <div class="grid grid-cols-1 gap-6 md:grid-cols-3" data-reveal-group="120">
                 @foreach ($steps as [$stepNum, $stepTitle, $stepBody])
-                    <div class="es-turn-card p-7" data-reveal="panel">
-                        <div class="es-turn-accent es-turn-num mb-3 text-2xl font-black">{{ $stepNum }}</div>
-                        <h3 class="es-turn-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
-                        <p class="es-turn-muted text-sm leading-relaxed">{{ $stepBody }}</p>
+                    <div class="hp-tile p-7" data-reveal="panel">
+                        <div class="hp-accent es-turn-num mb-3 text-2xl font-black">{{ $stepNum }}</div>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $stepBody }}</p>
                     </div>
                 @endforeach
             </div>
@@ -1420,24 +1188,23 @@
     <section id="faq" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <div class="es-turn-mark mb-6" data-reveal aria-hidden="true"><span>10</span></div>
-                <h2 class="es-balance es-turn-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-turn-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     What people ask before they put their door money through somebody else's software.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-turn-card es-turn-hover group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-turn-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-turn-accent es-turn-num flex-none text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-turn-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-turn-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-tile hp-lift group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent es-turn-num flex-none text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-turn-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1451,22 +1218,22 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-turn-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                 </div>
                 <div class="relative z-10">
-                    <p class="es-turn-tag mb-4">Zero platform fees</p>
+                    <p class="hp-label mb-4">Zero platform fees</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        Sell the ticket. <span class="es-turn-lit">Keep the ticket.</span>
+                        Sell the ticket. <span class="hp-lit">Keep the ticket.</span>
                     </h2>
-                    <p class="mx-auto mb-10 max-w-2xl text-lg es-turn-band-muted">
+                    <p class="mx-auto mb-10 max-w-2xl text-lg hp-muted">
                         Publishing your events, taking free registrations and scanning at the door are free forever, with no monthly ceiling on any of them. Charge for a seat, and add the live check-in dashboard and the waitlist, for {{ plan_price($proMonthly) }} a month. Nothing is taken at the gate either way.
                     </p>
 
                     {{-- The last register. The hero's counter climbed to 142; this one never
                          moves, and it is the one the page has been arguing about all along. --}}
-                    <div class="es-turn-plate mx-auto mb-10 max-w-sm p-6 text-left">
+                    <div class="es-turn-plate mx-auto mb-10 max-w-sm p-6 text-left hp-on-dark">
                         <p class="es-turn-plate-muted mb-2 text-xs font-semibold uppercase tracking-widest">Platform fee taken</p>
                         <div class="es-turn-count">0.00</div>
                         <div class="es-turn-seam my-5" aria-hidden="true"></div>
@@ -1480,9 +1247,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-4 sm:px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-base font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="es-turn-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 Start for free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1493,26 +1260,13 @@
                         </a>
                     </div>
 
-                    <p class="mt-6 text-sm es-turn-band-muted">No credit card required</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full es-turn-tip border px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <script src="{{ asset('vendor/canvas-confetti/confetti.browser.min.js') }}" {!! nonce_attr() !!} defer></script>

@@ -371,17 +371,31 @@ class GenerateSocialImages extends Command
 
                 // The pages of the 2026-12-25 redesign (the layout's look="daylight", one .es element) open
                 // on boxes to fill in and walls of posters, which mean nothing on a card. Theirs is the
-                // logo, the headline and the line under it, on the blue squares of the site.
+                // logo, the headline and the line under it, on the blue squares of the site, and so is
+                // the card of an inner page (#hp), but for /saas, whose drawing is its point.
                 $browser->script("
-                    var es = document.querySelector('.es.page');
+                    var es = document.querySelector('.es.page') || (document.querySelector('.sk-hero') ? null : document.querySelector('#hp'));
                     if (es) {
                         var card = document.createElement('div');
                         card.style.cssText = 'position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 26px; padding: 0 90px; text-align: center; background: linear-gradient(180deg, rgba(6,10,28,.30), rgba(6,10,28,.86)), url(/images/marketing/squares-blue.svg) center / cover #17349c;';
-                        var parts = [es.querySelector('header .logo, header a'), es.querySelector('h1'), es.querySelector('h1 ~ .lead, .lead')];
+                        var h1 = es.querySelector('h1');
+                        var lead = es.querySelector('h1 ~ .lead, .lead') || es.querySelector('h1 ~ p') || Array.from(es.querySelectorAll('.es-hero p, .hp-hero p')).find(function (p) {
+                            return h1.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING && p.textContent.trim().length > 50;
+                        });
+                        var parts = [document.querySelector('header .logo, header a'), h1, lead];
                         parts.forEach(function (part, i) {
                             if (part) {
                                 var copy = part.cloneNode(true);
+                                copy.querySelectorAll('.es-hero-eyebrow').forEach(function (el) { el.remove(); });
                                 copy.style.cssText = ['transform: scale(1.35); margin: 0 0 14px; color: #fff;', 'font-size: 76px; line-height: 1.04; margin: 0; max-width: 1020px; color: #fff; text-align: center;', 'font-size: 27px; line-height: 1.45; margin: 0; max-width: 860px; color: #dbe5ff; text-align: center;'][i];
+                                if (i === 0) {
+                                    // The logo's own rules reach only inside an .es element.
+                                    var logo = document.createElement('div');
+                                    logo.className = 'es';
+                                    logo.style.background = 'none';
+                                    logo.appendChild(copy);
+                                    copy = logo;
+                                }
                                 card.appendChild(copy);
                             }
                         });

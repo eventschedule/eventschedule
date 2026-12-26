@@ -19,138 +19,11 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Stripe "The Payout" styles.
-
-           CONCEPT: a payout statement. The page is laid out the way the
-           money actually moves, because that is the whole argument. The
-           charge for a ticket is created ON THE SELLER'S OWN CONNECTED
-           ACCOUNT - StripeGateway::stripeCheckout() passes
-           ['stripe_account' => $event->user->stripe_account_id] as the
-           request option - and there is no application_fee_amount
-           anywhere in the repository. So "zero platform fees" is not a
-           pricing promise that could be withdrawn later; it is a
-           property of the wiring, and the statement has a line with
-           nothing on it. The concept and the feature story are the same
-           sentence.
-
-           THE DEVICES, in order:
-             1. TWO LANES, not one. A vertical money lane (solid rule:
-                card, your Stripe account, your bank) beside a vertical
-                receipt lane (dashed rule: Stripe's signed webhook, us,
-                the ticket email). Event Schedule appears only on the
-                dashed one. Deliberately VERTICAL: a horizontal three-stop
-                rail collapses at 320px, and a vertical route reads at
-                every width. Abstract route strokes only - no outline
-                illustration of a bank, a card or a safe (CLAUDE.md).
-             2. THE STATEMENT SHEET, a real <table> with a tear-off stub.
-                The content is a record, so it is a table: line, amount,
-                who takes it. The 0.00 row is the point of the page.
-             3. RUBBER STAMPS as the recurring mark. Type and a double
-                rule, rotated a degree or two - no glyph illustrations.
-                A stamped ordinal marks every section, and the same mark
-                enlarges into PAID / HELD in the dark band.
-             4. THE GATE, a numbered stack in a fixed dark band: what has
-                to be true before a ticket exists. Signature verified
-                against the key that matches the payment context, charged
-                amount reconciled against the ticket total, one locked
-                transition to paid, then the email.
-             5. THE STUB THE PAGE TEARS OFF ALONG. The finale is the
-                bottom of a statement, so it ends on a remittance stub:
-                the same dashed tear rule as the printed sheet, then the
-                whole cost of getting paid in three cells (our cut 0.00,
-                the Pro plan, Stripe's own rate). The 0.00 the hero opens
-                on is the first figure the page closes on. The tear rule
-                needs a band-local override because .es-payout-tear
-                carries the sheet's paper background.
-
-           PINNED PHYSICAL OBJECT: .es-payout-sheet is a printed
-           statement, so it renders IDENTICALLY with .dark on and off.
-           Nothing inside it may carry a dark variant, and nothing inside
-           it uses a shared class that carries its own .dark rule in
-           marketing.css. Verified with --bands=.es-payout-sheet.
-           Same contract for .es-payout-band, which is why the
-           grid-overlay / animate-shimmer / es-claim overrides are
-           re-declared below the base rules.
-
-           COLOUR: the page keeps its existing blue family, but drops the
-           shared brand blue -> sky -> cyan gradient it used to paint its
-           headings with. That gradient is the site chrome, so using it as
-           a page accent made this page look like the nav. Instead: one
-           solid deep statement blue, #0f4c81 (207deg, dark and cool),
-           which is a passbook blue rather than a UI blue - distinct from
-           the brand's #4E81FA (221deg, vivid), from /for-djs' #0e7490
-           (192deg, cyan) and from /for-comedy-clubs' #31396b (233deg,
-           desaturated navy). Everything else is achromatic: the second
-           state signal (HELD) is graphite, not a second hue, because a
-           ledger has one ink and one pencil.
-
-           MEASURED (contrast ratio : ground):
-             light ground #f4f6f8, card #fcfdfe, sub #e9edf1
-               ink #0e1519      17.00 / 18.09 / 15.66
-               muted #4a555e     7.04 /  7.49 /  6.49
-               accent #0f4c81    8.18 /  8.70 /  7.53
-               grad stops #0b4374 9.37, #14618f 6.18
-               white on #0b4374 10.15
-             dark ground #0a0e12, card #151b21, sub #1d242b
-               ink #e8edf1      16.43 / 14.72 / 13.30
-               muted #98a4ae     7.61 /  6.82 /  6.16
-               accent #8fc4ee   10.42 /  9.33 /  8.44
-               grad stops #b6dbf7 13.34, #8fc4ee 10.42
-             band #0c1117, band card #161d24
-               white 18.95 / 17.00, gray-400 #9ca3af 7.46 / 6.70,
-               lit accent #8fc4ee 10.20 / 9.15
-             sheet paper #fbfcfd, stub #eef1f4
-               ink 17.93 / 16.25, muted 7.43 / 6.73, accent 8.62 / 7.81
-           NEVER text-gray-500 on this ground: #6b7280 measures 4.4 on
-           #f4f6f8. Use .es-payout-muted.
-           ============================================================== */
-
-        /* --- Ground and ink ----------------------------------------- */
-        .es-payout-page { background-color: #f4f6f8; color: #0e1519; }
-        .dark .es-payout-page { background-color: #0a0e12; color: #e8edf1; }
-        .es-payout-ink { color: #0e1519; }
-        .dark .es-payout-ink { color: #e8edf1; }
-        .es-payout-muted { color: #4a555e; }
-        .dark .es-payout-muted { color: #98a4ae; }
-        .es-payout-accent { color: #0f4c81; }
-        .dark .es-payout-accent { color: #8fc4ee; }
-
-        .es-payout-grad {
-            background-image: linear-gradient(100deg, #0b4374, #14618f);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .dark .es-payout-grad,
-        .es-payout-band .es-payout-grad {
-            background-image: linear-gradient(100deg, #b6dbf7, #8fc4ee);
-        }
-
-        /* --- Surfaces ----------------------------------------------- */
-        .es-payout-card {
-            background-color: #fcfdfe;
-            border: 1px solid rgba(14, 21, 25, 0.12);
-            border-radius: 0.6rem;
-        }
-        .dark .es-payout-card {
-            background-color: #151b21;
-            border-color: rgba(232, 237, 241, 0.13);
-        }
         .es-payout-sub {
-            background-color: #e9edf1;
+            background-color: #f1f4fa;
             border-radius: 0.4rem;
         }
         .dark .es-payout-sub { background-color: #1d242b; }
-        .es-payout-hover { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-        .es-payout-hover:hover {
-            border-color: rgba(15, 76, 129, 0.45);
-            box-shadow: 0 10px 26px -18px rgba(14, 21, 25, 0.55);
-        }
-        .dark .es-payout-hover:hover {
-            border-color: rgba(143, 196, 238, 0.4);
-            box-shadow: 0 10px 26px -18px rgba(0, 0, 0, 0.85);
-        }
         .es-payout-edge { border-top: 1px solid rgba(14, 21, 25, 0.1); }
         .dark .es-payout-edge { border-top-color: rgba(232, 237, 241, 0.1); }
 
@@ -171,50 +44,6 @@
             font-variant-numeric: tabular-nums;
         }
 
-        /* --- Eyebrow ------------------------------------------------ */
-        .es-payout-tag {
-            font-size: 0.66rem;
-            font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: #0f4c81;
-        }
-        .dark .es-payout-tag { color: #8fc4ee; }
-        .es-payout-band .es-payout-tag { color: #8fc4ee; }
-
-        /* --- Stamps -------------------------------------------------
-           Type inside a double rule, rotated a degree or two. The small
-           variant marks a section; the large one is the PAID / HELD mark
-           in the band. Fixed-ink variants (-ink / -lit / -mute) carry no
-           dark rule at all, so they are safe inside pinned objects. */
-        .es-payout-mark {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 2.6rem;
-            padding: 0.2rem 0.5rem;
-            transform: rotate(-1.5deg);
-            border: 1px solid rgba(15, 76, 129, 0.5);
-            outline: 1px solid rgba(15, 76, 129, 0.22);
-            outline-offset: 2px;
-            border-radius: 0.15rem;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 0.76rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            color: #0f4c81;
-        }
-        .dark .es-payout-mark {
-            border-color: rgba(143, 196, 238, 0.5);
-            outline-color: rgba(143, 196, 238, 0.22);
-            color: #8fc4ee;
-        }
-        .es-payout-band .es-payout-mark {
-            border-color: rgba(143, 196, 238, 0.5);
-            outline-color: rgba(143, 196, 238, 0.22);
-            color: #8fc4ee;
-        }
-
         .es-payout-stamp {
             display: inline-flex;
             align-items: center;
@@ -226,12 +55,10 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.8rem;
             font-weight: 700;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
             transform: rotate(-3deg);
         }
-        .es-payout-stamp-ink { border-color: rgba(15, 76, 129, 0.55); color: #0f4c81; }
-        .es-payout-stamp-lit { border-color: rgba(143, 196, 238, 0.6); color: #8fc4ee; }
+        .es-payout-stamp-ink { border-color: rgba(31, 80, 220, 0.55); color: #1f50dc; }
+        .es-payout-stamp-lit { border-color: rgba(149, 179, 255, 0.6); color: #95b3ff; }
         .es-payout-stamp-mute { border-color: rgba(156, 163, 175, 0.5); color: #9ca3af; transform: rotate(2deg); }
 
         /* --- The two lanes -----------------------------------------
@@ -247,9 +74,9 @@
             inset-inline-start: 0.34rem;
             top: 0.6rem;
             bottom: 0.6rem;
-            border-inline-start: 2px solid rgba(15, 76, 129, 0.55);
+            border-inline-start: 2px solid rgba(31, 80, 220, 0.55);
         }
-        .dark .es-payout-lane::before { border-inline-start-color: rgba(143, 196, 238, 0.5); }
+        .dark .es-payout-lane::before { border-inline-start-color: rgba(149, 179, 255, 0.5); }
         .es-payout-lane-data::before {
             border-inline-start-style: dashed;
             border-inline-start-color: rgba(74, 85, 94, 0.5);
@@ -266,16 +93,16 @@
             height: 0.8rem;
             border-radius: 999px;
             background-color: #fcfdfe;
-            border: 2px solid rgba(15, 76, 129, 0.75);
+            border: 2px solid rgba(31, 80, 220, 0.75);
         }
         .dark .es-payout-stop::before {
             background-color: #151b21;
-            border-color: rgba(143, 196, 238, 0.7);
+            border-color: rgba(149, 179, 255, 0.7);
         }
         .es-payout-lane-data .es-payout-stop::before { border-color: rgba(74, 85, 94, 0.6); }
         .dark .es-payout-lane-data .es-payout-stop::before { border-color: rgba(152, 164, 174, 0.55); }
-        .es-payout-stop-fill::before { background-color: #0f4c81; border-color: #0f4c81; }
-        .dark .es-payout-stop-fill::before { background-color: #8fc4ee; border-color: #8fc4ee; }
+        .es-payout-stop-fill::before { background-color: #1f50dc; border-color: #1f50dc; }
+        .dark .es-payout-stop-fill::before { background-color: #95b3ff; border-color: #95b3ff; }
 
         /* A single settlement pulse running down the money lane. */
         .es-payout-pulse {
@@ -285,13 +112,13 @@
             width: 0.55rem;
             height: 0.55rem;
             border-radius: 999px;
-            background-color: #0f4c81;
-            box-shadow: 0 0 10px rgba(15, 76, 129, 0.6);
+            background-color: #1f50dc;
+            box-shadow: 0 0 10px rgba(31, 80, 220, 0.6);
             opacity: 0;
         }
         .dark .es-payout-pulse {
-            background-color: #8fc4ee;
-            box-shadow: 0 0 10px rgba(143, 196, 238, 0.7);
+            background-color: #95b3ff;
+            box-shadow: 0 0 10px rgba(149, 179, 255, 0.7);
         }
         html.es-anim .es-payout-pulse { animation: es-payout-run 4.2s ease-in-out infinite; }
         @keyframes es-payout-run {
@@ -321,7 +148,7 @@
             bottom: 0;
             inset-inline-start: 0.85rem;
             width: 1px;
-            background-color: rgba(15, 76, 129, 0.18);
+            background-color: rgba(31, 80, 220, 0.18);
         }
         .es-payout-sheet-head {
             border-bottom: 1px solid rgba(14, 21, 25, 0.14);
@@ -331,9 +158,7 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.24em;
-            text-transform: uppercase;
-            color: #0f4c81;
+            color: #1f50dc;
         }
         .es-payout-sheet-meta {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -354,8 +179,6 @@
         .es-payout-table thead th {
             font-size: 0.62rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4a555e;
             border-bottom-color: rgba(14, 21, 25, 0.2);
         }
@@ -374,15 +197,13 @@
         .es-payout-who {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.72rem;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
             color: #4a555e;
             white-space: nowrap;
         }
         /* The row the page exists for. */
         .es-payout-zero { background-color: #eef3f8; }
-        .es-payout-zero .es-payout-amount { color: #0f4c81; }
-        .es-payout-zero .es-payout-who { color: #0f4c81; font-weight: 700; }
+        .es-payout-zero .es-payout-amount { color: #1f50dc; }
+        .es-payout-zero .es-payout-who { color: #1f50dc; font-weight: 700; }
 
         .es-payout-tear {
             border-top: 2px dashed rgba(14, 21, 25, 0.3);
@@ -396,47 +217,29 @@
             font-weight: 900;
             letter-spacing: -0.02em;
             line-height: 1;
-            color: #0f4c81;
+            color: #1f50dc;
         }
         .es-payout-stub-label {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.68rem;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4a555e;
         }
         .es-payout-sheet-foot { font-size: 0.72rem; color: #4a555e; }
-
-        /* --- The dark band (fixed in both modes) --------------------
-           A resolvable background-color under the gradient, so text over
-           it is scored against what actually paints. */
-        .es-payout-band {
-            background-color: #0c1117;
-            background-image:
-                radial-gradient(ellipse 72% 52% at 50% 0%, rgba(15, 76, 129, 0.42), rgba(15, 76, 129, 0) 70%),
-                linear-gradient(180deg, #111820, #0c1117);
-        }
-        .es-payout-band-card {
-            background-color: #161d24;
-            border: 1px solid rgba(232, 237, 241, 0.1);
-            border-radius: 0.6rem;
-        }
         .es-payout-band-rule { height: 1px; background-color: rgba(232, 237, 241, 0.12); }
 
         /* The finale is the bottom of a statement, so the page ends on the
            remittance stub: the same tear line as the printed sheet, then the
            whole bill in three cells. Fixed ink, because the band is pinned. */
-        .es-payout-band .es-payout-tear {
+        .hp-night .es-payout-tear {
             background-color: transparent;
             border-top-color: rgba(232, 237, 241, 0.32);
         }
         .es-payout-remit-label {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.66rem;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #9ca3af;
         }
+        .hp-last .es-payout-remit-label { color: var(--hp-ink-2); }
         .es-payout-remit-figure {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-variant-numeric: tabular-nums;
@@ -444,26 +247,10 @@
             font-weight: 800;
             line-height: 1.15;
             letter-spacing: -0.01em;
-            color: #8fc4ee;
+            color: #95b3ff;
         }
-        .es-payout-remit-note { font-size: 0.72rem; color: #9ca3af; }
-
-        /* Nothing inside the band may change between colour modes. Three
-           shared classes carry their own .dark rules in marketing.css and
-           are invisible to a grep of this file. */
-        .es-payout-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(232, 237, 241, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(232, 237, 241, 0.05) 1px, transparent 1px);
-        }
-        .es-payout-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-payout-band .es-claim:focus-within {
-            border-color: rgba(143, 196, 238, 0.75);
-            box-shadow: 0 0 0 4px rgba(143, 196, 238, 0.22);
-        }
+        .hp-last .es-payout-remit-figure { color: var(--hp-ink); }
+        .es-payout-remit-note { font-size: 0.8rem; color: var(--hp-ink-2); }
 
         /* --- The gate: a numbered stack ----------------------------- */
         .es-payout-step {
@@ -481,13 +268,12 @@
             justify-content: center;
             width: 2.2rem;
             height: 1.7rem;
-            border: 1px solid rgba(143, 196, 238, 0.45);
+            border: 1px solid rgba(149, 179, 255, 0.45);
             border-radius: 0.15rem;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.72rem;
             font-weight: 700;
-            letter-spacing: 0.1em;
-            color: #8fc4ee;
+            color: #95b3ff;
         }
         .es-payout-step::after {
             content: "";
@@ -495,7 +281,7 @@
             inset-inline-start: 1.1rem;
             top: 2.75rem;
             bottom: -0.2rem;
-            border-inline-start: 1px dashed rgba(143, 196, 238, 0.28);
+            border-inline-start: 1px dashed rgba(149, 179, 255, 0.28);
         }
         .es-payout-step:last-child::after { display: none; }
 
@@ -508,88 +294,30 @@
             padding: 0.1rem 0.5rem;
             font-size: 0.6rem;
             font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
         }
         .es-payout-plan-free { border-color: rgba(14, 21, 25, 0.24); color: #4a555e; }
         .dark .es-payout-plan-free { border-color: rgba(232, 237, 241, 0.26); color: #98a4ae; }
         .es-payout-plan-pro {
-            border-color: rgba(15, 76, 129, 0.5);
-            background-color: rgba(15, 76, 129, 0.08);
-            color: #0f4c81;
+            border-color: rgba(31, 80, 220, 0.5);
+            background-color: rgba(31, 80, 220, 0.08);
+            color: #1f50dc;
         }
         .dark .es-payout-plan-pro {
-            border-color: rgba(143, 196, 238, 0.42);
-            background-color: rgba(143, 196, 238, 0.1);
-            color: #8fc4ee;
-        }
-
-        /* --- Buttons ------------------------------------------------ */
-        .es-payout-btn {
-            background-color: #0b4374;
-            color: #ffffff;
-            transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .es-payout-btn:hover {
-            background-color: #093459;
-            transform: translateY(-1px);
-            box-shadow: 0 14px 28px -16px rgba(11, 67, 116, 0.9);
+            border-color: rgba(149, 179, 255, 0.42);
+            background-color: rgba(149, 179, 255, 0.1);
+            color: #95b3ff;
         }
         .es-payout-ghost {
             border: 1px solid rgba(14, 21, 25, 0.22);
             color: #0e1519;
             transition: border-color 0.2s ease, background-color 0.2s ease;
         }
-        .es-payout-ghost:hover { border-color: rgba(15, 76, 129, 0.5); background-color: rgba(15, 76, 129, 0.06); }
+        .es-payout-ghost:hover { border-color: rgba(31, 80, 220, 0.5); background-color: rgba(31, 80, 220, 0.06); }
         .dark .es-payout-ghost { border-color: rgba(232, 237, 241, 0.24); color: #e8edf1; }
-        .dark .es-payout-ghost:hover { border-color: rgba(143, 196, 238, 0.45); background-color: rgba(143, 196, 238, 0.08); }
-
-        /* --- Shared chrome that is hard-coded brand blue ------------
-           The dot-nav tooltip needs a real CSS rule, not a Tailwind
-           arbitrary value: a `dark:bg-[#151b21]` for a hex that is not
-           already in the built marketing bundle silently does nothing,
-           and the tooltip then keeps bg-white behind dark-mode ink. */
-        .es-payout-tip {
-            background-color: #ffffff;
-            border: 1px solid #e5e7eb;
-            color: #374151;
-        }
-        .dark .es-payout-tip {
-            background-color: #151b21;
-            border-color: rgba(232, 237, 241, 0.14);
-            color: #d1d5db;
-        }
-
-        .es-dot:hover .es-dot-pip { background-color: rgba(15, 76, 129, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(143, 196, 238, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #0f4c81; }
-        .dark .es-dot.is-active .es-dot-pip { background: #8fc4ee; }
-
-        /* Focus rings. Never set border-radius here: an outline already
-           follows the element's own radius. */
-        #es-payout-page a:focus-visible,
-        #es-payout-page summary:focus-visible,
-        #es-payout-page button:focus-visible,
-        #es-payout-page input:focus-visible {
-            outline: 2px solid #0f4c81;
-            outline-offset: 2px;
-        }
-        .dark #es-payout-page a:focus-visible,
-        .dark #es-payout-page summary:focus-visible,
-        .dark #es-payout-page button:focus-visible,
-        .dark #es-payout-page input:focus-visible {
-            outline-color: #8fc4ee;
-        }
-        .es-payout-band a:focus-visible,
-        .es-payout-band summary:focus-visible,
-        .es-payout-band button:focus-visible,
-        .es-payout-band input:focus-visible {
-            outline-color: #8fc4ee !important;
-        }
+        .dark .es-payout-ghost:hover { border-color: rgba(149, 179, 255, 0.45); background-color: rgba(149, 179, 255, 0.08); }
 
         @media (prefers-reduced-motion: reduce) {
             .es-payout-pulse { animation: none !important; opacity: 0.85; }
-            .es-payout-btn:hover { transform: none; }
         }
 
         /* --- Stripe on its own vs a ticketing layer -----------------
@@ -610,8 +338,6 @@
         .es-payout-compare thead th {
             font-size: 0.66rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4a555e;
         }
         .dark .es-payout-compare thead th { color: #98a4ae; }
@@ -639,11 +365,9 @@
                 margin-bottom: 0.15rem;
                 font-size: 0.62rem;
                 font-weight: 700;
-                letter-spacing: 0.16em;
-                text-transform: uppercase;
-                color: #0f4c81;
+                color: #1f50dc;
             }
-            .dark .es-payout-compare td::before { color: #8fc4ee; }
+            .dark .es-payout-compare td::before { color: #95b3ff; }
         }
 
         /* --- The price ladder: Stripe's fee at five ticket prices ---- */
@@ -666,15 +390,13 @@
             font-family: inherit;
             font-size: 0.62rem;
             font-weight: 700;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
         }
         .es-payout-ladder tbody th { color: #0e1519; font-weight: 700; }
         .dark .es-payout-ladder tbody th { color: #e8edf1; }
         .es-payout-ladder .es-payout-keep { color: #0e1519; font-weight: 700; }
         .dark .es-payout-ladder .es-payout-keep { color: #e8edf1; }
-        .es-payout-ladder .es-payout-nil { color: #0f4c81; font-weight: 700; }
-        .dark .es-payout-ladder .es-payout-nil { color: #8fc4ee; }
+        .es-payout-ladder .es-payout-nil { color: #1f50dc; font-weight: 700; }
+        .dark .es-payout-ladder .es-payout-nil { color: #95b3ff; }
         .es-payout-ladder tbody tr:last-child th,
         .es-payout-ladder tbody tr:last-child td { border-bottom: 0; }
 
@@ -683,10 +405,9 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
             font-size: 0.72rem;
             font-weight: 700;
-            letter-spacing: 0.12em;
-            color: #0f4c81;
+            color: #1f50dc;
         }
-        .dark .es-payout-setup-num { color: #8fc4ee; }
+        .dark .es-payout-setup-num { color: #95b3ff; }
     </style>
 
     @php
@@ -934,20 +655,9 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The answer'],
-            ['compare', 'Stripe on its own'],
-            ['statement', 'What it costs'],
-            ['setup', 'Setup'],
-            ['gate', 'Before a ticket'],
-            ['routes', 'Other routes'],
-            ['more', 'Same charge'],
-            ['faq', 'Questions'],
-            ['claim', 'Get started'],
-        ];
     @endphp
 
-    <div id="es-payout-page" class="es-payout-page">
+    <div>
 
     {{-- ============================================================
          1. Hero: the direct answer, and the two lanes
@@ -955,34 +665,28 @@
          The nav overlays the top of the page, so the hero carries extra
          top padding rather than letting the card sit under it. --}}
     <section id="top" class="es-hero noise relative flex min-h-[calc(88svh-4rem)] scroll-mt-24 items-center overflow-hidden pb-16 pt-28">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 28% 30%, rgba(15, 76, 129, 0.26), rgba(15, 76, 129, 0) 62%); opacity: 0.5;"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 72% 60%, rgba(143, 196, 238, 0.18), rgba(143, 196, 238, 0) 62%); opacity: 0.45;"></div>
-            <div class="grid-pattern absolute inset-0 bg-[size:72px_72px] [mask-image:radial-gradient(ellipse_72%_62%_at_50%_38%,black_22%,transparent_74%)]"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
                 <div>
                     <h1 class="es-balance mb-7 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
-                        <x-marketing.hero-eyebrow class="block es-payout-tag es-fade-up es-d-1 mb-5">Stripe payments for tickets</x-marketing.hero-eyebrow>
+                        <x-marketing.hero-eyebrow class="block hp-label es-fade-up es-d-1 mb-5">Stripe payments for tickets</x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Sell tickets with Stripe.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">Keep all of it <span class="es-payout-grad">but Stripe's fee</span>.</span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">Keep all of it <span class="hp-ink-grad">but Stripe's fee</span>.</span></span>
                     </h1>
 
-                    <p class="es-payout-muted es-fade-up es-d-2 mb-5 max-w-xl text-lg sm:text-xl">
+                    <p class="hp-muted es-fade-up es-d-2 mb-5 max-w-xl text-lg sm:text-xl">
                         Stripe can take the money for a ticket on its own. What it does not do is issue the
                         ticket: a QR code for the door, a count of what is left for each night, a list of who
                         is coming. Event Schedule does that part, on your own Stripe account, and adds nothing
                         to the charge.
                     </p>
-                    <p class="es-payout-muted es-fade-up es-d-2 mb-9 max-w-xl text-sm">
+                    <p class="hp-muted es-fade-up es-d-2 mb-9 max-w-xl text-sm">
                         Free to start, and free registration stays free. A ticket with a price is the Pro
                         plan, {{ plan_price($proMonthly) }} a month, with no fee on any sale.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col gap-3 sm:flex-row">
-                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="es-payout-btn inline-flex items-center justify-center gap-2 rounded-lg px-7 py-4 text-base font-semibold">
+                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="hp-cta inline-flex items-center justify-center gap-2 rounded-lg px-7 py-4 text-base font-semibold">
                             Get started free
                             <svg aria-hidden="true" class="h-5 w-5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -996,28 +700,28 @@
                 {{-- The two lanes. Money on the solid rule, receipt on the
                      dashed one. We are only on the dashed one. --}}
                 <div class="es-fade-up es-d-4" data-reveal>
-                    <div class="es-payout-card p-6 sm:p-7">
+                    <div class="hp-tile p-6 sm:p-7">
                         <div class="grid gap-8 sm:grid-cols-2 sm:gap-6">
                             <div>
-                                <p class="es-payout-tag mb-4">The money</p>
+                                <p class="hp-label mb-4">The money</p>
                                 <div class="es-payout-lane">
                                     <div class="es-payout-pulse" aria-hidden="true"></div>
                                     @foreach ($moneyLane as [$stopName, $stopNote, $stopFill])
                                         <div class="es-payout-stop {{ $stopFill ? 'es-payout-stop-fill' : '' }}">
-                                            <p class="es-payout-ink text-sm font-bold">{{ $stopName }}</p>
-                                            <p class="es-payout-muted mt-0.5 text-xs">{{ $stopNote }}</p>
+                                            <p class="hp-ink text-sm font-bold">{{ $stopName }}</p>
+                                            <p class="hp-muted mt-0.5 text-xs">{{ $stopNote }}</p>
                                         </div>
                                     @endforeach
                                 </div>
                             </div>
 
                             <div>
-                                <p class="es-payout-tag mb-4">The ticket</p>
+                                <p class="hp-label mb-4">The ticket</p>
                                 <div class="es-payout-lane es-payout-lane-data">
                                     @foreach ($receiptLane as [$stopName, $stopNote, $stopFill])
                                         <div class="es-payout-stop {{ $stopFill ? 'es-payout-stop-fill' : '' }}">
-                                            <p class="es-payout-ink text-sm font-bold">{{ $stopName }}</p>
-                                            <p class="es-payout-muted mt-0.5 text-xs">{{ $stopNote }}</p>
+                                            <p class="hp-ink text-sm font-bold">{{ $stopName }}</p>
+                                            <p class="hp-muted mt-0.5 text-xs">{{ $stopNote }}</p>
                                         </div>
                                     @endforeach
                                 </div>
@@ -1026,14 +730,14 @@
 
                         <div class="es-payout-sub mt-7 flex flex-wrap items-baseline justify-between gap-3 p-4">
                             <div>
-                                <p class="es-payout-tag">Our cut of the ticket price</p>
-                                <p class="es-payout-muted mt-1 text-xs">Every currency. Every plan. Every sale.</p>
+                                <p class="hp-label">Our cut of the ticket price</p>
+                                <p class="hp-muted mt-1 text-xs">Every currency. Every plan. Every sale.</p>
                             </div>
-                            <p class="es-payout-figure es-payout-accent">0.00</p>
+                            <p class="es-payout-figure hp-accent">0.00</p>
                         </div>
                     </div>
 
-                    <p class="es-payout-muted mt-5 text-xs">
+                    <p class="hp-muted mt-5 text-xs">
                         Event Schedule appears on the dashed lane only. It hears from Stripe that a payment
                         went through and issues the ticket; it is never a stop the money passes through.
                     </p>
@@ -1048,12 +752,11 @@
     <section id="compare" class="es-payout-edge scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-payout-mark mb-6" data-reveal aria-hidden="true">01</div>
-                <p class="es-payout-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Stripe on its own</p>
-                <h2 class="es-balance es-payout-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    What Stripe does by itself, and <span class="es-payout-grad">what a ticket needs on top</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Stripe on its own</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    What Stripe does by itself, and <span class="hp-ink-grad">what a ticket needs on top</span>.
                 </h2>
-                <p class="es-payout-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The quickest way to sell anything with Stripe is a Payment Link: you make it in the
                     Stripe Dashboard, share the address, and buyers pay on Stripe's own checkout page. Here
                     is how that compares with selling the same event through Event Schedule, which uses
@@ -1061,7 +764,7 @@
                 </p>
             </div>
 
-            <div class="es-payout-card overflow-hidden" data-reveal="panel">
+            <div class="hp-tile overflow-hidden" data-reveal="panel">
                 <table class="es-payout-compare" role="table">
                     <caption class="sr-only">A Stripe Payment Link on its own compared with Event Schedule charging through your own Stripe account</caption>
                     <thead role="rowgroup">
@@ -1085,15 +788,15 @@
 
             <div class="mt-6 grid gap-4 md:grid-cols-2" data-reveal-group="90">
                 <div class="es-payout-sub p-5" data-reveal>
-                    <p class="es-payout-tag mb-2">When a Payment Link is enough</p>
-                    <p class="es-payout-ink text-sm">
+                    <p class="hp-label mb-2">When a Payment Link is enough</p>
+                    <p class="hp-ink text-sm">
                         One price, one date, and a guest list you can read out at the door. It costs nothing
                         beyond Stripe's fee, and you can set it up in minutes.
                     </p>
                 </div>
                 <div class="es-payout-sub p-5" data-reveal>
-                    <p class="es-payout-tag mb-2">When it stops being enough</p>
-                    <p class="es-payout-ink text-sm">
+                    <p class="hp-label mb-2">When it stops being enough</p>
+                    <p class="hp-ink text-sm">
                         A ticket for each person, separate stock for each price and each night, a scanner at
                         the door. With Stripe alone that is an automation you build and run yourself,
                         which is the part Event Schedule already is.
@@ -1101,7 +804,7 @@
                 </div>
             </div>
 
-            <p class="es-payout-muted mt-6 text-center text-xs" data-reveal>
+            <p class="hp-muted mt-6 text-center text-xs" data-reveal>
                 Stripe's side of the table is from Stripe's documentation on
                 <x-link href="https://docs.stripe.com/payment-links" target="_blank">Payment Links</x-link>,
                 checked in November 2026.
@@ -1116,19 +819,18 @@
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-start gap-14 lg:grid-cols-2 lg:gap-16">
                 <div class="min-w-0">
-                    <div class="es-payout-mark mb-6" data-reveal aria-hidden="true">02</div>
-                    <p class="es-payout-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What it costs</p>
-                    <h2 class="es-balance es-payout-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        One ticket, <span class="es-payout-grad">itemised</span>.
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">What it costs</p>
+                    <h2 class="es-balance hp-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        One ticket, <span class="hp-ink-grad">itemised</span>.
                     </h2>
-                    <p class="es-payout-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         Two parties touch a ticket sale, and only one of them takes anything. Stripe deducts
                         its processing fee from the charge. Event Schedule deducts nothing, because there is
                         no fee field in the charge we ask Stripe to create. Here is Stripe's fee at five
                         ticket prices, at its published US card rate of {{ $rateLabel }}.
                     </p>
 
-                    <div class="es-payout-card mb-6 overflow-x-auto p-2 sm:p-3" data-reveal>
+                    <div class="hp-tile mb-6 overflow-x-auto p-2 sm:p-3" data-reveal>
                         <table class="es-payout-ladder">
                             <caption class="sr-only">Stripe's processing fee and what you keep at five ticket prices, in US dollars, one ticket per order</caption>
                             <thead>
@@ -1161,17 +863,17 @@
                             ['A refund does not return Stripe\'s fee.', 'Stripe keeps the processing fee of the original payment, so a refunded ticket costs you that much.'],
                         ] as [$noteTitle, $noteBody])
                             <li class="flex items-start gap-3" data-reveal>
-                                <svg aria-hidden="true" class="es-payout-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span><span class="es-payout-ink font-semibold">{{ $noteTitle }}</span> <span class="es-payout-muted">{{ $noteBody }}</span></span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span><span class="hp-ink font-semibold">{{ $noteTitle }}</span> <span class="hp-muted">{{ $noteBody }}</span></span>
                             </li>
                         @endforeach
                     </ul>
 
                     <p class="mb-4" data-reveal>
                         <span class="es-payout-plan es-payout-plan-pro">Pro</span>
-                        <span class="es-payout-muted ms-2 text-sm">Selling tickets that carry a price is {{ plan_price($proMonthly) }} a month, and that is the entire bill from us, however many you sell.</span>
+                        <span class="hp-muted ms-2 text-sm">Selling tickets that carry a price is {{ plan_price($proMonthly) }} a month, and that is the entire bill from us, however many you sell.</span>
                     </p>
-                    <p class="es-payout-muted text-sm" data-reveal>
+                    <p class="hp-muted text-sm" data-reveal>
                         Weighing this against a ticketing platform that takes a share? The
                         <x-link :href="marketing_url('/ticket-fee-calculator')">ticket fee calculator</x-link>
                         works out Eventbrite, Luma, Ticket Tailor and others for your own numbers. Rates
@@ -1242,12 +944,11 @@
     <section id="setup" class="es-payout-edge scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-payout-mark mb-6" data-reveal aria-hidden="true">03</div>
-                <p class="es-payout-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Setup</p>
-                <h2 class="es-balance es-payout-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    From a Stripe account to <span class="es-payout-grad">a ticket at the door</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Setup</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    From a Stripe account to <span class="hp-ink-grad">a ticket at the door</span>.
                 </h2>
-                <p class="es-payout-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Five steps on the hosted platform, and only the second one happens on Stripe's side.
                     A selfhosted install skips Connect and uses your own keys.
                 </p>
@@ -1255,10 +956,10 @@
 
             <ol class="grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="90">
                 @foreach ($setup as [$stepNum, $stepTitle, $stepBody])
-                    <li class="es-payout-card flex flex-col p-6" data-reveal>
+                    <li class="hp-tile flex flex-col p-6" data-reveal>
                         <p class="es-payout-setup-num mb-3">Step {{ $stepNum }}</p>
-                        <h3 class="es-payout-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
-                        <p class="es-payout-muted text-sm">{{ $stepBody }}</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
+                        <p class="hp-muted text-sm">{{ $stepBody }}</p>
                     </li>
                 @endforeach
 
@@ -1266,15 +967,15 @@
                      selfhosted route, which has no Connect step at all. --}}
                 <li class="es-payout-sub flex flex-col p-6" data-reveal>
                     <p class="es-payout-setup-num mb-3">Selfhosted</p>
-                    <h3 class="es-payout-ink mb-2 text-lg font-bold">Your keys, your account</h3>
-                    <p class="es-payout-muted mb-4 text-sm">
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Your keys, your account</h3>
+                    <p class="hp-muted mb-4 text-sm">
                         No Connect layer at all. Put your own Stripe keys and webhook signing secret in the
                         environment file and the install charges through that account directly.
                     </p>
                     <ul class="es-payout-num es-payout-env mb-5 space-y-1.5 text-xs">
-                        <li class="es-payout-ink">STRIPE_PLATFORM_KEY</li>
-                        <li class="es-payout-ink">STRIPE_PLATFORM_SECRET</li>
-                        <li class="es-payout-ink">STRIPE_PLATFORM_WEBHOOK_SECRET</li>
+                        <li class="hp-ink">STRIPE_PLATFORM_KEY</li>
+                        <li class="hp-ink">STRIPE_PLATFORM_SECRET</li>
+                        <li class="hp-ink">STRIPE_PLATFORM_WEBHOOK_SECRET</li>
                     </ul>
                     <p class="mt-auto text-sm">
                         <x-link :href="route('marketing.docs.selfhost.stripe')">Selfhosted Stripe setup</x-link>
@@ -1282,7 +983,7 @@
                 </li>
             </ol>
 
-            <p class="es-payout-muted mt-8 text-center text-sm" data-reveal>
+            <p class="hp-muted mt-8 text-center text-sm" data-reveal>
                 <span class="es-payout-plan es-payout-plan-free me-2">Free</span>
                 Connecting Stripe costs nothing and is not gated. Every screen named here is in the
                 <x-link :href="route('marketing.docs.account_settings').'#stripe'">Payment Methods guide</x-link>
@@ -1296,17 +997,16 @@
          5. Before a ticket exists (04, fixed dark band)
          ============================================================ --}}
     <section id="gate" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-payout-band noise relative overflow-hidden rounded-[2rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-14 max-w-3xl text-center">
-                    <div class="es-payout-mark mb-6" data-reveal aria-hidden="true">04</div>
-                    <p class="es-payout-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Before a ticket exists</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Before a ticket exists</p>
                     <h2 class="es-balance mb-5 text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        No ticket until <span class="es-payout-grad">the money is really there</span>.
+                        No ticket until <span class="hp-ink-grad">the money is really there</span>.
                     </h2>
                     <p class="text-lg text-gray-400" data-reveal style="--reveal-delay: 0.15s;">
                         A ticket that scans is worth money, so one is never issued because a browser came back
@@ -1328,8 +1028,8 @@
                     </div>
 
                     <div class="lg:col-span-2" data-reveal="panel">
-                        <div class="es-payout-band-card p-6 sm:p-7">
-                            <p class="es-payout-tag mb-5">Two outcomes</p>
+                        <div class="hp-tile p-6 sm:p-7">
+                            <p class="hp-label mb-5">Two outcomes</p>
 
                             <div class="mb-5">
                                 <span class="es-payout-stamp es-payout-stamp-lit">Paid</span>
@@ -1366,12 +1066,11 @@
     <section id="routes" class="es-payout-edge scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-payout-mark mb-6" data-reveal aria-hidden="true">05</div>
-                <p class="es-payout-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Other routes</p>
-                <h2 class="es-balance es-payout-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Stripe is one of seven, <span class="es-payout-grad">all of them yours</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Other routes</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Stripe is one of seven, <span class="hp-ink-grad">all of them yours</span>.
                 </h2>
-                <p class="es-payout-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Every event carries its own route, and a new one starts on cash at the door unless your
                     default ticket preset says otherwise. Not one of these passes through an Event Schedule account.
                 </p>
@@ -1379,20 +1078,20 @@
 
             <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="90">
                 @foreach ($routes as $route)
-                    <div class="es-payout-card es-payout-hover flex flex-col p-6 {{ ! empty($route['wide']) ? 'md:col-span-2 lg:col-span-3' : '' }}" data-reveal>
-                        <p class="es-payout-tag mb-3">{{ $route['micro'] }}</p>
-                        <h3 class="es-payout-ink mb-2 text-lg font-bold">{{ $route['name'] }}</h3>
-                        <p class="es-payout-muted mb-5 text-sm">{{ $route['desc'] }}</p>
+                    <div class="hp-tile hp-lift flex flex-col p-6 {{ ! empty($route['wide']) ? 'md:col-span-2 lg:col-span-3' : '' }}" data-reveal>
+                        <p class="hp-label mb-3">{{ $route['micro'] }}</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $route['name'] }}</h3>
+                        <p class="hp-muted mb-5 text-sm">{{ $route['desc'] }}</p>
                         <div class="es-payout-sub mt-auto p-3">
-                            <p class="es-payout-tag">Money held by</p>
-                            <p class="es-payout-ink mt-1 text-sm font-semibold">{{ $route['held'] }}</p>
+                            <p class="hp-label">Money held by</p>
+                            <p class="hp-ink mt-1 text-sm font-semibold">{{ $route['held'] }}</p>
                         </div>
                     </div>
                 @endforeach
             </div>
 
             <div class="mt-8 text-center" data-reveal>
-                <span class="es-payout-muted text-sm">
+                <span class="hp-muted text-sm">
                     Invoices and books kept for you:
                     <x-link :href="marketing_url('/invoiceninja')">see the Invoice Ninja integration</x-link>.
                 </span>
@@ -1406,12 +1105,11 @@
     <section id="more" class="es-payout-edge scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-payout-mark mb-6" data-reveal aria-hidden="true">06</div>
-                <p class="es-payout-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Same charge</p>
-                <h2 class="es-balance es-payout-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Everything else rides <span class="es-payout-grad">the same Stripe payment</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Same charge</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Everything else rides <span class="hp-ink-grad">the same Stripe payment</span>.
                 </h2>
-                <p class="es-payout-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Discounts, gift cards and add-ons are priced into the order before Stripe is asked to
                     charge it, which is why the amount check before a ticket can be exact.
                 </p>
@@ -1419,12 +1117,12 @@
 
             <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="80">
                 @foreach ($sameRail as [$railTitle, $railBody, $railPlan])
-                    <div class="es-payout-card es-payout-hover flex flex-col p-6" data-reveal>
+                    <div class="hp-tile hp-lift flex flex-col p-6" data-reveal>
                         <div class="mb-2 flex items-center gap-2">
-                            <h3 class="es-payout-ink text-lg font-bold">{{ $railTitle }}</h3>
+                            <h3 class="hp-ink text-lg font-bold">{{ $railTitle }}</h3>
                             <span class="es-payout-plan {{ $railPlan === 'Free' ? 'es-payout-plan-free' : 'es-payout-plan-pro' }}">{{ $railPlan }}</span>
                         </div>
-                        <p class="es-payout-muted text-sm">{{ $railBody }}</p>
+                        <p class="hp-muted text-sm">{{ $railBody }}</p>
                     </div>
                 @endforeach
             </div>
@@ -1436,7 +1134,7 @@
          ============================================================ --}}
     <section class="es-payout-edge scroll-mt-24 py-20">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-payout-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Key features</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Key features</h2>
             <div class="space-y-3" data-reveal-group="70">
                 <div data-reveal>
                     <x-feature-link-card name="Ticketing" description="Ticket types, QR check-in, and zero platform fees on sales" :url="marketing_url('/features/ticketing')" icon-color="blue">
@@ -1465,7 +1163,7 @@
                 </div>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-payout-accent inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-accent inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1485,14 +1183,14 @@
     <section class="es-payout-edge py-16">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="80">
-                <a href="https://stripe.com" target="_blank" rel="noopener noreferrer" data-reveal class="es-payout-card es-payout-hover group flex flex-col p-7">
-                    <p class="es-payout-tag mb-3">Official site</p>
-                    <h3 class="es-payout-ink mb-2 text-xl font-bold">Learn more about Stripe</h3>
-                    <p class="es-payout-muted mb-5 text-sm">
+                <a href="https://stripe.com" target="_blank" rel="noopener noreferrer" data-reveal class="hp-tile hp-lift group flex flex-col p-7">
+                    <p class="hp-label mb-3">Official site</p>
+                    <h3 class="hp-ink mb-2 text-xl font-bold">Learn more about Stripe</h3>
+                    <p class="hp-muted mb-5 text-sm">
                         Rates by country, supported payment methods, payout terms and the developer
                         documentation, straight from Stripe.
                     </p>
-                    <span class="es-payout-accent mt-auto inline-flex items-center gap-2 text-sm font-semibold">
+                    <span class="hp-accent mt-auto inline-flex items-center gap-2 text-sm font-semibold">
                         Visit stripe.com
                         <svg aria-hidden="true" class="h-4 w-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
@@ -1500,14 +1198,14 @@
                     </span>
                 </a>
 
-                <a href="{{ marketing_url('/features/integrations') }}" data-reveal class="es-payout-card es-payout-hover group flex flex-col p-7">
-                    <p class="es-payout-tag mb-3">Payments and beyond</p>
-                    <h3 class="es-payout-ink mb-2 text-xl font-bold">Explore more integrations</h3>
-                    <p class="es-payout-muted mb-5 text-sm">
+                <a href="{{ marketing_url('/features/integrations') }}" data-reveal class="hp-tile hp-lift group flex flex-col p-7">
+                    <p class="hp-label mb-3">Payments and beyond</p>
+                    <h3 class="hp-ink mb-2 text-xl font-bold">Explore more integrations</h3>
+                    <p class="hp-muted mb-5 text-sm">
                         PayPal, Invoice Ninja, {{ outlook_sync_enabled() ? 'Google and Outlook calendars' : 'Google Calendar' }}, CalDAV, outgoing webhooks and
                         the REST API. Everything Event Schedule connects to.
                     </p>
-                    <span class="es-payout-accent mt-auto inline-flex items-center gap-2 text-sm font-semibold">
+                    <span class="hp-accent mt-auto inline-flex items-center gap-2 text-sm font-semibold">
                         View all integrations
                         <svg aria-hidden="true" class="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1526,28 +1224,27 @@
     <section id="faq" class="es-payout-edge scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-payout-mark mb-6" data-reveal aria-hidden="true">07</div>
-                <p class="es-payout-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Questions</p>
-                <h2 class="es-balance es-payout-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Selling tickets with Stripe, <span class="es-payout-grad">answered</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Questions</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Selling tickets with Stripe, <span class="hp-ink-grad">answered</span>.
                 </h2>
             </div>
 
             <div class="space-y-4" data-reveal-group="80">
                 @foreach ($faqs as $faq)
-                    <details name="faq" data-reveal class="es-payout-card group/faq overflow-hidden">
+                    <details name="faq" data-reveal class="hp-tile group/faq overflow-hidden">
                         <summary class="flex cursor-pointer items-center justify-between gap-4 p-6">
-                            <h3 class="es-payout-ink text-lg font-semibold">{{ $faq['q'] }}</h3>
-                            <svg aria-hidden="true" class="es-payout-muted h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <h3 class="hp-ink text-lg font-semibold">{{ $faq['q'] }}</h3>
+                            <svg aria-hidden="true" class="hp-muted h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                             </svg>
                         </summary>
-                        <p class="es-payout-muted faq-answer px-6 pb-6">{{ $faq['a'] }}</p>
+                        <p class="hp-muted faq-answer px-6 pb-6">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
 
-            <p class="es-payout-muted mt-8 text-center text-sm">
+            <p class="hp-muted mt-8 text-center text-sm">
                 Setting prices, currencies and payment methods is covered in the
                 <x-link :href="route('marketing.docs.tickets').'#payment'">selling tickets guide</x-link>.
             </p>
@@ -1561,17 +1258,17 @@
          ============================================================ --}}
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-payout-band noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-25"></div>
                 </div>
 
                 <div class="relative z-10">
-                    <p class="es-payout-tag mb-6">Free to start</p>
+                    <p class="hp-label mb-6">Free to start</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white md:text-5xl">
-                        Take the money <span class="es-payout-grad">into your own account</span>.
+                        Take the money <span class="hp-ink-grad">into your own account</span>.
                     </h2>
-                    <p class="mx-auto mb-10 max-w-xl text-lg text-gray-300 sm:text-xl">
+                    <p class="mx-auto mb-10 max-w-xl text-lg hp-muted sm:text-xl">
                         Claim a schedule, connect Stripe, put a ticket on sale. Stripe charges its
                         processing fee and we charge nothing on the sale.
                     </p>
@@ -1581,9 +1278,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-lg border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="es-payout-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg px-8 py-4 text-lg font-semibold">
+                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg px-8 py-4 text-lg font-semibold">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get started free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1594,7 +1291,7 @@
                         </a>
                     </div>
 
-                    <p class="mt-6 text-sm text-gray-400">No credit card required</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required</p>
 
                     {{-- The stub the statement tears off along: the whole cost
                          of getting paid, and the line we take nothing on. --}}
@@ -1614,19 +1311,6 @@
     </section>
 
     <!-- Section dot navigation -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-payout-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <script src="{{ asset('vendor/canvas-confetti/confetti.browser.min.js') }}" {!! nonce_attr() !!} defer></script>

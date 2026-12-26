@@ -1039,10 +1039,10 @@
         #hp .sk-wordmark::placeholder { color: #dbe4ff; opacity: 1; }
         #hp .sk-wordmark:focus { border: 0; border-bottom: 1.5px solid #8db0ff; box-shadow: none; outline: 0; }
         #hp .sk-wordmark:focus-visible { outline: 3px solid #8db0ff; outline-offset: 6px; }
-        #hp .sk-finale-dom { display: block; margin-top: 0.4rem; font-family: var(--hp-mono); font-size: 0.9rem; font-variation-settings: normal; color: #9fb1d6; overflow-wrap: anywhere; }
-        #hp .sk-flowline { display: flex; align-items: center; justify-content: center; gap: 0.7rem; margin-bottom: 1.4rem; font-family: var(--hp-mono); font-size: 0.78rem; font-variation-settings: normal; letter-spacing: 0.16em; text-transform: uppercase; color: #9fb1d6; }
+        #hp .sk-finale-dom { display: block; margin-top: 0.4rem; font-family: var(--hp-mono); font-size: 0.9rem; font-variation-settings: normal; color: #eaf0ff; overflow-wrap: anywhere; }
+        #hp .sk-flowline { display: flex; align-items: center; justify-content: center; gap: 0.7rem; margin-bottom: 1.4rem; font-family: var(--hp-mono); font-size: 0.78rem; font-variation-settings: normal; color: #eaf0ff; }
         #hp .sk-flowline svg { width: 0.9rem; height: 0.9rem; }
-        #hp .sk-flowline b { color: #fbbf24; font-variation-settings: normal; }
+        #hp .sk-flowline b { color: #fff; font-variation-settings: normal; }
         #hp .hp-finale .sk-btn-night { color: #eef2ff; border: 1px solid rgba(255, 255, 255, 0.32); background: transparent; }
         #hp .hp-finale .sk-btn-night:hover { background: rgba(255, 255, 255, 0.1); }
         /* The finale's stack is dropped into place, bottom slab first. */

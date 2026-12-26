@@ -207,20 +207,6 @@ class ReleaseZipTrimTest extends TestCase
                 continue;
             }
 
-            // A composer names the view it is for and never loads it.
-            if ($relative === 'app/Providers/AppServiceProvider.php') {
-                $contents = str_replace("View::composer(['marketing.partials.header', 'marketing.daylight.header']", '', $contents);
-            }
-
-            // The marketing layout's other look, head, header and footer, which only the left-out
-            // daylight pages ask for: no view that ships may.
-            if ($relative === 'resources/views/layouts/marketing.blade.php') {
-                $this->assertSame(2, substr_count($contents, "@if (\$look === 'daylight')"));
-                $contents = preg_replace("~@include\('marketing\.daylight\.(head|header|footer)'~", '', $contents);
-            } elseif (str_starts_with($relative, 'resources/views/')) {
-                $this->assertStringNotContainsString('look="daylight"', $contents, $relative);
-            }
-
             foreach ($this->viewsNamedIn($contents) as [$name, $isPrefix]) {
                 foreach ($this->leftOutViews($name, $isPrefix, $list) as $path) {
                     $found[] = "{$relative} names {$name} ({$path})";

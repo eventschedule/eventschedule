@@ -282,10 +282,6 @@
     @include('partials.google-analytics')
 
     {{ $preload ?? '' }}
-    @if ($hp)
-        @include('marketing.partials.hp-head')
-    @endif
-
     @vite(array_merge([
         'resources/css/marketing-app.css',
         'resources/css/marketing.css',
@@ -312,9 +308,8 @@
         </script>
     @endif
 
-    @if ($look === 'daylight')
-        @include('marketing.daylight.head')
-    @endif
+    {{-- Every page has the daylight header and footer; the styles reach only inside an .es element. --}}
+    @include('marketing.daylight.head')
 
     @include('partials.theme-script', ['variants' => false])
 
@@ -355,7 +350,17 @@
             @include('marketing.daylight.footer')
         </div>
     @else
-    @include('marketing.partials.header')
+    {{-- The same header and footer around a page of another build. The wrapper has no box of its own
+         (.es.bare), or the header would stick to it and not to the window. --}}
+    <div class="es rich bare" dir="ltr" lang="en">
+        {{-- The guides are Docs and an audience page is a use case; the rest are under no link. --}}
+        @include('marketing.daylight.header', ['active' => match (true) {
+            request()->routeIs('blog.*') => '',
+            request()->is('for-*') => 'usecases',
+            request()->is('docs*') => 'docs',
+            default => '',
+        }])
+    </div>
 
     {{-- overflow-x: clip so nothing inside can put a horizontal scrollbar on a
          phone. Marketing pages are full of things that legitimately sit outside
@@ -367,9 +372,8 @@
          CTA bar stays fixed (see CLAUDE.md on filter/transform and fixed). --}}
     <main id="main-content" class="[overflow-x:clip]">
         @if ($hp)
-            {{-- The house style (partials/hp-kit): everything it does is scoped to this element. --}}
+            {{-- The house style (resources/css/daylight-kit.css): everything it does is scoped to this element. --}}
             <div id="hp">
-                @include('marketing.partials.hp-kit')
                 {{ $slot }}
             </div>
         @else
@@ -377,7 +381,9 @@
         @endif
     </main>
 
-    @include('marketing.partials.footer')
+    <div class="es rich bare" dir="ltr" lang="en">
+        @include('marketing.daylight.footer')
+    </div>
     @endif
 
     @include('partials.cookie-banner')

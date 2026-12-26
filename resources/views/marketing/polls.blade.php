@@ -18,97 +18,12 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For-polls "The Vote" styles. A poll is a ballot. You print it
-           with a fixed set of choices, one person gets one of them, the
-           choices seal the moment the first vote drops in, and at the
-           close somebody reads out the count.
-
-           WHY A BALLOT AND NOT A LIVE RESULTS TICKER. The first-wave
-           page ran a wall of bars animating up and down, which reads as
-           a live stream of other people's votes. The product does not do
-           that: results are FETCHED once, in the response to your own
-           vote (EventController::votePoll returns results + total_votes),
-           and they are HIDDEN from you until then. Drawing a live ticker
-           taught the exact model the code refuses to give. So the
-           signature device is a sheet of paper with mark boxes, and the
-           count is a static declaration you only get to read after you
-           have voted.
-
-           COLOUR: the page keeps its existing blue family, but not the
-           shared brand-blue to sky to cyan chrome gradient - that belongs
-           to the site furniture, and a page accent that copies it has no
-           identity. This is ONE flat printer's ink blue (#1d4ed8 light,
-           #93b4fd dark) on ballot stock. Distinctiveness comes from the
-           material and the structure, not from a new hue.
-
-           NEVER use text-gray-500 here. It measures 4.83 on pure white
-           but only about 4.4 on this page's warm ground. Use
-           .es-vote-muted (7.16 light, 8.01 dark).
-
-           FIXED PHYSICAL OBJECT: .es-vote-paper is a printed ballot. It
-           must render IDENTICALLY with .dark on and off. Anything nested
-           inside it that has a .dark rule needs a
-           `.dark .es-vote-paper ...` pin AFTER the base rule, which is
-           why .es-vote-box carries one.
-           ============================================================== */
-
-        /* --- Ground and ink ------------------------------------------ */
-        .es-vote-page { background-color: #f3f1ea; color: #16181c; }
-        .dark .es-vote-page { background-color: #0d0f14; color: #e9e7e0; }
-        .es-vote-ink { color: #16181c; }
-        .dark .es-vote-ink { color: #e9e7e0; }
-        .es-vote-muted { color: #4b5158; }
-        .dark .es-vote-muted { color: #a2a8b0; }
-        .es-vote-accent { color: #1d4ed8; }
-        .dark .es-vote-accent { color: #93b4fd; }
-        /* Always-lit accent, for the fixed-dark bands in both modes. */
-        .es-vote-lit { color: #93b4fd; }
-
         /* --- Cards --------------------------------------------------- */
         /* Hairline separators between sections. Tailwind cannot generate an
            arbitrary rgba() border class that is not already in the built
            marketing-app CSS, so this is a real rule. */
         .es-vote-rule { border-color: rgba(22, 24, 28, 0.09); }
         .dark .es-vote-rule { border-color: rgba(233, 231, 224, 0.09); }
-
-        .es-vote-card {
-            border: 1px solid rgba(22, 24, 28, 0.13);
-            border-radius: 1rem;
-            background: #ffffff;
-        }
-        .dark .es-vote-card {
-            border-color: rgba(233, 231, 224, 0.12);
-            background: rgba(233, 231, 224, 0.045);
-        }
-        .es-vote-band .es-vote-card {
-            border-color: rgba(233, 231, 224, 0.14);
-            background: rgba(233, 231, 224, 0.05);
-        }
-
-        /* --- Fixed-dark band ----------------------------------------- */
-        .es-vote-band {
-            background-color: #10141c;
-            background-image: radial-gradient(120% 100% at 50% 0%, #1a2130 0%, #131923 55%, #0a0d13 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(233, 231, 224, 0.05);
-        }
-        .es-vote-band-ink { color: #e9e7e0; }
-        .es-vote-band-muted { color: #9aa3b2; }
-        /* Shared classes that would otherwise flip with the colour mode
-           inside a band that is dark in BOTH modes. */
-        .es-vote-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(233, 231, 224, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(233, 231, 224, 0.05) 1px, transparent 1px);
-        }
-        .es-vote-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-vote-band .es-claim:focus-within {
-            border-color: rgba(147, 180, 253, 0.75);
-            box-shadow: 0 0 0 4px rgba(147, 180, 253, 0.22);
-        }
 
         /* --- The ballot: a sheet of stock, same in both colour modes -- */
         .es-vote-paper {
@@ -122,7 +37,7 @@
         }
         .es-vote-paper-ink { color: #1a1c20; }
         .es-vote-paper-muted { color: #5b5648; }
-        .es-vote-paper-accent { color: #1d4ed8; }
+        .es-vote-paper-accent { color: #1f50dc; }
         /* Printed hairline and the tear-off perforation. */
         .es-vote-paper-rule { border-top: 1px solid rgba(26, 28, 32, 0.18); }
         .es-vote-perf { border-top: 1px dashed rgba(26, 28, 32, 0.34); }
@@ -139,8 +54,8 @@
         }
         .es-vote-row + .es-vote-row { margin-top: 0.4rem; }
         .es-vote-row-marked {
-            border-color: rgba(29, 78, 216, 0.55);
-            background: rgba(29, 78, 216, 0.08);
+            border-color: rgba(31, 80, 220, 0.55);
+            background: rgba(31, 80, 220, 0.08);
         }
 
         /* --- The mark box -------------------------------------------- */
@@ -153,7 +68,7 @@
             border-radius: 0.15rem;
             background: #fffdf7;
         }
-        .es-vote-box-x { border-color: #1d4ed8; }
+        .es-vote-box-x { border-color: #1f50dc; }
         .es-vote-box-x::before,
         .es-vote-box-x::after {
             content: "";
@@ -164,7 +79,7 @@
             height: 0.82rem;
             margin: -0.41rem 0 0 -0.8px;
             border-radius: 1px;
-            background: #1d4ed8;
+            background: #1f50dc;
         }
         .es-vote-box-x::before { transform: rotate(42deg); }
         .es-vote-box-x::after { transform: rotate(-42deg); }
@@ -174,17 +89,17 @@
             border-color: rgba(233, 231, 224, 0.5);
             background: rgba(233, 231, 224, 0.06);
         }
-        .dark .es-vote-box-x { border-color: #93b4fd; }
+        .dark .es-vote-box-x { border-color: #95b3ff; }
         .dark .es-vote-box-x::before,
-        .dark .es-vote-box-x::after { background: #93b4fd; }
+        .dark .es-vote-box-x::after { background: #95b3ff; }
         /* On the paper it does not. Pin it back. */
         .dark .es-vote-paper .es-vote-box {
             border-color: rgba(26, 28, 32, 0.55);
             background: #fffdf7;
         }
-        .dark .es-vote-paper .es-vote-box-x { border-color: #1d4ed8; }
+        .dark .es-vote-paper .es-vote-box-x { border-color: #1f50dc; }
         .dark .es-vote-paper .es-vote-box-x::before,
-        .dark .es-vote-paper .es-vote-box-x::after { background: #1d4ed8; }
+        .dark .es-vote-paper .es-vote-box-x::after { background: #1f50dc; }
 
         /* An unprinted line: the ballot in the finale has no words on it
            yet, because the question is the reader's to write. Hairlines,
@@ -203,13 +118,11 @@
             display: inline-flex;
             align-items: center;
             padding: 0.28rem 0.7rem;
-            border: 2px solid rgba(29, 78, 216, 0.6);
+            border: 2px solid rgba(31, 80, 220, 0.6);
             border-radius: 0.2rem;
-            color: #1d4ed8;
+            color: #1f50dc;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
             transform: rotate(-3.5deg);
         }
         .es-vote-stamp-wait {
@@ -265,10 +178,10 @@
             background: #9ca3af;
             transform-origin: left center;
         }
-        .es-vote-fill-lead { background: rgba(29, 78, 216, 0.5); }
-        .dark .es-vote-fill-lead { background: rgba(147, 180, 253, 0.5); }
-        .es-vote-fill-mine { background: #1d4ed8; box-shadow: 0 0 8px rgba(29, 78, 216, 0.35); }
-        .dark .es-vote-fill-mine { background: #93b4fd; box-shadow: 0 0 8px rgba(147, 180, 253, 0.3); }
+        .es-vote-fill-lead { background: rgba(31, 80, 220, 0.5); }
+        .dark .es-vote-fill-lead { background: rgba(149, 179, 255, 0.5); }
+        .es-vote-fill-mine { background: #1f50dc; box-shadow: 0 0 8px rgba(31, 80, 220, 0.35); }
+        .dark .es-vote-fill-mine { background: #95b3ff; box-shadow: 0 0 8px rgba(149, 179, 255, 0.3); }
         html.es-anim .es-vote-fill {
             animation: es-vote-grow 1s cubic-bezier(0.22, 1, 0.36, 1) both;
             animation-delay: var(--wd, 0s);
@@ -290,51 +203,6 @@
         .dark .es-vote-opt { border-color: rgba(233, 231, 224, 0.18); }
         .es-vote-opt + .es-vote-opt { margin-top: 0.4rem; }
 
-        /* --- Eyebrow, numeral, plan tag, chip ------------------------- */
-        .es-vote-tag {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
-            color: #4b5158;
-        }
-        .dark .es-vote-tag { color: #a2a8b0; }
-        .es-vote-band .es-vote-tag { color: #93b4fd; }
-
-        .es-vote-num {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            padding: 0.35rem 0.85rem;
-            border-radius: 0.3rem;
-            border: 1px solid rgba(22, 24, 28, 0.18);
-            background: #ffffff;
-            color: #16181c;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-variant-numeric: tabular-nums;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-        }
-        .dark .es-vote-num {
-            border-color: rgba(233, 231, 224, 0.2);
-            background: rgba(233, 231, 224, 0.05);
-            color: #e9e7e0;
-        }
-        .es-vote-band .es-vote-num {
-            border-color: rgba(233, 231, 224, 0.2);
-            background: rgba(233, 231, 224, 0.05);
-            color: #e9e7e0;
-        }
-        .es-vote-num::before {
-            content: "";
-            width: 2px;
-            align-self: stretch;
-            border-radius: 1px;
-            background: #1d4ed8;
-        }
-        .dark .es-vote-num::before { background: #93b4fd; }
-        .es-vote-band .es-vote-num::before { background: #93b4fd; }
-
         .es-vote-plan {
             display: inline-flex;
             align-items: center;
@@ -343,12 +211,10 @@
             border-radius: 0.25rem;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            border: 1px solid rgba(29, 78, 216, 0.45);
-            color: #1d4ed8;
+            border: 1px solid rgba(31, 80, 220, 0.45);
+            color: #1f50dc;
         }
-        .dark .es-vote-plan { border-color: rgba(147, 180, 253, 0.45); color: #93b4fd; }
+        .dark .es-vote-plan { border-color: rgba(149, 179, 255, 0.45); color: #95b3ff; }
 
         .es-vote-chip {
             display: inline-flex;
@@ -368,67 +234,12 @@
             color: #b4bac2;
         }
 
-        /* --- Links, buttons, hovers ----------------------------------- */
-        .es-vote-link { color: #1d4ed8; }
-        .es-vote-link:hover { color: #16181c; }
-        .dark .es-vote-link { color: #93b4fd; }
-        .dark .es-vote-link:hover { color: #e9e7e0; }
-
-        .es-vote-btn {
-            background-color: #1d4ed8;
-            box-shadow: 0 18px 36px -14px rgba(29, 78, 216, 0.5);
-        }
-        .es-vote-btn:hover { background-color: #1a44bb; box-shadow: 0 22px 44px -14px rgba(29, 78, 216, 0.62); }
-        .dark .es-vote-btn { background-color: #2f5fe0; }
-        .dark .es-vote-btn:hover { background-color: #4272ea; }
-
-        .es-vote-hover:hover { border-color: rgba(29, 78, 216, 0.45); }
-        .dark .es-vote-hover:hover { border-color: rgba(147, 180, 253, 0.45); }
-        .es-vote-hover:hover .es-vote-hover-title,
-        .es-vote-hover:hover .es-vote-hover-arrow { color: #1d4ed8; }
-        .dark .es-vote-hover:hover .es-vote-hover-title,
-        .dark .es-vote-hover:hover .es-vote-hover-arrow { color: #93b4fd; }
-
-        .es-vote-tip {
-            border-color: rgba(22, 24, 28, 0.14);
-            background: #ffffff;
-            color: #16181c;
-        }
-        .dark .es-vote-tip {
-            border-color: rgba(233, 231, 224, 0.12);
-            background: #171a21;
-            color: #e9e7e0;
-        }
-
         /* --- Shared-system recolours (brand blue by default) ---------- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(29, 78, 216, 0.12), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.12), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(147, 180, 253, 0.1), transparent 60%);
-        }
-        .es-dot:hover .es-dot-pip { background-color: rgba(29, 78, 216, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(147, 180, 253, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #1d4ed8; }
-        .dark .es-dot.is-active .es-dot-pip { background: #93b4fd; }
-
-        /* --- Focus rings. No border-radius here: setting it changes the
-               element's own shape on focus. Outlines already follow it. -- */
-        #es-vote-page a:focus-visible,
-        #es-vote-page summary:focus-visible,
-        #es-vote-page button:focus-visible {
-            outline: 2px solid #1d4ed8;
-            outline-offset: 3px;
-        }
-        .dark #es-vote-page a:focus-visible,
-        .dark #es-vote-page summary:focus-visible,
-        .dark #es-vote-page button:focus-visible {
-            outline-color: #93b4fd;
-        }
-        .es-vote-band a:focus-visible,
-        .es-vote-band summary:focus-visible,
-        .es-vote-band button:focus-visible {
-            outline-color: #93b4fd !important;
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.1), transparent 60%);
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -510,25 +321,9 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The ballot'],
-            ['what', 'What a poll is'],
-            ['when', 'What to ask'],
-            ['wording', 'Writing the question'],
-            ['states', 'Before and after'],
-            ['seal', 'The seal'],
-            ['count', 'The declaration'],
-            ['results', 'Using the result'],
-            ['writein', 'Write-ins'],
-            ['dates', 'One date at a time'],
-            ['where', 'Where it appears'],
-            ['spec', 'The small print'],
-            ['faq', 'Questions'],
-            ['claim', 'Ask them'],
-        ];
     @endphp
 
-    <div id="es-vote-page" class="es-vote-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the printed ballot                                  -->
@@ -544,24 +339,24 @@
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
                 <div>
-                    <h1 class="es-balance es-vote-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
-                            <svg aria-hidden="true" class="h-5 w-5 es-vote-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <svg aria-hidden="true" class="h-5 w-5 hp-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            <span class="es-vote-muted text-sm font-medium tracking-wide">Event polls</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">Event polls</span>
                             <span class="es-vote-plan" aria-hidden="true">Pro</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">You have a question.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">Poll your <span class="es-vote-accent">audience.</span></span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">Poll your <span class="hp-accent">audience.</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-vote-muted mb-10 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-10 max-w-xl text-lg sm:text-xl">
                         A poll is a question and up to ten fixed choices, sitting on the event page itself. Signed-in guests mark one. Nobody reads the count until they have voted.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col items-start gap-4 sm:flex-row">
-                        <a href="{{ app_url('/sign_up') }}" class="es-vote-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             Get started free
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -630,7 +425,7 @@
     <!-- 2. What a poll actually is (fixed-dark band)                 -->
     <!-- ============================================================ -->
     <section id="what" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-vote-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 30% 25%, rgba(29, 78, 216, 0.24), rgba(29, 78, 216, 0) 60%); opacity: 0.6;"></div>
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
@@ -638,40 +433,39 @@
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-vote-num mb-6" data-reveal aria-hidden="true"><span>01</span></div>
-                    <p class="es-vote-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What a poll is</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">What a poll is</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        One question. A fixed set of choices. <span class="es-vote-lit">Nothing else to fill in.</span>
+                        One question. A fixed set of choices. <span class="hp-lit">Nothing else to fill in.</span>
                     </h2>
                 </div>
 
                 <div class="grid gap-6 md:grid-cols-3" data-reveal-group="110">
-                    <div class="es-vote-card p-6" data-reveal="panel">
-                        <p class="es-vote-tag mb-3">Per event</p>
-                        <h3 class="mb-2 text-lg font-bold es-vote-band-ink">
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">Per event</p>
+                        <h3 class="mb-2 text-lg font-bold hp-ink">
                             Up to <span data-count-to="5">5</span> polls
                         </h3>
-                        <p class="es-vote-band-muted text-sm">One event can carry five polls at once, each with its own question and its own count. Ask about the running order and the start time without making people fill in a form.</p>
+                        <p class="hp-muted text-sm">One event can carry five polls at once, each with its own question and its own count. Ask about the running order and the start time without making people fill in a form.</p>
                     </div>
-                    <div class="es-vote-card p-6" data-reveal="panel">
-                        <p class="es-vote-tag mb-3">Per poll</p>
-                        <h3 class="mb-2 text-lg font-bold es-vote-band-ink">
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">Per poll</p>
+                        <h3 class="mb-2 text-lg font-bold hp-ink">
                             2 to 10 choices
                         </h3>
-                        <p class="es-vote-band-muted text-sm">A ballot needs at least two choices and holds at most ten. That ceiling counts write-ins too, so an open ballot fills up rather than sprawling.</p>
+                        <p class="hp-muted text-sm">A ballot needs at least two choices and holds at most ten. That ceiling counts write-ins too, so an open ballot fills up rather than sprawling.</p>
                     </div>
-                    <div class="es-vote-card p-6" data-reveal="panel">
-                        <p class="es-vote-tag mb-3">Per person</p>
-                        <h3 class="mb-2 text-lg font-bold es-vote-band-ink">
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">Per person</p>
+                        <h3 class="mb-2 text-lg font-bold hp-ink">
                             One vote
                         </h3>
-                        <p class="es-vote-band-muted text-sm">Voting needs an account, so the count is people rather than clicks. One mark each, and it cannot be taken back and cast again.</p>
+                        <p class="hp-muted text-sm">Voting needs an account, so the count is people rather than clicks. One mark each, and it cannot be taken back and cast again.</p>
                     </div>
                 </div>
 
-                <p class="mt-10 text-center es-vote-band-muted" data-reveal>
+                <p class="mt-10 text-center hp-muted" data-reveal>
                     Polls are on the Pro plan.
-                    <a href="{{ marketing_url('/pricing') }}" class="es-vote-lit inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
+                    <a href="{{ marketing_url('/pricing') }}" class="hp-lit inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
                         See what that costs
                         <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                     </a>
@@ -713,41 +507,40 @@
     <section id="when" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-vote-num mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                <p class="es-vote-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What to poll attendees about</p>
-                <h2 class="es-balance es-vote-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Before, during and after. <span class="es-vote-accent">Each stage decides something different.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">What to poll attendees about</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Before, during and after. <span class="hp-accent">Each stage decides something different.</span>
                 </h2>
-                <p class="es-vote-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     A poll earns its place when its answer decides something you have not decided yet. If you already know what you will do whatever the count says, do not ask: a vote you then ignore costs you more goodwill than not asking at all.
                 </p>
             </div>
 
             <div class="grid gap-4 lg:grid-cols-3" data-reveal-group="110">
                 @foreach ($pollStages as [$stageWhen, $stageTitle, $stageBody, $stageExamples, $stageDecides])
-                    <div class="es-vote-card flex h-full flex-col p-6 sm:p-7" data-reveal="panel">
-                        <p class="es-vote-tag mb-3">{{ $stageWhen }}</p>
-                        <h3 class="es-vote-ink mb-3 text-lg font-bold">{{ $stageTitle }}</h3>
-                        <p class="es-vote-muted mb-5 text-sm leading-relaxed">{{ $stageBody }}</p>
+                    <div class="hp-tile flex h-full flex-col p-6 sm:p-7" data-reveal="panel">
+                        <p class="hp-label mb-3">{{ $stageWhen }}</p>
+                        <h3 class="hp-ink mb-3 text-lg font-bold">{{ $stageTitle }}</h3>
+                        <p class="hp-muted mb-5 text-sm leading-relaxed">{{ $stageBody }}</p>
                         <ul class="mb-5" aria-label="Example questions">
                             @foreach ($stageExamples as $stageExample)
                                 <li class="es-vote-opt">
                                     <span class="es-vote-box" aria-hidden="true"></span>
-                                    <span class="es-vote-ink min-w-0 flex-1 text-sm">{{ $stageExample }}</span>
+                                    <span class="hp-ink min-w-0 flex-1 text-sm">{{ $stageExample }}</span>
                                 </li>
                             @endforeach
                         </ul>
                         <p class="es-vote-rule mt-auto border-t pt-4 text-sm">
-                            <span class="es-vote-ink font-semibold">What it decides:</span>
-                            <span class="es-vote-muted">{{ $stageDecides }}</span>
+                            <span class="hp-ink font-semibold">What it decides:</span>
+                            <span class="hp-muted">{{ $stageDecides }}</span>
                         </p>
                     </div>
                 @endforeach
             </div>
 
-            <div class="es-vote-card mt-6 p-6 sm:p-8" data-reveal="panel">
-                <h3 class="es-vote-ink text-lg font-bold">When you need each person's answer, it is not a poll</h3>
-                <p class="es-vote-muted mt-2 text-sm leading-relaxed">
+            <div class="hp-tile mt-6 p-6 sm:p-8" data-reveal="panel">
+                <h3 class="hp-ink text-lg font-bold">When you need each person's answer, it is not a poll</h3>
+                <p class="hp-muted mt-2 text-sm leading-relaxed">
                     A poll gives you a count per choice and no list of who chose what. That is right for "which night", and wrong for a meal choice, a T-shirt size or an access need, where you have to know which answer belongs to which guest. Ask those on the ticket or registration form instead, with
                     <x-link href="{{ marketing_url('/features/custom-fields') }}" class="text-blue-800 dark:text-blue-300 font-medium">custom fields</x-link>,
                     so the answer arrives with the order it belongs to.
@@ -783,35 +576,34 @@
     <section id="wording" class="scroll-mt-24 es-vote-rule border-t py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-vote-num mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                <p class="es-vote-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Writing good poll questions</p>
-                <h2 class="es-balance es-vote-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    A good question has <span class="es-vote-accent">an obvious way to answer it.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Writing good poll questions</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    A good question has <span class="hp-accent">an obvious way to answer it.</span>
                 </h2>
-                <p class="es-vote-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Most polls that disappoint were decided at the keyboard: two questions in one, choices that overlap, or a ballot so long that the winner is what a handful of people wanted. Eight rules, then four questions rewritten.
                 </p>
             </div>
 
             <ol class="grid gap-4 sm:grid-cols-2" data-reveal-group="80">
                 @foreach ($wordingRules as $ruleIndex => [$ruleTitle, $ruleBody])
-                    <li class="es-vote-card flex h-full gap-4 p-6" data-reveal="panel">
-                        <span class="es-vote-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($ruleIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                    <li class="hp-tile flex h-full gap-4 p-6" data-reveal="panel">
+                        <span class="hp-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($ruleIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
                         <div>
-                            <h3 class="es-vote-ink mb-2 text-base font-bold">{{ $ruleTitle }}</h3>
-                            <p class="es-vote-muted text-sm leading-relaxed">{{ $ruleBody }}</p>
+                            <h3 class="hp-ink mb-2 text-base font-bold">{{ $ruleTitle }}</h3>
+                            <p class="hp-muted text-sm leading-relaxed">{{ $ruleBody }}</p>
                         </div>
                     </li>
                 @endforeach
             </ol>
 
-            <div class="es-vote-card mt-8 p-6 sm:p-8" data-reveal="panel">
-                <h3 class="es-vote-ink mb-5 text-lg font-bold">Four poll questions, rewritten</h3>
+            <div class="hp-tile mt-8 p-6 sm:p-8" data-reveal="panel">
+                <h3 class="hp-ink mb-5 text-lg font-bold">Four poll questions, rewritten</h3>
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse text-left text-sm">
                         <caption class="sr-only">Weak poll questions, a better version of each, and why the better one works.</caption>
                         <thead>
-                            <tr class="es-vote-tag">
+                            <tr class="hp-label">
                                 <th scope="col" class="pb-3 pe-4 font-bold">Instead of</th>
                                 <th scope="col" class="pb-3 pe-4 font-bold">Ask</th>
                                 <th scope="col" class="pb-3 font-bold">Why</th>
@@ -820,9 +612,9 @@
                         <tbody>
                             @foreach ($rewrites as [$rwBefore, $rwAfter, $rwWhy])
                                 <tr class="es-vote-rule border-t">
-                                    <td class="es-vote-muted py-3 pe-4 align-top">{{ $rwBefore }}</td>
-                                    <th scope="row" class="es-vote-ink py-3 pe-4 align-top font-semibold">{{ $rwAfter }}</th>
-                                    <td class="es-vote-muted py-3 align-top">{{ $rwWhy }}</td>
+                                    <td class="hp-muted py-3 pe-4 align-top">{{ $rwBefore }}</td>
+                                    <th scope="row" class="hp-ink py-3 pe-4 align-top font-semibold">{{ $rwAfter }}</th>
+                                    <td class="hp-muted py-3 align-top">{{ $rwWhy }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -838,57 +630,56 @@
     <section id="states" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-vote-num mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                <p class="es-vote-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The two states</p>
-                <h2 class="es-balance es-vote-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Nobody sees the count <span class="es-vote-accent">until they have voted.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The two states</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Nobody sees the count <span class="hp-accent">until they have voted.</span>
                 </h2>
-                <p class="es-vote-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     This is the one rule that makes the answer worth reading. Until a guest marks the ballot they get choices and nothing else: no running total, no leading option, nothing to fall in behind. The instant they vote, the whole count comes back to them.
                 </p>
             </div>
 
             <div class="grid gap-4 lg:grid-cols-2" data-reveal-group="110">
                 <!-- Before -->
-                <div class="es-vote-card flex h-full flex-col p-6 sm:p-8" data-reveal="panel">
+                <div class="hp-tile flex h-full flex-col p-6 sm:p-8" data-reveal="panel">
                     <div class="mb-5 flex items-center justify-between gap-3">
-                        <p class="es-vote-tag">Before the mark</p>
-                        <span class="es-vote-muted font-mono text-xs">what a guest sees</span>
+                        <p class="hp-label">Before the mark</p>
+                        <span class="hp-muted font-mono text-xs">what a guest sees</span>
                     </div>
-                    <h3 class="es-vote-ink mb-2 text-xl font-bold">{{ $ballotQuestion }}</h3>
-                    <p class="es-vote-muted mb-5 text-sm">Four choices, laid out full width so a thumb can hit them.</p>
+                    <h3 class="hp-ink mb-2 text-xl font-bold">{{ $ballotQuestion }}</h3>
+                    <p class="hp-muted mb-5 text-sm">Four choices, laid out full width so a thumb can hit them.</p>
 
                     <div aria-hidden="true">
                         @foreach ($ballot as [$bName, $bCount, $bPct, $bWriteIn])
                             <div class="es-vote-opt">
                                 <span class="es-vote-box"></span>
-                                <span class="es-vote-ink min-w-0 flex-1 truncate text-sm">{{ $bName }}</span>
+                                <span class="hp-ink min-w-0 flex-1 truncate text-sm">{{ $bName }}</span>
                             </div>
                         @endforeach
                     </div>
 
-                    <p class="es-vote-muted mt-auto pt-5 text-sm">
+                    <p class="hp-muted mt-auto pt-5 text-sm">
                         Not signed in? While the poll is open the choices are there to read, with a sign-in link where the buttons would be. Still no count.
                     </p>
                 </div>
 
                 <!-- After -->
-                <div class="es-vote-card flex h-full flex-col p-6 sm:p-8" data-reveal="panel">
+                <div class="hp-tile flex h-full flex-col p-6 sm:p-8" data-reveal="panel">
                     <div class="mb-5 flex items-center justify-between gap-3">
-                        <p class="es-vote-tag">After the mark</p>
-                        <span class="es-vote-muted font-mono text-xs">{{ $ballotTotal }} votes</span>
+                        <p class="hp-label">After the mark</p>
+                        <span class="hp-muted font-mono text-xs">{{ $ballotTotal }} votes</span>
                     </div>
-                    <h3 class="es-vote-ink mb-2 text-xl font-bold">{{ $ballotQuestion }}</h3>
-                    <p class="es-vote-muted mb-5 text-sm">The same poll, one second later, from the same screen.</p>
+                    <h3 class="hp-ink mb-2 text-xl font-bold">{{ $ballotQuestion }}</h3>
+                    <p class="hp-muted mb-5 text-sm">The same poll, one second later, from the same screen.</p>
 
                     <div class="space-y-3" aria-hidden="true">
                         @foreach ($ballot as $bi => [$bName, $bCount, $bPct, $bWriteIn])
                             <div>
                                 <div class="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
-                                    <span class="es-vote-ink min-w-0 flex-1 truncate @if ($bi === 0) font-bold @endif">
-                                        {{ $bName }}@if ($bi === $myPick)<span class="es-vote-accent"> &check;</span>@endif
+                                    <span class="hp-ink min-w-0 flex-1 truncate @if ($bi === 0) font-bold @endif">
+                                        {{ $bName }}@if ($bi === $myPick)<span class="hp-accent"> &check;</span>@endif
                                     </span>
-                                    <span class="es-vote-muted flex-none font-mono text-xs">{{ $bCount }} ({{ $bPct }}%)</span>
+                                    <span class="hp-muted flex-none font-mono text-xs">{{ $bCount }} ({{ $bPct }}%)</span>
                                 </div>
                                 <div class="es-vote-track">
                                     <span class="es-vote-fill @if ($bi === $myPick) es-vote-fill-mine @elseif ($bi === 0) es-vote-fill-lead @endif" style="--w: {{ $bPct }}%; --wd: {{ $bi * 0.12 }}s;"></span>
@@ -897,13 +688,13 @@
                         @endforeach
                     </div>
 
-                    <p class="es-vote-muted mt-auto pt-5 text-sm">
+                    <p class="hp-muted mt-auto pt-5 text-sm">
                         The leading choice is set in bold. The bar for the one you marked is your schedule's accent colour at full strength with a check beside it, the leader gets the same colour at half strength, and every other bar stays gray.
                     </p>
                 </div>
             </div>
 
-            <p class="es-vote-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 Organizers are the exception. You can read the count from the event editor whenever you like, whether or not you voted yourself.
             </p>
         </div>
@@ -916,25 +707,24 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-2">
                 <div>
-                    <div class="es-vote-num mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                    <p class="es-vote-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The seal</p>
-                    <h2 class="es-balance es-vote-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                        The first vote <span class="es-vote-accent">seals the choices.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The seal</p>
+                    <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                        The first vote <span class="hp-accent">seals the choices.</span>
                     </h2>
-                    <p class="es-vote-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         Up to that moment a poll is yours to rewrite. From the moment one person has voted, the option list is locked. A count is only worth reading if everybody who answered was answering the same ballot, so the software will not let the ballot move underneath them.
                     </p>
-                    <ul class="es-vote-muted space-y-3" data-reveal-group="70">
+                    <ul class="hp-muted space-y-3" data-reveal-group="70">
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-vote-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Still yours: the wording of the question, the two write-in switches, whether the poll is open or closed, and deleting it outright.</span>
                         </li>
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-vote-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Set for good: the choices themselves, for as long as a single vote exists against them.</span>
                         </li>
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-vote-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Write-ins are the one way a choice joins a sealed ballot, and only if you allowed them.</span>
                         </li>
                     </ul>
@@ -979,27 +769,26 @@
     <section id="count" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-vote-num mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                <p class="es-vote-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The declaration</p>
-                <h2 class="es-balance es-vote-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Close the poll and <span class="es-vote-accent">read out the count.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The declaration</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Close the poll and <span class="hp-accent">read out the count.</span>
                 </h2>
-                <p class="es-vote-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Closing stops new votes and leaves the result standing. From that point the count is on show to everyone: people who never voted, and people who are not signed in. It is labelled Closed, so nobody has to guess whether it is still running. Reopen it whenever you want and voting starts again.
                 </p>
             </div>
 
-            <div class="es-vote-card p-6 sm:p-8" data-reveal="panel">
+            <div class="hp-tile p-6 sm:p-8" data-reveal="panel">
                 <div class="mb-5 flex flex-wrap items-baseline justify-between gap-3">
-                    <h3 class="es-vote-ink text-lg font-bold">{{ $ballotQuestion }}</h3>
-                    <span class="es-vote-muted font-mono text-xs">{{ $ballotTotal }} votes &middot; Closed</span>
+                    <h3 class="hp-ink text-lg font-bold">{{ $ballotQuestion }}</h3>
+                    <span class="hp-muted font-mono text-xs">{{ $ballotTotal }} votes &middot; Closed</span>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse text-left">
                         <caption class="sr-only">Final count for the poll "{{ $ballotQuestion }}": each choice with its tally, vote count and share of the total.</caption>
                         <thead>
-                            <tr class="es-vote-tag">
+                            <tr class="hp-label">
                                 <th scope="col" class="pb-3 font-bold">Choice</th>
                                 <th scope="col" class="hidden pb-3 font-bold sm:table-cell">Tally</th>
                                 <th scope="col" class="pb-3 text-right font-bold">Votes</th>
@@ -1009,11 +798,11 @@
                         <tbody>
                             @foreach ($ballot as $bi => [$bName, $bCount, $bPct, $bWriteIn])
                                 <tr class="es-vote-rule border-t">
-                                    <th scope="row" class="es-vote-ink py-3 pe-3 align-middle text-sm @if ($bi === 0) font-bold @else font-semibold @endif">
-                                        {{ $bName }}@if ($bi === $myPick)<span class="es-vote-accent"> &check;</span>@endif
-                                        @if ($bWriteIn)<span class="es-vote-muted block text-[0.6rem] font-normal uppercase tracking-[0.14em]">Write-in</span>@endif
+                                    <th scope="row" class="hp-ink py-3 pe-3 align-middle text-sm @if ($bi === 0) font-bold @else font-semibold @endif">
+                                        {{ $bName }}@if ($bi === $myPick)<span class="hp-accent"> &check;</span>@endif
+                                        @if ($bWriteIn)<span class="hp-muted block text-[0.6rem] font-normal uppercase tracking-[0.14em]">Write-in</span>@endif
                                     </th>
-                                    <td class="es-vote-accent hidden py-3 pe-3 align-middle sm:table-cell">
+                                    <td class="hp-accent hidden py-3 pe-3 align-middle sm:table-cell">
                                         <span class="es-vote-tally" aria-hidden="true">
                                             @for ($g = 0; $g < intdiv($bCount, 5); $g++)
                                                 <span class="es-vote-tally-g es-vote-tally-g-full">
@@ -1028,8 +817,8 @@
                                             @endif
                                         </span>
                                     </td>
-                                    <td class="es-vote-ink py-3 pe-3 text-right align-middle font-mono text-sm">{{ $bCount }}</td>
-                                    <td class="es-vote-muted py-3 text-right align-middle font-mono text-sm">{{ $bPct }}%</td>
+                                    <td class="hp-ink py-3 pe-3 text-right align-middle font-mono text-sm">{{ $bCount }}</td>
+                                    <td class="hp-muted py-3 text-right align-middle font-mono text-sm">{{ $bPct }}%</td>
                                 </tr>
                                 <tr>
                                     <td colspan="4" class="pb-3">
@@ -1043,7 +832,7 @@
                     </table>
                 </div>
 
-                <p class="es-vote-muted mt-4 text-xs">
+                <p class="hp-muted mt-4 text-xs">
                     Percentages are the share of {{ $ballotTotal }} votes cast on this date. The leading choice is set in bold, and the solid bar with the check beside it is the choice this voter made.
                 </p>
             </div>
@@ -1077,36 +866,35 @@
     <section id="results" class="scroll-mt-24 es-vote-rule border-t py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-vote-num mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                <p class="es-vote-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Using poll results</p>
-                <h2 class="es-balance es-vote-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Close it, say what you decided, <span class="es-vote-accent">and then do it.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Using poll results</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Close it, say what you decided, <span class="hp-accent">and then do it.</span>
                 </h2>
-                <p class="es-vote-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The vote is the easy half. What makes people answer your next poll is seeing that this one changed something.
                 </p>
             </div>
 
             <ol class="grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="90">
                 @foreach ($resultSteps as $stepIndex => [$stepTitle, $stepBody])
-                    <li class="es-vote-card flex h-full flex-col p-6" data-reveal="panel">
-                        <p class="es-vote-tag mb-3">Step {{ $stepIndex + 1 }}</p>
-                        <h3 class="es-vote-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
-                        <p class="es-vote-muted text-sm leading-relaxed">{{ $stepBody }}</p>
+                    <li class="hp-tile flex h-full flex-col p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">Step {{ $stepIndex + 1 }}</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $stepBody }}</p>
                     </li>
                 @endforeach
             </ol>
 
-            <div class="es-vote-card mt-6 p-6 sm:p-8" data-reveal="panel">
-                <h3 class="es-vote-ink text-lg font-bold">On a recurring event, know which count you are reading</h3>
-                <p class="es-vote-muted mt-2 text-sm leading-relaxed">
+            <div class="hp-tile mt-6 p-6 sm:p-8" data-reveal="panel">
+                <h3 class="hp-ink text-lg font-bold">On a recurring event, know which count you are reading</h3>
+                <p class="hp-muted mt-2 text-sm leading-relaxed">
                     A guest sees the count for the date they are looking at. The Polls row in your event editor adds every date together. So if the Thursday class splits one way in June and the other way in July, the editor shows you the sum; open the event page for a date to see that date on its own once you have voted there, or once the poll is closed.
                 </p>
             </div>
 
-            <div class="es-vote-card mt-6 p-6 sm:p-8" data-reveal="panel">
-                <h3 class="es-vote-ink mb-2 text-lg font-bold">Poll or post-event feedback?</h3>
-                <p class="es-vote-muted mb-5 text-sm leading-relaxed">
+            <div class="hp-tile mt-6 p-6 sm:p-8" data-reveal="panel">
+                <h3 class="hp-ink mb-2 text-lg font-bold">Poll or post-event feedback?</h3>
+                <p class="hp-muted mb-5 text-sm leading-relaxed">
                     They answer different questions, and plenty of events want both: feedback to hear how tonight went, a poll to choose what happens next.
                     <x-link href="{{ marketing_url('/features/feedback') }}" class="text-blue-800 dark:text-blue-300 font-medium">How post-event feedback works</x-link>
                 </p>
@@ -1114,7 +902,7 @@
                     <table class="w-full border-collapse text-left text-sm">
                         <caption class="sr-only">Event polls compared with post-event feedback.</caption>
                         <thead>
-                            <tr class="es-vote-tag">
+                            <tr class="hp-label">
                                 <th scope="col" class="pb-3 pe-4 font-bold"><span class="sr-only">Question</span></th>
                                 <th scope="col" class="pb-3 pe-4 font-bold">Poll</th>
                                 <th scope="col" class="pb-3 font-bold">Feedback</th>
@@ -1123,9 +911,9 @@
                         <tbody>
                             @foreach ($pollVsFeedback as [$pvfRow, $pvfPoll, $pvfFeedback])
                                 <tr class="es-vote-rule border-t">
-                                    <th scope="row" class="es-vote-ink py-3 pe-4 align-top font-semibold">{{ $pvfRow }}</th>
-                                    <td class="es-vote-muted py-3 pe-4 align-top">{{ $pvfPoll }}</td>
-                                    <td class="es-vote-muted py-3 align-top">{{ $pvfFeedback }}</td>
+                                    <th scope="row" class="hp-ink py-3 pe-4 align-top font-semibold">{{ $pvfRow }}</th>
+                                    <td class="hp-muted py-3 pe-4 align-top">{{ $pvfPoll }}</td>
+                                    <td class="hp-muted py-3 align-top">{{ $pvfFeedback }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -1141,33 +929,32 @@
     <section id="writein" class="scroll-mt-24 es-vote-rule border-t py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-vote-num mb-6" data-reveal aria-hidden="true"><span>08</span></div>
-                <p class="es-vote-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Write-ins</p>
-                <h2 class="es-balance es-vote-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Let them add the choice <span class="es-vote-accent">you did not think of.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Write-ins</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Let them add the choice <span class="hp-accent">you did not think of.</span>
                 </h2>
-                <p class="es-vote-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Turn write-ins on for a poll and a signed-in guest gets a box under the choices. Whatever they add joins the ballot, up to the same ceiling of ten, and it counts as their vote, so nobody has to add a choice and then remember to pick it.
                 </p>
             </div>
 
             <div class="grid items-start gap-8 lg:grid-cols-[1.15fr_1fr]">
                 <div class="grid gap-4 sm:grid-cols-2" data-reveal-group="100">
-                    <div class="es-vote-card flex h-full flex-col p-6" data-reveal="panel">
-                        <h3 class="es-vote-ink mb-3 text-lg font-bold">Straight onto the ballot</h3>
-                        <p class="es-vote-muted text-sm">With approval off, a write-in appears in the choices immediately, with its author's vote already on it. Good for a small room you trust.</p>
+                    <div class="hp-tile flex h-full flex-col p-6" data-reveal="panel">
+                        <h3 class="hp-ink mb-3 text-lg font-bold">Straight onto the ballot</h3>
+                        <p class="hp-muted text-sm">With approval off, a write-in appears in the choices immediately, with its author's vote already on it. Good for a small room you trust.</p>
                     </div>
-                    <div class="es-vote-card flex h-full flex-col p-6" data-reveal="panel">
-                        <h3 class="es-vote-ink mb-3 text-lg font-bold">Or into a queue</h3>
-                        <p class="es-vote-muted text-sm">With approval on, it waits in a pending list on the event editor, counted on a badge on the Polls row. Approve it and it joins the ballot with its author's vote attached. Reject it and it is gone.</p>
+                    <div class="hp-tile flex h-full flex-col p-6" data-reveal="panel">
+                        <h3 class="hp-ink mb-3 text-lg font-bold">Or into a queue</h3>
+                        <p class="hp-muted text-sm">With approval on, it waits in a pending list on the event editor, counted on a badge on the Polls row. Approve it and it joins the ballot with its author's vote attached. Reject it and it is gone.</p>
                     </div>
-                    <div class="es-vote-card flex h-full flex-col p-6" data-reveal="panel">
-                        <h3 class="es-vote-ink mb-3 text-lg font-bold">Duplicates never reach you</h3>
-                        <p class="es-vote-muted text-sm">A suggestion that matches a choice already on the ballot, or one already waiting in the queue, is refused at the point somebody types it, whatever the capitalisation.</p>
+                    <div class="hp-tile flex h-full flex-col p-6" data-reveal="panel">
+                        <h3 class="hp-ink mb-3 text-lg font-bold">Duplicates never reach you</h3>
+                        <p class="hp-muted text-sm">A suggestion that matches a choice already on the ballot, or one already waiting in the queue, is refused at the point somebody types it, whatever the capitalisation.</p>
                     </div>
-                    <div class="es-vote-card flex h-full flex-col p-6" data-reveal="panel">
-                        <h3 class="es-vote-ink mb-3 text-lg font-bold">A nudge when they pile up</h3>
-                        <p class="es-vote-muted text-sm">Switch the notification on and, once your schedule has its own email settings, owners and admins get a once-a-day email while suggestions are sitting unanswered. It is off until you ask for it, and the badge in the editor is the signal either way.</p>
+                    <div class="hp-tile flex h-full flex-col p-6" data-reveal="panel">
+                        <h3 class="hp-ink mb-3 text-lg font-bold">A nudge when they pile up</h3>
+                        <p class="hp-muted text-sm">Switch the notification on and, once your schedule has its own email settings, owners and admins get a once-a-day email while suggestions are sitting unanswered. It is off until you ask for it, and the badge in the editor is the signal either way.</p>
                     </div>
                 </div>
 
@@ -1197,33 +984,32 @@
     <section id="dates" class="scroll-mt-24 es-vote-rule border-t py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-vote-num mb-6" data-reveal aria-hidden="true"><span>09</span></div>
-                <p class="es-vote-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Recurring events</p>
-                <h2 class="es-balance es-vote-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    A weekly night gets a <span class="es-vote-accent">fresh ballot every week.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Recurring events</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    A weekly night gets a <span class="hp-accent">fresh ballot every week.</span>
                 </h2>
-                <p class="es-vote-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     If the event repeats, the vote is recorded against the date the guest is looking at. Somebody who voted at last Thursday's session votes again at this Thursday's, and each date keeps its own count instead of pooling a month of answers into one bar. On a one-off event there is simply the one count.
                 </p>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group="90">
                 @foreach ($perDate as $di => [$dDate, $dWinner, $dVotes, $dShare])
-                    <div class="es-vote-card flex h-full flex-col p-5" data-reveal="panel">
-                        <span class="es-vote-muted mb-3 font-mono text-xs">{{ $dDate }}</span>
-                        <span class="es-vote-tag mb-1">Leading</span>
-                        <span class="es-vote-ink mb-3 text-base font-bold">{{ $dWinner }}</span>
+                    <div class="hp-tile flex h-full flex-col p-5" data-reveal="panel">
+                        <span class="hp-muted mb-3 font-mono text-xs">{{ $dDate }}</span>
+                        <span class="hp-label mb-1">Leading</span>
+                        <span class="hp-ink mb-3 text-base font-bold">{{ $dWinner }}</span>
                         <div class="es-vote-track mt-auto" aria-hidden="true">
                             <span class="es-vote-fill es-vote-fill-lead" style="--w: {{ $dShare }}%; --wd: {{ $di * 0.1 }}s;"></span>
                         </div>
-                        <span class="es-vote-muted mt-2 font-mono text-[0.7rem]">{{ $dShare }}% of {{ $dVotes }} votes</span>
+                        <span class="hp-muted mt-2 font-mono text-[0.7rem]">{{ $dShare }}% of {{ $dVotes }} votes</span>
                     </div>
                 @endforeach
             </div>
 
-            <p class="es-vote-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 The poll itself is written once, on the event. It is the counting that splits by date.
-                <a href="{{ marketing_url('/features/recurring-events') }}" class="es-vote-link font-medium hover:underline">How recurring events work</a>
+                <a href="{{ marketing_url('/features/recurring-events') }}" class="hp-link font-medium hover:underline">How recurring events work</a>
             </p>
         </div>
     </section>
@@ -1234,9 +1020,8 @@
     <section id="where" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-vote-num mb-6" data-reveal aria-hidden="true"><span>10</span></div>
-                <p class="es-vote-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Where it appears</p>
-                <h2 class="es-balance es-vote-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Where it appears</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                     Handed out where they already are.
                 </h2>
             </div>
@@ -1244,14 +1029,14 @@
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="110">
                 <!-- 1 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-vote-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-vote-ink text-xl font-bold">On the event page</h3>
+                                <h3 class="hp-ink text-xl font-bold">On the event page</h3>
                                 <span class="es-vote-plan">Pro</span>
                             </div>
-                            <p class="es-vote-muted mb-4">The poll sits with the event's photos, videos and comments, under the details somebody came to read. No second link to send, no separate survey to chase.</p>
-                            <p class="es-vote-muted text-sm">On a draft, or an event set to Internal, only signed-in members of your schedule can vote. On an Unlisted event, anyone signed in who opens it from its link can vote, once they have entered its password if it has one. Internal and Unlisted are Enterprise visibilities.</p>
+                            <p class="hp-muted mb-4">The poll sits with the event's photos, videos and comments, under the details somebody came to read. No second link to send, no separate survey to chase.</p>
+                            <p class="hp-muted text-sm">On a draft, or an event set to Internal, only signed-in members of your schedule can vote. On an Unlisted event, anyone signed in who opens it from its link can vote, once they have entered its password if it has one. Internal and Unlisted are Enterprise visibilities.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1260,13 +1045,13 @@
 
                 <!-- 2 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-vote-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-vote-ink text-xl font-bold">Inside the calendar</h3>
+                                <h3 class="hp-ink text-xl font-bold">Inside the calendar</h3>
                                 <span class="es-vote-plan">Pro</span>
                             </div>
-                            <p class="es-vote-muted">Open an event's card on your schedule and the poll is right there, votable without leaving the calendar.</p>
+                            <p class="hp-muted">Open an event's card on your schedule and the poll is right there, votable without leaving the calendar.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1275,13 +1060,13 @@
 
                 <!-- 3 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-vote-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-vote-ink text-xl font-bold">In a newsletter</h3>
+                                <h3 class="hp-ink text-xl font-bold">In a newsletter</h3>
                                 <span class="es-vote-plan">Pro</span>
                             </div>
-                            <p class="es-vote-muted">Drop a poll block into a newsletter and it fills itself with the first open poll on your next event that has one: the question, and each choice as a link back to the event, where the vote is cast.</p>
+                            <p class="hp-muted">Drop a poll block into a newsletter and it fills itself with the first open poll on your next event that has one: the question, and each choice as a link back to the event, where the vote is cast.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1290,14 +1075,14 @@
 
                 <!-- 4 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-vote-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-vote-ink text-xl font-bold">On a phone, which is where it will be read</h3>
+                                <h3 class="hp-ink text-xl font-bold">On a phone, which is where it will be read</h3>
                                 <span class="es-vote-plan">Pro</span>
                             </div>
-                            <p class="es-vote-muted mb-4">Each choice is a full-width button with a real touch target, so voting from a bar or a bus stop takes one tap and no pinching.</p>
-                            <p class="es-vote-muted text-sm">The bars that come back use your schedule's accent colour for your own choice and the leading one, so the poll looks like the rest of your page rather than a bolted-on widget.</p>
+                            <p class="hp-muted mb-4">Each choice is a full-width button with a real touch target, so voting from a bar or a bus stop takes one tap and no pinching.</p>
+                            <p class="hp-muted text-sm">The bars that come back use your schedule's accent colour for your own choice and the leading one, so the poll looks like the rest of your page rather than a bolted-on widget.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1306,13 +1091,13 @@
 
                 <!-- 5 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-vote-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-vote-ink text-xl font-bold">In the event editor</h3>
+                                <h3 class="hp-ink text-xl font-bold">In the event editor</h3>
                                 <span class="es-vote-plan">Pro</span>
                             </div>
-                            <p class="es-vote-muted">Write the poll, watch the vote count against it, close it, reopen it, or delete it, all from the Polls row of the Engagement tab.</p>
+                            <p class="hp-muted">Write the poll, watch the vote count against it, close it, reopen it, or delete it, all from the Polls row of the Engagement tab.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1321,16 +1106,16 @@
 
                 <!-- 6 -->
                 <div class="es-bento group relative lg:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-vote-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-vote-ink text-xl font-bold">And the reason people are signed in at all</h3>
+                                <h3 class="hp-ink text-xl font-bold">And the reason people are signed in at all</h3>
                                 <span class="es-vote-plan">Free</span>
                             </div>
-                            <p class="es-vote-muted mb-4">Voting needs an account, and an account is also how somebody follows your schedule. Following is free on every plan, and it is what lets you email them later about the thing they just voted on.</p>
-                            <p class="es-vote-muted text-sm">
+                            <p class="hp-muted mb-4">Voting needs an account, and an account is also how somebody follows your schedule. Following is free on every plan, and it is what lets you email them later about the thing they just voted on.</p>
+                            <p class="hp-muted text-sm">
                                 To be exact about it: pressing Follow does not sign anybody up for automatic email when you add an event. The automatic digest of new events goes to people who gave you their email address on your schedule page and confirmed it. Following builds the list you write to.
-                                <a href="{{ marketing_url('/features/newsletters') }}" class="es-vote-link font-medium hover:underline">How newsletters work</a>
+                                <a href="{{ marketing_url('/features/newsletters') }}" class="hp-link font-medium hover:underline">How newsletters work</a>
                             </p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
@@ -1347,26 +1132,25 @@
     <section id="spec" class="scroll-mt-24 es-vote-rule border-t py-20 lg:py-28">
         <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-vote-num mb-6" data-reveal aria-hidden="true"><span>11</span></div>
-                <p class="es-vote-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The small print</p>
-                <h2 class="es-balance es-vote-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Every number on <span class="es-vote-accent">one page.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The small print</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Every number on <span class="hp-accent">one page.</span>
                 </h2>
-                <p class="es-vote-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The limits are the feature. Here they all are, so nothing surprises you after you have asked three hundred people a question.
                 </p>
             </div>
 
-            <div class="es-vote-card p-6 sm:p-8" data-reveal="panel">
+            <div class="hp-tile p-6 sm:p-8" data-reveal="panel">
                 <dl class="grid gap-x-8 sm:grid-cols-2">
                     @foreach ($spec as [$specName, $specValue])
                         <div class="flex items-baseline justify-between gap-4 es-vote-rule border-b py-3">
-                            <dt class="es-vote-muted text-sm">{{ $specName }}</dt>
-                            <dd class="es-vote-ink flex-none text-sm font-semibold">{{ $specValue }}</dd>
+                            <dt class="hp-muted text-sm">{{ $specName }}</dt>
+                            <dd class="hp-ink flex-none text-sm font-semibold">{{ $specValue }}</dd>
                         </div>
                     @endforeach
                 </dl>
-                <p class="es-vote-muted mt-5 text-xs">
+                <p class="hp-muted mt-5 text-xs">
                     Selfhosted installations have the Pro feature set, so polls are available there without a subscription.
                 </p>
             </div>
@@ -1378,7 +1162,7 @@
     <!-- ============================================================ -->
     <section class="py-20">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-vote-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
             <div class="space-y-3" data-reveal-group="70">
                 <div data-reveal>
                     <x-feature-link-card name="Post-Event Feedback" description="Ask attendees how it went once the event is over" :url="marketing_url('/features/feedback')" icon-color="amber">
@@ -1407,7 +1191,7 @@
                 </div>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-vote-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1422,7 +1206,7 @@
     <!-- ============================================================ -->
     <section class="es-vote-rule border-t py-16 lg:py-20">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-vote-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Keep reading</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Keep reading</h2>
             <div class="grid grid-cols-2 gap-4 md:grid-cols-3" data-reveal-group="70">
                 @php
                     $keepReading = [
@@ -1435,10 +1219,10 @@
                     ];
                 @endphp
                 @foreach ($keepReading as [$krHref, $krName, $krBlurb])
-                    <a href="{{ $krHref }}" class="es-vote-card es-vote-hover group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
-                        <span class="es-vote-hover-title es-vote-ink mb-2 text-sm font-bold transition-colors">{{ $krName }}</span>
-                        <span class="es-vote-muted mb-3 text-xs leading-relaxed">{{ $krBlurb }}</span>
-                        <span class="es-vote-hover-arrow es-vote-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold transition-colors">
+                    <a href="{{ $krHref }}" class="hp-tile hp-lift group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
+                        <span class="hp-lift-title hp-ink mb-2 text-sm font-bold transition-colors">{{ $krName }}</span>
+                        <span class="hp-muted mb-3 text-xs leading-relaxed">{{ $krBlurb }}</span>
+                        <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold transition-colors">
                             Read more
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
@@ -1458,24 +1242,23 @@
     <section id="faq" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <div class="es-vote-num mb-6" data-reveal aria-hidden="true"><span>12</span></div>
-                <h2 class="es-balance es-vote-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-vote-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     What people ask before they put a question to a room.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-vote-card es-vote-hover group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-vote-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-vote-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-vote-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-vote-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-tile hp-lift group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-vote-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1487,7 +1270,7 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-vote-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 50% 20%, rgba(29, 78, 216, 0.3), rgba(29, 78, 216, 0) 60%); opacity: 0.7;"></div>
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
@@ -1518,11 +1301,11 @@
                         </div>
                     </div>
 
-                    <p class="es-vote-tag mb-4">Free to start</p>
+                    <p class="hp-label mb-4">Free to start</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        Stop guessing. <span class="es-vote-lit">Put it to a vote.</span>
+                        Stop guessing. <span class="hp-lit">Put it to a vote.</span>
                     </h2>
-                    <p class="mx-auto mb-10 max-w-2xl text-lg es-vote-band-muted">
+                    <p class="mx-auto mb-10 max-w-2xl text-lg hp-muted">
                         Claim your schedule, publish your events, and add a poll to the next one. Publishing is free forever. Polls are on the Pro plan at {{ plan_price($proMonthly) }} a month.
                     </p>
 
@@ -1531,9 +1314,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-vote-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 Start for free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1544,26 +1327,13 @@
                         </a>
                     </div>
 
-                    <p class="mt-6 text-sm es-vote-band-muted">No credit card required</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-vote-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <x-marketing.related-pages />

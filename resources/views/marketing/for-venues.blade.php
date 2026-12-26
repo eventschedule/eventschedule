@@ -1,4 +1,4 @@
-<x-marketing-layout>
+<x-marketing-layout :hp="true">
     <x-slot name="title">Venue Calendar Software, Free | Bookings, Tickets, Check-in</x-slot>
     <x-slot name="description">Run your venue calendar front to back: a booking inbox for acts, tickets via Stripe or PayPal with zero platform fees, and a sub-schedule for every room.</x-slot>
     <x-slot name="breadcrumbTitle">For Venues</x-slot>
@@ -67,7 +67,6 @@
         }
         .es-foh-light-1 { left: 3%; background: conic-gradient(from 197deg at 50% 0%, transparent 0deg, rgba(56, 189, 248, 0.16) 11deg, transparent 24deg); }
         .es-foh-light-2 { right: 3%; background: conic-gradient(from 149deg at 50% 0%, transparent 0deg, rgba(34, 211, 238, 0.14) 11deg, transparent 24deg); animation-delay: -4s; animation-duration: 13s; }
-        .es-foh-light-3 { left: 33%; background: conic-gradient(from 178deg at 50% 0%, transparent 0deg, rgba(14, 165, 233, 0.12) 9deg, transparent 20deg); animation-delay: -7s; animation-duration: 15s; }
         @keyframes es-foh-pan { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
 
         /* ---- Back of house: one bare, cold, motionless work light ---- */
@@ -201,17 +200,6 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'Top'],
-            ['week', 'Your week'],
-            ['front-of-house', 'Front of house'],
-            ['back-of-house', 'Back of house'],
-            ['checklist', 'Buyer\'s checklist'],
-            ['holds', 'Holds and clashes'],
-            ['venues', 'Every kind of venue'],
-            ['faq', 'Questions'],
-            ['claim', 'Get started'],
-        ];
 
         $jumpChips = [
             ['#week', 'Your week'],
@@ -228,17 +216,6 @@
     <!-- Hero                                                        -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero relative flex min-h-[calc(78svh-4rem)] items-center overflow-hidden bg-white py-16 dark:bg-[#0a0a0f] noise">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 28% 34%, rgba(56, 189, 248, 0.42), rgba(56, 189, 248, 0) 65%);"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 72% 40%, rgba(34, 211, 238, 0.34), rgba(34, 211, 238, 0) 65%);"></div>
-            <div class="es-aurora es-aurora-3" style="background: radial-gradient(circle at 50% 60%, rgba(14, 165, 233, 0.16), rgba(14, 165, 233, 0) 60%);"></div>
-            <div class="es-rays absolute inset-0"></div>
-            <div class="absolute inset-0 grid-pattern"></div>
-            <div class="es-foh-light es-foh-light-1"></div>
-            <div class="es-foh-light es-foh-light-2"></div>
-            <div class="es-foh-light es-foh-light-3"></div>
-        </div>
-
         {{-- No facade drawing behind the headline: removed by request. The
              elevation still appears at the pass door and the finale, where it
              is not competing with the H1 and the CTAs. --}}
@@ -426,7 +403,7 @@
             </div>
             <div class="flex items-center justify-between rounded-lg bg-gray-50 px-2.5 py-1.5 text-[11px] dark:bg-white/5">
                 <span class="text-gray-600 dark:text-gray-300">Platform fee</span>
-                <span class="font-semibold text-emerald-600 dark:text-emerald-400">{{ plan_price(0) }}</span>
+                <span class="font-semibold text-emerald-700 dark:text-emerald-400">{{ plan_price(0) }}</span>
             </div>
         </div>
     </x-marketing.feature-banner>
@@ -448,7 +425,7 @@
         </x-slot>
 
         <div class="mb-4 flex items-center gap-3 border-b border-gray-200 pb-3 dark:border-white/10">
-            <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-cyan-500 text-sm font-black text-white">BN</span>
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-sky-700 text-sm font-black text-white">BN</span>
             <div class="min-w-0">
                 <div class="truncate text-sm font-bold text-gray-900 dark:text-white">The Blue Note</div>
                 <div class="truncate text-[11px] text-gray-500 dark:text-gray-400">What's on</div>
@@ -542,7 +519,7 @@
                 'title' => 'Gift cards',
                 'desc' => 'Sell a balance someone can spend on any night you put on.',
                 'href' => marketing_url('/features/gift-cards'),
-                'chip' => 'bg-emerald-100 dark:bg-emerald-500/15', 'text' => 'text-emerald-600 dark:text-emerald-400',
+                'chip' => 'bg-emerald-100 dark:bg-emerald-500/15', 'text' => 'text-emerald-700 dark:text-emerald-400',
                 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />',
             ],
         ];
@@ -645,7 +622,7 @@
         </div>
         <div class="relative rounded-xl border border-gray-200 bg-gray-50 p-3.5 dark:border-white/10 dark:bg-white/5">
             <div class="mb-2 flex items-center gap-2.5">
-                <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 to-cyan-500 text-[11px] font-bold text-white">TR</span>
+                <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 to-sky-700 text-[11px] font-bold text-white">TR</span>
                 <div class="min-w-0">
                     <div class="truncate text-sm font-semibold text-gray-900 dark:text-white">The Rialtos</div>
                     <div class="text-[11px] text-gray-500 dark:text-gray-400">Fri 13, 8pm, four-piece</div>
@@ -855,7 +832,7 @@
             <ol class="grid grid-cols-1 gap-4 md:grid-cols-3" data-reveal-group="90">
                 @foreach ($howToSteps as $i => $step)
                     <li data-reveal class="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
-                        <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-cyan-500 text-base font-black text-white">{{ $i + 1 }}</div>
+                        <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-sky-700 text-base font-black text-white">{{ $i + 1 }}</div>
                         <h3 class="mb-2 text-lg font-semibold text-white">{{ $step['name'] }}</h3>
                         <p class="text-sm text-gray-400">{{ $step['text'] }}</p>
                     </li>
@@ -952,7 +929,7 @@
                 @foreach ($checklist as $i => $item)
                     <li data-reveal class="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04] sm:p-6">
                         <div class="mb-3 flex items-center gap-3">
-                            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-cyan-500 text-sm font-black text-white">{{ $i + 1 }}</span>
+                            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-sky-700 text-sm font-black text-white">{{ $i + 1 }}</span>
                             <h3 class="text-lg font-bold text-gray-900 dark:text-white">{{ $item['job'] }}</h3>
                         </div>
                         <p class="text-sm font-medium text-gray-900 dark:text-white">Ask: "{{ $item['ask'] }}"</p>
@@ -1208,7 +1185,7 @@
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
                         Ready to <span class="text-gradient-house">fill the room?</span>
                     </h2>
-                    <p class="mx-auto mb-10 max-w-2xl text-lg text-gray-300 sm:text-xl">
+                    <p class="mx-auto mb-10 max-w-2xl text-lg hp-muted sm:text-xl">
                         Claim your venue's address and put your first night up in minutes. Free forever.
                     </p>
 
@@ -1217,7 +1194,7 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-4 sm:px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-venue" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-base font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
                         <a href="{{ app_url('/sign_up?type=venue') }}" class="group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-sky-600 to-cyan-600 px-8 py-4 text-lg font-semibold text-white shadow-xl shadow-sky-500/30 transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:shadow-2xl hover:shadow-cyan-500/40">
                             <span class="relative z-10 flex items-center gap-2">
@@ -1230,26 +1207,13 @@
                         </a>
                     </div>
 
-                    <p class="mt-6 text-sm text-gray-400">No credit card required</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA]" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3 dark:border-white/10 dark:bg-[#15151c] dark:text-gray-300">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     <!-- Local confetti (no CDN) + motion engines -->
     <script src="{{ asset('vendor/canvas-confetti/confetti.browser.min.js') }}" {!! nonce_attr() !!} defer></script>
     @vite('resources/js/marketing-home.js')

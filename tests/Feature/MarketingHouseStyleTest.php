@@ -3,15 +3,17 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Vite;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\HtmlString;
 use Tests\TestCase;
 
 /**
  * The house style: the homepage's design language (2026-10) on the other pages named in the
  * header, switched on per page with :hp="true" on the marketing layout.
  *
- * The switch does three things in the layout (the typeface, a wrapper with the id "hp", and one
- * copy of marketing/partials/hp-kit), and the kit re-dresses the shared components from inside
+ * The switch does two things in the layout (a wrapper with the id "hp", and the stylesheet
+ * resources/css/daylight-kit.css), and the kit re-dresses the shared components from inside
  * that wrapper. Everything it does is scoped to the wrapper, so the failure this guards against
  * is quiet in both directions: a page that lost the switch renders in the old grey with no
  * error, and a kit that leaked would change the hundred pages that never asked for it.
@@ -39,7 +41,7 @@ class MarketingHouseStyleTest extends TestCase
             $html = $this->get($path)->assertOk()->getContent();
 
             $this->assertSame(1, substr_count($html, '<div id="hp">'), "{$path} is not wrapped once in the house style");
-            $this->assertSame(1, substr_count($html, '--hp-bg: #f4f6fb;'), "{$path} does not carry the kit exactly once");
+            $this->assertTrue($this->asksForTheKit($path), "{$path} does not load the kit");
             $this->assertSame(1, preg_match_all('#<link rel="preload" as="font" type="font/woff2" href="[^"]*Red_Hat_Display[^"]*" crossorigin>#', $html),
                 "{$path} does not preload the one font file its first screen is set in");
             $this->assertSame(1, preg_match_all('#<h1\b#', $html), "{$path} must have one h1");
@@ -54,7 +56,7 @@ class MarketingHouseStyleTest extends TestCase
         $html = $this->get('/for-djs')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('id="hp"', $html);
-        $this->assertStringNotContainsString('--hp-bg', $html);
+        $this->assertFalse($this->asksForTheKit('/for-djs'));
     }
 
     /**
@@ -90,22 +92,39 @@ class MarketingHouseStyleTest extends TestCase
             $html = $this->get($path)->assertOk()->getContent();
 
             $this->assertSame(1, substr_count($html, '<div id="hp">'), "{$path} is not wrapped once");
-            $this->assertSame(1, substr_count($html, '--hp-bg: #f4f6fb;'), "{$path} does not carry the kit exactly once");
+            $this->assertTrue($this->asksForTheKit($path), "{$path} does not load the kit");
             $this->assertStringNotContainsString('class="es-hero hp-hero', $html, "{$path} is a page with a hero of its own");
         }
     }
 
-    /**
-     * MarketingRelatedPagesTest finds the pages that use a component by looking for its tag in
-     * the source of every view a page renders. The kit is rendered by every page in the house
-     * style, so a component tag written in one of its notes made the docs home "use" the related
-     * strip. Its notes name components without their angle brackets for that reason.
-     */
-    public function test_the_kit_names_no_component_by_its_tag(): void
+    /** The stylesheet is named to Vite, which is a stub here, so what the layout asked it for is read. */
+    private function asksForTheKit(string $path): bool
     {
-        foreach (['marketing/partials/hp-kit.blade.php', 'marketing/partials/hp-head.blade.php'] as $view) {
-            $this->assertDoesNotMatchRegularExpression('/<x-[a-z]/', File::get(resource_path('views/'.$view)),
-                "{$view} writes a component tag, which the source-scanning tests read as a use of it");
-        }
+        $asked = [];
+        $this->app->instance(Vite::class, new class($asked) extends Vite
+        {
+            public function __construct(private array &$asked) {}
+
+            public function __invoke($entrypoints, $buildDirectory = null)
+            {
+                $this->asked = [...$this->asked, ...(array) $entrypoints];
+
+                return new HtmlString('');
+            }
+
+            public function __call($method, $parameters)
+            {
+                return '';
+            }
+
+            public function __toString(): string
+            {
+                return '';
+            }
+        });
+        $this->get($path)->assertOk();
+        $this->withoutVite();
+
+        return in_array('resources/css/daylight-kit.css', $asked, true);
     }
 }

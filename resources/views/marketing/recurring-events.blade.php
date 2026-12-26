@@ -18,97 +18,6 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For recurring-events "The Loop" styles. KEEP THIS NICKNAME.
-           /features/calendar-sync was renamed to "The Round Trip"
-           specifically to free it up here: a recurrence really is a
-           loop, a two-way sync is a round trip. That rename is the
-           anti-collision record, so do not rename this page.
-
-           THE SIGNATURE DEVICE IS A CONTINUOUS DAY RAIL, NOT A WEEK
-           GRID. `grid-cols-7` month grids already appear on eight
-           marketing pages, so another one would be house furniture.
-           A rail is also the more truthful drawing: it is PROPORTIONAL,
-           so on one 8-week ruler you can see daily fill it, a weekly
-           pattern hit twice a week, and a yearly pattern hit once. The
-           six frequency options are drawn on the SAME ruler for exactly
-           that reason - the comparison is the information.
-
-           COLLISION NOTE, found in review and recorded here so the next
-           page does not re-derive it: a flex row of equal day slots with
-           a hollow dashed cell for the absent date is NO LONGER unique.
-           /for-theaters ships .es-bill-strip / .es-bill-day-dark and
-           /for-hotels-and-resorts ships .es-conc-wk-cells, both green,
-           both with an empty excepted date. The strip is now shared
-           vocabulary. What is still this page's own is the RULER: six
-           patterns measured against one identical 8-week window as a
-           real HTML table, a mask-faded rail for the end condition that
-           never stops, and a proportionally positioned stop bar for the
-           two that do. A future page wanting a day strip should assume
-           it is borrowing, not inventing, and earn its keep somewhere
-           other than the strip itself.
-
-           WHAT THE RAIL IS ALLOWED TO SAY, from the code:
-           - a recurring event is ONE `events` row with days_of_week,
-             ONE starts_at and ONE duration, so it yields at most one
-             occurrence per matching day (Event::matchesDate). A second
-             sitting at another time is a SECOND event, never a doubled
-             cell.
-           - an excluded date is ABSENT. matchesDate() returns false and
-             the day simply is not on the calendar, so .es-loop-day-gap
-             is hollow. Never draw a strike-through: that would teach a
-             cancellation the product does not show.
-           - the end conditions are never / on_date / after_events
-             (recurring_end_type), which is why .es-loop-stop exists and
-             why the "never" rail is the only one that runs off the edge.
-
-           COLOUR: the page KEEPS its existing emerald family, now spent
-           as two solid inks rather than a three-stop gradient headline.
-           #046b4f on the light ground and #34d399 in the dark. It sits
-           clear of the greens already claimed: heritage bottle green
-           #14532d (/for-theaters), exit-sign #15803d (/for-nightclubs)
-           and deep forest (/for-food-trucks). NO gradient heading text
-           anywhere on this page - a bright emerald stop scores about 2
-           on a light ground, and that is the single most common AA
-           failure in this codebase.
-
-           NEVER use text-gray-500 on this ground: #6b7280 measures only
-           4.4 on #f3f6f4. Use .es-loop-muted (7.12).
-
-           The dark bands are pinned physical objects: .es-loop-band
-           re-inks .grid-overlay, .animate-shimmer and
-           .es-claim:focus-within AFTER the base rules, and every rail
-           part that actually appears in a band gets a band variant.
-           Deliberately NO .es-aurora inside a band - the shared rule
-           flips its opacity with the colour mode and would break the pin.
-
-           INSIDE A BAND, accents and links are .es-loop-lit, never
-           .es-loop-accent / .es-loop-link. .es-loop-lit is the
-           always-#34d399 ink that needs no mode override, which is why
-           there are no band variants of the other two: a band variant
-           for content that never enters a band is a rule that paints
-           nothing. Same reason there is no band variant of
-           .es-loop-stop, .es-loop-scale, .es-loop-ruled or
-           .es-loop-plan-pro - those devices all live on the light
-           sections. Only add one when the markup actually moves in.
-
-           BLADE RULE for this block: never use @supports probes here. A
-           "#" hex inside a parenthesized at-rule condition breaks Blade
-           compilation of every later parenthesized directive.
-           ============================================================== */
-
-        /* --- Ground and ink --- */
-        .es-loop-page { background-color: #f3f6f4; color: #101714; }
-        .dark .es-loop-page { background-color: #080f0d; color: #e7eeea; }
-        .es-loop-ink { color: #101714; }
-        .dark .es-loop-ink { color: #e7eeea; }
-        .es-loop-muted { color: #4a5551; }
-        .dark .es-loop-muted { color: #9aa8a2; }
-        .es-loop-accent { color: #046b4f; }
-        .dark .es-loop-accent { color: #34d399; }
-        /* Always-lit accent, for the pinned dark bands in both modes. */
-        .es-loop-lit { color: #34d399; }
-
         /* --- The day ruler: a hairline every 7th day, behind a section.
                The calendar as a continuous measure, not a box grid. --- */
         .es-loop-ruled {
@@ -152,8 +61,8 @@
         }
         .dark .es-loop-day { background: rgba(231, 238, 234, 0.08); }
         /* A date the loop produces. */
-        .es-loop-day-on { background: #046b4f; }
-        .dark .es-loop-day-on { background: #34d399; }
+        .es-loop-day-on { background: #1f50dc; }
+        .dark .es-loop-day-on { background: #95b3ff; }
         /* An excluded date: hollow, because the guest sees the day absent. */
         .es-loop-day-gap {
             background: transparent;
@@ -163,9 +72,9 @@
         /* An included date the pattern would not have produced. */
         .es-loop-day-add {
             background: transparent;
-            border: 2px solid #046b4f;
+            border: 2px solid #1f50dc;
         }
-        .dark .es-loop-day-add { border-color: #34d399; }
+        .dark .es-loop-day-add { border-color: #95b3ff; }
         /* Smaller rails: the six-pattern comparison, and rails in bands. */
         .es-loop-rail-xs .es-loop-day { height: 1.05rem; border-radius: 0.12rem; }
         .es-loop-rail-sm .es-loop-day { height: 1.4rem; }
@@ -184,10 +93,10 @@
             top: -0.3rem;
             bottom: -0.3rem;
             width: 2px;
-            background: #046b4f;
+            background: #1f50dc;
             border-radius: 1px;
         }
-        .dark .es-loop-stop { background: #34d399; }
+        .dark .es-loop-stop { background: #95b3ff; }
         .es-loop-stop::after {
             content: "";
             position: absolute;
@@ -224,8 +133,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.58rem;
             font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
             color: #4a5551;
         }
         .dark .es-loop-weeks { color: #9aa8a2; }
@@ -236,103 +143,22 @@
            adds a glow and can be killed outright. */
         @keyframes es-loop-round {
             0%, 72%, 100% { box-shadow: none; }
-            8% { box-shadow: 0 0 0 2px rgba(4, 107, 79, 0.22), 0 0 14px rgba(4, 107, 79, 0.4); }
+            8% { box-shadow: 0 0 0 2px rgba(31, 80, 220, 0.22), 0 0 14px rgba(31, 80, 220, 0.4); }
         }
         @keyframes es-loop-round-dark {
             0%, 72%, 100% { box-shadow: none; }
-            8% { box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.24), 0 0 14px rgba(52, 211, 153, 0.45); }
+            8% { box-shadow: 0 0 0 2px rgba(149, 179, 255, 0.24), 0 0 14px rgba(149, 179, 255, 0.45); }
         }
         .es-loop-rail-live .es-loop-day-on {
             animation: es-loop-round 9s linear infinite;
             animation-delay: var(--d, 0s);
         }
         .dark .es-loop-rail-live .es-loop-day-on { animation-name: es-loop-round-dark; }
-        .es-loop-band .es-loop-rail-live .es-loop-day-on { animation-name: es-loop-round-dark; }
-
-        /* --- Cards --- */
-        .es-loop-card {
-            border: 1px solid rgba(16, 23, 20, 0.12);
-            border-radius: 1rem;
-            background: #ffffff;
-        }
-        .dark .es-loop-card {
-            border-color: rgba(231, 238, 234, 0.12);
-            background: rgba(231, 238, 234, 0.04);
-        }
-        .es-loop-band .es-loop-card {
-            border-color: rgba(231, 238, 234, 0.14);
-            background: rgba(231, 238, 234, 0.05);
-        }
-
-        /* --- The pinned dark bands --- */
-        .es-loop-band {
-            background-color: #0c1512;
-            background-image: radial-gradient(120% 100% at 50% 0%, #15211d 0%, #0f1815 55%, #070c0a 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(231, 238, 234, 0.05);
-        }
-        .es-loop-band .es-loop-ink { color: #e7eeea; }
-        .es-loop-band .es-loop-muted { color: #9aa8a2; }
-        .es-loop-band .es-loop-day { background: rgba(231, 238, 234, 0.08); }
-        .es-loop-band .es-loop-day-on { background: #34d399; }
-        .es-loop-band .es-loop-day-gap { background: transparent; border-color: rgba(231, 238, 234, 0.3); }
-        .es-loop-band .es-loop-weeks { color: #9aa8a2; }
-        /* Shared classes that flip with the colour mode inside a band. */
-        .es-loop-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(231, 238, 234, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(231, 238, 234, 0.05) 1px, transparent 1px);
-        }
-        .es-loop-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-loop-band .es-claim:focus-within {
-            border-color: rgba(52, 211, 153, 0.75);
-            box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.22);
-        }
-
-        /* --- Section mark: a ring with one bright quarter, so the
-               page's own furniture reads as something coming round. --- */
-        .es-loop-mark {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.7rem;
-            height: 2.7rem;
-            border-radius: 9999px;
-            border: 1.5px solid rgba(4, 107, 79, 0.22);
-            border-top-color: #046b4f;
-            color: #046b4f;
-            background: #ffffff;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-variant-numeric: tabular-nums;
-            font-size: 0.8rem;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-        }
-        .dark .es-loop-mark {
-            border-color: rgba(52, 211, 153, 0.22);
-            border-top-color: #34d399;
-            color: #34d399;
-            background: rgba(231, 238, 234, 0.04);
-        }
-        .es-loop-band .es-loop-mark {
-            border-color: rgba(52, 211, 153, 0.22);
-            border-top-color: #34d399;
-            color: #34d399;
-            background: rgba(231, 238, 234, 0.05);
-        }
-
-        /* --- Eyebrow --- */
-        .es-loop-tag {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
-            color: #4a5551;
-        }
-        .dark .es-loop-tag { color: #9aa8a2; }
-        .es-loop-band .es-loop-tag { color: #34d399; }
+        .hp-night .es-loop-rail-live .es-loop-day-on { animation-name: es-loop-round-dark; }
+        .hp-night .es-loop-day { background: rgba(231, 238, 234, 0.08); }
+        .hp-night .es-loop-day-on { background: #95b3ff; }
+        .hp-night .es-loop-day-gap { background: transparent; border-color: rgba(231, 238, 234, 0.3); }
+        .hp-night .es-loop-weeks { color: #9aa8a2; }
 
         /* --- Plan pills --- */
         .es-loop-plan {
@@ -343,13 +169,11 @@
             border-radius: 0.25rem;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            border: 1px solid rgba(4, 107, 79, 0.4);
-            color: #046b4f;
+            border: 1px solid rgba(31, 80, 220, 0.4);
+            color: #1f50dc;
         }
-        .dark .es-loop-plan { border-color: rgba(52, 211, 153, 0.42); color: #34d399; }
-        .es-loop-band .es-loop-plan { border-color: rgba(52, 211, 153, 0.42); color: #34d399; }
+        .dark .es-loop-plan { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; }
+        .hp-night .es-loop-plan { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; }
         .es-loop-plan-pro { border-color: rgba(16, 23, 20, 0.35); color: #101714; }
         .dark .es-loop-plan-pro { border-color: rgba(231, 238, 234, 0.38); color: #e7eeea; }
 
@@ -359,8 +183,6 @@
             padding-bottom: 0.6rem;
             font-size: 0.62rem;
             font-weight: 800;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
             color: #4a5551;
         }
         .dark .es-loop-th { color: #9aa8a2; }
@@ -385,18 +207,16 @@
         .es-loop-meter-fill {
             height: 100%;
             border-radius: 0.19rem;
-            background: #046b4f;
+            background: #1f50dc;
         }
-        .dark .es-loop-meter-fill { background: #34d399; }
+        .dark .es-loop-meter-fill { background: #95b3ff; }
         .es-loop-full {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.62rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: #046b4f;
+            color: #1f50dc;
         }
-        .dark .es-loop-full { color: #34d399; }
+        .dark .es-loop-full { color: #95b3ff; }
 
         /* --- Rules and dividers --- */
         .es-loop-rule-t { border-top: 1px solid rgba(16, 23, 20, 0.08); }
@@ -412,30 +232,6 @@
         .es-loop-hr { border-top: 1px solid rgba(16, 23, 20, 0.1); }
         .dark .es-loop-hr { border-top-color: rgba(231, 238, 234, 0.12); }
 
-        /* --- Links, buttons, hovers, chips --- */
-        .es-loop-link { color: #046b4f; }
-        .es-loop-link:hover { color: #101714; }
-        .dark .es-loop-link { color: #34d399; }
-        .dark .es-loop-link:hover { color: #e7eeea; }
-
-        .es-loop-btn {
-            background-color: #046b4f;
-            color: #ffffff;
-            box-shadow: 0 18px 36px -14px rgba(4, 107, 79, 0.5);
-        }
-        .es-loop-btn:hover { background-color: #03553f; box-shadow: 0 22px 44px -14px rgba(4, 107, 79, 0.6); }
-        .dark .es-loop-btn { background-color: #34d399; color: #080f0d; }
-        .dark .es-loop-btn:hover { background-color: #5fe0b0; }
-        .es-loop-band .es-loop-btn { background-color: #34d399; color: #080f0d; }
-        .es-loop-band .es-loop-btn:hover { background-color: #5fe0b0; }
-
-        .es-loop-hover:hover { border-color: rgba(4, 107, 79, 0.45); }
-        .dark .es-loop-hover:hover { border-color: rgba(52, 211, 153, 0.45); }
-        .es-loop-hover:hover .es-loop-hover-title,
-        .es-loop-hover:hover .es-loop-hover-arrow { color: #046b4f; }
-        .dark .es-loop-hover:hover .es-loop-hover-title,
-        .dark .es-loop-hover:hover .es-loop-hover-arrow { color: #34d399; }
-
         .es-loop-chip {
             display: inline-flex;
             align-items: center;
@@ -447,8 +243,6 @@
             color: #4a5551;
             font-size: 0.76rem;
             font-weight: 600;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
         }
         .dark .es-loop-chip {
             border-color: rgba(231, 238, 234, 0.16);
@@ -456,50 +250,12 @@
             color: #aebab4;
         }
 
-        /* Dot-nav tooltip, in the page's own inks. */
-        .es-loop-tip {
-            border: 1px solid rgba(16, 23, 20, 0.12);
-            background: #ffffff;
-            color: #101714;
-        }
-        .dark .es-loop-tip {
-            border-color: rgba(231, 238, 234, 0.12);
-            background: #101714;
-            color: #e7eeea;
-        }
-
         /* --- Shared-system recolors (brand blue by default) --- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(4, 107, 79, 0.12), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.12), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(52, 211, 153, 0.1), transparent 60%);
-        }
-        .es-dot:hover .es-dot-pip { background-color: rgba(4, 107, 79, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(52, 211, 153, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #046b4f; }
-        .dark .es-dot.is-active .es-dot-pip { background: #34d399; }
-
-        /* --- Focus rings. No border-radius here: setting it changes the
-               element's own shape on focus. Outlines already follow it. --- */
-        #es-loop-page a:focus-visible,
-        #es-loop-page summary:focus-visible,
-        #es-loop-page button:focus-visible,
-        #es-loop-page input:focus-visible {
-            outline: 2px solid #046b4f;
-            outline-offset: 3px;
-        }
-        .dark #es-loop-page a:focus-visible,
-        .dark #es-loop-page summary:focus-visible,
-        .dark #es-loop-page button:focus-visible,
-        .dark #es-loop-page input:focus-visible {
-            outline-color: #34d399;
-        }
-        .es-loop-band a:focus-visible,
-        .es-loop-band summary:focus-visible,
-        .es-loop-band button:focus-visible,
-        .es-loop-band input:focus-visible {
-            outline-color: #34d399 !important;
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.1), transparent 60%);
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -646,22 +402,9 @@
             ['The last Friday of the month', 'FREQ=MONTHLY;BYDAY=-1FR', 'No single setting for "last". Start on a fourth Friday, and in months with five Fridays, exclude the fourth and include the fifth.'],
         ];
 
-        $dotSections = [
-            ['top', 'Recurring events'],
-            ['unit', 'One event'],
-            ['shape', 'Frequency'],
-            ['guide', 'Patterns'],
-            ['length', 'End'],
-            ['gaps', 'Skip or add'],
-            ['turns', 'Tickets'],
-            ['out', 'Calendars'],
-            ['rest', 'Passes and copies'],
-            ['faq', 'Questions'],
-            ['claim', 'Start'],
-        ];
     @endphp
 
-    <div id="es-loop-page" class="es-loop-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: one loop, drawn on a continuous day rail            -->
@@ -677,27 +420,27 @@
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-[1fr_1.05fr]">
                 <div>
-                    <h1 class="es-balance es-loop-ink mb-8 text-[2.5rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.5rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
-                            <svg aria-hidden="true" class="h-5 w-5 text-[#046b4f] dark:text-[#34d399]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <svg aria-hidden="true" class="h-5 w-5 text-[#1f50dc] dark:text-[#95b3ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                             </svg>
-                            <span class="es-loop-muted text-sm font-medium tracking-wide">Scheduling recurring events</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">Scheduling recurring events</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Repeat it weekly, monthly or yearly.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">Set it <span class="es-loop-accent">once.</span></span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">Set it <span class="hp-accent">once.</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-loop-muted mb-10 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-10 max-w-xl text-lg sm:text-xl">
                         A recurring event is one event with a repeat rule. Repeat it daily, weekly on the days you tick, every other week, monthly by date or by weekday (the 2nd Tuesday), or yearly. End it never, on a date or after a number of occurrences, and skip or add dates. Every occurrence gets its own page, ticket count and check-in, and the scheduling is free on every plan.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col items-start gap-4 sm:flex-row">
-                        <a href="{{ route('marketing.docs.creating_events') }}#recurring" class="glass es-loop-ink group inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
+                        <a href="{{ route('marketing.docs.creating_events') }}#recurring" class="glass hp-ink group inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
                             Read the guide
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
-                        <a href="{{ app_url('/sign_up') }}" class="es-loop-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             Start for free
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -708,12 +451,12 @@
 
                 <!-- The rail. Six weeks, proportional, one date taken out. -->
                 <div class="es-fade-up es-d-4" data-reveal>
-                    <div class="es-loop-card p-6 sm:p-7">
+                    <div class="hp-tile p-6 sm:p-7">
                         <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                            <h2 class="es-loop-ink text-lg font-bold">Quiz Night</h2>
-                            <span class="es-loop-muted es-loop-num">Tue + Thu &middot; 19:30</span>
+                            <h2 class="hp-ink text-lg font-bold">Quiz Night</h2>
+                            <span class="hp-muted es-loop-num">Tue + Thu &middot; 19:30</span>
                         </div>
-                        <p class="es-loop-muted mb-5 text-sm">Weekly, no end date, one date skipped in week four.</p>
+                        <p class="hp-muted mb-5 text-sm">Weekly, no end date, one date skipped in week four.</p>
 
                         <div aria-hidden="true">
                             <div class="es-loop-weeks mb-1">
@@ -740,8 +483,8 @@
                             </div>
                         </div>
 
-                        <p class="es-loop-muted es-loop-hr mt-5 pt-4 text-xs">
-                            <span class="es-loop-ink font-semibold">{{ $heroDates }} occurrences on the calendar. One event behind them.</span>
+                        <p class="hp-muted es-loop-hr mt-5 pt-4 text-xs">
+                            <span class="hp-ink font-semibold">{{ $heroDates }} occurrences on the calendar. One event behind them.</span>
                             Change the time once and all {{ $heroDates }} move together.
                         </p>
                     </div>
@@ -769,41 +512,40 @@
     <!-- 2. One event, many occurrences (pinned dark band)            -->
     <!-- ============================================================ -->
     <section id="unit" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-loop-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                    <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">A recurring schedule</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">A recurring schedule</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        One event. <span class="es-loop-lit">Every occurrence.</span>
+                        One event. <span class="hp-lit">Every occurrence.</span>
                     </h2>
                 </div>
 
                 <div class="grid gap-6 md:grid-cols-3" data-reveal-group="110">
-                    <div class="es-loop-card p-6" data-reveal="panel">
-                        <p class="es-loop-tag mb-3">What you type</p>
-                        <h3 class="es-loop-ink mb-2 text-lg font-bold">
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">What you type</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">
                             <span data-count-to="1">1</span> event
                         </h3>
-                        <p class="es-loop-muted text-sm">A pattern, an end and any exceptions. Fifty-two Tuesdays typed by hand is fifty-two chances to mistype a time.</p>
+                        <p class="hp-muted text-sm">A pattern, an end and any exceptions. Fifty-two Tuesdays typed by hand is fifty-two chances to mistype a time.</p>
                     </div>
-                    <div class="es-loop-card p-6" data-reveal="panel">
-                        <p class="es-loop-tag mb-3">How often</p>
-                        <h3 class="es-loop-ink mb-2 text-lg font-bold">
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">How often</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">
                             <span data-count-to="6">6</span> patterns
                         </h3>
-                        <p class="es-loop-muted text-sm">Daily through yearly, with day-of-week ticks on the two weekly patterns and an interval of up to 52 weeks.</p>
+                        <p class="hp-muted text-sm">Daily through yearly, with day-of-week ticks on the two weekly patterns and an interval of up to 52 weeks.</p>
                     </div>
-                    <div class="es-loop-card p-6" data-reveal="panel">
-                        <p class="es-loop-tag mb-3">How it stops</p>
-                        <h3 class="es-loop-ink mb-2 text-lg font-bold">
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">How it stops</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">
                             <span data-count-to="3">3</span> ends
                         </h3>
-                        <p class="es-loop-muted text-sm">Never, on a date, or after a number of occurrences.</p>
+                        <p class="hp-muted text-sm">Never, on a date, or after a number of occurrences.</p>
                     </div>
                 </div>
             </div>
@@ -816,19 +558,18 @@
     <section id="shape" class="es-loop-ruled scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Frequency</p>
-                <h2 class="es-balance es-loop-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Daily, weekly, biweekly, <span class="es-loop-accent">monthly or yearly.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Frequency</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Daily, weekly, biweekly, <span class="hp-accent">monthly or yearly.</span>
                 </h2>
-                <p class="es-loop-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Six repeat options, measured on the same eight weeks so you can see what each one produces.
                 </p>
             </div>
 
-            <div class="es-loop-card p-5 sm:p-8" data-reveal="panel">
+            <div class="hp-tile p-5 sm:p-8" data-reveal="panel">
                 <table class="es-loop-table">
-                    <caption class="es-loop-muted mb-4 text-start text-xs">
+                    <caption class="hp-muted mb-4 text-start text-xs">
                         One eight-week window, 1 March to 25 April 2026, with the dates each pattern produces inside it.
                     </caption>
                     <thead>
@@ -841,12 +582,12 @@
                     <tbody>
                         @foreach ($patternRows as $row)
                             <tr>
-                                <th scope="row" class="es-loop-td es-loop-ink text-sm font-bold">
+                                <th scope="row" class="es-loop-td hp-ink text-sm font-bold">
                                     {{ $row['name'] }}
-                                    <span class="es-loop-muted es-loop-num block text-[0.66rem] font-normal">{{ $row['code'] }}</span>
+                                    <span class="hp-muted es-loop-num block text-[0.66rem] font-normal">{{ $row['code'] }}</span>
                                 </th>
-                                <td class="es-loop-td es-loop-muted hidden text-xs sm:table-cell">{{ $row['when'] }}</td>
-                                <td class="es-loop-td es-loop-ink es-loop-num text-end font-bold">{{ $row['hits'] }}</td>
+                                <td class="es-loop-td hp-muted hidden text-xs sm:table-cell">{{ $row['when'] }}</td>
+                                <td class="es-loop-td hp-ink es-loop-num text-end font-bold">{{ $row['hits'] }}</td>
                             </tr>
                             <tr>
                                 <td colspan="3" class="pb-4">
@@ -866,7 +607,7 @@
                 </table>
             </div>
 
-            <p class="es-loop-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
                 The day-of-week ticks appear for weekly and every N weeks (an interval from 2 to 52, so every other week is 2). Monthly and yearly take their day from the start date, so an event that starts on the second Tuesday keeps landing on the second Tuesday.
             </p>
         </div>
@@ -878,16 +619,15 @@
     <section id="guide" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Repeat patterns</p>
-                <h2 class="es-balance es-loop-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    How to set the pattern <span class="es-loop-accent">you have in mind.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Repeat patterns</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    How to set the pattern <span class="hp-accent">you have in mind.</span>
                 </h2>
             </div>
 
-            <div class="es-loop-card p-5 sm:p-8" data-reveal="panel">
+            <div class="hp-tile p-5 sm:p-8" data-reveal="panel">
                 <table class="es-loop-table">
-                    <caption class="es-loop-muted mb-4 text-start text-xs">
+                    <caption class="hp-muted mb-4 text-start text-xs">
                         Common patterns, as the iCalendar standard (RFC 5545) writes them in an RRULE, and as you set them here.
                     </caption>
                     <thead>
@@ -899,19 +639,19 @@
                     <tbody>
                         @foreach ($plainPatterns as [$plainSaid, $plainRule, $plainHere])
                             <tr>
-                                <th scope="row" class="es-loop-td es-loop-ink w-[45%] align-top text-sm font-bold">
+                                <th scope="row" class="es-loop-td hp-ink w-[45%] align-top text-sm font-bold">
                                     {{ $plainSaid }}
-                                    <code class="es-loop-muted es-loop-num mt-1 block text-[0.7rem] font-normal [overflow-wrap:anywhere]">{!! str_replace([';', ','], [';<wbr>', ',<wbr>'], e($plainRule)) !!}</code>
+                                    <code class="hp-muted es-loop-num mt-1 block text-[0.7rem] font-normal [overflow-wrap:anywhere]">{!! str_replace([';', ','], [';<wbr>', ',<wbr>'], e($plainRule)) !!}</code>
                                 </th>
-                                <td class="es-loop-td es-loop-muted align-top text-sm">{{ $plainHere }}</td>
+                                <td class="es-loop-td hp-muted align-top text-sm">{{ $plainHere }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
 
-            <p class="es-loop-muted mx-auto mt-6 max-w-3xl text-sm" data-reveal>
-                <span class="es-loop-ink font-semibold">One trap in the wording.</span>
+            <p class="hp-muted mx-auto mt-6 max-w-3xl text-sm" data-reveal>
+                <span class="hp-ink font-semibold">One trap in the wording.</span>
                 "Every third Tuesday" is every third week; "the third Tuesday" is once a month. And a monthly date of the 29th, 30th or 31st skips the months that do not have one, so a series meant to run every month is safer on the 28th or earlier, or on a weekday rule.
             </p>
         </div>
@@ -923,12 +663,11 @@
     <section id="length" class="es-loop-rule-y scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">End conditions</p>
-                <h2 class="es-balance es-loop-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    End it on a date, <span class="es-loop-accent">or after N occurrences.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">End conditions</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    End it on a date, <span class="hp-accent">or after N occurrences.</span>
                 </h2>
-                <p class="es-loop-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The same three choices Google Calendar gives you, on the same five weeks of Wednesdays.
                 </p>
             </div>
@@ -937,12 +676,12 @@
                 @foreach ($ends as [$endCode, $endName, $endBody, $endStop])
                     {{-- flex flex-col so the mt-auto below actually bites: the three bodies are
                          different lengths and the rails have to line up across the row. --}}
-                    <div class="es-loop-card flex flex-col p-6" data-reveal="panel">
+                    <div class="hp-tile flex flex-col p-6" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <h3 class="es-loop-ink text-lg font-bold">{{ $endName }}</h3>
+                            <h3 class="hp-ink text-lg font-bold">{{ $endName }}</h3>
                             <span class="es-loop-plan">Free</span>
                         </div>
-                        <p class="es-loop-muted mb-5 text-sm">{{ $endBody }}</p>
+                        <p class="hp-muted mb-5 text-sm">{{ $endBody }}</p>
 
                         <div class="mt-auto" aria-hidden="true">
                             <div class="es-loop-rail es-loop-rail-sm @if ($endStop === null) es-loop-rail-open @endif">
@@ -961,7 +700,7 @@
                                     <div class="es-loop-stop" style="left: {{ $endStop }}%;"></div>
                                 @endif
                             </div>
-                            <p class="es-loop-muted es-loop-num mt-2 text-[0.66rem]">{{ $endCode }}</p>
+                            <p class="hp-muted es-loop-num mt-2 text-[0.66rem]">{{ $endCode }}</p>
                         </div>
                     </div>
                 @endforeach
@@ -975,20 +714,19 @@
     <section id="gaps" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Exceptions</p>
-                <h2 class="es-balance es-loop-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Skip a date, <span class="es-loop-accent">or add one.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Exceptions</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Skip a date, <span class="hp-accent">or add one.</span>
                 </h2>
             </div>
 
             <div class="grid gap-6 lg:grid-cols-2" data-reveal-group="100">
-                <div class="es-loop-card flex flex-col p-6 sm:p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal="panel">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
-                        <h3 class="es-loop-ink text-lg font-bold">Exclude Dates</h3>
+                        <h3 class="hp-ink text-lg font-bold">Exclude Dates</h3>
                         <span class="es-loop-plan">Free</span>
                     </div>
-                    <p class="es-loop-muted mb-6 text-sm">
+                    <p class="hp-muted mb-6 text-sm">
                         Take out the bank holiday or the week the room is booked, and that date is simply absent: no struck-through row, no cancellation notice.
                     </p>
 
@@ -1020,12 +758,12 @@
                     </div>
                 </div>
 
-                <div class="es-loop-card flex flex-col p-6 sm:p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal="panel">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
-                        <h3 class="es-loop-ink text-lg font-bold">Include Dates</h3>
+                        <h3 class="hp-ink text-lg font-bold">Include Dates</h3>
                         <span class="es-loop-plan">Free</span>
                     </div>
-                    <p class="es-loop-muted mb-6 text-sm">
+                    <p class="hp-muted mb-6 text-sm">
                         Add a date the pattern would never produce, even past the end condition. If a date is in both lists, Exclude wins.
                     </p>
 
@@ -1066,20 +804,19 @@
     <section id="turns" class="es-loop-ruled es-loop-rule-t scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Recurring event ticketing</p>
-                <h2 class="es-balance es-loop-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Tickets per occurrence, <span class="es-loop-accent">not per series.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Recurring event ticketing</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Tickets per occurrence, <span class="hp-accent">not per series.</span>
                 </h2>
-                <p class="es-loop-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Ticket types are set once for the series, and each date sells from its own allowance. Next Thursday selling out does not close the one after it.
                 </p>
             </div>
 
             <div class="grid items-start gap-8 lg:grid-cols-[1.2fr_1fr]">
-                <div class="es-loop-card p-5 sm:p-7" data-reveal="panel">
+                <div class="hp-tile p-5 sm:p-7" data-reveal="panel">
                     <table class="es-loop-table">
-                        <caption class="es-loop-muted mb-4 text-start text-xs">
+                        <caption class="hp-muted mb-4 text-start text-xs">
                             One ticket type, quantity 40, on one recurring event. Each date counts down on its own.
                         </caption>
                         <thead>
@@ -1097,13 +834,13 @@
                                     $turnPct = (int) round($turnSold / $turnQty * 100);
                                 @endphp
                                 <tr>
-                                    <th scope="row" class="es-loop-td es-loop-ink es-loop-num font-bold">{{ $turnDate }}</th>
-                                    <td class="es-loop-td es-loop-ink es-loop-num text-end">{{ $turnSold }}</td>
+                                    <th scope="row" class="es-loop-td hp-ink es-loop-num font-bold">{{ $turnDate }}</th>
+                                    <td class="es-loop-td hp-ink es-loop-num text-end">{{ $turnSold }}</td>
                                     <td class="es-loop-td es-loop-num text-end">
                                         @if ($turnLeft === 0)
                                             <span class="es-loop-full">Full</span>
                                         @else
-                                            <span class="es-loop-muted">{{ $turnLeft }}</span>
+                                            <span class="hp-muted">{{ $turnLeft }}</span>
                                         @endif
                                     </td>
                                     <td class="es-loop-td hidden sm:table-cell">
@@ -1115,42 +852,42 @@
                             @endforeach
                         </tbody>
                     </table>
-                    <p class="es-loop-muted es-loop-hr mt-4 pt-4 text-xs">
+                    <p class="hp-muted es-loop-hr mt-4 pt-4 text-xs">
                         26 March is not a row: an Exclude Date took it out, so there is nothing to sell.
                     </p>
                 </div>
 
                 <div class="grid gap-4" data-reveal-group="90">
-                    <div class="es-loop-card p-6" data-reveal="panel">
-                        <p class="es-loop-tag mb-3">Per occurrence</p>
-                        <h3 class="es-loop-ink mb-3 text-lg font-bold">What each date has of its own</h3>
-                        <ul class="es-loop-muted space-y-2 text-sm">
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">Per occurrence</p>
+                        <h3 class="hp-ink mb-3 text-lg font-bold">What each date has of its own</h3>
+                        <ul class="hp-muted space-y-2 text-sm">
                             <li class="flex gap-2.5">
-                                <svg aria-hidden="true" class="mt-0.5 h-4 w-4 flex-none text-[#046b4f] dark:text-[#34d399]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <svg aria-hidden="true" class="mt-0.5 h-4 w-4 flex-none text-[#1f50dc] dark:text-[#95b3ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>Ticket inventory and registration capacity, counted from zero.</span>
                             </li>
                             <li class="flex gap-2.5">
-                                <svg aria-hidden="true" class="mt-0.5 h-4 w-4 flex-none text-[#046b4f] dark:text-[#34d399]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <svg aria-hidden="true" class="mt-0.5 h-4 w-4 flex-none text-[#1f50dc] dark:text-[#95b3ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>Check-in, counting only that date's arrivals.</span>
                             </li>
                             <li class="flex gap-2.5">
-                                <svg aria-hidden="true" class="mt-0.5 h-4 w-4 flex-none text-[#046b4f] dark:text-[#34d399]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <svg aria-hidden="true" class="mt-0.5 h-4 w-4 flex-none text-[#1f50dc] dark:text-[#95b3ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>A page of its own, so you can share the link to one Thursday.</span>
                             </li>
                         </ul>
                     </div>
 
-                    <div class="es-loop-card p-6" data-reveal="panel">
-                        <p class="es-loop-tag mb-3">Shared</p>
-                        <h3 class="es-loop-ink mb-3 text-lg font-bold">What the series owns</h3>
-                        <p class="es-loop-muted text-sm">
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">Shared</p>
+                        <h3 class="hp-ink mb-3 text-lg font-bold">What the series owns</h3>
+                        <p class="hp-muted text-sm">
                             The name, start time, length, description, venue and ticket types. Edit one and every date follows. A sold ticket keeps its date and takes the new time, and no notice goes out on its own, so write to those buyers yourself.
                         </p>
                     </div>
                 </div>
             </div>
 
-            <p class="es-loop-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 Free registration with a capacity limit is free on every plan, counted afresh for every date. Paid tickets are what {{ plan_price($proMonthly) }} a month opens, and Event Schedule takes zero platform fees on ticket sales on every plan.
             </p>
         </div>
@@ -1160,49 +897,48 @@
     <!-- 8. The series reaches other calendars (pinned dark band)     -->
     <!-- ============================================================ -->
     <section id="out" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-loop-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-25"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>08</span></div>
-                    <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Calendars</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Calendars</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Every occurrence, <span class="es-loop-lit">in your guests' calendars.</span>
+                        Every occurrence, <span class="hp-lit">in your guests' calendars.</span>
                     </h2>
                 </div>
 
                 <div class="grid gap-6 md:grid-cols-3" data-reveal-group="100">
-                    <div class="es-loop-card p-6" data-reveal="panel">
+                    <div class="hp-tile p-6" data-reveal="panel">
                         <div class="mb-2 flex flex-wrap items-center gap-2">
-                            <h3 class="es-loop-ink text-lg font-bold">The subscribe feed</h3>
+                            <h3 class="hp-ink text-lg font-bold">The subscribe feed</h3>
                             <span class="es-loop-plan">Free</span>
                         </div>
-                        <p class="es-loop-muted text-sm">Your schedule's iCal feed lists each occurrence as its own entry for the next 90 days, each linking to that date's page. Change the time or skip a date, and subscribers' calendars follow at their next refresh.</p>
+                        <p class="hp-muted text-sm">Your schedule's iCal feed lists each occurrence as its own entry for the next 90 days, each linking to that date's page. Change the time or skip a date, and subscribers' calendars follow at their next refresh.</p>
                     </div>
-                    <div class="es-loop-card p-6" data-reveal="panel">
+                    <div class="hp-tile p-6" data-reveal="panel">
                         <div class="mb-2 flex flex-wrap items-center gap-2">
-                            <h3 class="es-loop-ink text-lg font-bold">One date at a time</h3>
+                            <h3 class="hp-ink text-lg font-bold">One date at a time</h3>
                             <span class="es-loop-plan">Free</span>
                         </div>
-                        <p class="es-loop-muted text-sm">Every event page offers a download for the date somebody is looking at. It shares its identifier with the feed, so a calendar app updates the entry it already has.</p>
+                        <p class="hp-muted text-sm">Every event page offers a download for the date somebody is looking at. It shares its identifier with the feed, so a calendar app updates the entry it already has.</p>
                     </div>
-                    <div class="es-loop-card p-6" data-reveal="panel">
+                    <div class="hp-tile p-6" data-reveal="panel">
                         <div class="mb-2 flex flex-wrap items-center gap-2">
-                            <h3 class="es-loop-ink text-lg font-bold">Your own calendar</h3>
+                            <h3 class="hp-ink text-lg font-bold">Your own calendar</h3>
                             <span class="es-loop-plan">Free</span>
                         </div>
-                        <p class="es-loop-muted text-sm">Two-way sync with Google Calendar{{ outlook_sync_enabled() ? ', Outlook and Microsoft 365' : '' }}, or any CalDAV server, on every plan. It carries the event and brings edits back, but not a repeat rule: the feed is what lists every date.</p>
+                        <p class="hp-muted text-sm">Two-way sync with Google Calendar{{ outlook_sync_enabled() ? ', Outlook and Microsoft 365' : '' }}, or any CalDAV server, on every plan. It carries the event and brings edits back, but not a repeat rule: the feed is what lists every date.</p>
                     </div>
                 </div>
 
-                <div class="es-loop-card mt-6 p-6 sm:p-7" data-reveal="panel">
+                <div class="hp-tile mt-6 p-6 sm:p-7" data-reveal="panel">
                     <div class="grid items-center gap-6 lg:grid-cols-[1fr_1.1fr]">
                         <div>
-                            <h3 class="es-loop-ink mb-2 text-lg font-bold">Ninety days of one weekly series</h3>
-                            <p class="es-loop-muted text-sm">Two dates a week, one week skipped for a holiday: {{ $feedEntries }} entries in the feed, from one event.</p>
+                            <h3 class="hp-ink mb-2 text-lg font-bold">Ninety days of one weekly series</h3>
+                            <p class="hp-muted text-sm">Two dates a week, one week skipped for a holiday: {{ $feedEntries }} entries in the feed, from one event.</p>
                         </div>
                         <div aria-hidden="true">
                             @php $feedIndex = 0; @endphp
@@ -1240,9 +976,8 @@
     <section id="rest" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>09</span></div>
-                <p class="es-loop-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Once it is running</p>
-                <h2 class="es-balance es-loop-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Once it is running</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                     Season passes, copies and templates.
                 </h2>
             </div>
@@ -1250,15 +985,15 @@
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2" data-reveal-group="110">
                 <!-- 1 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-loop-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-loop-ink text-xl font-bold">One pass for the whole series</h3>
+                                <h3 class="hp-ink text-xl font-bold">One pass for the whole series</h3>
                                 <span class="es-loop-plan es-loop-plan-pro">Pro</span>
                             </div>
-                            <p class="es-loop-muted">
+                            <p class="hp-muted">
                                 A season pass covers every date of the series, once per date, sold beside the single tickets. Or give a pass a number of uses, so ten classes ride on one code. Advance booking, off until you switch it on, caps how many seats pass holders reserve on one date.
-                                <a href="{{ marketing_url('/features/passes') }}" class="es-loop-link font-medium hover:underline">How passes work</a>
+                                <a href="{{ marketing_url('/features/passes') }}" class="hp-link font-medium hover:underline">How passes work</a>
                             </p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
@@ -1268,13 +1003,13 @@
 
                 <!-- 2 -->
                 <div id="clone" class="es-bento group relative scroll-mt-24" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-loop-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-loop-ink text-xl font-bold">A series you can copy</h3>
+                                <h3 class="hp-ink text-xl font-bold">A series you can copy</h3>
                                 <span class="es-loop-plan">Free</span>
                             </div>
-                            <p class="es-loop-muted">Clone a recurring event and the pattern comes with it: frequency, interval, end condition and both date lists. Next term's class starts from this term's settings, not from an empty form.</p>
+                            <p class="hp-muted">Clone a recurring event and the pattern comes with it: frequency, interval, end condition and both date lists. Next term's class starts from this term's settings, not from an empty form.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1283,13 +1018,13 @@
 
                 <!-- 3: a full row, so the grid still ends on a filled corner -->
                 <div id="templates" class="es-bento group relative scroll-mt-24 md:col-span-2" data-reveal="panel" data-tilt="2.5">
-                    <div class="es-tilt-inner es-loop-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-loop-ink text-xl font-bold">It repeats, but not on a pattern</h3>
+                                <h3 class="hp-ink text-xl font-bold">It repeats, but not on a pattern</h3>
                                 <span class="es-loop-plan es-loop-plan-pro">Pro</span>
                             </div>
-                            <p class="es-loop-muted">A quiz night that moves around the month or a workshop you run whenever a room comes free: save it as a template and the next one starts from it, with its details, ticket types, add-ons, agenda and line-up, and the date left blank for you to set. Use a Template sits beside Add Event.</p>
+                            <p class="hp-muted">A quiz night that moves around the month or a workshop you run whenever a room comes free: save it as a template and the next one starts from it, with its details, ticket types, add-ons, agenda and line-up, and the date left blank for you to set. Use a Template sits beside Add Event.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1305,7 +1040,7 @@
     <section class="es-loop-rule-t py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <h2 class="es-balance es-loop-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal>
                     How to schedule a recurring event
                 </h2>
             </div>
@@ -1316,17 +1051,17 @@
                     ['02', 'Pick the end', 'Never, on a date, or after a number of occurrences.'],
                     ['03', 'Skip or add dates', 'Exclude the weeks you are off and include the one-offs the pattern would miss.'],
                 ] as [$stepNum, $stepTitle, $stepBody])
-                    <div class="es-loop-card p-7" data-reveal="panel">
-                        <div class="es-loop-accent es-loop-num mb-3 text-2xl font-black">{{ $stepNum }}</div>
-                        <h3 class="es-loop-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
-                        <p class="es-loop-muted text-sm leading-relaxed">{{ $stepBody }}</p>
+                    <div class="hp-tile p-7" data-reveal="panel">
+                        <div class="hp-accent es-loop-num mb-3 text-2xl font-black">{{ $stepNum }}</div>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $stepBody }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <p class="es-loop-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 Every field is described in the
-                <a href="{{ route('marketing.docs.creating_events') }}#recurring" class="es-loop-link font-semibold hover:underline">recurring events section of the Events guide</a>.
+                <a href="{{ route('marketing.docs.creating_events') }}#recurring" class="hp-link font-semibold hover:underline">recurring events section of the Events guide</a>.
             </p>
         </div>
     </section>
@@ -1338,7 +1073,7 @@
     <!-- ============================================================ -->
     <section class="es-loop-rule-t py-20">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-loop-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
             <div class="space-y-3" data-reveal-group="70">
                 <div data-reveal>
                     <x-feature-link-card
@@ -1398,7 +1133,7 @@
                 </div>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-loop-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 w-4 h-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1413,17 +1148,17 @@
     <!-- ============================================================ -->
     <section class="es-loop-rule-t py-16">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-loop-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Popular with</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Popular with</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-reveal-group="70">
                 @foreach ([
                     ['/for-bars', 'Bars', 'The quiz, the pub band and the Sunday roast, each on its own repeat.'],
                     ['/for-fitness-and-yoga', 'Fitness and Yoga', 'A weekly timetable where every class counts its own places.'],
                     ['/for-libraries', 'Libraries', 'Story time, the book club and the monthly talk on one calendar.'],
                 ] as [$popHref, $popName, $popBlurb])
-                    <a href="{{ marketing_url($popHref) }}" class="es-loop-hover es-loop-card group flex flex-col p-6 transition-all duration-200 hover:shadow-md" data-reveal>
-                        <span class="es-loop-hover-title es-loop-ink mb-2 font-bold transition-colors">For {{ $popName }}</span>
-                        <span class="es-loop-muted mb-4 text-sm">{{ $popBlurb }}</span>
-                        <span class="es-loop-hover-arrow es-loop-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] transition-colors">
+                    <a href="{{ marketing_url($popHref) }}" class="hp-lift hp-tile group flex flex-col p-6 transition-all duration-200 hover:shadow-md" data-reveal>
+                        <span class="hp-lift-title hp-ink mb-2 font-bold transition-colors">For {{ $popName }}</span>
+                        <span class="hp-muted mb-4 text-sm">{{ $popBlurb }}</span>
+                        <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] transition-colors">
                             Read more
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
@@ -1431,7 +1166,7 @@
                 @endforeach
             </div>
             <div class="mt-8 text-center">
-                <a href="{{ marketing_url('/use-cases') }}" class="es-loop-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/use-cases') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See all use cases
                     <svg aria-hidden="true" class="ml-1 w-4 h-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1449,24 +1184,23 @@
     <section id="faq" class="es-loop-rule-t scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <div class="es-loop-mark mb-6" data-reveal aria-hidden="true"><span>10</span></div>
-                <h2 class="es-balance es-loop-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-loop-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     What people ask before they put a regular event on a repeat schedule.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-loop-hover es-loop-card group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-loop-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-loop-accent es-loop-num flex-none font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-loop-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-loop-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-lift hp-tile group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent es-loop-num flex-none font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-loop-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1478,7 +1212,7 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-loop-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                     <div class="absolute inset-x-8 bottom-8 opacity-50" style="mask-image: linear-gradient(to right, transparent, black 14%, black 86%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, black 14%, black 86%, transparent);">
@@ -1500,11 +1234,11 @@
                     </div>
                 </div>
                 <div class="relative z-10">
-                    <p class="es-loop-tag mb-4">Free forever</p>
+                    <p class="hp-label mb-4">Free forever</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        Set the repeat once. <span class="es-loop-lit">Stop retyping Tuesdays.</span>
+                        Set the repeat once. <span class="hp-lit">Stop retyping Tuesdays.</span>
                     </h2>
-                    <p class="mx-auto mb-10 max-w-2xl text-lg text-gray-300">
+                    <p class="mx-auto mb-10 max-w-2xl text-lg hp-muted">
                         Repeat patterns, end conditions and date exceptions are free forever, as is free registration on every date. {{ plan_price($proMonthly) }} a month lets you charge for a seat, with no platform fee on either plan.
                     </p>
 
@@ -1513,9 +1247,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-400 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-loop-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get started free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1526,26 +1260,13 @@
                         </a>
                     </div>
 
-                    <p class="mt-6 text-sm text-gray-400">No credit card required</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-loop-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <x-marketing.related-pages />

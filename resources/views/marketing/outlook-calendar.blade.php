@@ -18,144 +18,22 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For-outlook-calendar "The Meeting Request" styles.
-
-           THE CONCEPT IS THE DOCUMENT, NOT THE ARROWS. Everyone inside
-           Microsoft 365 knows one object cold: the meeting request.
-           Subject, When, Where, a body, a sensitivity, sometimes a Teams
-           join link. That object is literally what this integration
-           builds - MicrosoftCalendarService::buildEventPayload() writes
-           subject / start / end / timeZone / location / body /
-           sensitivity, and the inbound delta reads the same fields back.
-           So the page is laid out AS the request: a header block in the
-           hero, a header block again for what arrives, and every section
-           eyebrow is a field name.
-
-           ANTI-COLLISION, and this is binding:
-           - /features/calendar-sync owns "The Round Trip": an itinerary
-             with two LEGS, a printed ticket stub, and blue-outbound /
-             teal-return as a two-hue direction code. This page must not
-             restate that. So there is NO second hue here at all:
-             direction is carried by LABELS and by the mono field names,
-             never by colour. One accent, structure does the work.
-           - /google-calendar HAS BEEN REBUILT (an earlier note here said
-             it was still first-wave; that was stale). It is now "The
-             Invitation" and its signature object, .es-invite-note, is
-             ALSO a pinned field-by-field card. Two sibling sync pages
-             cannot carry the same object, so the separation is: that one
-             is the HUMAN card (a calendar entry as a guest would read
-             it, blue margin notes naming the source field), this one is
-             the WIRE payload (a real Graph endpoint in the header strip,
-             a mono field column, and the ANSWER ROW that only Outlook
-             has - a meeting request is answered, and the answer here is
-             the schedule's sync direction). Do not add margin-source
-             notes, a stamp eyebrow, a marquee of chips or a "distribution
-             list" section: those are /google-calendar's.
-           - Per-member calendar sync is GOOGLE ONLY (Event::
-             dispatchCalendarSync only loops getMembersWithCalendarSync()
-             for Google), so this page never claims it.
-
-           COLOUR: the page keeps its existing Outlook-blue family, but
-           uses the DARKER end of it in light mode. #0078d4 measures only
-           4.41 on white and would fail AA as body ink, so light mode
-           runs on #005a9e (7.10 on white, 6.44 on the page ground) and
-           dark mode on the Windows accent #4cc2ff (9.82 on #080b11).
-           NO GRADIENT HEADING TEXT anywhere: a gradient is scored at
-           every stop, and a bright Outlook blue stop on a light ground
-           is the standard failure in this codebase. Solid accent words
-           only.
-
-           NEVER use text-gray-500 on this ground - #6b7280 measures
-           about 4.4 on #f1f4f9. Use .es-req-muted (6.96 light,
-           7.71 dark).
-
-           FIXED PHYSICAL OBJECTS, pinned and verified with the
-           verifier's --bands flag:
-           - .es-req-doc, the request itself. A request looks the same
-             whichever client opened it, so it renders IDENTICALLY with
-             `.dark` on and off. Nothing inside it may use a `dark:`
-             utility or a shared class that carries its own `.dark` rule,
-             hence its own label / value / note / foot inks. It is a
-             white surface, so muted text inside it is measured against
-             WHITE (gray-400 on white is 2.43 and is never used here).
-           - .es-req-band, the always-dark bands. They re-ink
-             .grid-overlay, .animate-shimmer and .es-claim:focus-within
-             AFTER the base rules. Deliberately no .es-aurora inside a
-             band: the shared rule flips its opacity with the colour mode
-             and would break the pin.
-
-           BLADE RULE for this block: never use @supports probes here. A
-           "#" hex inside a parenthesized at-rule condition breaks Blade
-           compilation of every later parenthesized directive.
-           ============================================================== */
-
-        /* --- Ground and ink --- */
-        .es-req-page { background-color: #f1f4f9; color: #0f1622; }
-        .dark .es-req-page { background-color: #080b11; color: #e7edf5; }
-        .es-req-ink { color: #0f1622; }
-        .dark .es-req-ink { color: #e7edf5; }
-        .es-req-muted { color: #4a5462; }
-        .dark .es-req-muted { color: #98a3b2; }
-        .es-req-accent { color: #005a9e; }
-        .dark .es-req-accent { color: #4cc2ff; }
-        /* Always-lit accent, for the fixed-dark bands in both colour modes. */
-        .es-req-lit { color: #4cc2ff; }
-
         .es-req-rule { border-top: 1px solid rgba(15, 22, 34, 0.1); }
         .dark .es-req-rule { border-top-color: rgba(231, 237, 245, 0.1); }
-
-        /* --- The mono voice: field names, tokens, endpoints --- */
-        .es-req-tag {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 0.72rem;
-            font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: #4a5462;
-        }
-        .dark .es-req-tag { color: #98a3b2; }
-
-        .es-req-mark {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            padding: 0.3rem 0.8rem;
-            border-radius: 0.3rem;
-            border: 1px solid rgba(15, 22, 34, 0.16);
-            background: #ffffff;
-            color: #0f1622;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 0.72rem;
-            font-weight: 800;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-        }
-        .dark .es-req-mark { border-color: rgba(231, 237, 245, 0.18); background: rgba(231, 237, 245, 0.05); color: #e7edf5; }
-        .es-req-mark::before {
-            content: "";
-            width: 2px;
-            align-self: stretch;
-            border-radius: 1px;
-            background: #005a9e;
-        }
-        .dark .es-req-mark::before { background: #4cc2ff; }
 
         .es-req-token {
             display: inline-flex;
             align-self: flex-start;
             padding: 0.16rem 0.45rem;
             border-radius: 0.25rem;
-            border: 1px solid rgba(0, 90, 158, 0.35);
-            color: #005a9e;
+            border: 1px solid rgba(31, 80, 220, 0.35);
+            color: #1f50dc;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
             white-space: nowrap;
         }
-        .dark .es-req-token { border-color: rgba(76, 194, 255, 0.4); color: #4cc2ff; }
+        .dark .es-req-token { border-color: rgba(149, 179, 255, 0.4); color: #95b3ff; }
 
         .es-req-chip {
             display: inline-flex;
@@ -171,14 +49,6 @@
             letter-spacing: 0.04em;
         }
         .dark .es-req-chip { border-color: rgba(231, 237, 245, 0.16); background: rgba(231, 237, 245, 0.05); color: #b0bac6; }
-
-        /* --- Cards --- */
-        .es-req-card {
-            border: 1px solid rgba(15, 22, 34, 0.12);
-            border-radius: 1rem;
-            background: #ffffff;
-        }
-        .dark .es-req-card { border-color: rgba(231, 237, 245, 0.12); background: rgba(231, 237, 245, 0.04); }
 
         .es-req-caution {
             border: 1px solid rgba(15, 22, 34, 0.3);
@@ -205,7 +75,7 @@
             bottom: 0;
             inset-inline-start: 0;
             width: 3px;
-            background: #005a9e;
+            background: #1f50dc;
         }
         .es-req-doc-head {
             display: flex;
@@ -221,9 +91,7 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.7rem;
             font-weight: 800;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
-            color: #005a9e;
+            color: #1f50dc;
         }
         .es-req-doc-path {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -245,8 +113,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
             color: #5b6572;
         }
         .es-req-value { margin: 0; font-weight: 600; color: #0f1622; }
@@ -267,8 +133,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
             color: #5b6572;
         }
         .es-req-answer {
@@ -284,9 +148,9 @@
             white-space: nowrap;
         }
         .es-req-answer-on {
-            border-color: rgba(0, 90, 158, 0.45);
+            border-color: rgba(31, 80, 220, 0.45);
             background: #eef4fa;
-            color: #005a9e;
+            color: #1f50dc;
             font-weight: 800;
             box-shadow: inset 0 2px 4px rgba(15, 22, 34, 0.08);
         }
@@ -304,13 +168,11 @@
             gap: 0.35rem;
             padding: 0.15rem 0.5rem;
             border-radius: 0.25rem;
-            border: 1px solid rgba(0, 90, 158, 0.35);
-            color: #005a9e;
+            border: 1px solid rgba(31, 80, 220, 0.35);
+            color: #1f50dc;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.66rem;
             font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
         }
         @media (min-width: 640px) {
             .es-req-row { grid-template-columns: 9rem 1fr; }
@@ -358,15 +220,13 @@
             gap: 0.3rem 1.1rem;
             align-items: start;
             padding-inline-start: 0.9rem;
-            border-inline-start: 2px solid rgba(76, 194, 255, 0.35);
+            border-inline-start: 2px solid rgba(149, 179, 255, 0.35);
         }
         .es-req-rung-key {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.74rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: #4cc2ff;
+            color: #95b3ff;
         }
         .es-req-ping {
             position: relative;
@@ -375,14 +235,14 @@
             height: 0.5rem;
             margin-inline-end: 0.4rem;
             border-radius: 9999px;
-            background: #4cc2ff;
+            background: #95b3ff;
         }
         .es-req-ping::after {
             content: "";
             position: absolute;
             inset: 0;
             border-radius: 9999px;
-            background: #4cc2ff;
+            background: #95b3ff;
             animation: es-req-ping 2.4s ease-out infinite;
         }
         @keyframes es-req-ping {
@@ -416,11 +276,6 @@
                so the page has to put them back. --- */
         .es-req-list { padding-inline-start: 1.15rem; list-style: disc outside; }
 
-        /* --- Dot-nav tooltip. Its own rule because dark:bg-[#12161d] is an
-               arbitrary value that is not in the built bundle. --- */
-        .es-req-tip { background: #ffffff; color: #374151; border-color: rgba(15, 22, 34, 0.14); }
-        .dark .es-req-tip { background: #12161d; color: #d1d5db; border-color: rgba(231, 237, 245, 0.14); }
-
         /* --- The record table --- */
         .es-req-table { width: 100%; border-collapse: collapse; }
         .es-req-table th,
@@ -439,8 +294,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
             color: #4a5462;
         }
         .dark .es-req-th { color: #98a3b2; }
@@ -452,101 +305,19 @@
             flex: none;
             padding: 0.1rem 0.45rem;
             border-radius: 0.25rem;
-            border: 1px solid rgba(0, 90, 158, 0.4);
-            color: #005a9e;
+            border: 1px solid rgba(31, 80, 220, 0.4);
+            color: #1f50dc;
             font-size: 0.62rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
         }
-        .dark .es-req-plan { border-color: rgba(76, 194, 255, 0.42); color: #4cc2ff; }
-        .es-req-plan-pro { border-color: rgba(15, 22, 34, 0.35); color: #0f1622; }
-        .dark .es-req-plan-pro { border-color: rgba(231, 237, 245, 0.38); color: #e7edf5; }
-
-        /* --- Buttons and links --- */
-        .es-req-btn {
-            background-color: #005a9e;
-            color: #ffffff;
-            box-shadow: 0 18px 36px -14px rgba(0, 90, 158, 0.5);
-        }
-        .es-req-btn:hover { background-color: #00456f; box-shadow: 0 22px 44px -14px rgba(0, 90, 158, 0.6); }
-        .dark .es-req-btn { background-color: #4cc2ff; color: #08111a; }
-        .dark .es-req-btn:hover { background-color: #7ad2ff; }
-
-        .es-req-link { color: #005a9e; }
-        .es-req-link:hover { color: #0f1622; }
-        .dark .es-req-link { color: #4cc2ff; }
-        .dark .es-req-link:hover { color: #e7edf5; }
-
-        .es-req-hover:hover { border-color: rgba(0, 90, 158, 0.45); }
-        .dark .es-req-hover:hover { border-color: rgba(76, 194, 255, 0.45); }
-        .es-req-hover:hover .es-req-hover-title,
-        .es-req-hover:hover .es-req-hover-arrow { color: #005a9e; }
-        .dark .es-req-hover:hover .es-req-hover-title,
-        .dark .es-req-hover:hover .es-req-hover-arrow { color: #4cc2ff; }
-
-        /* ==============================================================
-           FIXED-DARK BANDS. Same object in both colour modes, so every
-           shared class that carries its own `.dark` rule is re-inked here.
-           ============================================================== */
-        .es-req-band {
-            background-color: #0a0f16;
-            background-image: radial-gradient(120% 100% at 50% 0%, #101a25 0%, #0b1219 55%, #05080c 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(231, 237, 245, 0.05);
-        }
-        .es-req-band .es-req-muted { color: #98a3b2; }
-        .es-req-band .es-req-tag { color: #4cc2ff; }
-        .es-req-band .es-req-card { border-color: rgba(231, 237, 245, 0.14); background: rgba(231, 237, 245, 0.05); }
-        .es-req-band .es-req-mark { border-color: rgba(231, 237, 245, 0.18); background: rgba(231, 237, 245, 0.05); color: #e7edf5; }
-        .es-req-band .es-req-mark::before { background: #4cc2ff; }
-        .es-req-band .es-req-btn { background-color: #4cc2ff; color: #08111a; }
-        .es-req-band .es-req-btn:hover { background-color: #7ad2ff; }
-        .es-req-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(231, 237, 245, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(231, 237, 245, 0.05) 1px, transparent 1px);
-        }
-        .es-req-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-req-band .es-claim:focus-within {
-            border-color: rgba(76, 194, 255, 0.75);
-            box-shadow: 0 0 0 4px rgba(76, 194, 255, 0.22);
-        }
+        .dark .es-req-plan { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; }
 
         /* --- Shared-system recolours (brand blue by default) --- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(0, 90, 158, 0.12), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.12), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(76, 194, 255, 0.1), transparent 60%);
-        }
-        .es-dot:hover .es-dot-pip { background-color: rgba(0, 90, 158, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(76, 194, 255, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #005a9e; }
-        .dark .es-dot.is-active .es-dot-pip { background: #4cc2ff; }
-
-        /* --- Focus rings. No border-radius here: setting it changes the
-               element's own shape on focus. Outlines already follow it. --- */
-        #es-req-page a:focus-visible,
-        #es-req-page summary:focus-visible,
-        #es-req-page input:focus-visible,
-        #es-req-page button:focus-visible {
-            outline: 2px solid #005a9e;
-            outline-offset: 3px;
-        }
-        .dark #es-req-page a:focus-visible,
-        .dark #es-req-page summary:focus-visible,
-        .dark #es-req-page input:focus-visible,
-        .dark #es-req-page button:focus-visible {
-            outline-color: #4cc2ff;
-        }
-        .es-req-band a:focus-visible,
-        .es-req-band summary:focus-visible,
-        .es-req-band input:focus-visible,
-        .es-req-band button:focus-visible {
-            outline-color: #4cc2ff !important;
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.1), transparent 60%);
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -658,43 +429,18 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The request'],
-            ['record', 'One record'],
-            ['direction', 'Direction'],
-            ['accounts', 'Which Outlook'],
-            ['fields', 'The fields'],
-            ['teams', 'Teams'],
-            ['delivery', 'Delivery'],
-            ['cancelled', 'Cancelled'],
-            ['inbound', 'Inbound'],
-            ['feed', 'The feed'],
-            ['share', 'Sharing'],
-            ['how-it-works', 'Connecting'],
-            ['fix', 'Troubleshooting'],
-            ['faq', 'Questions'],
-            ['claim', 'Connect'],
-        ];
     @endphp
 
-    <div id="es-req-page" class="es-req-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the request itself                                  -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero noise relative flex min-h-[calc(88svh-4rem)] scroll-mt-24 items-center overflow-hidden py-16">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 28% 68%, rgba(0, 90, 158, 0.28), rgba(0, 90, 158, 0) 65%);"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 74% 30%, rgba(76, 194, 255, 0.18), rgba(76, 194, 255, 0) 65%);"></div>
-            <div class="es-spot absolute inset-0"></div>
-            <div class="es-rays absolute inset-0"></div>
-            <div class="grid-pattern absolute inset-0 bg-[size:60px_60px]"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
                 <div>
-                    <h1 class="es-balance es-req-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
                             <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 23 23" xmlns="http://www.w3.org/2000/svg">
                                 <path fill="#f25022" d="M1 1h10v10H1z"/>
@@ -702,13 +448,13 @@
                                 <path fill="#00a4ef" d="M1 12h10v10H1z"/>
                                 <path fill="#ffb900" d="M12 12h10v10H12z"/>
                             </svg>
-                            <span class="es-req-muted text-sm font-medium tracking-wide">Outlook calendar sync for Microsoft 365</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">Outlook calendar sync for Microsoft 365</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Every event you publish</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">is an Outlook <span class="es-req-accent">meeting request.</span></span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">is an Outlook <span class="hp-accent">meeting request.</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-req-muted mb-8 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-8 max-w-xl text-lg sm:text-xl">
                         Subject, when, where, a body, sometimes a Teams link. Outlook already has a format for this, and Event Schedule writes it when you save an event and reads it when you edit one in Outlook.
                     </p>
 
@@ -724,7 +470,7 @@
                             See how it connects
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-y-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                         </a>
-                        <a href="{{ app_url('/sign_up') }}" class="es-req-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             Get started free
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -773,41 +519,40 @@
     <!-- 2. One record, two clients (fixed-dark band)                 -->
     <!-- ============================================================ -->
     <section id="record" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-req-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-req-mark mb-6" data-reveal aria-hidden="true"><span>Record</span></div>
-                    <p class="es-req-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The unit</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The unit</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Not two calendars. <span class="es-req-lit">One record, two clients.</span>
+                        Not two calendars. <span class="hp-lit">One record, two clients.</span>
                     </h2>
                 </div>
 
                 <div class="grid gap-6 md:grid-cols-3" data-reveal-group="110">
-                    <div class="es-req-card p-6" data-reveal="panel">
-                        <p class="es-req-tag mb-3">Here</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">Here</p>
                         <h3 class="mb-2 text-lg font-bold text-white">The event</h3>
-                        <p class="es-req-muted text-sm">Name, date, duration, venue, description, visibility, tickets. The thing your audience sees on your public page.</p>
+                        <p class="hp-muted text-sm">Name, date, duration, venue, description, visibility, tickets. The thing your audience sees on your public page.</p>
                     </div>
-                    <div class="es-req-card p-6" data-reveal="panel">
-                        <p class="es-req-tag mb-3">There</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">There</p>
                         <h3 class="mb-2 text-lg font-bold text-white">The calendar item</h3>
-                        <p class="es-req-muted text-sm">One item on the Outlook calendar you picked, in the schedule timezone, marked private when the event is unlisted.</p>
+                        <p class="hp-muted text-sm">One item on the Outlook calendar you picked, in the schedule timezone, marked private when the event is unlisted.</p>
                     </div>
-                    <div class="es-req-card p-6" data-reveal="panel">
-                        <p class="es-req-tag mb-3">Between</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">Between</p>
                         <h3 class="mb-2 text-lg font-bold text-white">The mapping</h3>
-                        <p class="es-req-muted text-sm">A row tying the Outlook item back to the event. It is the reason a second save is an edit rather than a duplicate.</p>
+                        <p class="hp-muted text-sm">A row tying the Outlook item back to the event. It is the reason a second save is an edit rather than a duplicate.</p>
                     </div>
                 </div>
 
-                <p class="es-req-muted mx-auto mt-10 max-w-2xl text-center" data-reveal>
+                <p class="hp-muted mx-auto mt-10 max-w-2xl text-center" data-reveal>
                     Everything below is that record, read from one side or the other.
-                    <a href="#fields" class="es-req-lit inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
+                    <a href="#fields" class="hp-lit inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
                         See the fields
                         <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                     </a>
@@ -822,12 +567,11 @@
     <section id="direction" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-req-mark mb-6" data-reveal aria-hidden="true"><span>Response</span></div>
-                <p class="es-req-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Sync direction</p>
-                <h2 class="es-balance es-req-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    A request gets <span class="es-req-accent">one answer.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Sync direction</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    A request gets <span class="hp-accent">one answer.</span>
                 </h2>
-                <p class="es-req-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Outlook answers an invitation with one choice from a short list. The answer row on the request at the top of this page is that choice, and these four are the whole list.
                 </p>
             </div>
@@ -836,26 +580,26 @@
                 @foreach ($directions as [$dirName, $dirToken, $dirBody, $dirOn])
                     <div class="es-req-seg @if ($dirOn) es-req-seg-on @endif">
                         <span class="es-req-token">{{ $dirToken }}</span>
-                        <h3 class="es-req-ink text-lg font-bold">{{ $dirName }}</h3>
-                        <p class="es-req-muted text-sm">{{ $dirBody }}</p>
+                        <h3 class="hp-ink text-lg font-bold">{{ $dirName }}</h3>
+                        <p class="hp-muted text-sm">{{ $dirBody }}</p>
                     </div>
                 @endforeach
             </div>
 
             <div class="mt-8 grid gap-6 md:grid-cols-2" data-reveal-group="90">
-                <div class="es-req-card p-7" data-reveal="panel">
+                <div class="hp-tile p-7" data-reveal="panel">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
-                        <h3 class="es-req-ink text-lg font-bold">One account, per schedule</h3>
+                        <h3 class="hp-ink text-lg font-bold">One account, per schedule</h3>
                         <span class="es-req-plan">Free</span>
                     </div>
-                    <p class="es-req-muted text-sm">The schedule owner connects the Microsoft account, and the sync runs on that account. The calendar and the direction belong to the schedule, so a second schedule can point at a different Outlook calendar entirely.</p>
+                    <p class="hp-muted text-sm">The schedule owner connects the Microsoft account, and the sync runs on that account. The calendar and the direction belong to the schedule, so a second schedule can point at a different Outlook calendar entirely.</p>
                 </div>
-                <div class="es-req-card p-7" data-reveal="panel">
+                <div class="hp-tile p-7" data-reveal="panel">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
-                        <h3 class="es-req-ink text-lg font-bold">Or one event by hand</h3>
+                        <h3 class="hp-ink text-lg font-bold">Or one event by hand</h3>
                         <span class="es-req-plan">Free</span>
                     </div>
-                    <p class="es-req-muted text-sm">Answer to Outlook or both ways and every saved event also carries a Calendar sync line at the end of its Listing tab. It says whether that event is in Outlook and why not, and offers Sync Now to push it across on demand or Remove to take that one back out, without changing what the schedule does with the rest.</p>
+                    <p class="hp-muted text-sm">Answer to Outlook or both ways and every saved event also carries a Calendar sync line at the end of its Listing tab. It says whether that event is in Outlook and why not, and offers Sync Now to push it across on demand or Remove to take that one back out, without changing what the schedule does with the rest.</p>
                 </div>
             </div>
         </div>
@@ -878,17 +622,16 @@
     <section id="accounts" class="es-req-rule scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-req-mark mb-6" data-reveal aria-hidden="true"><span>Accounts</span></div>
-                <p class="es-req-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Which Outlook do you have?</p>
-                <h2 class="es-balance es-req-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Outlook is the program. <span class="es-req-accent">The account decides.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Which Outlook do you have?</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Outlook is the program. <span class="hp-accent">The account decides.</span>
                 </h2>
-                <p class="es-req-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Outlook can show calendars from several places at once, and only some of them are Outlook's own. The sync connects to Microsoft's cloud through Microsoft Graph, so the question is not which app you open but where the calendar is stored. Look at the account name above the calendar in Outlook's list, then find it here.
                 </p>
             </div>
 
-            <div class="es-req-card overflow-x-auto p-5 sm:p-7" data-reveal="panel">
+            <div class="hp-tile overflow-x-auto p-5 sm:p-7" data-reveal="panel">
                 <table class="es-req-table">
                     <caption class="sr-only">Which kinds of calendar shown in Outlook the Outlook sync can reach, and what to use for the others</caption>
                     <thead>
@@ -902,8 +645,8 @@
                         @foreach ($accounts as [$aWhere, $aAnswer, $aWhy])
                             <tr>
                                 <th scope="row" class="text-sm">{{ $aWhere }}</th>
-                                <td class="es-req-ink text-sm font-semibold">{{ $aAnswer }}</td>
-                                <td class="es-req-muted text-sm">{{ $aWhy }}</td>
+                                <td class="hp-ink text-sm font-semibold">{{ $aAnswer }}</td>
+                                <td class="hp-muted text-sm">{{ $aWhy }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -911,25 +654,25 @@
             </div>
 
             <div class="mt-6 grid gap-6 md:grid-cols-2" data-reveal-group="90">
-                <div class="es-req-card p-6" data-reveal="panel">
-                    <h3 class="es-req-ink text-base font-bold">Connecting a work account</h3>
-                    <p class="es-req-muted mt-2 text-sm leading-relaxed">
+                <div class="hp-tile p-6" data-reveal="panel">
+                    <h3 class="hp-ink text-base font-bold">Connecting a work account</h3>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
                         Microsoft asks you to let Event Schedule read and write your calendars and to stay connected. Many organizations switch off the right to approve apps for yourself, and then Microsoft shows a Need admin approval screen instead. That is your IT team's setting, not a fault: ask them to approve the app for the calendar permission, then connect again.
                     </p>
                 </div>
-                <div class="es-req-card p-6" data-reveal="panel">
-                    <h3 class="es-req-ink text-base font-bold">Only your own calendars</h3>
-                    <p class="es-req-muted mt-2 text-sm leading-relaxed">
+                <div class="hp-tile p-6" data-reveal="panel">
+                    <h3 class="hp-ink text-base font-bold">Only your own calendars</h3>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
                         The permission is delegated, so the sync acts as you and reaches only what your own account can reach, never every calendar in the organization. To put the schedule in front of colleagues, sync it to a calendar of yours and share that calendar from Outlook, as described further down.
                     </p>
                 </div>
             </div>
 
-            <p class="es-req-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 Not on Microsoft at all? The same two-way sync runs on
-                <x-link :href="marketing_url('/google-calendar')" class="es-req-link font-medium">Google Calendar</x-link>
+                <x-link :href="marketing_url('/google-calendar')" class="hp-link font-medium">Google Calendar</x-link>
                 and on any
-                <x-link :href="marketing_url('/caldav')" class="es-req-link font-medium">CalDAV</x-link>
+                <x-link :href="marketing_url('/caldav')" class="hp-link font-medium">CalDAV</x-link>
                 server.
             </p>
         </div>
@@ -941,17 +684,16 @@
     <section id="fields" class="es-req-rule scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-req-mark mb-6" data-reveal aria-hidden="true"><span>Fields</span></div>
-                <p class="es-req-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The payload</p>
-                <h2 class="es-balance es-req-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Field by field, <span class="es-req-accent">both ways.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The payload</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Field by field, <span class="hp-accent">both ways.</span>
                 </h2>
-                <p class="es-req-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     No mystery mapping. This is the request Event Schedule sends, and what it takes back out of one that arrives.
                 </p>
             </div>
 
-            <div class="es-req-card overflow-x-auto p-5 sm:p-7" data-reveal="panel">
+            <div class="hp-tile overflow-x-auto p-5 sm:p-7" data-reveal="panel">
                 <table class="es-req-table">
                     <caption class="sr-only">How each meeting request field maps to an Event Schedule event, outbound and inbound</caption>
                     <thead>
@@ -965,15 +707,15 @@
                         @foreach ($record as [$rField, $rOut, $rIn])
                             <tr>
                                 <th scope="row" class="text-sm">{{ $rField }}</th>
-                                <td class="es-req-muted text-sm">{{ $rOut }}</td>
-                                <td class="es-req-muted text-sm">{{ $rIn }}</td>
+                                <td class="hp-muted text-sm">{{ $rOut }}</td>
+                                <td class="hp-muted text-sm">{{ $rIn }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
 
-            <p class="es-req-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 Sync is per event, not per date: a recurring event crosses as one Outlook item. Every individual date is covered by the published feed further down this page.
             </p>
         </div>
@@ -986,32 +728,31 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-start gap-12 lg:grid-cols-2">
                 <div>
-                    <div class="es-req-mark mb-6" data-reveal aria-hidden="true"><span>Online meeting</span></div>
-                    <p class="es-req-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Microsoft Teams</p>
-                    <h2 class="es-balance es-req-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                        The one platform we <span class="es-req-accent">name.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Microsoft Teams</p>
+                    <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                        The one platform we <span class="hp-accent">name.</span>
                     </h2>
-                    <p class="es-req-muted mb-5 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-5 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         An online event in Event Schedule carries a single link field, and that is deliberate: there are no streaming integrations to configure and nothing to break when a platform changes its API. Teams is the exception, and it arrives through this sync rather than through a settings page of its own.
                     </p>
-                    <p class="es-req-muted" data-reveal style="--reveal-delay: 0.2s;">
+                    <p class="hp-muted" data-reveal style="--reveal-delay: 0.2s;">
                         Turn the toggle on and an online event synced to Outlook from a work or school account gets a Teams meeting created with it. The join link is written into the event link field while that field is still empty, so your public page has it too.
-                        <a href="{{ marketing_url('/features/online-events') }}" class="es-req-link font-medium hover:underline">How online events work</a>
+                        <a href="{{ marketing_url('/features/online-events') }}" class="hp-link font-medium hover:underline">How online events work</a>
                     </p>
                 </div>
 
-                <div class="es-req-card p-7" data-reveal="panel">
+                <div class="hp-tile p-7" data-reveal="panel">
                     <div class="mb-5 flex flex-wrap items-center gap-2">
-                        <h3 class="es-req-ink text-lg font-bold">The exact conditions</h3>
+                        <h3 class="hp-ink text-lg font-bold">The exact conditions</h3>
                         <span class="es-req-plan">Free</span>
                     </div>
                     <dl>
                         @foreach ($teamsRules as [$tKey, $tValue, $tNote])
                             <div class="es-req-terms">
-                                <dt class="es-req-tag">{{ $tKey }}</dt>
+                                <dt class="hp-label">{{ $tKey }}</dt>
                                 <dd class="m-0">
-                                    <span class="es-req-ink font-semibold">{{ $tValue }}</span>
-                                    <p class="es-req-muted mt-1 text-sm leading-relaxed">{{ $tNote }}</p>
+                                    <span class="hp-ink font-semibold">{{ $tValue }}</span>
+                                    <p class="hp-muted mt-1 text-sm leading-relaxed">{{ $tNote }}</p>
                                 </dd>
                             </div>
                         @endforeach
@@ -1025,17 +766,16 @@
     <!-- 6. Delivery ladder (fixed-dark band)                         -->
     <!-- ============================================================ -->
     <section id="delivery" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-req-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-4xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-req-mark mb-6" data-reveal aria-hidden="true"><span>Delivery</span></div>
-                    <p class="es-req-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Microsoft Graph</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Microsoft Graph</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Four things stand between a change and <span class="es-req-lit">a missed change.</span>
+                        Four things stand between a change and <span class="hp-lit">a missed change.</span>
                     </h2>
                 </div>
 
@@ -1049,13 +789,13 @@
                             </p>
                             <div>
                                 <h3 class="mb-1 text-lg font-bold text-white">{{ $lTitle }}</h3>
-                                <p class="es-req-muted text-sm leading-relaxed">{{ $lBody }}</p>
+                                <p class="hp-muted text-sm leading-relaxed">{{ $lBody }}</p>
                             </div>
                         </div>
                     @endforeach
                 </div>
 
-                <p class="es-req-muted mx-auto mt-10 max-w-2xl text-center text-sm" data-reveal>
+                <p class="hp-muted mx-auto mt-10 max-w-2xl text-center text-sm" data-reveal>
                     Push first, poll behind it, and a token so the poll costs almost nothing. Near real time when the notification lands, and correct either way.
                 </p>
             </div>
@@ -1068,40 +808,39 @@
     <section id="cancelled" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-req-mark mb-6" data-reveal aria-hidden="true"><span>Cancelled</span></div>
-                <p class="es-req-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Deleted in Outlook</p>
-                <h2 class="es-balance es-req-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Somebody clears their calendar. <span class="es-req-accent">Then what?</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Deleted in Outlook</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Somebody clears their calendar. <span class="hp-accent">Then what?</span>
                 </h2>
-                <p class="es-req-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     A deletion in Outlook is not automatically a decision about your public calendar, so you say once what it should mean.
                 </p>
             </div>
 
             <div class="grid gap-6 md:grid-cols-3" data-reveal-group="100">
                 @foreach ($deletions as [$dTitle, $dToken, $dBody])
-                    <div class="es-req-card flex flex-col p-7" data-reveal="panel">
+                    <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                         <span class="es-req-token mb-4">{{ $dToken }}</span>
-                        <h3 class="es-req-ink mb-2 text-lg font-bold">{{ $dTitle }}</h3>
-                        <p class="es-req-muted text-sm">{{ $dBody }}</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $dTitle }}</h3>
+                        <p class="hp-muted text-sm">{{ $dBody }}</p>
                     </div>
                 @endforeach
             </div>
 
             <div class="mt-6 grid gap-6 md:grid-cols-2" data-reveal-group="90">
                 <div class="es-req-caution p-6" data-reveal="panel">
-                    <p class="es-req-tag mb-3">Caution</p>
-                    <p class="es-req-muted text-sm">Delete means delete. The other two choices are reversible; that one removes the event from Event Schedule, so the setting is worth reading twice before you pick it.</p>
+                    <p class="hp-label mb-3">Caution</p>
+                    <p class="hp-muted text-sm">Delete means delete. The other two choices are reversible; that one removes the event from Event Schedule, so the setting is worth reading twice before you pick it.</p>
                 </div>
-                <div class="es-req-card p-6" data-reveal="panel">
-                    <p class="es-req-tag mb-3">A quieter guard</p>
-                    <p class="es-req-muted text-sm">Graph also reports an item as gone when it simply moves out of the window being watched. Event Schedule checks the reason and applies your policy only to a genuine deletion, so a show pushed out to next spring is not quietly taken down.</p>
+                <div class="hp-tile p-6" data-reveal="panel">
+                    <p class="hp-label mb-3">A quieter guard</p>
+                    <p class="hp-muted text-sm">Graph also reports an item as gone when it simply moves out of the window being watched. Event Schedule checks the reason and applies your policy only to a genuine deletion, so a show pushed out to next spring is not quietly taken down.</p>
                 </div>
             </div>
 
-            <p class="es-req-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 One setting, shared with Google Calendar inbound sync, because it is a decision about your calendar rather than about a provider.
-                <a href="{{ marketing_url('/docs/creating-schedules#delete-sync') }}" class="es-req-link font-medium hover:underline">The setting, in the guide</a>
+                <a href="{{ marketing_url('/docs/creating-schedules#delete-sync') }}" class="hp-link font-medium hover:underline">The setting, in the guide</a>
             </p>
         </div>
     </section>
@@ -1113,20 +852,19 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-[1fr_1.05fr]">
                 <div>
-                    <div class="es-req-mark mb-6" data-reveal aria-hidden="true"><span>Inbound</span></div>
-                    <p class="es-req-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">From Outlook</p>
-                    <h2 class="es-balance es-req-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                        The same document, <span class="es-req-accent">read the other way.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">From Outlook</p>
+                    <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                        The same document, <span class="hp-accent">read the other way.</span>
                     </h2>
-                    <p class="es-req-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         An item added in Outlook becomes a real event here, not a shadow copy. It is named from the subject, given a URL from your own event URL pattern and filed under your default category if you set one, and it arrives as a draft for you to publish unless you switched on Publish new events automatically. Items Outlook marks private, invitations you declined, out-of-office blocks and cancelled meetings are not read in.
                     </p>
-                    <div class="es-req-card p-6" data-reveal="panel">
+                    <div class="hp-tile p-6" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <h3 class="es-req-ink text-base font-bold">Bookings are not overwritten</h3>
+                            <h3 class="hp-ink text-base font-bold">Bookings are not overwritten</h3>
                             <span class="es-req-plan">Free</span>
                         </div>
-                        <p class="es-req-muted text-sm">An appointment booked on your booking page also lands on your Outlook calendar, but the calendar never writes back over it. A rescheduled booking cannot be dragged back to its old time by a stale sync.</p>
+                        <p class="hp-muted text-sm">An appointment booked on your booking page also lands on your Outlook calendar, but the calendar never writes back over it. A rescheduled booking cannot be dragged back to its old time by a stale sync.</p>
                     </div>
                 </div>
 
@@ -1165,16 +903,15 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-start gap-12 lg:grid-cols-2">
                 <div>
-                    <div class="es-req-mark mb-6" data-reveal aria-hidden="true"><span>Subscribe</span></div>
-                    <p class="es-req-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The other direction</p>
-                    <h2 class="es-balance es-req-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                        A standing invitation, for <span class="es-req-accent">everyone else.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The other direction</p>
+                    <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                        A standing invitation, for <span class="hp-accent">everyone else.</span>
                     </h2>
-                    <p class="es-req-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         Graph sync connects your own account. Your audience does not need an account at all: every schedule publishes a live iCal feed, your pages offer it to guests as Subscribe to all events from your schedule, and Outlook can subscribe to it from the web like any published internet calendar.
-                        <a href="{{ marketing_url('/docs/sharing#calendar-feeds') }}" class="es-req-link font-medium hover:underline">How calendar subscriptions work</a>
+                        <a href="{{ marketing_url('/docs/sharing#calendar-feeds') }}" class="hp-link font-medium hover:underline">How calendar subscriptions work</a>
                     </p>
-                    <ul class="es-req-list es-req-muted space-y-3 text-sm" data-reveal style="--reveal-delay: 0.2s;">
+                    <ul class="es-req-list hp-muted space-y-3 text-sm" data-reveal style="--reveal-delay: 0.2s;">
                         <li>Public events only. Drafts, unlisted events, cancelled events and password-protected events stay out of it.</li>
                         <li>Recurring events are expanded, one entry per date, ninety days ahead.</li>
                         <li>Each event also has its own iCal download, per date, for the person who wants one show and not the season.</li>
@@ -1246,44 +983,43 @@
     <section id="share" class="es-req-rule scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-req-mark mb-6" data-reveal aria-hidden="true"><span>Sharing</span></div>
-                <p class="es-req-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Inside Microsoft 365, and outside it</p>
-                <h2 class="es-balance es-req-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    One synced calendar. <span class="es-req-accent">Three kinds of reader.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Inside Microsoft 365, and outside it</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    One synced calendar. <span class="hp-accent">Three kinds of reader.</span>
                 </h2>
-                <p class="es-req-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The sync puts your events in one Outlook calendar on the owner's account. Who else sees that calendar is decided in Outlook, with Outlook's own sharing, and the right setting depends on whether the reader works with you, books for you, or buys a ticket from you.
                 </p>
             </div>
 
             <div class="grid gap-6 lg:grid-cols-3" data-reveal-group="100">
                 @foreach ($outlookShares as $oShare)
-                    <div class="es-req-card flex flex-col p-6 sm:p-7" data-reveal="panel">
-                        <h3 class="es-req-ink text-lg font-bold">{{ $oShare['who'] }}</h3>
-                        <p class="es-req-muted mt-3 text-sm leading-relaxed">{{ $oShare['do'] }}</p>
-                        <p class="es-req-muted es-req-rule mt-auto pt-4 text-sm leading-relaxed">{{ $oShare['note'] }}</p>
+                    <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal="panel">
+                        <h3 class="hp-ink text-lg font-bold">{{ $oShare['who'] }}</h3>
+                        <p class="hp-muted mt-3 text-sm leading-relaxed">{{ $oShare['do'] }}</p>
+                        <p class="hp-muted es-req-rule mt-auto pt-4 text-sm leading-relaxed">{{ $oShare['note'] }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <div class="es-req-card mt-8 p-6 sm:p-8" data-reveal="panel">
+            <div class="hp-tile mt-8 p-6 sm:p-8" data-reveal="panel">
                 <div class="grid gap-8 lg:grid-cols-[1fr_1.1fr]">
                     <div>
-                        <p class="es-req-tag mb-3">For your audience</p>
-                        <h3 class="es-req-ink text-xl font-bold">How a guest subscribes in Outlook</h3>
-                        <p class="es-req-muted mt-3 text-sm leading-relaxed">
+                        <p class="hp-label mb-3">For your audience</p>
+                        <h3 class="hp-ink text-xl font-bold">How a guest subscribes in Outlook</h3>
+                        <p class="hp-muted mt-3 text-sm leading-relaxed">
                             A guest who downloads one event's file gets a copy that never changes. A guest who subscribes to the feed gets every public date, and a date you move moves in their Outlook too.
                         </p>
-                        <p class="es-req-muted mt-3 text-sm leading-relaxed">
+                        <p class="hp-muted mt-3 text-sm leading-relaxed">
                             Outlook re-reads a subscribed calendar on Microsoft's own timetable, which can take hours, and the feed itself is cached for an hour, so neither you nor the guest can make it faster. Tell people about a same-day change by email as well.
                         </p>
                     </div>
                     <dl>
                         @foreach ($outlookSubscribe as [$subWhere, $subHow])
                             <div class="es-req-terms es-req-terms-wide">
-                                <dt class="es-req-tag">{{ $subWhere }}</dt>
+                                <dt class="hp-label">{{ $subWhere }}</dt>
                                 <dd class="m-0">
-                                    <p class="es-req-muted text-sm leading-relaxed">{{ $subHow }}</p>
+                                    <p class="hp-muted text-sm leading-relaxed">{{ $subHow }}</p>
                                 </dd>
                             </div>
                         @endforeach
@@ -1299,32 +1035,31 @@
     <section id="how-it-works" class="es-req-rule scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-req-mark mb-6" data-reveal aria-hidden="true"><span>Setup</span></div>
-                <p class="es-req-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Three steps</p>
-                <h2 class="es-balance es-req-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Connect once. <span class="es-req-accent">Then forget it.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Three steps</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Connect once. <span class="hp-accent">Then forget it.</span>
                 </h2>
             </div>
 
             <div class="grid gap-6 md:grid-cols-3" data-reveal-group="110">
                 @foreach ($steps as [$sNum, $sTitle, $sBody])
-                    <div class="es-req-card p-7" data-reveal="panel">
-                        <div class="es-req-accent mb-3 font-mono text-2xl font-black">{{ $sNum }}</div>
-                        <h3 class="es-req-ink mb-2 text-lg font-bold">{{ $sTitle }}</h3>
-                        <p class="es-req-muted text-sm leading-relaxed">{{ $sBody }}</p>
+                    <div class="hp-tile p-7" data-reveal="panel">
+                        <div class="hp-accent mb-3 font-mono text-2xl font-black">{{ $sNum }}</div>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $sTitle }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $sBody }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <div class="es-req-card mt-6 p-7" data-reveal="panel">
+            <div class="hp-tile mt-6 p-7" data-reveal="panel">
                 <div class="mb-3 flex flex-wrap items-center gap-2">
-                    <h3 class="es-req-ink text-lg font-bold">Selfhosting it</h3>
+                    <h3 class="hp-ink text-lg font-bold">Selfhosting it</h3>
                     <span class="es-req-token">.env</span>
                 </div>
-                <p class="es-req-muted mb-4 text-sm leading-relaxed">
+                <p class="hp-muted mb-4 text-sm leading-relaxed">
                     On your own server, the integration runs on your own Microsoft Entra application rather than ours: register the app, then set the client ID, client secret, redirect URI, tenant and webhook secret. Nothing calls out to us, and the change notifications come to your own domain.
                 </p>
-                <a href="{{ marketing_url('/docs/selfhost/microsoft-calendar') }}" class="es-req-link inline-flex items-center gap-2 font-medium hover:underline">
+                <a href="{{ marketing_url('/docs/selfhost/microsoft-calendar') }}" class="hp-link inline-flex items-center gap-2 font-medium hover:underline">
                     Read the selfhost setup guide
                     <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1352,28 +1087,27 @@
     <section id="fix" class="es-req-rule scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-req-mark mb-6" data-reveal aria-hidden="true"><span>Fixes</span></div>
-                <p class="es-req-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Troubleshooting</p>
-                <h2 class="es-balance es-req-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Outlook calendar sync <span class="es-req-accent">not working?</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Troubleshooting</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Outlook calendar sync <span class="hp-accent">not working?</span>
                 </h2>
-                <p class="es-req-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The eight problems that are particular to a Microsoft connection, and what to do about each. For a single event, look first at the Calendar sync line at the end of its Listing tab: it says Synced or Not synced, and why.
                 </p>
             </div>
 
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="70">
                 @foreach ($outlookFixes as [$oFixTitle, $oFixBody])
-                    <div class="es-req-card p-6" data-reveal="panel">
-                        <h3 class="es-req-ink text-base font-bold">{{ $oFixTitle }}</h3>
-                        <p class="es-req-muted mt-1.5 text-sm leading-relaxed">{{ $oFixBody }}</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <h3 class="hp-ink text-base font-bold">{{ $oFixTitle }}</h3>
+                        <p class="hp-muted mt-1.5 text-sm leading-relaxed">{{ $oFixBody }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <p class="es-req-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 Drafts that never leave, a wrong time zone, and the other problems every calendar shares are in the
-                <x-link :href="marketing_url('/features/calendar-sync').'#fix'" class="es-req-link font-medium">calendar sync troubleshooting guide</x-link>.
+                <x-link :href="marketing_url('/features/calendar-sync').'#fix'" class="hp-link font-medium">calendar sync troubleshooting guide</x-link>.
             </p>
         </div>
     </section>
@@ -1389,13 +1123,13 @@
     <!-- ============================================================ -->
     <section class="es-req-rule py-16">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-req-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group="70">
                 @foreach ($related as [$relHref, $relName, $relBlurb])
-                    <a href="{{ marketing_url($relHref) }}" class="es-req-hover es-req-card group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
-                        <span class="es-req-hover-title es-req-ink mb-2 text-sm font-semibold transition-colors">{{ $relName }}</span>
-                        <span class="es-req-muted mb-4 text-xs leading-relaxed">{{ $relBlurb }}</span>
-                        <span class="es-req-hover-arrow es-req-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">
+                    <a href="{{ marketing_url($relHref) }}" class="hp-lift hp-tile group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
+                        <span class="hp-lift-title hp-ink mb-2 text-sm font-semibold transition-colors">{{ $relName }}</span>
+                        <span class="hp-muted mb-4 text-xs leading-relaxed">{{ $relBlurb }}</span>
+                        <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">
                             Read more
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
@@ -1403,13 +1137,13 @@
                 @endforeach
             </div>
             <div class="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
-                <a href="{{ marketing_url('/features/integrations') }}" class="es-req-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features/integrations') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See all integrations
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                     </svg>
                 </a>
-                <a href="{{ marketing_url('/features/ticketing') }}" class="es-req-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features/ticketing') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     Ticketing
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1427,24 +1161,23 @@
     <section id="faq" class="es-req-rule scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <div class="es-req-mark mb-6" data-reveal aria-hidden="true"><span>Questions</span></div>
-                <h2 class="es-balance es-req-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-req-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     What people in Microsoft 365 ask before they connect it.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-req-hover es-req-card group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-req-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-req-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-req-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-req-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-lift hp-tile group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-req-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1456,17 +1189,17 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-req-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                 </div>
 
                 <div class="relative z-10">
-                    <p class="es-req-tag mb-4">Free on every plan</p>
+                    <p class="hp-label mb-4">Free on every plan</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        Send the first request. <span class="es-req-lit">Both ways.</span>
+                        Send the first request. <span class="hp-lit">Both ways.</span>
                     </h2>
-                    <p class="es-req-muted mx-auto mb-10 max-w-2xl text-lg sm:text-xl">
+                    <p class="hp-muted mx-auto mb-10 max-w-2xl text-lg sm:text-xl">
                         Pick a name, connect Microsoft, choose a direction. Two-way Outlook sync, Teams meetings and the published feed cost nothing on any plan.
                     </p>
 
@@ -1475,9 +1208,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-400 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-req-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get started free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1488,26 +1221,13 @@
                         </a>
                     </div>
 
-                    <p class="es-req-muted mt-6 text-sm">No credit card required</p>
+                    <p class="hp-muted mt-6 text-sm">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-req-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <x-marketing.related-pages />

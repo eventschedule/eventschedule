@@ -121,13 +121,6 @@
     <!-- Hero                                                         -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero relative flex min-h-[calc(40svh-4rem)] items-center overflow-hidden bg-white py-14 dark:bg-[#0a0a0f] noise">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 25% 70%, rgba(37, 99, 235, 0.24), rgba(37, 99, 235, 0) 65%);"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 75% 32%, rgba(14, 165, 233, 0.22), rgba(14, 165, 233, 0) 65%);"></div>
-            <div class="es-rays absolute inset-0"></div>
-            <div class="absolute inset-0 grid-pattern"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-5xl px-4 text-center sm:px-6 lg:px-8">
             <h1 class="es-balance mb-5 text-[2.5rem] font-black leading-[1.05] tracking-tight text-gray-900 dark:text-white sm:text-6xl lg:text-7xl">
                 <x-marketing.hero-eyebrow class="es-fade-up es-d-1 inline-flex items-center gap-3 rounded-full glass px-5 py-2.5 mb-6">
@@ -251,10 +244,10 @@
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
                         Selling the seats? <span class="text-gradient-seating">Let buyers pick their own</span>
                     </h2>
-                    <p class="mx-auto mb-4 max-w-2xl text-lg text-gray-300 sm:text-xl">
+                    <p class="mx-auto mb-4 max-w-2xl text-lg hp-muted sm:text-xl">
                         For a ticketed show, dinner or gala, Event Schedule's allocated seating puts your room on the ticket page. You draw it once, with sections, rows, tables and wheelchair spaces, and each buyer chooses a seat from the map at checkout. A box office holds seats back and takes phone bookings, and a seating report prints for the door.
                     </p>
-                    <p class="mx-auto mb-10 max-w-2xl text-base text-gray-400">
+                    <p class="mx-auto mb-10 max-w-2xl text-base hp-muted">
                         Allocated seating is on the Enterprise plan, and on every selfhosted install at no cost.
                     </p>
 
@@ -272,7 +265,7 @@
                             Get Started Free
                         </a>
                     </div>
-                    <p class="mt-6 text-sm text-gray-400">No credit card required. The seating chart maker stays free either way.</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required. The seating chart maker stays free either way.</p>
                 </div>
             </div>
         </div>

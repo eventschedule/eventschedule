@@ -176,12 +176,6 @@
         <!-- 1. Hero: the page a guest meets                              -->
         <!-- ============================================================ -->
         <section id="top" class="es-hero noise relative scroll-mt-24 overflow-hidden bg-white py-16 dark:bg-[#0a0a0f] lg:py-24">
-            <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-                <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 22% 68%, rgba(37, 99, 235, 0.2), rgba(37, 99, 235, 0) 65%);"></div>
-                <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 78% 30%, rgba(6, 182, 212, 0.18), rgba(6, 182, 212, 0) 65%);"></div>
-                <div class="grid-pattern absolute inset-0 [mask-image:radial-gradient(ellipse_75%_65%_at_50%_40%,black_25%,transparent_75%)]"></div>
-            </div>
-
             <div class="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
                     <div class="min-w-0">
@@ -509,7 +503,7 @@
                         <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
                             Your next event, <span class="text-gradient-page">one link away</span>
                         </h2>
-                        <p class="mx-auto mb-10 max-w-xl text-lg text-gray-300 sm:text-xl">
+                        <p class="mx-auto mb-10 max-w-xl text-lg hp-muted sm:text-xl">
                             A landing page for every event, free, with registration built in and paid tickets on Pro.
                         </p>
 
@@ -518,7 +512,7 @@
                             <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                                 <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                     class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                                <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                                <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                             </div>
                             <a href="{{ app_url('/sign_up') }}" class="group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 to-sky-600 px-8 py-4 text-lg font-semibold text-white shadow-xl shadow-blue-500/30 transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:shadow-2xl hover:shadow-blue-500/40">
                                 <span class="relative z-10 flex items-center gap-2">
@@ -530,7 +524,7 @@
                                 <span class="absolute inset-0 animate-shimmer" aria-hidden="true"></span>
                             </a>
                         </div>
-                        <p class="mt-6 text-sm text-gray-400">No credit card required</p>
+                        <p class="mt-6 text-sm hp-muted">No credit card required</p>
                     </div>
                 </div>
             </div>

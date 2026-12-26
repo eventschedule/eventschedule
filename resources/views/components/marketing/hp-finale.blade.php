@@ -1,5 +1,5 @@
 {{--
-    The last panel of a page in the house style (partials/hp-kit): dark in both modes, the claim
+    The last panel of a page in the house style (daylight-kit.css): dark in both modes, the claim
     box and one button. A name typed in the box rides into sign-up (initClaim() in
     marketing-home.js finds the box by .es-claim and its button as the first link beside it).
 

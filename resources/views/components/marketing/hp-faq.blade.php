@@ -1,5 +1,5 @@
 {{--
-    The questions of a page in the house style (partials/hp-kit): the heading stays beside them
+    The questions of a page in the house style (daylight-kit.css): the heading stays beside them
     from a laptop up, and one answer may stand open.
 
     Props:

@@ -18,111 +18,13 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Carpool "Four Seats" styles.
-
-           CONCEPT: the cheapest capacity in live events is already
-           parked outside. Someone is driving to the show with three
-           empty seats behind them, and someone else is not coming
-           because there is no way to get there. The whole feature is
-           one small number - total_spots, 1 to 10 - and the page is
-           built on that number: a SPOT LEDGER of exactly that many
-           cells, filled one at a time as the driver approves people.
-
-           WHY A LEDGER AND NOT A SEATING PLAN: riders never pick a
-           seat. They ask for "a spot" and the driver says yes, so the
-           cells are a COUNT, never a chooser. Allocated seating does
-           exist (Enterprise, for venues with rows in them), but a car
-           has none and this page must not imply otherwise.
-           /for-restaurants deliberately avoided a row of 24 marks
-           because at that length it reads as an inventory chart; four
-           cells in a car is the literal data model, and the count is
-           always printed as words beside it. The h1 says "three seats
-           empty" because the hero offer is four spots with one rider
-           approved; if $ride changes, the h1 changes with it.
-
-           THE SPINE IS PRIVACY, not matching. There is no routing, no
-           map and no payment splitting in the code, so the argument the
-           page makes is the one the code actually makes: a name and a
-           meeting point are public to signed-in attendees, and an email
-           address appears only after the driver says yes. That is the
-           duplex in section 03 - the same offer row twice, once before
-           and once after approval.
-
-           ANTI-COLLISION: /features/calendar-sync already owns "The
-           Round Trip", so round trip is named as a direction here and
-           never made into the page's metaphor. No dashboard, no
-           stat tiles, no timeline: the two structural devices are the
-           ledger and a real <table> of the request lifecycle.
-
-           COLOUR: the page's existing emerald family, pulled deeper and
-           more muted (#0e6349, hue 158) so it does not sit on top of
-           /for-theaters' heritage green (#14532d, hue 145) or
-           /for-nightclubs' exit-sign green. Measured against the real
-           grounds this page paints, never against pure white:
-             light  #0f1512 ink 16.94 on ground / 17.9 on card
-                    #4b5550 muted 7.09 ground / 7.57 card / 6.85 sub
-                    #0e6349 accent 6.64 ground / 7.09 card
-                    #12764f second gradient stop 5.16 on ground
-             dark   #e9efea ink 16.45 / 15.14; #9aa8a1 muted 7.76 /
-                    7.14 / 6.50 sub; #5cdcaa accent 11.22 / 10.32
-             plate  #ffffff 10.21 on #124a35, #b9d9cb 6.73 (the plate
-                    is mode-invariant: one painted card, no .dark rule)
-             band   #7ce6bd 12.45 and #9aa8a1 7.60 on #0d1310
-           NEVER text-gray-500 on these grounds - use .es-seat-muted.
-           ============================================================== */
-
-        /* --- Ground and ink ----------------------------------------- */
-        .es-seat-page { background-color: #f2f6f3; color: #0f1512; }
-        .dark .es-seat-page { background-color: #0b100d; color: #e9efea; }
-        .es-seat-ink { color: #0f1512; }
-        .dark .es-seat-ink { color: #e9efea; }
-        .es-seat-muted { color: #4b5550; }
-        .dark .es-seat-muted { color: #9aa8a1; }
-        .es-seat-accent { color: #0e6349; }
-        .dark .es-seat-accent { color: #5cdcaa; }
-        /* Always-lit accent, for text that sits on the fixed dark band. */
-        .es-seat-lit { color: #7ce6bd; }
-
-        .es-seat-grad {
-            background-image: linear-gradient(100deg, #0e6349, #12764f);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .dark .es-seat-grad,
-        .es-seat-band .es-seat-grad {
-            background-image: linear-gradient(100deg, #7ce6bd, #5cdcaa);
-        }
-
         .es-seat-num {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
             font-variant-numeric: tabular-nums;
         }
-        .es-seat-tag {
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: #0e6349;
-        }
-        .dark .es-seat-tag { color: #5cdcaa; }
-        .es-seat-band .es-seat-tag { color: #7ce6bd; }
         .es-seat-micro { font-size: 0.7rem; line-height: 1.5; }
-
-        /* --- Surfaces ----------------------------------------------- */
-        .es-seat-card {
-            background-color: #fbfdfb;
-            border: 1px solid rgba(15, 21, 18, 0.12);
-            border-radius: 0.75rem;
-        }
-        .dark .es-seat-card {
-            background-color: #141a16;
-            border-color: rgba(233, 239, 234, 0.13);
-        }
         .es-seat-sub { background-color: #eef2ef; border-radius: 0.5rem; }
         .dark .es-seat-sub { background-color: #1b231e; }
-        .es-seat-hover { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
         /* Section separator and in-card footer rule. Written here rather
            than as arbitrary Tailwind border colours, which are not in the
            built bundle and would paint nothing. */
@@ -130,57 +32,6 @@
         .dark .es-seat-hr { border-top-color: rgba(233, 239, 234, 0.1); }
         .es-seat-foot { border-top: 1px solid rgba(15, 21, 18, 0.1); }
         .dark .es-seat-foot { border-top-color: rgba(233, 239, 234, 0.12); }
-        /* Dot-nav tooltip: its own surface, for the same reason. */
-        .es-seat-tip {
-            border-radius: 999px;
-            border: 1px solid rgba(15, 21, 18, 0.14);
-            background-color: #fbfdfb;
-            color: #0f1512;
-        }
-        .dark .es-seat-tip {
-            border-color: rgba(233, 239, 234, 0.14);
-            background-color: #141a16;
-            color: #e9efea;
-        }
-        .es-seat-hover:hover {
-            border-color: rgba(14, 99, 73, 0.45);
-            box-shadow: 0 10px 28px -18px rgba(15, 21, 18, 0.5);
-        }
-        .dark .es-seat-hover:hover {
-            border-color: rgba(92, 220, 170, 0.4);
-            box-shadow: 0 10px 28px -18px rgba(0, 0, 0, 0.85);
-        }
-
-        /* --- The section mark: a small stamped plate with a rule under
-               it. Deliberately not the corner-crop other pages use. --- */
-        .es-seat-mark {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 2.6rem;
-            padding: 0.28rem 0.5rem 0.34rem;
-            border-radius: 0.3rem;
-            border: 1px solid rgba(15, 21, 18, 0.18);
-            border-bottom: 3px solid #0e6349;
-            background-color: rgba(15, 21, 18, 0.03);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0.06em;
-            color: #0f1512;
-        }
-        .dark .es-seat-mark {
-            border-color: rgba(233, 239, 234, 0.2);
-            border-bottom-color: #5cdcaa;
-            background-color: rgba(233, 239, 234, 0.045);
-            color: #e9efea;
-        }
-        .es-seat-band .es-seat-mark {
-            border-color: rgba(233, 239, 234, 0.2);
-            border-bottom-color: #7ce6bd;
-            background-color: rgba(233, 239, 234, 0.045);
-            color: #ffffff;
-        }
 
         /* --- The lane rule: an abstract centreline stroke, used under
                the hero and in the trust band. Drifts to the left, which
@@ -191,17 +42,17 @@
             border-radius: 999px;
             background-color: transparent;
             background-image: repeating-linear-gradient(90deg,
-                rgba(14, 99, 73, 0.55) 0 26px, rgba(14, 99, 73, 0) 26px 46px);
+                rgba(31, 80, 220, 0.55) 0 26px, rgba(31, 80, 220, 0) 26px 46px);
             background-size: 46px 3px;
             animation: es-seat-drift 2.6s linear infinite;
         }
         .dark .es-seat-lane {
             background-image: repeating-linear-gradient(90deg,
-                rgba(92, 220, 170, 0.5) 0 26px, rgba(92, 220, 170, 0) 26px 46px);
+                rgba(149, 179, 255, 0.5) 0 26px, rgba(149, 179, 255, 0) 26px 46px);
         }
-        .es-seat-band .es-seat-lane {
+        .hp-night .es-seat-lane {
             background-image: repeating-linear-gradient(90deg,
-                rgba(124, 230, 189, 0.5) 0 26px, rgba(124, 230, 189, 0) 26px 46px);
+                rgba(149, 179, 255, 0.5) 0 26px, rgba(149, 179, 255, 0) 26px 46px);
         }
         @keyframes es-seat-drift {
             from { background-position: 0 0; }
@@ -220,8 +71,8 @@
             border-radius: 0.35rem;
             border: 1px solid transparent;
         }
-        .es-seat-cell-taken { background-color: #0e6349; border-color: #0e6349; }
-        .dark .es-seat-cell-taken { background-color: #5cdcaa; border-color: #5cdcaa; }
+        .es-seat-cell-taken { background-color: #1f50dc; border-color: #1f50dc; }
+        .dark .es-seat-cell-taken { background-color: #95b3ff; border-color: #95b3ff; }
         .es-seat-cell-open {
             background-color: transparent;
             border-style: dashed;
@@ -232,8 +83,8 @@
         .es-seat-plate .es-seat-cell-open { border-color: rgba(255, 255, 255, 0.45); }
         /* Same ledger on the fixed dark band (the finale). Pinned, because
            the .dark rules above would otherwise make it a mode diff. */
-        .es-seat-band .es-seat-cell-taken { background-color: #7ce6bd; border-color: #7ce6bd; }
-        .es-seat-band .es-seat-cell-open { border-color: rgba(255, 255, 255, 0.4); }
+        .hp-night .es-seat-cell-taken { background-color: #95b3ff; border-color: #95b3ff; }
+        .hp-night .es-seat-cell-open { border-color: rgba(255, 255, 255, 0.4); }
 
         .es-seat-figure {
             font-size: clamp(2.6rem, 8vw, 4rem);
@@ -250,11 +101,11 @@
                inside it may carry one. The ledger cells inside are
                pinned to white below for the same reason. ------------- */
         .es-seat-plate {
-            background-color: #124a35;
+            background-color: #1f50dc;
             border-radius: 0.75rem;
             color: #ffffff;
         }
-        .es-seat-plate-label { color: #b9d9cb; }
+        .es-seat-plate-label { color: #dbe6ff; }
         .es-seat-rule { height: 1px; background-color: rgba(255, 255, 255, 0.22); }
         .es-seat-chip {
             display: inline-flex;
@@ -264,8 +115,6 @@
             padding: 0.1rem 0.55rem;
             font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
         }
 
         /* --- The duplex: hidden vs shown ---------------------------
@@ -288,12 +137,12 @@
         .es-seat-shown {
             border-radius: 0.35rem;
             background-color: #e3f0e9;
-            border: 1px solid rgba(14, 99, 73, 0.3);
+            border: 1px solid rgba(31, 80, 220, 0.3);
             color: #0f1512;
         }
         .dark .es-seat-shown {
             background-color: #163025;
-            border-color: rgba(92, 220, 170, 0.32);
+            border-color: rgba(149, 179, 255, 0.32);
             color: #e9efea;
         }
 
@@ -314,8 +163,6 @@
             padding: 0.7rem 1rem;
             font-size: 0.65rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4b5550;
             border-bottom: 1px solid rgba(15, 21, 18, 0.16);
             white-space: nowrap;
@@ -366,8 +213,8 @@
             background-color: transparent;
         }
         .dark .es-seat-st::before { border-color: rgba(233, 239, 234, 0.4); }
-        .es-seat-st-on::before { background-color: #0e6349; border-color: #0e6349; }
-        .dark .es-seat-st-on::before { background-color: #5cdcaa; border-color: #5cdcaa; }
+        .es-seat-st-on::before { background-color: #1f50dc; border-color: #1f50dc; }
+        .dark .es-seat-st-on::before { background-color: #95b3ff; border-color: #95b3ff; }
 
         /* --- Plan tiers only. Never reuse for a state badge. -------- */
         .es-seat-plan {
@@ -378,99 +225,32 @@
             padding: 0.1rem 0.5rem;
             font-size: 0.6rem;
             font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
         }
         .es-seat-plan-free { border-color: rgba(15, 21, 18, 0.24); color: #4b5550; }
         .dark .es-seat-plan-free { border-color: rgba(233, 239, 234, 0.28); color: #9aa8a1; }
         .es-seat-plan-pro {
-            border-color: rgba(14, 99, 73, 0.5);
-            background-color: rgba(14, 99, 73, 0.08);
-            color: #0e6349;
+            border-color: rgba(31, 80, 220, 0.5);
+            background-color: rgba(31, 80, 220, 0.08);
+            color: #1f50dc;
         }
         .dark .es-seat-plan-pro {
-            border-color: rgba(92, 220, 170, 0.42);
-            background-color: rgba(92, 220, 170, 0.1);
-            color: #5cdcaa;
-        }
-
-        /* --- Buttons ------------------------------------------------ */
-        .es-seat-btn {
-            background-color: #124a35;
-            color: #ffffff;
-            transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .es-seat-btn:hover {
-            background-color: #0e3b29;
-            transform: translateY(-1px);
-            box-shadow: 0 14px 28px -16px rgba(14, 99, 73, 0.9);
+            border-color: rgba(149, 179, 255, 0.42);
+            background-color: rgba(149, 179, 255, 0.1);
+            color: #95b3ff;
         }
         .es-seat-ghost {
             border: 1px solid rgba(15, 21, 18, 0.22);
             color: #0f1512;
             transition: border-color 0.2s ease, background-color 0.2s ease;
         }
-        .es-seat-ghost:hover { border-color: rgba(14, 99, 73, 0.5); background-color: rgba(14, 99, 73, 0.06); }
+        .es-seat-ghost:hover { border-color: rgba(31, 80, 220, 0.5); background-color: rgba(31, 80, 220, 0.06); }
         .dark .es-seat-ghost { border-color: rgba(233, 239, 234, 0.24); color: #e9efea; }
-        .dark .es-seat-ghost:hover { border-color: rgba(92, 220, 170, 0.45); background-color: rgba(92, 220, 170, 0.08); }
-
-        /* --- The fixed dark band -----------------------------------
-               Same object in both colour modes, so it has no .dark
-               variant and nothing inside it may carry one. The
-               background-color resolves under the gradient so text over
-               it is always scoreable. ------------------------------- */
-        .es-seat-band {
-            background-color: #0d1310;
-            background-image:
-                radial-gradient(ellipse 75% 55% at 50% 0%, rgba(14, 99, 73, 0.4), rgba(14, 99, 73, 0) 70%),
-                linear-gradient(180deg, #141b17, #0d1310);
-        }
-        .es-seat-band .es-seat-muted { color: #9aa8a1; }
-        /* Shared classes that flip themselves in dark mode and are
-           invisible to a grep of this file. */
-        .es-seat-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(233, 239, 234, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(233, 239, 234, 0.05) 1px, transparent 1px);
-        }
-        .es-seat-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-seat-band .es-claim:focus-within {
-            border-color: rgba(124, 230, 189, 0.75);
-            box-shadow: 0 0 0 4px rgba(124, 230, 189, 0.22);
-        }
+        .dark .es-seat-ghost:hover { border-color: rgba(149, 179, 255, 0.45); background-color: rgba(149, 179, 255, 0.08); }
 
         /* Shared dot nav is hard-coded brand blue. */
-        .es-dot:hover .es-dot-pip { background-color: rgba(14, 99, 73, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(92, 220, 170, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #0e6349; }
-        .dark .es-dot.is-active .es-dot-pip { background: #5cdcaa; }
-
-        /* Focus rings. No border-radius here: an outline already
-           follows the element's own radius. */
-        #es-seat-page a:focus-visible,
-        #es-seat-page summary:focus-visible,
-        #es-seat-page button:focus-visible,
-        #es-seat-page input:focus-visible {
-            outline: 2px solid #0e6349;
-            outline-offset: 2px;
-        }
-        .dark #es-seat-page a:focus-visible,
-        .dark #es-seat-page summary:focus-visible,
-        .dark #es-seat-page button:focus-visible,
-        .dark #es-seat-page input:focus-visible {
-            outline-color: #5cdcaa;
-        }
-        .es-seat-band a:focus-visible,
-        .es-seat-band input:focus-visible {
-            outline-color: #7ce6bd !important;
-        }
 
         @media (prefers-reduced-motion: reduce) {
             .es-seat-lane { animation: none !important; }
-            .es-seat-btn:hover { transform: none; }
         }
     </style>
 
@@ -542,51 +322,31 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'Four seats'],
-            ['offer', 'The offer'],
-            ['spots', 'The spots'],
-            ['yes', 'Yes'],
-            ['ledger', 'The ledger'],
-            ['trust', 'Trust'],
-            ['switch', 'The switch'],
-            ['organize', 'Organize it'],
-            ['safety', 'Safety'],
-            ['faq', 'Questions'],
-            ['claim', 'Get started'],
-        ];
     @endphp
 
-    <div id="es-seat-page" class="es-seat-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: one offer, four spots                               -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero noise relative flex min-h-[calc(88svh-4rem)] scroll-mt-24 items-center overflow-hidden pb-16 pt-28">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 30% 30%, rgba(14, 99, 73, 0.24), rgba(14, 99, 73, 0) 62%); opacity: 0.5;"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 72% 64%, rgba(92, 220, 170, 0.16), rgba(92, 220, 170, 0) 62%); opacity: 0.45;"></div>
-            <div class="es-rays absolute inset-0"></div>
-            <div class="grid-pattern absolute inset-0 bg-[size:72px_72px] [mask-image:radial-gradient(ellipse_72%_62%_at_50%_38%,black_22%,transparent_74%)]"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
                 <div>
                     <h1 class="es-balance mb-7 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
-                        <x-marketing.hero-eyebrow class="block es-seat-tag es-fade-up es-d-1 mb-5">Event carpool matching</x-marketing.hero-eyebrow>
+                        <x-marketing.hero-eyebrow class="block hp-label es-fade-up es-d-1 mb-5">Event carpool matching</x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Somebody is driving</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">with <span class="es-seat-grad">three seats empty</span>.</span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">with <span class="hp-ink-grad">three seats empty</span>.</span></span>
                     </h1>
 
-                    <p class="es-seat-muted es-fade-up es-d-2 mb-9 max-w-xl text-lg sm:text-xl">
+                    <p class="hp-muted es-fade-up es-d-2 mb-9 max-w-xl text-lg sm:text-xl">
                         The hardest part of a small show is not the ticket, it is the forty minutes of
                         road between somebody and your door. The capacity to fix that is already parked
                         outside. Carpool matching puts it on the event page.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col gap-3 sm:flex-row">
-                        <a href="{{ app_url('/sign_up') }}" class="es-seat-btn inline-flex items-center justify-center gap-2 rounded-lg px-7 py-4 text-base font-semibold">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta inline-flex items-center justify-center gap-2 rounded-lg px-7 py-4 text-base font-semibold">
                             Get started free
                             <svg aria-hidden="true" class="h-5 w-5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -647,7 +407,7 @@
                         <p class="es-seat-plate-label mt-6 text-sm italic">&ldquo;{{ $ride['note'] }}&rdquo;</p>
                     </div>
 
-                    <p class="es-seat-muted mt-5 text-xs">
+                    <p class="hp-muted mt-5 text-xs">
                         This is the whole record. No route matching, no map, no money changing hands.
                     </p>
                 </div>
@@ -662,12 +422,11 @@
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-start gap-14 lg:grid-cols-2 lg:gap-16">
                 <div>
-                    <div class="es-seat-mark mb-6" data-reveal aria-hidden="true"><span>01</span></div>
-                    <p class="es-seat-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The offer</p>
-                    <h2 class="es-balance es-seat-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Six fields, and <span class="es-seat-grad">three of them optional</span>.
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The offer</p>
+                    <h2 class="es-balance hp-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Six fields, and <span class="hp-ink-grad">three of them optional</span>.
                     </h2>
-                    <p class="es-seat-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         A driver is standing in a kitchen with a phone. Anything you ask them for beyond
                         a town and a number of seats is a chance to give up halfway. So the form is a
                         city, a direction and a count, and the rest can be left blank.
@@ -680,33 +439,33 @@
                             ['It stops being offerable in time', 'A to-event ride cannot be posted or requested once the event has started, and a from-event ride cannot once it has ended.'],
                         ] as [$t, $d])
                             <li class="flex items-start gap-3" data-reveal>
-                                <svg aria-hidden="true" class="es-seat-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span><span class="es-seat-ink font-semibold">{{ $t }}</span> <span class="es-seat-muted">- {{ $d }}</span></span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span><span class="hp-ink font-semibold">{{ $t }}</span> <span class="hp-muted">- {{ $d }}</span></span>
                             </li>
                         @endforeach
                     </ul>
                 </div>
 
                 <div class="es-bento group relative" data-tilt="3" data-reveal="panel">
-                    <div class="es-tilt-inner es-seat-card overflow-hidden p-6 sm:p-7">
+                    <div class="es-tilt-inner hp-tile overflow-hidden p-6 sm:p-7">
                         <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                            <h3 class="es-seat-ink text-lg font-bold">Offer a ride</h3>
-                            <span class="es-seat-muted es-seat-num text-xs">6 fields</span>
+                            <h3 class="hp-ink text-lg font-bold">Offer a ride</h3>
+                            <span class="hp-muted es-seat-num text-xs">6 fields</span>
                         </div>
 
                         <div class="space-y-2.5">
                             @foreach ($fields as [$fName, $fWhat, $fReq])
                                 <div class="es-seat-sub p-3.5">
                                     <div class="flex flex-wrap items-baseline justify-between gap-2">
-                                        <p class="es-seat-ink text-sm font-semibold">{{ $fName }}</p>
-                                        <p class="es-seat-muted es-seat-num es-seat-micro uppercase tracking-[0.12em]">{{ $fReq }}</p>
+                                        <p class="hp-ink text-sm font-semibold">{{ $fName }}</p>
+                                        <p class="hp-muted es-seat-num es-seat-micro uppercase tracking-[0.12em]">{{ $fReq }}</p>
                                     </div>
-                                    <p class="es-seat-muted mt-0.5 text-sm">{{ $fWhat }}</p>
+                                    <p class="hp-muted mt-0.5 text-sm">{{ $fWhat }}</p>
                                 </div>
                             @endforeach
                         </div>
 
-                        <p class="es-seat-muted mt-5 es-seat-foot pt-4 text-xs">
+                        <p class="hp-muted mt-5 es-seat-foot pt-4 text-xs">
                             On a repeating event the offer is tied to the occurrence being viewed, so it
                             never leaks into next week.
                         </p>
@@ -725,12 +484,11 @@
     <section id="spots" class="es-seat-hr scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-seat-mark mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                <p class="es-seat-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The spots</p>
-                <h2 class="es-balance es-seat-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Four seats means <span class="es-seat-grad">four people</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The spots</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Four seats means <span class="hp-ink-grad">four people</span>.
                 </h2>
-                <p class="es-seat-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The count is the only number in the feature. Every approval takes one off it, and
                     when it reaches zero the ride stops accepting anyone. Nobody picks a seat, they
                     just get one.
@@ -739,18 +497,18 @@
 
             <div class="grid gap-4 md:grid-cols-3" data-reveal-group="100">
                 @foreach ($ledgerStates as [$sName, $sTotal, $sTaken, $sLine])
-                    <div class="es-seat-card es-seat-hover p-6" data-reveal>
+                    <div class="hp-tile hp-lift p-6" data-reveal>
                         <div class="mb-4 flex items-baseline justify-between gap-3">
-                            <h3 class="es-seat-ink text-lg font-bold">{{ $sName }}</h3>
-                            <span class="es-seat-accent es-seat-num text-sm font-bold">{{ $sTotal - $sTaken }}/{{ $sTotal }}</span>
+                            <h3 class="hp-ink text-lg font-bold">{{ $sName }}</h3>
+                            <span class="hp-accent es-seat-num text-sm font-bold">{{ $sTotal - $sTaken }}/{{ $sTotal }}</span>
                         </div>
                         <div class="es-seat-ledger mb-4" aria-hidden="true">
                             @for ($i = 0; $i < $sTotal; $i++)
                                 <span class="es-seat-cell {{ $i < $sTaken ? 'es-seat-cell-taken' : 'es-seat-cell-open' }}"></span>
                             @endfor
                         </div>
-                        <p class="es-seat-muted text-sm">{{ $sLine }}</p>
-                        <p class="es-seat-muted es-seat-micro mt-3">{{ $sTotal - $sTaken }} of {{ $sTotal }} spots open</p>
+                        <p class="hp-muted text-sm">{{ $sLine }}</p>
+                        <p class="hp-muted es-seat-micro mt-3">{{ $sTotal - $sTaken }} of {{ $sTotal }} spots open</p>
                     </div>
                 @endforeach
             </div>
@@ -761,9 +519,9 @@
                     ['Two people cannot take one spot', 'Approving is settled inside a single locked transaction, so the last spot goes to exactly one person even if two requests land together.'],
                     ['Counted per date', 'On a weekly night, a full car on the 8th says nothing about the 15th. Each occurrence has its own offers and its own counts.'],
                 ] as [$t, $d])
-                    <div class="es-seat-card es-seat-hover p-6" data-reveal>
-                        <h3 class="es-seat-ink mb-2 text-lg font-bold">{{ $t }}</h3>
-                        <p class="es-seat-muted text-sm">{{ $d }}</p>
+                    <div class="hp-tile hp-lift p-6" data-reveal>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $t }}</h3>
+                        <p class="hp-muted text-sm">{{ $d }}</p>
                     </div>
                 @endforeach
             </div>
@@ -776,12 +534,11 @@
     <section id="yes" class="es-seat-hr scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-seat-mark mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                <p class="es-seat-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Yes</p>
-                <h2 class="es-balance es-seat-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    An email address is <span class="es-seat-grad">a thing you are given</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Yes</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    An email address is <span class="hp-ink-grad">a thing you are given</span>.
                 </h2>
-                <p class="es-seat-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Getting into a stranger's car is a decision, and so is telling a stranger how to
                     reach you. Both belong to the driver, in that order. Here is the same ride offer
                     twice, before and after the driver approves a rider.
@@ -790,10 +547,10 @@
 
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="110">
                 <!-- Before yes -->
-                <div class="es-seat-card p-6 sm:p-7" data-reveal="panel">
+                <div class="hp-tile p-6 sm:p-7" data-reveal="panel">
                     <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 class="es-seat-ink text-lg font-bold">Before yes</h3>
-                        <span class="es-seat-muted es-seat-num es-seat-micro uppercase tracking-[0.12em]">Any signed-in attendee</span>
+                        <h3 class="hp-ink text-lg font-bold">Before yes</h3>
+                        <span class="hp-muted es-seat-num es-seat-micro uppercase tracking-[0.12em]">Any signed-in attendee</span>
                     </div>
                     <dl class="space-y-2.5">
                         @foreach ([
@@ -806,8 +563,8 @@
                             ['Spots', $open . ' of ' . $ride['spots'] . ' open'],
                         ] as [$vLabel, $vValue])
                             <div class="es-seat-sub flex flex-wrap items-baseline justify-between gap-2 p-3">
-                                <dt class="es-seat-muted es-seat-micro uppercase tracking-[0.12em]">{{ $vLabel }}</dt>
-                                <dd class="es-seat-ink text-sm font-semibold">{{ $vValue }}</dd>
+                                <dt class="hp-muted es-seat-micro uppercase tracking-[0.12em]">{{ $vLabel }}</dt>
+                                <dd class="hp-ink text-sm font-semibold">{{ $vValue }}</dd>
                             </div>
                         @endforeach
                         <div class="es-seat-redact flex flex-wrap items-baseline justify-between gap-2 p-3">
@@ -819,16 +576,16 @@
                             <dd class="text-sm font-semibold">not shown</dd>
                         </div>
                     </dl>
-                    <p class="es-seat-muted mt-5 es-seat-foot pt-4 text-xs">
+                    <p class="hp-muted mt-5 es-seat-foot pt-4 text-xs">
                         A rider who is declined, or who withdraws, stays on this side of the line.
                     </p>
                 </div>
 
                 <!-- After yes -->
-                <div class="es-seat-card p-6 sm:p-7" data-reveal="panel">
+                <div class="hp-tile p-6 sm:p-7" data-reveal="panel">
                     <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 class="es-seat-ink text-lg font-bold">After yes</h3>
-                        <span class="es-seat-accent es-seat-num es-seat-micro uppercase tracking-[0.12em]">Approved rider only</span>
+                        <h3 class="hp-ink text-lg font-bold">After yes</h3>
+                        <span class="hp-accent es-seat-num es-seat-micro uppercase tracking-[0.12em]">Approved rider only</span>
                     </div>
                     <dl class="space-y-2.5">
                         @foreach ([
@@ -841,8 +598,8 @@
                             ['Spots', $open . ' of ' . $ride['spots'] . ' open'],
                         ] as [$vLabel, $vValue])
                             <div class="es-seat-sub flex flex-wrap items-baseline justify-between gap-2 p-3">
-                                <dt class="es-seat-muted es-seat-micro uppercase tracking-[0.12em]">{{ $vLabel }}</dt>
-                                <dd class="es-seat-ink text-sm font-semibold">{{ $vValue }}</dd>
+                                <dt class="hp-muted es-seat-micro uppercase tracking-[0.12em]">{{ $vLabel }}</dt>
+                                <dd class="hp-ink text-sm font-semibold">{{ $vValue }}</dd>
                             </div>
                         @endforeach
                         <div class="es-seat-shown flex flex-wrap items-baseline justify-between gap-2 p-3">
@@ -854,7 +611,7 @@
                             <dd class="es-seat-num text-sm font-semibold">if the driver added one</dd>
                         </div>
                     </dl>
-                    <p class="es-seat-muted mt-5 es-seat-foot pt-4 text-xs">
+                    <p class="hp-muted mt-5 es-seat-foot pt-4 text-xs">
                         The same two rows appear in the approval email, so the rider has them without
                         going back to the page.
                     </p>
@@ -867,9 +624,9 @@
                     ['A phone number is opt-in', 'Nobody has to give one. Carpool suggests adding one to your profile because it is easier for a pick-up, and it is shown only where the email address already is.'],
                     ['Nothing here is public', 'The carpool list needs a sign-in. On a draft or internal event it needs to be your schedule, and on one with a password it needs that or the password. Follower and ticket-buyer addresses are not part of carpool.'],
                 ] as [$t, $d])
-                    <div class="es-seat-card es-seat-hover p-6" data-reveal>
-                        <h3 class="es-seat-ink mb-2 text-lg font-bold">{{ $t }}</h3>
-                        <p class="es-seat-muted text-sm">{{ $d }}</p>
+                    <div class="hp-tile hp-lift p-6" data-reveal>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $t }}</h3>
+                        <p class="hp-muted text-sm">{{ $d }}</p>
                     </div>
                 @endforeach
             </div>
@@ -882,18 +639,17 @@
     <section id="ledger" class="es-seat-hr scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-seat-mark mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                <p class="es-seat-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The ledger</p>
-                <h2 class="es-balance es-seat-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Every request is in <span class="es-seat-grad">one of four states</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The ledger</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Every request is in <span class="hp-ink-grad">one of four states</span>.
                 </h2>
-                <p class="es-seat-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Nobody has to guess where they stand, and nobody has to sit on the page refreshing
                     it. Every move writes a state, and the last column says who hears about it.
                 </p>
             </div>
 
-            <div class="es-seat-card es-seat-scroll" data-reveal="panel">
+            <div class="hp-tile es-seat-scroll" data-reveal="panel">
                 <table class="es-seat-table">
                     <caption class="sr-only">The four states a carpool ride request can be in, how it gets there, whether it holds a spot, and who is emailed.</caption>
                     <thead>
@@ -918,7 +674,7 @@
                     </tbody>
                 </table>
             </div>
-            <p class="es-seat-muted es-seat-micro mt-3 text-center" data-reveal>The record scrolls sideways on a narrow screen.</p>
+            <p class="hp-muted es-seat-micro mt-3 text-center" data-reveal>The record scrolls sideways on a narrow screen.</p>
 
             <div class="mt-8 grid gap-4 md:grid-cols-3" data-reveal-group="100">
                 @foreach ([
@@ -926,16 +682,16 @@
                     ['One ask per ride', 'A rider cannot stack requests on the same offer, and cannot ask for a spot on their own. Posting offers, asking for spots, reviewing and reporting are all rate limited.'],
                     ['Both sides get told', 'Pulling an offer cancels every request on it and emails everyone who was on it, pending or approved. Withdrawing after approval tells the driver, so the seat is not held for a ghost.'],
                 ] as [$t, $d])
-                    <div class="es-seat-card es-seat-hover p-6" data-reveal>
-                        <h3 class="es-seat-ink mb-2 text-lg font-bold">{{ $t }}</h3>
-                        <p class="es-seat-muted text-sm">{{ $d }}</p>
+                    <div class="hp-tile hp-lift p-6" data-reveal>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $t }}</h3>
+                        <p class="hp-muted text-sm">{{ $d }}</p>
                     </div>
                 @endforeach
             </div>
 
             <div class="mt-8 text-center" data-reveal>
                 <span class="es-seat-plan es-seat-plan-pro">Pro</span>
-                <span class="es-seat-muted ml-2 text-sm">
+                <span class="hp-muted ml-2 text-sm">
                     On eventschedule.com these emails go out through your schedule's own email settings,
                     so set those up before you switch carpool on. A selfhosted install uses whatever
                     mailer it is already configured with.
@@ -948,19 +704,18 @@
     <!-- 6. Trust (05, fixed dark band)                               -->
     <!-- ============================================================ -->
     <section id="trust" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-seat-band noise relative overflow-hidden rounded-[2rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-14 max-w-3xl text-center">
-                    <div class="es-seat-mark mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                    <p class="es-seat-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Trust and safety</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Trust and safety</p>
                     <h2 class="es-balance mb-5 text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        You are not <span class="es-seat-grad">vouching for anyone</span>.
+                        You are not <span class="hp-ink-grad">vouching for anyone</span>.
                     </h2>
-                    <p class="es-seat-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Carpool is between attendees, and the product says so in writing before anyone
                         takes part. What you get is a record of who behaved, and a way to act when
                         somebody did not.
@@ -975,9 +730,9 @@
                         ['04', 'Removal, by you', 'The event\'s Engagement tab lists every active offer with its driver, city, direction and how many spots are taken, and every report filed against it. Remove an offer and its requests are cancelled and its riders emailed. Dismiss a report and it is gone.'],
                     ] as [$n, $t, $d])
                         <div class="rounded-lg border border-white/10 bg-white/[0.05] p-7 backdrop-blur-sm" data-reveal="panel">
-                            <p class="es-seat-lit es-seat-num mb-3 text-sm font-bold">{{ $n }}</p>
+                            <p class="hp-lit es-seat-num mb-3 text-sm font-bold">{{ $n }}</p>
                             <h3 class="mb-2 text-lg font-bold text-white">{{ $t }}</h3>
-                            <p class="es-seat-muted text-sm">{{ $d }}</p>
+                            <p class="hp-muted text-sm">{{ $d }}</p>
                         </div>
                     @endforeach
                 </div>
@@ -995,29 +750,29 @@
             <div class="grid items-center gap-14 lg:grid-cols-2 lg:gap-16">
                 <div class="order-2 lg:order-1">
                     <div class="es-bento group relative" data-tilt="3" data-reveal="panel">
-                        <div class="es-tilt-inner es-seat-card overflow-hidden p-6 sm:p-7">
+                        <div class="es-tilt-inner hp-tile overflow-hidden p-6 sm:p-7">
                             <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                                <h3 class="es-seat-ink text-lg font-bold">Engagement &rsaquo; Carpool</h3>
+                                <h3 class="hp-ink text-lg font-bold">Engagement &rsaquo; Carpool</h3>
                                 <span class="es-seat-plan es-seat-plan-pro">Pro</span>
                             </div>
-                            <p class="es-seat-muted mb-5 text-sm">One switch on the schedule, not one per event.</p>
+                            <p class="hp-muted mb-5 text-sm">One switch on the schedule, not one per event.</p>
 
                             <div class="es-seat-sub p-4">
                                 <div class="flex items-start justify-between gap-4">
                                     <div>
-                                        <p class="es-seat-ink text-sm font-semibold">Carpool matching</p>
-                                        <p class="es-seat-muted mt-0.5 text-sm">Allow attendees to offer and request rides to your events.</p>
+                                        <p class="hp-ink text-sm font-semibold">Carpool matching</p>
+                                        <p class="hp-muted mt-0.5 text-sm">Allow attendees to offer and request rides to your events.</p>
                                     </div>
-                                    <span class="es-seat-accent es-seat-num es-seat-micro shrink-0 font-bold uppercase tracking-[0.12em]">On</span>
+                                    <span class="hp-accent es-seat-num es-seat-micro shrink-0 font-bold uppercase tracking-[0.12em]">On</span>
                                 </div>
                             </div>
 
-                            <p class="es-seat-muted mb-2 mt-6 es-seat-micro font-bold uppercase tracking-[0.12em]">Then, on the event page</p>
+                            <p class="hp-muted mb-2 mt-6 es-seat-micro font-bold uppercase tracking-[0.12em]">Then, on the event page</p>
                             <div class="es-seat-sub flex items-center justify-between gap-3 p-3.5">
-                                <span class="es-seat-ink text-sm font-semibold">Carpool</span>
-                                <span class="es-seat-accent es-seat-num text-sm font-bold">3</span>
+                                <span class="hp-ink text-sm font-semibold">Carpool</span>
+                                <span class="hp-accent es-seat-num text-sm font-bold">3</span>
                             </div>
-                            <p class="es-seat-muted mt-2 text-xs">The number beside it is how many rides are currently on offer.</p>
+                            <p class="hp-muted mt-2 text-xs">The number beside it is how many rides are currently on offer.</p>
 
                             <div class="es-glare" aria-hidden="true"></div>
                             <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1026,12 +781,11 @@
                 </div>
 
                 <div class="order-1 lg:order-2">
-                    <div class="es-seat-mark mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                    <p class="es-seat-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The switch</p>
-                    <h2 class="es-balance es-seat-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        You turn it on <span class="es-seat-grad">once</span>.
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The switch</p>
+                    <h2 class="es-balance hp-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        You turn it on <span class="hp-ink-grad">once</span>.
                     </h2>
-                    <p class="es-seat-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         Carpool matching lives on the schedule, on the Pro plan. Switch it on and the
                         event pages on that schedule carry a Carpool link. There is nothing to remember
                         when you add the next show, and nothing for you to run afterwards.
@@ -1044,16 +798,16 @@
                             ['My Carpools, for the attendee', 'Once someone has offered or asked for a ride, a My Carpools page in their sidebar collects every one of them across every schedule, with how many requests are waiting.'],
                             ['Nothing to administer', 'Riders and drivers sort themselves out. Nothing is queued for you and no report emails you: if you want to check, the offers and any reports are sitting on that event\'s Engagement tab.'],
                         ] as [$t, $d])
-                            <div class="es-seat-card es-seat-hover p-4" data-reveal>
-                                <p class="es-seat-ink text-sm font-bold">{{ $t }}</p>
-                                <p class="es-seat-muted mt-1 text-sm">{{ $d }}</p>
+                            <div class="hp-tile hp-lift p-4" data-reveal>
+                                <p class="hp-ink text-sm font-bold">{{ $t }}</p>
+                                <p class="hp-muted mt-1 text-sm">{{ $d }}</p>
                             </div>
                         @endforeach
                     </div>
 
                     <p class="mt-7" data-reveal>
                         <span class="es-seat-plan es-seat-plan-free">Free</span>
-                        <span class="es-seat-muted ml-2 text-sm">
+                        <span class="hp-muted ml-2 text-sm">
                             The schedule, the event pages and the calendar cost nothing. Carpool matching
                             is one of the things Pro adds.
                         </span>
@@ -1089,12 +843,11 @@
     <section id="organize" class="es-seat-hr scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-seat-mark mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                <p class="es-seat-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">How to organize an event carpool</p>
-                <h2 class="es-balance es-seat-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Seven steps, and most of them <span class="es-seat-grad">happen before the event</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">How to organize an event carpool</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Seven steps, and most of them <span class="hp-ink-grad">happen before the event</span>.
                 </h2>
-                <p class="es-seat-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     A carpool board does not fill itself. The ones that work have a few drivers on them
                     early, somewhere sensible to meet, and an organizer who mentions them more than once.
                 </p>
@@ -1102,11 +855,11 @@
 
             <ol class="grid gap-4 md:grid-cols-2" data-reveal-group="80">
                 @foreach ($playbook as $stepIndex => [$stepTitle, $stepBody])
-                    <li class="es-seat-card flex gap-4 p-6 {{ $loop->last ? 'md:col-span-2' : '' }}" data-reveal>
-                        <span class="es-seat-accent es-seat-num shrink-0 text-lg font-black" aria-hidden="true">{{ str_pad($stepIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                    <li class="hp-tile flex gap-4 p-6 {{ $loop->last ? 'md:col-span-2' : '' }}" data-reveal>
+                        <span class="hp-accent es-seat-num shrink-0 text-lg font-black" aria-hidden="true">{{ str_pad($stepIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
                         <div>
-                            <h3 class="es-seat-ink text-base font-bold">{{ $stepTitle }}</h3>
-                            <p class="es-seat-muted mt-1.5 text-sm leading-relaxed">{{ $stepBody }}</p>
+                            <h3 class="hp-ink text-base font-bold">{{ $stepTitle }}</h3>
+                            <p class="hp-muted mt-1.5 text-sm leading-relaxed">{{ $stepBody }}</p>
                         </div>
                     </li>
                 @endforeach
@@ -1114,10 +867,10 @@
 
             {{-- The arithmetic: the same seat count the page is built on, read as parking. --}}
             <div class="mt-12 grid gap-4 lg:grid-cols-5" data-reveal-group="100">
-                <div class="es-seat-card flex flex-col p-6 sm:p-7 lg:col-span-2" data-reveal="panel">
-                    <p class="es-seat-tag mb-3">The arithmetic</p>
-                    <p class="es-seat-ink es-seat-num text-2xl font-black">cars = people &divide; per car</p>
-                    <p class="es-seat-muted mt-3 text-sm leading-relaxed">
+                <div class="hp-tile flex flex-col p-6 sm:p-7 lg:col-span-2" data-reveal="panel">
+                    <p class="hp-label mb-3">The arithmetic</p>
+                    <p class="hp-ink es-seat-num text-2xl font-black">cars = people &divide; per car</p>
+                    <p class="hp-muted mt-3 text-sm leading-relaxed">
                         A car park fills with cars, not people. Move the average from one and a half
                         people a car to two and a half, and every hundred people arriving by car need
                         about twenty-seven fewer spaces.
@@ -1127,14 +880,14 @@
                             <span class="es-seat-cell {{ $i < 3 ? 'es-seat-cell-taken' : 'es-seat-cell-open' }}"></span>
                         @endfor
                     </div>
-                    <p class="es-seat-muted es-seat-micro mt-2">Three in a four-seat car: one car, not three.</p>
-                    <p class="es-seat-muted es-seat-foot mt-auto pt-4 text-sm leading-relaxed">
+                    <p class="hp-muted es-seat-micro mt-2">Three in a four-seat car: one car, not three.</p>
+                    <p class="hp-muted es-seat-foot mt-auto pt-4 text-sm leading-relaxed">
                         The two averages are examples, not measurements. Count the cars at your next
                         event, divide the people who came by car by that number, and use your own.
                     </p>
                 </div>
 
-                <div class="es-seat-card es-seat-scroll lg:col-span-3" data-reveal="panel">
+                <div class="hp-tile es-seat-scroll lg:col-span-3" data-reveal="panel">
                     <table class="es-seat-table es-seat-table-fit">
                         <caption class="sr-only">Parking spaces needed for 100, 300 and 1,000 people arriving by car, at 1.5 and 2.5 people per car, and the spaces saved.</caption>
                         <thead>
@@ -1148,15 +901,15 @@
                         <tbody>
                             @foreach ($parkRows as [$prPeople, $prSolo, $prShared, $prSaved])
                                 <tr>
-                                    <th scope="row" class="es-seat-ink es-seat-num">{{ number_format($prPeople) }} people</th>
+                                    <th scope="row" class="hp-ink es-seat-num">{{ number_format($prPeople) }} people</th>
                                     <td class="es-seat-num">{{ number_format($prSolo) }} cars</td>
                                     <td class="es-seat-num">{{ number_format($prShared) }} cars</td>
-                                    <td class="es-seat-accent es-seat-num font-bold">{{ number_format($prSaved) }}</td>
+                                    <td class="hp-accent es-seat-num font-bold">{{ number_format($prSaved) }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
-                    <p class="es-seat-muted px-5 pb-5 pt-3 text-sm leading-relaxed">
+                    <p class="hp-muted px-5 pb-5 pt-3 text-sm leading-relaxed">
                         Fewer cars also means a shorter queue to leave a field with one gate, and fewer
                         people driving home tired after a late finish. At a rural festival the saving is
                         often the difference between one car park and renting a second field.
@@ -1200,12 +953,11 @@
     <section id="safety" class="es-seat-hr scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-seat-mark mb-6" data-reveal aria-hidden="true"><span>08</span></div>
-                <p class="es-seat-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Carpool safety</p>
-                <h2 class="es-balance es-seat-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    What to tell people <span class="es-seat-grad">before they get in</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Carpool safety</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    What to tell people <span class="hp-ink-grad">before they get in</span>.
                 </h2>
-                <p class="es-seat-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Ride sharing between attendees is ordinary and mostly uneventful. A few habits keep it
                     that way. Copy these into the event description or the newsletter that announces the
                     carpool; they are general advice and hold whatever tool you use.
@@ -1214,31 +966,31 @@
 
             <div class="grid gap-4 lg:grid-cols-3" data-reveal-group="100">
                 @foreach ($safeRides as [$safeWho, $safeList])
-                    <div class="es-seat-card flex flex-col p-6 sm:p-7" data-reveal="panel">
-                        <h3 class="es-seat-ink mb-4 text-lg font-bold">{{ $safeWho }}</h3>
+                    <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal="panel">
+                        <h3 class="hp-ink mb-4 text-lg font-bold">{{ $safeWho }}</h3>
                         <ul class="space-y-3">
                             @foreach ($safeList as $safeItem)
-                                <li class="es-seat-sub es-seat-muted p-3.5 text-sm leading-relaxed">{{ $safeItem }}</li>
+                                <li class="es-seat-sub hp-muted p-3.5 text-sm leading-relaxed">{{ $safeItem }}</li>
                             @endforeach
                         </ul>
                     </div>
                 @endforeach
             </div>
 
-            <div class="es-seat-card mt-8 p-6 sm:p-7" data-reveal="panel">
+            <div class="hp-tile mt-8 p-6 sm:p-7" data-reveal="panel">
                 <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 class="es-seat-ink text-lg font-bold">When plans change</h3>
-                    <span class="es-seat-muted es-seat-micro uppercase tracking-[0.12em]">Cancellations, in the product</span>
+                    <h3 class="hp-ink text-lg font-bold">When plans change</h3>
+                    <span class="hp-muted es-seat-micro uppercase tracking-[0.12em]">Cancellations, in the product</span>
                 </div>
                 <dl class="grid gap-3 md:grid-cols-2">
                     @foreach ($planChanges as [$pcWhen, $pcThen])
                         <div class="es-seat-sub p-4">
-                            <dt class="es-seat-ink text-sm font-semibold">{{ $pcWhen }}</dt>
-                            <dd class="es-seat-muted mt-1 text-sm leading-relaxed">{{ $pcThen }}</dd>
+                            <dt class="hp-ink text-sm font-semibold">{{ $pcWhen }}</dt>
+                            <dd class="hp-muted mt-1 text-sm leading-relaxed">{{ $pcThen }}</dd>
                         </div>
                     @endforeach
                 </dl>
-                <p class="es-seat-muted es-seat-foot mt-5 pt-4 text-sm leading-relaxed">
+                <p class="hp-muted es-seat-foot mt-5 pt-4 text-sm leading-relaxed">
                     One timing rule to know: a ride to the event, or a round trip, cannot be posted or asked
                     for once the event has started. At a festival that runs over several days, people who
                     turn up late arrange the ride home as a from-the-event offer instead.
@@ -1252,7 +1004,7 @@
     <!-- ============================================================ -->
     <section class="es-seat-hr scroll-mt-24 py-20">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-seat-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Key features</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Key features</h2>
             <div class="space-y-3" data-reveal-group="70">
                 <div data-reveal>
                     <x-feature-link-card name="Polls" description="Ask the room a question and show the answers back" :url="marketing_url('/features/polls')" icon-color="emerald">
@@ -1276,7 +1028,7 @@
                 </div>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-seat-accent inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-accent inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1293,7 +1045,7 @@
     <!-- ============================================================ -->
     <section class="es-seat-hr py-16">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-seat-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" data-reveal-group="70">
                 @foreach ([
                     ['/features/polls', 'Polls', 'Also on the Engagement tab'],
@@ -1301,19 +1053,19 @@
                     ['/features/recurring-events', 'Recurring Events', 'Why each date has its own rides'],
                     ['/pricing', 'Pricing', 'What Pro adds'],
                 ] as [$relHref, $relName, $relKicker])
-                    <a href="{{ marketing_url($relHref) }}" data-reveal class="es-seat-card es-seat-hover group flex items-center justify-between gap-4 p-5">
+                    <a href="{{ marketing_url($relHref) }}" data-reveal class="hp-tile hp-lift group flex items-center justify-between gap-4 p-5">
                         <div>
-                            <div class="es-seat-muted text-sm">{{ $relKicker }}</div>
-                            <div class="es-seat-ink text-lg font-semibold">{{ $relName }}</div>
+                            <div class="hp-muted text-sm">{{ $relKicker }}</div>
+                            <div class="hp-ink text-lg font-semibold">{{ $relName }}</div>
                         </div>
-                        <svg aria-hidden="true" class="es-seat-accent h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg aria-hidden="true" class="hp-accent h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                         </svg>
                     </a>
                 @endforeach
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ route('marketing.docs.creating_schedules') }}#engagement-carpool" class="es-seat-accent inline-flex items-center font-medium hover:underline">
+                <a href="{{ route('marketing.docs.creating_schedules') }}#engagement-carpool" class="hp-accent inline-flex items-center font-medium hover:underline">
                     Read the Carpool guide
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1331,23 +1083,22 @@
     <section id="faq" class="es-seat-hr scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-seat-mark mb-6" data-reveal aria-hidden="true"><span>09</span></div>
-                <p class="es-seat-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Questions</p>
-                <h2 class="es-balance es-seat-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Asked <span class="es-seat-grad">from the kerb</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Questions</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Asked <span class="hp-ink-grad">from the kerb</span>.
                 </h2>
             </div>
 
             <div class="space-y-4" data-reveal-group="80">
                 @foreach ($faqs as $faq)
-                    <details name="faq" data-reveal class="es-seat-card group/faq overflow-hidden">
+                    <details name="faq" data-reveal class="hp-tile group/faq overflow-hidden">
                         <summary class="flex cursor-pointer items-center justify-between gap-4 p-6">
-                            <h3 class="es-seat-ink text-lg font-semibold">{{ $faq['q'] }}</h3>
-                            <svg aria-hidden="true" class="es-seat-muted h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <h3 class="hp-ink text-lg font-semibold">{{ $faq['q'] }}</h3>
+                            <svg aria-hidden="true" class="hp-muted h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                             </svg>
                         </summary>
-                        <p class="es-seat-muted faq-answer px-6 pb-6">{{ $faq['a'] }}</p>
+                        <p class="hp-muted faq-answer px-6 pb-6">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1361,17 +1112,17 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-seat-band noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-25"></div>
                 </div>
 
                 <div class="relative z-10">
-                    <p class="es-seat-tag mb-6">Free to start</p>
+                    <p class="hp-label mb-6">Free to start</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white md:text-5xl">
-                        Fill the seats that are <span class="es-seat-grad">already going</span>.
+                        Fill the seats that are <span class="hp-ink-grad">already going</span>.
                     </h2>
-                    <p class="es-seat-muted mx-auto mb-6 max-w-xl text-lg sm:text-xl">
+                    <p class="hp-muted mx-auto mb-6 max-w-xl text-lg sm:text-xl">
                         Claim your schedule, put the shows on it, and let the people coming work out the
                         driving between themselves.
                     </p>
@@ -1383,16 +1134,16 @@
                             <span class="es-seat-cell {{ $i < $ride['taken'] ? 'es-seat-cell-taken' : 'es-seat-cell-open' }}"></span>
                         @endfor
                     </div>
-                    <p class="es-seat-muted es-seat-micro mb-10">{{ $open }} of {{ $ride['spots'] }} spots open</p>
+                    <p class="hp-muted es-seat-micro mb-10">{{ $open }} of {{ $ride['spots'] }} spots open</p>
 
                     <div class="mx-auto flex max-w-2xl flex-col items-stretch justify-center gap-3 sm:flex-row">
                         <label for="es-claim-input" class="sr-only">Your schedule name</label>
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-lg border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-seat-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg px-8 py-4 text-lg font-semibold">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg px-8 py-4 text-lg font-semibold">
                             <span class="relative z-10 flex items-center gap-2">
                                 Start for free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1403,26 +1154,13 @@
                         </a>
                     </div>
 
-                    <p class="es-seat-muted mt-6 text-sm">No credit card required</p>
+                    <p class="hp-muted mt-6 text-sm">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Section dot navigation -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-seat-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <script src="{{ asset('vendor/canvas-confetti/confetti.browser.min.js') }}" {!! nonce_attr() !!} defer></script>

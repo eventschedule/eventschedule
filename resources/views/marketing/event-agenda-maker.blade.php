@@ -143,13 +143,6 @@
     <!-- Hero                                                         -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero relative flex items-center overflow-hidden bg-white pb-5 pt-6 dark:bg-[#0a0a0f] noise sm:pb-8 sm:pt-10 lg:pb-6 lg:pt-8">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 25% 70%, rgba(37, 99, 235, 0.24), rgba(37, 99, 235, 0) 65%);"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 75% 32%, rgba(14, 165, 233, 0.22), rgba(14, 165, 233, 0) 65%);"></div>
-            <div class="es-rays absolute inset-0"></div>
-            <div class="absolute inset-0 grid-pattern"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-5xl px-4 text-center sm:px-6 lg:px-8">
             <h1 class="es-balance mb-3 text-[1.9rem] font-black leading-[1.08] tracking-tight text-gray-900 dark:text-white sm:text-5xl">
                 <x-marketing.hero-eyebrow class="es-fade-up es-d-1 mb-3 inline-flex items-center gap-2 rounded-full glass px-4 py-1.5 sm:mb-4">
@@ -268,7 +261,7 @@
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
                         Publish this as a live schedule <span class="text-gradient-agenda">people can follow</span>
                     </h2>
-                    <p class="mx-auto mb-10 max-w-2xl text-lg text-gray-300 sm:text-xl">
+                    <p class="mx-auto mb-10 max-w-2xl text-lg hp-muted sm:text-xl">
                         A printed agenda is out of date the moment a time moves. On Event Schedule your event gets a page of its own with the agenda on it, which guests open on their phones, add to their calendars and follow for what comes next. When plans change, you change it in one place. Press Publish as a live event beside your agenda, and it is copied in for you.
                     </p>
 
@@ -277,7 +270,7 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
                         <a href="{{ app_url('/sign_up') }}" class="group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 to-sky-600 px-8 py-4 text-lg font-semibold text-white shadow-xl shadow-blue-500/30 transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:shadow-2xl hover:shadow-blue-500/40">
                             <span class="relative z-10 flex items-center gap-2">
@@ -289,7 +282,7 @@
                             <span class="absolute inset-0 animate-shimmer" aria-hidden="true"></span>
                         </a>
                     </div>
-                    <p class="mt-6 text-sm text-gray-400">No credit card required. The agenda maker stays free either way.</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required. The agenda maker stays free either way.</p>
                 </div>
             </div>
         </div>

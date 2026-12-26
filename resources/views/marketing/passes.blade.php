@@ -26,105 +26,8 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Passes "The Punch Card" styles.
-
-           CONCEPT: THE CARD IN SOMEBODY'S WALLET. A ticket is spent the
-           night it is used; a pass is an object the holder keeps, and
-           every visit takes one hole out of it. So the page is drawn as
-           the card, and the running count is the whole design - which is
-           also the data model: a pass is one QR with one visit counter,
-           and every one of the four types is just a different way of
-           counting down.
-
-           WHY A PUNCH CARD AND NOT A WRISTBAND OR A MEMBERSHIP CARD. A
-           wristband is one festival and cannot count (and
-           /for-live-concerts already reaches for one). A blank
-           membership card shows nothing. The punch card is the only one
-           of the three whose APPEARANCE IS ITS BALANCE, which is exactly
-           the thing a holder and an owner both want to know.
-
-           DELIBERATELY NOT: a turnstile (/features/ticketing owns "The
-           Turnstile" and the door), a gift envelope
-           (/features/gift-cards - stored VALUE, not a count of visits),
-           playing cards (/for-magicians owns es-pick-*), a squared
-           house plan (/features/allocated-seating), a keyring
-           (/why-create-account), a ledger (/invoiceninja) or a payout
-           (/stripe).
-
-           NO DECORATIVE LINE DRAWINGS. The only shapes here are the card
-           and its holes, and a hole means a spent visit. Nothing is
-           drawn that does not carry a number.
-
-           THE CARD IS A PHYSICAL OBJECT, so .es-punch-card is FIXED in
-           both colour modes - only the room around it changes. That
-           includes the holes: a hole is punched THROUGH THE CARD, so it
-           is drawn as card-coloured shadow rather than as the page
-           ground showing through, which would make the card itself look
-           different in dark mode.
-
-           COLOUR, measured against the grounds this page actually paints
-           rather than against pure white:
-             light ground #f4f5f7: ink #101318 17.06, muted #4b5563 6.93,
-                                   accent #115e59 6.95
-             dark ground  #0b0d12: ink #e8eaf0 16.16, muted #98a2b3 7.55,
-                                   accent #5eead4 13.14
-             card #efe7d6 (fixed): ink #2b2417 12.48, muted #5f5647 5.87,
-                                   accent #115e59 6.16
-           Teal is the one hue the neighbouring feature pages have not
-           spent: /features/ticketing is sky, /features/gift-cards and
-           /features/embed-tickets are blue, /features/allocated-seating
-           is blue. KNOWN AND ACCEPTED: /caldav also paints #115e59, as
-           the dark half of a teal pair. It is in the calendar-sync
-           family, neither page appears in the other's related strip,
-           and no route reaches one from the other - so the neighbour
-           test passes. Do not "fix" it by moving this page's accent
-           without re-running the hue audit; the ticketing family has no
-           unclaimed hue left to move to. text-gray-500 is never used - #6b7280 measures 4.43
-           on this page's light ground. Use .es-punch-muted.
-           NOTE teal-700 #0f766e measures only 4.45 ON THE CARD, so the
-           accent on card stock is teal-800 #115e59. The lighter one is
-           not used anywhere text sits.
-           ============================================================== */
-
-        .es-punch-page { background-color: #f4f5f7; color: #101318; }
-        .dark .es-punch-page { background-color: #0b0d12; color: #e8eaf0; }
-
-        .es-punch-ink { color: #101318; }
-        .dark .es-punch-ink { color: #e8eaf0; }
-        .es-punch-muted { color: #4b5563; }
-        .dark .es-punch-muted { color: #98a2b3; }
-        .es-punch-accent { color: #115e59; }
-        .dark .es-punch-accent { color: #5eead4; }
-
         .es-punch-rule { border-top: 1px solid rgba(16, 19, 24, 0.09); }
         .dark .es-punch-rule { border-top-color: rgba(232, 234, 240, 0.10); }
-
-        .es-punch-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #115e59;
-        }
-        .dark .es-punch-tag { color: #5eead4; }
-
-        /* Section numerals, set as a punched chip so even the furniture counts. */
-        .es-punch-mark {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.75rem;
-            height: 2.75rem;
-            border-radius: 9999px;
-            border: 1.5px solid rgba(17, 94, 89, 0.35);
-            font-size: 0.8125rem;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-            color: #115e59;
-        }
-        .dark .es-punch-mark { border-color: rgba(94, 234, 212, 0.35); color: #5eead4; }
 
         .es-punch-panel {
             background-color: #ffffff;
@@ -146,7 +49,7 @@
         }
         .es-punch-card-ink { color: #2b2417; }
         .es-punch-card-muted { color: #5f5647; }
-        .es-punch-card-accent { color: #115e59; }
+        .es-punch-card-accent { color: #1f50dc; }
         .es-punch-card-rule { border-top: 1px solid rgba(43, 36, 23, 0.16); }
 
         /* The card's own perforated edge - a real one, not an illustration:
@@ -182,43 +85,9 @@
             box-shadow: none;
             border-color: rgba(43, 36, 23, 0.42);
         }
-
-        .es-punch-band { background-color: #0d1418; }
-        .es-punch-band-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #5eead4;
-        }
-        .es-punch-band-grad {
-            background-image: linear-gradient(90deg, #5eead4, #7dd3fc);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
-        /* Shared classes that carry their own .dark rules in marketing.css would
-           otherwise change inside a band that has none. */
-        .es-punch-band .grid-overlay { background-image:
-            linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px); }
-        .es-punch-band .es-claim:focus-within { border-color: rgba(94, 234, 212, 0.55); }
-
-        /* The shared card focus ring at marketing.css:248 only matches
-           a.feature-card|bento-card|persona-card, and this page uses none of them. */
-        #es-punch-page a:focus-visible,
-        #es-punch-page summary:focus-visible,
-        #es-punch-page button:focus-visible {
-            outline: 2px solid #115e59;
-            outline-offset: 2px;
-        }
-        .dark #es-punch-page a:focus-visible,
-        .dark #es-punch-page summary:focus-visible,
-        .dark #es-punch-page button:focus-visible { outline-color: #5eead4; }
     </style>
 
-    <div id="es-punch-page" class="es-punch-page">
+    <div>
 
         <!-- ============================================================ -->
         <!-- 1. Hero: the card                                            -->
@@ -227,22 +96,22 @@
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="grid items-center gap-12 lg:grid-cols-2">
                     <div>
-                        <h1 class="es-balance es-punch-ink text-4xl font-black tracking-tight md:text-6xl" data-reveal style="--reveal-delay: 0.05s;">
-                            <x-marketing.hero-eyebrow class="block es-punch-tag mb-4">Passes, class packs and memberships &middot; Pro</x-marketing.hero-eyebrow>
-                            Sold once. <span class="es-punch-accent">Used ten times.</span>
+                        <h1 class="es-balance hp-ink text-4xl font-black tracking-tight md:text-6xl" data-reveal style="--reveal-delay: 0.05s;">
+                            <x-marketing.hero-eyebrow class="block hp-label mb-4">Passes, class packs and memberships &middot; Pro</x-marketing.hero-eyebrow>
+                            Sold once. <span class="hp-accent">Used ten times.</span>
                         </h1>
-                        <p class="es-punch-muted mt-6 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                        <p class="hp-muted mt-6 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                             A ticket gets one person into one event. A pass gets one person into many, on a single QR code, and counts itself down as they go. Class packs, memberships, festival passes and season tickets are all the same object with a different counter.
                         </p>
                         <div class="mt-8 flex flex-wrap gap-3" data-reveal style="--reveal-delay: 0.15s;">
-                            <a href="{{ app_url('/sign_up?intent=sell') }}" class="inline-flex items-center gap-2 rounded-xl bg-[#115e59] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#0f4c47]">
+                            <a href="{{ app_url('/sign_up?intent=sell') }}" class="inline-flex items-center gap-2 rounded-xl bg-[#1f50dc] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#0f4c47]">
                                 Start for free
                             </a>
-                            <a href="{{ marketing_url('/docs/subscriptions') }}" class="es-punch-ink inline-flex items-center gap-2 rounded-xl border border-gray-300 px-6 py-3 font-semibold transition-colors hover:border-[#115e59] dark:border-white/15">
+                            <a href="{{ marketing_url('/docs/subscriptions') }}" class="hp-ink inline-flex items-center gap-2 rounded-xl border border-gray-300 px-6 py-3 font-semibold transition-colors hover:border-[#1f50dc] dark:border-white/15">
                                 Read the guide
                             </a>
                         </div>
-                        <p class="es-punch-muted mt-4 text-sm" data-reveal style="--reveal-delay: 0.2s;">
+                        <p class="hp-muted mt-4 text-sm" data-reveal style="--reveal-delay: 0.2s;">
                             A pass carries a price, so it needs Pro. Free registration and door scanning do not.
                         </p>
                     </div>
@@ -280,12 +149,11 @@
         <section id="types" class="es-punch-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-punch-mark mb-6" data-reveal aria-hidden="true"><span>01</span></div>
-                    <p class="es-punch-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Four types</p>
-                    <h2 class="es-balance es-punch-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        One card. <span class="es-punch-accent">Four ways to count it.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Four types</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        One card. <span class="hp-accent">Four ways to count it.</span>
                     </h2>
-                    <p class="es-punch-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         A pass is an ordinary ticket type with one switch turned on. What you pick next decides how many times it can be used, and nothing else about it changes.
                     </p>
                 </div>
@@ -302,17 +170,17 @@
                 <div class="grid gap-4 sm:grid-cols-2" data-reveal-group="80">
                     @foreach ($passTypes as [$typeName, $typeBody, $typeFor, $typeCount])
                         <div class="es-punch-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-punch-ink text-lg font-bold">{{ $typeName }}</h3>
-                            <p class="es-punch-muted mt-2 text-sm leading-relaxed">{{ $typeBody }}</p>
-                            <p class="es-punch-muted mt-4 text-xs uppercase tracking-widest">{{ $typeFor }}</p>
-                            <p class="es-punch-accent mt-auto pt-4 text-sm font-semibold">{{ $typeCount }}</p>
+                            <h3 class="hp-ink text-lg font-bold">{{ $typeName }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $typeBody }}</p>
+                            <p class="hp-muted mt-4 text-xs uppercase tracking-widest">{{ $typeFor }}</p>
+                            <p class="hp-accent mt-auto pt-4 text-sm font-semibold">{{ $typeCount }}</p>
                         </div>
                     @endforeach
                 </div>
 
                 <div class="es-punch-panel mt-8 p-6" data-reveal="panel">
-                    <h3 class="es-punch-ink text-base font-bold">A pass has one stock pool, not one per date</h3>
-                    <p class="es-punch-muted mt-2 text-sm leading-relaxed">
+                    <h3 class="hp-ink text-base font-bold">A pass has one stock pool, not one per date</h3>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
                         On an ordinary ticket, the quantity is how many are available on each date. A pass is not tied to a date, so its quantity is a single pool across the whole run: set it to fifty and you sell fifty passes in total, however many events they cover. Leave it blank to sell as many as people will buy.
                     </p>
                 </div>
@@ -337,12 +205,11 @@
         <section id="pricing" class="es-punch-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-punch-mark mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                    <p class="es-punch-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Pricing class packs and memberships</p>
-                    <h2 class="es-balance es-punch-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Start from the drop-in. <span class="es-punch-accent">Discount by commitment.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Pricing class packs and memberships</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Start from the drop-in. <span class="hp-accent">Discount by commitment.</span>
                     </h2>
-                    <p class="es-punch-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         A pack is a promise to come back, paid in advance. The discount is what you give for that promise, so it should grow with the size of the promise and never fall below what a class costs you to run.
                     </p>
                 </div>
@@ -350,9 +217,9 @@
                 <div class="grid gap-4 lg:grid-cols-5" data-reveal-group="90">
                     <div class="es-punch-panel flex flex-col overflow-x-auto p-6 lg:col-span-3" data-reveal="panel">
                         <table class="w-full text-left text-sm">
-                            <caption class="es-punch-muted mb-4 text-left text-sm">A worked ladder from a drop-in price of 20, in whatever currency you sell in. The steps are a common shape, not a rule.</caption>
+                            <caption class="hp-muted mb-4 text-left text-sm">A worked ladder from a drop-in price of 20, in whatever currency you sell in. The steps are a common shape, not a rule.</caption>
                             <thead>
-                                <tr class="es-punch-ink">
+                                <tr class="hp-ink">
                                     <th scope="col" class="pb-3 pe-3 font-semibold">What they buy</th>
                                     <th scope="col" class="pb-3 pe-3 font-semibold">Price</th>
                                     <th scope="col" class="pb-3 pe-3 font-semibold">Per class</th>
@@ -362,29 +229,29 @@
                             <tbody>
                                 @foreach ($packRows as [$packName, $packPrice, $packPer, $packOff])
                                     <tr class="es-punch-rule">
-                                        <td class="es-punch-ink py-3 pe-3 font-semibold">{{ $packName }}</td>
-                                        <td class="es-punch-muted py-3 pe-3 tabular-nums">{{ $packPrice }}</td>
-                                        <td class="es-punch-accent py-3 pe-3 font-bold tabular-nums">{{ $packPer }}</td>
-                                        <td class="es-punch-muted py-3">{{ $packOff }}</td>
+                                        <td class="hp-ink py-3 pe-3 font-semibold">{{ $packName }}</td>
+                                        <td class="hp-muted py-3 pe-3 tabular-nums">{{ $packPrice }}</td>
+                                        <td class="hp-accent py-3 pe-3 font-bold tabular-nums">{{ $packPer }}</td>
+                                        <td class="hp-muted py-3">{{ $packOff }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
-                        <p class="es-punch-muted mt-auto pt-5 text-sm leading-relaxed">
+                        <p class="hp-muted mt-auto pt-5 text-sm leading-relaxed">
                             Per class is the pack price divided by its visits: 170 &divide; 10 = 17. The membership is priced at seven and a half drop-ins, 150 &divide; 20 = 7.5, so it costs more than paying as you go until the eighth class and less from then on. Against the 20-class pack at 15 a class it only wins from the 11th class in its 30 days, so it is the right buy for someone who comes three or more times a week, which is the customer a membership is for.
                         </p>
                     </div>
 
                     <div class="flex flex-col gap-4 lg:col-span-2">
                         <div class="es-punch-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-punch-ink text-base font-bold">Check the floor first</h3>
-                            <p class="es-punch-muted mt-2 text-sm leading-relaxed">
+                            <h3 class="hp-ink text-base font-bold">Check the floor first</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">
                                 Add up what one class costs you: say 60 for the room and 80 for the teacher, 140 in all. At the deepest pack price, 15 a head, it takes 10 people to cover it; at the drop-in, 7. If your room holds 12 and a typical class has 9, nine pack holders at 15 bring in 135, under the 140 the class costs. Count the membership too: a member who comes 12 times pays 12.50 a class, so a class of members needs 12 people to cover the 140. Make the pack smaller or the discount shallower before you print it.
                             </p>
                         </div>
                         <div class="es-punch-panel flex flex-1 flex-col p-6" data-reveal="panel">
-                            <h3 class="es-punch-ink text-base font-bold">Do not price on unused visits</h3>
-                            <p class="es-punch-muted mt-2 text-sm leading-relaxed">
+                            <h3 class="hp-ink text-base font-bold">Do not price on unused visits</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">
                                 Some passes expire with classes left on them, and it is tempting to count that in. Don't. A holder who loses three classes to an expiry date rarely buys a second pack, and the expiry rules in the next section are there to keep people coming, not to keep their money.
                             </p>
                         </div>
@@ -392,8 +259,8 @@
                 </div>
 
                 <div class="es-punch-panel mt-8 p-6" data-reveal="panel">
-                    <h3 class="es-punch-ink text-base font-bold">Pack or membership: which to sell</h3>
-                    <p class="es-punch-muted mt-2 text-sm leading-relaxed">
+                    <h3 class="hp-ink text-base font-bold">Pack or membership: which to sell</h3>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
                         Sell a pack, which is a Visit pass here, to people who come when they can: once a week, some weeks not at all. Sell a membership, which has no visit limit until it expires, to people who come three or more times a week and want to stop thinking about it. A common way to set the two: put the membership where a three-times-a-week regular saves against your biggest pack, and the 10-class pack where a once-a-week regular saves against the drop-in. A festival pass, one visit to each covered event, suits a weekend of workshops where each session is its own event. For a six-week course that repeats on the same night, sell a Season pass on the recurring event: it covers every date, once each.
                     </p>
                 </div>
@@ -417,12 +284,11 @@
         <section id="expiry" class="es-punch-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-punch-mark mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                    <p class="es-punch-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Expiry rules</p>
-                    <h2 class="es-balance es-punch-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Long enough to use. <span class="es-punch-accent">Short enough to mean it.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Expiry rules</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Long enough to use. <span class="hp-accent">Short enough to mean it.</span>
                     </h2>
-                    <p class="es-punch-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         An expiry date does two jobs. It keeps a pack from sitting in a drawer for two years at last year's price, and it gives a holder a reason to come this week. It should never be the reason somebody loses classes they paid for.
                     </p>
                 </div>
@@ -430,9 +296,9 @@
                 <div class="grid gap-4 lg:grid-cols-5" data-reveal-group="90">
                     <div class="es-punch-panel flex flex-col overflow-x-auto p-6 lg:col-span-3" data-reveal="panel">
                         <table class="w-full text-left text-sm">
-                            <caption class="es-punch-muted mb-4 text-left text-sm">Give at least a third more time than a once-a-week regular needs, then round up to a number people remember.</caption>
+                            <caption class="hp-muted mb-4 text-left text-sm">Give at least a third more time than a once-a-week regular needs, then round up to a number people remember.</caption>
                             <thead>
-                                <tr class="es-punch-ink">
+                                <tr class="hp-ink">
                                     <th scope="col" class="pb-3 pe-3 font-semibold">Pass</th>
                                     <th scope="col" class="pb-3 pe-3 font-semibold">Used up at once a week</th>
                                     <th scope="col" class="pb-3 font-semibold">Valid for (days)</th>
@@ -441,28 +307,28 @@
                             <tbody>
                                 @foreach ($expiryRows as [$expName, $expNeed, $expSet])
                                     <tr class="es-punch-rule">
-                                        <td class="es-punch-ink py-3 pe-3 font-semibold">{{ $expName }}</td>
-                                        <td class="es-punch-muted py-3 pe-3 tabular-nums">{{ $expNeed }}</td>
-                                        <td class="es-punch-accent py-3 font-bold tabular-nums">{{ $expSet }}</td>
+                                        <td class="hp-ink py-3 pe-3 font-semibold">{{ $expName }}</td>
+                                        <td class="hp-muted py-3 pe-3 tabular-nums">{{ $expNeed }}</td>
+                                        <td class="hp-accent py-3 font-bold tabular-nums">{{ $expSet }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
-                        <p class="es-punch-muted mt-auto pt-5 text-sm leading-relaxed">
+                        <p class="hp-muted mt-auto pt-5 text-sm leading-relaxed">
                             Leave Valid for (days) blank and the pass never expires, which is fair for a small pack bought by a friend of the studio and risky for a 20-class pack sold at a deep discount. Wherever you sell, check whether local consumer rules set a minimum life for prepaid passes before you choose a short one.
                         </p>
                     </div>
 
                     <div class="flex flex-col gap-4 lg:col-span-2">
                         <div class="es-punch-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-punch-ink text-base font-bold">The clock starts at purchase</h3>
-                            <p class="es-punch-muted mt-2 text-sm leading-relaxed">
+                            <h3 class="hp-ink text-base font-bold">The clock starts at purchase</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">
                                 Valid for (days) counts from the moment the pass is bought, not from a calendar month or the first class. A 30-day membership bought on 15 March runs out on 14 April. If you sell "monthly" memberships, say "30 days from purchase" in the ticket's description so nobody expects the 1st.
                             </p>
                         </div>
                         <div class="es-punch-panel flex flex-1 flex-col p-6" data-reveal="panel">
-                            <h3 class="es-punch-ink text-base font-bold">Changing the window later</h3>
-                            <p class="es-punch-muted mt-2 text-sm leading-relaxed">
+                            <h3 class="hp-ink text-base font-bold">Changing the window later</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">
                                 Each pass is given its expiry date when it is bought. Change Valid for (days) and the passes you sell from then on get the new window; the ones already sold keep the date they were sold with, which is what their holders were promised.
                             </p>
                         </div>
@@ -477,12 +343,11 @@
         <section id="coverage" class="es-punch-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-punch-mark mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                    <p class="es-punch-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Coverage</p>
-                    <h2 class="es-balance es-punch-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Decide <span class="es-punch-accent">where it works.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Coverage</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Decide <span class="hp-accent">where it works.</span>
                     </h2>
-                    <p class="es-punch-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Coverage always resolves inside the schedule the pass was sold on, so a pass can never be redeemed at another schedule's events.
                     </p>
                 </div>
@@ -497,15 +362,15 @@
                 <div class="grid gap-4 md:grid-cols-3" data-reveal-group="90">
                     @foreach ($coverage as [$covName, $covBody])
                         <div class="es-punch-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-punch-ink text-base font-bold">{{ $covName }}</h3>
-                            <p class="es-punch-muted mt-2 text-sm leading-relaxed">{{ $covBody }}</p>
+                            <h3 class="hp-ink text-base font-bold">{{ $covName }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $covBody }}</p>
                         </div>
                     @endforeach
                 </div>
 
                 <div class="es-punch-panel mt-8 p-6" data-reveal="panel">
-                    <h3 class="es-punch-ink text-base font-bold">The pass shop</h3>
-                    <p class="es-punch-muted mt-2 text-sm leading-relaxed">
+                    <h3 class="hp-ink text-base font-bold">The pass shop</h3>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
                         The tidiest way to sell one is to make a single event just for it - call it Memberships or Class Passes - put the pass on that event, and point its coverage at the classes you actually run. The selling event is a shopfront, not a date in your calendar.
                     </p>
                 </div>
@@ -518,12 +383,11 @@
         <section id="booking" class="es-punch-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-punch-mark mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                    <p class="es-punch-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Advance booking</p>
-                    <h2 class="es-balance es-punch-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Turn up, <span class="es-punch-accent">or book the date.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Advance booking</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Turn up, <span class="hp-accent">or book the date.</span>
                     </h2>
-                    <p class="es-punch-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Out of the box a pass is scan-at-the-door. Switch on advance booking and holders reserve specific dates themselves, from the private pass page in their confirmation email.
                     </p>
                 </div>
@@ -539,22 +403,22 @@
                 <div class="grid gap-4 sm:grid-cols-2" data-reveal-group="80">
                     @foreach ($bookingPoints as [$bpName, $bpBody])
                         <div class="es-punch-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-punch-ink text-base font-bold">{{ $bpName }}</h3>
-                            <p class="es-punch-muted mt-2 text-sm leading-relaxed">{{ $bpBody }}</p>
+                            <h3 class="hp-ink text-base font-bold">{{ $bpName }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $bpBody }}</p>
                         </div>
                     @endforeach
                 </div>
 
                 <div class="mt-8 grid gap-4 md:grid-cols-2" data-reveal-group="90">
                     <div class="es-punch-panel p-6" data-reveal="panel">
-                        <h3 class="es-punch-ink text-base font-bold">A deadline, and what happens after it</h3>
-                        <p class="es-punch-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">A deadline, and what happens after it</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             By default a holder can cancel at any time and the visit goes back on the card. With limited seats that invites no-shows, so you can set a deadline - until the event starts, or a fixed number of hours before it - and decide what a late cancellation does. Forfeit still releases the seat to other guests and to the waiting list but keeps the visit spent. Block closes cancellation entirely.
                         </p>
                     </div>
                     <div class="es-punch-panel p-6" data-reveal="panel">
-                        <h3 class="es-punch-ink text-base font-bold">Nobody is caught out by it</h3>
-                        <p class="es-punch-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Nobody is caught out by it</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             The rule shows on the ticket before purchase, beside every booked date on the pass page, and in the booking confirmation email. A late cancellation asks for explicit confirmation before it spends the visit, and any booking can be undone with full credit within fifteen minutes of being made, even past the deadline. When a seat comes free before the event, the waiting list hears about it.
                         </p>
                     </div>
@@ -568,12 +432,11 @@
         <section id="door" class="es-punch-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-punch-mark mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                    <p class="es-punch-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">At the door</p>
-                    <h2 class="es-balance es-punch-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        One scan <span class="es-punch-accent">punches the card.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">At the door</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        One scan <span class="hp-accent">punches the card.</span>
                     </h2>
-                    <p class="es-punch-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Because a pass is valid across many events, the scanner asks which one you are checking people into. Set it once for the night and the running count comes back with every scan.
                     </p>
                 </div>
@@ -607,14 +470,14 @@
                     <div class="grid gap-4" data-reveal-group="80">
                         @foreach ($doorPoints as [$dpName, $dpBody])
                             <div class="es-punch-panel p-6" data-reveal="panel">
-                                <h3 class="es-punch-ink text-base font-bold">{{ $dpName }}</h3>
-                                <p class="es-punch-muted mt-2 text-sm leading-relaxed">{{ $dpBody }}</p>
+                                <h3 class="hp-ink text-base font-bold">{{ $dpName }}</h3>
+                                <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $dpBody }}</p>
                             </div>
                         @endforeach
                     </div>
                 </div>
                 <div class="mt-10 text-center">
-                    <a href="{{ marketing_url('/features') }}" class="es-punch-accent inline-flex items-center font-medium hover:underline">
+                    <a href="{{ marketing_url('/features') }}" class="hp-accent inline-flex items-center font-medium hover:underline">
                         See all features
                         <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -640,12 +503,11 @@
         <section id="before-you-sell" class="es-punch-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-punch-mark mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                    <p class="es-punch-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Before you sell one</p>
-                    <h2 class="es-balance es-punch-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Six decisions, <span class="es-punch-accent">made once.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Before you sell one</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Six decisions, <span class="hp-accent">made once.</span>
                     </h2>
-                    <p class="es-punch-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         A pass lives for months, so a rule you get wrong on day one is wrong for every holder until it runs out. These are the questions a studio, a dance school or a series organizer should answer before the first one is sold.
                     </p>
                 </div>
@@ -653,16 +515,16 @@
                 <ol class="grid gap-4 md:grid-cols-2" data-reveal-group="70">
                     @foreach ($passDecisions as $i => [$pdTitle, $pdBody])
                         <li class="es-punch-panel flex gap-4 p-6" data-reveal="panel">
-                            <span class="es-punch-accent shrink-0 text-lg font-black tabular-nums" aria-hidden="true">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-accent shrink-0 text-lg font-black tabular-nums" aria-hidden="true">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
                             <div>
-                                <h3 class="es-punch-ink text-base font-bold">{{ $pdTitle }}</h3>
-                                <p class="es-punch-muted mt-1.5 text-sm leading-relaxed">{{ $pdBody }}</p>
+                                <h3 class="hp-ink text-base font-bold">{{ $pdTitle }}</h3>
+                                <p class="hp-muted mt-1.5 text-sm leading-relaxed">{{ $pdBody }}</p>
                             </div>
                         </li>
                     @endforeach
                 </ol>
 
-                <p class="es-punch-muted mt-8 text-center text-sm">
+                <p class="hp-muted mt-8 text-center text-sm">
                     Every setting is walked through in the <x-link href="{{ marketing_url('/docs/subscriptions') }}">passes and subscriptions guide</x-link>.
                 </p>
             </div>
@@ -684,17 +546,17 @@
         @endphp
         <section id="faq" class="es-punch-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-                <h2 class="es-punch-ink mb-10 text-center text-3xl font-black tracking-tight md:text-4xl" data-reveal>Questions</h2>
+                <h2 class="hp-ink mb-10 text-center text-3xl font-black tracking-tight md:text-4xl" data-reveal>Questions</h2>
                 <div class="space-y-3" data-reveal-group="60">
                     @foreach ($passFaqs as $faq)
                         <details class="es-punch-panel group p-5" data-reveal="panel">
-                            <summary class="es-punch-ink flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
+                            <summary class="hp-ink flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
                                 {{ $faq['q'] }}
                                 <svg class="h-5 w-5 shrink-0 transition-transform group-open:rotate-45" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6" />
                                 </svg>
                             </summary>
-                            <p class="es-punch-muted mt-3 text-sm leading-relaxed">{{ $faq['a'] }}</p>
+                            <p class="hp-muted mt-3 text-sm leading-relaxed">{{ $faq['a'] }}</p>
                         </details>
                     @endforeach
                 </div>
@@ -708,15 +570,15 @@
         <!-- ============================================================ -->
         <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
             <div class="mx-auto max-w-6xl">
-                <div class="es-punch-band noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-20" data-reveal="panel">
+                <div class="hp-night noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-20" data-reveal="panel">
                     <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                         <div class="grid-overlay absolute inset-0 opacity-25"></div>
                     </div>
 
                     <div class="relative z-10">
-                        <p class="es-punch-band-tag mb-6">Free to start</p>
+                        <p class="hp-label mb-6">Free to start</p>
                         <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white md:text-5xl">
-                            Stop selling <span class="es-punch-band-grad">one night at a time</span>.
+                            Stop selling <span class="hp-ink-grad">one night at a time</span>.
                         </h2>
                         <p class="mx-auto mb-10 max-w-xl text-lg text-gray-300 sm:text-xl">
                             One card, paid for once, that brings somebody back nine more times.

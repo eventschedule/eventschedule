@@ -37,68 +37,8 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Registration "The Door List" styles.
-
-           CONCEPT: the list the person at the door holds. Registration
-           exists so that on the night somebody knows who is coming and
-           how many chairs to put out, and nobody paid anything to get on
-           it. So the hero is the form a guest sees - a count of places
-           left, two fields, one button - and the page follows a name
-           from that form to the door.
-
-           DELIBERATELY NOT: /features/waitlist owns the queue counter;
-           /for-meetup-groups owns the RSVP meter; /features/check-in owns
-           the live door dashboard; /features/ticketing owns priced ticket
-           types. This page is the no-money half and says so.
-
-           COLOUR: ochre. Amber-800 #92400e on the warm ground, amber-300
-           #fcd34d on the dark one. Warm and plain, like a clipboard.
-             light ground #faf7f2: ink #1c1712 16.9, muted #57534e 7.1,
-                                   accent #92400e 7.6
-             dark ground  #110f0c: ink #f3efe8 16.6, muted #a8a29e 7.9,
-                                   accent #fcd34d 13.1
-           The form card is FIXED white in both modes: it is a picture of
-           the guest page, which the guest may see in either theme, and a
-           fixed card keeps the device legible on both grounds.
-           ============================================================== */
-
-        .es-reg-page { background-color: #faf7f2; color: #1c1712; }
-        .dark .es-reg-page { background-color: #110f0c; color: #f3efe8; }
-
-        .es-reg-ink { color: #1c1712; }
-        .dark .es-reg-ink { color: #f3efe8; }
-        .es-reg-muted { color: #57534e; }
-        .dark .es-reg-muted { color: #a8a29e; }
-        .es-reg-accent { color: #92400e; }
-        .dark .es-reg-accent { color: #fcd34d; }
-
         .es-reg-rule { border-top: 1px solid rgba(28, 23, 18, 0.10); }
         .dark .es-reg-rule { border-top-color: rgba(243, 239, 232, 0.10); }
-
-        .es-reg-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #92400e;
-        }
-        .dark .es-reg-tag { color: #fcd34d; }
-
-        .es-reg-mark {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.75rem;
-            height: 2.75rem;
-            border-radius: 0.75rem;
-            border: 1.5px solid rgba(146, 64, 14, 0.35);
-            font-size: 0.8125rem;
-            font-weight: 800;
-            color: #92400e;
-        }
-        .dark .es-reg-mark { border-color: rgba(252, 211, 77, 0.35); color: #fcd34d; }
 
         .es-reg-panel {
             background-color: #ffffff;
@@ -118,10 +58,9 @@
             font-size: 0.6875rem;
             font-weight: 700;
             letter-spacing: 0.04em;
-            text-transform: uppercase;
         }
         .es-reg-pill-free { background-color: #fef3c7; color: #78350f; }
-        .dark .es-reg-pill-free { background-color: rgba(252, 211, 77, 0.14); color: #fcd34d; }
+        .dark .es-reg-pill-free { background-color: rgba(149, 179, 255, 0.14); color: #95b3ff; }
         .es-reg-pill-pro { background-color: #e0f2fe; color: #075985; }
         .dark .es-reg-pill-pro { background-color: rgba(125, 211, 252, 0.14); color: #7dd3fc; }
 
@@ -135,7 +74,7 @@
         }
         .dark .es-reg-card { box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55); }
         .es-reg-card-muted { color: #57534e; }
-        .es-reg-card-accent { color: #92400e; }
+        .es-reg-card-accent { color: #1f50dc; }
         .es-reg-field {
             border: 1px solid #d6d3d1;
             border-radius: 0.5rem;
@@ -146,39 +85,9 @@
         }
         .es-reg-meter { height: 0.4rem; border-radius: 9999px; background-color: #f5f5f4; overflow: hidden; }
         .es-reg-meter > span { display: block; height: 100%; border-radius: 9999px; background-color: #b45309; }
-
-        .es-reg-band { background-color: #16110a; }
-        .es-reg-band-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #fcd34d;
-        }
-        .es-reg-band-grad {
-            background-image: linear-gradient(90deg, #fcd34d, #7dd3fc);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
-        .es-reg-band .grid-overlay { background-image:
-            linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px); }
-        .es-reg-band .es-claim:focus-within { border-color: rgba(252, 211, 77, 0.55); }
-
-        #es-reg-page a:focus-visible,
-        #es-reg-page summary:focus-visible,
-        #es-reg-page button:focus-visible {
-            outline: 2px solid #92400e;
-            outline-offset: 2px;
-        }
-        .dark #es-reg-page a:focus-visible,
-        .dark #es-reg-page summary:focus-visible,
-        .dark #es-reg-page button:focus-visible { outline-color: #fcd34d; }
     </style>
 
-    <div id="es-reg-page" class="es-reg-page">
+    <div>
 
         <!-- ============================================================ -->
         <!-- 1. Hero: the form a guest sees                               -->
@@ -187,22 +96,22 @@
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
                     <div class="min-w-0">
-                        <h1 class="es-balance es-reg-ink text-4xl font-black tracking-tight md:text-6xl" data-reveal style="--reveal-delay: 0.05s;">
-                            <x-marketing.hero-eyebrow class="block es-reg-tag mb-4">Free event registration software and RSVP &middot; every plan</x-marketing.hero-eyebrow>
-                            Know who is coming. <span class="es-reg-accent">Charge nobody.</span>
+                        <h1 class="es-balance hp-ink text-4xl font-black tracking-tight md:text-6xl" data-reveal style="--reveal-delay: 0.05s;">
+                            <x-marketing.hero-eyebrow class="block hp-label mb-4">Free event registration software and RSVP &middot; every plan</x-marketing.hero-eyebrow>
+                            Know who is coming. <span class="hp-accent">Charge nobody.</span>
                         </h1>
-                        <p class="es-reg-muted mt-6 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                        <p class="hp-muted mt-6 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                             For the talk, the open day, the volunteer shift and the meetup that costs nothing to attend. Guests give a name and an email, you set how many the room holds, and everyone who signs up gets a confirmation with a QR code to show at the door.
                         </p>
                         <div class="mt-8 flex flex-wrap gap-3" data-reveal style="--reveal-delay: 0.15s;">
-                            <a href="{{ app_url('/sign_up') }}" class="inline-flex items-center gap-2 rounded-xl bg-[#92400e] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#78350f]">
+                            <a href="{{ app_url('/sign_up') }}" class="inline-flex items-center gap-2 rounded-xl bg-[#1f50dc] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#78350f]">
                                 Start for free
                             </a>
-                            <a href="{{ marketing_url('/docs/tickets') }}#registration" class="es-reg-ink inline-flex items-center gap-2 rounded-xl border border-gray-300 px-6 py-3 font-semibold transition-colors hover:border-[#92400e] dark:border-white/15">
+                            <a href="{{ marketing_url('/docs/tickets') }}#registration" class="hp-ink inline-flex items-center gap-2 rounded-xl border border-gray-300 px-6 py-3 font-semibold transition-colors hover:border-[#1f50dc] dark:border-white/15">
                                 Read the guide
                             </a>
                         </div>
-                        <p class="es-reg-muted mt-4 text-sm" data-reveal style="--reveal-delay: 0.2s;">
+                        <p class="hp-muted mt-4 text-sm" data-reveal style="--reveal-delay: 0.2s;">
                             Unlimited on every plan, including Free. No payment account to connect.
                         </p>
                     </div>
@@ -228,7 +137,7 @@
                             </div>
                         </div>
 
-                        <div class="mt-6 rounded-lg bg-[#92400e] px-4 py-3 text-center text-sm font-semibold text-white">Register</div>
+                        <div class="mt-6 rounded-lg bg-[#1f50dc] px-4 py-3 text-center text-sm font-semibold text-white">Register</div>
                         <p class="es-reg-card-muted mt-3 text-center text-xs">No card, no checkout. A confirmation with a QR code follows by email.</p>
                     </div>
                 </div>
@@ -241,12 +150,11 @@
         <section id="how" class="es-reg-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-reg-mark mb-6" data-reveal aria-hidden="true"><span>01</span></div>
-                    <p class="es-reg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">From sign-up to the door</p>
-                    <h2 class="es-balance es-reg-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        A ticket, <span class="es-reg-accent">without the till.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">From sign-up to the door</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        A ticket, <span class="hp-accent">without the till.</span>
                     </h2>
-                    <p class="es-reg-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         A registration behaves like a ticket in every way that matters on the night. It has a holder, a date, a QR code and a place in your Sales list. It just never passes through a payment step, which is why it is free on every plan and there is no ceiling on how many you take.
                     </p>
                 </div>
@@ -262,8 +170,8 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" data-reveal-group="80">
                     @foreach ($regSteps as [$rsName, $rsBody])
                         <div class="es-reg-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-reg-ink text-base font-bold">{{ $rsName }}</h3>
-                            <p class="es-reg-muted mt-2 text-sm leading-relaxed">{{ $rsBody }}</p>
+                            <h3 class="hp-ink text-base font-bold">{{ $rsName }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $rsBody }}</p>
                         </div>
                     @endforeach
                 </div>
@@ -276,40 +184,39 @@
         <section id="capacity" class="es-reg-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-reg-mark mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                    <p class="es-reg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Capacity</p>
-                    <h2 class="es-balance es-reg-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        The room has a size. <span class="es-reg-accent">So does the list.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Capacity</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        The room has a size. <span class="hp-accent">So does the list.</span>
                     </h2>
-                    <p class="es-reg-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Free events overfill in a way paid ones rarely do, because saying yes costs nothing. A limit, a waitlist and a way to back out keep the number you plan for close to the number who arrive.
                     </p>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-3" data-reveal-group="90">
                     <div class="es-reg-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-reg-ink text-base font-bold">A limit for each date</h3>
-                        <p class="es-reg-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">A limit for each date</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Set a Registration Limit and the form shows how many spots remain. On a recurring event the limit applies to every date on its own, so a limit of 30 means 30 on each Tuesday, not 30 across the series. Leave it blank and the list has no cap.
                         </p>
                     </div>
                     <div class="es-reg-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-reg-ink text-base font-bold">A waitlist when it fills</h3>
-                        <p class="es-reg-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">A waitlist when it fills</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             A full date shows Join Waitlist instead of Register. When a place frees up, the next person in line is emailed and has 24 hours to take it before the offer moves on. On a registration event this is free on every plan.
                         </p>
                     </div>
                     <div class="es-reg-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-reg-ink text-base font-bold">Guests can back out</h3>
-                        <p class="es-reg-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Guests can back out</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             The ticket page linked from the confirmation email has a cancel option. Using it gives the place back to the count straight away, and on a full date it wakes the waitlist, so the chair goes to somebody who still wants it.
                         </p>
                     </div>
                 </div>
 
                 <div class="es-reg-panel mt-8 p-6" data-reveal="panel">
-                    <h3 class="es-reg-ink text-base font-bold">Registration closes when the day does</h3>
-                    <p class="es-reg-muted mt-2 text-sm leading-relaxed">
+                    <h3 class="hp-ink text-base font-bold">Registration closes when the day does</h3>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
                         Sign-ups stay open until the end of the event's day, worked out in your schedule's own timezone, so a guest can still register on the afternoon of an evening talk. A cancelled event stops taking registrations at once.
                     </p>
                 </div>
@@ -332,32 +239,31 @@
         <section id="no-shows" class="es-reg-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-reg-mark mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                    <p class="es-reg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">No-shows and overbooking</p>
-                    <h2 class="es-balance es-reg-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Sixty chairs. <span class="es-reg-accent">How many sign-ups?</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">No-shows and overbooking</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Sixty chairs. <span class="hp-accent">How many sign-ups?</span>
                     </h2>
-                    <p class="es-reg-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         On a free event the list and the room are two different numbers. People register for free things the way they save an article for later: sincerely, and at no cost if the evening fills up with something else. Set the limit for the number you expect to walk in, not the number of names.
                     </p>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 lg:grid-cols-5" data-reveal-group="90">
                     <div class="es-reg-panel flex flex-col p-6 lg:col-span-2" data-reveal="panel">
-                        <p class="es-reg-tag mb-3">The rule of thumb</p>
-                        <p class="es-reg-ink text-3xl font-black tabular-nums">chairs &divide; show-up rate</p>
-                        <p class="es-reg-muted mt-2 text-sm leading-relaxed">
+                        <p class="hp-label mb-3">The rule of thumb</p>
+                        <p class="hp-ink text-3xl font-black tabular-nums">chairs &divide; show-up rate</p>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             rounded down, is the Registration Limit to set. For 60 chairs and an audience where 7 in 10 who sign up arrive, that is 60 &divide; 0.7 = 85.
                         </p>
                         <div class="es-reg-rule mt-5 pt-5">
-                            <p class="es-reg-ink text-sm font-semibold">Where the rate comes from</p>
-                            <p class="es-reg-muted mt-2 text-sm leading-relaxed">
+                            <p class="hp-ink text-sm font-semibold">Where the rate comes from</p>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">
                                 Organizers of free talks, meetups and open days commonly find that somewhere between a third and half of sign-ups do not come. Treat that as general experience, not a law: a small workshop people asked to join loses fewer, and a big free lecture announced a month ahead loses more.
                             </p>
                         </div>
                         <div class="es-reg-rule mt-auto pt-5">
-                            <p class="es-reg-ink text-sm font-semibold">Measure your own</p>
-                            <p class="es-reg-muted mt-2 text-sm leading-relaxed">
+                            <p class="hp-ink text-sm font-semibold">Measure your own</p>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">
                                 Count heads against the list for your next few events: a clicker at the door, or the Sales list ticked off as people arrive. Divide the people who came by the people registered. Three events in, you have your audience's rate instead of a guess.
                             </p>
                         </div>
@@ -365,9 +271,9 @@
 
                     <div class="es-reg-panel flex flex-col overflow-x-auto p-6 lg:col-span-3" data-reveal="panel">
                         <table class="w-full text-left text-sm">
-                            <caption class="es-reg-muted mb-4 text-left text-sm">A room of 60, worked with the rule of thumb. The last column is the night it goes wrong.</caption>
+                            <caption class="hp-muted mb-4 text-left text-sm">A room of 60, worked with the rule of thumb. The last column is the night it goes wrong.</caption>
                             <thead>
-                                <tr class="es-reg-ink">
+                                <tr class="hp-ink">
                                     <th scope="col" class="pb-3 pe-3 font-semibold">Share who come</th>
                                     <th scope="col" class="pb-3 pe-3 font-semibold">Registration Limit</th>
                                     <th scope="col" class="pb-3 font-semibold">Standing if everyone comes</th>
@@ -376,14 +282,14 @@
                             <tbody>
                                 @foreach ($showUpRows as [$showRate, $showLimit, $showOver])
                                     <tr class="es-reg-rule">
-                                        <td class="es-reg-ink py-3 pe-3 font-semibold tabular-nums">{{ $showRate }}</td>
-                                        <td class="es-reg-accent py-3 pe-3 font-bold tabular-nums">{{ $showLimit }}</td>
-                                        <td class="es-reg-muted py-3 tabular-nums">{{ $showOver }}</td>
+                                        <td class="hp-ink py-3 pe-3 font-semibold tabular-nums">{{ $showRate }}</td>
+                                        <td class="hp-accent py-3 pe-3 font-bold tabular-nums">{{ $showLimit }}</td>
+                                        <td class="hp-muted py-3 tabular-nums">{{ $showOver }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
-                        <p class="es-reg-muted mt-auto pt-5 text-sm leading-relaxed">
+                        <p class="hp-muted mt-auto pt-5 text-sm leading-relaxed">
                             Overbook only as far as the room can survive a good night. If all 120 arrive at a 60-seat talk, half of them stand in the corridor, and they will remember that longer than the talk. Start near 80%, count who actually came after each event, and widen the gap only when your own numbers say so. Two things close it without overbooking at all: the reminder, whose Can't make it? link gets places handed back before the night, and the waitlist, which passes each of those places to somebody who still wants it.
                         </p>
                     </div>
@@ -397,47 +303,46 @@
         <section id="options" class="es-reg-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-reg-mark mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                    <p class="es-reg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The details</p>
-                    <h2 class="es-balance es-reg-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Groups, questions, <span class="es-reg-accent">and your own website.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The details</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Groups, questions, <span class="hp-accent">and your own website.</span>
                     </h2>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" data-reveal-group="80">
                     <div class="es-reg-panel flex flex-col p-6" data-reveal="panel">
                         <div class="flex items-center justify-between gap-3">
-                            <h3 class="es-reg-ink text-base font-bold">Register a party, one QR each</h3>
+                            <h3 class="hp-ink text-base font-bold">Register a party, one QR each</h3>
                             <span class="es-reg-pill es-reg-pill-free">Free</span>
                         </div>
-                        <p class="es-reg-muted mt-2 text-sm leading-relaxed">
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             By default one sign-up is one place. Turn on individual registration and a guest can register a group of up to 20 at once, or as many places as are left if that is fewer, giving a name and email for each person. Every one of them gets their own confirmation and their own QR code, so a family can arrive in two cars.
                         </p>
                     </div>
                     <div class="es-reg-panel flex flex-col p-6" data-reveal="panel">
                         <div class="flex items-center justify-between gap-3">
-                            <h3 class="es-reg-ink text-base font-bold">Embed the form on your site</h3>
+                            <h3 class="hp-ink text-base font-bold">Embed the form on your site</h3>
                             <span class="es-reg-pill es-reg-pill-free">Free</span>
                         </div>
-                        <p class="es-reg-muted mt-2 text-sm leading-relaxed">
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Add <code dir="ltr">?rsvp=true&amp;embed=true</code> to an event's address and put it in an iframe, and the registration form runs inside your own page. Registration completes in the frame, with nothing to pay and no redirect. On Pro the event editor hands you the snippet ready to copy.
                         </p>
                     </div>
                     <div class="es-reg-panel flex flex-col p-6" data-reveal="panel">
                         <div class="flex items-center justify-between gap-3">
-                            <h3 class="es-reg-ink text-base font-bold">A phone number, if you need one</h3>
+                            <h3 class="hp-ink text-base font-bold">A phone number, if you need one</h3>
                             <span class="es-reg-pill es-reg-pill-free">Free</span>
                         </div>
-                        <p class="es-reg-muted mt-2 text-sm leading-relaxed">
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Ask for a phone number on the form, as optional or required, for the evening you might have to move at short notice. A box on the form also lets a guest opt in to hearing from your schedule by email. It starts unticked, so the list you build is one people chose to join.
                         </p>
                     </div>
                     <div class="es-reg-panel flex flex-col p-6" data-reveal="panel">
                         <div class="flex items-center justify-between gap-3">
-                            <h3 class="es-reg-ink text-base font-bold">Your own registration questions</h3>
+                            <h3 class="hp-ink text-base font-bold">Your own registration questions</h3>
                             <span class="es-reg-pill es-reg-pill-pro">Pro</span>
                         </div>
-                        <p class="es-reg-muted mt-2 text-sm leading-relaxed">
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Dietary needs, an access requirement, which session they are coming for: <x-link href="{{ marketing_url('/features/custom-fields') }}">custom fields</x-link> put your own questions on the form, as text, a dropdown or a yes-or-no, and the answers sit beside each registration. This is one of the parts of registration that need the Pro plan.
                         </p>
                     </div>
@@ -451,37 +356,36 @@
         <section id="what-to-ask" class="es-reg-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-reg-mark mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                    <p class="es-reg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Designing the form</p>
-                    <h2 class="es-balance es-reg-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Every question <span class="es-reg-accent">costs a few sign-ups.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Designing the form</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Every question <span class="hp-accent">costs a few sign-ups.</span>
                     </h2>
-                    <p class="es-reg-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         A free event asks for nothing but attention, and a long form spends it. Ask what you will act on before the event or at the door. Everything else is data you have to store, protect and one day delete.
                     </p>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-3" data-reveal-group="90">
                     <div class="es-reg-panel flex flex-col p-6" data-reveal="panel">
-                        <p class="es-reg-tag mb-3">Always</p>
-                        <h3 class="es-reg-ink text-base font-bold">A name and an email</h3>
-                        <p class="es-reg-muted mt-2 text-sm leading-relaxed">
+                        <p class="hp-label mb-3">Always</p>
+                        <h3 class="hp-ink text-base font-bold">A name and an email</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             The form requires both, and for most free events they are enough: the email carries the confirmation and the reminder, and the name is what you type into the filter on your Sales list when someone at the door cannot find their code. The email is also what stops one person taking two places on the same date.
                         </p>
                     </div>
                     <div class="es-reg-panel flex flex-col p-6" data-reveal="panel">
-                        <p class="es-reg-tag mb-3">Only when you will use it</p>
-                        <ul class="es-reg-muted list-disc space-y-2 ps-5 text-sm leading-relaxed">
-                            <li><span class="es-reg-ink font-semibold">A phone number</span>, when the plan could change on the day: an outdoor event, a coach that leaves at 8. Make it optional unless you would really ring everyone.</li>
-                            <li><span class="es-reg-ink font-semibold">Dietary needs</span>, only if you are feeding people, and as a dropdown you can count.</li>
-                            <li><span class="es-reg-ink font-semibold">Access needs</span>, as an open question, so the ramp or the front-row seat is arranged before the day and not at the door.</li>
-                            <li><span class="es-reg-ink font-semibold">Which session</span>, when one sign-up leads to several rooms.</li>
+                        <p class="hp-label mb-3">Only when you will use it</p>
+                        <ul class="hp-muted list-disc space-y-2 ps-5 text-sm leading-relaxed">
+                            <li><span class="hp-ink font-semibold">A phone number</span>, when the plan could change on the day: an outdoor event, a coach that leaves at 8. Make it optional unless you would really ring everyone.</li>
+                            <li><span class="hp-ink font-semibold">Dietary needs</span>, only if you are feeding people, and as a dropdown you can count.</li>
+                            <li><span class="hp-ink font-semibold">Access needs</span>, as an open question, so the ramp or the front-row seat is arranged before the day and not at the door.</li>
+                            <li><span class="hp-ink font-semibold">Which session</span>, when one sign-up leads to several rooms.</li>
                         </ul>
-                        <p class="es-reg-muted mt-auto pt-4 text-xs">The phone question is free. Your own questions are <x-link href="{{ marketing_url('/features/custom-fields') }}">custom fields</x-link>, on Pro.</p>
+                        <p class="hp-muted mt-auto pt-4 text-xs">The phone question is free. Your own questions are <x-link href="{{ marketing_url('/features/custom-fields') }}">custom fields</x-link>, on Pro.</p>
                     </div>
                     <div class="es-reg-panel flex flex-col p-6" data-reveal="panel">
-                        <p class="es-reg-tag mb-3">Leave off</p>
-                        <ul class="es-reg-muted list-disc space-y-2 ps-5 text-sm leading-relaxed">
+                        <p class="hp-label mb-3">Leave off</p>
+                        <ul class="hp-muted list-disc space-y-2 ps-5 text-sm leading-relaxed">
                             <li>A postal address, a date of birth, a job title: not unless the event is for one profession and somebody checks it.</li>
                             <li>"How did you hear about us?" when nobody will read the answers. Your schedule's analytics already show where visitors came from.</li>
                             <li>A marketing box that starts ticked. The form's own Email me updates box starts unticked, and the list it builds is one people chose.</li>
@@ -491,14 +395,14 @@
 
                 <div class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2" data-reveal-group="90">
                     <div class="es-reg-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-reg-ink text-base font-bold">Directions go in the notes, not the form</h3>
-                        <p class="es-reg-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Directions go in the notes, not the form</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Parking, the side door, what to bring, the dress code: write it in Registration notes, in the Registration form row of the Tickets tab. It goes into the confirmation email and onto the guest's ticket page, where they look for it on the way, not while they are deciding whether to sign up.
                         </p>
                     </div>
                     <div class="es-reg-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-reg-ink text-base font-bold">If people come in pairs, say so on the form</h3>
-                        <p class="es-reg-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">If people come in pairs, say so on the form</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             With one place per sign-up, a couple either registers twice from two addresses or registers once and arrives as two, and the second person is a chair you never counted. If your audience brings partners, children or friends, turn on Individual tickets in the Registration form row, so one guest registers the whole party, with a name and a different email address for each person, and every chair is on the list.
                         </p>
                     </div>
@@ -521,12 +425,11 @@
         <section id="timeline" class="es-reg-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-reg-mark mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                    <p class="es-reg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">From announcement to the morning after</p>
-                    <h2 class="es-balance es-reg-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Running the list, <span class="es-reg-accent">step by step.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">From announcement to the morning after</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Running the list, <span class="hp-accent">step by step.</span>
                     </h2>
-                    <p class="es-reg-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Opening registration takes a minute. What decides whether the room is right on the night is the five moments after it.
                     </p>
                 </div>
@@ -534,10 +437,10 @@
                 <ol class="grid grid-cols-1 gap-4 md:grid-cols-2" data-reveal-group="70">
                     @foreach ($regTimeline as $i => [$tlTitle, $tlBody])
                         <li class="es-reg-panel flex gap-4 p-6 {{ $loop->last ? 'md:col-span-2' : '' }}" data-reveal="panel">
-                            <span class="es-reg-accent shrink-0 text-lg font-black tabular-nums" aria-hidden="true">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-accent shrink-0 text-lg font-black tabular-nums" aria-hidden="true">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
                             <div>
-                                <h3 class="es-reg-ink text-base font-bold">{{ $tlTitle }}</h3>
-                                <p class="es-reg-muted mt-1.5 text-sm leading-relaxed">{{ $tlBody }}</p>
+                                <h3 class="hp-ink text-base font-bold">{{ $tlTitle }}</h3>
+                                <p class="hp-muted mt-1.5 text-sm leading-relaxed">{{ $tlBody }}</p>
                             </div>
                         </li>
                     @endforeach
@@ -551,20 +454,19 @@
         <section id="or-tickets" class="es-reg-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-reg-mark mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                    <p class="es-reg-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Registration or tickets</p>
-                    <h2 class="es-balance es-reg-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Which one does <span class="es-reg-accent">this event need?</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Registration or tickets</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Which one does <span class="hp-accent">this event need?</span>
                     </h2>
-                    <p class="es-reg-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Both live in the same Tickets section of the event editor, and you pick one per event. The question is only whether anybody pays.
                     </p>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2" data-reveal-group="80">
                     <div class="es-reg-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-reg-ink text-lg font-bold">Choose Registration when</h3>
-                        <ul class="es-reg-muted mt-3 list-disc space-y-2 ps-5 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-lg font-bold">Choose Registration when</h3>
+                        <ul class="hp-muted mt-3 list-disc space-y-2 ps-5 text-sm leading-relaxed">
                             <li>Attendance is free and you only need a headcount and a way to reach people</li>
                             <li>There is one kind of place, rather than early bird, general and VIP</li>
                             <li>You want the waitlist, the embed and per-guest registration on the Free plan</li>
@@ -572,14 +474,14 @@
                         </ul>
                     </div>
                     <div class="es-reg-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-reg-ink text-lg font-bold">Choose Tickets when</h3>
-                        <ul class="es-reg-muted mt-3 list-disc space-y-2 ps-5 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-lg font-bold">Choose Tickets when</h3>
+                        <ul class="hp-muted mt-3 list-disc space-y-2 ps-5 text-sm leading-relaxed">
                             <li>Anyone pays anything, which puts a price on a ticket type and needs the Pro plan</li>
                             <li>You want several ticket types, including a free one beside the paid ones</li>
                             <li>You need promo codes, add-ons, passes or reserved seating</li>
                             <li>You take payment by card, PayPal, a payment link or cash</li>
                         </ul>
-                        <a href="{{ marketing_url('/features/ticketing') }}" class="es-reg-accent mt-auto inline-flex items-center pt-5 text-sm font-semibold hover:underline">
+                        <a href="{{ marketing_url('/features/ticketing') }}" class="hp-accent mt-auto inline-flex items-center pt-5 text-sm font-semibold hover:underline">
                             See how ticketing works
                             <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -587,14 +489,14 @@
                 </div>
 
                 <div class="es-reg-panel mt-8 p-6" data-reveal="panel">
-                    <h3 class="es-reg-ink text-base font-bold">What stays free, and what Pro adds</h3>
-                    <p class="es-reg-muted mt-2 text-sm leading-relaxed">
+                    <h3 class="hp-ink text-base font-bold">What stays free, and what Pro adds</h3>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
                         Free on every plan: registration with no cap on how many you take, the Registration Limit, the waitlist on a full registration date, per-guest registration, the embeddable form, confirmation emails with QR codes, self-cancellation and scanning at the door. Pro adds your own <x-link href="{{ marketing_url('/features/custom-fields') }}">registration questions</x-link>, the sales CSV export and webhooks for each registration. The live <x-link href="{{ marketing_url('/features/check-in') }}">check-in dashboard</x-link> counts tickets, not registrations. A selfhosted install includes all of it.
                     </p>
                 </div>
 
                 <div class="mt-10 text-center">
-                    <a href="{{ marketing_url('/features') }}" class="es-reg-accent inline-flex items-center font-medium hover:underline">
+                    <a href="{{ marketing_url('/features') }}" class="hp-accent inline-flex items-center font-medium hover:underline">
                         See all features
                         <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -620,19 +522,19 @@
         @endphp
         <section id="faq" class="es-reg-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-                <h2 class="es-reg-ink mb-10 text-center text-3xl font-black tracking-tight md:text-4xl" data-reveal>Registration questions</h2>
+                <h2 class="hp-ink mb-10 text-center text-3xl font-black tracking-tight md:text-4xl" data-reveal>Registration questions</h2>
                 <div class="space-y-3" data-reveal-group="60">
                     @foreach ($registrationFaqs as $faq)
                         <details class="es-reg-panel group p-5" data-reveal="panel">
-                            <summary class="es-reg-ink flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
+                            <summary class="hp-ink flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
                                 {{ $faq['q'] }}
                                 <svg class="h-5 w-5 shrink-0 transition-transform group-open:rotate-45" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6" />
                                 </svg>
                             </summary>
-                            <p class="es-reg-muted mt-3 text-sm leading-relaxed">{{ $faq['a'] }}</p>
+                            <p class="hp-muted mt-3 text-sm leading-relaxed">{{ $faq['a'] }}</p>
                             @if (! empty($faq['link']))
-                                <a href="{{ $faq['link'][0] }}" class="es-reg-accent mt-3 inline-block text-sm font-semibold hover:underline">{{ $faq['link'][1] }}</a>
+                                <a href="{{ $faq['link'][0] }}" class="hp-accent mt-3 inline-block text-sm font-semibold hover:underline">{{ $faq['link'][1] }}</a>
                             @endif
                         </details>
                     @endforeach
@@ -647,15 +549,15 @@
         <!-- ============================================================ -->
         <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
             <div class="mx-auto max-w-6xl">
-                <div class="es-reg-band noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-20" data-reveal="panel">
+                <div class="hp-night noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-20" data-reveal="panel">
                     <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                         <div class="grid-overlay absolute inset-0 opacity-25"></div>
                     </div>
 
                     <div class="relative z-10">
-                        <p class="es-reg-band-tag mb-6">Free to start</p>
+                        <p class="hp-label mb-6">Free to start</p>
                         <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white md:text-5xl">
-                            Open the list. <span class="es-reg-band-grad">Keep the door.</span>
+                            Open the list. <span class="hp-ink-grad">Keep the door.</span>
                         </h2>
                         <p class="mx-auto mb-10 max-w-xl text-lg text-gray-300 sm:text-xl">
                             Free registration for as many people as you can fit, on every plan.

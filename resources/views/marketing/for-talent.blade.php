@@ -1,4 +1,4 @@
-<x-marketing-layout>
+<x-marketing-layout :hp="true">
     <x-slot name="title">Free Event Schedule for Performers & Artists | Gig Calendar</x-slot>
     <x-slot name="description">A free gig calendar for every performer: one link for every show, booking requests, calendar sync, free registration, paid tickets on Pro with zero platform fees.</x-slot>
     <x-slot name="breadcrumbTitle">For Performers & Artists</x-slot>
@@ -100,14 +100,6 @@
     {{-- Text-only hero, sized like the other rebuilt pages: the sections below are
          the payoff, so the hero stays compact instead of holding a mockup. --}}
     <section id="top" class="es-hero relative flex items-center overflow-hidden bg-white py-16 dark:bg-[#0a0a0f] noise lg:min-h-[calc(58svh-4rem)] lg:py-20">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 28% 32%, rgba(37, 99, 235, 0.32), rgba(37, 99, 235, 0) 65%);"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 72% 38%, rgba(14, 165, 233, 0.3), rgba(14, 165, 233, 0) 65%);"></div>
-            <div class="es-aurora es-aurora-3" style="background: radial-gradient(circle at 50% 62%, rgba(6, 182, 212, 0.18), rgba(6, 182, 212, 0) 60%);"></div>
-            <div class="es-rays absolute inset-0"></div>
-            <div class="grid-pattern absolute inset-0 bg-[size:60px_60px] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_40%,black_25%,transparent_75%)]"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-5xl px-4 text-center sm:px-6 lg:px-8">
             <h1 class="es-balance mb-6 text-[2.7rem] font-black leading-[1.05] tracking-tight text-gray-900 dark:text-white sm:text-6xl lg:text-7xl">
                 <x-marketing.hero-eyebrow class="es-fade-up es-d-1 inline-flex items-center gap-3 rounded-full glass px-5 py-2.5 mb-6">
@@ -307,7 +299,7 @@
         ground="white"
         frame="phone">
         <div>
-            <div class="rounded-xl bg-gradient-to-br from-blue-600 to-cyan-600 p-3 text-white">
+            <div class="rounded-xl bg-gradient-to-br from-blue-600 to-sky-700 p-3 text-white">
                 <div class="mb-0.5 text-[10px] uppercase tracking-wide opacity-80">Your Band</div>
                 <div class="mb-2 text-xs font-black">The Lantern &middot; Fri 12</div>
                 <div class="rounded-lg bg-white p-2">
@@ -353,7 +345,7 @@
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <div class="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-600 text-white">
+                <div class="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-sky-700 text-white">
                     <span class="text-[8px] uppercase tracking-wide opacity-80">Shows</span>
                     <span class="text-lg font-black leading-none">6</span>
                 </div>
@@ -377,10 +369,10 @@
         frame="panel">
         <div class="space-y-3">
             <div class="flex gap-1.5" aria-hidden="true">
-                <span class="h-12 flex-1 rounded-lg bg-gradient-to-br from-blue-400 to-cyan-500"></span>
+                <span class="h-12 flex-1 rounded-lg bg-gradient-to-br from-blue-400 to-sky-700"></span>
                 <span class="h-12 flex-1 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500"></span>
                 <span class="h-12 flex-1 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500"></span>
-                <span class="flex h-12 flex-1 items-center justify-center rounded-lg border border-dashed border-gray-300 text-[10px] font-semibold text-gray-400 dark:border-white/15">+9</span>
+                <span class="flex h-12 flex-1 items-center justify-center rounded-lg border border-dashed border-gray-300 text-[10px] font-semibold text-gray-500 dark:text-gray-400 dark:border-white/15">+9</span>
             </div>
             <div class="flex items-center gap-2">
                 <span class="flex gap-0.5" aria-hidden="true">
@@ -444,7 +436,7 @@
                     <ul class="space-y-4">
                         @foreach ($gigShow as [$showTitle, $showBody])
                             <li class="flex gap-3">
-                                <svg aria-hidden="true" class="mt-1 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <svg aria-hidden="true" class="mt-1 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <div>
                                     <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ $showTitle }}</p>
                                     <p class="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400">{{ $showBody }}</p>
@@ -612,7 +604,7 @@
                     <ol class="space-y-4">
                         @foreach ($gigRoutine as $i => [$routineTitle, $routineBody])
                             <li class="flex gap-4">
-                                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-600 text-xs font-black text-white" aria-hidden="true">{{ $i + 1 }}</span>
+                                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-sky-700 text-xs font-black text-white" aria-hidden="true">{{ $i + 1 }}</span>
                                 <div>
                                     <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ $routineTitle }}</p>
                                     <p class="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400">{{ $routineBody }}</p>
@@ -727,7 +719,7 @@
                             'Fan photos, videos and comments, all approved by you',
                         ] as $freeItem)
                             <li class="flex gap-2.5">
-                                <svg aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <svg aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>{!! $freeItem !!}</span>
                             </li>
                         @endforeach
@@ -885,7 +877,7 @@
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
                         Claim the link you'll <span class="text-gradient-talent">put in your bio</span>
                     </h2>
-                    <p class="mx-auto mb-10 max-w-2xl text-lg text-gray-300 sm:text-xl">
+                    <p class="mx-auto mb-10 max-w-2xl text-lg hp-muted sm:text-xl">
                         Your next show is already booked. Give people somewhere to find it.
                     </p>
 
@@ -894,7 +886,7 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-4 sm:px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-name" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-base font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
                         <a href="{{ app_url('/sign_up?type=talent') }}" class="group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 to-sky-600 px-8 py-4 text-lg font-semibold text-white shadow-xl shadow-blue-500/30 transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:shadow-2xl hover:shadow-blue-500/40">
                             <span class="relative z-10 flex items-center gap-2">
@@ -907,40 +899,13 @@
                         </a>
                     </div>
 
-                    <p class="mt-6 text-sm text-gray-400">No credit card required</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Section dot navigation (desktop) -->
-    @php
-        $dotSections = array_values(array_filter([
-            ['top', 'Top'],
-            $hasRail ? ['live', 'Live now'] : null,
-            ['gigs', 'How it works'],
-            ['guide', 'Field guide'],
-            ['bookings', 'Getting booked'],
-            ['routine', 'Keep it current'],
-            ['keep', 'Fees'],
-            ['plans', 'Plans'],
-            ['stages', 'Your stage'],
-            ['claim', 'Get started'],
-        ]));
-    @endphp
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA]" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3 dark:border-white/10 dark:bg-[#15151c] dark:text-gray-300">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     <!-- Local confetti (no CDN) + motion engines -->
     <script {!! nonce_attr() !!} src="{{ asset('vendor/canvas-confetti/confetti.browser.min.js') }}" defer></script>
     @vite('resources/js/marketing-home.js')

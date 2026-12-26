@@ -47,107 +47,11 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Why-create-account "The Keyring" styles. An account is not a
-           paywall and not a feature bundle: it is one ring that carries
-           a different key for every door, and the page is literally a
-           list of unlocks, so a set of distinct engraved key tags is the
-           form the content already has.
-
-           THE ARGUMENT AND THE METAPHOR ARE THE SAME SENTENCE. Most
-           doors here need no key at all (checkout writes
-           sales.user_id = null, a guest submission is saved on the
-           SCHEDULE's own record). What the ring adds is ownership, so
-           the page runs two materials against each other:
-             - .es-key-blank  bare pale plate  = a door already open
-             - .es-key-tag    engraved blue    = a key the account cuts
-           Both are FIXED PHYSICAL OBJECTS: identical with .dark on and
-           off, verified with --bands. Nothing inside a tag may use a
-           `dark:` utility or a shared class that flips.
-
-           COLOUR: the page keeps its inherited blue family, but NOT as
-           the shared blue-to-sky-to-cyan chrome gradient - that belongs
-           to the site chrome, so a page-level gradient heading would
-           read as furniture. Instead one solid deep blue (#1749c4 light,
-           #7db8f5 dark) plus the anodised plate (#1e3a8a). The plate is
-           anodised-flat, deliberately NOT brushed: brushed steel as a
-           material is /for-nightclubs' and this must not read as metal
-           tooling.
-
-           NEVER text-gray-500 here: #6b7280 measures only ~4.3 on this
-           page's tinted #f4f6fa ground. Use .es-key-muted (6.96).
-
-           BLADE RULE: no @supports probes in this block - a "#" hex
-           inside a parenthesised at-rule condition breaks Blade
-           compilation of every later parenthesised directive.
-           ============================================================== */
-
-        /* --- Ground and ink ------------------------------------------ */
-        .es-key-page { background-color: #f4f6fa; color: #101722; }
-        .dark .es-key-page { background-color: #0a0e15; color: #e7ecf3; }
-        .es-key-ink { color: #101722; }
-        .dark .es-key-ink { color: #e7ecf3; }
-        .es-key-muted { color: #4a5568; }
-        .dark .es-key-muted { color: #97a3b4; }
-        .es-key-accent { color: #1749c4; }
-        .dark .es-key-accent { color: #7db8f5; }
-        /* Always-lit accent, for the bands that stay dark in both modes. */
-        .es-key-lit { color: #8fc7fb; }
-        .es-key-dim { color: #aab6c6; }
-
-        /* --- Cards --------------------------------------------------- */
-        .es-key-card {
-            border: 1px solid rgba(16, 23, 34, 0.12);
-            border-radius: 1rem;
-            background-color: #ffffff;
-        }
-        .dark .es-key-card {
-            border-color: rgba(231, 236, 243, 0.12);
-            background-color: rgba(231, 236, 243, 0.045);
-        }
-        .es-key-band .es-key-card {
-            border-color: rgba(231, 236, 243, 0.13);
-            background-color: rgba(231, 236, 243, 0.05);
-        }
-
         /* Hairline rules. These are page-local on purpose: an arbitrary
            `border-[rgba(...)]` utility that is not already in the built
            marketing CSS silently paints nothing, and no build may run. */
         .es-key-rule { border-color: rgba(16, 23, 34, 0.1); }
         .dark .es-key-rule { border-color: rgba(231, 236, 243, 0.11); }
-
-        /* Dot-nav tooltip, so it does not borrow another page's tint. */
-        .es-key-tip {
-            border: 1px solid rgba(16, 23, 34, 0.12);
-            background-color: #ffffff;
-            color: #2b3648;
-        }
-        .dark .es-key-tip {
-            border-color: rgba(231, 236, 243, 0.12);
-            background-color: #141a24;
-            color: #d2d9e3;
-        }
-
-        /* --- Fixed-dark band ---------------------------------------- */
-        .es-key-band {
-            background-color: #0c1220;
-            background-image: radial-gradient(125% 105% at 50% 0%, #16203a 0%, #0e1526 55%, #070b13 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(231, 236, 243, 0.05);
-        }
-        /* Shared classes that flip with the colour mode inside a band. */
-        .es-key-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(231, 236, 243, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(231, 236, 243, 0.05) 1px, transparent 1px);
-        }
-        .es-key-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-key-band .es-claim:focus-within {
-            border-color: rgba(143, 199, 251, 0.78);
-            box-shadow: 0 0 0 4px rgba(143, 199, 251, 0.22);
-        }
 
         /* --- THE KEY TAG. A fixed physical object: anodised blue plate,
                punched hole, engraved lettering. Identical in both colour
@@ -183,8 +87,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.6rem;
             font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
             color: #bcd3f2;
         }
         .es-key-tag-name {
@@ -211,21 +113,6 @@
         }
         .es-key-blank .es-key-tag-code { color: #41506a; }
         .es-key-blank .es-key-tag-name { color: #1b2434; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
-
-        /* Section mark: the same tag, engraved with a number. */
-        .es-key-mark {
-            flex-direction: row;
-            align-items: center;
-            padding: 0.3rem 0.75rem 0.3rem 1.6rem;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 0.76rem;
-            font-weight: 800;
-            letter-spacing: 0.14em;
-            text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
-        }
-        /* A blank mark is engraved into a pale plate, so its relief runs the
-           other way. Compound selector, so it beats .es-key-mark above. */
-        .es-key-blank.es-key-mark { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
 
         /* --- THE RING. An ellipse of nickel with the tags hung off it.
                Abstract geometry, identical in both modes so the object
@@ -262,12 +149,10 @@
         .es-key-tagline {
             font-size: 0.7rem;
             font-weight: 700;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
             color: #4a5568;
         }
         .dark .es-key-tagline { color: #97a3b4; }
-        .es-key-band .es-key-tagline { color: #8fc7fb; }
+        .hp-night .es-key-tagline { color: #95b3ff; }
 
         /* --- Plan pills --------------------------------------------- */
         .es-key-plan {
@@ -275,18 +160,16 @@
             align-items: center;
             flex: none;
             padding: 0.1rem 0.45rem;
-            border: 1px solid rgba(23, 73, 196, 0.42);
+            border: 1px solid rgba(31, 80, 220, 0.42);
             border-radius: 0.25rem;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: #1749c4;
+            color: #1f50dc;
         }
-        .dark .es-key-plan { border-color: rgba(125, 184, 245, 0.45); color: #7db8f5; }
+        .dark .es-key-plan { border-color: rgba(149, 179, 255, 0.45); color: #95b3ff; }
         /* No plan pill ever renders inside a fixed-dark band on this page: the
            bands carry the "no key needed" and finale arguments, neither of which
-           is plan-tiered. A .es-key-band override here would paint nothing. */
+           is plan-tiered. A .hp-night override here would paint nothing. */
         .es-key-plan-pro { border-color: rgba(16, 23, 34, 0.35); color: #101722; }
         .dark .es-key-plan-pro { border-color: rgba(231, 236, 243, 0.38); color: #e7ecf3; }
 
@@ -302,10 +185,10 @@
         .es-key-table thead th { border-top: 0; }
         /* The signed-in column is tinted, so the duplex reads as two
            records rather than as a feature checklist. */
-        .es-key-col-in { background-color: rgba(23, 73, 196, 0.05); }
-        .dark .es-key-col-in { background-color: rgba(125, 184, 245, 0.07); }
-        .es-key-col-rule { border-inline-start: 1px solid rgba(23, 73, 196, 0.28); }
-        .dark .es-key-col-rule { border-inline-start-color: rgba(125, 184, 245, 0.32); }
+        .es-key-col-in { background-color: rgba(31, 80, 220, 0.05); }
+        .dark .es-key-col-in { background-color: rgba(149, 179, 255, 0.07); }
+        .es-key-col-rule { border-inline-start: 1px solid rgba(31, 80, 220, 0.28); }
+        .dark .es-key-col-rule { border-inline-start-color: rgba(149, 179, 255, 0.32); }
 
         /* --- Chips -------------------------------------------------- */
         .es-key-chip {
@@ -319,7 +202,6 @@
             color: #41506a;
             font-size: 0.74rem;
             font-weight: 600;
-            letter-spacing: 0.05em;
         }
         .dark .es-key-chip {
             border-color: rgba(231, 236, 243, 0.16);
@@ -327,79 +209,25 @@
             color: #aab6c6;
         }
 
-        /* --- Links and buttons -------------------------------------- */
-        .es-key-link { color: #1749c4; }
-        .es-key-link:hover { color: #101722; }
-        .dark .es-key-link { color: #7db8f5; }
-        .dark .es-key-link:hover { color: #e7ecf3; }
-        .es-key-band .es-key-link { color: #8fc7fb; }
-        .es-key-band .es-key-link:hover { color: #ffffff; }
-
-        .es-key-btn {
-            background-color: #1749c4;
-            color: #ffffff;
-            box-shadow: 0 18px 36px -14px rgba(23, 73, 196, 0.55);
-        }
-        .es-key-btn:hover {
-            background-color: #12379a;
-            box-shadow: 0 22px 44px -14px rgba(23, 73, 196, 0.65);
-        }
-        .dark .es-key-btn { background-color: #7db8f5; color: #08111f; }
-        .dark .es-key-btn:hover { background-color: #a3cefa; color: #08111f; }
-        .es-key-band .es-key-btn { background-color: #7db8f5; color: #08111f; }
-        .es-key-band .es-key-btn:hover { background-color: #a3cefa; }
-
         .es-key-ghost {
             border: 1px solid rgba(16, 23, 34, 0.16);
             background-color: rgba(255, 255, 255, 0.72);
             color: #101722;
         }
-        .es-key-ghost:hover { border-color: rgba(23, 73, 196, 0.5); }
+        .es-key-ghost:hover { border-color: rgba(31, 80, 220, 0.5); }
         .dark .es-key-ghost {
             border-color: rgba(231, 236, 243, 0.16);
             background-color: rgba(231, 236, 243, 0.05);
             color: #e7ecf3;
         }
-        .dark .es-key-ghost:hover { border-color: rgba(125, 184, 245, 0.5); }
-
-        /* --- Hover treatment shared by FAQ and related cards -------- */
-        .es-key-hover:hover { border-color: rgba(23, 73, 196, 0.45); }
-        .dark .es-key-hover:hover { border-color: rgba(125, 184, 245, 0.45); }
-        .es-key-hover:hover .es-key-hover-title{ color: #1749c4; }
-        .dark .es-key-hover:hover .es-key-hover-title{ color: #7db8f5; }
+        .dark .es-key-ghost:hover { border-color: rgba(149, 179, 255, 0.5); }
 
         /* --- Shared-system recolors (brand blue chrome by default) --- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(23, 73, 196, 0.13), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.13), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(125, 184, 245, 0.13), transparent 60%);
-        }
-        .es-dot:hover .es-dot-pip { background-color: rgba(23, 73, 196, 0.62); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(125, 184, 245, 0.62); }
-        .es-dot.is-active .es-dot-pip { background: #1749c4; }
-        .dark .es-dot.is-active .es-dot-pip { background: #7db8f5; }
-
-        /* --- Focus rings. No border-radius here: setting it changes the
-               element's own shape on focus. Outlines already follow it. */
-        #es-key-page a:focus-visible,
-        #es-key-page summary:focus-visible,
-        #es-key-page button:focus-visible,
-        #es-key-page input:focus-visible {
-            outline: 2px solid #1749c4;
-            outline-offset: 3px;
-        }
-        .dark #es-key-page a:focus-visible,
-        .dark #es-key-page summary:focus-visible,
-        .dark #es-key-page button:focus-visible,
-        .dark #es-key-page input:focus-visible {
-            outline-color: #7db8f5;
-        }
-        .es-key-band a:focus-visible,
-        .es-key-band summary:focus-visible,
-        .es-key-band button:focus-visible,
-        .es-key-band input:focus-visible {
-            outline-color: #8fc7fb !important;
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.13), transparent 60%);
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -550,18 +378,9 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The ring'],
-            ['ledger', 'Two records'],
-            ['doors', 'Door by door'],
-            ['keys', 'The keys'],
-            ['free-plan', 'Where free stops'],
-            ['faq', 'Questions'],
-            ['claim', 'Claim a name'],
-        ];
     @endphp
 
-    <div id="es-key-page" class="es-key-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the ring                                            -->
@@ -577,18 +396,18 @@
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
                 <div>
-                    <h1 class="es-balance es-key-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
-                            <svg aria-hidden="true" class="es-key-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <svg aria-hidden="true" class="hp-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                             </svg>
-                            <span class="es-key-muted text-sm font-medium tracking-wide">{{ __('messages.why_create_account_hero_badge') }} &middot; no card</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">{{ __('messages.why_create_account_hero_badge') }} &middot; no card</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Most of this is already</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-key-accent">unlocked.</span></span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="hp-accent">unlocked.</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-key-muted mb-10 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-10 max-w-xl text-lg sm:text-xl">
                         You can read a schedule, buy a ticket, register for a free night, ask to hear when tickets go on sale where the organizer offers it, and often submit an event without signing in to anything. What an account adds is ownership: your name on the record, the record in one place, and the right to change it later.
                     </p>
 
@@ -597,7 +416,7 @@
                             See both records
                             <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                         </a>
-                        <a href="{{ app_url('/sign_up') }}" class="es-key-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             {{ __('messages.why_create_account_cta') }}
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -608,9 +427,9 @@
 
                 <!-- The ring itself: one loop, five engraved tags. -->
                 <div class="es-fade-up es-d-4" data-reveal>
-                    <div class="es-key-card p-6 sm:p-7">
+                    <div class="hp-tile p-6 sm:p-7">
                         <p class="es-key-tagline mb-1">One login</p>
-                        <h2 class="es-key-ink mb-5 text-lg font-bold">A different key for each door</h2>
+                        <h2 class="hp-ink mb-5 text-lg font-bold">A different key for each door</h2>
 
                         {{-- The ring geometry is decorative (a ::before ellipse, never announced),
                              but the five tag NAMES are the hero's only content list, so they stay
@@ -626,7 +445,7 @@
                             @endforeach
                         </div>
 
-                        <p class="es-key-muted mt-6 es-key-rule border-t pt-4 text-xs">
+                        <p class="hp-muted mt-6 es-key-rule border-t pt-4 text-xs">
                             Five keys, and not one of them costs anything. Everything on this ring is on the free plan.
                         </p>
                     </div>
@@ -656,17 +475,16 @@
     <section id="ledger" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <span class="es-key-tag es-key-mark mb-6" data-reveal aria-hidden="true">02</span>
                 <p class="es-key-tagline mb-4" data-reveal style="--reveal-delay: 0.05s;">The same action, twice</p>
-                <h2 class="es-balance es-key-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    One action. <span class="es-key-accent">Two records.</span>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    One action. <span class="hp-accent">Two records.</span>
                 </h2>
-                <p class="es-key-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Almost nothing here is about permission. It is about whose record the thing becomes, and that is the whole argument for a key.
                 </p>
             </div>
 
-            <div class="es-key-card overflow-x-auto p-4 sm:p-6" data-reveal="panel">
+            <div class="hp-tile overflow-x-auto p-4 sm:p-6" data-reveal="panel">
                 <table class="es-key-table text-left">
                     <caption class="sr-only">The same {{ \Illuminate\Support\Number::spell(count($ledger)) }} actions performed signed out and signed in, and the record each one leaves</caption>
                     <thead>
@@ -679,16 +497,16 @@
                     <tbody>
                         @foreach ($ledger as [$actName, $actOut, $actIn])
                             <tr>
-                                <th scope="row" class="es-key-ink py-4 pe-3 text-sm font-bold">{{ $actName }}</th>
-                                <td class="es-key-muted py-4 pe-3 text-sm leading-relaxed">{{ $actOut }}</td>
-                                <td class="es-key-ink es-key-col-in es-key-col-rule px-3 py-4 text-sm leading-relaxed">{{ $actIn }}</td>
+                                <th scope="row" class="hp-ink py-4 pe-3 text-sm font-bold">{{ $actName }}</th>
+                                <td class="hp-muted py-4 pe-3 text-sm leading-relaxed">{{ $actOut }}</td>
+                                <td class="hp-ink es-key-col-in es-key-col-rule px-3 py-4 text-sm leading-relaxed">{{ $actIn }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
 
-            <p class="es-key-muted mx-auto mt-6 max-w-3xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-6 max-w-3xl text-center text-sm" data-reveal>
                 Charging for a ticket is a Pro feature for the schedule doing the selling; free registration is not, on any plan. Buying a ticket, with or without an account, is free, and Event Schedule takes no cut of the sale either way.
             </p>
         </div>
@@ -700,17 +518,16 @@
     <section id="doors" class="es-key-rule scroll-mt-24 border-t py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <span class="es-key-tag es-key-mark mb-6" data-reveal aria-hidden="true">03</span>
                 <p class="es-key-tagline mb-4" data-reveal style="--reveal-delay: 0.05s;">Door by door</p>
-                <h2 class="es-balance es-key-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Do I need an account <span class="es-key-accent">for this?</span>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Do I need an account <span class="hp-accent">for this?</span>
                 </h2>
-                <p class="es-key-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The short answers, for everything a visitor can do on a schedule or an event page. Most need an email address and nothing more; four need an account, and two are up to the schedule.
                 </p>
             </div>
 
-            <div class="es-key-card overflow-x-auto p-4 sm:p-6" data-reveal="panel">
+            <div class="hp-tile overflow-x-auto p-4 sm:p-6" data-reveal="panel">
                 <table class="es-key-table text-left">
                     <caption class="sr-only">Things a visitor can do, whether each one needs an account, and what it asks for instead</caption>
                     <thead>
@@ -723,9 +540,9 @@
                     <tbody>
                         @foreach ($doors as [$doorAct, $doorNeeds, $doorHow])
                             <tr>
-                                <th scope="row" class="es-key-ink py-4 pe-3 text-sm font-bold">{{ $doorAct }}</th>
-                                <td class="{{ $doorNeeds === 'Yes' ? 'es-key-ink' : 'es-key-accent' }} whitespace-nowrap py-4 pe-3 text-sm font-bold">{{ $doorNeeds }}</td>
-                                <td class="es-key-muted py-4 text-sm leading-relaxed">{{ $doorHow }}</td>
+                                <th scope="row" class="hp-ink py-4 pe-3 text-sm font-bold">{{ $doorAct }}</th>
+                                <td class="{{ $doorNeeds === 'Yes' ? 'hp-ink' : 'hp-accent' }} whitespace-nowrap py-4 pe-3 text-sm font-bold">{{ $doorNeeds }}</td>
+                                <td class="hp-muted py-4 text-sm leading-relaxed">{{ $doorHow }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -733,18 +550,18 @@
             </div>
 
             <div class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div class="es-key-card flex flex-col p-6" data-reveal="panel">
-                    <h3 class="es-key-ink mb-3 text-lg font-bold">Bought before you had an account?</h3>
-                    <p class="es-key-muted text-sm leading-relaxed">
+                <div class="hp-tile flex flex-col p-6" data-reveal="panel">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">Bought before you had an account?</h3>
+                    <p class="hp-muted text-sm leading-relaxed">
                         Nothing is lost. A ticket or registration made signed out is kept under the email address you gave. When you sign up with that same address and confirm it, those orders move onto your Tickets page with everything you buy afterwards. The same holds if you confirmed an email sign-up on somebody's schedule: that left an account on your address with no password yet, and on eventschedule.com signing up with the address completes it, follows and all.
                     </p>
                 </div>
-                <div class="es-key-card flex flex-col p-6" data-reveal="panel">
-                    <h3 class="es-key-ink mb-3 text-lg font-bold">Use the same address every time</h3>
-                    <p class="es-key-muted text-sm leading-relaxed">
+                <div class="hp-tile flex flex-col p-6" data-reveal="panel">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">Use the same address every time</h3>
+                    <p class="hp-muted text-sm leading-relaxed">
                         The email address is the thread that ties it all together. Buy with a work address and sign up with a personal one, and the work orders stay in the work inbox. If you are not sure which one you used, the confirmation email says it, and the "Download my data" option in your settings later lists every ticket and booking held under your account's address, including ones bought before the account existed.
                     </p>
-                    <a href="{{ marketing_url('/docs/account-settings#your-data') }}" class="es-key-link mt-auto pt-4 text-sm font-semibold hover:underline">Your data, in the user guide</a>
+                    <a href="{{ marketing_url('/docs/account-settings#your-data') }}" class="hp-link mt-auto pt-4 text-sm font-semibold hover:underline">Your data, in the user guide</a>
                 </div>
             </div>
         </div>
@@ -756,12 +573,11 @@
     <section id="keys" class="es-key-rule scroll-mt-24 border-t py-20 lg:py-28">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <span class="es-key-tag es-key-mark mb-6" data-reveal aria-hidden="true">04</span>
                 <p class="es-key-tagline mb-4" data-reveal style="--reveal-delay: 0.05s;">On the ring</p>
-                <h2 class="es-balance es-key-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Six keys, <span class="es-key-accent">one login.</span>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Six keys, <span class="hp-accent">one login.</span>
                 </h2>
-                <p class="es-key-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Each one is a real surface with a plan next to it, so you can see exactly where the free plan stops.
                 </p>
             </div>
@@ -769,7 +585,7 @@
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="110">
                 <!-- 1 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-key-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10 flex h-full flex-col">
                             <div class="mb-4 flex flex-wrap items-center gap-3">
                                 <span class="es-key-tag" aria-hidden="true">
@@ -778,8 +594,8 @@
                                 </span>
                                 <span class="es-key-plan">Free</span>
                             </div>
-                            <h3 class="es-key-ink mb-3 text-xl font-bold">A schedule with its own address</h3>
-                            <p class="es-key-muted mb-5">Pick Event schedule, Venue or Curator, give it a name, and it lives at that name on eventschedule.com. Add a profile image, a header and an accent colour and it stops looking like anybody else's. Everything below comes with it on the free plan, with no trial attached and no card taken.</p>
+                            <h3 class="hp-ink mb-3 text-xl font-bold">A schedule with its own address</h3>
+                            <p class="hp-muted mb-5">Pick Event schedule, Venue or Curator, give it a name, and it lives at that name on eventschedule.com. Add a profile image, a header and an accent colour and it stops looking like anybody else's. Everything below comes with it on the free plan, with no trial attached and no card taken.</p>
                             <div class="mt-auto flex flex-wrap gap-2">
                                 @foreach ($freeTools as $tool)
                                     <span class="es-key-chip">{{ $tool }}</span>
@@ -793,7 +609,7 @@
 
                 <!-- 2 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-key-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-3">
                                 <span class="es-key-tag" aria-hidden="true">
@@ -802,9 +618,9 @@
                                 </span>
                                 <span class="es-key-plan">Free</span>
                             </div>
-                            <h3 class="es-key-ink mb-3 text-xl font-bold">The guest version cuts the key for you</h3>
-                            <p class="es-key-muted mb-4">Following collects the schedules you care about on one page you can sort, search and prune in bulk. Signed out, Follow asks for a name and an email address instead, and confirming it sets up the account, already following. You choose a password on that confirmation page, or any time later from the link at the foot of anything the schedule sends you. Either way it lets the schedule write to you: 10 newsletter emails a month on the free plan, 100 on Pro, 1,000 on Enterprise, each recipient counting as one.</p>
-                            <p class="es-key-muted text-sm">Worth saying plainly: following is permission, not an alert feed. A newsletter is written and sent by a person, and the automatic new-event digest reaches only an address somebody confirmed.</p>
+                            <h3 class="hp-ink mb-3 text-xl font-bold">The guest version cuts the key for you</h3>
+                            <p class="hp-muted mb-4">Following collects the schedules you care about on one page you can sort, search and prune in bulk. Signed out, Follow asks for a name and an email address instead, and confirming it sets up the account, already following. You choose a password on that confirmation page, or any time later from the link at the foot of anything the schedule sends you. Either way it lets the schedule write to you: 10 newsletter emails a month on the free plan, 100 on Pro, 1,000 on Enterprise, each recipient counting as one.</p>
+                            <p class="hp-muted text-sm">Worth saying plainly: following is permission, not an alert feed. A newsletter is written and sent by a person, and the automatic new-event digest reaches only an address somebody confirmed.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -813,7 +629,7 @@
 
                 <!-- 3 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-key-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-3">
                                 <span class="es-key-tag" aria-hidden="true">
@@ -822,8 +638,8 @@
                                 </span>
                                 <span class="es-key-plan">Free</span>
                             </div>
-                            <h3 class="es-key-ink mb-3 text-xl font-bold">Not in a search of your inbox</h3>
-                            <p class="es-key-muted">Buy or register while signed in and the order joins one list, upcoming and past, with the event it belongs to. Buy signed out and the order waits under your email address, in the confirmation email, until you create an account with that same address: then it joins the list as well.</p>
+                            <h3 class="hp-ink mb-3 text-xl font-bold">Not in a search of your inbox</h3>
+                            <p class="hp-muted">Buy or register while signed in and the order joins one list, upcoming and past, with the event it belongs to. Buy signed out and the order waits under your email address, in the confirmation email, until you create an account with that same address: then it joins the list as well.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -832,7 +648,7 @@
 
                 <!-- 4 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-key-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-3">
                                 <span class="es-key-tag" aria-hidden="true">
@@ -841,9 +657,9 @@
                                 </span>
                                 <span class="es-key-plan">Free</span>
                             </div>
-                            <h3 class="es-key-ink mb-3 text-xl font-bold">Your submission, and the reply</h3>
-                            <p class="es-key-muted mb-4">Submit while signed in and the event is saved on your own schedule and linked to the one you sent it to. It is live on your own page straight away, the schedule you sent it to is told as it arrives, you get an email whether they accept it or decline it, and you can correct a time or swap an image without asking anybody.</p>
-                            <p class="es-key-muted text-sm">Signed out, the event becomes the receiving schedule's record. That is not a punishment, it is just who the row belongs to, and it is why the reply has nowhere to go.</p>
+                            <h3 class="hp-ink mb-3 text-xl font-bold">Your submission, and the reply</h3>
+                            <p class="hp-muted mb-4">Submit while signed in and the event is saved on your own schedule and linked to the one you sent it to. It is live on your own page straight away, the schedule you sent it to is told as it arrives, you get an email whether they accept it or decline it, and you can correct a time or swap an image without asking anybody.</p>
+                            <p class="hp-muted text-sm">Signed out, the event becomes the receiving schedule's record. That is not a punishment, it is just who the row belongs to, and it is why the reply has nowhere to go.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -852,7 +668,7 @@
 
                 <!-- 5 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-key-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-3">
                                 <span class="es-key-tag" aria-hidden="true">
@@ -861,8 +677,8 @@
                                 </span>
                                 <span class="es-key-plan es-key-plan-pro">Enterprise</span>
                             </div>
-                            <h3 class="es-key-ink mb-3 text-xl font-bold">A key you were handed</h3>
-                            <p class="es-key-muted">A schedule can add you as an admin, who can edit it, or as a viewer, who can only look, and it turns up on the same ring as everything else. Adding more than one team member is Enterprise for the schedule inviting you, capped at five.</p>
+                            <h3 class="hp-ink mb-3 text-xl font-bold">A key you were handed</h3>
+                            <p class="hp-muted">A schedule can add you as an admin, who can edit it, or as a viewer, who can only look, and it turns up on the same ring as everything else. Adding more than one team member is Enterprise for the schedule inviting you, capped at five.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -871,7 +687,7 @@
 
                 <!-- 6 -->
                 <div class="es-bento group relative lg:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-key-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-3">
                                 <span class="es-key-tag" aria-hidden="true">
@@ -880,11 +696,11 @@
                                 </span>
                                 <span class="es-key-plan">Free</span>
                             </div>
-                            <h3 class="es-key-ink mb-3 text-xl font-bold">The ring is yours to unpick</h3>
-                            <p class="es-key-muted mb-4">Turn on two-factor from your settings so the ring needs a second factor to open. Export a schedule, with or without its images, and import it again. Event Schedule is open source, so a copy you run on your own server reads the same export.</p>
-                            <p class="es-key-muted text-sm">
+                            <h3 class="hp-ink mb-3 text-xl font-bold">The ring is yours to unpick</h3>
+                            <p class="hp-muted mb-4">Turn on two-factor from your settings so the ring needs a second factor to open. Export a schedule, with or without its images, and import it again. Event Schedule is open source, so a copy you run on your own server reads the same export.</p>
+                            <p class="hp-muted text-sm">
                                 And when you are done, deleting the account is one screen in settings rather than a support request.
-                                <a href="{{ marketing_url('/selfhost') }}" class="es-key-link font-medium hover:underline">Selfhost it instead</a>
+                                <a href="{{ marketing_url('/selfhost') }}" class="hp-link font-medium hover:underline">Selfhost it instead</a>
                             </p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
@@ -901,45 +717,44 @@
     <section id="free-plan" class="es-key-rule scroll-mt-24 border-t py-20 lg:py-28">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <span class="es-key-tag es-key-mark mb-6" data-reveal aria-hidden="true">05</span>
                 <p class="es-key-tagline mb-4" data-reveal style="--reveal-delay: 0.05s;">If you publish</p>
-                <h2 class="es-balance es-key-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Where the free plan <span class="es-key-accent">stops.</span>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Where the free plan <span class="hp-accent">stops.</span>
                 </h2>
-                <p class="es-key-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     "Free account" is easy to say. These are the numbers behind it on eventschedule.com, with the unit each one is counted in, so you can tell before you start whether your events fit.
                 </p>
             </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group="70">
                 @foreach ($freeLimits as [$limitName, $limitValue, $limitNote])
-                    <div class="es-key-card flex flex-col p-6" data-reveal="panel">
+                    <div class="hp-tile flex flex-col p-6" data-reveal="panel">
                         <p class="es-key-tagline mb-2">{{ $limitName }}</p>
-                        <p class="es-key-ink mb-3 text-2xl font-black tracking-tight">{{ $limitValue }}</p>
-                        <p class="es-key-muted text-sm leading-relaxed">{{ $limitNote }}</p>
+                        <p class="hp-ink mb-3 text-2xl font-black tracking-tight">{{ $limitValue }}</p>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $limitNote }}</p>
                     </div>
                 @endforeach
             </div>
 
             <div class="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <div class="es-key-card flex flex-col p-6" data-reveal="panel">
-                    <h3 class="es-key-ink mb-3 text-lg font-bold">A community calendar</h3>
-                    <p class="es-key-muted text-sm leading-relaxed">
+                <div class="hp-tile flex flex-col p-6" data-reveal="panel">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">A community calendar</h3>
+                    <p class="hp-muted text-sm leading-relaxed">
                         A weekly meetup, a club or a library listing free events never needs to leave the free plan. Registrations are unlimited, a capacity per date stops sign-ups when the room is full, the waitlist on a full free date works on every plan, and the door is scanned with a phone.
                     </p>
                 </div>
-                <div class="es-key-card flex flex-col p-6" data-reveal="panel">
-                    <h3 class="es-key-ink mb-3 text-lg font-bold">The first paid ticket</h3>
-                    <p class="es-key-muted text-sm leading-relaxed">
+                <div class="hp-tile flex flex-col p-6" data-reveal="panel">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">The first paid ticket</h3>
+                    <p class="hp-muted text-sm leading-relaxed">
                         Charging for a ticket is the point where a schedule needs Pro, at {{ plan_price($proMonthly) }} a month for that schedule. Pro starts with a {{ config('app.trial_days') }}-day free trial, one per account, and Event Schedule takes no platform fee on any plan: what you pay per ticket is your payment processor's own charge.
                     </p>
                 </div>
-                <div class="es-key-card flex flex-col p-6" data-reveal="panel">
-                    <h3 class="es-key-ink mb-3 text-lg font-bold">A team, or your own domain</h3>
-                    <p class="es-key-muted text-sm leading-relaxed">
+                <div class="hp-tile flex flex-col p-6" data-reveal="panel">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">A team, or your own domain</h3>
+                    <p class="hp-muted text-sm leading-relaxed">
                         Enterprise, at {{ plan_price($entMonthly) }} a month, adds team members and a custom domain. Or run the open source code on your own server: a selfhosted install includes every feature, with no plan to buy.
                     </p>
-                    <a href="{{ marketing_url('/pricing') }}" class="es-key-link mt-auto pt-4 text-sm font-semibold hover:underline">Compare the plans</a>
+                    <a href="{{ marketing_url('/pricing') }}" class="hp-link mt-auto pt-4 text-sm font-semibold hover:underline">Compare the plans</a>
                 </div>
             </div>
         </div>
@@ -955,24 +770,23 @@
     <section id="faq" class="es-key-rule scroll-mt-24 border-t py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <span class="es-key-tag es-key-mark mb-6" data-reveal aria-hidden="true">06</span>
-                <h2 class="es-balance es-key-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-key-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     What people ask before they hand over an email address.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-key-hover es-key-card group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-key-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-key-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-key-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-key-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-lift hp-tile group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-key-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -986,7 +800,7 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-key-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                 </div>
@@ -1002,7 +816,7 @@
                             <span class="es-key-tag-code">Blank</span>
                             <span class="es-key-tag-name">Anyone</span>
                         </span>
-                        <svg aria-hidden="true" class="es-key-lit h-6 w-6 shrink-0 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <svg aria-hidden="true" class="hp-lit h-6 w-6 shrink-0 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                         </svg>
                         <span class="es-key-tag">
@@ -1010,11 +824,11 @@
                             <span class="es-key-tag-name" dir="ltr">your-name</span>
                         </span>
                     </div>
-                    <p class="es-key-tagline mb-4">Free forever</p>
+                    <p class="hp-label mb-4">Free forever</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        Cut the key. <span class="es-key-lit">Keep the record.</span>
+                        Cut the key. <span class="hp-lit">Keep the record.</span>
                     </h2>
-                    <p class="es-key-dim mx-auto mb-10 max-w-2xl text-lg sm:text-xl">
+                    <p class="hp-muted mx-auto mb-10 max-w-2xl text-lg sm:text-xl">
                         Claim a name now and leave the rest until you need it. Nothing on this page costs anything, and nothing here asks for a card.
                     </p>
 
@@ -1023,9 +837,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-4 sm:px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-name" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-base font-semibold text-white placeholder-gray-400 focus:outline-none focus:ring-0">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-key-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 {{ __('messages.why_create_account_cta') }}
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1036,26 +850,13 @@
                         </a>
                     </div>
 
-                    <p class="es-key-dim mt-6 text-sm">{{ __('messages.why_create_account_no_cc') }}</p>
+                    <p class="hp-muted mt-6 text-sm">{{ __('messages.why_create_account_no_cc') }}</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="pointer-events-none absolute top-1/2 -translate-y-1/2 es-key-tip whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <!-- Local confetti (no CDN) + motion engines -->

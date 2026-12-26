@@ -12,7 +12,7 @@ A checklist of every WP (marketing) site page, used to track review progress as 
 
 > **House style - 2026-10-08.** The homepage's design language (Red Hat Display, cool paper and
 > navy, flat deep-blue buttons, no dots down the edge) is now a shared kit that a page takes with
-> `:hp="true"` on the marketing layout (`marketing/partials/hp-kit`, whose notes say what it does).
+> `:hp="true"` on the marketing layout (`resources/css/daylight-kit.css`, whose notes say what it does).
 > Every marketing page takes it except the seven of the daylight look (2026-12-25: the homepage, `/features`,
 > `/pricing`, `/use-cases`, `/selfhost`, `/docs` and `/browse`; `DaylightPagesTest` holds them) and the
 > audience `for-*` pages, which have styles of their own; the guide pages take it through

@@ -53,7 +53,7 @@ class MarketingPriceTest extends TestCase
     private const ALLOWED = [
         'boost.blade.php' => [
             "'Three landed', '\$50'",
-            'es-launch-ink font-bold">$15.00',
+            'hp-ink font-bold">$15.00',
         ],
         'docs/boost.blade.php' => [
             'The budget starts at the site minimum, $5 by default',

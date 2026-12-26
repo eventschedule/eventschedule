@@ -1,4 +1,4 @@
-<x-marketing-layout>
+<x-marketing-layout :hp="true">
     <x-slot name="title">Festival Scheduling Software | Stages, Lineups, Weekend Passes</x-slot>
     <x-slot name="description">Festival scheduling with every stage on its own link, every set on the lineup, and a weekend pass that scans at each gate on one QR code. Zero platform fees.</x-slot>
     <x-slot name="breadcrumbTitle">For Festivals</x-slot>
@@ -20,72 +20,18 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For-festivals "The Clash Sheet" styles.
-
-           CONCEPT: a festival's schedule is two-dimensional. Every other
-           audience page draws a calendar as a line of dates; a festival
-           is a GRID - stages across, hours down, and the question a fan
-           asks is "what is on everywhere at nine?". So the hero is the
-           grid itself: three stages as columns, sets as blocks sized by
-           their running time. A stage is a sub-schedule, a block is an
-           event, and the pass underneath opens all of it.
-
-           COLOUR: tangerine, hue ~20. The neighbours this page links to
-           are /for-live-concerts (rose, #9f1239), /for-food-trucks (leaf
-           green, #2d6b26) and /for-music-venues (yellow, #a16207), so an
-           orange sits between them without matching any. Accent #9a3a0b
-           is roughly 6.4:1 on the light ground; #fdae6b about 10:1 on the
-           dark ground. NEVER text-gray-500 - use .es-fest-muted.
-           ============================================================== */
-
-        /* --- Ground and ink --- */
-        .es-fest-page { background-color: #f8f4ef; color: #1b1510; }
-        .dark .es-fest-page { background-color: #110d0a; color: #f1ebe5; }
-        .es-fest-ink { color: #1b1510; }
-        .dark .es-fest-ink { color: #f1ebe5; }
-        .es-fest-muted { color: #5a4d42; }
-        .dark .es-fest-muted { color: #b3a598; }
-        .es-fest-accent { color: #9a3a0b; }
-        .dark .es-fest-accent { color: #fdae6b; }
-        .es-fest-lit { color: #fdae6b; }
-
-        .es-fest-grad {
-            background-image: linear-gradient(100deg, #9a3a0b, #c2410c);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .dark .es-fest-grad,
-        .es-fest-band .es-fest-grad {
-            background-image: linear-gradient(100deg, #fed7aa, #fdae6b);
-        }
-
-        /* --- Surfaces --- */
-        .es-fest-card {
-            background-color: #fdfbf8;
-            border: 1px solid rgba(27, 21, 16, 0.12);
-            border-radius: 0.75rem;
-        }
-        .dark .es-fest-card {
-            background-color: #1b1612;
-            border-color: rgba(241, 235, 229, 0.12);
-        }
         .es-fest-sub {
             background-color: rgba(27, 21, 16, 0.045);
             border-radius: 0.4rem;
         }
         .dark .es-fest-sub { background-color: rgba(241, 235, 229, 0.05); }
-        .es-fest-hover { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-        .es-fest-hover:hover { border-color: rgba(154, 58, 11, 0.45); box-shadow: 0 10px 28px -18px rgba(27, 21, 16, 0.5); }
-        .dark .es-fest-hover:hover { border-color: rgba(253, 174, 107, 0.4); box-shadow: 0 10px 28px -18px rgba(0, 0, 0, 0.8); }
 
         /* --- The clash sheet ----------------------------------------
            A fixed object: the panel is always dark, in both colour
            modes, so nothing inside it has a .dark variant. Rows are
            half-hours; a set's grid-row span is its running time. */
-        .es-fest-panel { background-color: #24170f; color: #ffffff; border-radius: 1rem; }
-        .dark .es-fest-panel { background-color: #1e140d; }
+        .es-fest-panel { background-color: #10172a; color: #ffffff; border-radius: 1rem; }
+        .dark .es-fest-panel { background-color: #161e34; }
         .es-fest-sheet {
             display: grid;
             grid-template-columns: 2.6rem repeat(3, minmax(0, 1fr));
@@ -108,58 +54,25 @@
             font-weight: 700;
             color: #1b1510;
         }
+        .es-fest-s1 { background-color: #8fdcff; }
+        .es-fest-s2 { background-color: #ffd84d; }
+        .es-fest-s3 { background-color: #b9c9ff; }
         .es-fest-set small { display: block; font-weight: 600; font-size: 0.58rem; opacity: 0.8; }
-        .es-fest-s1 { background-color: #fdae6b; }
-        .es-fest-s2 { background-color: #fcd34d; }
-        .es-fest-s3 { background-color: #fed7aa; }
         .es-fest-stagehead {
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
             color: rgba(255, 255, 255, 0.8);
             padding-bottom: 0.4rem;
         }
         .es-fest-cap {
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
             color: rgba(255, 255, 255, 0.75);
         }
         .es-fest-num {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
             font-variant-numeric: tabular-nums;
         }
-
-        /* --- Eyebrow, chips, plan tags --- */
-        .es-fest-tag {
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: #9a3a0b;
-        }
-        .dark .es-fest-tag { color: #fdae6b; }
-        .es-fest-band .es-fest-tag { color: #fdae6b; }
-
-        /* The chip is a wristband: a numbered strip with rounded ends. */
-        .es-fest-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            border-radius: 999px;
-            padding: 0.2rem 0.8rem;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 0.75rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            color: #9a3a0b;
-            background: rgba(154, 58, 11, 0.09);
-            border: 1px solid rgba(154, 58, 11, 0.3);
-        }
-        .dark .es-fest-chip { color: #fdae6b; background: rgba(253, 174, 107, 0.08); border-color: rgba(253, 174, 107, 0.3); }
-        .es-fest-band .es-fest-chip { color: #fdae6b; background: rgba(253, 174, 107, 0.08); border-color: rgba(253, 174, 107, 0.3); }
 
         /* Plan tiers ONLY. */
         .es-fest-plan {
@@ -170,81 +83,22 @@
             padding: 0.1rem 0.5rem;
             font-size: 0.6rem;
             font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
         }
         .es-fest-plan-free { border-color: rgba(27, 21, 16, 0.22); color: #5a4d42; }
         .dark .es-fest-plan-free { border-color: rgba(241, 235, 229, 0.26); color: #b3a598; }
-        .es-fest-plan-pro { border-color: rgba(154, 58, 11, 0.5); color: #9a3a0b; background: rgba(154, 58, 11, 0.08); }
-        .dark .es-fest-plan-pro { border-color: rgba(253, 174, 107, 0.42); color: #fdae6b; background: rgba(253, 174, 107, 0.1); }
+        .es-fest-plan-pro { border-color: rgba(31, 80, 220, 0.5); color: #1f50dc; background: rgba(31, 80, 220, 0.08); }
+        .dark .es-fest-plan-pro { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; background: rgba(149, 179, 255, 0.1); }
         .es-fest-plan-ent { border-color: rgba(27, 21, 16, 0.4); color: #1b1510; background: rgba(27, 21, 16, 0.06); }
         .dark .es-fest-plan-ent { border-color: rgba(241, 235, 229, 0.4); color: #f1ebe5; background: rgba(241, 235, 229, 0.08); }
-
-        /* --- Buttons --- */
-        .es-fest-btn {
-            background-color: #9a3a0b;
-            color: #ffffff;
-            transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .es-fest-btn:hover { background-color: #7c2d08; transform: translateY(-1px); box-shadow: 0 14px 28px -16px rgba(154, 58, 11, 0.9); }
         .es-fest-ghost {
             border: 1px solid rgba(27, 21, 16, 0.22);
             color: #1b1510;
             transition: border-color 0.2s ease, background-color 0.2s ease;
         }
-        .es-fest-ghost:hover { border-color: rgba(154, 58, 11, 0.5); background-color: rgba(154, 58, 11, 0.06); }
+        .es-fest-ghost:hover { border-color: rgba(31, 80, 220, 0.5); background-color: rgba(31, 80, 220, 0.06); }
         .dark .es-fest-ghost { border-color: rgba(241, 235, 229, 0.24); color: #f1ebe5; }
-        .dark .es-fest-ghost:hover { border-color: rgba(253, 174, 107, 0.45); background-color: rgba(253, 174, 107, 0.08); }
+        .dark .es-fest-ghost:hover { border-color: rgba(149, 179, 255, 0.45); background-color: rgba(149, 179, 255, 0.08); }
 
-        /* --- The dark band --- */
-        .es-fest-band {
-            background-color: #150f0b;
-            background-image:
-                radial-gradient(ellipse 70% 50% at 50% 0%, rgba(194, 65, 12, 0.4), rgba(194, 65, 12, 0) 70%),
-                linear-gradient(180deg, #1b1410, #150f0b);
-        }
-        .es-fest-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(241, 235, 229, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(241, 235, 229, 0.05) 1px, transparent 1px);
-        }
-        .es-fest-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-fest-band .es-claim:focus-within {
-            border-color: rgba(253, 174, 107, 0.75);
-            box-shadow: 0 0 0 4px rgba(253, 174, 107, 0.22);
-        }
-
-        .es-dot:hover .es-dot-pip { background-color: rgba(154, 58, 11, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(253, 174, 107, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #9a3a0b; }
-        .dark .es-dot.is-active .es-dot-pip { background: #fdae6b; }
-
-        #es-fest-page a:focus-visible,
-        #es-fest-page summary:focus-visible,
-        #es-fest-page button:focus-visible,
-        #es-fest-page input:focus-visible {
-            outline: 2px solid #9a3a0b;
-            outline-offset: 2px;
-        }
-        .dark #es-fest-page a:focus-visible,
-        .dark #es-fest-page summary:focus-visible,
-        .dark #es-fest-page button:focus-visible,
-        .dark #es-fest-page input:focus-visible {
-            outline-color: #fdae6b;
-        }
-        .es-fest-band a:focus-visible,
-        .es-fest-band summary:focus-visible,
-        .es-fest-band button:focus-visible,
-        .es-fest-band input:focus-visible {
-            outline-color: #fdae6b !important;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .es-fest-btn:hover { transform: none; }
-        }
     </style>
 
     @php
@@ -295,53 +149,31 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The grid'],
-            ['stages', 'Stages'],
-            ['layout', 'Laying it out'],
-            ['acts', 'The lineup'],
-            ['passes', 'Passes'],
-            ['capacity', 'Capacity'],
-            ['gate', 'The gate'],
-            ['applications', 'Applications'],
-            ['fans', 'The crowd'],
-            ['live', 'Festival week'],
-            ['who', 'Who it is for'],
-            ['how', 'How it works'],
-            ['faq', 'Questions'],
-            ['claim', 'Get started'],
-        ];
     @endphp
 
-    <div id="es-fest-page" class="es-fest-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the clash sheet                                     -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero noise relative flex min-h-[calc(88svh-4rem)] scroll-mt-24 items-center overflow-hidden pb-16 pt-28">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 24% 32%, rgba(194, 65, 12, 0.2), rgba(194, 65, 12, 0) 62%); opacity: 0.55;"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 78% 62%, rgba(252, 211, 77, 0.18), rgba(252, 211, 77, 0) 62%); opacity: 0.45;"></div>
-            <div class="grid-pattern absolute inset-0 bg-[size:76px_76px] [mask-image:radial-gradient(ellipse_72%_62%_at_50%_38%,black_22%,transparent_74%)]"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
                 <div>
                     <h1 class="es-balance mb-7 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
-                        <x-marketing.hero-eyebrow class="block es-fest-tag es-fade-up es-d-1 mb-5">Festival scheduling and lineups, stage by stage</x-marketing.hero-eyebrow>
+                        <x-marketing.hero-eyebrow class="block hp-label es-fade-up es-d-1 mb-5">Festival scheduling and lineups, stage by stage</x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Three stages.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">One <span class="es-fest-grad">pass</span>.</span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">One <span class="hp-ink-grad">pass</span>.</span></span>
                     </h1>
 
-                    <p class="es-fest-muted es-fade-up es-d-2 mb-9 max-w-xl text-lg sm:text-xl">
+                    <p class="hp-muted es-fade-up es-d-2 mb-9 max-w-xl text-lg sm:text-xl">
                         A festival is not a list of dates. It is a grid: stages across, hours down, and
                         a crowd trying to work out what is on everywhere at nine. Put every set on the
                         grid, give every stage its own link, and let one pass open all of it.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col gap-3 sm:flex-row">
-                        <a href="{{ app_url('/sign_up?type=curator') }}" class="es-fest-btn inline-flex items-center justify-center gap-2 rounded-lg px-7 py-4 text-base font-semibold">
+                        <a href="{{ app_url('/sign_up?type=curator') }}" class="hp-cta inline-flex items-center justify-center gap-2 rounded-lg px-7 py-4 text-base font-semibold">
                             Build the lineup
                             <svg aria-hidden="true" class="h-5 w-5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -395,7 +227,7 @@
                         </div>
                     </div>
 
-                    <p class="es-fest-muted mt-5 text-sm">
+                    <p class="hp-muted mt-5 text-sm">
                         Every block is an event. Every column is a link you can hand out.
                     </p>
                 </div>
@@ -410,12 +242,11 @@
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-2 lg:gap-16">
                 <div>
-                    <div class="es-fest-chip mb-6" data-reveal aria-hidden="true"><span>01</span></div>
-                    <p class="es-fest-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Stages</p>
-                    <h2 class="es-balance es-fest-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Every stage gets <span class="es-fest-grad">its own link</span>.
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Stages</p>
+                    <h2 class="es-balance hp-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Every stage gets <span class="hp-ink-grad">its own link</span>.
                     </h2>
-                    <p class="es-fest-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         A stage, a tent, a screen or a kids' field is a sub-schedule. The festival page
                         shows all of them together, colour-coded, and each one also stands on its own.
                         The acoustic tent can post its own link, and the family field can print a QR code
@@ -430,23 +261,23 @@
                             ['Or a day with a running order', 'Prefer one event per day? Put the sets inside it as agenda parts, each with a start and end time, in the order they play.'],
                         ] as [$t, $d])
                             <li class="flex items-start gap-3" data-reveal>
-                                <svg aria-hidden="true" class="es-fest-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span><span class="es-fest-ink font-semibold">{{ $t }}</span> <span class="es-fest-muted">- {{ $d }}</span></span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span><span class="hp-ink font-semibold">{{ $t }}</span> <span class="hp-muted">- {{ $d }}</span></span>
                             </li>
                         @endforeach
                     </ul>
 
                     <p class="mt-7" data-reveal>
                         <span class="es-fest-plan es-fest-plan-free">Free plan</span>
-                        <span class="es-fest-muted ml-2 text-sm">Sub-schedules, events and agenda parts typed in by hand are all free. Reading a running order off a photo is Enterprise.</span>
+                        <span class="hp-muted ml-2 text-sm">Sub-schedules, events and agenda parts typed in by hand are all free. Reading a running order off a photo is Enterprise.</span>
                     </p>
                 </div>
 
                 <div class="es-bento group relative" data-tilt="3" data-reveal="panel">
-                    <div class="es-tilt-inner es-fest-card overflow-hidden p-6 sm:p-7">
+                    <div class="es-tilt-inner hp-tile overflow-hidden p-6 sm:p-7">
                         <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                            <h3 class="es-fest-ink text-lg font-bold">The links you hand out</h3>
-                            <span class="es-fest-muted es-fest-num text-xs">{{ $stageCount + 1 }} links</span>
+                            <h3 class="hp-ink text-lg font-bold">The links you hand out</h3>
+                            <span class="hp-muted es-fest-num text-xs">{{ $stageCount + 1 }} links</span>
                         </div>
 
                         <div class="space-y-2.5">
@@ -457,13 +288,13 @@
                                 ['Courtyard', '.../courtyard'],
                             ] as [$fLabel, $fValue])
                                 <div class="es-fest-sub flex items-baseline justify-between gap-3 p-3.5">
-                                    <span class="es-fest-muted w-28 shrink-0 text-xs uppercase tracking-wider">{{ $fLabel }}</span>
-                                    <span class="es-fest-ink es-fest-num min-w-0 flex-1 truncate text-right text-sm font-semibold">{{ $fValue }}</span>
+                                    <span class="hp-muted w-28 shrink-0 text-xs uppercase tracking-wider">{{ $fLabel }}</span>
+                                    <span class="hp-ink es-fest-num min-w-0 flex-1 truncate text-right text-sm font-semibold">{{ $fValue }}</span>
                                 </div>
                             @endforeach
                         </div>
 
-                        <p class="es-fest-muted mt-5 border-t border-[rgba(27,21,16,0.1)] pt-4 text-xs dark:border-[rgba(241,235,229,0.12)]">
+                        <p class="hp-muted mt-5 border-t border-[rgba(27,21,16,0.1)] pt-4 text-xs dark:border-[rgba(241,235,229,0.12)]">
                             Move a set from the tent to the main stage and every link that shows it updates at once.
                         </p>
 
@@ -494,12 +325,11 @@
     <section id="layout" class="scroll-mt-24 border-t border-[rgba(27,21,16,0.1)] py-20 dark:border-[rgba(241,235,229,0.1)] lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-fest-chip mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                <p class="es-fest-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Laying it out</p>
-                <h2 class="es-balance es-fest-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Pick the shape <span class="es-fest-grad">before the first set</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Laying it out</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Pick the shape <span class="hp-ink-grad">before the first set</span>.
                 </h2>
-                <p class="es-fest-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     A festival schedule can be published three ways, and the choice decides how fans browse
                     it, how acts are credited and where the tickets live. Here is each one for a three-day
                     weekend with three stages and ten sets a stage each day.
@@ -508,21 +338,21 @@
 
             <div class="grid gap-4 lg:grid-cols-3" data-reveal-group="90">
                 @foreach ($festShapes as [$t, $count, $d])
-                    <div class="es-fest-card es-fest-hover flex flex-col p-6" data-reveal>
+                    <div class="hp-tile hp-lift flex flex-col p-6" data-reveal>
                         <div class="flex flex-wrap items-baseline justify-between gap-2">
-                            <h3 class="es-fest-ink text-lg font-bold">{{ $t }}</h3>
-                            <span class="es-fest-accent es-fest-num text-xs font-bold">{{ $count }}</span>
+                            <h3 class="hp-ink text-lg font-bold">{{ $t }}</h3>
+                            <span class="hp-accent es-fest-num text-xs font-bold">{{ $count }}</span>
                         </div>
-                        <p class="es-fest-muted mt-2 text-sm">{{ $d }}</p>
+                        <p class="hp-muted mt-2 text-sm">{{ $d }}</p>
                         <p class="mt-auto pt-5"><span class="es-fest-plan es-fest-plan-free">Free plan</span></p>
                     </div>
                 @endforeach
             </div>
 
-            <div class="es-fest-card mt-4 grid gap-6 p-6 sm:p-7 md:grid-cols-2" data-reveal="panel">
+            <div class="hp-tile mt-4 grid gap-6 p-6 sm:p-7 md:grid-cols-2" data-reveal="panel">
                 <div>
-                    <h3 class="es-fest-ink text-lg font-bold">Whichever shape, the gate needs one event a day</h3>
-                    <p class="es-fest-muted mt-2 text-sm">
+                    <h3 class="hp-ink text-lg font-bold">Whichever shape, the gate needs one event a day</h3>
+                    <p class="hp-muted mt-2 text-sm">
                         Entry is sold and scanned on an event. With a day per event that is done already. With
                         sets or stage-days, add a plain event for each festival day, say Friday entry, Saturday
                         entry and Sunday entry, give each its day tickets, and point the weekend pass at those
@@ -530,8 +360,8 @@
                     </p>
                 </div>
                 <div>
-                    <h3 class="es-fest-ink text-lg font-bold">What it costs</h3>
-                    <p class="es-fest-muted mt-2 text-sm">
+                    <h3 class="hp-ink text-lg font-bold">What it costs</h3>
+                    <p class="hp-muted mt-2 text-sm">
                         Stages, events, agenda parts and free registration are on the free plan. A price on a
                         day ticket, and the weekend pass, are Pro. Reading a running order off a photo of the
                         printed lineup is Enterprise; typing it in is free.
@@ -539,17 +369,17 @@
                 </div>
             </div>
 
-            <h3 class="es-fest-ink mb-5 mt-14 text-center text-xl font-bold" data-reveal>Three layouts that go wrong at the gate</h3>
+            <h3 class="hp-ink mb-5 mt-14 text-center text-xl font-bold" data-reveal>Three layouts that go wrong at the gate</h3>
             <div class="grid gap-4 md:grid-cols-3" data-reveal-group="90">
                 @foreach ($shapeMistakes as [$t, $d])
-                    <div class="es-fest-card es-fest-hover flex flex-col p-6" data-reveal>
-                        <h4 class="es-fest-ink text-base font-bold">{{ $t }}</h4>
-                        <p class="es-fest-muted mt-2 text-sm">{{ $d }}</p>
+                    <div class="hp-tile hp-lift flex flex-col p-6" data-reveal>
+                        <h4 class="hp-ink text-base font-bold">{{ $t }}</h4>
+                        <p class="hp-muted mt-2 text-sm">{{ $d }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <p class="es-fest-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 Agenda parts are explained in the
                 <x-link href="{{ marketing_url('/docs/creating-events') }}#agenda">events guide</x-link>,
                 and the pass types, a festival pass among them, in the
@@ -564,12 +394,11 @@
     <section id="acts" class="scroll-mt-24 border-t border-[rgba(27,21,16,0.1)] py-20 dark:border-[rgba(241,235,229,0.1)] lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-fest-chip mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                <p class="es-fest-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The lineup</p>
-                <h2 class="es-balance es-fest-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Your acts announce <span class="es-fest-grad">you back</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The lineup</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Your acts announce <span class="hp-ink-grad">you back</span>.
                 </h2>
-                <p class="es-fest-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Name an act on a set and the listing does not stop at your page. It reaches the
                     act's own page too, which is where their fans already look.
                 </p>
@@ -581,9 +410,9 @@
                     ['Not on it yet', 'They get a page with their name on it that lists your dates and credits your festival. It stays out of search engines until they claim it by signing in with the email you entered.'],
                     ['Booked through someone else', 'List a venue or a promoter as a source, and every event they publish is linked onto your schedule automatically, past and upcoming. Useful for a festival spread across other people\'s rooms.'],
                 ] as [$t, $d])
-                    <div class="es-fest-card es-fest-hover flex flex-col p-6" data-reveal>
-                        <h3 class="es-fest-ink text-lg font-bold">{{ $t }}</h3>
-                        <p class="es-fest-muted mt-2 text-sm">{{ $d }}</p>
+                    <div class="hp-tile hp-lift flex flex-col p-6" data-reveal>
+                        <h3 class="hp-ink text-lg font-bold">{{ $t }}</h3>
+                        <p class="hp-muted mt-2 text-sm">{{ $d }}</p>
                         <p class="mt-auto pt-5"><span class="es-fest-plan es-fest-plan-free">Free plan</span></p>
                     </div>
                 @endforeach
@@ -597,12 +426,11 @@
     <section id="passes" class="scroll-mt-24 border-t border-[rgba(27,21,16,0.1)] py-20 dark:border-[rgba(241,235,229,0.1)] lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-fest-chip mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                <p class="es-fest-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Passes and tickets</p>
-                <h2 class="es-balance es-fest-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Friday to Sunday on <span class="es-fest-grad">one QR code</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Passes and tickets</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Friday to Sunday on <span class="hp-ink-grad">one QR code</span>.
                 </h2>
-                <p class="es-fest-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Some fans come for a day, some for the whole weekend, and some only for the
                     Saturday headliner. Sell each of those as what it is, and keep all the money
                     apart from your payment provider's own fee.
@@ -610,12 +438,12 @@
             </div>
 
             <div class="grid gap-4 lg:grid-cols-2">
-                <div class="es-fest-card flex flex-col p-6 sm:p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal="panel">
                     <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 class="es-fest-ink text-lg font-bold">Free-entry days</h3>
+                        <h3 class="hp-ink text-lg font-bold">Free-entry days</h3>
                         <span class="es-fest-plan es-fest-plan-free">Free plan</span>
                     </div>
-                    <p class="es-fest-muted mb-5 text-sm">For the street party, the family day and the fringe show that passes a hat.</p>
+                    <p class="hp-muted mb-5 text-sm">For the street party, the family day and the fringe show that passes a hat.</p>
                     <ul class="space-y-3">
                         @foreach ([
                             'Registration with a capacity, so the field does not overfill.',
@@ -625,19 +453,19 @@
                             'Several events in one checkout, so a fan picks up free tickets for three workshops at once.',
                         ] as $point)
                             <li class="flex items-start gap-3">
-                                <svg aria-hidden="true" class="es-fest-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span class="es-fest-muted text-sm">{{ $point }}</span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span class="hp-muted text-sm">{{ $point }}</span>
                             </li>
                         @endforeach
                     </ul>
                 </div>
 
-                <div class="es-fest-card flex flex-col p-6 sm:p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal="panel">
                     <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 class="es-fest-ink text-lg font-bold">Paid days and the weekend pass</h3>
+                        <h3 class="hp-ink text-lg font-bold">Paid days and the weekend pass</h3>
                         <span class="es-fest-plan es-fest-plan-pro">Pro plan</span>
                     </div>
-                    <p class="es-fest-muted mb-5 text-sm">When there is a price on the pass.</p>
+                    <p class="hp-muted mb-5 text-sm">When there is a price on the pass.</p>
                     <ul class="space-y-3">
                         @foreach ([
                             'Day tickets as ticket types, and a weekend pass redeemed across every day it covers.',
@@ -647,8 +475,8 @@
                             'A waitlist on sold-out tickets, and paid through your own Stripe or PayPal account, Invoice Ninja, a payment link or cash.',
                         ] as $point)
                             <li class="flex items-start gap-3">
-                                <svg aria-hidden="true" class="es-fest-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span class="es-fest-muted text-sm">{{ $point }}</span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span class="hp-muted text-sm">{{ $point }}</span>
                             </li>
                         @endforeach
                     </ul>
@@ -656,7 +484,7 @@
             </div>
 
             <div class="mt-8 text-center" data-reveal>
-                <span class="es-fest-muted text-sm">
+                <span class="hp-muted text-sm">
                     Zero platform fees, whichever plan you are on. Fans pay the price you set, and your payment provider's own charge is the only deduction.
                 </span>
             </div>
@@ -678,12 +506,11 @@
     <section id="capacity" class="scroll-mt-24 border-t border-[rgba(27,21,16,0.1)] py-20 dark:border-[rgba(241,235,229,0.1)] lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-fest-chip mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                <p class="es-fest-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Capacity</p>
-                <h2 class="es-balance es-fest-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Passes and day tickets <span class="es-fest-grad">share one field</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Capacity</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Passes and day tickets <span class="hp-ink-grad">share one field</span>.
                 </h2>
-                <p class="es-fest-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The licence says how many people may be on site at once, not how many tickets you may
                     sell. A weekend pass is a person on site every day, so every pass sold is a day ticket
                     you cannot sell three times over. Decide how the two share the field before either goes
@@ -692,33 +519,33 @@
             </div>
 
             <div class="grid gap-4 lg:grid-cols-2">
-                <div class="es-fest-card flex flex-col p-6 sm:p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal="panel">
                     <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 class="es-fest-ink text-lg font-bold">The simple way: subtract the passes</h3>
-                        <span class="es-fest-muted es-fest-num text-xs">worked example</span>
+                        <h3 class="hp-ink text-lg font-bold">The simple way: subtract the passes</h3>
+                        <span class="hp-muted es-fest-num text-xs">worked example</span>
                     </div>
-                    <p class="es-fest-muted mb-5 text-sm">
+                    <p class="hp-muted mb-5 text-sm">
                         A pass holds no place in a day's count before the day, so a day ticket's quantity can
                         sell in full on top of every pass. Cap the passes, and set each day's tickets to what
                         is left.
                     </p>
                     <div class="space-y-2.5">
                         <div class="flex items-baseline justify-between gap-3 px-3.5">
-                            <span class="es-fest-cap es-fest-muted w-20 shrink-0">Day</span>
-                            <span class="es-fest-cap es-fest-muted flex-1 text-right">Licence</span>
-                            <span class="es-fest-cap es-fest-muted flex-1 text-right">Passes</span>
-                            <span class="es-fest-cap es-fest-muted flex-1 text-right">Day tickets</span>
+                            <span class="es-fest-cap hp-muted w-20 shrink-0">Day</span>
+                            <span class="es-fest-cap hp-muted flex-1 text-right">Licence</span>
+                            <span class="es-fest-cap hp-muted flex-1 text-right">Passes</span>
+                            <span class="es-fest-cap hp-muted flex-1 text-right">Day tickets</span>
                         </div>
                         @foreach ($capacityRows as [$cDay, $cLicence, $cPasses, $cDayTickets])
                             <div class="es-fest-sub flex items-baseline justify-between gap-3 p-3.5">
-                                <span class="es-fest-ink w-20 shrink-0 text-sm font-semibold">{{ $cDay }}</span>
-                                <span class="es-fest-muted es-fest-num flex-1 text-right text-sm">{{ $cLicence }}</span>
-                                <span class="es-fest-muted es-fest-num flex-1 text-right text-sm">{{ $cPasses }}</span>
-                                <span class="es-fest-accent es-fest-num flex-1 text-right text-sm font-bold">{{ $cDayTickets }}</span>
+                                <span class="hp-ink w-20 shrink-0 text-sm font-semibold">{{ $cDay }}</span>
+                                <span class="hp-muted es-fest-num flex-1 text-right text-sm">{{ $cLicence }}</span>
+                                <span class="hp-muted es-fest-num flex-1 text-right text-sm">{{ $cPasses }}</span>
+                                <span class="hp-accent es-fest-num flex-1 text-right text-sm font-bold">{{ $cDayTickets }}</span>
                             </div>
                         @endforeach
                     </div>
-                    <p class="es-fest-muted mt-auto pt-5 text-sm">
+                    <p class="hp-muted mt-auto pt-5 text-sm">
                         The pass quantity is one pool for the whole run: 1,200 means 1,200 passes in all. This
                         assumes every holder comes every day. One catch on the day itself: each pass scanned at
                         the gate is counted against that day's tickets too, so a day that has not sold out in
@@ -726,12 +553,12 @@
                     </p>
                 </div>
 
-                <div class="es-fest-card flex flex-col p-6 sm:p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal="panel">
                     <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 class="es-fest-ink text-lg font-bold">The exact way: holders book their days</h3>
+                        <h3 class="hp-ink text-lg font-bold">The exact way: holders book their days</h3>
                         <span class="es-fest-plan es-fest-plan-pro">Pro plan</span>
                     </div>
-                    <p class="es-fest-muted mb-5 text-sm">
+                    <p class="hp-muted mb-5 text-sm">
                         Switch on "Let holders book seats in advance" on the pass. Holders pick their days on
                         their own pass page, and those bookings and the day tickets draw from the same count,
                         so bookings can never oversell the day. A holder who comes without booking is still let
@@ -745,8 +572,8 @@
                             'A cancellation deadline, from 12 hours to a week before, stops a booking being dropped the morning of the day. After it, a cancel can free the place and keep the visit spent.',
                         ] as $point)
                             <li class="flex items-start gap-3">
-                                <svg aria-hidden="true" class="es-fest-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span class="es-fest-muted text-sm">{{ $point }}</span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span class="hp-muted text-sm">{{ $point }}</span>
                             </li>
                         @endforeach
                     </ul>
@@ -759,15 +586,15 @@
                     ['When Saturday is full', 'On Pro, a waitlist opens on the sold-out day. A returned ticket goes to the first person on it by email, with 24 hours before the next person is told, and the place is not held: whoever buys first has it.', 'Pro plan', 'pro'],
                     ['Before a day goes on sale', 'Switch on the "Notify me" card and fans leave an address on the day\'s event, and hear by email soon after its tickets go on sale on Event Schedule. Selling a priced day ticket is Pro.', 'Free switch, Pro to sell', 'pro'],
                 ] as [$t, $d, $plan, $kind])
-                    <div class="es-fest-card es-fest-hover flex flex-col p-6" data-reveal>
-                        <h3 class="es-fest-ink text-base font-bold">{{ $t }}</h3>
-                        <p class="es-fest-muted mt-2 text-sm">{{ $d }}</p>
+                    <div class="hp-tile hp-lift flex flex-col p-6" data-reveal>
+                        <h3 class="hp-ink text-base font-bold">{{ $t }}</h3>
+                        <p class="hp-muted mt-2 text-sm">{{ $d }}</p>
                         <p class="mt-auto pt-5"><span class="es-fest-plan es-fest-plan-{{ $kind }}">{{ $plan }}</span></p>
                     </div>
                 @endforeach
             </div>
 
-            <p class="es-fest-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 How advance booking and its cancellation rules work, step by step, is in the
                 <x-link href="{{ marketing_url('/docs/subscriptions') }}#advance-booking">passes guide</x-link>.
             </p>
@@ -782,10 +609,10 @@
             <div class="grid items-center gap-14 lg:grid-cols-2 lg:gap-16">
                 <div class="order-2 lg:order-1">
                     <div class="es-bento group relative" data-tilt="3" data-reveal="panel">
-                        <div class="es-tilt-inner es-fest-card overflow-hidden p-6 sm:p-7">
+                        <div class="es-tilt-inner hp-tile overflow-hidden p-6 sm:p-7">
                             <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                                <h3 class="es-fest-ink text-lg font-bold">Who can do what at the gate</h3>
-                                <span class="es-fest-muted es-fest-num text-xs">by plan</span>
+                                <h3 class="hp-ink text-lg font-bold">Who can do what at the gate</h3>
+                                <span class="hp-muted es-fest-num text-xs">by plan</span>
                             </div>
 
                             <div class="space-y-2.5">
@@ -797,13 +624,13 @@
                                     ['More than one team login', 'Enterprise'],
                                 ] as [$gLabel, $gPlan])
                                     <div class="es-fest-sub flex items-baseline justify-between gap-3 p-3.5">
-                                        <span class="es-fest-ink min-w-0 flex-1 truncate text-sm font-semibold">{{ $gLabel }}</span>
-                                        <span class="es-fest-muted es-fest-num shrink-0 text-xs">{{ $gPlan }}</span>
+                                        <span class="hp-ink min-w-0 flex-1 truncate text-sm font-semibold">{{ $gLabel }}</span>
+                                        <span class="hp-muted es-fest-num shrink-0 text-xs">{{ $gPlan }}</span>
                                     </div>
                                 @endforeach
                             </div>
 
-                            <p class="es-fest-muted mt-5 border-t border-[rgba(27,21,16,0.1)] pt-4 text-xs dark:border-[rgba(241,235,229,0.12)]">
+                            <p class="hp-muted mt-5 border-t border-[rgba(27,21,16,0.1)] pt-4 text-xs dark:border-[rgba(241,235,229,0.12)]">
                                 A viewer on the team can scan tickets and cannot see a single sale.
                             </p>
 
@@ -814,12 +641,11 @@
                 </div>
 
                 <div class="order-1 lg:order-2">
-                    <div class="es-fest-chip mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                    <p class="es-fest-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The gate</p>
-                    <h2 class="es-balance es-fest-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        No scanners to hire, <span class="es-fest-grad">no printout</span>.
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The gate</p>
+                    <h2 class="es-balance hp-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        No scanners to hire, <span class="hp-ink-grad">no printout</span>.
                     </h2>
-                    <p class="es-fest-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         The person on the gate opens the scanner in a phone browser and points it at the
                         code. A ticket admits once, a pass counts down, and anything unpaid, refunded or
                         cancelled is refused with the reason on screen.
@@ -831,9 +657,9 @@
                             ['Watch the field fill', 'On Pro, the check-in dashboard keeps a running count per ticket type, so you know the Sunday crowd is bigger than Saturday\'s before the bar does.'],
                             ['Sponsors where people look', 'On Pro, partner logos sit on the festival page in tiers, headline partner first.'],
                         ] as [$t, $d])
-                            <div class="es-fest-card es-fest-hover p-4" data-reveal>
-                                <p class="es-fest-ink text-sm font-bold">{{ $t }}</p>
-                                <p class="es-fest-muted mt-1 text-sm">{{ $d }}</p>
+                            <div class="hp-tile hp-lift p-4" data-reveal>
+                                <p class="hp-ink text-sm font-bold">{{ $t }}</p>
+                                <p class="hp-muted mt-1 text-sm">{{ $d }}</p>
                             </div>
                         @endforeach
                     </div>
@@ -848,12 +674,11 @@
     <section id="applications" class="scroll-mt-24 border-t border-[rgba(27,21,16,0.1)] py-20 dark:border-[rgba(241,235,229,0.1)] lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-fest-chip mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                <p class="es-fest-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Applications</p>
-                <h2 class="es-balance es-fest-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Acts and traders apply <span class="es-fest-grad">on the page</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Applications</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Acts and traders apply <span class="hp-ink-grad">on the page</span>.
                 </h2>
-                <p class="es-fest-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Every open call ends up as three hundred emails with attachments. Take them
                     through the festival page instead, where each one arrives as a request you accept
                     or decline, and nothing goes public until you say so.
@@ -861,12 +686,12 @@
             </div>
 
             <div class="grid gap-4 lg:grid-cols-2">
-                <div class="es-fest-card flex flex-col p-6 sm:p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal="panel">
                     <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 class="es-fest-ink text-lg font-bold">Paste the pitch or drop the poster</h3>
+                        <h3 class="hp-ink text-lg font-bold">Paste the pitch or drop the poster</h3>
                         <span class="es-fest-plan es-fest-plan-free">Free plan</span>
                     </div>
-                    <p class="es-fest-muted mb-5 text-sm">The form your page starts with.</p>
+                    <p class="hp-muted mb-5 text-sm">The form your page starts with.</p>
                     <ul class="space-y-3">
                         @foreach ([
                             'An act pastes their pitch or uploads a poster, and it is read into a request for you.',
@@ -874,19 +699,19 @@
                             'Or switch to the booking form, where every application brings a date, a time and a description.',
                         ] as $point)
                             <li class="flex items-start gap-3">
-                                <svg aria-hidden="true" class="es-fest-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span class="es-fest-muted text-sm">{{ $point }}</span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span class="hp-muted text-sm">{{ $point }}</span>
                             </li>
                         @endforeach
                     </ul>
                 </div>
 
-                <div class="es-fest-card flex flex-col p-6 sm:p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal="panel">
                     <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 class="es-fest-ink text-lg font-bold">Ask traders what you need to know</h3>
+                        <h3 class="hp-ink text-lg font-bold">Ask traders what you need to know</h3>
                         <span class="es-fest-plan es-fest-plan-pro">Pro plan</span>
                     </div>
-                    <p class="es-fest-muted mb-5 text-sm">Your own questions, on either form.</p>
+                    <p class="hp-muted mb-5 text-sm">Your own questions, on either form.</p>
                     <ul class="space-y-3">
                         @foreach ([
                             'Custom fields for a pitch size, a power requirement or a hygiene rating.',
@@ -894,8 +719,8 @@
                             'Answers shown beside each request, so you decide without opening an inbox.',
                         ] as $point)
                             <li class="flex items-start gap-3">
-                                <svg aria-hidden="true" class="es-fest-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span class="es-fest-muted text-sm">{{ $point }}</span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span class="hp-muted text-sm">{{ $point }}</span>
                             </li>
                         @endforeach
                     </ul>
@@ -905,13 +730,13 @@
             {{-- The traders' side of the field: the vendor map, as a food festival (VendorMapKinds
                  'food_festival', stands). Only a venue schedule holds one, which is what this page
                  signs up. The phone is the app's real shoppers' map. --}}
-            <div class="es-fest-card mt-4 grid items-center gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" data-reveal="panel">
+            <div class="hp-tile mt-4 grid items-center gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" data-reveal="panel">
                 <div>
                     <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 class="es-fest-ink text-lg font-bold">Every food stand on one map</h3>
+                        <h3 class="hp-ink text-lg font-bold">Every food stand on one map</h3>
                         <span class="es-fest-plan es-fest-plan-free">Free plan</span>
                     </div>
-                    <p class="es-fest-muted mb-5 text-sm">The vendor map, set to a food festival.</p>
+                    <p class="hp-muted mb-5 text-sm">The vendor map, set to a food festival.</p>
                     <ul class="space-y-3">
                         @foreach ([
                             'Draw the field once: rows of stands, single ones where they stand, the stages, the toilets and the way in.',
@@ -920,14 +745,14 @@
                             'A trader who cannot make Sunday taps Not coming, and their stand reads "Not here today" on that day only.',
                         ] as $point)
                             <li class="flex items-start gap-3">
-                                <svg aria-hidden="true" class="es-fest-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span class="es-fest-muted text-sm">{{ $point }}</span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span class="hp-muted text-sm">{{ $point }}</span>
                             </li>
                         @endforeach
                     </ul>
                     <div class="mt-6 flex flex-wrap gap-3">
-                        <a href="{{ app_url('/sign_up?type=venue&vendor_map=food_festival') }}" class="es-fest-btn inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold">Map your festival's stands</a>
-                        <a href="{{ marketing_url('/features/vendor-map') }}" class="es-fest-ink inline-flex items-center gap-1 px-2 py-3 text-sm font-semibold underline underline-offset-4">How the vendor map works</a>
+                        <a href="{{ app_url('/sign_up?type=venue&vendor_map=food_festival') }}" class="hp-cta inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold">Map your festival's stands</a>
+                        <a href="{{ marketing_url('/features/vendor-map') }}" class="hp-ink inline-flex items-center gap-1 px-2 py-3 text-sm font-semibold underline underline-offset-4">How the vendor map works</a>
                     </div>
                 </div>
                 <div class="mx-auto w-full max-w-[15rem] overflow-hidden rounded-[1.75rem] border border-[rgba(27,21,16,0.15)] bg-[#0b1220] shadow-xl dark:border-[rgba(241,235,229,0.15)]">
@@ -944,12 +769,11 @@
     <section id="fans" class="scroll-mt-24 border-t border-[rgba(27,21,16,0.1)] py-20 dark:border-[rgba(241,235,229,0.1)] lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-fest-chip mb-6" data-reveal aria-hidden="true"><span>08</span></div>
-                <p class="es-fest-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The crowd</p>
-                <h2 class="es-balance es-fest-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    From the first announcement <span class="es-fest-grad">to the last photo</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The crowd</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    From the first announcement <span class="hp-ink-grad">to the last photo</span>.
                 </h2>
-                <p class="es-fest-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     A festival is sold months before it happens and remembered for months after. The
                     same page carries it through all of that.
                 </p>
@@ -964,9 +788,9 @@
                     ['Photos, videos, comments', 'With fan content on (the default), the crowd posts what they saw on each event, held in a queue until you approve it. 25 photos on the free plan, no cap on Pro.', 'Free plan'],
                     ['A lift to the site', 'On Pro, fans can offer and ask for seats in a car to the festival, with the driver approving who comes.', 'Pro plan'],
                 ] as [$t, $d, $p])
-                    <div class="es-fest-card es-fest-hover flex flex-col p-6" data-reveal>
-                        <h3 class="es-fest-ink text-base font-bold">{{ $t }}</h3>
-                        <p class="es-fest-muted mt-2 text-sm">{{ $d }}</p>
+                    <div class="hp-tile hp-lift flex flex-col p-6" data-reveal>
+                        <h3 class="hp-ink text-base font-bold">{{ $t }}</h3>
+                        <p class="hp-muted mt-2 text-sm">{{ $d }}</p>
                         <p class="mt-auto pt-5"><span @class(['es-fest-plan', 'es-fest-plan-pro' => $p === 'Pro plan', 'es-fest-plan-free' => $p !== 'Pro plan'])>{{ $p }}</span></p>
                     </div>
                 @endforeach
@@ -1001,12 +825,11 @@
     <section id="live" class="scroll-mt-24 border-t border-[rgba(27,21,16,0.1)] py-20 dark:border-[rgba(241,235,229,0.1)] lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-fest-chip mb-6" data-reveal aria-hidden="true"><span>09</span></div>
-                <p class="es-fest-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Festival week</p>
-                <h2 class="es-balance es-fest-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    A schedule is only right <span class="es-fest-grad">until the first delay</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Festival week</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    A schedule is only right <span class="hp-ink-grad">until the first delay</span>.
                 </h2>
-                <p class="es-fest-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The printed clash sheet is out of date by Saturday lunchtime. The festival page does not
                     have to be. Three jobs decide whether fans trust it: how the lineup is announced, whether
                     disabled fans can plan from it, and how fast a change on site reaches it.
@@ -1015,13 +838,13 @@
 
             <div class="grid gap-4 lg:grid-cols-3">
                 @foreach ($festWeek as [$t, $plan, $kind, $points])
-                    <div class="es-fest-card flex flex-col p-6 sm:p-7" data-reveal="panel">
-                        <h3 class="es-fest-ink text-lg font-bold">{{ $t }}</h3>
+                    <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal="panel">
+                        <h3 class="hp-ink text-lg font-bold">{{ $t }}</h3>
                         <ul class="mt-4 space-y-3">
                             @foreach ($points as $point)
                                 <li class="flex items-start gap-3">
-                                    <svg aria-hidden="true" class="es-fest-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                    <span class="es-fest-muted text-sm">{{ $point }}</span>
+                                    <svg aria-hidden="true" class="hp-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                    <span class="hp-muted text-sm">{{ $point }}</span>
                                 </li>
                             @endforeach
                         </ul>
@@ -1030,7 +853,7 @@
                 @endforeach
             </div>
 
-            <p class="es-fest-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 Custom fields are set up as described in the
                 <x-link href="{{ marketing_url('/docs/creating-schedules') }}#customize-custom-fields">schedule guide</x-link>.
                 For what a cancellation sends and to whom, see
@@ -1045,10 +868,9 @@
     <section id="who" class="scroll-mt-24 border-t border-[rgba(27,21,16,0.1)] py-20 dark:border-[rgba(241,235,229,0.1)] lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-fest-chip mb-6" data-reveal aria-hidden="true"><span>10</span></div>
-                <p class="es-fest-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Who it is for</p>
-                <h2 class="es-balance es-fest-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Anything with <span class="es-fest-grad">more than one stage</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Who it is for</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Anything with <span class="hp-ink-grad">more than one stage</span>.
                 </h2>
             </div>
 
@@ -1112,17 +934,16 @@
     <!-- 9. How it works (11, dark band)                              -->
     <!-- ============================================================ -->
     <section id="how" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-fest-band noise relative overflow-hidden rounded-[2rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-14 max-w-3xl text-center">
-                    <div class="es-fest-chip mb-6" data-reveal aria-hidden="true"><span>11</span></div>
-                    <p class="es-fest-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">How it works</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">How it works</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Built in a week, <span class="es-fest-grad">run for a weekend</span>.
+                        Built in a week, <span class="hp-ink-grad">run for a weekend</span>.
                     </h2>
                 </div>
 
@@ -1133,7 +954,7 @@
                         ['03', 'Open the gates', 'Free registration with a capacity, or day tickets and a weekend pass on Pro, scanned at the gate from any phone.'],
                     ] as [$n, $t, $d])
                         <div class="rounded-lg border border-white/10 bg-white/[0.05] p-7 backdrop-blur-sm" data-reveal="panel">
-                            <p class="es-fest-lit es-fest-num mb-3 text-sm font-bold">{{ $n }}</p>
+                            <p class="hp-lit es-fest-num mb-3 text-sm font-bold">{{ $n }}</p>
                             <h3 class="mb-2 text-lg font-bold text-white">{{ $t }}</h3>
                             <p class="text-sm text-gray-400">{{ $d }}</p>
                         </div>
@@ -1148,7 +969,7 @@
     <!-- ============================================================ -->
     <section class="scroll-mt-24 border-t border-[rgba(27,21,16,0.1)] py-20 dark:border-[rgba(241,235,229,0.1)]">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-fest-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Key features</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Key features</h2>
             <div class="space-y-3" data-reveal-group="70">
                 <div data-reveal>
                     <x-feature-link-card name="Sub-schedules" description="One per stage, tent or screen, each with its own link" :url="marketing_url('/features/sub-schedules')" icon-color="orange">
@@ -1177,7 +998,7 @@
                 </div>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-fest-accent inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-accent inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1194,7 +1015,7 @@
     <!-- ============================================================ -->
     <section class="border-t border-[rgba(27,21,16,0.1)] py-16 dark:border-[rgba(241,235,229,0.1)]">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-fest-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" data-reveal-group="70">
                 @foreach ([
                     ['/for-live-concerts', 'Live Concerts'],
@@ -1202,19 +1023,19 @@
                     ['/for-curators', 'Curators'],
                     ['/for-music-venues', 'Music Venues'],
                 ] as [$relHref, $relName])
-                    <a href="{{ marketing_url($relHref) }}" data-reveal class="es-fest-card es-fest-hover group flex items-center justify-between p-5">
+                    <a href="{{ marketing_url($relHref) }}" data-reveal class="hp-tile hp-lift group flex items-center justify-between p-5">
                         <div>
-                            <div class="es-fest-muted text-sm">Event Schedule for</div>
-                            <div class="es-fest-ink text-lg font-semibold">{{ $relName }}</div>
+                            <div class="hp-muted text-sm">Event Schedule for</div>
+                            <div class="hp-ink text-lg font-semibold">{{ $relName }}</div>
                         </div>
-                        <svg aria-hidden="true" class="es-fest-accent h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg aria-hidden="true" class="hp-accent h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                         </svg>
                     </a>
                 @endforeach
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/use-cases') }}" class="es-fest-accent inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/use-cases') }}" class="hp-accent inline-flex items-center font-medium hover:underline">
                     See all use cases
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1232,23 +1053,22 @@
     <section id="faq" class="scroll-mt-24 border-t border-[rgba(27,21,16,0.1)] py-20 dark:border-[rgba(241,235,229,0.1)] lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-fest-chip mb-6" data-reveal aria-hidden="true"><span>12</span></div>
-                <p class="es-fest-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Questions</p>
-                <h2 class="es-balance es-fest-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Asked at <span class="es-fest-grad">the production meeting</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Questions</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Asked at <span class="hp-ink-grad">the production meeting</span>.
                 </h2>
             </div>
 
             <div class="space-y-4" data-reveal-group="80">
                 @foreach ($faqs as $faq)
-                    <details name="faq" data-reveal class="es-fest-card group/faq overflow-hidden">
+                    <details name="faq" data-reveal class="hp-tile group/faq overflow-hidden">
                         <summary class="flex cursor-pointer items-center justify-between gap-4 p-6">
-                            <h3 class="es-fest-ink text-lg font-semibold">{{ $faq['q'] }}</h3>
-                            <svg aria-hidden="true" class="es-fest-muted h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <h3 class="hp-ink text-lg font-semibold">{{ $faq['q'] }}</h3>
+                            <svg aria-hidden="true" class="hp-muted h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                             </svg>
                         </summary>
-                        <p class="es-fest-muted faq-answer px-6 pb-6">{{ $faq['a'] }}</p>
+                        <p class="hp-muted faq-answer px-6 pb-6">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1262,17 +1082,17 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-fest-band noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-25"></div>
                 </div>
 
                 <div class="relative z-10">
-                    <p class="es-fest-tag mb-6">Free forever</p>
+                    <p class="hp-label mb-6">Free forever</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white md:text-5xl">
-                        Put the grid up <span class="es-fest-grad">before the poster</span>.
+                        Put the grid up <span class="hp-ink-grad">before the poster</span>.
                     </h2>
-                    <p class="mx-auto mb-10 max-w-xl text-lg text-gray-300 sm:text-xl">
+                    <p class="mx-auto mb-10 max-w-xl text-lg hp-muted sm:text-xl">
                         Stages, sets, act pages, applications and free-entry registration cost
                         nothing. Putting a price on a day ticket or a weekend pass is the part that needs Pro.
                     </p>
@@ -1282,9 +1102,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-lg border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-festival" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up?type=curator') }}" class="es-fest-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg px-8 py-4 text-lg font-semibold">
+                        <a href="{{ app_url('/sign_up?type=curator') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg px-8 py-4 text-lg font-semibold">
                             <span class="relative z-10 flex items-center gap-2">
                                 Build the lineup
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1295,26 +1115,13 @@
                         </a>
                     </div>
 
-                    <p class="mt-6 text-sm text-gray-400">No credit card required</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Section dot navigation -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3 dark:border-white/10 dark:bg-[#1b1612] dark:text-gray-300">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <script src="{{ asset('vendor/canvas-confetti/confetti.browser.min.js') }}" {!! nonce_attr() !!} defer></script>

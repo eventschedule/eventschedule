@@ -18,94 +18,8 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           PayPal "The Last Check" styles.
-
-           CONCEPT: THE BEAT BETWEEN YES AND PAID. Every other gateway
-           here is called after the money has already moved. PayPal is
-           the one where the capture IS the money, so there is a real
-           moment - after the buyer approves and before anything is
-           taken - in which the room can be read again. Event Schedule
-           uses it: if the seats went while the buyer was away, nothing
-           is captured. The page is that moment, drawn as the short
-           ladder of steps it actually is.
-
-           WHY NOT "the button" or "the wallet". The obvious PayPal page
-           is its checkout button, and it would be a LIE by omission:
-           Event.payment_method is a single select, so an event has ONE
-           gateway and there is no row of buttons at checkout. Anything
-           built on "give buyers more ways to pay AT CHECKOUT" would be
-           describing a product we do not ship.
-
-           DELIBERATELY NOT: /stripe owns "The Payout" and the money
-           arriving; /invoiceninja owns "The Ledger"; /features/ticketing
-           owns "The Turnstile"; /features/check-in owns the ops screen.
-           This page owns the VERIFICATION, which is the one thing the
-           PayPal driver genuinely does differently from its siblings.
-
-           THE SLIP IS A PHYSICAL OBJECT - a terminal slip is dark
-           whatever the reader's theme - so .es-pp-slip is FIXED in both
-           colour modes and only the room around it changes.
-
-           COLOUR: amber-800, and the reasoning is a neighbour test
-           rather than a free choice. The money family is spent -
-           /stripe navy #0f4c81, /invoiceninja green #0a6a44,
-           /features/ticketing sky #075985, /outlook-calendar azure
-           #005a9e, /google-calendar blue #1558c0 - and PayPal's own
-           blue would read as a fourth blue in a row of blues. The
-           nearest orange pages, /features/boost #c2410c and
-           /features/custom-fields #9a3412, sit ~23deg away, are far more
-           saturated, and are in a different family with no link either
-           way.
-
-           Measured against the grounds this page actually paints:
-             light ground #f6f5f2: ink #14120e 17.16, muted #4b5563 6.93,
-                                   accent #854d0e 6.28
-             dark ground  #0d0c0a: ink #e9e6e0 15.70, muted #a09a90 7.00,
-                                   accent #fcd34d 13.56
-             slip #16140f (fixed): ink #e9e6e0 14.78, muted #9a938a 6.06,
-                                   accent #fcd34d 12.76
-           amber-700 #a16207 was rejected at 4.52 on this ground - it
-           passes AA with no headroom, which is how text-gray-500 got
-           onto pages it should not have been on. Use .es-pp-muted.
-           ============================================================== */
-
-        .es-pp-page { background-color: #f6f5f2; color: #14120e; }
-        .dark .es-pp-page { background-color: #0d0c0a; color: #e9e6e0; }
-
-        .es-pp-ink { color: #14120e; }
-        .dark .es-pp-ink { color: #e9e6e0; }
-        .es-pp-muted { color: #4b5563; }
-        .dark .es-pp-muted { color: #a09a90; }
-        .es-pp-accent { color: #854d0e; }
-        .dark .es-pp-accent { color: #fcd34d; }
-
         .es-pp-rule { border-top: 1px solid rgba(20, 18, 14, 0.10); }
         .dark .es-pp-rule { border-top-color: rgba(233, 230, 224, 0.10); }
-
-        .es-pp-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #854d0e;
-        }
-        .dark .es-pp-tag { color: #fcd34d; }
-
-        .es-pp-mark {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.75rem;
-            height: 2.75rem;
-            border-radius: 0.75rem;
-            border: 1.5px solid rgba(133, 77, 14, 0.35);
-            font-size: 0.8125rem;
-            font-weight: 800;
-            color: #854d0e;
-        }
-        .dark .es-pp-mark { border-color: rgba(252, 211, 77, 0.35); color: #fcd34d; }
 
         .es-pp-panel {
             background-color: #ffffff;
@@ -127,7 +41,7 @@
         }
         .es-pp-slip-ink { color: #e9e6e0; }
         .es-pp-slip-muted { color: #9a938a; }
-        .es-pp-slip-accent { color: #fcd34d; }
+        .es-pp-slip-accent { color: #95b3ff; }
         .es-pp-slip-rule { border-top: 1px solid rgba(255, 255, 255, 0.09); }
 
         /* The ladder of steps. The current rung is marked by SHAPE - a solid
@@ -139,44 +53,11 @@
             border: 1.5px solid rgba(233, 230, 224, 0.45);
             flex: none;
         }
-        .es-pp-step-now { background-color: #fcd34d; border-color: #fcd34d; }
+        .es-pp-step-now { background-color: #95b3ff; border-color: #95b3ff; }
         .es-pp-step-done { background-color: rgba(233, 230, 224, 0.55); border-color: rgba(233, 230, 224, 0.55); }
-
-        .es-pp-band { background-color: #17130c; }
-        .es-pp-band-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #fcd34d;
-        }
-        .es-pp-band-grad {
-            background-image: linear-gradient(90deg, #fcd34d, #fdba74);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
-        /* Shared classes carry their own .dark rules in marketing.css and would
-           otherwise change inside a band that has none. */
-        .es-pp-band .grid-overlay { background-image:
-            linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px); }
-        .es-pp-band .es-claim:focus-within { border-color: rgba(252, 211, 77, 0.55); }
-
-        /* marketing.css:248 only rings a.feature-card|bento-card|persona-card. */
-        #es-pp-page a:focus-visible,
-        #es-pp-page summary:focus-visible,
-        #es-pp-page button:focus-visible {
-            outline: 2px solid #854d0e;
-            outline-offset: 2px;
-        }
-        .dark #es-pp-page a:focus-visible,
-        .dark #es-pp-page summary:focus-visible,
-        .dark #es-pp-page button:focus-visible { outline-color: #fcd34d; }
     </style>
 
-    <div id="es-pp-page" class="es-pp-page">
+    <div>
 
         <!-- ============================================================ -->
         <!-- 1. Hero: the slip                                            -->
@@ -185,22 +66,22 @@
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="grid items-center gap-12 lg:grid-cols-2">
                     <div>
-                        <h1 class="es-balance es-pp-ink text-4xl font-black tracking-tight md:text-6xl" data-reveal style="--reveal-delay: 0.05s;">
-                            <x-marketing.hero-eyebrow class="block es-pp-tag mb-4">Sell event tickets with PayPal</x-marketing.hero-eyebrow>
-                            Take the money <span class="es-pp-accent">into your own account.</span>
+                        <h1 class="es-balance hp-ink text-4xl font-black tracking-tight md:text-6xl" data-reveal style="--reveal-delay: 0.05s;">
+                            <x-marketing.hero-eyebrow class="block hp-label mb-4">Sell event tickets with PayPal</x-marketing.hero-eyebrow>
+                            Take the money <span class="hp-accent">into your own account.</span>
                         </h1>
-                        <p class="es-pp-muted mt-6 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                        <p class="hp-muted mt-6 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                             Connect the PayPal business account you already have and sell tickets through it. Taking money for a ticket is the Pro plan, and it comes with every payment method, this one included. Whatever you charge, Event Schedule takes no platform fee and never holds the money on its way to you.
                         </p>
                         <div class="mt-8 flex flex-wrap gap-3" data-reveal style="--reveal-delay: 0.15s;">
-                            <a href="{{ app_url('/sign_up?intent=sell') }}" class="inline-flex items-center gap-2 rounded-xl bg-[#854d0e] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#6f4009]">
+                            <a href="{{ app_url('/sign_up?intent=sell') }}" class="inline-flex items-center gap-2 rounded-xl bg-[#1f50dc] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#6f4009]">
                                 Start for free
                             </a>
-                            <a href="{{ marketing_url('/docs/tickets') }}#paypal" class="es-pp-ink inline-flex items-center gap-2 rounded-xl border border-gray-300 px-6 py-3 font-semibold transition-colors hover:border-[#854d0e] dark:border-white/15">
+                            <a href="{{ marketing_url('/docs/tickets') }}#paypal" class="hp-ink inline-flex items-center gap-2 rounded-xl border border-gray-300 px-6 py-3 font-semibold transition-colors hover:border-[#1f50dc] dark:border-white/15">
                                 Read the guide
                             </a>
                         </div>
-                        <p class="es-pp-muted mt-4 text-sm" data-reveal style="--reveal-delay: 0.2s;">
+                        <p class="hp-muted mt-4 text-sm" data-reveal style="--reveal-delay: 0.2s;">
                             PayPal's own processing fee is the only deduction, and it is PayPal's.
                         </p>
                     </div>
@@ -266,26 +147,25 @@
         <section id="how" class="es-pp-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-pp-mark mb-6" data-reveal aria-hidden="true"><span>01</span></div>
-                    <p class="es-pp-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Step by step</p>
-                    <h2 class="es-balance es-pp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        How to sell event tickets <span class="es-pp-accent">with PayPal.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Step by step</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        How to sell event tickets <span class="hp-accent">with PayPal.</span>
                     </h2>
-                    <p class="es-pp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         A PayPal button or a payment link takes the money. A ticket needs more: a count of places for each date, a ticket with its own code for each buyer, and something to scan at the door. Connecting PayPal to a ticketing page gives you those. Here is the whole setup, and what your buyer sees.
                     </p>
                 </div>
 
                 <div class="grid gap-4 lg:grid-cols-2">
                     <div class="es-pp-panel p-6 sm:p-8" data-reveal="panel">
-                        <h3 class="es-pp-ink text-lg font-bold">Your side: six steps, once</h3>
+                        <h3 class="hp-ink text-lg font-bold">Your side: six steps, once</h3>
                         <ol class="mt-6 space-y-5">
                             @foreach ($ppSetup as $setupIndex => [$setupTitle, $setupBody])
                                 <li class="flex gap-4">
-                                    <span class="es-pp-accent w-6 flex-none text-sm font-black" aria-hidden="true">{{ $setupIndex + 1 }}</span>
+                                    <span class="hp-accent w-6 flex-none text-sm font-black" aria-hidden="true">{{ $setupIndex + 1 }}</span>
                                     <div>
-                                        <p class="es-pp-ink text-sm font-semibold">{{ $setupTitle }}</p>
-                                        <p class="es-pp-muted mt-1 text-sm leading-relaxed">{{ $setupBody }}</p>
+                                        <p class="hp-ink text-sm font-semibold">{{ $setupTitle }}</p>
+                                        <p class="hp-muted mt-1 text-sm leading-relaxed">{{ $setupBody }}</p>
                                     </div>
                                 </li>
                             @endforeach
@@ -294,22 +174,22 @@
 
                     <div class="flex flex-col gap-4">
                         <div class="es-pp-panel p-6 sm:p-8" data-reveal="panel">
-                            <h3 class="es-pp-ink text-lg font-bold">Your buyer's side: one minute</h3>
+                            <h3 class="hp-ink text-lg font-bold">Your buyer's side: one minute</h3>
                             <ol class="mt-6 space-y-5">
                                 @foreach ($ppBuyer as $buyerIndex => [$buyerTitle, $buyerBody])
                                     <li class="flex gap-4">
-                                        <span class="es-pp-accent w-6 flex-none text-sm font-black" aria-hidden="true">{{ $buyerIndex + 1 }}</span>
-                                        <p class="es-pp-muted text-sm leading-relaxed"><span class="es-pp-ink font-semibold">{{ $buyerTitle }}</span> {{ $buyerBody }}</p>
+                                        <span class="hp-accent w-6 flex-none text-sm font-black" aria-hidden="true">{{ $buyerIndex + 1 }}</span>
+                                        <p class="hp-muted text-sm leading-relaxed"><span class="hp-ink font-semibold">{{ $buyerTitle }}</span> {{ $buyerBody }}</p>
                                     </li>
                                 @endforeach
                             </ol>
                         </div>
                         <div class="es-pp-panel flex-1 p-6 sm:p-8" data-reveal="panel">
-                            <h3 class="es-pp-ink text-lg font-bold">Where the money goes</h3>
-                            <p class="es-pp-muted mt-2 text-sm leading-relaxed">
+                            <h3 class="hp-ink text-lg font-bold">Where the money goes</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">
                                 Into your own PayPal balance, the moment the payment is captured. Event Schedule never holds it, so there is no payout to wait for from us. PayPal itself can hold funds for a while, especially on a new account, and you move the money to your bank from PayPal. A buyer taking tickets for three of your nights in one basket pays once, in one PayPal payment.
                             </p>
-                            <p class="es-pp-muted mt-3 text-sm leading-relaxed">
+                            <p class="hp-muted mt-3 text-sm leading-relaxed">
                                 Every field is in <x-link href="{{ marketing_url('/docs/account-settings') }}#paypal">PayPal in Account Settings</x-link>.
                             </p>
                         </div>
@@ -324,12 +204,11 @@
         <section id="checks" class="es-pp-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-pp-mark mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                    <p class="es-pp-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Verification</p>
-                    <h2 class="es-balance es-pp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Checked <span class="es-pp-accent">three times over.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Verification</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Checked <span class="hp-accent">three times over.</span>
                     </h2>
-                    <p class="es-pp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         A payment integration has three places it can quietly go wrong: the keys, the moment of capture, and afterwards. Each one is checked against PayPal itself rather than assumed.
                     </p>
                 </div>
@@ -344,8 +223,8 @@
                 <div class="grid gap-4 md:grid-cols-3" data-reveal-group="90">
                     @foreach ($ppChecks as [$ckName, $ckBody])
                         <div class="es-pp-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-pp-ink text-base font-bold">{{ $ckName }}</h3>
-                            <p class="es-pp-muted mt-2 text-sm leading-relaxed">{{ $ckBody }}</p>
+                            <h3 class="hp-ink text-base font-bold">{{ $ckName }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $ckBody }}</p>
                         </div>
                     @endforeach
                 </div>
@@ -358,12 +237,11 @@
         <section id="place" class="es-pp-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-pp-mark mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                    <p class="es-pp-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">One per event</p>
-                    <h2 class="es-balance es-pp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Pick it <span class="es-pp-accent">event by event.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">One per event</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Pick it <span class="hp-accent">event by event.</span>
                     </h2>
-                    <p class="es-pp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Connect the accounts you use in Settings, then choose which one an event takes money through. An event uses one method at a time, so this is a decision you make per event rather than a row of buttons at the checkout.
                     </p>
                 </div>
@@ -379,15 +257,15 @@
                 <div class="grid gap-4 sm:grid-cols-2" data-reveal-group="80">
                     @foreach ($ppFacts as [$fName, $fBody])
                         <div class="es-pp-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-pp-ink text-base font-bold">{{ $fName }}</h3>
-                            <p class="es-pp-muted mt-2 text-sm leading-relaxed">{{ $fBody }}</p>
+                            <h3 class="hp-ink text-base font-bold">{{ $fName }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $fBody }}</p>
                         </div>
                     @endforeach
                 </div>
 
                 <div class="es-pp-panel mt-8 p-6" data-reveal="panel">
-                    <h3 class="es-pp-ink text-base font-bold">Selfhosting? One account for the whole install</h3>
-                    <p class="es-pp-muted mt-2 text-sm leading-relaxed">
+                    <h3 class="hp-ink text-base font-bold">Selfhosting? One account for the whole install</h3>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
                         An operator can supply PayPal credentials in the environment and every schedule on the install uses them by default. It is a default rather than an override: a schedule owner who connects their own account keeps using theirs. The webhook id is optional, because a payment is confirmed by reading the capture back rather than by trusting a signature. The listener itself is not: it is registered for owners who connect their own account, but with install-wide credentials the operator adds it, and without one a payment PayPal holds for review stays unresolved.
                     </p>
                 </div>
@@ -422,12 +300,11 @@
         <section id="vs-stripe" class="es-pp-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-pp-mark mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                    <p class="es-pp-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">PayPal or Stripe</p>
-                    <h2 class="es-balance es-pp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Which one <span class="es-pp-accent">for your tickets?</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">PayPal or Stripe</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Which one <span class="hp-accent">for your tickets?</span>
                     </h2>
-                    <p class="es-pp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         You do not have to choose for good. Connect both and pick one on each event. Here is how they differ when what you sell is a ticket.
                     </p>
                 </div>
@@ -437,17 +314,17 @@
                         <caption class="sr-only">PayPal and Stripe compared for selling event tickets with Event Schedule</caption>
                         <thead>
                             <tr>
-                                <th scope="col" class="es-pp-muted px-3 py-3 text-start text-xs font-semibold uppercase tracking-widest"><span class="sr-only">Compared</span></th>
-                                <th scope="col" class="es-pp-accent px-3 py-3 text-start text-xs font-semibold uppercase tracking-widest">PayPal</th>
-                                <th scope="col" class="es-pp-ink px-3 py-3 text-start text-xs font-semibold uppercase tracking-widest">Stripe</th>
+                                <th scope="col" class="hp-muted px-3 py-3 text-start text-xs font-semibold uppercase tracking-widest"><span class="sr-only">Compared</span></th>
+                                <th scope="col" class="hp-accent px-3 py-3 text-start text-xs font-semibold uppercase tracking-widest">PayPal</th>
+                                <th scope="col" class="hp-ink px-3 py-3 text-start text-xs font-semibold uppercase tracking-widest">Stripe</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($ppVsStripe as [$vsRow, $vsPaypal, $vsStripe])
                                 <tr class="es-pp-rule">
-                                    <th scope="row" class="es-pp-ink px-3 py-3 text-start align-top font-semibold">{{ $vsRow }}</th>
-                                    <td class="es-pp-muted px-3 py-3 align-top leading-relaxed">{{ $vsPaypal }}</td>
-                                    <td class="es-pp-muted px-3 py-3 align-top leading-relaxed">{{ $vsStripe }}</td>
+                                    <th scope="row" class="hp-ink px-3 py-3 text-start align-top font-semibold">{{ $vsRow }}</th>
+                                    <td class="hp-muted px-3 py-3 align-top leading-relaxed">{{ $vsPaypal }}</td>
+                                    <td class="hp-muted px-3 py-3 align-top leading-relaxed">{{ $vsStripe }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -456,16 +333,16 @@
 
                 <div class="mt-8 grid gap-4 md:grid-cols-2" data-reveal-group="80">
                     <div class="es-pp-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-pp-ink text-base font-bold">Pick PayPal when</h3>
-                        <ul class="es-pp-muted mt-3 space-y-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Pick PayPal when</h3>
+                        <ul class="hp-muted mt-3 space-y-2 text-sm leading-relaxed">
                             <li>Stripe is not available in your country.</li>
                             <li>Your buyers would rather pay from a PayPal balance than type a card into a page they have never seen.</li>
                             <li>Your money already runs through PayPal and you want ticket income beside it.</li>
                         </ul>
                     </div>
                     <div class="es-pp-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-pp-ink text-base font-bold">Pick Stripe when</h3>
-                        <ul class="es-pp-muted mt-3 space-y-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Pick Stripe when</h3>
+                        <ul class="hp-muted mt-3 space-y-2 text-sm leading-relaxed">
                             <li>You want to offer monthly installments on an expensive ticket or a course.</li>
                             <li>You want gift cards paid for online by card.</li>
                             <li>You want the money paid out to your bank without moving it yourself.</li>
@@ -488,35 +365,34 @@
         <section id="fees" class="es-pp-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-pp-mark mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                    <p class="es-pp-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Fees and refunds</p>
-                    <h2 class="es-balance es-pp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        What a ticket costs you, <span class="es-pp-accent">and how to give it back.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Fees and refunds</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        What a ticket costs you, <span class="hp-accent">and how to give it back.</span>
                     </h2>
                 </div>
 
                 <div class="grid gap-4 md:grid-cols-2" data-reveal-group="80">
                     <div class="es-pp-panel flex flex-col p-6 sm:p-8" data-reveal="panel">
-                        <h3 class="es-pp-ink text-lg font-bold">Working out PayPal's fee</h3>
-                        <p class="es-pp-muted mt-3 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-lg font-bold">Working out PayPal's fee</h3>
+                        <p class="hp-muted mt-3 text-sm leading-relaxed">
                             PayPal sets its own rates, by country and by kind of payment, and changes them from time to time, so read the current figure on PayPal's merchant fees page for your country rather than trusting a number copied onto a blog. Then do the sum on the order, not on the ticket.
                         </p>
-                        <p class="es-pp-muted mt-3 text-sm leading-relaxed">
+                        <p class="hp-muted mt-3 text-sm leading-relaxed">
                             Four tickets at 20 bought together are one PayPal payment of 80. A percentage applies to the 80, and any fixed amount per transaction is charged once, not four times. So the more tickets a buyer takes in one go, the smaller the fee's share of each.
                         </p>
-                        <p class="es-pp-muted mt-3 text-sm leading-relaxed">
+                        <p class="hp-muted mt-3 text-sm leading-relaxed">
                             Event Schedule adds nothing to that payment. What you pay us is the Pro plan that lets a ticket carry a price, whether you sell ten tickets or ten thousand.
                         </p>
                     </div>
                     <div class="es-pp-panel flex flex-col p-6 sm:p-8" data-reveal="panel">
-                        <h3 class="es-pp-ink text-lg font-bold">Refunding a PayPal ticket</h3>
-                        <ol class="es-pp-muted mt-3 list-decimal space-y-2 ps-5 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-lg font-bold">Refunding a PayPal ticket</h3>
+                        <ol class="hp-muted mt-3 list-decimal space-y-2 ps-5 text-sm leading-relaxed">
                             <li>Open the Sales page and find the sale.</li>
                             <li>Choose Refund Ticket. The dialog shows what is available to refund.</li>
                             <li>Enter the whole amount, or part of it for a partial refund.</li>
                             <li>The money goes back through PayPal first, and only then does the sale change here.</li>
                         </ol>
-                        <p class="es-pp-muted mt-4 text-sm leading-relaxed">
+                        <p class="hp-muted mt-4 text-sm leading-relaxed">
                             A full refund puts the tickets back on sale. A partial one leaves the sale paid and its tickets valid. Always refund here rather than in PayPal: a refund made in PayPal is not reported back, so the ticket would keep scanning at the door. Event Schedule does not email the buyer about a refund, so tell them yourself, and remember that cancelling an event does not refund anyone.
                         </p>
                     </div>
@@ -540,17 +416,17 @@
         @endphp
         <section id="faq" class="es-pp-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-                <h2 class="es-pp-ink mb-10 text-center text-3xl font-black tracking-tight md:text-4xl" data-reveal>Questions</h2>
+                <h2 class="hp-ink mb-10 text-center text-3xl font-black tracking-tight md:text-4xl" data-reveal>Questions</h2>
                 <div class="space-y-3" data-reveal-group="60">
                     @foreach ($ppFaqs as $faq)
                         <details class="es-pp-panel group p-5" data-reveal="panel">
-                            <summary class="es-pp-ink flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
+                            <summary class="hp-ink flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
                                 {{ $faq['q'] }}
                                 <svg class="h-5 w-5 shrink-0 transition-transform group-open:rotate-45" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6" />
                                 </svg>
                             </summary>
-                            <p class="es-pp-muted mt-3 text-sm leading-relaxed">{{ $faq['a'] }}</p>
+                            <p class="hp-muted mt-3 text-sm leading-relaxed">{{ $faq['a'] }}</p>
                         </details>
                     @endforeach
                 </div>
@@ -564,15 +440,15 @@
         <!-- ============================================================ -->
         <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
             <div class="mx-auto max-w-6xl">
-                <div class="es-pp-band noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-20" data-reveal="panel">
+                <div class="hp-night noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-20" data-reveal="panel">
                     <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                         <div class="grid-overlay absolute inset-0 opacity-25"></div>
                     </div>
 
                     <div class="relative z-10">
-                        <p class="es-pp-band-tag mb-6">Free to start</p>
+                        <p class="hp-label mb-6">Free to start</p>
                         <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white md:text-5xl">
-                            Your account, <span class="es-pp-band-grad">your money</span>.
+                            Your account, <span class="hp-ink-grad">your money</span>.
                         </h2>
                         <p class="mx-auto mb-10 max-w-xl text-lg text-gray-300 sm:text-xl">
                             Connect PayPal, put the tickets on sale, and keep every cent we would otherwise have taken.

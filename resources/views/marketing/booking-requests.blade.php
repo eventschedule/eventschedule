@@ -58,52 +58,15 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Booking requests: "The Hold".
-
-           CONCEPT: a date penciled in. A request is a date somebody wants,
-           held in the diary until the owner writes it in ink or rubs it
-           out, so the page runs from the form a visitor fills in to the
-           inbox the owner answers from. No drawing: the concept is carried
-           by the two cards, the form and the request, and by the HOLD mark
-           they both carry until somebody decides.
-
-           DELIBERATELY NOT: /for-venues owns the booking-inbox banner
-           inside a whole venue story; /features/registration owns the free
-           sign-up form. This page is the request form and its inbox, for
-           all three kinds of schedule.
-
-           COLOUR: emerald, the colour the product already uses for an
-           accepted request.
-             light ground #ffffff: accent #047857 5.5, ink #111827 17.7
-             dark ground  #0a0a0f: accent #6ee7b7 13.9
-           The form and request cards are FIXED white in both modes: they
-           are pictures of pages the visitor or owner may see in either
-           theme.
-           ============================================================== */
-
-        .es-hold-accent { color: #047857; }
-        .dark .es-hold-accent { color: #6ee7b7; }
-
-        .es-hold-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #047857;
-        }
-        .dark .es-hold-tag { color: #6ee7b7; }
-
         .text-gradient-hold {
-            background: linear-gradient(135deg, #047857 0%, #0d9488 55%, #0284c7 100%);
+            background: linear-gradient(135deg, #1f50dc 0%, #0d9488 55%, #0284c7 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
         }
         .dark .text-gradient-hold,
         .es-finale-panel .text-gradient-hold {
-            background: linear-gradient(135deg, #6ee7b7 0%, #5eead4 55%, #7dd3fc 100%);
+            background: linear-gradient(135deg, #95b3ff 0%, #5eead4 55%, #7dd3fc 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
@@ -117,10 +80,9 @@
             font-size: 0.6875rem;
             font-weight: 700;
             letter-spacing: 0.04em;
-            text-transform: uppercase;
         }
         .es-hold-pill-free { background-color: #d1fae5; color: #065f46; }
-        .dark .es-hold-pill-free { background-color: rgba(110, 231, 183, 0.14); color: #6ee7b7; }
+        .dark .es-hold-pill-free { background-color: rgba(149, 179, 255, 0.14); color: #95b3ff; }
         .es-hold-pill-pro { background-color: #e0f2fe; color: #075985; }
         .dark .es-hold-pill-pro { background-color: rgba(125, 211, 252, 0.14); color: #7dd3fc; }
 
@@ -143,60 +105,41 @@
             color: #111827;
         }
         .es-hold-stamp {
-            border: 2px solid #047857;
-            color: #047857;
+            border: 2px solid #1f50dc;
+            color: #1f50dc;
             border-radius: 0.375rem;
             padding: 0.125rem 0.5rem;
             font-size: 0.6875rem;
             font-weight: 900;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
             transform: rotate(-6deg);
         }
         .es-hold-stamp-wait { border-color: #b45309; color: #b45309; }
-
-        .es-hold-btn { background-color: #047857; color: #ffffff; }
-        .es-hold-btn:hover { background-color: #065f46; }
         .es-hold-ghost { border-color: #d1d5db; color: #111827; }
-        .es-hold-ghost:hover { border-color: #047857; }
+        .es-hold-ghost:hover { border-color: #1f50dc; }
         .dark .es-hold-ghost { border-color: rgba(255, 255, 255, 0.15); color: #ffffff; }
-        .dark .es-hold-ghost:hover { border-color: #6ee7b7; }
+        .dark .es-hold-ghost:hover { border-color: #95b3ff; }
         .es-hold-num { background-color: #d1fae5; color: #065f46; }
-        .dark .es-hold-num { background-color: rgba(110, 231, 183, 0.14); color: #6ee7b7; }
-
-        #es-hold-page a:focus-visible,
-        #es-hold-page summary:focus-visible {
-            outline: 2px solid #047857;
-            outline-offset: 2px;
-        }
-        .dark #es-hold-page a:focus-visible,
-        .dark #es-hold-page summary:focus-visible { outline-color: #6ee7b7; }
+        .dark .es-hold-num { background-color: rgba(149, 179, 255, 0.14); color: #95b3ff; }
     </style>
 
-    <div id="es-hold-page">
+    <div>
 
         <!-- ============================================================ -->
         <!-- 1. Hero: the form a visitor fills in                          -->
         <!-- ============================================================ -->
         <section id="top" class="es-hero noise relative scroll-mt-24 overflow-hidden bg-white py-16 dark:bg-[#0a0a0f] lg:py-24">
-            <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-                <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 22% 68%, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0) 65%);"></div>
-                <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 78% 30%, rgba(14, 165, 233, 0.16), rgba(14, 165, 233, 0) 65%);"></div>
-                <div class="grid-pattern absolute inset-0 [mask-image:radial-gradient(ellipse_75%_65%_at_50%_40%,black_25%,transparent_75%)]"></div>
-            </div>
-
             <div class="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
                     <div class="min-w-0">
                         <h1 class="es-balance text-4xl font-black tracking-tight text-gray-900 dark:text-white md:text-6xl" data-reveal style="--reveal-delay: 0.05s;">
-                            <x-marketing.hero-eyebrow class="block es-hold-tag mb-4">Booking request form &middot; free on every plan</x-marketing.hero-eyebrow>
+                            <x-marketing.hero-eyebrow class="block hp-label mb-4">Booking request form &middot; free on every plan</x-marketing.hero-eyebrow>
                             Let them ask. <span class="text-gradient-hold">You decide.</span>
                         </h1>
                         <p class="mt-6 text-lg text-gray-600 dark:text-gray-400" data-reveal style="--reveal-delay: 0.1s;">
                             A promoter wants your act for a Friday. A band wants a date at your venue. Somebody wants their market in your local guide. They fill in one form on your schedule page, and by default the request waits on your Requests tab, with their name and email on it, until you accept or decline it.
                         </p>
                         <div class="mt-8 flex flex-wrap gap-3" data-reveal style="--reveal-delay: 0.15s;">
-                            <a href="{{ app_url('/sign_up') }}" class="es-hold-btn inline-flex items-center gap-2 rounded-xl px-6 py-3 font-semibold transition-colors">
+                            <a href="{{ app_url('/sign_up') }}" class="hp-cta inline-flex items-center gap-2 rounded-xl px-6 py-3 font-semibold transition-colors">
                                 Start for free
                             </a>
                             <a href="{{ marketing_url('/docs/creating-schedules') }}#engagement-requests" class="es-hold-ghost inline-flex items-center gap-2 rounded-xl border px-6 py-3 font-semibold transition-colors">
@@ -245,7 +188,7 @@
                             </div>
                         </div>
 
-                        <div class="es-hold-btn mt-6 rounded-lg px-4 py-3 text-center text-sm font-semibold">Submit</div>
+                        <div class="hp-cta mt-6 rounded-lg px-4 py-3 text-center text-sm font-semibold">Submit</div>
                         <p class="es-hold-card-muted mt-3 text-center text-xs">No account needed to ask. The schedule sees your details so it can reply.</p>
                     </div>
                 </div>
@@ -283,7 +226,7 @@
         <section id="who" class="scroll-mt-24 bg-gray-50 py-20 dark:bg-[#0f0f14] lg:py-28">
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <p class="es-hold-tag mb-4" data-reveal>Who asks whom</p>
+                    <p class="hp-label mb-4" data-reveal>Who asks whom</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-gray-900 dark:text-white md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                         One form, <span class="text-gradient-hold">three kinds of request</span>
                     </h2>
@@ -295,12 +238,12 @@
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-3" data-reveal-group="80">
                     @foreach ($askers as [$askType, $askHead, $askBody, $askPath, $askLink])
                         <div class="flex flex-col rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/10 dark:bg-white/[0.04]" data-reveal="panel">
-                            <p class="es-hold-tag">{{ $askType }}</p>
+                            <p class="hp-label">{{ $askType }}</p>
                             <h3 class="mt-2 text-lg font-bold text-gray-900 dark:text-white">{{ $askHead }}</h3>
                             <p class="mt-3 text-sm leading-relaxed text-gray-600 dark:text-gray-400">{{ $askBody }}</p>
                             {{-- mt-auto and pt-5 sit on the wrapper: marketing.css's target-size rule outranks them on the link. --}}
                             <p class="mt-auto pt-5">
-                                <a href="{{ marketing_url($askPath) }}" class="es-hold-accent group inline-flex items-center gap-1 text-sm font-semibold transition-all hover:gap-2">
+                                <a href="{{ marketing_url($askPath) }}" class="hp-accent group inline-flex items-center gap-1 text-sm font-semibold transition-all hover:gap-2">
                                     {{ $askLink }}
                                     <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                                 </a>
@@ -327,7 +270,7 @@
         <section id="form" class="scroll-mt-24 bg-white py-20 dark:bg-[#0a0a0f] lg:py-28">
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <p class="es-hold-tag mb-4" data-reveal>The form</p>
+                    <p class="hp-label mb-4" data-reveal>The form</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-gray-900 dark:text-white md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                         Ask for what you <span class="text-gradient-hold">need to know</span>
                     </h2>
@@ -381,7 +324,7 @@
                                 <p><span class="font-semibold text-gray-800">Backline needed:</span> Drums, two vocal mics</p>
                             </div>
                             <div class="mt-4 flex gap-2">
-                                <span class="es-hold-btn flex-1 rounded-lg py-1.5 text-center text-xs font-semibold">Accept</span>
+                                <span class="hp-cta flex-1 rounded-lg py-1.5 text-center text-xs font-semibold">Accept</span>
                                 <span class="flex-1 rounded-lg border border-gray-300 py-1.5 text-center text-xs font-semibold text-gray-700">Decline</span>
                             </div>
                             <span class="es-hold-stamp es-hold-stamp-wait absolute" style="right: 12px; top: 12px;" aria-hidden="true">Hold</span>
@@ -393,7 +336,7 @@
                     </div>
 
                     <div>
-                        <p class="es-hold-tag mb-4" data-reveal>The inbox</p>
+                        <p class="hp-label mb-4" data-reveal>The inbox</p>
                         <h2 class="es-balance text-3xl font-black tracking-tight text-gray-900 dark:text-white md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                             The requests, <span class="text-gradient-hold">in one place</span>
                         </h2>
@@ -470,7 +413,7 @@
         <section id="template" class="scroll-mt-24 bg-white py-20 dark:bg-[#0a0a0f] lg:py-28">
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <p class="es-hold-tag mb-4" data-reveal>A template you can copy</p>
+                    <p class="hp-label mb-4" data-reveal>A template you can copy</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-gray-900 dark:text-white md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                         What a booking request form <span class="text-gradient-hold">should ask</span>
                     </h2>
@@ -482,7 +425,7 @@
                 <div class="grid grid-cols-1 gap-4 lg:grid-cols-3" data-reveal-group="80">
                     @foreach ($templates as [$tplType, $tplHead, $tplRows, $tplNote])
                         <div class="flex flex-col rounded-2xl border border-gray-200 bg-gray-50 p-6 dark:border-white/10 dark:bg-white/[0.04]" data-reveal="panel">
-                            <p class="es-hold-tag">{{ $tplType }}</p>
+                            <p class="hp-label">{{ $tplType }}</p>
                             <h3 class="mt-2 text-lg font-bold text-gray-900 dark:text-white">{{ $tplHead }}</h3>
                             <ul class="mt-4 space-y-3">
                                 @foreach ($tplRows as [$rowAsk, $rowHow, $rowTier])
@@ -551,7 +494,7 @@
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="grid grid-cols-1 gap-12 lg:grid-cols-2">
                     <div>
-                        <p class="es-hold-tag mb-4" data-reveal>Answering requests</p>
+                        <p class="hp-label mb-4" data-reveal>Answering requests</p>
                         <h2 class="es-balance text-3xl font-black tracking-tight text-gray-900 dark:text-white md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                             A routine that <span class="text-gradient-hold">keeps the diary clean</span>
                         </h2>
@@ -572,7 +515,7 @@
                     </div>
 
                     <div>
-                        <p class="es-hold-tag mb-4" data-reveal>Avoiding double bookings</p>
+                        <p class="hp-label mb-4" data-reveal>Avoiding double bookings</p>
                         <h3 class="es-balance text-2xl font-black tracking-tight text-gray-900 dark:text-white md:text-3xl" data-reveal style="--reveal-delay: 0.05s;">
                             Four ways one night gets sold twice
                         </h3>
@@ -630,7 +573,7 @@
                         <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
                             Open the diary. <span class="text-gradient-hold">Keep the pen.</span>
                         </h2>
-                        <p class="mx-auto mb-10 max-w-xl text-lg text-gray-300 sm:text-xl">
+                        <p class="mx-auto mb-10 max-w-xl text-lg hp-muted sm:text-xl">
                             A booking request form on your schedule page, free on every plan.
                         </p>
 
@@ -639,7 +582,7 @@
                             <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                                 <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                     class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                                <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                                <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                             </div>
                             <a href="{{ app_url('/sign_up') }}" class="group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl bg-white px-8 py-4 text-lg font-semibold text-gray-900 transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:shadow-2xl">
                                 Get Started Free
@@ -648,7 +591,7 @@
                                 </svg>
                             </a>
                         </div>
-                        <p class="mt-6 text-sm text-gray-400">No credit card required</p>
+                        <p class="mt-6 text-sm hp-muted">No credit card required</p>
                     </div>
                 </div>
             </div>

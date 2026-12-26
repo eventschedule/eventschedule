@@ -26,102 +26,18 @@
     </x-slot>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Accessibility "The Fine Print" styles.
-
-           THE CONCEPT. A statement is a printed instrument, not a
-           landing page: an issue block at the head, a contents
-           register that names the nature of each clause, numbered
-           clauses hanging in a ruled margin, a schedule of limitations
-           set as a real table, and an undertaking at the foot that
-           closes on the same register the head opened with. "The fine
-           print" is the family treatment this page shares with
-           /privacy, /terms and /self-hosting-terms, and the argument
-           this one makes is that the fine print here is set LARGE and
-           read easily, because this is the one page on the site whose
-           subject is whether you can read it. Nothing is set below 13px
-           (.es-fine-small), body copy is capped at a 68ch measure,
-           links are underlined rather than colour-only, and focus is
-           a 3px outline with a 3px offset.
-
-           NO FIXED PHYSICAL OBJECT, deliberately. The sheet is warm
-           paper in light mode and a dark proof in dark mode, so
-           section 5 of the rebuild brief (pin the object, verify with
-           --bands) does not apply: both modes are designed, neither
-           is an override of the other.
-
-           COLOUR: the page keeps its existing blue, which is correct
-           for a legal surface and is spent only on clause numerals,
-           links, the report button and one hairline. Distinctiveness
-           comes from STRUCTURE (margin rule, hanging numerals, the
-           nature column in the register, a real <table>, a <dl> issue
-           block) and TYPOGRAPHY (tabular monospace register against a
-           system serif-free text face), not from a new hue.
-
-           RE-INKED TO THE FAMILY (review pass). /terms records the
-           binding note "if you re-ink one of the four, re-ink all
-           four", and /privacy, /terms and /self-hosting-terms already
-           agree on every token to the hex. This page had drifted on
-           eight of them, three of which were visible in dark mode
-           (sheet, muted, accent). It now uses the family's own values.
-
-           NO LEADER DOTS (review pass). /terms records that four
-           siblings elsewhere in the WP already use dotted TOC leaders,
-           so it chose numerals and hairlines instead; a check of the
-           marketing directory found dotted leaders rendering on nine
-           pages. The register's right-hand field is now the clause's
-           NATURE - what kind of statement it makes, from "extent" to
-           "admitted" - which is informative rather than ornamental and
-           is the page's own argument: a declaration is worth reading
-           because of which clauses confess.
-
-           MEASURED, on the grounds this page actually paints (probe
-           over every rendered text node inside #es-fine-page):
-             light  ink #16181c on paper #f5f5f2 ......... 16.3
-                    muted #4b5158 on paper ...............  7.4
-                    muted #4b5158 on subsurface #ebebe6 ..  6.7
-                    accent #1d4ed8 on paper ..............  6.1  <- floor (6.14)
-                    white on button #1a3fb0 ..............  8.8
-             dark   ink #e9ebef on ground #0b0c0f ........ 16.4
-                    muted #9aa1ab on sheet #12141a .......  7.2
-                    muted #9aa1ab on subsurface #17191f ..  6.7  <- floor (6.74)
-                    accent #93c5fd on sheet #12141a ...... 10.4
-                    ground #0b0c0f on button #93c5fd ..... 10.8
-           The button keeps #1a3fb0 rather than the family's #1d4ed8
-           on purpose: white on #1d4ed8 is 6.70 and white on #1a3fb0
-           is 8.82, and this is the page that has to mean it.
-           Never text-gray-500 here: 4.83 on pure white but 4.2-4.5
-           on this page's tinted paper. Use .es-fine-muted.
-
-           NO Tailwind arbitrary values for anything design-critical:
-           this page ships without a build step, so an ungenerated
-           `text-[#...]` would silently paint nothing.
-           ============================================================== */
-
-        /* --- Ground, ink, and the shared surfaces --- */
-        .es-fine-page {
-            background-color: #f5f5f2;
-            color: #16181c;
+        #hp {
             --es-fine-rule: rgba(22, 24, 28, 0.16);
             --es-fine-rule-soft: rgba(22, 24, 28, 0.09);
             --es-fine-sheet: #ffffff;
-            --es-fine-sub: #ebebe6;
+            --es-fine-sub: #e9edf6;
         }
-        .dark .es-fine-page {
-            background-color: #0b0c0f;
-            color: #e9ebef;
+        .dark #hp {
             --es-fine-rule: rgba(233, 235, 239, 0.18);
             --es-fine-rule-soft: rgba(233, 235, 239, 0.09);
-            --es-fine-sheet: #12141a;
-            --es-fine-sub: #17191f;
+            --es-fine-sheet: #161e34;
+            --es-fine-sub: #10172a;
         }
-        .es-fine-ink { color: #16181c; }
-        .dark .es-fine-ink { color: #e9ebef; }
-        .es-fine-muted { color: #4b5158; }
-        .dark .es-fine-muted { color: #9aa1ab; }
-        .es-fine-accent { color: #1d4ed8; }
-        .dark .es-fine-accent { color: #93c5fd; }
-
         /* --- Type. The smallest step on this page is 13px. --- */
         .es-fine-measure { max-width: 68ch; }
         .es-fine-small { font-size: 0.8125rem; line-height: 1.6; }
@@ -133,31 +49,9 @@
         .es-fine-label {
             font-size: 0.8125rem;
             font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
             color: #4b5158;
         }
         .dark .es-fine-label { color: #9aa1ab; }
-
-        /* The family eyebrow: a mono pill, as on /privacy, /terms and
-           /self-hosting-terms. The first-wave accessibility page carried
-           a pill with an icon too, so this is faithful both ways. */
-        .es-fine-tag {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.3rem 0.8rem;
-            border: 1px solid var(--es-fine-rule);
-            border-radius: 999px;
-            background-color: var(--es-fine-sub);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 0.8125rem;
-            font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: #4b5158;
-        }
-        .dark .es-fine-tag { color: #9aa1ab; }
 
         /* --- Faint ruling behind the statement, like a ruled sheet.
                Decorative only: cards above it are opaque, and the
@@ -187,10 +81,9 @@
             font-variant-numeric: tabular-nums;
             font-size: 0.8125rem;
             font-weight: 800;
-            letter-spacing: 0.1em;
-            color: #1d4ed8;
+            color: #1f50dc;
         }
-        .dark .es-fine-num { color: #93c5fd; }
+        .dark .es-fine-num { color: #95b3ff; }
         @media (min-width: 900px) {
             .es-fine-column { padding-inline-start: 5.25rem; }
             .es-fine-column::before {
@@ -235,24 +128,22 @@
             transition: color 0.2s ease;
         }
         .dark .es-fine-index-link { color: #e9ebef; }
-        .es-fine-index-link:hover { color: #1d4ed8; }
-        .dark .es-fine-index-link:hover { color: #93c5fd; }
+        .es-fine-index-link:hover { color: #1f50dc; }
+        .dark .es-fine-index-link:hover { color: #95b3ff; }
         .es-fine-index-n {
             flex: none;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-variant-numeric: tabular-nums;
             font-size: 0.8125rem;
             font-weight: 800;
-            color: #1d4ed8;
+            color: #1f50dc;
         }
-        .dark .es-fine-index-n { color: #93c5fd; }
+        .dark .es-fine-index-n { color: #95b3ff; }
         .es-fine-index-t { flex: 1 1 auto; }
         .es-fine-index-nature {
             flex: none;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.8125rem;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
             color: #4b5158;
         }
         .dark .es-fine-index-nature { color: #9aa1ab; }
@@ -354,8 +245,6 @@
             background-color: var(--es-fine-sub);
             font-size: 0.8125rem;
             font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
             color: #4b5158;
         }
         .dark .es-fine-table thead th { color: #9aa1ab; }
@@ -363,31 +252,6 @@
             min-width: 9.5rem;
             font-weight: 700;
         }
-
-        /* --- Links: underlined by default, because colour alone is
-               not a signal. This is the page that has to mean it. --- */
-        .es-fine-link {
-            color: #1d4ed8;
-            text-decoration: underline;
-            text-underline-offset: 2px;
-            text-decoration-thickness: 1px;
-        }
-        .es-fine-link:hover {
-            color: #16181c;
-            text-decoration-thickness: 2px;
-        }
-        .dark .es-fine-link { color: #93c5fd; }
-        .dark .es-fine-link:hover { color: #e9ebef; }
-
-        .es-fine-btn {
-            background-color: #1a3fb0;
-            color: #ffffff;
-            border: 1px solid transparent;
-            transition: background-color 0.2s ease;
-        }
-        .es-fine-btn:hover { background-color: #142f86; }
-        .dark .es-fine-btn { background-color: #93c5fd; color: #0b0c0f; }
-        .dark .es-fine-btn:hover { background-color: #bfd8ff; }
 
         .es-fine-btn2 {
             background-color: transparent;
@@ -424,12 +288,12 @@
                named in a sentence. --- */
         .es-fine-finale {
             background-color: var(--es-fine-sheet);
-            background-image: radial-gradient(115% 100% at 0% 0%, rgba(29, 78, 216, 0.1), rgba(29, 78, 216, 0) 62%);
+            background-image: radial-gradient(115% 100% at 0% 0%, rgba(31, 80, 220, 0.1), rgba(31, 80, 220, 0) 62%);
             border: 1px solid var(--es-fine-rule);
             border-radius: 1.6rem;
         }
         .dark .es-fine-finale {
-            background-image: radial-gradient(115% 100% at 0% 0%, rgba(147, 197, 253, 0.12), rgba(147, 197, 253, 0) 62%);
+            background-image: radial-gradient(115% 100% at 0% 0%, rgba(149, 179, 255, 0.12), rgba(149, 179, 255, 0) 62%);
         }
         /* A single hairline, not a printer's double rule: /about, /browse and
            /faq own that, and /terms records the family avoiding it. */
@@ -447,40 +311,24 @@
             transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
         }
         .es-fine-rel:hover {
-            border-color: rgba(29, 78, 216, 0.45);
+            border-color: rgba(31, 80, 220, 0.45);
             box-shadow: 0 14px 30px -20px rgba(22, 24, 28, 0.55);
             transform: translateY(-2px);
         }
         .dark .es-fine-rel:hover {
-            border-color: rgba(147, 197, 253, 0.45);
+            border-color: rgba(149, 179, 255, 0.45);
             box-shadow: 0 14px 30px -20px rgba(0, 0, 0, 0.8);
-        }
-
-        /* --- Focus, drawn and not implied. No border-radius here: it
-               would reshape the element itself; the outline already
-               follows its shape. --- */
-        #es-fine-page a:focus-visible,
-        #es-fine-page button:focus-visible,
-        #es-fine-page summary:focus-visible {
-            outline: 3px solid #1a3fb0;
-            outline-offset: 3px;
-        }
-        .dark #es-fine-page a:focus-visible,
-        .dark #es-fine-page button:focus-visible,
-        .dark #es-fine-page summary:focus-visible {
-            outline-color: #93c5fd;
         }
 
         @media (prefers-reduced-motion: reduce) {
             .es-fine-index-link,
-            .es-fine-btn,
             .es-fine-btn2,
             .es-fine-caret,
             .es-fine-rel { transition: none; }
             .es-fine-rel:hover { transform: none; }
             /* The hover arrows carry Tailwind's transition-transform, which
                has no reduced-motion gate of its own in the shared bundle. */
-            #es-fine-page svg { transition: none !important; }
+            #svg { transition: none !important; }
         }
     </style>
 
@@ -594,21 +442,15 @@
         ];
     @endphp
 
-    <div id="es-fine-page" class="es-fine-page">
+    <div id="es-fine-page">
 
     <!-- ============================================================ -->
     <!-- Masthead: the head of the instrument                         -->
     <!-- ============================================================ -->
     <section class="es-hero noise relative overflow-hidden py-16 sm:py-20" aria-labelledby="es-fine-h1">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 25% 35%, rgba(29, 78, 216, 0.16), rgba(29, 78, 216, 0) 65%);"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 75% 40%, rgba(14, 165, 233, 0.12), rgba(14, 165, 233, 0) 65%);"></div>
-            <div class="es-fine-rules absolute inset-0"></div>
-        </div>
-
         <div class="relative z-10 mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
             <p class="es-fade-up es-d-1 mb-5">
-                <span class="es-fine-tag">
+                <span class="hp-label">
                     <svg class="h-3.5 w-3.5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5a3 3 0 100 6 3 3 0 000-6zM3.75 9.75l4.5 1.5m12-1.5l-4.5 1.5m-3.75 0v3m0 0l-2.25 6m2.25-6l2.25 6" />
                     </svg>
@@ -616,11 +458,11 @@
                 </span>
             </p>
 
-            <h1 id="es-fine-h1" class="es-balance es-fade-up es-d-2 es-fine-ink text-4xl font-black tracking-tight sm:text-5xl">
+            <h1 id="es-fine-h1" class="es-balance es-fade-up es-d-2 hp-ink text-4xl font-black tracking-tight sm:text-5xl">
                 {{ __('accessibility.h1') }}
             </h1>
 
-            <p class="es-fade-up es-d-3 es-fine-muted es-fine-measure mt-5 text-lg">
+            <p class="es-fade-up es-d-3 hp-muted es-fine-measure mt-5 text-lg">
                 This is the one page on the site whose subject is whether you can read it. So it is set large, ruled like the printed thing it is, and it says plainly what works, what does not yet, and how to tell us.
             </p>
 
@@ -628,13 +470,13 @@
                 @foreach ($issueBlock as [$recordKey, $recordVal])
                     <div class="es-fine-record-row">
                         <dt class="es-fine-label">{{ $recordKey }}</dt>
-                        <dd class="es-fine-record-val es-fine-ink es-fine-mono es-fine-small">{{ $recordVal }}</dd>
+                        <dd class="es-fine-record-val hp-ink es-fine-mono es-fine-small">{{ $recordVal }}</dd>
                     </div>
                 @endforeach
                 <div class="es-fine-record-row es-fine-record-wide">
                     <dt class="es-fine-label">Report a barrier</dt>
                     <dd class="es-fine-record-val es-fine-mono es-fine-small">
-                        <a class="es-fine-link" href="mailto:{{ $a11yEmail }}?subject={{ $a11ySubject }}">{{ $a11yEmail }}</a>
+                        <a class="hp-link" href="mailto:{{ $a11yEmail }}?subject={{ $a11ySubject }}">{{ $a11yEmail }}</a>
                     </dd>
                 </div>
             </dl>
@@ -660,7 +502,7 @@
                         </svg>
                         <div>
                             <p class="es-fine-label es-fine-notice-mark mb-1.5">Notice</p>
-                            <p class="es-fine-ink es-fine-small es-fine-measure">{{ __('accessibility.counsel_notice') }}</p>
+                            <p class="hp-ink es-fine-small es-fine-measure">{{ __('accessibility.counsel_notice') }}</p>
                         </div>
                     </div>
                 </div>
@@ -669,7 +511,7 @@
                 <nav aria-labelledby="es-fine-contents-h" data-reveal>
                     <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                         <h2 id="es-fine-contents-h" class="es-fine-label">Contents</h2>
-                        <p class="es-fine-muted es-fine-small">Eight clauses. Three of them are undertakings, two are qualified, and one is an admission.</p>
+                        <p class="hp-muted es-fine-small">Eight clauses. Three of them are undertakings, two are qualified, and one is an admission.</p>
                     </div>
                     <ol class="es-fine-index">
                         @foreach ($clauses as $clauseId => $clauseTitle)
@@ -687,19 +529,19 @@
                 <!-- 01 Scope -->
                 <section id="scope" class="es-fine-clause scroll-mt-24" aria-labelledby="scope-h" data-reveal>
                     <span class="es-fine-num" aria-hidden="true">{{ $clauseNum('scope') }}</span>
-                    <h2 id="scope-h" class="es-fine-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['scope'] }}</h2>
-                    <p class="es-fine-muted es-fine-measure">{{ __('accessibility.section_scope_body') }}</p>
+                    <h2 id="scope-h" class="hp-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['scope'] }}</h2>
+                    <p class="hp-muted es-fine-measure">{{ __('accessibility.section_scope_body') }}</p>
                 </section>
 
                 <!-- 02 Commitment -->
                 <section id="commitment" class="es-fine-clause scroll-mt-24" aria-labelledby="commitment-h" data-reveal>
                     <span class="es-fine-num" aria-hidden="true">{{ $clauseNum('commitment') }}</span>
-                    <h2 id="commitment-h" class="es-fine-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['commitment'] }}</h2>
-                    <p class="es-fine-muted es-fine-measure">{{ __('accessibility.section_commitment_body', ['wcag_target' => $a11yStandard]) }}</p>
+                    <h2 id="commitment-h" class="hp-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['commitment'] }}</h2>
+                    <p class="hp-muted es-fine-measure">{{ __('accessibility.section_commitment_body', ['wcag_target' => $a11yStandard]) }}</p>
                     @if (config('accessibility.reference_israeli_standard_5568'))
-                        <p class="es-fine-muted es-fine-measure mt-3">{{ __('accessibility.section_commitment_is5568_note') }}</p>
+                        <p class="hp-muted es-fine-measure mt-3">{{ __('accessibility.section_commitment_is5568_note') }}</p>
                     @endif
-                    <p class="es-fine-stamp es-fine-mono es-fine-ink mt-5">
+                    <p class="es-fine-stamp es-fine-mono hp-ink mt-5">
                         <span class="es-fine-label">Standard cited</span>
                         <span>{{ $a11yStandard }}</span>
                     </p>
@@ -708,8 +550,8 @@
                 <!-- 03 Conformance status -->
                 <section id="status" class="es-fine-clause scroll-mt-24" aria-labelledby="status-h" data-reveal>
                     <span class="es-fine-num" aria-hidden="true">{{ $clauseNum('status') }}</span>
-                    <h2 id="status-h" class="es-fine-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['status'] }}</h2>
-                    <p class="es-fine-muted es-fine-measure">{{ __('accessibility.section_status_body') }}</p>
+                    <h2 id="status-h" class="hp-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['status'] }}</h2>
+                    <p class="hp-muted es-fine-measure">{{ __('accessibility.section_status_body') }}</p>
                     {{-- The measured record. A conformance statement is worth more
                          when it says what was actually measured, over what, and
                          when, so the numbers come from config/accessibility.php
@@ -724,7 +566,7 @@
                          sentence instead of silently making it a false claim of full coverage.
                          That is exactly what happened: the claim said "every one of the 153" while
                          the manifest had grown to 161, and nothing caught it. --}}
-                    <p class="es-fine-muted es-fine-measure mt-4">{{ __('accessibility.section_status_measured', [
+                    <p class="hp-muted es-fine-measure mt-4">{{ __('accessibility.section_status_measured', [
                         'date' => \Carbon\Carbon::parse(config('accessibility.public_measurement_date'))->translatedFormat('j F Y'),
                         'pages' => number_format((int) config('accessibility.public_pages_measured')),
                         'total' => number_format(count(config('sitemap_lastmod', []))),
@@ -732,20 +574,20 @@
                     {{-- Refer to clauses by LINK, never by their numeral: the hanging
                          numerals are decorative and aria-hidden, so "see clause 06"
                          would be a dead reference for anyone not looking at them. --}}
-                    <p class="es-fine-muted es-fine-small es-fine-measure mt-3">
+                    <p class="hp-muted es-fine-small es-fine-measure mt-3">
                         The honest version of that sentence is further down:
-                        <a class="es-fine-link" href="#limitations">the areas we know are behind, named</a>.
+                        <a class="hp-link" href="#limitations">the areas we know are behind, named</a>.
                     </p>
                 </section>
 
                 <!-- 04 Measures we take, with the display panel spelled out -->
                 <section id="measures" class="es-fine-clause scroll-mt-24" aria-labelledby="measures-h" data-reveal>
                     <span class="es-fine-num" aria-hidden="true">{{ $clauseNum('measures') }}</span>
-                    <h2 id="measures-h" class="es-fine-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['measures'] }}</h2>
-                    <p class="es-fine-muted es-fine-measure">{{ __('accessibility.section_measures_body') }}</p>
+                    <h2 id="measures-h" class="hp-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['measures'] }}</h2>
+                    <p class="hp-muted es-fine-measure">{{ __('accessibility.section_measures_body') }}</p>
 
-                    <h3 class="es-fine-ink mb-3 mt-9 text-lg font-bold">{{ __('accessibility.toolbar_heading') }}, spelled out</h3>
-                    <p class="es-fine-muted es-fine-small es-fine-measure mb-4">
+                    <h3 class="hp-ink mb-3 mt-9 text-lg font-bold">{{ __('accessibility.toolbar_heading') }}, spelled out</h3>
+                    <p class="hp-muted es-fine-small es-fine-measure mb-4">
                         The panel is a first-party control, not a third-party overlay: four settings and a reset, each one a single change you can see. Here is every one of them and exactly what it does.
                     </p>
 
@@ -753,27 +595,27 @@
                         @foreach ($panelRows as [$panelName, $panelStates, $panelEffect])
                             <div class="es-fine-spec-row">
                                 <div>
-                                    <p class="es-fine-spec-key es-fine-ink">{{ $panelName }}</p>
-                                    <p class="es-fine-muted es-fine-mono es-fine-small">{{ $panelStates }}</p>
+                                    <p class="es-fine-spec-key hp-ink">{{ $panelName }}</p>
+                                    <p class="hp-muted es-fine-mono es-fine-small">{{ $panelStates }}</p>
                                 </div>
-                                <p class="es-fine-muted es-fine-small">{{ $panelEffect }}</p>
+                                <p class="hp-muted es-fine-small">{{ $panelEffect }}</p>
                             </div>
                         @endforeach
                     </div>
 
-                    <p class="es-fine-muted es-fine-small es-fine-measure mt-4">
+                    <p class="hp-muted es-fine-small es-fine-measure mt-4">
                         Where to find it: the panel appears on a schedule's public pages, its calendar and its event pages, and only where that schedule has switched it on, under Advanced settings when editing a schedule. It is off until somebody turns it on, and it carries a link straight back to this page.
-                        <a class="es-fine-link" href="{{ marketing_url('/docs/creating-schedules#settings-advanced') }}">The setting is documented here.</a>
+                        <a class="hp-link" href="{{ marketing_url('/docs/creating-schedules#settings-advanced') }}">The setting is documented here.</a>
                     </p>
 
                     <details class="es-fine-disclose mt-4">
-                        <summary class="es-fine-ink">
-                            <svg class="es-fine-caret es-fine-accent h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <summary class="hp-ink">
+                            <svg class="es-fine-caret hp-accent h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                             </svg>
                             Where those choices are kept
                         </summary>
-                        <div class="es-fine-small es-fine-muted es-fine-measure px-4 pb-4">
+                        <div class="es-fine-small hp-muted es-fine-measure px-4 pb-4">
                             <p>
                                 Your choices live in your own browser, on that one device, and are read back on your next visit. They are not sent to us and not attached to your account, so a shared or borrowed computer keeps its own settings rather than inheriting yours.
                             </p>
@@ -783,25 +625,25 @@
                         </div>
                     </details>
 
-                    <h3 class="es-fine-ink mb-3 mt-9 text-lg font-bold">Structure, keyboard and focus</h3>
-                    <p class="es-fine-muted es-fine-small es-fine-measure mb-4">
+                    <h3 class="hp-ink mb-3 mt-9 text-lg font-bold">Structure, keyboard and focus</h3>
+                    <p class="hp-muted es-fine-small es-fine-measure mb-4">
                         Four of those measures are true of this page, right now, and you can check every one without taking our word for it.
                     </p>
-                    <ul class="es-fine-muted es-fine-small es-fine-measure space-y-2.5">
+                    <ul class="hp-muted es-fine-small es-fine-measure space-y-2.5">
                         <li class="flex gap-2.5">
-                            <span class="es-fine-accent es-fine-mono flex-none font-bold" aria-hidden="true">01</span>
+                            <span class="hp-accent es-fine-mono flex-none font-bold" aria-hidden="true">01</span>
                             <span>Press Tab from the top and the first thing you reach is a skip link that jumps the whole navigation and lands on the page itself.</span>
                         </li>
                         <li class="flex gap-2.5">
-                            <span class="es-fine-accent es-fine-mono flex-none font-bold" aria-hidden="true">02</span>
+                            <span class="hp-accent es-fine-mono flex-none font-bold" aria-hidden="true">02</span>
                             <span>Keep going and focus is drawn rather than implied: a three pixel outline, held three pixels clear of whatever it is around.</span>
                         </li>
                         <li class="flex gap-2.5">
-                            <span class="es-fine-accent es-fine-mono flex-none font-bold" aria-hidden="true">03</span>
+                            <span class="hp-accent es-fine-mono flex-none font-bold" aria-hidden="true">03</span>
                             <span>Links are underlined, so nothing here is identified by colour alone, and the contents list above is a real ordered list of real anchors.</span>
                         </li>
                         <li class="flex gap-2.5">
-                            <span class="es-fine-accent es-fine-mono flex-none font-bold" aria-hidden="true">04</span>
+                            <span class="hp-accent es-fine-mono flex-none font-bold" aria-hidden="true">04</span>
                             <span>Nothing in this statement is set below thirteen pixels, the clauses are one heading each in order, and the schedule of limitations further down is marked up as a table with real row and column headers, because it is a record.</span>
                         </li>
                     </ul>
@@ -812,19 +654,19 @@
                          conservative. Measured 6.14 light (the link blue on paper)
                          and 6.74 dark (muted ink on the subsurface). Re-measure them
                          if the palette in the style block above ever changes. --}}
-                    <p class="es-fine-muted es-fine-small es-fine-measure mt-6">
+                    <p class="hp-muted es-fine-small es-fine-measure mt-6">
                         And the contrast is measured rather than assumed. Every piece of text here was checked against whatever is painted behind it, in both colour schemes, and the weakest pairing on the page still clears the standard by a wide margin.
                     </p>
                     <div class="mt-3 flex flex-wrap gap-2">
-                        <span class="es-fine-stamp es-fine-mono es-fine-ink">
+                        <span class="es-fine-stamp es-fine-mono hp-ink">
                             <span class="es-fine-label">Lowest, light</span>
                             <span>6.1 : 1</span>
                         </span>
-                        <span class="es-fine-stamp es-fine-mono es-fine-ink">
+                        <span class="es-fine-stamp es-fine-mono hp-ink">
                             <span class="es-fine-label">Lowest, dark</span>
                             <span>6.7 : 1</span>
                         </span>
-                        <span class="es-fine-stamp es-fine-mono es-fine-ink">
+                        <span class="es-fine-stamp es-fine-mono hp-ink">
                             <span class="es-fine-label">AA asks</span>
                             <span>4.5 : 1</span>
                         </span>
@@ -834,15 +676,15 @@
                 <!-- 05 Third-party content and services -->
                 <section id="third-party" class="es-fine-clause scroll-mt-24" aria-labelledby="third-party-h" data-reveal>
                     <span class="es-fine-num" aria-hidden="true">{{ $clauseNum('third-party') }}</span>
-                    <h2 id="third-party-h" class="es-fine-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['third-party'] }}</h2>
-                    <p class="es-fine-muted es-fine-measure">{{ __('accessibility.section_third_party_body') }}</p>
+                    <h2 id="third-party-h" class="hp-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['third-party'] }}</h2>
+                    <p class="hp-muted es-fine-measure">{{ __('accessibility.section_third_party_body') }}</p>
                 </section>
 
                 <!-- 06 Known limitations, as a schedule -->
                 <section id="limitations" class="es-fine-clause scroll-mt-24" aria-labelledby="limitations-h" data-reveal>
                     <span class="es-fine-num" aria-hidden="true">{{ $clauseNum('limitations') }}</span>
-                    <h2 id="limitations-h" class="es-fine-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['limitations'] }}</h2>
-                    <p class="es-fine-muted es-fine-measure mb-6">
+                    <h2 id="limitations-h" class="hp-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['limitations'] }}</h2>
+                    <p class="hp-muted es-fine-measure mb-6">
                         A declaration is only worth reading if it admits something. These are the areas we know are behind, and they are set out as a record rather than a paragraph so you can find yours quickly.
                     </p>
 
@@ -862,32 +704,32 @@
                             <tbody>
                                 @foreach ($gapRows as [$gapArea, $gapText])
                                     <tr>
-                                        <th scope="row" class="es-fine-ink">{{ $gapArea }}</th>
-                                        <td class="es-fine-muted es-fine-small">{{ $gapText }}</td>
+                                        <th scope="row" class="hp-ink">{{ $gapArea }}</th>
+                                        <td class="hp-muted es-fine-small">{{ $gapText }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
-                    <p class="es-fine-muted es-fine-small es-fine-measure mt-4">{{ __('accessibility.audit_backlog_note') }}</p>
+                    <p class="hp-muted es-fine-small es-fine-measure mt-4">{{ __('accessibility.audit_backlog_note') }}</p>
                 </section>
 
                 <!-- 07 Feedback and requests -->
                 <section id="feedback" class="es-fine-clause scroll-mt-24" aria-labelledby="feedback-h" data-reveal>
                     <span class="es-fine-num" aria-hidden="true">{{ $clauseNum('feedback') }}</span>
-                    <h2 id="feedback-h" class="es-fine-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['feedback'] }}</h2>
-                    <p class="es-fine-muted es-fine-measure">{{ __('accessibility.section_feedback_body', ['email' => $a11yEmail, 'sla' => $a11ySla]) }}</p>
+                    <h2 id="feedback-h" class="hp-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['feedback'] }}</h2>
+                    <p class="hp-muted es-fine-measure">{{ __('accessibility.section_feedback_body', ['email' => $a11yEmail, 'sla' => $a11ySla]) }}</p>
                     <p class="es-fine-measure mt-4">
-                        <a class="es-fine-link es-fine-mono" href="mailto:{{ $a11yEmail }}?subject={{ $a11ySubject }}">{{ $a11yEmail }}</a>
+                        <a class="hp-link es-fine-mono" href="mailto:{{ $a11yEmail }}?subject={{ $a11ySubject }}">{{ $a11yEmail }}</a>
                     </p>
                 </section>
 
                 <!-- 08 Updates -->
                 <section id="updates" class="es-fine-clause scroll-mt-24" aria-labelledby="updates-h" data-reveal>
                     <span class="es-fine-num" aria-hidden="true">{{ $clauseNum('updates') }}</span>
-                    <h2 id="updates-h" class="es-fine-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['updates'] }}</h2>
-                    <p class="es-fine-muted es-fine-measure">{{ __('accessibility.section_updates_body', ['date' => $a11yReviewed]) }}</p>
-                    <p class="es-fine-stamp es-fine-mono es-fine-ink mt-5">
+                    <h2 id="updates-h" class="hp-ink mb-3 text-2xl font-bold tracking-tight">{{ $clauses['updates'] }}</h2>
+                    <p class="hp-muted es-fine-measure">{{ __('accessibility.section_updates_body', ['date' => $a11yReviewed]) }}</p>
+                    <p class="es-fine-stamp es-fine-mono hp-ink mt-5">
                         <span class="es-fine-label">Last reviewed</span>
                         <span>{{ $a11yReviewed }}</span>
                     </p>
@@ -903,11 +745,11 @@
     <section class="es-fine-page px-2 pb-16 pt-8 sm:px-4 lg:pb-24" aria-labelledby="es-fine-report-h">
         <div class="mx-auto max-w-4xl">
             <div class="es-fine-finale px-6 py-12 sm:px-10 lg:py-16" data-reveal="panel">
-                <p class="mb-4"><span class="es-fine-tag">Undertaking</span></p>
-                <h2 id="es-fine-report-h" class="es-balance es-fine-ink es-fine-measure mb-4 text-3xl font-black tracking-tight md:text-4xl">
+                <p class="mb-4"><span class="hp-label">Undertaking</span></p>
+                <h2 id="es-fine-report-h" class="es-balance hp-ink es-fine-measure mb-4 text-3xl font-black tracking-tight md:text-4xl">
                     If you hit a wall here, we would rather know than not.
                 </h2>
-                <p class="es-fine-muted es-fine-measure mb-6">
+                <p class="hp-muted es-fine-measure mb-6">
                     A barrier is far easier to fix when somebody says where it was. Three lines is enough, and it does not have to be tidy.
                 </p>
 
@@ -918,13 +760,13 @@
                 <dl class="es-fine-spec es-fine-spec-inset mb-6">
                     @foreach ($reportRows as [$reportKey, $reportVal])
                         <div class="es-fine-spec-row">
-                            <dt class="es-fine-spec-key es-fine-ink">{{ $reportKey }}</dt>
-                            <dd class="es-fine-muted es-fine-small">{{ $reportVal }}</dd>
+                            <dt class="es-fine-spec-key hp-ink">{{ $reportKey }}</dt>
+                            <dd class="hp-muted es-fine-small">{{ $reportVal }}</dd>
                         </div>
                     @endforeach
                 </dl>
 
-                <p class="es-fine-stamp es-fine-mono es-fine-ink mb-8">
+                <p class="es-fine-stamp es-fine-mono hp-ink mb-8">
                     <span class="es-fine-label">Response target</span>
                     <span>{{ $a11ySla }} business days</span>
                 </p>
@@ -933,7 +775,7 @@
                     <a href="{{ marketing_url('/contact') }}" class="es-fine-btn2 inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 font-semibold">
                         Use the contact form
                     </a>
-                    <a href="mailto:{{ $a11yEmail }}?subject={{ $a11ySubject }}" class="es-fine-btn group inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 font-semibold">
+                    <a href="mailto:{{ $a11yEmail }}?subject={{ $a11ySubject }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 font-semibold">
                         Email {{ $a11yEmail }}
                         <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -943,7 +785,7 @@
 
                 {{-- The foot: the instrument closes on the register it opened
                      with, under the hairline a printed statement closes on. --}}
-                <div class="es-fine-foot es-fine-muted es-fine-mono es-fine-small">
+                <div class="es-fine-foot hp-muted es-fine-mono es-fine-small">
                     {{ __('accessibility.company_lead') }} &middot; {{ $a11yStandard }} &middot; last reviewed {{ $a11yReviewed }}
                 </div>
             </div>
@@ -955,15 +797,15 @@
     <!-- ============================================================ -->
     <section class="es-fine-page border-t py-16" style="border-color: var(--es-fine-rule-soft);" aria-labelledby="es-fine-related-h">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <p class="mb-2"><span class="es-fine-tag">The set</span></p>
-            <h2 id="es-fine-related-h" class="es-fine-ink mb-8 text-2xl font-bold tracking-tight md:text-3xl">The rest of the paperwork</h2>
+            <p class="mb-2"><span class="hp-label">The set</span></p>
+            <h2 id="es-fine-related-h" class="hp-ink mb-8 text-2xl font-bold tracking-tight md:text-3xl">The rest of the paperwork</h2>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group="70">
                 @foreach ($related as [$relHref, $relTitle, $relBlurb])
                     <a href="{{ marketing_url($relHref) }}" class="es-fine-rel group flex flex-col p-5" data-reveal>
-                        <h3 class="es-fine-ink mb-2 text-base font-semibold">{{ $relTitle }}</h3>
-                        <p class="es-fine-muted es-fine-small mb-4 flex-1">{{ $relBlurb }}</p>
-                        <span class="es-fine-accent es-fine-small mt-auto inline-flex items-center gap-1 font-semibold">
+                        <h3 class="hp-ink mb-2 text-base font-semibold">{{ $relTitle }}</h3>
+                        <p class="hp-muted es-fine-small mb-4 flex-1">{{ $relBlurb }}</p>
+                        <span class="hp-accent es-fine-small mt-auto inline-flex items-center gap-1 font-semibold">
                             Read
                             <svg aria-hidden="true" class="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />

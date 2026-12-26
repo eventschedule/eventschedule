@@ -34,90 +34,22 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Search "The Lookup" styles.
-
-           THE CONCEPT IS A PRINTED CROSS-REFERENCE TABLE. You arrive
-           with a word; the table has columns; the cell where your word
-           crosses a column is a real record somebody published. That is
-           also the product argument, in one sentence: a lookup can only
-           ever return what has been published, publishing is free, and
-           so an empty cell is an invitation rather than a dead end.
-
-           The devices, all of them the same grammar:
-             1. THE CROSSING - the search field sits at the meeting of a
-                row rule and a column rule, inside a ticked plate with
-                corner marks and a monospace readout of q.
-             2. THE CROSS-REFERENCE TABLE - a real <table> of what a
-                query is actually matched against, filled cells for a
-                hit and hollow dashed cells for a miss. Taken from
-                MarketingController::search(), not invented: subdomain
-                is a starts-with, name / city / short_description are
-                contains, and an event is matched on its own name and
-                short_description only.
-             3. THE EMPTY CELL - the zero-result and too-short states
-                are drawn as an unfilled cell of the same table, which
-                is where the create-a-schedule offer belongs. The
-                finale is the last unfilled cell: the hero's plate
-                again, comb and stub and crop marks included, but
-                drawn over the band instead of filled, because that
-                one is still waiting for the reader.
-             4. THE REGISTER MARKS - section marks are index tabs: an
-                accent rule, a monospace label, a dashed leader.
-
-           NOT A CARD CATALOGUE. /for-libraries owns "The Catalog": the
-           manila catalogue card, the date-due slip and the oak drawer,
-           pinned identical in both colour modes. Nothing here is a
-           card, a drawer or a stamped slip. This page is the printed
-           cross-reference table, and it INVERTS with the colour mode
-           (ink on paper, paper on ink) rather than being a fixed
-           physical object, for the same reason /for-curators inverts
-           its newsprint: a full-bleed page cannot float a cream slab in
-           a dark room. So there is deliberately no pinned band here.
-
-           COLOUR: the page keeps the blue family it was born with,
-           pushed to a deep ledger blue and set on a cool paper. Blue is
-           the instrument colour of a lookup, and it stays away from the
-           bright cyan chrome gradient by never using a cyan stop in
-           text. Measured, foreground on ground:
-             #101725 ink        16.55 on paper #f3f6fb, 17.93 on #ffffff
-             #4b5567 muted       6.94 on paper, 7.51 on #ffffff
-             #1d4ed8 accent      6.19 on paper, 6.70 on #ffffff
-             #ffffff on #1d4ed8  6.70 (the light-mode button)
-             #e8eef8 ink        16.89 on ground #080b12, 15.81 on card
-             #9aa6ba muted       8.00 on ground, 7.49 on card
-             #93c5fd accent     10.91 on ground, 10.22 on card
-             #101725 on #93c5fd  9.94 (the dark-mode button)
-             band: #e8eef8 13.51 / #9aa6ba 6.40 / #93c5fd 8.74 on the
-             band card #1b2332, and better on the band grounds
-             (#101828 -> #0b1220 -> #05080d).
-           NEVER text-gray-500 here: 4.83 on pure white is only ~4.4 on
-           this cool paper. Muted ink is .es-look-muted.
-
-           NO ARBITRARY TAILWIND VALUES in this page's markup. The
-           marketing bundle is only rebuilt on a real build, so a class
-           like rounded-[2rem] or text-[0.7rem] silently does nothing.
-           Every colour, radius and odd size below is a real rule here.
-           ============================================================== */
-
-        #es-look-page {
+        #hp {
             --esl-paper: #f3f6fb;
             --esl-alt: #eef2f9;
             --esl-card: #ffffff;
             --esl-ink: #101725;
             --esl-muted: #4b5567;
-            --esl-accent: #1d4ed8;
+            --esl-accent: #1f50dc;
             --esl-rule: rgba(16, 23, 37, 0.13);
             --esl-rule-soft: rgba(16, 23, 37, 0.07);
             --esl-rule-strong: rgba(16, 23, 37, 0.26);
-            --esl-wash: rgba(29, 78, 216, 0.07);
-            background-color: var(--esl-paper);
-            color: var(--esl-ink);
+            --esl-wash: rgba(31, 80, 220, 0.07);
         }
-        .dark #es-look-page {
+        .dark #hp {
             --esl-paper: #080b12;
             --esl-alt: #0b0f18;
-            --esl-card: #11141b;
+            --esl-card: #161e34;
             --esl-ink: #e8eef8;
             --esl-muted: #9aa6ba;
             --esl-accent: #93c5fd;
@@ -126,11 +58,6 @@
             --esl-rule-strong: rgba(232, 238, 248, 0.3);
             --esl-wash: rgba(147, 197, 253, 0.1);
         }
-
-        /* --- Ink --- */
-        .es-look-ink { color: var(--esl-ink); }
-        .es-look-muted { color: var(--esl-muted); }
-        .es-look-accent { color: var(--esl-accent); }
         .es-look-alt { background-color: var(--esl-alt); }
         .es-look-hr { border-top: 1px solid var(--esl-rule); }
         .es-look-fine { font-size: 0.72rem; line-height: 1.55; }
@@ -138,15 +65,6 @@
         .es-look-mono {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-variant-numeric: tabular-nums;
-        }
-
-        /* --- Register marks: an accent rule, a label, a dashed leader --- */
-        .es-look-tag {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
-            color: var(--esl-muted);
         }
         .es-look-mark {
             display: inline-flex;
@@ -156,8 +74,6 @@
             font-variant-numeric: tabular-nums;
             font-size: 0.72rem;
             font-weight: 800;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
             color: var(--esl-muted);
         }
         .es-look-mark::before {
@@ -171,13 +87,6 @@
             content: "";
             width: 3rem;
             border-top: 1px dashed var(--esl-rule-strong);
-        }
-
-        /* --- Surfaces --- */
-        .es-look-card {
-            background-color: var(--esl-card);
-            border: 1px solid var(--esl-rule);
-            border-radius: 1rem;
         }
         .es-look-plate {
             position: relative;
@@ -242,6 +151,7 @@
             font-size: 0.72rem;
             font-weight: 600;
         }
+        .hp-last .es-look-read { color: var(--hp-ink); }
         .es-look-caret {
             display: inline-block;
             width: 0.5rem;
@@ -282,21 +192,9 @@
         .es-look-field:focus {
             outline: none;
             border-color: var(--esl-accent);
-            box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.18);
+            box-shadow: 0 0 0 4px rgba(31, 80, 220, 0.18);
         }
         .dark .es-look-field:focus { box-shadow: 0 0 0 4px rgba(147, 197, 253, 0.22); }
-
-        .es-look-btn {
-            background-color: #1d4ed8;
-            color: #ffffff;
-            border-radius: 0.85rem;
-            box-shadow: 0 18px 36px -18px rgba(29, 78, 216, 0.6);
-        }
-        .es-look-btn:hover { background-color: #1740b8; }
-        .dark .es-look-btn { background-color: #93c5fd; color: #101725; }
-        .dark .es-look-btn:hover { background-color: #bfd6f7; }
-        .es-look-band .es-look-btn { background-color: #93c5fd; color: #101725; }
-        .es-look-band .es-look-btn:hover { background-color: #bfd6f7; }
 
         .es-look-chip {
             display: inline-flex;
@@ -334,8 +232,6 @@
             border-radius: 0.25rem;
             font-size: 0.62rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
             border: 1px solid var(--esl-accent);
             color: var(--esl-accent);
         }
@@ -357,8 +253,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.68rem;
             font-weight: 800;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
             color: var(--esl-muted);
         }
         .es-look-hit,
@@ -390,14 +284,8 @@
             border-radius: 1.35rem;
             background-image: repeating-linear-gradient(135deg, var(--esl-rule-soft) 0 6px, transparent 6px 15px);
         }
-
-        /* --- Result rows --- */
-        .es-look-hover { transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease; }
-        .es-look-hover:hover { border-color: var(--esl-accent); }
-        .es-look-hover:hover .es-look-hover-title,
-        .es-look-hover:hover .es-look-hover-arrow { color: var(--esl-accent); }
         .es-look-avatar {
-            background-color: #1d4ed8;
+            background-color: #1f50dc;
             color: #ffffff;
         }
         .es-look-meta {
@@ -407,12 +295,29 @@
             font-size: 0.8rem;
             color: var(--esl-muted);
         }
+        /* The finale's cell is DRAWN, not filled: same comb, stub and crop marks as
+           the hero's, but the ground shows through, because this is the one cell on
+           the page still waiting for somebody to write in it. */
+        .hp-night .es-look-plate {
+            background-color: transparent;
+            box-shadow: none;
+        }
 
-        /* --- The fixed-dark band. Not a physical object: it is the ledger's
-               reverse, dark in both colour modes because it is the list of
-               what the index never returns. --- */
-        .es-look-band {
-            --esl-card: #1b2332;
+        /* --- Shared-system recolours (brand blue by default) --- */
+        .es-hero .es-spot {
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.12), transparent 60%);
+        }
+        .dark .es-hero .es-spot {
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(147, 197, 253, 0.1), transparent 60%);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .es-look-caret { animation: none !important; opacity: 1; }
+        }
+        #hp .hp-night {
+            --esl-paper: #080b12;
+            --esl-alt: #0b0f18;
+            --esl-card: #161e34;
             --esl-ink: #e8eef8;
             --esl-muted: #9aa6ba;
             --esl-accent: #93c5fd;
@@ -420,66 +325,6 @@
             --esl-rule-soft: rgba(232, 238, 248, 0.08);
             --esl-rule-strong: rgba(232, 238, 248, 0.3);
             --esl-wash: rgba(147, 197, 253, 0.1);
-            /* currentColor has to be pinned too, or anything inside the band that
-               inherits it (the zero-width edges of the crop marks, a stroke="currentColor"
-               icon without its own class) still flips with the colour mode. */
-            color: var(--esl-ink);
-            border-radius: 2rem;
-            background-color: #0b1220;
-            background-image: radial-gradient(120% 100% at 50% 0%, #101828 0%, #0b1220 55%, #05080d 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(232, 238, 248, 0.05);
-        }
-        /* Shared classes that flip themselves with the colour mode: pin them so
-           the band reads the same with .dark on and off. */
-        .es-look-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(232, 238, 248, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(232, 238, 248, 0.05) 1px, transparent 1px);
-        }
-        .es-look-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-look-band .es-claim:focus-within {
-            border-color: rgba(147, 197, 253, 0.75);
-            box-shadow: 0 0 0 4px rgba(147, 197, 253, 0.22);
-        }
-        /* The finale's cell is DRAWN, not filled: same comb, stub and crop marks as
-           the hero's, but the ground shows through, because this is the one cell on
-           the page still waiting for somebody to write in it. */
-        .es-look-band .es-look-plate {
-            background-color: transparent;
-            box-shadow: none;
-        }
-
-        /* --- Links --- */
-        .es-look-link { color: var(--esl-accent); }
-        .es-look-link:hover { color: var(--esl-ink); }
-
-        /* --- Shared-system recolours (brand blue by default) --- */
-        .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(29, 78, 216, 0.12), transparent 60%);
-        }
-        .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(147, 197, 253, 0.1), transparent 60%);
-        }
-        .es-dot:hover .es-dot-pip { background-color: rgba(29, 78, 216, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(147, 197, 253, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #1d4ed8; }
-        .dark .es-dot.is-active .es-dot-pip { background: #93c5fd; }
-
-        /* --- Focus rings. No border-radius here: setting it would change the
-               element's own shape on focus, and outlines already follow it. --- */
-        #es-look-page a:focus-visible,
-        #es-look-page summary:focus-visible,
-        #es-look-page button:focus-visible {
-            outline: 2px solid var(--esl-accent);
-            outline-offset: 3px;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .es-look-caret { animation: none !important; opacity: 1; }
-            .es-look-hover { transition: none !important; }
         }
     </style>
 
@@ -545,26 +390,14 @@
     <!-- 1. Hero: the crossing                                        -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero noise relative overflow-hidden py-16 sm:py-20">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 25% 68%, rgba(29, 78, 216, 0.22), rgba(29, 78, 216, 0) 65%);"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 76% 30%, rgba(37, 99, 235, 0.18), rgba(37, 99, 235, 0) 65%);"></div>
-            <div class="es-spot absolute inset-0"></div>
-            <div class="grid-pattern absolute inset-0"></div>
-        </div>
-
         <div class="relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-            <div class="es-fade-up es-d-1 glass mb-7 inline-flex items-center gap-3 rounded-full px-5 py-2.5">
-                <svg aria-hidden="true" class="es-look-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-                <span class="es-look-muted text-sm font-medium tracking-wide">{{ __('messages.discover') }}</span>
-            </div>
+            <p class="es-fade-up es-d-1 hp-label mb-7">{{ __('messages.discover') }}</p>
 
-            <h1 class="es-balance es-fade-up es-d-2 es-look-ink mb-5 text-4xl font-black leading-tight tracking-tight sm:text-6xl">
+            <h1 class="es-balance es-fade-up es-d-2 hp-ink mb-5 text-4xl font-black leading-tight tracking-tight sm:text-6xl">
                 {{ __('messages.find_schedules_and_events') }}
             </h1>
 
-            <p class="es-fade-up es-d-3 es-look-muted mx-auto mb-10 max-w-2xl text-lg sm:text-xl">
+            <p class="es-fade-up es-d-3 hp-muted mx-auto mb-10 max-w-2xl text-lg sm:text-xl">
                 {{ __('messages.search_page_subtitle') }}
             </p>
 
@@ -576,7 +409,7 @@
                 <div class="es-look-stubrow">
                     <span class="es-look-stub es-look-mono" aria-hidden="true">q</span>
                     <div class="flex flex-1 flex-wrap items-center justify-between gap-3 px-4 py-3">
-                        <span class="es-look-tag">The lookup</span>
+                        <span class="hp-label">The lookup</span>
                         <span class="es-look-read">
                             @if($query)
                                 q = "{{ $query }}"
@@ -592,7 +425,7 @@
                         <label for="es-look-q" class="sr-only">{{ __('messages.search') }}</label>
                         <div class="flex flex-col gap-3 sm:flex-row">
                             <div class="relative flex-1">
-                                <svg aria-hidden="true" class="es-look-muted absolute top-1/2 h-5 w-5 -translate-y-1/2 ltr:left-4 rtl:right-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg aria-hidden="true" class="hp-muted absolute top-1/2 h-5 w-5 -translate-y-1/2 ltr:left-4 rtl:right-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                 </svg>
                                 <input
@@ -605,22 +438,22 @@
                                     autofocus
                                 >
                             </div>
-                            <button type="submit" class="es-look-btn px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5">
+                            <button type="submit" class="hp-cta px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5">
                                 {{ __('messages.search') }}
                             </button>
                         </div>
                     </form>
 
                     <div class="mt-5 flex flex-wrap items-center gap-2">
-                        <span class="es-look-tag ltr:mr-1 rtl:ml-1">Try</span>
+                        <span class="hp-label ltr:mr-1 rtl:ml-1">Try</span>
                         @foreach($starters as $starter)
                             <a href="{{ marketing_url('/search?q=' . urlencode($starter)) }}" class="es-look-chip es-look-mono">{{ $starter }}</a>
                         @endforeach
                     </div>
 
-                    <p class="es-look-muted es-look-fine es-look-hr mt-5 pt-4">
+                    <p class="hp-muted es-look-fine es-look-hr mt-5 pt-4">
                         Two characters minimum. A lookup returns up to twelve schedules, alphabetically, and up to twelve upcoming events, soonest first, favouring a spread of schedules.
-                        Would you rather read across everything that is on? <a href="{{ marketing_url('/browse') }}" class="es-look-link font-semibold hover:underline">Browse events</a>.
+                        Would you rather read across everything that is on? <a href="{{ marketing_url('/browse') }}" class="hp-link font-semibold hover:underline">Browse events</a>.
                     </p>
                 </div>
             </div>
@@ -649,7 +482,7 @@
             {{-- Schedules Results --}}
             <div class="mb-16">
                 <div class="flex items-center gap-3 mb-8">
-                    <h2 class="es-look-ink text-2xl font-black tracking-tight">{{ __('messages.schedules') }}</h2>
+                    <h2 class="hp-ink text-2xl font-black tracking-tight">{{ __('messages.schedules') }}</h2>
                     <span class="es-look-pill">{{ $schedules->count() }}</span>
                 </div>
 
@@ -657,7 +490,7 @@
                     @foreach($schedules as $schedule)
                     @php $scheduleUrl = $schedule->getGuestUrl(); @endphp
                     @if($scheduleUrl)
-                    <a href="{{ $scheduleUrl }}" target="_blank" rel="noopener" class="es-look-card es-look-hover group flex flex-col overflow-hidden hover:-translate-y-1 hover:shadow-lg">
+                    <a href="{{ $scheduleUrl }}" target="_blank" rel="noopener" class="hp-tile hp-lift group flex flex-col overflow-hidden hover:-translate-y-1 hover:shadow-lg">
                         <div class="flex flex-1 flex-col p-6">
                             <div class="mb-4 flex items-center gap-4">
                                 @if($schedule->profile_image_url)
@@ -668,14 +501,14 @@
                                     </div>
                                 @endif
                                 <div class="min-w-0 flex-1">
-                                    <h3 class="es-look-hover-title es-look-ink truncate text-lg font-bold transition-colors">{{ $schedule->name }}</h3>
+                                    <h3 class="hp-lift-title hp-ink truncate text-lg font-bold transition-colors">{{ $schedule->name }}</h3>
                                     @if($schedule->city)
-                                        <p class="es-look-muted truncate text-sm">{{ $schedule->city }}</p>
+                                        <p class="hp-muted truncate text-sm">{{ $schedule->city }}</p>
                                     @endif
                                 </div>
                             </div>
                             @if($schedule->short_description)
-                                <p class="es-look-muted mb-4 line-clamp-2 text-sm">{{ $schedule->short_description }}</p>
+                                <p class="hp-muted mb-4 line-clamp-2 text-sm">{{ $schedule->short_description }}</p>
                             @endif
                             @if($schedule->type)
                                 <div class="mt-auto">
@@ -694,7 +527,7 @@
             {{-- Events Results --}}
             <div class="mb-16">
                 <div class="flex items-center gap-3 mb-8">
-                    <h2 class="es-look-ink text-2xl font-black tracking-tight">{{ __('messages.upcoming_events') }}</h2>
+                    <h2 class="hp-ink text-2xl font-black tracking-tight">{{ __('messages.upcoming_events') }}</h2>
                     <span class="es-look-pill">{{ $events->count() }}</span>
                 </div>
 
@@ -702,11 +535,11 @@
                     @foreach($events as $event)
                     @php $eventUrl = $event->getGuestUrl(); @endphp
                     @if($eventUrl)
-                    <a href="{{ $eventUrl }}" target="_blank" rel="noopener" class="es-look-card es-look-hover group flex flex-col overflow-hidden hover:-translate-y-1 hover:shadow-lg">
+                    <a href="{{ $eventUrl }}" target="_blank" rel="noopener" class="hp-tile hp-lift group flex flex-col overflow-hidden hover:-translate-y-1 hover:shadow-lg">
                         <div class="flex flex-1 flex-col p-6">
-                            <h3 class="es-look-hover-title es-look-ink mb-2 text-lg font-bold transition-colors">{{ $event->name }}</h3>
+                            <h3 class="hp-lift-title hp-ink mb-2 text-lg font-bold transition-colors">{{ $event->name }}</h3>
                             @if($event->short_description)
-                                <p class="es-look-muted mb-4 line-clamp-2 text-sm">{{ $event->short_description }}</p>
+                                <p class="hp-muted mb-4 line-clamp-2 text-sm">{{ $event->short_description }}</p>
                             @endif
                             <div class="mt-auto flex flex-col gap-2">
                                 @if($event->starts_at)
@@ -748,18 +581,18 @@
                  never by a redirect. Matched on name, blurb, schedule, venue and city. --}}
             <div class="mb-16">
                 <div class="flex items-center gap-3 mb-3">
-                    <h2 class="es-look-ink text-2xl font-black tracking-tight">{{ __('messages.federation_browse_heading') }}</h2>
+                    <h2 class="hp-ink text-2xl font-black tracking-tight">{{ __('messages.federation_browse_heading') }}</h2>
                     <span class="es-look-pill">{{ count($networkCards) }}</span>
                 </div>
-                <p class="es-look-muted mb-8 text-sm">{{ __('messages.federation_browse_intro') }}</p>
+                <p class="hp-muted mb-8 text-sm">{{ __('messages.federation_browse_intro') }}</p>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     @foreach($networkCards as $card)
-                    <a href="{{ $card['url'] }}" target="_blank" rel="noopener" data-federated-click="{{ $card['hash'] }}" class="es-look-card es-look-hover group flex flex-col overflow-hidden hover:-translate-y-1 hover:shadow-lg">
+                    <a href="{{ $card['url'] }}" target="_blank" rel="noopener" data-federated-click="{{ $card['hash'] }}" class="hp-tile hp-lift group flex flex-col overflow-hidden hover:-translate-y-1 hover:shadow-lg">
                         <div class="flex flex-1 flex-col p-6">
-                            <h3 class="es-look-hover-title es-look-ink mb-2 text-lg font-bold transition-colors"><bdi>{{ $card['name'] }}</bdi></h3>
+                            <h3 class="hp-lift-title hp-ink mb-2 text-lg font-bold transition-colors"><bdi>{{ $card['name'] }}</bdi></h3>
                             @if($card['blurb'])
-                                <p class="es-look-muted mb-4 line-clamp-2 text-sm"><bdi>{{ $card['blurb'] }}</bdi></p>
+                                <p class="hp-muted mb-4 line-clamp-2 text-sm"><bdi>{{ $card['blurb'] }}</bdi></p>
                             @endif
                             <div class="mt-auto flex flex-col gap-2">
                                 @if($card['when'])
@@ -799,11 +632,11 @@
             @if(!$searched)
             {{-- Query too short: an unfilled cell, and what to put in it --}}
             <div class="es-look-slot mx-auto max-w-2xl p-8 text-center sm:p-10">
-                <span class="es-look-tag">Two characters</span>
-                <p class="es-look-ink mt-4 text-xl font-bold">
+                <span class="hp-label">Two characters</span>
+                <p class="hp-ink mt-4 text-xl font-bold">
                     {{ __('messages.search_min_length') }}
                 </p>
-                <p class="es-look-muted mt-3 text-sm">
+                <p class="hp-muted mt-3 text-sm">
                     A single letter would cross every column at once. Two is enough to aim.
                 </p>
                 <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
@@ -816,41 +649,41 @@
             {{-- No Results: the empty cell, which is the offer --}}
             <div class="es-look-slot mx-auto max-w-3xl p-8 sm:p-12">
                 <div class="text-center">
-                    <span class="es-look-tag">Empty cell</span>
-                    <h2 class="es-look-ink es-balance mt-4 text-3xl font-black tracking-tight">{{ __('messages.no_results_found') }}</h2>
-                    <p class="es-look-muted mx-auto mt-4 max-w-xl">
+                    <span class="hp-label">Empty cell</span>
+                    <h2 class="hp-ink es-balance mt-4 text-3xl font-black tracking-tight">{{ __('messages.no_results_found') }}</h2>
+                    <p class="hp-muted mx-auto mt-4 max-w-xl">
                         {{ __('messages.no_results_message', ['query' => $query]) }}
                     </p>
                 </div>
 
                 <div class="es-look-hr mt-8 grid gap-6 pt-8 sm:grid-cols-2">
                     <div>
-                        <p class="es-look-tag mb-3">Three things to try</p>
-                        <ul class="es-look-muted space-y-3 text-sm">
+                        <p class="hp-label mb-3">Three things to try</p>
+                        <ul class="hp-muted space-y-3 text-sm">
                             <li class="flex gap-3">
-                                <span class="es-look-accent es-look-mono flex-none font-bold" aria-hidden="true">01</span>
+                                <span class="hp-accent es-look-mono flex-none font-bold" aria-hidden="true">01</span>
                                 <span>Fewer words. <span class="es-look-quote">{{ \Illuminate\Support\Str::limit($query, 18) }}</span> is matched as one string, not as separate terms.</span>
                             </li>
                             <li class="flex gap-3">
-                                <span class="es-look-accent es-look-mono flex-none font-bold" aria-hidden="true">02</span>
+                                <span class="hp-accent es-look-mono flex-none font-bold" aria-hidden="true">02</span>
                                 <span>A city or a schedule name. Events themselves are only matched on their own name and blurb.</span>
                             </li>
                             <li class="flex gap-3">
-                                <span class="es-look-accent es-look-mono flex-none font-bold" aria-hidden="true">03</span>
+                                <span class="hp-accent es-look-mono flex-none font-bold" aria-hidden="true">03</span>
                                 <span>The web address, from the start, because that match is a starts-with: <span class="es-look-quote">blue</span> finds <span class="es-look-quote">bluenote</span></span>
                             </li>
                         </ul>
                     </div>
                     <div class="flex flex-col">
-                        <p class="es-look-tag mb-3">Or fill the cell yourself</p>
-                        <p class="es-look-muted mb-5 text-sm">
+                        <p class="hp-label mb-3">Or fill the cell yourself</p>
+                        <p class="hp-muted mb-5 text-sm">
                             An index only returns what somebody published. If the thing you were looking for is yours, publishing it takes a schedule, a confirmed email address, and no money at all.
                         </p>
                         <div class="mt-auto flex flex-wrap gap-3">
                             <a href="{{ marketing_url('/browse') }}" class="es-look-chip px-5 py-3 text-base">
                                 Browse what is on
                             </a>
-                            <a href="{{ app_url('/sign_up') }}" class="es-look-btn group inline-flex items-center gap-2 px-6 py-3 text-base font-semibold transition-all duration-200 hover:-translate-y-0.5">
+                            <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center gap-2 px-6 py-3 text-base font-semibold transition-all duration-200 hover:-translate-y-0.5">
                                 {{ __('messages.create_your_schedule') }}
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -874,17 +707,17 @@
                 <div class="mb-5 flex justify-center" data-reveal>
                     <span class="es-look-mark">01 &middot; What it reads</span>
                 </div>
-                <h2 class="es-balance es-look-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
-                    Your word, and the columns it can <span class="es-look-accent">cross.</span>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                    Your word, and the columns it can <span class="hp-accent">cross.</span>
                 </h2>
-                <p class="es-look-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     A lookup is not one search box against one pile of text. Two kinds of record are read, and they are read differently. Filled cell, a hit. Hollow cell, a miss.
                 </p>
             </div>
 
-            <div class="es-look-card overflow-x-auto p-5 sm:p-8" data-reveal="panel">
+            <div class="hp-tile overflow-x-auto p-5 sm:p-8" data-reveal="panel">
                 <table class="es-look-table">
-                    <caption class="es-look-muted es-look-fine mb-4 text-start">
+                    <caption class="hp-muted es-look-fine mb-4 text-start">
                         What a query is matched against, by record type. Public records only.
                     </caption>
                     <thead>
@@ -897,9 +730,9 @@
                     <tbody>
                         @foreach($lookupRows as [$rowQuery, $rowKind, $rowSchedule, $rowScheduleHit, $rowEvent, $rowEventHit])
                             <tr>
-                                <th scope="row" class="es-look-ink align-top font-semibold">
+                                <th scope="row" class="hp-ink align-top font-semibold">
                                     <span class="es-look-quote es-look-fine">{{ $rowQuery }}</span>
-                                    <span class="es-look-muted es-look-fine mt-2 block font-normal">{{ $rowKind }}</span>
+                                    <span class="hp-muted es-look-fine mt-2 block font-normal">{{ $rowKind }}</span>
                                 </th>
                                 <td>
                                     <span class="@if ($rowScheduleHit) es-look-hit @else es-look-miss @endif">{{ $rowSchedule }}</span>
@@ -912,20 +745,20 @@
                     </tbody>
                 </table>
             </div>
-            <p class="es-look-muted es-look-fine mt-3 sm:hidden">The table scrolls sideways.</p>
+            <p class="hp-muted es-look-fine mt-3 sm:hidden">The table scrolls sideways.</p>
 
             <div class="mt-6 grid gap-4 sm:grid-cols-3" data-reveal-group="90">
-                <div class="es-look-card p-5" data-reveal="panel">
-                    <p class="es-look-tag mb-2">Order</p>
-                    <p class="es-look-muted text-sm">Schedules come back alphabetically by name. Events come back soonest first, favouring a spread of schedules, with undated recurring nights after them.</p>
+                <div class="hp-tile p-5" data-reveal="panel">
+                    <p class="hp-label mb-2">Order</p>
+                    <p class="hp-muted text-sm">Schedules come back alphabetically by name. Events come back soonest first, favouring a spread of schedules, with undated recurring nights after them.</p>
                 </div>
-                <div class="es-look-card p-5" data-reveal="panel">
-                    <p class="es-look-tag mb-2">Depth</p>
-                    <p class="es-look-muted text-sm">Twelve of each. A lookup is meant to land you on a record, not to page through a directory.</p>
+                <div class="hp-tile p-5" data-reveal="panel">
+                    <p class="hp-label mb-2">Depth</p>
+                    <p class="hp-muted text-sm">Twelve of each. A lookup is meant to land you on a record, not to page through a directory.</p>
                 </div>
-                <div class="es-look-card p-5" data-reveal="panel">
-                    <p class="es-look-tag mb-2">Scope</p>
-                    <p class="es-look-muted text-sm">Upcoming and recurring events only, and only from schedules that are publicly listed.</p>
+                <div class="hp-tile p-5" data-reveal="panel">
+                    <p class="hp-label mb-2">Scope</p>
+                    <p class="hp-muted text-sm">Upcoming and recurring events only, and only from schedules that are publicly listed.</p>
                 </div>
             </div>
         </div>
@@ -935,7 +768,7 @@
     <!-- 4. What a lookup never returns (fixed-dark band)              -->
     <!-- ============================================================ -->
     <section id="never" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-look-band noise relative overflow-hidden px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div class="hp-night noise relative overflow-hidden px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
@@ -945,41 +778,41 @@
                     <div class="mb-5 flex justify-center" data-reveal>
                         <span class="es-look-mark">02 &middot; The reverse</span>
                     </div>
-                    <h2 class="es-balance es-look-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                        An index is also a promise about <span class="es-look-accent">what stays out.</span>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                        An index is also a promise about <span class="hp-accent">what stays out.</span>
                     </h2>
-                    <p class="es-look-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                         Being findable is a choice you make per event, not a setting you have to keep policing.
                     </p>
                 </div>
 
                 <div class="grid gap-4 md:grid-cols-3" data-reveal-group="110">
-                    <div class="es-look-card p-6" data-reveal="panel">
+                    <div class="hp-tile p-6" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <h3 class="es-look-ink text-lg font-bold">Drafts stay yours</h3>
+                            <h3 class="hp-ink text-lg font-bold">Drafts stay yours</h3>
                             <span class="es-look-plan">Free</span>
                         </div>
-                        <p class="es-look-muted text-sm">An event kept as a draft is visible to you and to nobody else. It is how a season gets built weeks before it is announced, and it is never in this index.</p>
+                        <p class="hp-muted text-sm">An event kept as a draft is visible to you and to nobody else. It is how a season gets built weeks before it is announced, and it is never in this index.</p>
                     </div>
-                    <div class="es-look-card p-6" data-reveal="panel">
+                    <div class="hp-tile p-6" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <h3 class="es-look-ink text-lg font-bold">Unlisted keeps its link</h3>
+                            <h3 class="hp-ink text-lg font-bold">Unlisted keeps its link</h3>
                             <span class="es-look-plan es-look-plan-pro">Enterprise</span>
                         </div>
-                        <p class="es-look-muted text-sm">An unlisted event stays off the schedule and out of the index while its direct link keeps working, with an optional password. Internal is the other Enterprise option: your own members see it, the public never does.</p>
+                        <p class="hp-muted text-sm">An unlisted event stays off the schedule and out of the index while its direct link keeps working, with an optional password. Internal is the other Enterprise option: your own members see it, the public never does.</p>
                     </div>
-                    <div class="es-look-card p-6" data-reveal="panel">
+                    <div class="hp-tile p-6" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <h3 class="es-look-ink text-lg font-bold">Yesterday drops out</h3>
+                            <h3 class="hp-ink text-lg font-bold">Yesterday drops out</h3>
                             <span class="es-look-plan">Free</span>
                         </div>
-                        <p class="es-look-muted text-sm">A finished one-off leaves the index by itself, and a cancelled event leaves it immediately. Nothing has to be tidied up after the night is over.</p>
+                        <p class="hp-muted text-sm">A finished one-off leaves the index by itself, and a cancelled event leaves it immediately. Nothing has to be tidied up after the night is over.</p>
                     </div>
                 </div>
 
-                <p class="es-look-muted mt-10 text-center" data-reveal>
+                <p class="hp-muted mt-10 text-center" data-reveal>
                     Publish it and it is findable. Keep it a draft and it is not.
-                    <a href="{{ marketing_url('/features/private-events') }}" class="es-look-accent inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
+                    <a href="{{ marketing_url('/features/private-events') }}" class="hp-accent inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
                         Private and password-protected events
                         <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                     </a>
@@ -997,10 +830,10 @@
                 <div class="mb-5 flex justify-center" data-reveal>
                     <span class="es-look-mark">03 &middot; Getting listed</span>
                 </div>
-                <h2 class="es-balance es-look-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
-                    Three rows, and you are <span class="es-look-accent">in the table.</span>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                    Three rows, and you are <span class="hp-accent">in the table.</span>
                 </h2>
-                <p class="es-look-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     There is no submission queue and no listing fee. There is a schedule, a confirmed way to reach you, and events that are actually published.
                 </p>
             </div>
@@ -1011,10 +844,10 @@
                     ['02', 'Confirm your email or phone', 'One confirmed contact detail is what puts a schedule into the public index. It is also how somebody who finds you can get an answer.'],
                     ['03', 'Publish public events', 'Upcoming dates and recurring nights arrive in the index alongside the schedule. Anything you are not ready to announce stays a draft.'],
                 ] as [$stepNum, $stepTitle, $stepBody])
-                    <div class="es-look-card p-7" data-reveal="panel">
-                        <div class="es-look-accent es-look-mono mb-3 text-2xl font-black">{{ $stepNum }}</div>
-                        <h3 class="es-look-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
-                        <p class="es-look-muted text-sm leading-relaxed">{{ $stepBody }}</p>
+                    <div class="hp-tile p-7" data-reveal="panel">
+                        <div class="hp-accent es-look-mono mb-3 text-2xl font-black">{{ $stepNum }}</div>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $stepBody }}</p>
                     </div>
                 @endforeach
             </div>
@@ -1030,10 +863,10 @@
                 <div class="mb-5 flex justify-center" data-reveal>
                     <span class="es-look-mark">04 &middot; Free to publish</span>
                 </div>
-                <h2 class="es-balance es-look-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                     Findable is the start of it.
                 </h2>
-                <p class="es-look-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Everything on this row is on the free plan unless it says otherwise.
                 </p>
             </div>
@@ -1041,14 +874,14 @@
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="110">
                 <!-- 1 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-look-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-look-ink text-xl font-bold">One address people can type</h3>
+                                <h3 class="hp-ink text-xl font-bold">One address people can type</h3>
                                 <span class="es-look-plan">Free</span>
                             </div>
-                            <p class="es-look-muted mb-4">Your schedule gets its own web address and a page that reads properly on a phone. Every event on it gets its own page, a downloadable calendar file, and a link preview that carries the event's own image.</p>
-                            <p class="es-look-muted text-sm">There is a QR code for the same address, free on every plan, for the poster in the window or the flyer on the table.</p>
+                            <p class="hp-muted mb-4">Your schedule gets its own web address and a page that reads properly on a phone. Every event on it gets its own page, a downloadable calendar file, and a link preview that carries the event's own image.</p>
+                            <p class="hp-muted text-sm">There is a QR code for the same address, free on every plan, for the poster in the window or the flyer on the table.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1057,13 +890,13 @@
 
                 <!-- 2 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-look-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-look-ink text-xl font-bold">On the site you already have</h3>
+                                <h3 class="hp-ink text-xl font-bold">On the site you already have</h3>
                                 <span class="es-look-plan">Free</span>
                             </div>
-                            <p class="es-look-muted">Embed the calendar on your own website so the same dates appear wherever people look you up.</p>
+                            <p class="hp-muted">Embed the calendar on your own website so the same dates appear wherever people look you up.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1072,13 +905,13 @@
 
                 <!-- 3 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-look-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-look-ink text-xl font-bold">Sync both ways</h3>
+                                <h3 class="hp-ink text-xl font-bold">Sync both ways</h3>
                                 <span class="es-look-plan">Free</span>
                             </div>
-                            <p class="es-look-muted">Two-way sync with {{ outlook_sync_enabled() ? 'Google Calendar, Outlook and CalDAV' : 'Google Calendar and CalDAV' }}, so the calendar you already keep stays the one you keep.</p>
+                            <p class="hp-muted">Two-way sync with {{ outlook_sync_enabled() ? 'Google Calendar, Outlook and CalDAV' : 'Google Calendar and CalDAV' }}, so the calendar you already keep stays the one you keep.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1087,15 +920,15 @@
 
                 <!-- 4 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-look-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-look-ink text-xl font-bold">The people who found you once</h3>
+                                <h3 class="hp-ink text-xl font-bold">The people who found you once</h3>
                                 <span class="es-look-plan">Free</span>
                             </div>
-                            <p class="es-look-muted mb-4">Visitors leave a name and an email address, and once they confirm it they get a digest automatically the next time you publish events. Anything more than that is a newsletter you write yourself, with open and click rates back afterwards.</p>
-                            <p class="es-look-muted text-sm">The number worth knowing first: 10 emails a month on Free, 100 on Pro, 1,000 on Enterprise, counted per recipient rather than per send.</p>
-                            <p class="es-look-muted mt-4 text-sm">Two lighter ways use none of that allowance. On an event that is not selling yet, and with the "Notify me" card switched on, a visitor can leave just an email address and hear when tickets go on sale, and anyone can subscribe to your whole schedule as a live calendar feed, with no address at all.</p>
+                            <p class="hp-muted mb-4">Visitors leave a name and an email address, and once they confirm it they get a digest automatically the next time you publish events. Anything more than that is a newsletter you write yourself, with open and click rates back afterwards.</p>
+                            <p class="hp-muted text-sm">The number worth knowing first: 10 emails a month on Free, 100 on Pro, 1,000 on Enterprise, counted per recipient rather than per send.</p>
+                            <p class="hp-muted mt-4 text-sm">Two lighter ways use none of that allowance. On an event that is not selling yet, and with the "Notify me" card switched on, a visitor can leave just an email address and hear when tickets go on sale, and anyone can subscribe to your whole schedule as a live calendar feed, with no address at all.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1104,13 +937,13 @@
 
                 <!-- 5 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-look-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-look-ink text-xl font-bold">Free nights still need a count</h3>
+                                <h3 class="hp-ink text-xl font-bold">Free nights still need a count</h3>
                                 <span class="es-look-plan">Free</span>
                             </div>
-                            <p class="es-look-muted">Turn on registration with a capacity limit and each date keeps its own remaining count.</p>
+                            <p class="hp-muted">Turn on registration with a capacity limit and each date keeps its own remaining count.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1119,16 +952,16 @@
 
                 <!-- 6 -->
                 <div class="es-bento group relative lg:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-look-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-look-ink text-xl font-bold">And when you sell a ticket</h3>
+                                <h3 class="hp-ink text-xl font-bold">And when you sell a ticket</h3>
                                 <span class="es-look-plan">Pro</span>
                             </div>
-                            <p class="es-look-muted mb-4">Named ticket types with their own prices, quantities and sales windows, QR check-in at the door, and <a href="{{ marketing_url('/stripe') }}" class="es-look-link font-semibold hover:underline">Stripe</a> or <a href="{{ marketing_url('/paypal') }}" class="es-look-link font-semibold hover:underline">PayPal</a> connected to your own account. A ticket that carries a price is Pro; free registration is not, on any plan. Zero platform fees either way.</p>
-                            <p class="es-look-muted text-sm">
+                            <p class="hp-muted mb-4">Named ticket types with their own prices, quantities and sales windows, QR check-in at the door, and <a href="{{ marketing_url('/stripe') }}" class="hp-link font-semibold hover:underline">Stripe</a> or <a href="{{ marketing_url('/paypal') }}" class="hp-link font-semibold hover:underline">PayPal</a> connected to your own account. A ticket that carries a price is Pro; free registration is not, on any plan. Zero platform fees either way.</p>
+                            <p class="hp-muted text-sm">
                                 Built-in analytics are free: page views, devices and where the traffic came from.
-                                <a href="{{ marketing_url('/features') }}" class="es-look-link font-semibold hover:underline">See all features</a>
+                                <a href="{{ marketing_url('/features') }}" class="hp-link font-semibold hover:underline">See all features</a>
                             </p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
@@ -1150,23 +983,23 @@
                 <div class="mb-5 flex justify-center" data-reveal>
                     <span class="es-look-mark">05 &middot; Questions</span>
                 </div>
-                <h2 class="es-balance es-look-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-look-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     How the index is built, and what it will and will not tell you.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-look-card es-look-hover group p-6" data-reveal>
-                        <summary class="es-look-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-look-accent es-look-mono flex-none text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-look-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-look-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-tile hp-lift group p-6" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent es-look-mono flex-none text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-look-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1178,7 +1011,7 @@
     <!-- ============================================================ -->
     <section class="es-look-hr py-16">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-look-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Keep looking</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Keep looking</h2>
             <div class="grid grid-cols-2 gap-4 md:grid-cols-4" data-reveal-group="70">
                 @foreach ([
                     ['/browse', 'Browse events', 'Read across what is on'],
@@ -1186,10 +1019,10 @@
                     ['/features', 'Features', 'Everything the platform does'],
                     ['/pricing', 'Pricing', 'Free forever, Pro, Enterprise'],
                 ] as [$relHref, $relName, $relBlurb])
-                    <a href="{{ marketing_url($relHref) }}" class="es-look-card es-look-hover group flex flex-col p-5 hover:shadow-md" data-reveal>
-                        <span class="es-look-hover-title es-look-ink mb-2 text-sm font-bold transition-colors">{{ $relName }}</span>
-                        <span class="es-look-muted es-look-fine mb-3">{{ $relBlurb }}</span>
-                        <span class="es-look-hover-arrow es-look-muted es-look-fine mt-auto inline-flex items-center gap-1 font-semibold transition-colors">
+                    <a href="{{ marketing_url($relHref) }}" class="hp-tile hp-lift group flex flex-col p-5 hover:shadow-md" data-reveal>
+                        <span class="hp-lift-title hp-ink mb-2 text-sm font-bold transition-colors">{{ $relName }}</span>
+                        <span class="hp-muted es-look-fine mb-3">{{ $relBlurb }}</span>
+                        <span class="hp-lift-arrow hp-muted es-look-fine mt-auto inline-flex items-center gap-1 font-semibold transition-colors">
                             Open
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
@@ -1204,28 +1037,28 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-look-band noise relative overflow-hidden px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                 </div>
                 <div class="relative z-10">
-                    <p class="es-look-tag mb-4">Free forever</p>
-                    <h2 class="es-balance es-look-ink mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight md:text-5xl">
+                    <p class="hp-label mb-4">Free forever</p>
+                    <h2 class="es-balance hp-ink mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight md:text-5xl">
                         {{ __('messages.create_your_own_schedule') }}
                     </h2>
-                    <p class="es-look-muted mx-auto mb-10 max-w-2xl text-lg">
+                    <p class="hp-muted mx-auto mb-10 max-w-2xl text-lg">
                         {{ __('messages.share_events_cta') }} The address you take here is the word somebody types in the box at the top of this page.
                     </p>
 
                     {{-- The last cell. The same drawn cell as the hero, comb, stub and
                          crop marks included, but this one is still unfilled and the
                          reader is the one holding the pen. --}}
-                    <div class="es-look-plate mx-auto max-w-2xl text-start">
+                    <div class="hp-label mx-auto max-w-2xl text-start">
                         <div class="es-look-ticks-row" aria-hidden="true"></div>
                         <div class="es-look-stubrow">
                             <span class="es-look-stub es-look-mono" aria-hidden="true">q</span>
                             <div class="flex flex-1 flex-wrap items-center justify-between gap-3 px-4 py-3">
-                                <span class="es-look-tag">The cell you fill</span>
+                                <span class="hp-label">The cell you fill</span>
                                 <span class="es-look-read">q = "your-schedule"</span>
                             </div>
                         </div>
@@ -1236,9 +1069,9 @@
                                 <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 transition-all">
                                     <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                         class="es-look-mono min-w-0 flex-1 border-0 bg-transparent p-0 text-right text-sm font-semibold text-white placeholder-gray-400 focus:outline-none focus:ring-0 sm:text-base">
-                                    <span class="es-look-muted es-look-mono shrink-0 select-none text-sm sm:text-base">.eventschedule.com</span>
+                                    <span class="hp-muted es-look-mono shrink-0 select-none text-sm sm:text-base">.eventschedule.com</span>
                                 </div>
-                                <a href="{{ app_url('/sign_up') }}" class="es-look-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5">
+                                <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5">
                                     <span class="relative z-10 flex items-center gap-2">
                                         {{ __('messages.get_started_free') }}
                                         <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1249,7 +1082,7 @@
                                 </a>
                             </div>
 
-                            <p class="es-look-muted es-look-fine es-look-hr mt-5 pt-4">
+                            <p class="hp-muted es-look-fine es-look-hr mt-5 pt-4">
                                 No credit card required. Whatever you type here is the string a lookup matches from the start, so pick the word people would already say out loud.
                             </p>
                         </div>
@@ -1260,25 +1093,6 @@
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            <li class="relative">
-                <a href="#top" class="es-dot group block rounded-full" aria-label="The lookup">
-                    <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                    <span class="es-look-card pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">The lookup</span>
-                </a>
-            </li>
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-look-card pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     @if(count($networkCards) > 0)

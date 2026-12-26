@@ -231,21 +231,6 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The book'],
-            ['spread', 'Two readings'],
-            ['lines', 'The lines'],
-            ['how-it-works', 'How it works'],
-            ['setups', 'Four setups'],
-            ['decide', 'Six decisions'],
-            ['register', 'The register'],
-            ['card', 'Their copy'],
-            ['no-shows', 'No-shows'],
-            ['money', 'Charging'],
-            ['know', 'Marginalia'],
-            ['faq', 'Questions'],
-            ['claim', 'Get started'],
-        ];
     @endphp
 
     <x-slot name="structuredData">
@@ -264,116 +249,8 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Appointments "The Appointment Book" styles.
-
-           CONCEPT: a hardbound appointment book on a desk. The hours you
-           keep are PRINTED on the page; the pitch of the ruled lines is
-           the start-time interval; an entry already written in is why a
-           line is not on offer; the buffer is the blank rule left either
-           side of it. Nobody hands the guest the book - they get the one
-           page with the empty lines on it, and a stiff little card with
-           their own line copied onto it. That is the product argument in
-           one object: the booking page is a READING of the same book your
-           own events are already written in, which is why a synced
-           Google/Outlook/CalDAV event silently removes a line.
-
-           FIVE DEVICES:
-             1. The ruled day column (.es-book-day). A CSS grid whose row
-                height AND rule pitch both come from --bk-pitch, so the
-                interval literally sets the spacing of the lines. Entries
-                are placed by grid-row from PHP and can span rows.
-             2. The two-page spread (.es-book-spread): verso = what you
-                write in, recto = what a guest is offered, one gutter
-                between them. Both pages are rendered from the same array.
-             3. The pitch demo: three columns ruling the SAME two hours
-                (09:00 to 11:00) for the SAME 30 minute appointment, so
-                only the count on offer changes - 4 at a 30 minute step,
-                7 at a 15 minute step (10:45 is ruled but never offered,
-                because 30 minutes from it runs past the window: see
-                computeDays()'s `$s + duration <= $wEnd`), and 1 once a
-                single booking plus a 10 minute trailing buffer knocks out
-                both its neighbours (overlapsAny() against a candidate
-                padded by ITS OWN buffers, so 09:00 goes too - do not
-                "fix" that back to Open). Line COUNT carries the argument,
-                so deliberately NOT a proportional-height time axis -
-                those belong to /for-music-venues, /for-watch-parties and
-                /for-webinars. Equal-pitch rules are also the honest shape
-                for a slot grid, where steps are fixed.
-             4. The appointment card (.es-book-stub): the tear-off stub the
-                guest keeps, perforated edge and all.
-             5. The finale closes the object: bookcloth weave, a spine
-                (.es-book-close-spine), the fore-edge of the page block
-                (.es-book-close-fore) and the same stacked .es-book-edge
-                every sheet above it sits on, widened for the cover.
-
-           PAPER IS PINNED. .es-book-paper is a real physical object: cream
-           stock, blue rules, graphite pencil. It renders IDENTICALLY with
-           .dark on and off (verified with --bands=.es-book-paper, 0 diffs).
-           Nothing inside a paper element may carry a dark: utility. The
-           mode-aware surfaces (.es-book-card, the register, the finale) are
-           the APP side of the story, and those are designed twice.
-
-           COLOUR: the page keeps its inherited blue, re-cut as ledger ink
-           rather than the shared brand-blue-to-cyan chrome gradient. Cyan
-           and sky belong to /for-djs, /for-venues and /for-dance-groups, so
-           the bright end of that ramp is gone: this is #14418f / #1a45b8
-           ink on cream, and #8ab6ff on near-black.
-
-           MEASURED (ratio : ground):
-             paper #faf7ef  - ink #171c26 15.94, muted #4c525e 7.33,
-                              accent #14418f 8.99, graphite #3f4753 8.77,
-                              white on the #14418f fill 9.62
-             light ground #f0ece2 - ink 14.47, muted #4c525e 6.65,
-                              accent #14418f 8.16
-             tab #e3ded1 / button #e8e2d4 - accent 7.16 / 7.45
-             on-paper fills - #14418f on #eef1f7 8.50, #3f4753 on
-                              #efece3 7.95, #464c57 on #eeeade 7.18
-             dark ground #0b0f18  - ink #eef1f6 16.93, muted #a3adbd 8.46,
-                              accent #8ab6ff 9.32
-             dark card #141a26    - ink 15.39, muted 7.69, accent 8.47
-           NEVER text-gray-500 on these grounds; use .es-book-muted.
-           ============================================================== */
-
-        /* --- Ground and ink ------------------------------------------- */
-        .es-book-page { background-color: #f0ece2; color: #171c26; }
-        .dark .es-book-page { background-color: #0b0f18; color: #eef1f6; }
-        .es-book-ink { color: #171c26; }
-        .dark .es-book-ink { color: #eef1f6; }
-        .es-book-muted { color: #4c525e; }
-        .dark .es-book-muted { color: #a3adbd; }
-        .es-book-accent { color: #14418f; }
-        .dark .es-book-accent { color: #8ab6ff; }
-        /* Always-bright accent, for the always-dark closing band. */
-        .es-book-lit { color: #a9c8ff; }
-
-        .es-book-grad {
-            background-image: linear-gradient(104deg, #14418f, #1a45b8);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .dark .es-book-grad,
-        .es-book-close .es-book-grad {
-            background-image: linear-gradient(104deg, #a9c8ff, #8ab6ff);
-        }
-
         .es-book-seam { border-top: 1px solid rgba(23, 28, 38, 0.11); }
         .dark .es-book-seam { border-top-color: rgba(238, 241, 246, 0.11); }
-
-        /* Faint ruled wash: the whole page is a page. */
-        .es-book-rulewash {
-            background-image: repeating-linear-gradient(
-                to bottom,
-                transparent 0, transparent 2.35rem,
-                rgba(23, 28, 38, 0.055) 2.35rem, rgba(23, 28, 38, 0.055) calc(2.35rem + 1px));
-        }
-        .dark .es-book-rulewash {
-            background-image: repeating-linear-gradient(
-                to bottom,
-                transparent 0, transparent 2.35rem,
-                rgba(238, 241, 246, 0.05) 2.35rem, rgba(238, 241, 246, 0.05) calc(2.35rem + 1px));
-        }
 
         /* --- Section marks: fore-edge tabs ---------------------------- */
         .es-book-tab {
@@ -384,16 +261,14 @@
             border-radius: 0.25rem 0.95rem 0.95rem 0.25rem;
             font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
             background-color: #e3ded1;
-            border: 1px solid rgba(20, 65, 143, 0.26);
-            color: #14418f;
+            border: 1px solid rgba(31, 80, 220, 0.26);
+            color: #1f50dc;
         }
         .dark .es-book-tab {
             background-color: #18202e;
-            border-color: rgba(138, 182, 255, 0.28);
-            color: #8ab6ff;
+            border-color: rgba(149, 179, 255, 0.28);
+            color: #95b3ff;
         }
         .es-book-tab-no {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -405,8 +280,6 @@
         .es-book-eyebrow {
             font-size: 0.72rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4c525e;
         }
         .dark .es-book-eyebrow { color: #a3adbd; }
@@ -416,29 +289,9 @@
             font-weight: 700;
             font-variant-numeric: tabular-nums;
             line-height: 1;
-            color: #14418f;
+            color: #1f50dc;
         }
-        .dark .es-book-no { color: #8ab6ff; }
-
-        /* --- Mode-aware surfaces: the app side ------------------------ */
-        .es-book-card {
-            background-color: #fdfcf8;
-            border: 1px solid rgba(23, 28, 38, 0.12);
-            border-radius: 0.75rem;
-        }
-        .dark .es-book-card {
-            background-color: #141a26;
-            border-color: rgba(238, 241, 246, 0.13);
-        }
-        .es-book-hover { transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease; }
-        .es-book-hover:hover {
-            border-color: rgba(20, 65, 143, 0.42);
-            box-shadow: 0 12px 30px -20px rgba(23, 28, 38, 0.55);
-        }
-        .dark .es-book-hover:hover {
-            border-color: rgba(138, 182, 255, 0.4);
-            box-shadow: 0 12px 30px -20px rgba(0, 0, 0, 0.85);
-        }
+        .dark .es-book-no { color: #95b3ff; }
 
         /* --- PAPER. A fixed physical object: identical in both modes. -- */
         .es-book-paper {
@@ -481,21 +334,19 @@
             gap: 0.5rem;
             padding-bottom: 0.6rem;
             margin-bottom: 0.75rem;
-            border-bottom: 2px solid rgba(20, 65, 143, 0.35);
+            border-bottom: 2px solid rgba(31, 80, 220, 0.35);
         }
         .es-book-sheet-day { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; color: #171c26; }
         .es-book-sheet-date {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.8rem;
             font-weight: 600;
-            color: #14418f;
+            color: #1f50dc;
         }
         .es-book-sheet-tz {
             margin-left: auto;
             font-size: 0.66rem;
             font-weight: 600;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
             color: #4c525e;
         }
         .es-book-sheet-foot {
@@ -525,7 +376,7 @@
                     rgba(23, 28, 38, 0.15) calc(var(--bk-pitch) - 1px), rgba(23, 28, 38, 0.15) var(--bk-pitch)),
                 linear-gradient(to right,
                     transparent 0, transparent calc(var(--bk-gutter) - 0.75rem),
-                    rgba(20, 65, 143, 0.3) calc(var(--bk-gutter) - 0.75rem), rgba(20, 65, 143, 0.3) calc(var(--bk-gutter) - 0.75rem + 1px),
+                    rgba(31, 80, 220, 0.3) calc(var(--bk-gutter) - 0.75rem), rgba(31, 80, 220, 0.3) calc(var(--bk-gutter) - 0.75rem + 1px),
                     transparent calc(var(--bk-gutter) - 0.75rem + 1px));
         }
         .es-book-time {
@@ -556,14 +407,14 @@
             justify-self: start;
             justify-content: flex-start;
             min-width: 5.5rem;
-            border: 1px dashed rgba(20, 65, 143, 0.55);
+            border: 1px dashed rgba(31, 80, 220, 0.55);
             background-color: #eef1f7;
-            color: #14418f;
+            color: #1f50dc;
         }
         .es-book-pen {
-            background-color: #14418f;
-            color: #ffffff;
-            box-shadow: 0 3px 10px -6px rgba(20, 65, 143, 0.9);
+            background-color: #1f50dc;
+            color: #1f50dc;
+            box-shadow: 0 3px 10px -6px rgba(31, 80, 220, 0.9);
         }
         .es-book-pencil {
             border: 1px dashed rgba(63, 71, 83, 0.6);
@@ -589,7 +440,7 @@
             height: 0.4rem;
             width: 62%;
             border-radius: 999px;
-            background-color: #14418f;
+            background-color: #1f50dc;
             opacity: 0.55;
         }
 
@@ -622,8 +473,8 @@
             border-radius: 0.15rem;
             vertical-align: -1px;
         }
-        .es-book-sw-open { border: 1px dashed rgba(20, 65, 143, 0.65); background-color: #eef1f7; }
-        .es-book-sw-pen { background-color: #14418f; }
+        .es-book-sw-open { border: 1px dashed rgba(31, 80, 220, 0.65); background-color: #eef1f7; }
+        .es-book-sw-pen { background-color: #1f50dc; }
         .es-book-sw-pencil { border: 1px dashed rgba(63, 71, 83, 0.7); background-color: #efece3; }
         .es-book-sw-busy {
             border: 1px solid rgba(23, 28, 38, 0.28);
@@ -686,7 +537,7 @@
             font-size: 0.7rem;
             font-variant-numeric: tabular-nums;
             text-align: right;
-            color: #14418f;
+            color: #1f50dc;
         }
         .es-book-hoff {
             font-size: 0.7rem;
@@ -712,8 +563,6 @@
         .es-book-group {
             font-size: 0.66rem;
             font-weight: 700;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
             color: #4c525e;
         }
         .es-book-chip {
@@ -722,22 +571,22 @@
             justify-content: center;
             min-width: 4.2rem;
             padding: 0.42rem 0.6rem;
-            border: 1px solid rgba(20, 65, 143, 0.45);
+            border: 1px solid rgba(31, 80, 220, 0.45);
             border-radius: 0.3rem;
             background-color: #f1f0e8;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.76rem;
             font-weight: 700;
             font-variant-numeric: tabular-nums;
-            color: #14418f;
+            color: #1f50dc;
         }
         .es-book-chip-next {
-            background-color: #14418f;
-            border-color: #14418f;
-            color: #ffffff;
+            background-color: #1f50dc;
+            border-color: #1f50dc;
+            color: #1f50dc;
         }
         .es-book-note {
-            border-left: 2px solid rgba(20, 65, 143, 0.4);
+            border-left: 2px solid rgba(31, 80, 220, 0.4);
             padding-left: 0.7rem;
             font-size: 0.72rem;
             line-height: 1.55;
@@ -767,8 +616,6 @@
         .es-book-stub-k {
             font-size: 0.64rem;
             font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
             color: #4c525e;
         }
         .es-book-stub-v { font-weight: 700; text-align: right; color: #171c26; }
@@ -777,28 +624,26 @@
             align-items: center;
             gap: 0.35rem;
             padding: 0.32rem 0.6rem;
-            border: 1px solid rgba(20, 65, 143, 0.4);
+            border: 1px solid rgba(31, 80, 220, 0.4);
             border-radius: 0.3rem;
             background-color: #f1f0e8;
             font-size: 0.7rem;
             font-weight: 700;
-            color: #14418f;
+            color: #1f50dc;
         }
 
         /* --- The register: a real table ------------------------------- */
         .es-book-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
         .es-book-table th {
             padding: 0.6rem 0.8rem;
-            border-bottom: 2px solid rgba(20, 65, 143, 0.32);
+            border-bottom: 2px solid rgba(31, 80, 220, 0.32);
             font-size: 0.66rem;
             font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
             text-align: left;
             white-space: nowrap;
             color: #4c525e;
         }
-        .dark .es-book-table th { border-bottom-color: rgba(138, 182, 255, 0.35); color: #a3adbd; }
+        .dark .es-book-table th { border-bottom-color: rgba(149, 179, 255, 0.35); color: #a3adbd; }
         .es-book-table td {
             padding: 0.7rem 0.8rem;
             border-bottom: 1px solid rgba(23, 28, 38, 0.1);
@@ -822,51 +667,28 @@
         }
         .es-book-state-ok { background-color: #d8f0e0; color: #14532d; }
         .dark .es-book-state-ok { background-color: #10291b; color: #86efac; }
-        .es-book-state-hold { background-color: #e7ecf8; color: #14418f; }
-        .dark .es-book-state-hold { background-color: #172033; color: #8ab6ff; }
+        .es-book-state-hold { background-color: #e7ecf8; color: #1f50dc; }
+        .dark .es-book-state-hold { background-color: #172033; color: #95b3ff; }
         .es-book-state-wait { background-color: #f6e9cf; color: #7a4f00; }
         .dark .es-book-state-wait { background-color: #2b2110; color: #fbbf24; }
         .es-book-state-moved { background-color: #e6e6e0; color: #3f4753; }
         .dark .es-book-state-moved { background-color: #232a38; color: #c3cbd8; }
         .es-book-state-off { background-color: #eceae4; color: #565d69; }
         .dark .es-book-state-off { background-color: #1c222e; color: #a3adbd; }
-
-        /* --- Buttons -------------------------------------------------- */
-        .es-book-btn {
-            background-image: linear-gradient(135deg, #1a45b8, #14418f);
-            color: #ffffff;
-            border-radius: 0.5rem;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-            box-shadow: 0 14px 30px -18px rgba(20, 65, 143, 0.95);
-        }
-        .es-book-btn:hover { transform: translateY(-2px); box-shadow: 0 20px 40px -20px rgba(20, 65, 143, 1); }
         .es-book-btn2 {
-            border: 1px solid rgba(20, 65, 143, 0.4);
+            border: 1px solid rgba(31, 80, 220, 0.4);
             background-color: #e8e2d4;
-            color: #14418f;
+            color: #1f50dc;
             border-radius: 0.5rem;
             transition: transform 0.2s ease, border-color 0.2s ease;
         }
-        .es-book-btn2:hover { transform: translateY(-2px); border-color: rgba(20, 65, 143, 0.75); }
+        .es-book-btn2:hover { transform: translateY(-2px); border-color: rgba(31, 80, 220, 0.75); }
         .dark .es-book-btn2 {
-            border-color: rgba(138, 182, 255, 0.4);
+            border-color: rgba(149, 179, 255, 0.4);
             background-color: #161d2a;
-            color: #8ab6ff;
+            color: #95b3ff;
         }
-        .dark .es-book-btn2:hover { border-color: rgba(138, 182, 255, 0.75); }
-
-        /* --- The closing band: the book shut, cover up ----------------
-           The finale is the same object as every sheet above it, closed:
-           bookcloth weave, a spine down one edge, the fore-edge of the
-           page block down the other, and the same stacked page edges the
-           sheets sit on running underneath. */
-        .es-book-close {
-            background-color: #0b1120;
-            background-image:
-                radial-gradient(115% 130% at 50% 0%, rgba(26, 69, 184, 0.4) 0%, rgba(11, 17, 32, 0.97) 62%),
-                repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.022) 0 2px, transparent 2px 4px),
-                repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.022) 0 2px, transparent 2px 4px);
-        }
+        .dark .es-book-btn2:hover { border-color: rgba(149, 179, 255, 0.75); }
         /* The spine: cloth rolled over the boards, with the hinge crease. */
         .es-book-close-spine {
             position: absolute;
@@ -877,12 +699,12 @@
             background-image:
                 repeating-linear-gradient(to bottom,
                     transparent 0 5.2rem,
-                    rgba(255, 255, 255, 0.09) 5.2rem calc(5.2rem + 2px),
+                    rgba(31, 80, 220, 0.09) 5.2rem calc(5.2rem + 2px),
                     transparent calc(5.2rem + 2px) 6rem),
                 linear-gradient(to right,
-                    rgba(255, 255, 255, 0.16) 0 1px,
+                    rgba(31, 80, 220, 0.16) 0 1px,
                     rgba(0, 0, 0, 0.55) 1px 52%,
-                    rgba(255, 255, 255, 0.14) 52% calc(52% + 1px),
+                    rgba(31, 80, 220, 0.14) 52% calc(52% + 1px),
                     rgba(0, 0, 0, 0.4) calc(52% + 1px) 100%);
         }
         /* The fore-edge of the block: the closed page stack seen end on. */
@@ -895,8 +717,8 @@
             border-radius: 0.25rem 0 0 0.25rem;
             background-color: #e8e2d4;
             background-image: repeating-linear-gradient(to bottom,
-                rgba(23, 28, 38, 0.2) 0 1px, rgba(255, 255, 255, 0.55) 1px 3px,
-                rgba(23, 28, 38, 0.12) 3px 4px, rgba(255, 255, 255, 0.3) 4px 6px);
+                rgba(23, 28, 38, 0.2) 0 1px, rgba(31, 80, 220, 0.55) 1px 3px,
+                rgba(23, 28, 38, 0.12) 3px 4px, rgba(31, 80, 220, 0.3) 4px 6px);
             box-shadow: inset 2px 0 6px -3px rgba(23, 28, 38, 0.75);
         }
         @media (min-width: 640px) {
@@ -916,56 +738,18 @@
                 rgba(23, 28, 38, 0.18) 8px 9px, #e4ddcd 9px 11px);
             box-shadow: 0 10px 20px -12px rgba(23, 28, 38, 0.65);
         }
-        /* The fore-edge tab, in the always-dark band. */
-        .es-book-tab-dark {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.28rem 0.95rem 0.28rem 0.7rem;
-            border-radius: 0.25rem 0.95rem 0.95rem 0.25rem;
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            background-color: rgba(255, 255, 255, 0.07);
-            border: 1px solid rgba(169, 200, 255, 0.32);
-            color: #a9c8ff;
-        }
-
-        /* --- Focus rings --------------------------------------------- */
-        .es-book-page a:focus-visible,
-        .es-book-page summary:focus-visible,
-        .es-book-page input:focus-visible {
-            outline: 2px solid #14418f;
-            outline-offset: 2px;
-        }
-        .dark .es-book-page a:focus-visible,
-        .dark .es-book-page summary:focus-visible,
-        .dark .es-book-page input:focus-visible {
-            outline-color: #8ab6ff;
-        }
-        .es-book-close a:focus-visible,
-        .es-book-close input:focus-visible { outline-color: #a9c8ff; }
 
         @media (prefers-reduced-motion: reduce) {
-            .es-book-btn:hover,
-            .es-book-btn2:hover,
-            .es-book-hover:hover { transform: none; }
+            .es-book-btn2:hover { transform: none; }
         }
     </style>
 
-    <div class="es-book-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the book, open on Thursday                          -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero noise relative scroll-mt-24 overflow-hidden pb-16 pt-28 lg:pb-24">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 30% 30%, rgba(26, 69, 184, 0.24), rgba(26, 69, 184, 0) 62%); opacity: 0.55;"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 70% 40%, rgba(20, 65, 143, 0.18), rgba(20, 65, 143, 0) 62%); opacity: 0.5;"></div>
-            <div class="es-book-rulewash absolute inset-0 opacity-70"></div>
-        </div>
-
         <div class="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
 
@@ -974,20 +758,20 @@
 
                     <h1 class="es-balance mb-6 text-[2.5rem] font-black leading-[1.04] tracking-tight sm:text-5xl lg:text-6xl">
                         <span class="es-mask"><span class="es-mask-line">Appointment booking,</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-book-grad">one line at a time</span></span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="hp-ink-grad">one line at a time</span></span></span>
                     </h1>
 
-                    <p class="es-book-muted es-fade-up es-d-2 mb-4 max-w-xl text-lg sm:text-xl">
+                    <p class="hp-muted es-fade-up es-d-2 mb-4 max-w-xl text-lg sm:text-xl">
                         Write your hours into the book once. Guests are shown the lines that are still
                         empty, in their own timezone, and pick one.
                     </p>
-                    <p class="es-book-muted es-fade-up es-d-2 mb-9 max-w-xl">
+                    <p class="hp-muted es-fade-up es-d-2 mb-9 max-w-xl">
                         It is the same book your events are already written in, which is why a session
                         synced in from Google Calendar quietly takes a line off the page.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-                        <a href="{{ app_url('/sign_up') }}" class="es-book-btn inline-flex items-center justify-center gap-2 px-7 py-4 text-base font-bold">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta inline-flex items-center justify-center gap-2 px-7 py-4 text-base font-bold">
                             Get started free
                             <svg aria-hidden="true" class="h-5 w-5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1057,9 +841,9 @@
             <div class="mb-12 max-w-3xl">
                 <p class="es-book-tab mb-5" data-reveal><span class="es-book-tab-no">02</span> Two readings</p>
                 <h2 class="es-balance mb-4 text-3xl font-black tracking-tight md:text-[2.75rem]" data-reveal>
-                    One book, <span class="es-book-grad">two readings</span>
+                    One book, <span class="hp-ink-grad">two readings</span>
                 </h2>
-                <p class="es-book-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     The left page is yours: the hours you keep, and the handful of rules that turn them
                     into slots. The right page is your booking page, the only thing a guest ever sees,
                     worked out from the left one and converted to their clock. Both pages here are
@@ -1169,9 +953,9 @@
             <div class="mb-12 max-w-3xl">
                 <p class="es-book-tab mb-5" data-reveal><span class="es-book-tab-no">03</span> The lines</p>
                 <h2 class="es-balance mb-4 text-3xl font-black tracking-tight md:text-[2.75rem]" data-reveal>
-                    You rule the lines, <span class="es-book-grad">not the day</span>
+                    You rule the lines, <span class="hp-ink-grad">not the day</span>
                 </h2>
-                <p class="es-book-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     A duration says how long an appointment runs. The start-time interval says how often
                     a line is offered, and it is the one setting that changes the shape of the page.
                     All three columns below rule the same two hours for the same 30 minute appointment.
@@ -1208,16 +992,16 @@
                             </div>
                         </div>
                         <div class="es-book-edge" aria-hidden="true"></div>
-                        <p class="es-book-muted mt-4 text-sm">{{ $col['note'] }}</p>
+                        <p class="hp-muted mt-4 text-sm">{{ $col['note'] }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <div class="es-book-card mt-8 p-6 lg:p-8" data-reveal>
+            <div class="hp-tile mt-8 p-6 lg:p-8" data-reveal>
                 <div class="grid gap-6 md:grid-cols-3">
                     <div>
-                        <h3 class="es-book-ink mb-2 text-base font-bold">A line can be taken by anything</h3>
-                        <p class="es-book-muted text-sm">
+                        <h3 class="hp-ink mb-2 text-base font-bold">A line can be taken by anything</h3>
+                        <p class="hp-muted text-sm">
                             Open times are worked out against everything already on the schedule: your own
                             events, bookings on your other appointment types, and events synced in from
                             {{ outlook_sync_enabled() ? 'Google Calendar, Outlook or CalDAV' : 'Google Calendar or CalDAV' }}. A request still waiting on you holds its
@@ -1226,16 +1010,16 @@
                         </p>
                     </div>
                     <div>
-                        <h3 class="es-book-ink mb-2 text-base font-bold">Notice and window</h3>
-                        <p class="es-book-muted text-sm">
+                        <h3 class="hp-ink mb-2 text-base font-bold">Notice and window</h3>
+                        <p class="hp-muted text-sm">
                             Minimum notice keeps guests off the next few hours. The booking window stops
                             them wandering into next spring. Both are guest-side rules: when you move a
                             booking yourself, your picker ignores them.
                         </p>
                     </div>
                     <div>
-                        <h3 class="es-book-ink mb-2 text-base font-bold">Set your timezone first</h3>
-                        <p class="es-book-muted text-sm">
+                        <h3 class="hp-ink mb-2 text-base font-bold">Set your timezone first</h3>
+                        <p class="hp-muted text-sm">
                             Slot maths runs in your schedule's timezone. Leave it unset and the
                             application default is used instead, which is why the Appointments tab nags
                             you until you fix it under Details.
@@ -1254,19 +1038,19 @@
             <div class="mb-12 max-w-3xl">
                 <p class="es-book-tab mb-5" data-reveal><span class="es-book-tab-no">04</span> How it works</p>
                 <h2 class="es-balance mb-4 text-3xl font-black tracking-tight md:text-[2.75rem]" data-reveal>
-                    Four things to <span class="es-book-grad">write down</span>
+                    Four things to <span class="hp-ink-grad">write down</span>
                 </h2>
-                <p class="es-book-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Setting a type up is one form and one link. After that the book keeps itself.
                 </p>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group="90">
                 @foreach ($steps as $si => $step)
-                    <div class="es-book-card es-book-hover flex h-full flex-col p-6" data-reveal>
+                    <div class="hp-tile hp-lift flex h-full flex-col p-6" data-reveal>
                         <p class="es-book-no mb-4">{{ sprintf('%02d', $si + 1) }}</p>
-                        <h3 class="es-book-ink mb-2 text-lg font-bold">{{ $step[0] }}</h3>
-                        <p class="es-book-muted text-sm">{{ $step[1] }}</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $step[0] }}</h3>
+                        <p class="hp-muted text-sm">{{ $step[1] }}</p>
                     </div>
                 @endforeach
             </div>
@@ -1354,9 +1138,9 @@
             <div class="mb-12 max-w-3xl">
                 <p class="es-book-tab mb-5" data-reveal><span class="es-book-tab-no">05</span> Four setups</p>
                 <h2 class="es-balance mb-4 text-3xl font-black tracking-tight md:text-[2.75rem]" data-reveal>
-                    Appointment booking, <span class="es-book-grad">set up for real work</span>
+                    Appointment booking, <span class="hp-ink-grad">set up for real work</span>
                 </h2>
-                <p class="es-book-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     A consultant, a teacher, a studio and a venue fill in the same form. What changes is the
                     numbers. Here is each one worked out, with what it needs from your plan. Copy the closest
                     and change what does not fit.
@@ -1365,9 +1149,9 @@
 
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="90">
                 @foreach ($setups as $setup)
-                    <div class="es-book-card es-book-hover flex h-full flex-col p-6" data-reveal>
+                    <div class="hp-tile hp-lift flex h-full flex-col p-6" data-reveal>
                         <p class="es-book-eyebrow mb-2">{{ $setup['who'] }}</p>
-                        <h3 class="es-book-ink mb-4 text-xl font-bold">{{ $setup['name'] }}</h3>
+                        <h3 class="hp-ink mb-4 text-xl font-bold">{{ $setup['name'] }}</h3>
                         <table class="es-book-table mb-4">
                             <caption class="sr-only">Appointment type settings for {{ strtolower($setup['name']) }}</caption>
                             <tbody>
@@ -1379,18 +1163,18 @@
                                 @endforeach
                             </tbody>
                         </table>
-                        <p class="es-book-muted text-sm">{{ $setup['why'] }}</p>
-                        <p class="es-book-accent mt-auto pt-4 text-xs font-bold uppercase tracking-widest">{{ $setup['plan'] }}</p>
+                        <p class="hp-muted text-sm">{{ $setup['why'] }}</p>
+                        <p class="hp-accent mt-auto pt-4 text-xs font-bold uppercase tracking-widest">{{ $setup['plan'] }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <div class="es-book-card mt-4 p-6 lg:p-8" data-reveal>
+            <div class="hp-tile mt-4 p-6 lg:p-8" data-reveal>
                 <div class="grid gap-6 md:grid-cols-2">
                     <div>
                         <p class="es-book-eyebrow mb-2">A team, each with their own diary</p>
-                        <h3 class="es-book-ink mb-2 text-lg font-bold">One type per person, with a host</h3>
-                        <p class="es-book-muted text-sm">
+                        <h3 class="hp-ink mb-2 text-lg font-bold">One type per person, with a host</h3>
+                        <p class="hp-muted text-sm">
                             On Enterprise, a type can be booked with one person on your team: the owner or an admin.
                             Its weekly hours become that person's hours, their bookings on any schedule block it,
                             and the days they mark away on the Availability tab close it. Guests see "with Sam" on the
@@ -1399,8 +1183,8 @@
                     </div>
                     <div>
                         <p class="es-book-eyebrow mb-2">What a hosted type ignores</p>
-                        <h3 class="es-book-ink mb-2 text-lg font-bold">The schedule's events are not the host's time</h3>
-                        <p class="es-book-muted text-sm">
+                        <h3 class="hp-ink mb-2 text-lg font-bold">The schedule's events are not the host's time</h3>
+                        <p class="hp-muted text-sm">
                             A hosted type follows the host's own time, so the schedule's events and synced calendar entries
                             do not block it; they still block the types with no host. Two people on one schedule can
                             then be booked at the same moment, which is the point. With two or more hosts, the booking
@@ -1410,14 +1194,14 @@
                 </div>
             </div>
 
-            <h3 class="es-book-ink mb-5 mt-14 text-2xl font-black tracking-tight" data-reveal>Before you share the link</h3>
+            <h3 class="hp-ink mb-5 mt-14 text-2xl font-black tracking-tight" data-reveal>Before you share the link</h3>
             <ol class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-reveal-group="70">
                 @foreach ($launchChecks as $checkIndex => [$checkTitle, $checkBody])
-                    <li class="es-book-card es-book-hover flex h-full gap-4 p-6" data-reveal>
+                    <li class="hp-tile hp-lift flex h-full gap-4 p-6" data-reveal>
                         <span class="es-book-no shrink-0" aria-hidden="true">{{ sprintf('%02d', $checkIndex + 1) }}</span>
                         <div>
-                            <h4 class="es-book-ink mb-1 text-base font-bold">{{ $checkTitle }}</h4>
-                            <p class="es-book-muted text-sm">{{ $checkBody }}</p>
+                            <h4 class="hp-ink mb-1 text-base font-bold">{{ $checkTitle }}</h4>
+                            <p class="hp-muted text-sm">{{ $checkBody }}</p>
                         </div>
                     </li>
                 @endforeach
@@ -1467,9 +1251,9 @@
             <div class="mb-12 max-w-3xl">
                 <p class="es-book-tab mb-5" data-reveal><span class="es-book-tab-no">06</span> Six decisions</p>
                 <h2 class="es-balance mb-4 text-3xl font-black tracking-tight md:text-[2.75rem]" data-reveal>
-                    The settings that <span class="es-book-grad">shape your week</span>
+                    The settings that <span class="hp-ink-grad">shape your week</span>
                 </h2>
-                <p class="es-book-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Most booking pages fail in one of two ways: so loose that the day fills with back-to-back
                     calls nobody prepared for, or so tight that nobody can find a time. Six choices decide which.
                 </p>
@@ -1477,11 +1261,11 @@
 
             <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="80">
                 @foreach ($decisions as $decisionIndex => [$decisionTitle, $decisionBody, $decisionPlan])
-                    <div class="es-book-card es-book-hover flex h-full flex-col p-6" data-reveal>
+                    <div class="hp-tile hp-lift flex h-full flex-col p-6" data-reveal>
                         <p class="es-book-no mb-4">{{ sprintf('%02d', $decisionIndex + 1) }}</p>
-                        <h3 class="es-book-ink mb-2 text-lg font-bold">{{ $decisionTitle }}</h3>
-                        <p class="es-book-muted text-sm">{{ $decisionBody }}</p>
-                        <p class="es-book-accent mt-auto pt-4 text-xs font-bold uppercase tracking-widest">{{ $decisionPlan }}</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $decisionTitle }}</h3>
+                        <p class="hp-muted text-sm">{{ $decisionBody }}</p>
+                        <p class="hp-accent mt-auto pt-4 text-xs font-bold uppercase tracking-widest">{{ $decisionPlan }}</p>
                     </div>
                 @endforeach
             </div>
@@ -1496,17 +1280,17 @@
             <div class="mb-12 max-w-3xl">
                 <p class="es-book-tab mb-5" data-reveal><span class="es-book-tab-no">07</span> The register</p>
                 <h2 class="es-balance mb-4 text-3xl font-black tracking-tight md:text-[2.75rem]" data-reveal>
-                    Every line, <span class="es-book-grad">and what it is doing</span>
+                    Every line, <span class="hp-ink-grad">and what it is doing</span>
                 </h2>
-                <p class="es-book-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     The Bookings view filters by Upcoming, Pending, Past and Cancelled. What matters in
                     a book is not the name, it is whether the time is spoken for.
                 </p>
             </div>
 
-            <div class="es-book-card overflow-x-auto p-2 sm:p-4" data-reveal>
+            <div class="hp-tile overflow-x-auto p-2 sm:p-4" data-reveal>
                 <table class="es-book-table">
-                    <caption class="es-book-muted px-3 pb-3 text-left text-sm">
+                    <caption class="hp-muted px-3 pb-3 text-left text-sm">
                         A schedule's Bookings list: the four states a booking can be labelled with, plus
                         the marker one carries once it has been moved.
                     </caption>
@@ -1535,7 +1319,7 @@
                                         'es-book-state-off' => $row['tone'] === 'off',
                                     ])>{{ $row['state'] }}</span>
                                 </td>
-                                <td><span class="es-book-muted">{{ $row['slot'] }}</span></td>
+                                <td><span class="hp-muted">{{ $row['slot'] }}</span></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -1543,27 +1327,27 @@
             </div>
 
             <div class="mt-6 grid gap-4 md:grid-cols-3" data-reveal-group="90">
-                <div class="es-book-card es-book-hover flex h-full flex-col p-6" data-reveal>
-                    <h3 class="es-book-ink mb-2 text-base font-bold">Approve, or do not</h3>
-                    <p class="es-book-muted text-sm">
+                <div class="hp-tile hp-lift flex h-full flex-col p-6" data-reveal>
+                    <h3 class="hp-ink mb-2 text-base font-bold">Approve, or do not</h3>
+                    <p class="hp-muted text-sm">
                         With approval on, bookings arrive on your Requests tab next to submitted events.
                         Accept and the guest gets their confirmation and invite; decline and they are
                         told they are welcome to pick another time. On a type paid online, accepting
                         does not confirm on its own: the payment does that.
                     </p>
                 </div>
-                <div class="es-book-card es-book-hover flex h-full flex-col p-6" data-reveal>
-                    <h3 class="es-book-ink mb-2 text-base font-bold">Move it, do not redo it</h3>
-                    <p class="es-book-muted text-sm">
+                <div class="hp-tile hp-lift flex h-full flex-col p-6" data-reveal>
+                    <h3 class="hp-ink mb-2 text-base font-bold">Move it, do not redo it</h3>
+                    <p class="hp-muted text-sm">
                         Rescheduling moves the booking in place, so the payment, the guest's private link
                         and the row in your sales all survive. Whoever did not start the move is emailed,
                         and the guest's updated invite shifts the entry already in their calendar instead
                         of adding a second one.
                     </p>
                 </div>
-                <div class="es-book-card es-book-hover flex h-full flex-col p-6" data-reveal>
-                    <h3 class="es-book-ink mb-2 text-base font-bold">Cancel releases the line</h3>
-                    <p class="es-book-muted text-sm">
+                <div class="hp-tile hp-lift flex h-full flex-col p-6" data-reveal>
+                    <h3 class="hp-ink mb-2 text-base font-bold">Cancel releases the line</h3>
+                    <p class="hp-muted text-sm">
                         Cancel a booking and the guest is emailed and the time goes back on offer, but
                         no money moves. To send a payment back, refund it on the Sales page
                         instead: a full refund cancels the booking for you. Cancel first and the email
@@ -1583,9 +1367,9 @@
             <div class="mb-12 max-w-3xl">
                 <p class="es-book-tab mb-5" data-reveal><span class="es-book-tab-no">08</span> Their copy</p>
                 <h2 class="es-balance mb-4 text-3xl font-black tracking-tight md:text-[2.75rem]" data-reveal>
-                    The guest walks off <span class="es-book-grad">with the card</span>
+                    The guest walks off <span class="hp-ink-grad">with the card</span>
                 </h2>
-                <p class="es-book-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     You keep the book. They get one line copied out: a confirmation with a calendar
                     invite, a reminder, and a private link to reschedule or cancel without emailing you
                     about it.
@@ -1643,24 +1427,24 @@
                 </div>
 
                 <div class="space-y-4" data-reveal-group="90">
-                    <div class="es-book-card es-book-hover p-6" data-reveal>
-                        <h3 class="es-book-ink mb-2 text-base font-bold">A calendar invite, in the email</h3>
-                        <p class="es-book-muted text-sm">
+                    <div class="hp-tile hp-lift p-6" data-reveal>
+                        <h3 class="hp-ink mb-2 text-base font-bold">A calendar invite, in the email</h3>
+                        <p class="hp-muted text-sm">
                             The confirmation carries an invite, so one tap puts the appointment in their
                             calendar with the address, the meeting link or the phone number already on it.
                         </p>
                     </div>
-                    <div class="es-book-card es-book-hover p-6" data-reveal>
-                        <h3 class="es-book-ink mb-2 text-base font-bold">A reminder about a day out</h3>
-                        <p class="es-book-muted text-sm">
+                    <div class="hp-tile hp-lift p-6" data-reveal>
+                        <h3 class="hp-ink mb-2 text-base font-bold">A reminder about a day out</h3>
+                        <p class="hp-muted text-sm">
                             Confirmed bookings get a reminder roughly 24 hours before they start. A
                             request still waiting on you does not get one, and neither does a booking
                             still waiting on an online payment.
                         </p>
                     </div>
-                    <div class="es-book-card es-book-hover p-6" data-reveal>
-                        <h3 class="es-book-ink mb-2 text-base font-bold">They can move it themselves</h3>
-                        <p class="es-book-muted text-sm">
+                    <div class="hp-tile hp-lift p-6" data-reveal>
+                        <h3 class="hp-ink mb-2 text-base font-bold">They can move it themselves</h3>
+                        <p class="hp-muted text-sm">
                             The same link offers the times anyone else would see. Their old line is
                             released the moment they take a new one, and they are told that before they
                             commit. On a type that needs approval, a guest move comes back to you. A
@@ -1668,9 +1452,9 @@
                             because the hold it is sitting on runs out on its own clock.
                         </p>
                     </div>
-                    <div class="es-book-card es-book-hover p-6" data-reveal>
-                        <h3 class="es-book-ink mb-2 text-base font-bold">You hear about all of it</h3>
-                        <p class="es-book-muted text-sm">
+                    <div class="hp-tile hp-lift p-6" data-reveal>
+                        <h3 class="hp-ink mb-2 text-base font-bold">You hear about all of it</h3>
+                        <p class="hp-muted text-sm">
                             New bookings, new requests, moves and guest cancellations all email you, and
                             the whole booking sits in your admin with the guest's notes attached.
                         </p>
@@ -1698,9 +1482,9 @@
             <div class="mb-12 max-w-3xl">
                 <p class="es-book-tab mb-5" data-reveal><span class="es-book-tab-no">09</span> Empty chairs</p>
                 <h2 class="es-balance mb-4 text-3xl font-black tracking-tight md:text-[2.75rem]" data-reveal>
-                    Fewer no-shows, <span class="es-book-grad">fewer surprises</span>
+                    Fewer no-shows, <span class="hp-ink-grad">fewer surprises</span>
                 </h2>
-                <p class="es-book-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     A missed appointment is an hour you kept free for nobody. Many no-shows are people who
                     forgot, or did not want to write and cancel, so the fixes are reminding them and making a
                     change easier than silence.
@@ -1709,27 +1493,27 @@
 
             <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="80">
                 @foreach ($noShowLevers as [$leverTitle, $leverBody, $leverPlan])
-                    <div class="es-book-card es-book-hover flex h-full flex-col p-6" data-reveal>
-                        <h3 class="es-book-ink mb-2 text-base font-bold">{{ $leverTitle }}</h3>
-                        <p class="es-book-muted text-sm">{{ $leverBody }}</p>
-                        <p class="es-book-accent mt-auto pt-4 text-xs font-bold uppercase tracking-widest">{{ $leverPlan }}</p>
+                    <div class="hp-tile hp-lift flex h-full flex-col p-6" data-reveal>
+                        <h3 class="hp-ink mb-2 text-base font-bold">{{ $leverTitle }}</h3>
+                        <p class="hp-muted text-sm">{{ $leverBody }}</p>
+                        <p class="hp-accent mt-auto pt-4 text-xs font-bold uppercase tracking-widest">{{ $leverPlan }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <div class="es-book-card mt-4 p-6 lg:p-8" data-reveal>
+            <div class="hp-tile mt-4 p-6 lg:p-8" data-reveal>
                 <div class="grid gap-6 md:grid-cols-2">
                     <div>
-                        <h3 class="es-book-ink mb-2 text-base font-bold">Write the cancellation policy where they book</h3>
-                        <p class="es-book-muted text-sm">
+                        <h3 class="hp-ink mb-2 text-base font-bold">Write the cancellation policy where they book</h3>
+                        <p class="hp-muted text-sm">
                             Put it in the type's Description, which sits under its name on the booking page: how late
                             a booking can be moved or cancelled, and what happens to the money. Short and specific
                             beats a page of terms: "Move or cancel up to 24 hours before for a full refund."
                         </p>
                     </div>
                     <div>
-                        <h3 class="es-book-ink mb-2 text-base font-bold">You apply it, the system does not</h3>
-                        <p class="es-book-muted text-sm">
+                        <h3 class="hp-ink mb-2 text-base font-bold">You apply it, the system does not</h3>
+                        <p class="hp-muted text-sm">
                             A guest can cancel from their link while the appointment is still ahead, and no money moves
                             when they do. Whether to refund is your call: the email telling you about the cancellation
                             carries the amount and the payment reference, so you can return it with your provider, or
@@ -1749,9 +1533,9 @@
             <div class="mb-12 max-w-3xl">
                 <p class="es-book-tab mb-5" data-reveal><span class="es-book-tab-no">10</span> Charging</p>
                 <h2 class="es-balance mb-4 text-3xl font-black tracking-tight md:text-[2.75rem]" data-reveal>
-                    A line can have <span class="es-book-grad">a price on it</span>
+                    A line can have <span class="hp-ink-grad">a price on it</span>
                 </h2>
-                <p class="es-book-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     A free intro call and a paid session can sit side by side with their own hours,
                     prices and rules. What you charge is yours: Event Schedule takes no cut of it.
                 </p>
@@ -1759,18 +1543,18 @@
 
             <div class="grid gap-4 md:grid-cols-3" data-reveal-group="100">
                 @foreach ($money as $m)
-                    <div class="es-book-card es-book-hover flex h-full flex-col p-6" data-reveal>
-                        <p class="es-book-accent mb-2 text-sm font-bold uppercase tracking-widest">{{ $m['k'] }}</p>
-                        <p class="es-book-muted text-sm">{{ $m['v'] }}</p>
+                    <div class="hp-tile hp-lift flex h-full flex-col p-6" data-reveal>
+                        <p class="hp-accent mb-2 text-sm font-bold uppercase tracking-widest">{{ $m['k'] }}</p>
+                        <p class="hp-muted text-sm">{{ $m['v'] }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <div class="es-book-card mt-4 p-6 lg:p-8" data-reveal>
+            <div class="hp-tile mt-4 p-6 lg:p-8" data-reveal>
                 <div class="grid gap-6 md:grid-cols-2">
                     <div>
-                        <h3 class="es-book-ink mb-2 text-base font-bold">A paid type hides itself until it can be paid</h3>
-                        <p class="es-book-muted text-sm">
+                        <h3 class="hp-ink mb-2 text-base font-bold">A paid type hides itself until it can be paid</h3>
+                        <p class="hp-muted text-sm">
                             Priced types stay off your booking page until a working payment method is
                             connected, and the Appointments tab tells you which one is being held back.
                             Connect the method the type uses under Account Settings, or switch the type
@@ -1778,8 +1562,8 @@
                         </p>
                     </div>
                     <div>
-                        <h3 class="es-book-ink mb-2 text-base font-bold">Refunds are a decision, not a side effect</h3>
-                        <p class="es-book-muted text-sm">
+                        <h3 class="hp-ink mb-2 text-base font-bold">Refunds are a decision, not a side effect</h3>
+                        <p class="hp-muted text-sm">
                             Cancelling a paid booking never moves money. Refunding it on the
                             <x-link href="{{ route('marketing.docs.tickets') }}#managing-sales">Sales page</x-link>
                             does: a Stripe, PayPal or Razorpay booking goes back through the provider, in full or in
@@ -1801,25 +1585,25 @@
             <div class="mb-12 max-w-3xl">
                 <p class="es-book-tab mb-5" data-reveal><span class="es-book-tab-no">11</span> Marginalia</p>
                 <h2 class="es-balance mb-4 text-3xl font-black tracking-tight md:text-[2.75rem]" data-reveal>
-                    Notes in <span class="es-book-grad">the margin</span>
+                    Notes in <span class="hp-ink-grad">the margin</span>
                 </h2>
-                <p class="es-book-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     The small print that saves an email later.
                 </p>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-reveal-group="70">
                 @foreach ($facts as $fact)
-                    <div class="es-book-card es-book-hover flex h-full flex-col p-6" data-reveal>
-                        <h3 class="es-book-ink mb-2 text-base font-bold">{{ $fact[0] }}</h3>
-                        <p class="es-book-muted text-sm">{{ $fact[1] }}</p>
+                    <div class="hp-tile hp-lift flex h-full flex-col p-6" data-reveal>
+                        <h3 class="hp-ink mb-2 text-base font-bold">{{ $fact[0] }}</h3>
+                        <p class="hp-muted text-sm">{{ $fact[1] }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <div class="es-book-card mt-6 p-6" data-reveal>
-                <p class="es-book-muted text-sm">
-                    <span class="es-book-ink font-bold">Booking is on the free plan, with one appointment type</span>,
+            <div class="hp-tile mt-6 p-6" data-reveal>
+                <p class="hp-muted text-sm">
+                    <span class="hp-ink font-bold">Booking is on the free plan, with one appointment type</span>,
                     and that type has weekly hours, a booking page and every guest email.
                     Pro adds more types, a price, and the scheduling rules: overrides, buffers, notice and approvals.
                     A selfhosted deployment has no cap and no gate.
@@ -1874,8 +1658,8 @@
             </div>
             {{-- The shared <x-link> paints brand blue #2563eb, which measures 4.38 on
                  this page's ground and 5.03 on the card, so the note sits on a card. --}}
-            <div class="es-book-card mt-6 px-4 py-3 text-center" data-reveal>
-                <p class="es-book-muted text-sm">
+            <div class="hp-tile mt-6 px-4 py-3 text-center" data-reveal>
+                <p class="hp-muted text-sm">
                     Want the details? <x-link href="{{ route('marketing.docs.appointments') }}">Read the Appointments guide</x-link>, or <x-link href="{{ marketing_url('/features') }}">see all features</x-link>.
                 </p>
             </div>
@@ -1890,20 +1674,20 @@
             <div class="mb-12">
                 <p class="es-book-tab mb-5" data-reveal><span class="es-book-tab-no">12</span> Questions</p>
                 <h2 class="es-balance mb-4 text-3xl font-black tracking-tight md:text-[2.75rem]" data-reveal>
-                    Frequently asked <span class="es-book-grad">questions</span>
+                    Frequently asked <span class="hp-ink-grad">questions</span>
                 </h2>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faq)
-                    <details name="faq" data-reveal class="es-book-card group/faq overflow-hidden">
+                    <details name="faq" data-reveal class="hp-tile group/faq overflow-hidden">
                         <summary class="flex cursor-pointer items-center justify-between gap-4 p-5">
-                            <h3 class="es-book-ink text-base font-bold">{{ $faq['q'] }}</h3>
-                            <svg aria-hidden="true" class="es-book-accent h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <h3 class="hp-ink text-base font-bold">{{ $faq['q'] }}</h3>
+                            <svg aria-hidden="true" class="hp-accent h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                             </svg>
                         </summary>
-                        <p class="es-book-muted faq-answer px-5 pb-5 text-sm">{{ $faq['a'] }}</p>
+                        <p class="hp-muted faq-answer px-5 pb-5 text-sm">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1915,15 +1699,15 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-book-close noise relative overflow-hidden rounded-[2rem] px-8 py-16 text-center shadow-2xl sm:px-14 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-last noise relative overflow-hidden rounded-[2rem] px-8 py-16 text-center shadow-2xl sm:px-14 lg:py-24" data-confetti data-reveal="panel">
                 <div class="es-book-close-spine" aria-hidden="true"></div>
                 <div class="es-book-close-fore" aria-hidden="true"></div>
                 <div class="relative z-10">
-                    <p class="es-book-tab-dark mb-6"><span class="es-book-tab-no">13</span> Free to start</p>
+                    <p class="hp-label mb-6"><span class="es-book-tab-no">13</span> Free to start</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white md:text-5xl">
-                        Open the book, <span class="es-book-grad">write in the hours</span>.
+                        Open the book, <span class="hp-ink-grad">write in the hours</span>.
                     </h2>
-                    <p class="mx-auto mb-10 max-w-xl text-lg text-gray-300 sm:text-xl">
+                    <p class="mx-auto mb-10 max-w-xl text-lg hp-muted sm:text-xl">
                         One link, your own hours, and no more asking people what time suits them.
                     </p>
 
@@ -1932,9 +1716,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-lg border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-400 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-300 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-book-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden px-8 py-4 text-lg font-bold">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden px-8 py-4 text-lg font-bold">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get started free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1945,7 +1729,7 @@
                         </a>
                     </div>
 
-                    <p class="es-book-lit mt-6 text-sm font-semibold">Free booking on every plan, more types and paid bookings on Pro, and no cap at all when you host it yourself</p>
+                    <p class="hp-lit mt-6 text-sm font-semibold">Free booking on every plan, more types and paid bookings on Pro, and no cap at all when you host it yourself</p>
                 </div>
             </div>
             {{-- The same page-edge stack every sheet on this page sits on, sized for the
@@ -1955,19 +1739,6 @@
     </section>
 
     <!-- Section dot navigation -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-500/60 dark:bg-white/30"></span>
-                        <span class="es-book-card pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap px-3 py-1 text-xs font-semibold opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <x-marketing.related-pages />

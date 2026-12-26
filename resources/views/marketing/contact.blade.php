@@ -30,112 +30,11 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Contact "The Postcard" styles. A postcard is the least
-           ceremonious way to reach somebody: one side to write on, one
-           address, no envelope and no front desk. That is exactly the
-           shape of support here, so the page IS a postcard - a divided
-           back in the hero and a second card for what to write. (The
-           sheet of stamps for the social links and the night-mail band
-           for GitHub went in 2026-10: the routing table already sends
-           each kind of message to its address, and the footer carries
-           the six social links.)
-
-           MATERIAL, NOT HUE, is the differentiator. The accent hue stays
-           the page's existing brand blue (#1d4ed8 / #1e40af on light and
-           cream, #7ab0ff in the dark bands) because /contact is chrome,
-           not an audience page, and the hue wheel is spent. What is new
-           is the card stock: #f7f1e3 with #1b1f26 ink, PINNED so it
-           renders identically with .dark on and off. A real postcard does
-           not change colour when the room does.
-
-           Because the stock and the night band are fixed physical
-           objects, three shared classes that carry their own .dark rules
-           are overridden inside them: .grid-overlay, .animate-shimmer
-           and .es-claim:focus-within. Nothing that flips by mode
-           (.glass, .grid-pattern, .es-aurora, .es-spot, .es-glare,
-           .es-bento hover shadow) may go inside .es-post-stock or
-           .es-post-band. Verified with the verifier's --bands flag.
-
-           RULE ORDER MATTERS: base, then .dark, then .es-post-band, then
-           .es-post-stock. All four tiers are the same specificity, so the
-           fixed objects only win by coming last.
-
-           NEVER text-gray-500 here: the desk ground is tinted, so the
-           page defines its own muted inks (#4b5563 on the light desk,
-           6.43; #5b5648 on stock, 6.50; #9aa5b5 in the band, 7.64).
-
-           BLADE RULE for this block: no @supports probes with a "#" hex
-           inside the condition - it breaks compilation of every later
-           parenthesized directive.
-           ============================================================== */
-
-        /* --- The desk: page ground and ink --- */
-        .es-post-page { background-color: #e9edf3; color: #151a21; }
-        .dark .es-post-page { background-color: #0a0d13; color: #e7ebf2; }
-
         /* Hairline separators. Page-local because `border-[rgba(...)]` is an
            arbitrary Tailwind value that is NOT in the built marketing CSS, and
            no build may be run here. */
         .es-post-hr { border-color: rgba(21, 26, 33, 0.1); }
         .dark .es-post-hr { border-color: rgba(231, 235, 242, 0.1); }
-
-        .es-post-ink { color: #151a21; }
-        .dark .es-post-ink { color: #e7ebf2; }
-        .es-post-muted { color: #4b5563; }
-        .dark .es-post-muted { color: #98a2b3; }
-        .es-post-accent { color: #1e40af; }
-        .dark .es-post-accent { color: #7ab0ff; }
-        /* Always-lit blue, for use inside the fixed-dark band in both modes. */
-        .es-post-lit { color: #7ab0ff; }
-
-        .es-post-tag {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
-            color: #4b5563;
-        }
-        .dark .es-post-tag { color: #98a2b3; }
-
-        /* --- Desk cards: these follow the colour mode --- */
-        .es-post-card {
-            background-color: #ffffff;
-            border: 1px solid rgba(21, 26, 33, 0.12);
-            border-radius: 1rem;
-        }
-        .dark .es-post-card {
-            background-color: #14181f;
-            border-color: rgba(231, 235, 242, 0.12);
-        }
-
-        /* --- The night-mail band: fixed dark in both modes --- */
-        .es-post-band {
-            background-color: #0b1019;
-            background-image: radial-gradient(120% 100% at 50% 0%, #16202f 0%, #0e1520 55%, #080b11 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(231, 235, 242, 0.05);
-        }
-        .es-post-band .es-post-ink { color: #e8ecf3; }
-        .es-post-band .es-post-muted { color: #9aa5b5; }
-        .es-post-band .es-post-tag { color: #7ab0ff; }
-        .es-post-band .es-post-card {
-            background-color: #151b26;
-            border-color: rgba(231, 235, 242, 0.12);
-        }
-        /* Shared classes that would otherwise flip with the colour mode. */
-        .es-post-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(231, 235, 242, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(231, 235, 242, 0.05) 1px, transparent 1px);
-        }
-        .es-post-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-post-band .es-claim:focus-within {
-            border-color: rgba(122, 176, 255, 0.75);
-            box-shadow: 0 0 0 4px rgba(122, 176, 255, 0.24);
-        }
 
         /* --- Card stock: the same paper in both colour modes --- */
         .es-post-stock {
@@ -145,12 +44,12 @@
             box-shadow: 0 22px 46px -22px rgba(12, 18, 30, 0.45);
             color: #1b1f26;
         }
-        .es-post-stock .es-post-ink { color: #1b1f26; }
-        .es-post-stock .es-post-muted { color: #5b5648; }
-        .es-post-stock .es-post-accent { color: #1e40af; }
-        .es-post-stock .es-post-tag { color: #5f5a4c; }
+        .es-post-stock .hp-ink { color: #1b1f26; }
+        .es-post-stock .hp-muted { color: #5b5648; }
+        .es-post-stock .hp-accent { color: #1f50dc; }
+        .es-post-stock .hp-label { color: #5f5a4c; }
         .es-post-stock .es-post-hr { border-color: rgba(27, 31, 38, 0.16); }
-        /* .es-post-stock .es-post-link lives at the end of the link block: the
+        /* .es-post-stock .hp-link lives at the end of the link block: the
            .dark rule is declared later and would otherwise win the tie. */
 
         /* The printed head of a postcard. */
@@ -158,8 +57,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.62rem;
             font-weight: 700;
-            letter-spacing: 0.42em;
-            text-transform: uppercase;
             color: #5f5a4c;
             border-bottom: 1px solid rgba(27, 31, 38, 0.18);
         }
@@ -196,8 +93,6 @@
         .es-post-addr {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.74rem;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
         }
         .es-post-addr-line {
             border-bottom: 1px solid rgba(27, 31, 38, 0.2);
@@ -227,8 +122,7 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.16em;
-            color: #1e40af;
+            color: #1f50dc;
         }
 
         /* Franking bars: abstract strokes across the stamp, marching slowly. */
@@ -238,10 +132,10 @@
             height: 0.5rem;
             background-image: repeating-linear-gradient(
                 115deg,
-                rgba(30, 64, 175, 0.55) 0,
-                rgba(30, 64, 175, 0.55) 2px,
-                rgba(30, 64, 175, 0) 2px,
-                rgba(30, 64, 175, 0) 7px
+                rgba(31, 80, 220, 0.55) 0,
+                rgba(31, 80, 220, 0.55) 2px,
+                rgba(31, 80, 220, 0) 2px,
+                rgba(31, 80, 220, 0) 7px
             );
             background-size: 200% 100%;
             animation: es-post-frank-drift 9s linear infinite;
@@ -265,13 +159,12 @@
         .es-post-mark span {
             font-size: 0.5rem;
             font-weight: 700;
-            letter-spacing: 0.13em;
             line-height: 1.4;
         }
-        .es-post-band .es-post-mark {
-            border-color: rgba(122, 176, 255, 0.5);
-            box-shadow: inset 0 0 0 4px rgba(122, 176, 255, 0.32);
-            color: #7ab0ff;
+        .hp-night .es-post-mark {
+            border-color: rgba(149, 179, 255, 0.5);
+            box-shadow: inset 0 0 0 4px rgba(149, 179, 255, 0.32);
+            color: #95b3ff;
         }
         /* The finale strike, off to one side of the closing panel. Placement is
            page-local because `top-10` and `ltr:right-10` are NOT in the built
@@ -295,42 +188,7 @@
             height: 1px;
             background-color: rgba(27, 31, 38, 0.4);
         }
-        .es-post-band .es-post-mark-rule { background-color: rgba(122, 176, 255, 0.5); }
-
-        /* Section numeral, printed on a small square of stock. */
-        .es-post-num {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.32rem 0.75rem;
-            border-radius: 0.28rem;
-            border: 1px solid rgba(21, 26, 33, 0.18);
-            background-color: #f7f1e3;
-            color: #1b1f26;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-variant-numeric: tabular-nums;
-            font-weight: 800;
-            letter-spacing: 0.05em;
-        }
-        .es-post-num::before {
-            content: "";
-            width: 3px;
-            align-self: stretch;
-            border-radius: 1px;
-            background-color: #1e40af;
-        }
-        .dark .es-post-num {
-            background-color: #14181f;
-            border-color: rgba(231, 235, 242, 0.18);
-            color: #e7ebf2;
-        }
-        .dark .es-post-num::before { background-color: #7ab0ff; }
-        .es-post-band .es-post-num {
-            background-color: #151b26;
-            border-color: rgba(231, 235, 242, 0.18);
-            color: #e8ecf3;
-        }
-        .es-post-band .es-post-num::before { background-color: #7ab0ff; }
+        .hp-night .es-post-mark-rule { background-color: rgba(149, 179, 255, 0.5); }
 
         /* --- The routing table --- */
         .es-post-table { border-collapse: collapse; width: 100%; }
@@ -349,8 +207,6 @@
         .es-post-table thead th {
             font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
             color: #4b5563;
             border-bottom: 1px solid rgba(21, 26, 33, 0.16);
         }
@@ -362,66 +218,17 @@
         .es-post-table tbody tr + tr td { border-top: 1px solid rgba(21, 26, 33, 0.1); }
         .dark .es-post-table tbody tr + tr th,
         .dark .es-post-table tbody tr + tr td { border-top-color: rgba(231, 235, 242, 0.1); }
-
-        /* --- Links, buttons, hover states --- */
-        .es-post-link { color: #1e40af; }
-        .es-post-link:hover { color: #151a21; }
-        .dark .es-post-link { color: #7ab0ff; }
-        .dark .es-post-link:hover { color: #e7ebf2; }
         /* A link printed on card stock stays ink-blue in both modes: same
            specificity as the .dark rule above, so it must come after it. */
-        .es-post-stock .es-post-link { color: #1e40af; }
-        .es-post-stock .es-post-link:hover { color: #1b1f26; }
-
-        /* Mode-independent on purpose: white on #1d4ed8 measures 6.70, and a
-           button that keeps one colour reads as the same object all page. */
-        .es-post-btn {
-            background-color: #1d4ed8;
-            color: #ffffff;
-            box-shadow: 0 0 0 1px rgba(122, 176, 255, 0.45), 0 18px 36px -16px rgba(29, 78, 216, 0.6);
-        }
-        .es-post-btn:hover { background-color: #1e40af; }
-
-        /* Dot-nav tooltip. Page-local because dark:bg-[#151a21] is not in the
-           built bundle. */
-        .es-post-tip {
-            background-color: #ffffff;
-            border-color: rgba(21, 26, 33, 0.14);
-            color: #374151;
-        }
-        .dark .es-post-tip {
-            background-color: #151a21;
-            border-color: rgba(231, 235, 242, 0.12);
-            color: #d1d5db;
-        }
-
-        .es-post-hover:hover { border-color: rgba(30, 64, 175, 0.45); }
-        .dark .es-post-hover:hover { border-color: rgba(122, 176, 255, 0.45); }
-        .es-post-hover:hover .es-post-hover-title{ color: #1e40af; }
-        .dark .es-post-hover:hover .es-post-hover-title{ color: #7ab0ff; }
-
-        /* --- Focus rings. No border-radius: an outline already follows the
-               element's own shape, and setting one changes it on focus. --- */
-        #es-post-page a:focus-visible,
-        #es-post-page summary:focus-visible,
-        #es-post-page input:focus-visible,
-        #es-post-page button:focus-visible {
-            outline: 2px solid #1e40af;
-            outline-offset: 3px;
-        }
-        .dark #es-post-page a:focus-visible,
-        .dark #es-post-page summary:focus-visible,
-        .dark #es-post-page input:focus-visible,
-        .dark #es-post-page button:focus-visible { outline-color: #7ab0ff; }
-        .es-post-band a:focus-visible,
-        .es-post-band summary:focus-visible,
-        .es-post-band input:focus-visible { outline-color: #7ab0ff !important; }
-        .es-post-stock a:focus-visible { outline-color: #1e40af !important; }
+        .es-post-stock .hp-link { color: #1f50dc; }
+        .es-post-stock .hp-link:hover { color: #1b1f26; }
+        .es-post-stock a:focus-visible { outline-color: #1f50dc !important; }
 
         @media (prefers-reduced-motion: reduce) {
             .es-post-frank { animation: none !important; }
             a.es-post-stamp:hover { transform: none; }
         }
+        #hp .hp-last .es-post-mark { border-color: rgba(255, 255, 255, 0.6); box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.2); color: #fff; }
     </style>
 
     @php
@@ -550,43 +357,29 @@
             ['/about', 'About', 'Who builds Event Schedule, and why.'],
         ];
 
-        $dotSections = [
-            ['top', 'The card'],
-            ['where', 'Where to post it'],
-            ['card', 'What to write'],
-            ['faq', 'Questions'],
-            ['claim', 'Just start'],
-        ];
     @endphp
 
-    <div id="es-post-page" class="es-post-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the divided back of a postcard                      -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero noise relative flex min-h-[calc(80svh-4rem)] scroll-mt-24 items-center overflow-hidden py-16">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 28% 68%, rgba(37, 99, 235, 0.26), rgba(37, 99, 235, 0) 65%);"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 72% 32%, rgba(14, 165, 233, 0.2), rgba(14, 165, 233, 0) 65%);"></div>
-            <div class="es-rays absolute inset-0"></div>
-            <div class="grid-pattern absolute inset-0 bg-[size:60px_60px] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_40%,black_25%,transparent_75%)]"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-2">
                 <div>
-                    <h1 class="es-balance es-post-ink mb-7 text-[2.5rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-7 text-[2.5rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
-                            <svg aria-hidden="true" class="es-post-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                            <svg aria-hidden="true" class="hp-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                             </svg>
-                            <span class="es-post-muted text-sm font-medium tracking-wide">Contact Event Schedule</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">Contact Event Schedule</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Write to us.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-post-accent">Postcard rules apply.</span></span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="hp-accent">Postcard rules apply.</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-post-muted mb-9 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-9 max-w-xl text-lg sm:text-xl">
                         Short, direct, one address. Email us or file an issue. Event Schedule is open source, so everything except the email happens in public.
                     </p>
 
@@ -595,7 +388,7 @@
                             Where should it go?
                             <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                         </a>
-                        <a href="mailto:{{ $supportEmail }}" class="es-post-btn group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-7 py-4 text-base font-semibold transition-all duration-200 hover:-translate-y-0.5 sm:text-lg">
+                        <a href="mailto:{{ $supportEmail }}" class="hp-cta group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-7 py-4 text-base font-semibold transition-all duration-200 hover:-translate-y-0.5 sm:text-lg">
                             <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.9" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                             </svg>
@@ -606,7 +399,7 @@
 
                 <!-- The postcard. Same stock with .dark on or off. -->
                 <div class="es-fade-up es-d-4" data-reveal>
-                    <div class="es-post-stock noise relative overflow-hidden p-5 sm:p-7">
+                    <div class="es-post-stock noise relative overflow-hidden p-5 sm:p-7 hp-on-light">
                         <div class="es-post-head relative z-10 mb-5 flex items-baseline justify-between gap-3 pb-2">
                             <span>Post card</span>
                             <span>Event Schedule</span>
@@ -615,8 +408,8 @@
                         <div class="relative z-10 grid gap-6 md:grid-cols-2">
                             <!-- Message side -->
                             <div>
-                                <p class="es-post-tag mb-2">Message</p>
-                                <div class="es-post-lines es-post-hand es-post-ink">
+                                <p class="hp-label mb-2">Message</p>
+                                <div class="es-post-lines es-post-hand hp-ink">
                                     Hi. Two things: a question about ticket types, and I think the embed is off on mobile. Same person, one card.
                                 </div>
                             </div>
@@ -633,25 +426,25 @@
                                     </div>
                                     <div class="es-post-stamp flex w-20 flex-col items-center gap-1.5 text-center" aria-hidden="true">
                                         <span class="es-post-stamp-value">FREE</span>
-                                        <svg aria-hidden="true" class="es-post-accent h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                                        <svg aria-hidden="true" class="hp-accent h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                         </svg>
                                         <span class="es-post-frank"></span>
                                     </div>
                                 </div>
 
-                                <p class="es-post-tag mb-2">Addressed to</p>
-                                <div class="es-post-addr es-post-ink space-y-2.5">
+                                <p class="hp-label mb-2">Addressed to</p>
+                                <div class="es-post-addr hp-ink space-y-2.5">
                                     <div class="es-post-addr-line font-bold">Event Schedule</div>
                                     <div class="es-post-addr-line">
-                                        <a href="mailto:{{ $supportEmail }}" class="es-post-link font-semibold normal-case tracking-normal hover:underline">{{ $supportEmail }}</a>
+                                        <a href="mailto:{{ $supportEmail }}" class="hp-link font-semibold normal-case tracking-normal hover:underline">{{ $supportEmail }}</a>
                                     </div>
                                     <div class="es-post-addr-line"></div>
                                 </div>
                             </div>
                         </div>
 
-                        <p class="es-post-muted relative z-10 mt-6 es-post-hr border-t pt-4 text-xs">
+                        <p class="hp-muted relative z-10 mt-6 es-post-hr border-t pt-4 text-xs">
                             One address, and it is not a queue number. Nothing to log into, nothing to route, no reference to quote back at us.
                         </p>
                     </div>
@@ -666,17 +459,16 @@
     <section id="where" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-post-num mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                <p class="es-post-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Routing</p>
-                <h2 class="es-balance es-post-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    {{ ucfirst(\Illuminate\Support\Number::spell($addressCount)) }} addresses. <span class="es-post-accent">Pick the nearest one.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Routing</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    {{ ucfirst(\Illuminate\Support\Number::spell($addressCount)) }} addresses. <span class="hp-accent">Pick the nearest one.</span>
                 </h2>
-                <p class="es-post-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Two of them answer you faster than we can, because the answer is already written. Two more are not us at all: the organizer who sold you a ticket, and a page that was made in your name.
                 </p>
             </div>
 
-            <div class="es-post-card overflow-x-auto p-4 sm:p-7" data-reveal="panel">
+            <div class="hp-tile overflow-x-auto p-4 sm:p-7" data-reveal="panel">
                 <table class="es-post-table">
                     <caption class="sr-only">Where to send each kind of message, and why that address</caption>
                     <thead>
@@ -689,12 +481,12 @@
                     <tbody>
                         @foreach ($routes as $route)
                             <tr>
-                                <th scope="row" class="es-post-ink text-sm font-bold">{{ $route['what'] }}</th>
+                                <th scope="row" class="hp-ink text-sm font-bold">{{ $route['what'] }}</th>
                                 <td class="text-sm">
                                     @if ($route['href'])
                                     <a href="{{ $route['href'] }}"
                                         @if ($route['external']) target="_blank" rel="noopener noreferrer" @endif
-                                        class="es-post-link inline-flex items-center gap-1.5 font-semibold hover:underline @if (str_contains($route['label'], '@')) break-all @endif">
+                                        class="hp-link inline-flex items-center gap-1.5 font-semibold hover:underline @if (str_contains($route['label'], '@')) break-all @endif">
                                         {{ $route['label'] }}
                                         @if ($route['external'])
                                             <svg aria-hidden="true" class="h-3.5 w-3.5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
@@ -702,18 +494,18 @@
                                     </a>
                                     @else
                                     {{-- A destination that is not ours to link to: the organizer, or the page itself. --}}
-                                    <span class="es-post-ink font-semibold">{{ $route['label'] }}</span>
+                                    <span class="hp-ink font-semibold">{{ $route['label'] }}</span>
                                     @endif
-                                    <span class="es-post-muted mt-1.5 block text-xs md:hidden">{{ $route['why'] }}</span>
+                                    <span class="hp-muted mt-1.5 block text-xs md:hidden">{{ $route['why'] }}</span>
                                 </td>
-                                <td class="es-post-muted hidden text-sm md:table-cell">{{ $route['why'] }}</td>
+                                <td class="hp-muted hidden text-sm md:table-cell">{{ $route['why'] }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
 
-            <p class="es-post-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 GitHub is the public half of this. The email address is the private half, and it is the right one for anything to do with your account.
             </p>
         </div>
@@ -725,12 +517,11 @@
     <section id="card" class="scroll-mt-24 es-post-hr border-y py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-post-num mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                <p class="es-post-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Before you send</p>
-                <h2 class="es-balance es-post-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    The back of a card <span class="es-post-accent">is not very big.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Before you send</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    The back of a card <span class="hp-accent">is not very big.</span>
                 </h2>
-                <p class="es-post-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Four lines turn a report into something we can reproduce. Everything else is optional.
                 </p>
             </div>
@@ -738,7 +529,7 @@
             <div class="grid items-start gap-6 lg:grid-cols-[1.1fr_1fr]">
                 <!-- The second postcard: same stock, ruled lines, four lines of it -->
                 <div data-reveal="panel">
-                    <div class="es-post-stock noise relative overflow-hidden p-5 sm:p-7">
+                    <div class="es-post-stock noise relative overflow-hidden p-5 sm:p-7 hp-on-light">
                         <div class="es-post-head relative z-10 mb-5 flex items-baseline justify-between gap-3 pb-2">
                             <span>Worth writing down</span>
                             <span>04 lines</span>
@@ -746,37 +537,37 @@
                         <ol class="es-post-lines relative z-10">
                             @foreach ($onCard as $cardIndex => $cardLine)
                                 <li class="flex items-start gap-3">
-                                    <span class="es-post-accent flex-none font-mono text-xs font-bold" aria-hidden="true">{{ str_pad($cardIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                                    <span class="es-post-ink">{{ $cardLine }}</span>
+                                    <span class="hp-accent flex-none font-mono text-xs font-bold" aria-hidden="true">{{ str_pad($cardIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                                    <span class="hp-ink">{{ $cardLine }}</span>
                                 </li>
                             @endforeach
                         </ol>
-                        <p class="es-post-muted relative z-10 mt-6 es-post-hr border-t pt-4 text-xs">
+                        <p class="hp-muted relative z-10 mt-6 es-post-hr border-t pt-4 text-xs">
                             Selfhosted and hosted are genuinely different code paths in places, so which one you are on is usually the first thing worth knowing.
                         </p>
                     </div>
                 </div>
 
                 <!-- What you do not need -->
-                <div class="es-post-card flex h-full flex-col p-6 sm:p-7" data-reveal="panel">
-                    <p class="es-post-tag mb-3">And what you do not need</p>
-                    <h3 class="es-post-ink mb-4 text-xl font-bold">No ticket number. No call.</h3>
-                    <ul class="es-post-muted space-y-3 text-sm" data-reveal-group="70">
+                <div class="hp-tile flex h-full flex-col p-6 sm:p-7" data-reveal="panel">
+                    <p class="hp-label mb-3">And what you do not need</p>
+                    <h3 class="hp-ink mb-4 text-xl font-bold">No ticket number. No call.</h3>
+                    <ul class="hp-muted space-y-3 text-sm" data-reveal-group="70">
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-post-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>There is no support portal and no case reference, so there is nothing to look up before you write.</span>
                         </li>
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-post-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>No demo call stands between you and a working calendar. Pricing is published and sign-up is self-serve.</span>
                         </li>
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-post-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>You do not need an account to write to us, or to read every issue in the repo.</span>
                         </li>
                     </ul>
                     <div class="mt-auto pt-6">
-                        <a href="{{ marketing_url('/pricing') }}" class="es-post-link inline-flex items-center gap-1.5 text-sm font-semibold hover:underline">
+                        <a href="{{ marketing_url('/pricing') }}" class="hp-link inline-flex items-center gap-1.5 text-sm font-semibold hover:underline">
                             See what each plan costs
                             <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -793,24 +584,23 @@
     <section id="faq" class="scroll-mt-24 es-post-hr border-t py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <div class="es-post-num mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                <h2 class="es-balance es-post-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-post-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     About getting in touch, before you do.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-post-hover es-post-card group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-post-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-post-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-post-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-post-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-lift hp-tile group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-post-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -824,7 +614,7 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-post-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                     {{-- Third strike of the postmark, and the last thing on the page.
@@ -839,23 +629,23 @@
                 </div>
 
                 <div class="relative z-10">
-                    <p class="es-post-tag mb-4">Nothing to ask</p>
+                    <p class="hp-label mb-4">Nothing to ask</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        Ready to <span class="es-post-lit">get started?</span>
+                        Ready to <span class="hp-lit">get started?</span>
                     </h2>
-                    <p class="es-post-muted mx-auto mb-8 max-w-2xl text-lg sm:text-xl">
+                    <p class="hp-muted mx-auto mb-8 max-w-2xl text-lg sm:text-xl">
                         Create your free schedule today. No credit card required.
                     </p>
 
-                    <p class="es-post-tag mb-3">Addressed to you</p>
+                    <p class="hp-label mb-3">Addressed to you</p>
                     <div class="mx-auto flex max-w-2xl flex-col items-stretch justify-center gap-3 sm:flex-row">
                         <label for="es-claim-input" class="sr-only">Your schedule name</label>
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-4 sm:px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-base font-semibold text-white placeholder-gray-400 focus:outline-none focus:ring-0">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-post-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 Start for free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -866,9 +656,9 @@
                         </a>
                     </div>
 
-                    <p class="es-post-muted mt-6 text-sm">
+                    <p class="hp-muted mt-6 text-sm">
                         Or write first. The address is
-                        <a href="mailto:{{ $supportEmail }}" class="es-post-lit font-semibold hover:underline">{{ $supportEmail }}</a>
+                        <a href="mailto:{{ $supportEmail }}" class="hp-lit font-semibold hover:underline">{{ $supportEmail }}</a>
                     </p>
                 </div>
             </div>
@@ -876,19 +666,6 @@
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-post-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <!-- Local confetti (no CDN) + motion engines -->

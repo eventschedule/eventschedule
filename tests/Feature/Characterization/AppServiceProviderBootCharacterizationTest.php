@@ -69,7 +69,7 @@ class AppServiceProviderBootCharacterizationTest extends TestCase
 
     public function test_the_marketing_header_is_given_the_star_count(): void
     {
-        $view = View::make('marketing.partials.header');
+        $view = View::make('marketing.daylight.header');
         app('view')->callComposer($view);
 
         $this->assertArrayHasKey('githubStars', $view->getData());

@@ -1,4 +1,4 @@
-{{-- The daylight footer: the links of marketing/partials/footer, in its order. The legal documents
+{{-- The footer of every marketing page. Its links are curated by hand. The legal documents
      go through policy_url(), because an operator can replace each one. --}}
 @php
     $columns = [

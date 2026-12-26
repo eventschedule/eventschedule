@@ -18,95 +18,6 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Embed-tickets "The Widget" styles.
-
-           THE CONCEPT. The nickname was already right and is kept: the
-           thing being sold here is a WIDGET in the engineering sense -
-           one manufactured part, with a documented interface, that you
-           bolt onto a machine you already own. So the page is that
-           part's DATASHEET: the part drawn to size with dimension
-           lines, an exploded view with numbered callouts naming every
-           real layer, a pin-out table of the URL parameters, the two
-           finishes it ships in, and its operating conditions. The
-           metaphor and the product argument are one sentence: a part
-           has a fixed published interface, so you fit it once and it
-           keeps working.
-
-           DEVICES THIS PAGE MUST NOT BUILD. /features/embed-calendar
-           was just rebuilt as "The Paste" and owns the transplant
-           reading: a slip of copied text, a marching-ants selection
-           border, and a host document with a rectangle reserved in the
-           middle of it. None of that appears here, because this page is
-           not about the journey of a snippet - it is about the part
-           itself, seen from the inside. /for-ai-agents owns "The
-           Console" (request/response ledger, block cursor), /selfhost
-           owns "The Terminal" (window chrome), /open-source owns "View
-           source" (quoted code with line numbers and a marked line).
-           So: no terminal, no quoted source, no fake browser bar.
-
-           THE SIGNATURE SHAPE is a DIMENSION LINE - a hairline with end
-           ticks and a monospace label - which is how a datasheet says
-           "this is exactly how big the part is". It measures the widget
-           in the hero and rules under every section heading. It is an
-           abstract stroke, not an outline illustration of an object.
-
-           FIXED PHYSICAL OBJECTS. The widget genuinely renders light or
-           dark from the visitor's own system setting, so the hero
-           instance FOLLOWS the colour mode on purpose. The two
-           instances in section 04 are the opposite: they are the two
-           finishes shown side by side, so .es-widg-lit and
-           .es-widg-drk are pinned and must render identically with
-           .dark on and off, as must .es-widg-band. Verify with
-           --bands=.es-widg-band,.es-widg-lit,.es-widg-drk (expect 0
-           diffs). Every mock colour is driven by --w-* custom
-           properties set on the container, which is what makes pinning
-           an instance a two-line job instead of thirty.
-
-           COLOUR. The hue family stays what this page already had -
-           blue - because this page is the product's own component and
-           blue is the product's own colour. It is spent differently
-           from every blue neighbour: NOT the shared brand ramp
-           #4E81FA -> #0EA5E9 -> #22D3EE (that is site chrome, never a
-           page accent), NOT gradient heading text at all, and NOT "The
-           Paste"'s selection highlight #c9dcff / #1c4b96. Here the
-           accent is a single flat SIGNAL blue used for rules, callout
-           numbers and the pay button - the ink a technical drawing is
-           printed in. Deep and desaturated where "The Paste" is bright
-           and cool.
-
-           MEASURED (probe, not guessed):
-             #14181d on ground #f1f2f4 . . 15.91
-             #4c545e on ground #f1f2f4 . .  6.85   (muted; NEVER
-                                                    text-gray-500,
-                                                    which is 4.2-4.4 on
-                                                    a tinted ground)
-             #11429b on ground #f1f2f4 . .  8.24
-             #11429b on card #ffffff . . .  9.22
-             #ffffff on accent #11429b . .  9.22
-             #e8eaee on dark ground #0c0e11 16.05
-             #9aa3ae on dark ground #0c0e11  7.57
-             #8fb6f5 on dark ground #0c0e11  9.37
-             #9aa3ae on band #0e1116 . . .   7.41
-             #8fb6f5 on band #0e1116 . . .   9.17
-             #5b6470 on pinned-light #ffffff 6.00
-             #a5adb8 on pinned-dark #252526  6.76
-
-           NO ARBITRARY-VALUE TAILWIND for anything design-critical: the
-           build is not run during this campaign, so a class that is not
-           already in the built marketing CSS silently does nothing.
-           Every colour and material below is a real rule.
-           ============================================================== */
-
-        /* --- Ground and ink ------------------------------------------- */
-        .es-widg-page { background-color: #f1f2f4; color: #14181d; }
-        .dark .es-widg-page { background-color: #0c0e11; color: #e8eaee; }
-        .es-widg-ink { color: #14181d; }
-        .dark .es-widg-ink { color: #e8eaee; }
-        .es-widg-muted { color: #4c545e; }
-        .dark .es-widg-muted { color: #9aa3ae; }
-        .es-widg-accent { color: #11429b; }
-        .dark .es-widg-accent { color: #8fb6f5; }
         .es-widg-mono {
             font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
             font-variant-numeric: tabular-nums;
@@ -121,7 +32,7 @@
             background-color: rgba(20, 24, 29, 0.3);
         }
         .dark .es-widg-measure { background-color: rgba(232, 234, 238, 0.32); }
-        .es-widg-band .es-widg-measure { background-color: rgba(232, 234, 238, 0.32); }
+        .hp-night .es-widg-measure { background-color: rgba(232, 234, 238, 0.32); }
         .es-widg-measure::before,
         .es-widg-measure::after {
             content: "";
@@ -136,16 +47,15 @@
         .es-widg-measure-label {
             font-size: 0.62rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #11429b;
+            color: #1f50dc;
         }
-        .dark .es-widg-measure-label { color: #8fb6f5; }
+        .hp-last .es-widg-measure-label { color: var(--hp-ink); }
+        .dark .es-widg-measure-label { color: #95b3ff; }
         /* The fixed-dark band never flips, so the label needs the dark ink there in
-           BOTH modes - otherwise the light value (#11429b, 1.7:1 on #0e1116) paints
+           BOTH modes - otherwise the light value (#1f50dc, 1.7:1 on #0e1116) paints
            on a dark ground and the band stops rendering identically. Same shape as
-           the .es-widg-band .es-widg-eyebrow pin above. */
-        .es-widg-band .es-widg-measure-label { color: #8fb6f5; }
+           the .hp-night .es-widg-eyebrow pin above. */
+        .hp-night .es-widg-measure-label { color: #95b3ff; }
 
         /* Vertical twin, for the height of the part. */
         .es-widg-measure-v {
@@ -175,23 +85,20 @@
             writing-mode: vertical-rl;
             font-size: 0.62rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #11429b;
+            color: #1f50dc;
             white-space: nowrap;
         }
-        .dark .es-widg-measure-vlabel { color: #8fb6f5; }
+        .dark .es-widg-measure-vlabel { color: #95b3ff; }
 
         /* --- Datasheet furniture -------------------------------------- */
         .es-widg-eyebrow {
             font-size: 0.66rem;
             font-weight: 700;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
-            color: #11429b;
+            color: #1f50dc;
         }
-        .dark .es-widg-eyebrow { color: #8fb6f5; }
-        .es-widg-band .es-widg-eyebrow { color: #8fb6f5; }
+        .hp-last .es-widg-eyebrow { color: var(--hp-ink); }
+        .dark .es-widg-eyebrow { color: #95b3ff; }
+        .hp-night .es-widg-eyebrow { color: #95b3ff; }
 
         /* Callout number: a squared badge, the way a drawing numbers a part. */
         .es-widg-num {
@@ -201,19 +108,19 @@
             flex: none;
             width: 2rem;
             height: 2rem;
-            border: 1px solid rgba(17, 66, 155, 0.4);
+            border: 1px solid rgba(31, 80, 220, 0.4);
             border-radius: 0.3rem;
-            background-color: rgba(17, 66, 155, 0.07);
+            background-color: rgba(31, 80, 220, 0.07);
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.72rem;
             font-weight: 700;
             font-variant-numeric: tabular-nums;
-            color: #11429b;
+            color: #1f50dc;
         }
         .dark .es-widg-num {
-            border-color: rgba(143, 182, 245, 0.4);
-            background-color: rgba(143, 182, 245, 0.1);
-            color: #8fb6f5;
+            border-color: rgba(149, 179, 255, 0.4);
+            background-color: rgba(149, 179, 255, 0.1);
+            color: #95b3ff;
         }
 
         /* Leader line from a callout number to the layer it names. */
@@ -222,12 +129,12 @@
             flex: none;
             width: 0.9rem;
             height: 1px;
-            background-color: rgba(17, 66, 155, 0.45);
+            background-color: rgba(31, 80, 220, 0.45);
             transform-origin: left center;
             transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
             transition-delay: var(--ld, 0.15s);
         }
-        .dark .es-widg-lead { background-color: rgba(143, 182, 245, 0.45); }
+        .dark .es-widg-lead { background-color: rgba(149, 179, 255, 0.45); }
         @media (min-width: 640px) { .es-widg-lead { width: 1.6rem; } }
         html.es-anim [data-reveal]:not(.is-revealed) .es-widg-lead { transform: scaleX(0); }
 
@@ -238,32 +145,12 @@
         .es-widg-rule-t { border-top: 1px solid rgba(20, 24, 29, 0.1); }
         .dark .es-widg-rule-t { border-top-color: rgba(232, 234, 238, 0.12); }
 
-        /* --- Surfaces -------------------------------------------------- */
-        .es-widg-card {
-            background-color: #ffffff;
-            border: 1px solid rgba(20, 24, 29, 0.12);
-            border-radius: 0.85rem;
-        }
-        .dark .es-widg-card {
-            background-color: #15181d;
-            border-color: rgba(232, 234, 238, 0.13);
-        }
-        .es-widg-hover { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-        .es-widg-hover:hover {
-            border-color: rgba(17, 66, 155, 0.45);
-            box-shadow: 0 12px 30px -20px rgba(9, 20, 45, 0.6);
-        }
-        .dark .es-widg-hover:hover {
-            border-color: rgba(143, 182, 245, 0.4);
-            box-shadow: 0 12px 30px -20px rgba(0, 0, 0, 0.85);
-        }
-
         /* --- THE PART ------------------------------------------------
            Every colour inside the widget mock reads a --w-* custom
            property off the container, so an instance can be PINNED to
            one finish by overriding four variables instead of rewriting
            every child rule. The hero instance follows the colour mode
-           (that is the real behaviour); .es-widg-lit and .es-widg-drk
+           (that is the real behaviour); .hp-lit and .es-widg-drk
            do not, because section 04 shows both finishes at once. */
         .es-widg-part {
             --w-bg: #ffffff;
@@ -284,8 +171,8 @@
             --w-line: rgba(232, 234, 238, 0.14);
             --w-sub: rgba(232, 234, 238, 0.07);
         }
-        .es-widg-part.es-widg-lit,
-        .dark .es-widg-part.es-widg-lit {
+        .es-widg-part.hp-lit,
+        .dark .es-widg-part.hp-lit {
             --w-bg: #ffffff;
             --w-ink: #14181d;
             --w-muted: #5b6470;
@@ -313,7 +200,6 @@
         }
         .es-widg-row:last-child { border-bottom: 0; }
         .es-widg-row-name { color: var(--w-ink); }
-        .es-widg-row-note { color: var(--w-muted); }
         .es-widg-price { flex: none; color: var(--w-ink); font-variant-numeric: tabular-nums; }
         .es-widg-say { color: var(--w-muted); text-align: center; font-size: 0.62rem; line-height: 1.35; }
         .es-widg-pay {
@@ -347,8 +233,6 @@
             text-align: start;
             font-size: 0.62rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4c545e;
             padding: 0 0.9rem 0.6rem 0;
             border-bottom: 1px solid rgba(20, 24, 29, 0.16);
@@ -372,11 +256,11 @@
             font-weight: 600;
             border-radius: 0.3rem;
             padding: 0.1rem 0.35rem;
-            background-color: rgba(17, 66, 155, 0.09);
-            color: #11429b;
+            background-color: rgba(31, 80, 220, 0.09);
+            color: #1f50dc;
             white-space: nowrap;
         }
-        .dark .es-widg-key { background-color: rgba(143, 182, 245, 0.14); color: #8fb6f5; }
+        .dark .es-widg-key { background-color: rgba(149, 179, 255, 0.14); color: #95b3ff; }
 
         /* --- Plan pills ------------------------------------------------ */
         .es-widg-plan {
@@ -387,20 +271,18 @@
             padding: 0.1rem 0.5rem;
             font-size: 0.6rem;
             font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
         }
         .es-widg-plan-free { border-color: rgba(20, 24, 29, 0.24); color: #4c545e; }
         .dark .es-widg-plan-free { border-color: rgba(232, 234, 238, 0.26); color: #9aa3ae; }
         .es-widg-plan-pro {
-            border-color: rgba(17, 66, 155, 0.5);
-            background-color: rgba(17, 66, 155, 0.08);
-            color: #11429b;
+            border-color: rgba(31, 80, 220, 0.5);
+            background-color: rgba(31, 80, 220, 0.08);
+            color: #1f50dc;
         }
         .dark .es-widg-plan-pro {
-            border-color: rgba(143, 182, 245, 0.45);
-            background-color: rgba(143, 182, 245, 0.11);
-            color: #8fb6f5;
+            border-color: rgba(149, 179, 255, 0.45);
+            background-color: rgba(149, 179, 255, 0.11);
+            color: #95b3ff;
         }
 
         /* --- Finish swatches ------------------------------------------ */
@@ -411,125 +293,27 @@
             font-weight: 700;
             line-height: 1.2;
         }
-
-        /* --- Buttons --------------------------------------------------- */
-        .es-widg-btn {
-            background-color: #11429b;
-            color: #ffffff;
-            transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .es-widg-btn:hover {
-            background-color: #0d3479;
-            transform: translateY(-1px);
-            box-shadow: 0 14px 28px -16px rgba(17, 66, 155, 0.95);
-        }
         .es-widg-ghost {
             border: 1px solid rgba(20, 24, 29, 0.22);
             color: #14181d;
             transition: border-color 0.2s ease, background-color 0.2s ease;
         }
-        .es-widg-ghost:hover { border-color: rgba(17, 66, 155, 0.5); background-color: rgba(17, 66, 155, 0.06); }
+        .es-widg-ghost:hover { border-color: rgba(31, 80, 220, 0.5); background-color: rgba(31, 80, 220, 0.06); }
         .dark .es-widg-ghost { border-color: rgba(232, 234, 238, 0.24); color: #e8eaee; }
-        .dark .es-widg-ghost:hover { border-color: rgba(143, 182, 245, 0.45); background-color: rgba(143, 182, 245, 0.09); }
-
-        /* --- The fixed-dark band -------------------------------------
-           A resolvable background-color under the gradient: it is what
-           paints if the gradient fails and what a contrast audit reads. */
-        .es-widg-band {
-            background-color: #0e1116;
-            background-image:
-                radial-gradient(ellipse 75% 55% at 50% 0%, rgba(17, 66, 155, 0.42), rgba(17, 66, 155, 0) 70%),
-                linear-gradient(180deg, #13171e, #0e1116);
-        }
+        .dark .es-widg-ghost:hover { border-color: rgba(149, 179, 255, 0.45); background-color: rgba(149, 179, 255, 0.09); }
         .es-widg-bright { color: #f2f4f7; }
         .es-widg-dim { color: #9aa3ae; }
-        .es-widg-glow { color: #8fb6f5; }
-
-        /* Nothing inside the band may change between colour modes. The band
-           has no .dark variant, so a descendant that HAS one would render
-           differently on an identical ground. Three shared classes carry
-           their own .dark rules in marketing.css and are invisible to a
-           grep of this file, so they are pinned here, AFTER the base rules. */
-        .es-widg-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(232, 234, 238, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(232, 234, 238, 0.05) 1px, transparent 1px);
-        }
-        .es-widg-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-widg-band .es-claim:focus-within {
-            border-color: rgba(143, 182, 245, 0.75);
-            box-shadow: 0 0 0 4px rgba(143, 182, 245, 0.22);
-        }
+        .es-widg-glow { color: #95b3ff; }
 
         /* --- The one animation: a slow hum behind the hero part, so the
                drawing reads as powered rather than printed. ----------- */
-        @keyframes es-widg-hum {
-            0%, 100% { opacity: 0.42; transform: scale(1); }
-            50% { opacity: 0.72; transform: scale(1.06); }
-        }
-        .es-widg-hum {
-            position: absolute;
-            border-radius: 999px;
-            filter: blur(70px);
-            background: radial-gradient(circle at 50% 50%, rgba(17, 66, 155, 0.5), rgba(17, 66, 155, 0) 68%);
-            animation: es-widg-hum 9s ease-in-out infinite;
-        }
-        .dark .es-widg-hum {
-            background: radial-gradient(circle at 50% 50%, rgba(143, 182, 245, 0.34), rgba(143, 182, 245, 0) 68%);
-        }
-
-        /* Dot-nav tooltip. Deliberately a real rule rather than
-           `dark:bg-[#15181d]`: an arbitrary-value class that is not already in
-           the built marketing CSS silently does nothing, which left nine
-           tooltips as light-grey ink on a white pill in dark mode (1.47:1).
-           Measured: #4c545e on #ffffff 7.67, #d1d5db on #15181d 12.07. */
-        .es-widg-tip {
-            background-color: #ffffff;
-            border: 1px solid rgba(20, 24, 29, 0.14);
-            color: #4c545e;
-        }
-        .dark .es-widg-tip {
-            background-color: #15181d;
-            border-color: rgba(232, 234, 238, 0.14);
-            color: #d1d5db;
-        }
 
         /* Shared chrome that is hard-coded brand blue. */
-        .es-dot:hover .es-dot-pip { background-color: rgba(17, 66, 155, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(143, 182, 245, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #11429b; }
-        .dark .es-dot.is-active .es-dot-pip { background: #8fb6f5; }
-
-        /* Focus rings. Never set border-radius here: an outline already
-           follows the element's own radius. */
-        #es-widg-page a:focus-visible,
-        #es-widg-page summary:focus-visible,
-        #es-widg-page button:focus-visible,
-        #es-widg-page input:focus-visible {
-            outline: 2px solid #11429b;
-            outline-offset: 2px;
-        }
-        .dark #es-widg-page a:focus-visible,
-        .dark #es-widg-page summary:focus-visible,
-        .dark #es-widg-page button:focus-visible,
-        .dark #es-widg-page input:focus-visible {
-            outline-color: #8fb6f5;
-        }
-        .es-widg-band a:focus-visible,
-        .es-widg-band summary:focus-visible,
-        .es-widg-band button:focus-visible,
-        .es-widg-band input:focus-visible {
-            outline-color: #8fb6f5 !important;
-        }
 
         @media (prefers-reduced-motion: reduce) {
-            .es-widg-hum { animation: none !important; }
             .es-widg-lead { transform: none !important; transition: none !important; }
-            .es-widg-btn:hover { transform: none; }
         }
+        #hp .hp-last .es-widg-eyebrow, #hp .hp-last .es-widg-measure-label { color: #fff; }
     </style>
 
     @php
@@ -540,7 +324,7 @@
             'event'   => 'Riverside Sessions',
             'when'    => 'Saturday, August 15',
             'time'    => '8:00 PM',
-            'accent'  => '#11429b',
+            'accent'  => '#1f50dc',
             'rows'    => [
                 ['General admission', '$18'],
                 ['Supporter', '$35'],
@@ -601,7 +385,7 @@
         // DEMONSTRATES the rule rather than asserting it: the ink flips halfway
         // along, and each swatch prints which side of the line it landed on.
         $swatches = [];
-        foreach (['#11429b', '#9f1239', '#f59e0b', '#34d399'] as $hex) {
+        foreach (['#1f50dc', '#9f1239', '#f59e0b', '#34d399'] as $hex) {
             $isDarkInk = $luminance($hex) > 0.25;
             $swatches[] = [$hex, $isDarkInk ? '#000000' : '#ffffff', $isDarkInk ? 'black ink' : 'white ink'];
         }
@@ -636,49 +420,31 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The part'],
-            ['ways', 'Three ways'],
-            ['anatomy', 'The anatomy'],
-            ['pinout', 'The pin-out'],
-            ['finish', 'Finishes'],
-            ['money', 'Payment'],
-            ['limits', 'Conditions'],
-            ['fit', 'Fitting it'],
-            ['site', 'On a real site'],
-            ['faq', 'Questions'],
-            ['claim', 'Get started'],
-        ];
     @endphp
 
-    <div id="es-widg-page" class="es-widg-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the part, drawn to size                             -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero noise relative flex min-h-[calc(88svh-4rem)] scroll-mt-24 items-center overflow-hidden pb-16 pt-28">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-widg-hum" style="width: 620px; height: 620px; right: -120px; top: 4%;"></div>
-            <div class="grid-pattern absolute inset-0 bg-[size:60px_60px] [mask-image:radial-gradient(ellipse_72%_62%_at_50%_38%,black_22%,transparent_74%)]"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
                 <div>
                     <h1 class="es-balance mb-7 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="block es-widg-eyebrow es-fade-up es-d-1 mb-5">Embed tickets &middot; Pro plan</x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Your prices on your page,</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">checkout <span class="es-widg-accent">one click</span> away.</span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">checkout <span class="hp-accent">one click</span> away.</span></span>
                     </h1>
 
-                    <p class="es-widg-muted es-fade-up es-d-2 mb-9 max-w-xl text-lg sm:text-xl">
+                    <p class="hp-muted es-fade-up es-d-2 mb-9 max-w-xl text-lg sm:text-xl">
                         One iframe tag puts the event, its ticket types and what each costs on the
                         page you already own. Buy Tickets opens the checkout on a secure page in a new
                         tab, with the form already open, and your page stays open behind it.
                     </p>
 
                     <div class="es-fade-up es-d-3 mb-8 flex flex-col gap-3 sm:flex-row">
-                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="es-widg-btn inline-flex items-center justify-center gap-2 rounded-lg px-7 py-4 text-base font-semibold">
+                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="hp-cta inline-flex items-center justify-center gap-2 rounded-lg px-7 py-4 text-base font-semibold">
                             Start for free
                             <svg aria-hidden="true" class="h-5 w-5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -691,7 +457,7 @@
                     <div class="es-fade-up es-d-4 max-w-xl">
                         <p class="es-widg-measure-label mb-1.5">The whole integration</p>
                         <div class="es-widg-measure mb-3"></div>
-                        <p class="es-widg-mono es-widg-muted break-all text-xs leading-relaxed">
+                        <p class="es-widg-mono hp-muted break-all text-xs leading-relaxed">
                             &lt;iframe src="https://your-schedule.eventschedule.com/riverside-sessions?tickets=true&#38;embed=true" width="100%" height="420" frameborder="0" style="border: none;"&gt;&lt;/iframe&gt;<br>&lt;script src="https://app.eventschedule.com/embed.js" async&gt;&lt;/script&gt;
                         </p>
                     </div>
@@ -728,7 +494,7 @@
                             <span class="es-widg-measure-vlabel hidden sm:block" style="left: auto; right: -1.35rem;" aria-hidden="true">height: fits</span>
                         </div>
 
-                        <p class="es-widg-muted mt-5 text-center text-xs">
+                        <p class="hp-muted mt-5 text-center text-xs">
                             One tag, and a script that fits the frame to the part. What is on sale and
                             what it costs sit right there; choosing and paying happen one click away,
                             on a secure page.
@@ -746,13 +512,13 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <p class="es-widg-eyebrow mb-4" data-reveal>01 &middot; Three ways to sell</p>
-                <h2 class="es-balance es-widg-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                     Selling tickets on your own website: pick the part that fits.
                 </h2>
                 <div class="mx-auto mb-5 max-w-[10rem]" data-reveal style="--reveal-delay: 0.08s;">
                     <div class="es-widg-measure"></div>
                 </div>
-                <p class="es-widg-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     There are three ways to take ticket money through a site you already run. They
                     differ in one thing: how much of the event a visitor sees on your page before they
                     press the button that takes them to buy. None of them is wrong. Each suits a
@@ -784,18 +550,18 @@
             @endphp
             <div class="grid gap-4 md:grid-cols-3" data-reveal-group="100">
                 @foreach ($ways as $wi => [$wTitle, $wBody, $wNote, $wPick])
-                    <div class="es-widg-card flex flex-col p-7" data-reveal="panel">
+                    <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                         <span class="es-widg-num mb-4" aria-hidden="true">{{ chr(65 + $wi) }}</span>
-                        <h3 class="es-widg-ink mb-2 text-lg font-bold">{{ $wTitle }}</h3>
-                        <p class="es-widg-muted mb-3 text-sm leading-relaxed">{{ $wBody }}</p>
-                        <p class="es-widg-muted mb-5 text-sm leading-relaxed">{{ $wNote }}</p>
-                        <p class="es-widg-rule-t es-widg-ink mt-auto pt-4 text-sm leading-relaxed"><span class="es-widg-accent font-semibold">Pick it when</span> {{ $wPick }}</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $wTitle }}</h3>
+                        <p class="hp-muted mb-3 text-sm leading-relaxed">{{ $wBody }}</p>
+                        <p class="hp-muted mb-5 text-sm leading-relaxed">{{ $wNote }}</p>
+                        <p class="es-widg-rule-t hp-ink mt-auto pt-4 text-sm leading-relaxed"><span class="hp-accent font-semibold">Pick it when</span> {{ $wPick }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <div class="es-widg-card mt-6 overflow-hidden p-6 sm:p-7" data-reveal="panel">
-                <h3 class="es-widg-ink mb-5 text-lg font-bold">The three side by side</h3>
+            <div class="hp-tile mt-6 overflow-hidden p-6 sm:p-7" data-reveal="panel">
+                <h3 class="hp-ink mb-5 text-lg font-bold">The three side by side</h3>
                 <div class="overflow-x-auto">
                     <table class="es-widg-table">
                         <caption class="sr-only">Linking out, the ticket widget and the calendar embed compared</caption>
@@ -816,7 +582,7 @@
                                 ['Plan, for the part itself', 'Any', 'Pro for tickets, free for registration', 'Any'],
                             ] as [$cmpQ, $cmpA, $cmpB, $cmpC])
                                 <tr>
-                                    <td><span class="es-widg-ink font-semibold">{{ $cmpQ }}</span></td>
+                                    <td><span class="hp-ink font-semibold">{{ $cmpQ }}</span></td>
                                     <td>{{ $cmpA }}</td>
                                     <td>{{ $cmpB }}</td>
                                     <td>{{ $cmpC }}</td>
@@ -825,7 +591,7 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="es-widg-muted es-widg-rule-t mt-5 pt-4 text-xs">
+                <p class="hp-muted es-widg-rule-t mt-5 pt-4 text-xs">
                     Selling a ticket with a price needs Pro on eventschedule.com whichever way you
                     show it. On the event page free tickets and free registration do not; in the ticket
                     widget every ticket needs Pro, and only the registration form embeds free. A
@@ -842,13 +608,13 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <p class="es-widg-eyebrow mb-4" data-reveal>02 &middot; The anatomy</p>
-                <h2 class="es-balance es-widg-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                     Five layers on your page, and the checkout one click away.
                 </h2>
                 <div class="mx-auto mb-5 max-w-[10rem]" data-reveal style="--reveal-delay: 0.08s;">
                     <div class="es-widg-measure"></div>
                 </div>
-                <p class="es-widg-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     The widget is the part of buying that belongs on your page: what is on sale and
                     what it costs. The checkout is the event page's own form, opened in a new tab,
                     not a cut-down copy of it squeezed into a frame.
@@ -891,28 +657,28 @@
                         </div>
 
                         <div class="min-w-0">
-                            <h3 class="es-widg-ink mb-1.5 text-lg font-bold">{{ $title }}</h3>
-                            <p class="es-widg-muted text-sm leading-relaxed">{{ $body }}</p>
+                            <h3 class="hp-ink mb-1.5 text-lg font-bold">{{ $title }}</h3>
+                            <p class="hp-muted text-sm leading-relaxed">{{ $body }}</p>
                         </div>
                     </li>
                 @endforeach
             </ol>
 
             {{-- What the button opens: the event page's own form, in a new tab. --}}
-            <div class="es-widg-card mt-10 overflow-hidden p-6 sm:p-7" data-reveal="panel">
+            <div class="hp-tile mt-10 overflow-hidden p-6 sm:p-7" data-reveal="panel">
                 <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 class="es-widg-ink text-lg font-bold">Behind the button, in the new tab</h3>
-                    <span class="es-widg-muted es-widg-mono text-xs">the event page's own checkout</span>
+                    <h3 class="hp-ink text-lg font-bold">Behind the button, in the new tab</h3>
+                    <span class="hp-muted es-widg-mono text-xs">the event page's own checkout</span>
                 </div>
                 <div class="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($checkout as [$cTitle, $cBody])
                         <div>
-                            <p class="es-widg-ink mb-1 text-sm font-semibold">{{ $cTitle }}</p>
-                            <p class="es-widg-muted text-sm leading-relaxed">{{ $cBody }}</p>
+                            <p class="hp-ink mb-1 text-sm font-semibold">{{ $cTitle }}</p>
+                            <p class="hp-muted text-sm leading-relaxed">{{ $cBody }}</p>
                         </div>
                     @endforeach
                 </div>
-                <p class="es-widg-muted es-widg-rule-t mt-6 pt-4 text-sm leading-relaxed">
+                <p class="hp-muted es-widg-rule-t mt-6 pt-4 text-sm leading-relaxed">
                     Why a new tab: a form inside a frame on another website gets no session from the
                     browser, so it cannot be completed there, and payment pages refuse to load inside
                     another site's frame. On its own page the checkout has the address bar a buyer
@@ -923,7 +689,7 @@
 
             <div class="mt-10 text-center" data-reveal>
                 <span class="es-widg-plan es-widg-plan-pro">Pro</span>
-                <span class="es-widg-muted ml-2 text-sm">
+                <span class="hp-muted ml-2 text-sm">
                     The ticket widget is on the Pro plan, and Event Schedule takes no platform fee on what it sells.
                 </span>
             </div>
@@ -938,13 +704,13 @@
             <div class="grid items-start gap-14 lg:grid-cols-2 lg:gap-16">
                 <div>
                     <p class="es-widg-eyebrow mb-4" data-reveal>03 &middot; The pin-out</p>
-                    <h2 class="es-balance es-widg-ink mb-5 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                    <h2 class="es-balance hp-ink mb-5 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                         A published interface, so you can wire it yourself.
                     </h2>
                     <div class="mb-6 max-w-[10rem]" data-reveal style="--reveal-delay: 0.08s;">
                         <div class="es-widg-measure"></div>
                     </div>
-                    <p class="es-widg-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.1s;">
+                    <p class="hp-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.1s;">
                         The copy button hands you a tag that already works. Everything past that is a
                         query string you can edit by hand, which is what makes one widget serve a
                         Spanish page, a dark page and a discounted link without needing three of them.
@@ -957,18 +723,18 @@
                             ['It works on selfhosted too', 'The same tag with your own install\'s address in it. Nothing about the widget calls out to us.'],
                         ] as [$t, $d])
                             <li class="flex items-start gap-3" data-reveal>
-                                <svg aria-hidden="true" class="es-widg-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span><span class="es-widg-ink font-semibold">{{ $t }}</span> <span class="es-widg-muted">- {{ $d }}</span></span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span><span class="hp-ink font-semibold">{{ $t }}</span> <span class="hp-muted">- {{ $d }}</span></span>
                             </li>
                         @endforeach
                     </ul>
                 </div>
 
                 <div class="es-bento group relative" data-tilt="3" data-reveal="panel">
-                    <div class="es-tilt-inner es-widg-card overflow-hidden p-6 sm:p-7">
+                    <div class="es-tilt-inner hp-tile overflow-hidden p-6 sm:p-7">
                         <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                            <h3 class="es-widg-ink text-lg font-bold">URL parameters</h3>
-                            <span class="es-widg-muted es-widg-mono text-xs">6 rows: one mode, one flag, three you can add</span>
+                            <h3 class="hp-ink text-lg font-bold">URL parameters</h3>
+                            <span class="hp-muted es-widg-mono text-xs">6 rows: one mode, one flag, three you can add</span>
                         </div>
 
                         <div class="overflow-x-auto">
@@ -993,7 +759,7 @@
                             </table>
                         </div>
 
-                        <p class="es-widg-muted es-widg-rule-t mt-5 pt-4 text-xs">
+                        <p class="hp-muted es-widg-rule-t mt-5 pt-4 text-xs">
                             The height in the tag is a starting figure, not a ceiling. Set it to whatever
                             suits the page, and the frame fills the width it is given.
                         </p>
@@ -1013,13 +779,13 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <p class="es-widg-eyebrow mb-4" data-reveal>04 &middot; Finishes</p>
-                <h2 class="es-balance es-widg-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                     It ships in two, and takes your colour.
                 </h2>
                 <div class="mx-auto mb-5 max-w-[10rem]" data-reveal style="--reveal-delay: 0.08s;">
                     <div class="es-widg-measure"></div>
                 </div>
-                <p class="es-widg-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Both are shown here at once, on purpose. In the wild the widget picks one from the
                     visitor's own system setting, so it belongs on a dark site and a light site
                     without you configuring anything.
@@ -1029,10 +795,10 @@
             <div class="grid gap-6 md:grid-cols-2" data-reveal-group="100">
                 <div data-reveal="panel">
                     <div class="mb-3 flex items-baseline justify-between gap-3">
-                        <h3 class="es-widg-ink text-base font-bold">Light finish</h3>
-                        <span class="es-widg-muted es-widg-mono text-xs">default</span>
+                        <h3 class="hp-ink text-base font-bold">Light finish</h3>
+                        <span class="hp-muted es-widg-mono text-xs">default</span>
                     </div>
-                    <div class="es-widg-part es-widg-lit">
+                    <div class="es-widg-part hp-lit">
                         <div class="es-widg-bar" style="background-color: {{ $demo['accent'] }}; color: #ffffff;">
                             <p class="text-sm font-bold leading-tight">{{ $demo['event'] }}</p>
                             <p class="es-widg-bar-sub mt-0.5 text-[0.7rem]">{{ $demo['when'] }} &middot; {{ $demo['time'] }}</p>
@@ -1048,13 +814,13 @@
                             <p class="es-widg-say mt-2">Tickets and registration open in a new tab, on a secure page.</p>
                         </div>
                     </div>
-                    <p class="es-widg-muted mt-3 text-sm">What a visitor whose system is set light sees, whichever mode you are reading this page in.</p>
+                    <p class="hp-muted mt-3 text-sm">What a visitor whose system is set light sees, whichever mode you are reading this page in.</p>
                 </div>
 
                 <div data-reveal="panel">
                     <div class="mb-3 flex items-baseline justify-between gap-3">
-                        <h3 class="es-widg-ink text-base font-bold">Dark finish</h3>
-                        <span class="es-widg-muted es-widg-mono text-xs">dark=true</span>
+                        <h3 class="hp-ink text-base font-bold">Dark finish</h3>
+                        <span class="hp-muted es-widg-mono text-xs">dark=true</span>
                     </div>
                     <div class="es-widg-part es-widg-drk">
                         <div class="es-widg-bar" style="background-color: {{ $demo['accent'] }}; color: #ffffff;">
@@ -1072,14 +838,14 @@
                             <p class="es-widg-say mt-2">Tickets and registration open in a new tab, on a secure page.</p>
                         </div>
                     </div>
-                    <p class="es-widg-muted mt-3 text-sm">The same part with the dark finish, forced by the URL or picked up from the visitor's own setting.</p>
+                    <p class="hp-muted mt-3 text-sm">The same part with the dark finish, forced by the URL or picked up from the visitor's own setting.</p>
                 </div>
             </div>
 
             <div class="mt-10 grid gap-4 md:grid-cols-3" data-reveal-group="90">
-                <div class="es-widg-card p-6 md:col-span-2" data-reveal>
-                    <h3 class="es-widg-ink mb-2 text-base font-bold">The bar takes your accent colour</h3>
-                    <p class="es-widg-muted mb-5 text-sm leading-relaxed">
+                <div class="hp-tile p-6 md:col-span-2" data-reveal>
+                    <h3 class="hp-ink mb-2 text-base font-bold">The bar takes your accent colour</h3>
+                    <p class="hp-muted mb-5 text-sm leading-relaxed">
                         The header bar is painted with the accent colour set on your schedule, and the
                         text on it is chosen for you by brightness: white on a dark bar, black on a
                         light one. These four bars are drawn by that same rule, and you can watch it
@@ -1095,9 +861,9 @@
                     </div>
                 </div>
 
-                <div class="es-widg-card flex flex-col p-6" data-reveal>
-                    <h3 class="es-widg-ink mb-2 text-base font-bold">Fourteen languages</h3>
-                    <p class="es-widg-muted mb-4 text-sm leading-relaxed">
+                <div class="hp-tile flex flex-col p-6" data-reveal>
+                    <h3 class="hp-ink mb-2 text-base font-bold">Fourteen languages</h3>
+                    <p class="hp-muted mb-4 text-sm leading-relaxed">
                         Set <span class="es-widg-key">lang=xx</span> and the widget speaks it, and so does
                         the checkout its button opens. Arabic and Hebrew lay the whole widget out right
                         to left, ticket rows included.
@@ -1119,13 +885,13 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <p class="es-widg-eyebrow mb-4" data-reveal>05 &middot; Payment</p>
-                <h2 class="es-balance es-widg-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                     None of the ticket price comes to us.
                 </h2>
                 <div class="mx-auto mb-5 max-w-[10rem]" data-reveal style="--reveal-delay: 0.08s;">
                     <div class="es-widg-measure"></div>
                 </div>
-                <p class="es-widg-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Event Schedule charges no platform fee on ticket sales. Payment runs through
                     your own Stripe, PayPal, Payfast, Razorpay or Invoice Ninja account, so what processing
                     costs is between you and that provider.
@@ -1141,15 +907,15 @@
                     ['Custom payment URL', 'From the event page', 'Point the event at any payment page you already run, and it is used instead.'],
                     ['Cash or at the door', 'On the event page', 'No processor involved. The order is recorded, confirmed and emailed from the checkout tab, and a free ticket on a cash event finishes there too.'],
                 ] as [$payName, $payWhere, $payNote])
-                    <div class="es-widg-card es-widg-hover flex flex-col p-6" data-reveal>
-                        <h3 class="es-widg-ink mb-1 text-base font-bold">{{ $payName }}</h3>
-                        <p class="es-widg-accent es-widg-mono mb-3 text-xs">{{ $payWhere }}</p>
-                        <p class="es-widg-muted text-sm leading-relaxed">{{ $payNote }}</p>
+                    <div class="hp-tile hp-lift flex flex-col p-6" data-reveal>
+                        <h3 class="hp-ink mb-1 text-base font-bold">{{ $payName }}</h3>
+                        <p class="hp-accent es-widg-mono mb-3 text-xs">{{ $payWhere }}</p>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $payNote }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <p class="es-widg-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
                 Payment pages refuse to be loaded inside another site's frame, and a form in a
                 frame on your site cannot hold the buyer's session, so no payment is attempted in a
                 box on your page where it would fail quietly. Every method runs on the event's own
@@ -1163,7 +929,7 @@
     <!-- 6. Operating conditions (06, fixed dark band)                -->
     <!-- ============================================================ -->
     <section id="limits" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-widg-band noise relative overflow-hidden rounded-[2rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
@@ -1219,7 +985,7 @@
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <p class="es-widg-eyebrow mb-4" data-reveal>07 &middot; Fitting it</p>
-                <h2 class="es-balance es-widg-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                     Three steps, once.
                 </h2>
                 <div class="mx-auto max-w-[10rem]" data-reveal style="--reveal-delay: 0.08s;">
@@ -1233,22 +999,22 @@
                     ['02', 'Copy the tag', 'Click Embed Tickets next to the heading. The panel shows the embed URL, the iframe tag and a live preview of the widget as it will look on your page.'],
                     ['03', 'Paste it in', 'Drop the tag into your website\'s HTML where the tickets belong. Any block that takes raw HTML will accept it, and you never touch it again.'],
                 ] as [$n, $t, $d])
-                    <div class="es-widg-card es-widg-hover flex flex-col p-7" data-reveal="panel">
+                    <div class="hp-tile hp-lift flex flex-col p-7" data-reveal="panel">
                         <span class="es-widg-num mb-4" aria-hidden="true">{{ $n }}</span>
-                        <h3 class="es-widg-ink mb-2 text-lg font-bold">{{ $t }}</h3>
-                        <p class="es-widg-muted text-sm leading-relaxed">{{ $d }}</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $t }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $d }}</p>
                     </div>
                 @endforeach
             </div>
 
             <div class="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-center" data-reveal>
-                <a href="{{ route('marketing.docs.tickets') }}#embed-widget" class="es-widg-accent inline-flex items-center font-medium hover:underline">
+                <a href="{{ route('marketing.docs.tickets') }}#embed-widget" class="hp-accent inline-flex items-center font-medium hover:underline">
                     Read the ticketing guide
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                     </svg>
                 </a>
-                <a href="{{ route('marketing.docs.sharing') }}" class="es-widg-accent inline-flex items-center font-medium hover:underline">
+                <a href="{{ route('marketing.docs.sharing') }}" class="hp-accent inline-flex items-center font-medium hover:underline">
                     Read the sharing guide
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1265,13 +1031,13 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <p class="es-widg-eyebrow mb-4" data-reveal>08 &middot; On a real site</p>
-                <h2 class="es-balance es-widg-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                     Height, phones, and a test purchase.
                 </h2>
                 <div class="mx-auto mb-5 max-w-[10rem]" data-reveal style="--reveal-delay: 0.08s;">
                     <div class="es-widg-measure"></div>
                 </div>
-                <p class="es-widg-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Pasting the tag takes a minute. What decides whether people buy through it is
                     whether the button is in view on a phone, and whether you tried a purchase before
                     the link went out.
@@ -1279,26 +1045,26 @@
             </div>
 
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="100">
-                <div class="es-widg-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <p class="es-widg-measure-label mb-1.5">height: fits itself</p>
                     <div class="es-widg-measure mb-5"></div>
-                    <h3 class="es-widg-ink mb-2 text-lg font-bold">The frame fits the widget</h3>
-                    <p class="es-widg-muted mb-4 text-sm leading-relaxed">
+                    <h3 class="hp-ink mb-2 text-lg font-bold">The frame fits the widget</h3>
+                    <p class="hp-muted mb-4 text-sm leading-relaxed">
                         The small script in the code you copy asks the widget how tall it is and sizes
                         the frame to match, on a phone and on a computer, however many ticket types the
                         event sells. There is no number to tune while the script is there.
                     </p>
-                    <p class="es-widg-muted text-sm leading-relaxed">
+                    <p class="hp-muted text-sm leading-relaxed">
                         Some site builders strip scripts, or put pasted code in a box of their own. Then
                         the frame keeps the height in the tag, 420 pixels, which fits a bar, a few ticket
                         types and the button. An event with more types needs more, so check it on a phone.
                     </p>
                 </div>
 
-                <div class="es-widg-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <p class="es-widg-measure-label mb-1.5">four steps, one phone</p>
                     <div class="es-widg-measure mb-5"></div>
-                    <h3 class="es-widg-ink mb-4 text-lg font-bold">When the script is stripped: the height on a phone</h3>
+                    <h3 class="hp-ink mb-4 text-lg font-bold">When the script is stripped: the height on a phone</h3>
                     <ol class="space-y-3">
                         @foreach ([
                             'Publish the page with the tag in it and open it on a phone, not in a narrowed desktop window.',
@@ -1308,36 +1074,36 @@
                         ] as $hi => $hStep)
                             <li class="flex items-start gap-3">
                                 <span class="es-widg-num" aria-hidden="true">{{ $hi + 1 }}</span>
-                                <span class="es-widg-muted text-sm leading-relaxed">{{ $hStep }}</span>
+                                <span class="hp-muted text-sm leading-relaxed">{{ $hStep }}</span>
                             </li>
                         @endforeach
                     </ol>
                 </div>
 
-                <div class="es-widg-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <p class="es-widg-measure-label mb-1.5">site builders</p>
                     <div class="es-widg-measure mb-5"></div>
-                    <h3 class="es-widg-ink mb-2 text-lg font-bold">Where it goes in WordPress, Squarespace or Wix</h3>
-                    <p class="es-widg-muted mb-4 text-sm leading-relaxed">
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Where it goes in WordPress, Squarespace or Wix</h3>
+                    <p class="hp-muted mb-4 text-sm leading-relaxed">
                         Into any block that takes raw HTML: a Custom HTML block in WordPress, a Code
                         block in Squarespace, Embed HTML in Wix. Paste the whole iframe tag, not the
                         address on its own, which a text block shows as a link or as nothing.
                     </p>
-                    <p class="es-widg-muted mb-5 text-sm leading-relaxed">
+                    <p class="hp-muted mb-5 text-sm leading-relaxed">
                         Some builders place your code in a box with a height of its own. Make that
                         box at least as tall as the frame, or the builder cuts the bottom off, and
                         the Buy Tickets button goes with it.
                     </p>
-                    <p class="es-widg-muted mt-auto text-sm leading-relaxed">
+                    <p class="hp-muted mt-auto text-sm leading-relaxed">
                         The same blocks hold the calendar embed, and its page walks through each
                         builder: <x-link href="{{ marketing_url('/features/embed-calendar') }}#steps">adding an embed to your site builder</x-link>.
                     </p>
                 </div>
 
-                <div class="es-widg-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <p class="es-widg-measure-label mb-1.5">before the link goes out</p>
                     <div class="es-widg-measure mb-5"></div>
-                    <h3 class="es-widg-ink mb-4 text-lg font-bold">Test one real purchase</h3>
+                    <h3 class="hp-ink mb-4 text-lg font-bold">Test one real purchase</h3>
                     <ol class="space-y-3">
                         @foreach ([
                             'Open your page in a private window, signed out, so you see what a stranger sees.',
@@ -1349,16 +1115,16 @@
                         ] as $ti => $tStep)
                             <li class="flex items-start gap-3">
                                 <span class="es-widg-num" aria-hidden="true">{{ $ti + 1 }}</span>
-                                <span class="es-widg-muted text-sm leading-relaxed">{{ $tStep }}</span>
+                                <span class="hp-muted text-sm leading-relaxed">{{ $tStep }}</span>
                             </li>
                         @endforeach
                     </ol>
                 </div>
             </div>
 
-            <div class="es-widg-card mt-6 overflow-hidden p-6 sm:p-7" data-reveal="panel">
-                <h3 class="es-widg-ink mb-2 text-lg font-bold">Six mistakes that cost sales, and the fix for each</h3>
-                <p class="es-widg-muted mb-5 text-sm leading-relaxed">
+            <div class="hp-tile mt-6 overflow-hidden p-6 sm:p-7" data-reveal="panel">
+                <h3 class="hp-ink mb-2 text-lg font-bold">Six mistakes that cost sales, and the fix for each</h3>
+                <p class="hp-muted mb-5 text-sm leading-relaxed">
                     Every one of these looks fine to you on your own computer, which is why they last.
                 </p>
                 <div class="overflow-x-auto">
@@ -1381,7 +1147,7 @@
                                 ['Stacking widgets for people who buy several events', 'Two buttons, two checkouts and two payments for someone who wanted both nights.', 'Send them to your schedule page instead, where the multi-event cart takes one payment for events with the same owner, currency and payment method (Stripe, PayPal, Razorpay or cash).'],
                             ] as [$mWhat, $mSees, $mFix])
                                 <tr>
-                                    <td><span class="es-widg-ink font-semibold">{{ $mWhat }}</span></td>
+                                    <td><span class="hp-ink font-semibold">{{ $mWhat }}</span></td>
                                     <td>{{ $mSees }}</td>
                                     <td>{{ $mFix }}</td>
                                 </tr>
@@ -1389,7 +1155,7 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="es-widg-muted es-widg-rule-t mt-5 pt-4 text-xs">
+                <p class="hp-muted es-widg-rule-t mt-5 pt-4 text-xs">
                     Using the widget and the event page side by side is safe: both sell from the same
                     tickets and the same count per date, so the numbers stay right whichever one a buyer uses.
                 </p>
@@ -1402,37 +1168,37 @@
     <!-- ============================================================ -->
     <section class="scroll-mt-24 es-widg-rule-t py-20">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-widg-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Which plan, and which embed</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Which plan, and which embed</h2>
 
             <div class="grid gap-4 md:grid-cols-3" data-reveal-group="90">
-                <div class="es-widg-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex items-center gap-2">
                         <span class="es-widg-plan es-widg-plan-pro">Pro</span>
-                        <span class="es-widg-muted es-widg-mono text-[0.65rem] uppercase tracking-widest">this page</span>
+                        <span class="hp-muted es-widg-mono text-[0.65rem] uppercase tracking-widest">this page</span>
                     </div>
-                    <h3 class="es-widg-ink mb-2 text-lg font-bold">The ticket widget</h3>
-                    <p class="es-widg-muted text-sm leading-relaxed">Your event's ticket types and prices on your page, with one button to its checkout, and the rest of Pro ticketing behind it: promo codes, custom fields and the ticket waitlist. An RSVP event's registration widget embeds free on every plan.</p>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">The ticket widget</h3>
+                    <p class="hp-muted text-sm leading-relaxed">Your event's ticket types and prices on your page, with one button to its checkout, and the rest of Pro ticketing behind it: promo codes, custom fields and the ticket waitlist. An RSVP event's registration widget embeds free on every plan.</p>
                 </div>
 
-                <div class="es-widg-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex items-center gap-2">
                         <span class="es-widg-plan es-widg-plan-free">Free</span>
-                        <span class="es-widg-muted es-widg-mono text-[0.65rem] uppercase tracking-widest">the other one</span>
+                        <span class="hp-muted es-widg-mono text-[0.65rem] uppercase tracking-widest">the other one</span>
                     </div>
-                    <h3 class="es-widg-ink mb-2 text-lg font-bold">The calendar embed</h3>
-                    <p class="es-widg-muted mb-4 text-sm leading-relaxed">A different tag for a different job: your whole schedule on the page, with each event opening over it. Free on every plan.</p>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">The calendar embed</h3>
+                    <p class="hp-muted mb-4 text-sm leading-relaxed">A different tag for a different job: your whole schedule on the page, with each event opening over it. Free on every plan.</p>
                     <div class="mt-auto">
                         <x-link href="{{ marketing_url('/features/embed-calendar') }}">Embed calendar</x-link>
                     </div>
                 </div>
 
-                <div class="es-widg-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex items-center gap-2">
                         <span class="es-widg-plan es-widg-plan-free">Free</span>
-                        <span class="es-widg-muted es-widg-mono text-[0.65rem] uppercase tracking-widest">selfhosted</span>
+                        <span class="hp-muted es-widg-mono text-[0.65rem] uppercase tracking-widest">selfhosted</span>
                     </div>
-                    <h3 class="es-widg-ink mb-2 text-lg font-bold">On your own server</h3>
-                    <p class="es-widg-muted mb-4 text-sm leading-relaxed">The same widget with your install's own address in the tag, included at no extra cost.</p>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">On your own server</h3>
+                    <p class="hp-muted mb-4 text-sm leading-relaxed">The same widget with your install's own address in the tag, included at no extra cost.</p>
                     <div class="mt-auto">
                         <x-link href="{{ marketing_url('/selfhost') }}">Selfhosting</x-link>
                     </div>
@@ -1440,19 +1206,19 @@
             </div>
 
             <div class="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-4" data-reveal-group="90">
-                <div class="es-widg-card p-6" data-reveal>
-                    <h3 class="es-widg-ink mb-1 text-base font-bold">Popular with</h3>
-                    <p class="es-widg-muted text-sm leading-relaxed">People who already have a website and want the money to arrive through it.</p>
+                <div class="hp-tile p-6" data-reveal>
+                    <h3 class="hp-ink mb-1 text-base font-bold">Popular with</h3>
+                    <p class="hp-muted text-sm leading-relaxed">People who already have a website and want the money to arrive through it.</p>
                 </div>
                 @foreach ([
                     ['/for-venues', 'Venues', 'The room already has a site. This puts the door money on it.'],
                     ['/for-libraries', 'Libraries', 'Free registrations for a talk or a workshop, taken on the branch page.'],
                     ['/for-community-centers', 'Community Centers', 'Classes and clubs paid for on the same page they are listed on.'],
                 ] as [$popHref, $popName, $popBlurb])
-                    <a href="{{ marketing_url($popHref) }}" class="es-widg-card es-widg-hover group flex flex-col p-6" data-reveal>
-                        <span class="es-widg-ink mb-2 text-base font-bold">For {{ $popName }}</span>
-                        <span class="es-widg-muted mb-4 text-sm leading-relaxed">{{ $popBlurb }}</span>
-                        <span class="es-widg-accent mt-auto inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-widest">
+                    <a href="{{ marketing_url($popHref) }}" class="hp-tile hp-lift group flex flex-col p-6" data-reveal>
+                        <span class="hp-ink mb-2 text-base font-bold">For {{ $popName }}</span>
+                        <span class="hp-muted mb-4 text-sm leading-relaxed">{{ $popBlurb }}</span>
+                        <span class="hp-accent mt-auto inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-widest">
                             Read more
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
@@ -1469,7 +1235,7 @@
     <!-- ============================================================ -->
     <section class="es-widg-rule-t py-20">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-widg-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
             <div class="space-y-3" data-reveal-group="70">
                 <div data-reveal>
                     <x-feature-link-card
@@ -1557,7 +1323,7 @@
                 </div>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-widg-accent inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-accent inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1578,7 +1344,7 @@
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <p class="es-widg-eyebrow mb-4" data-reveal>09 &middot; Questions</p>
-                <h2 class="es-balance es-widg-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                     Asked before it goes on the site.
                 </h2>
                 <div class="mx-auto max-w-[10rem]" data-reveal style="--reveal-delay: 0.08s;">
@@ -1588,15 +1354,15 @@
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" data-reveal class="es-widg-card es-widg-hover group/faq overflow-hidden">
+                    <details name="faq" data-reveal class="hp-tile hp-lift group/faq overflow-hidden">
                         <summary class="flex cursor-pointer items-start gap-3 p-6">
-                            <span class="es-widg-accent es-widg-mono flex-none text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <h3 class="es-widg-ink flex-1 text-lg font-semibold">{{ $faq['q'] }}</h3>
-                            <svg aria-hidden="true" class="es-widg-muted mt-1 h-5 w-5 flex-none transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <span class="hp-accent es-widg-mono flex-none text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <h3 class="hp-ink flex-1 text-lg font-semibold">{{ $faq['q'] }}</h3>
+                            <svg aria-hidden="true" class="hp-muted mt-1 h-5 w-5 flex-none transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                             </svg>
                         </summary>
-                        <p class="es-widg-muted faq-answer px-6 pb-6 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="hp-muted faq-answer px-6 pb-6 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1608,7 +1374,7 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-widg-band noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-25"></div>
                 </div>
@@ -1626,7 +1392,7 @@
                         <div class="es-widg-measure"></div>
                     </div>
 
-                    <p class="es-widg-dim mx-auto mb-10 max-w-2xl text-lg sm:text-xl">
+                    <p class="hp-muted mx-auto mb-10 max-w-2xl text-lg sm:text-xl">
                         Claim a schedule, put an event on sale, and copy one tag into the site you
                         already have. Nothing to install, and no cut of the ticket price.
                     </p>
@@ -1636,9 +1402,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-lg border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="es-widg-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg px-8 py-4 text-lg font-semibold">
+                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg px-8 py-4 text-lg font-semibold">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get started free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1649,26 +1415,13 @@
                         </a>
                     </div>
 
-                    <p class="es-widg-dim mt-6 text-sm">No credit card required</p>
+                    <p class="hp-muted mt-6 text-sm">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Section dot navigation -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-widg-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <script src="{{ asset('vendor/canvas-confetti/confetti.browser.min.js') }}" {!! nonce_attr() !!} defer></script>

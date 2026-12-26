@@ -131,7 +131,7 @@
            on a dotted "drafting" ground, and labelled Being built. A
            visitor who reads nothing still sees which is which.
 
-           Written on the house style kit (partials/hp-kit). The picker
+           Written on the house style kit (daylight-kit.css). The picker
            needs no script: four radios are siblings BEFORE the lanes and
            the score, so a plain ~ selector switches them in every
            browser. A browser that cannot (none we serve) shows the

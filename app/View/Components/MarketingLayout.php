@@ -26,12 +26,12 @@ class MarketingLayout extends Component
         /**
          * The house style: the homepage's design language (2026-10) for another marketing page.
          * The layout then loads the typeface, wraps the page in <div id="hp"> and prints
-         * marketing/partials/hp-kit, whose notes say what that does to the page's markup.
+         * resources/css/daylight-kit.css, whose notes say what that does to the page's markup.
          */
         public bool $hp = false,
         /**
-         * 'daylight': the look of 2026-12 (resources/css/daylight.css), with its own header and
-         * footer. $page names the header's current link and the page's script,
+         * 'daylight': the look of 2026-12 (resources/css/daylight.css) for the whole page; its
+         * header and footer are on every page. $page names the header's current link and the page's script,
          * resources/js/pages/daylight/{page}.js; $green is the Selfhost page's colour.
          */
         public string $look = '',

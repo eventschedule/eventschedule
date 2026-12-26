@@ -27,89 +27,11 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For analytics "The Dashboard" styles. A dashboard is an
-           instrument panel: it tells the driver how fast, how far and
-           how much fuel. It does not keep a passenger list. That is
-           exactly the shape of this feature, so the metaphor and the
-           product argument are the same sentence.
-
-           THE MATERIAL RULE, and the thing that makes the page look
-           like nothing else on the site: COPY LIVES ON PAPER, DATA
-           LIVES IN A LIT WELL. Every numeric readout sits in
-           .es-dash-well - a recessed, always-dark instrument well with
-           green LED numerals - and the well renders IDENTICALLY with
-           .dark on and off, because a physical gauge does not repaint
-           itself when the room lights change. The prose around it is
-           mode-aware paper. Verified with the verifier's --bands flag.
-
-           WHY NOT A CHART: /features/boost and the AP itself already
-           draw line charts, and a marketing page cannot honestly draw
-           a chart of somebody else's data. The signature devices are
-           therefore INSTRUMENTS (odometer, segmented meters, a
-           seven-detent range dial) plus a real <table> of the stored
-           row, because the row IS the privacy argument: there is no
-           visitor column, so "who was it" has nowhere to land in an
-           owner's analytics. (The platform's realtime view is separate:
-           it keeps an hour of page views, all of it for site admins at
-           /admin/realtime and, where RealtimeTracker::ownerViewEnabled(),
-           the part about a schedule's own pages for its owner on the
-           Realtime tab of /analytics, where a visitor who allowed analytics is a row with
-           no name. Every claim on this page is scoped to the schedule's
-           analytics; the two FAQ answers that touch the live view ask
-           that predicate.)
-
-           COLOUR: emerald, kept from the first-wave page. Deliberately
-           NOT for-theaters' bottle green (#14532d / #86efac) and not
-           the teal that /for-djs holds. Light ground #f4f7f5 with
-           #047857; lit wells use #34d399.
-
-           NEVER use text-gray-500 here: 4.83 on pure white but only
-           ~4.2 on this page's tinted ground. Use .es-dash-muted
-           (7.17 on the page ground, 7.74 on a white card).
-
-           BLADE RULE for this block: no @supports probes. A "#" hex
-           inside a parenthesized at-rule condition breaks Blade
-           compilation of every later parenthesized directive.
-           ============================================================== */
-
-        /* --- Ground and ink ---------------------------------------- */
-        .es-dash-page { background-color: #f4f7f5; color: #101613; }
-        .dark .es-dash-page { background-color: #0a0f0c; color: #e6ece8; }
-        .es-dash-ink { color: #101613; }
-        .dark .es-dash-ink { color: #e6ece8; }
-        .es-dash-muted { color: #4b5550; }
-        .dark .es-dash-muted { color: #9aaba3; }
-        .es-dash-accent { color: #047857; }
-        .dark .es-dash-accent { color: #34d399; }
-        /* Always-lit / always-dim inks, for the fixed-dark surfaces. These do
-           NOT flip with the colour mode, because the surfaces they sit on do
-           not either. Measured on the darkest of those grounds (#141b18):
-           lit 9.11, fink 14.61, fmuted 7.28, dim 4.89. */
-        .es-dash-lit { color: #34d399; }
         .es-dash-dim { color: #6b8f80; }
         .es-dash-fink { color: #e6ece8; }
         .es-dash-fmuted { color: #9aaba3; }
         .es-dash-hair { border-color: rgba(16, 22, 19, 0.1); }
         .dark .es-dash-hair { border-color: rgba(230, 236, 232, 0.12); }
-
-        /* --- Paper cards ------------------------------------------- */
-        .es-dash-card {
-            border: 1px solid rgba(16, 22, 19, 0.12);
-            border-radius: 1rem;
-            background: #ffffff;
-        }
-        .dark .es-dash-card {
-            border-color: rgba(230, 236, 232, 0.12);
-            background: #111815;
-        }
-
-        /* --- Fixed-dark band -------------------------------------- */
-        .es-dash-band {
-            background-color: #0c1310;
-            background-image: radial-gradient(120% 100% at 50% 0%, #13201b 0%, #0e1613 55%, #070b09 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(230, 236, 232, 0.05);
-        }
 
         /* --- The well: a recessed instrument readout --------------- */
         .es-dash-well {
@@ -130,8 +52,8 @@
             font-variant-numeric: tabular-nums;
             font-weight: 800;
             letter-spacing: 0.02em;
-            color: #34d399;
-            text-shadow: 0 0 18px rgba(52, 211, 153, 0.35);
+            color: #95b3ff;
+            text-shadow: 0 0 18px rgba(149, 179, 255, 0.35);
         }
 
         /* --- Etched panel labels. Written as real rules, not Tailwind
@@ -142,13 +64,8 @@
             font-size: 0.62rem;
             font-weight: 700;
             line-height: 1.4;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
         }
         .es-dash-fine { font-size: 0.68rem; line-height: 1.6; }
-        /* The dot-nav tooltip ground, light and dark. */
-        .es-dash-tip { background: #ffffff; }
-        .dark .es-dash-tip { background: #141b18; }
 
         /* --- A record table: wide enough to stay readable, and it
                scrolls inside its own wrapper rather than the page. --- */
@@ -175,9 +92,9 @@
             top: 0;
             bottom: 0;
             border-radius: 0.15rem;
-            background: #047857;
+            background: #1f50dc;
         }
-        .dark .es-dash-meter-fill { background: #34d399; }
+        .dark .es-dash-meter-fill { background: #95b3ff; }
         .es-dash-meter-scale {
             position: absolute;
             inset: 0;
@@ -194,7 +111,7 @@
             flex: 1 1 0;
             min-width: 0;
             border-radius: 1px 1px 0 0;
-            background: linear-gradient(to top, rgba(52, 211, 153, 0.3), #34d399);
+            background: linear-gradient(to top, rgba(149, 179, 255, 0.3), #95b3ff);
         }
 
         /* --- Stacked source bar ----------------------------------- */
@@ -228,12 +145,11 @@
             font-size: 0.58rem;
             font-weight: 700;
             letter-spacing: 0.04em;
-            text-transform: uppercase;
             color: #6b8f80;
             border-inline-start: 1px solid rgba(230, 236, 232, 0.08);
         }
         .es-dash-detent:first-child { border-inline-start: 0; }
-        .es-dash-detent-on { color: #0b1310; background: #34d399; }
+        .es-dash-detent-on { color: #0b1310; background: #95b3ff; }
 
         /* --- Indicator pips --------------------------------------- */
         .es-dash-pip {
@@ -241,52 +157,13 @@
             width: 0.5rem;
             height: 0.5rem;
             border-radius: 9999px;
-            background: #34d399;
-            box-shadow: 0 0 8px rgba(52, 211, 153, 0.85);
+            background: #95b3ff;
+            box-shadow: 0 0 8px rgba(149, 179, 255, 0.85);
         }
 
         /* --- A lit rail down the start edge of a stage card -------- */
-        .es-dash-rail { border-inline-start: 2px solid rgba(4, 120, 87, 0.7); }
-        .dark .es-dash-rail { border-inline-start-color: rgba(52, 211, 153, 0.7); }
-
-        /* --- Eyebrow / labels ------------------------------------- */
-        .es-dash-tag {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
-            color: #4b5550;
-        }
-        .dark .es-dash-tag { color: #9aaba3; }
-
-        /* --- Section numeral, on a bezelled plate ----------------- */
-        .es-dash-corner {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.35rem 0.85rem;
-            border-radius: 0.3rem;
-            border: 1px solid rgba(16, 22, 19, 0.18);
-            background: #ffffff;
-            color: #101613;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-variant-numeric: tabular-nums;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-        }
-        .dark .es-dash-corner {
-            border-color: rgba(230, 236, 232, 0.2);
-            background: #141b18;
-            color: #e6ece8;
-        }
-        .es-dash-corner::before {
-            content: "";
-            width: 2px;
-            align-self: stretch;
-            border-radius: 1px;
-            background: #047857;
-        }
-        .dark .es-dash-corner::before { background: #34d399; }
+        .es-dash-rail { border-inline-start: 2px solid rgba(31, 80, 220, 0.7); }
+        .dark .es-dash-rail { border-inline-start-color: rgba(149, 179, 255, 0.7); }
 
         /* --- Plan pills ------------------------------------------- */
         .es-dash-plan {
@@ -297,28 +174,10 @@
             border-radius: 0.25rem;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            border: 1px solid rgba(4, 120, 87, 0.45);
-            color: #047857;
+            border: 1px solid rgba(31, 80, 220, 0.45);
+            color: #1f50dc;
         }
-        .dark .es-dash-plan { border-color: rgba(52, 211, 153, 0.45); color: #34d399; }
-
-        /* --- Buttons and links ------------------------------------ */
-        /* The action switch is one physical colour in both modes: a
-           green panel switch with white legend, 5.48 either way. */
-        .es-dash-btn {
-            background-color: #047857;
-            box-shadow: 0 18px 36px -14px rgba(4, 120, 87, 0.5);
-        }
-        .es-dash-btn:hover {
-            background-color: #065f46;
-            box-shadow: 0 22px 44px -14px rgba(4, 120, 87, 0.6);
-        }
-        .es-dash-link { color: #047857; }
-        .es-dash-link:hover { color: #101613; }
-        .dark .es-dash-link { color: #34d399; }
-        .dark .es-dash-link:hover { color: #e6ece8; }
+        .dark .es-dash-plan { border-color: rgba(149, 179, 255, 0.45); color: #95b3ff; }
 
         /* --- Chips ------------------------------------------------ */
         .es-dash-chip {
@@ -332,8 +191,6 @@
             color: #4b5550;
             font-size: 0.76rem;
             font-weight: 600;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
         }
         .dark .es-dash-chip {
             border-color: rgba(230, 236, 232, 0.16);
@@ -341,21 +198,13 @@
             color: #9aaba3;
         }
 
-        /* --- FAQ / related hover --------------------------------- */
-        .es-dash-hover:hover { border-color: rgba(4, 120, 87, 0.5); }
-        .dark .es-dash-hover:hover { border-color: rgba(52, 211, 153, 0.5); }
-        .es-dash-hover:hover .es-dash-hover-title,
-        .es-dash-hover:hover .es-dash-hover-arrow { color: #047857; }
-        .dark .es-dash-hover:hover .es-dash-hover-title,
-        .dark .es-dash-hover:hover .es-dash-hover-arrow { color: #34d399; }
-
         /* --- Motion: one slow light sweep across a lit well ------- */
         .es-dash-sweep {
             position: absolute;
             inset: 0;
             border-radius: 1.1rem;
             background-image: linear-gradient(100deg,
-                transparent 42%, rgba(52, 211, 153, 0.07) 50%, transparent 58%);
+                transparent 42%, rgba(149, 179, 255, 0.07) 50%, transparent 58%);
             background-size: 260% 100%;
             background-repeat: no-repeat;
             animation: es-dash-sweep 9s linear infinite;
@@ -377,76 +226,32 @@
            grid-overlay / animate-shimmer / es-claim are pinned here.
            ========================================================== */
         .es-dash-well .es-dash-meter,
-        .es-dash-band .es-dash-meter { background: rgba(230, 236, 232, 0.1); }
+        .hp-night .es-dash-meter { background: rgba(230, 236, 232, 0.1); }
         .es-dash-well .es-dash-meter-fill,
-        .es-dash-band .es-dash-meter-fill { background: #34d399; }
+        .hp-night .es-dash-meter-fill { background: #95b3ff; }
         .es-dash-well .es-dash-meter-scale,
-        .es-dash-band .es-dash-meter-scale {
+        .hp-night .es-dash-meter-scale {
             background-image: repeating-linear-gradient(90deg,
                 transparent 0 calc(10% - 1px), rgba(230, 236, 232, 0.24) calc(10% - 1px) 10%);
         }
         .es-dash-well .es-dash-hair,
-        .es-dash-band .es-dash-hair { border-color: rgba(230, 236, 232, 0.12); }
-        .es-dash-band .es-dash-card { border-color: rgba(230, 236, 232, 0.14); background: #141b18; }
-        .es-dash-band .es-dash-tag { color: #34d399; }
-        .es-dash-band .es-dash-corner {
-            border-color: rgba(230, 236, 232, 0.2);
-            background: #141b18;
-            color: #e6ece8;
-        }
-        .es-dash-band .es-dash-corner::before { background: #34d399; }
-        .es-dash-band .es-dash-plan { border-color: rgba(52, 211, 153, 0.45); color: #34d399; }
-        .es-dash-band .es-dash-rail { border-inline-start-color: rgba(52, 211, 153, 0.7); }
+        .hp-night .es-dash-hair { border-color: rgba(230, 236, 232, 0.12); }
+        .hp-night .es-dash-plan { border-color: rgba(149, 179, 255, 0.45); color: #95b3ff; }
+        .hp-night .es-dash-rail { border-inline-start-color: rgba(149, 179, 255, 0.7); }
         /* The odometer strip hard-codes the brand-blue gradient in
            marketing.css, so each digit is re-inked as a green LED. */
         .es-dash-well .es-od-strip span {
             background: none;
-            -webkit-text-fill-color: #34d399;
-            color: #34d399;
-        }
-        .es-dash-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(230, 236, 232, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(230, 236, 232, 0.05) 1px, transparent 1px);
-        }
-        .es-dash-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-dash-band .es-claim:focus-within {
-            border-color: rgba(52, 211, 153, 0.75);
-            box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.22);
+            -webkit-text-fill-color: #95b3ff;
+            color: #95b3ff;
         }
 
         /* --- Shared-system recolours (brand blue by default) ------- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(4, 120, 87, 0.13), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.13), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(52, 211, 153, 0.1), transparent 60%);
-        }
-        .es-dot:hover .es-dot-pip { background-color: rgba(4, 120, 87, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(52, 211, 153, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #047857; }
-        .dark .es-dot.is-active .es-dot-pip { background: #34d399; }
-
-        /* --- Focus rings. No border-radius here: setting it would
-               change the element's own shape on focus. --- */
-        #es-dash-page a:focus-visible,
-        #es-dash-page summary:focus-visible,
-        #es-dash-page button:focus-visible {
-            outline: 2px solid #047857;
-            outline-offset: 3px;
-        }
-        .dark #es-dash-page a:focus-visible,
-        .dark #es-dash-page summary:focus-visible,
-        .dark #es-dash-page button:focus-visible {
-            outline-color: #34d399;
-        }
-        .es-dash-band a:focus-visible,
-        .es-dash-band summary:focus-visible,
-        .es-dash-band button:focus-visible {
-            outline-color: #34d399 !important;
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.1), transparent 60%);
         }
     </style>
 
@@ -474,7 +279,7 @@
         // The eight source buckets analytics_referrers_daily can hold: five it
         // works out from the referrer, plus three that a link parameter sets.
         $sourceRows = [
-            ['Direct', 604, '#34d399'],
+            ['Direct', 604, '#95b3ff'],
             ['Search', 391, '#17b586'],
             ['Social', 328, '#0f9b73'],
             ['Newsletter', 181, '#0c8562'],
@@ -534,23 +339,9 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The panel'],
-            ['intake', 'The intake'],
-            ['panel', 'The instruments'],
-            ['record', 'One row'],
-            ['sources', 'Where they came in'],
-            ['money', 'Money and doors'],
-            ['metrics', 'What to track'],
-            ['tagging', 'Tag your links'],
-            ['when', 'When to look'],
-            ['rest', 'Everything else'],
-            ['faq', 'Questions'],
-            ['claim', 'Switch it on'],
-        ];
     @endphp
 
-    <div id="es-dash-page" class="es-dash-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the instrument cluster                              -->
@@ -566,21 +357,21 @@
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-[1fr_1.05fr]">
                 <div>
-                    <h1 class="es-balance es-dash-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
                             <span class="es-dash-pip" aria-hidden="true"></span>
-                            <span class="es-dash-muted text-sm font-medium tracking-wide">Built-in event analytics, free on every plan</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">Built-in event analytics, free on every plan</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Read the panel.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-dash-accent">Not the person.</span></span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="hp-accent">Not the person.</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-dash-muted mb-10 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-10 max-w-xl text-lg sm:text-xl">
                         A visit to your schedule moves a counter in your analytics: which day, which kind of device, which source, which country. Your analytics never write down who. That is not a privacy setting you switch on, it is the shape of the data.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col items-start gap-4 sm:flex-row">
-                        <a href="{{ app_url('/sign_up') }}" class="es-dash-btn group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             Get started free
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -596,7 +387,7 @@
                 <!-- The cluster. A lit well: identical in light and dark, because
                      a gauge does not repaint when the room lights change. -->
                 <div class="es-fade-up es-d-4" data-reveal>
-                    <div class="es-dash-well relative overflow-hidden p-6 sm:p-7">
+                    <div class="es-dash-well relative overflow-hidden p-6 sm:p-7 hp-on-dark">
                         <div class="es-dash-sweep" aria-hidden="true"></div>
 
                         <div class="relative">
@@ -608,7 +399,7 @@
                                 <div class="text-end">
                                     <p class="es-dash-dim mb-1 es-dash-label">Selected range</p>
                                     <span class="es-dash-readout text-2xl">{{ number_format($periodViews) }}</span>
-                                    <span class="es-dash-lit ms-1 es-dash-num text-xs">+18.4%</span>
+                                    <span class="hp-lit ms-1 es-dash-num text-xs">+18.4%</span>
                                 </div>
                             </div>
 
@@ -671,7 +462,7 @@
     <!-- 2. The intake: three gates before a counter moves            -->
     <!-- ============================================================ -->
     <section id="intake" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-dash-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 28% 28%, rgba(52, 211, 153, 0.12), rgba(52, 211, 153, 0) 60%); opacity: 0.5;"></div>
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
@@ -679,10 +470,9 @@
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-dash-corner mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                    <p class="es-dash-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The intake</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The intake</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Three gates before the needle <span class="es-dash-lit">moves.</span>
+                        Three gates before the needle <span class="hp-lit">moves.</span>
                     </h2>
                     <p class="es-dash-fmuted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         A raw hit count is a vanity number. Everything below runs on every request, in this order, before anything is added up.
@@ -690,28 +480,28 @@
                 </div>
 
                 <div class="grid gap-6 md:grid-cols-3" data-reveal-group="110">
-                    <div class="es-dash-card es-dash-rail p-6" data-reveal="panel">
+                    <div class="hp-tile es-dash-rail p-6" data-reveal="panel">
                         <div class="mb-3 flex items-center gap-2">
-                            <span class="es-dash-lit es-dash-num text-xs">01</span>
-                            <p class="es-dash-tag">Is it a browser?</p>
+                            <span class="hp-lit es-dash-num text-xs">01</span>
+                            <p class="hp-label">Is it a browser?</p>
                         </div>
                         <h3 class="es-dash-fink mb-2 text-lg font-bold">
                             <span data-count-to="110">110</span> crawler signatures
                         </h3>
                         <p class="es-dash-fmuted text-sm">Search crawlers, SEO tools, link unfurlers and AI scrapers are matched by name and dropped. A request with no user agent at all is treated the same way, because real browsers always send one.</p>
                     </div>
-                    <div class="es-dash-card es-dash-rail p-6" data-reveal="panel">
+                    <div class="hp-tile es-dash-rail p-6" data-reveal="panel">
                         <div class="mb-3 flex items-center gap-2">
-                            <span class="es-dash-lit es-dash-num text-xs">02</span>
-                            <p class="es-dash-tag">Does it act like one?</p>
+                            <span class="hp-lit es-dash-num text-xs">02</span>
+                            <p class="hp-label">Does it act like one?</p>
                         </div>
                         <h3 class="es-dash-fink mb-2 text-lg font-bold">Two header checks</h3>
                         <p class="es-dash-fmuted text-sm">Every real browser sends an Accept-Language header and asks for specific content types. A request with no Accept-Language, or one that will accept any content type rather than a specific one, does not count.</p>
                     </div>
-                    <div class="es-dash-card es-dash-rail p-6" data-reveal="panel">
+                    <div class="hp-tile es-dash-rail p-6" data-reveal="panel">
                         <div class="mb-3 flex items-center gap-2">
-                            <span class="es-dash-lit es-dash-num text-xs">03</span>
-                            <p class="es-dash-tag">Counted already today?</p>
+                            <span class="hp-lit es-dash-num text-xs">03</span>
+                            <p class="hp-label">Counted already today?</p>
                         </div>
                         <h3 class="es-dash-fink mb-2 text-lg font-bold">
                             <span data-count-to="10">10</span> views a day, per visitor
@@ -720,7 +510,7 @@
                     </div>
                 </div>
 
-                <div class="es-dash-card mx-auto mt-8 max-w-3xl p-6" data-reveal="panel">
+                <div class="hp-tile mx-auto mt-8 max-w-3xl p-6" data-reveal="panel">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
                         <span class="es-dash-pip" aria-hidden="true"></span>
                         <h3 class="es-dash-fink text-lg font-bold">Then the counter moves</h3>
@@ -740,12 +530,11 @@
     <section id="panel" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-dash-corner mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                <p class="es-dash-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The instruments</p>
-                <h2 class="es-balance es-dash-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Nine dials, and a <span class="es-dash-accent">dial for the range.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The instruments</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Nine dials, and a <span class="hp-accent">dial for the range.</span>
                 </h2>
-                <p class="es-dash-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Every reading below is on the free plan, on the tab that opens first.
                 </p>
             </div>
@@ -762,25 +551,25 @@
                     ['Views per schedule', 'Run more than one schedule and each gets its own bar with its total for the range, so you can see which one is carrying the other.'],
                     ['Social link clicks', 'Every link on your schedule has a short address on your own URL: /instagram, or the name of a site we do not recognise. Clicks through it are counted per platform or site: traffic leaving your page, counted the same careful way as views arriving.'],
                 ] as [$iName, $iBody])
-                    <div class="es-dash-card flex h-full flex-col p-6" data-reveal="panel">
-                        <h3 class="es-dash-ink mb-3 text-lg font-bold">{{ $iName }}</h3>
-                        <p class="es-dash-muted text-sm leading-relaxed">{{ $iBody }}</p>
+                    <div class="hp-tile flex h-full flex-col p-6" data-reveal="panel">
+                        <h3 class="hp-ink mb-3 text-lg font-bold">{{ $iName }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $iBody }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <div class="es-dash-card mt-8 p-6 sm:p-8" data-reveal="panel">
+            <div class="hp-tile mt-8 p-6 sm:p-8" data-reveal="panel">
                 <div class="grid items-center gap-8 lg:grid-cols-[1.1fr_1fr]">
                     <div>
                         <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <h3 class="es-dash-ink text-lg font-bold">The tenth dial is the range</h3>
+                            <h3 class="hp-ink text-lg font-bold">The tenth dial is the range</h3>
                             <span class="es-dash-plan">Free</span>
                         </div>
-                        <p class="es-dash-muted text-sm leading-relaxed">
+                        <p class="hp-muted text-sm leading-relaxed">
                             Seven positions, and every reading on the page follows the one you pick: last 7 days, last 30, last 90, this month, last month, this year, all time. Pick a month that has closed and the comparison figure holds still instead of drifting under you. Every range except all time also shows the change against the stretch before it: the previous 7, 30 or 90 days, the month before, or last year.
                         </p>
                     </div>
-                    <div class="es-dash-well relative overflow-hidden p-5">
+                    <div class="es-dash-well relative overflow-hidden p-5 hp-on-dark">
                         <div class="es-dash-dial" aria-hidden="true">
                             @foreach ($ranges as $ri => $rLabel)
                                 <span class="es-dash-detent @if ($ri === 3) es-dash-detent-on @endif">{{ $rLabel }}</span>
@@ -808,22 +597,21 @@
     <section id="record" class="es-dash-hair scroll-mt-24 border-y py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-dash-corner mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                <p class="es-dash-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">One row</p>
-                <h2 class="es-balance es-dash-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    This is the whole record. <span class="es-dash-accent">One row a day.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">One row</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    This is the whole record. <span class="hp-accent">One row a day.</span>
                 </h2>
-                <p class="es-dash-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Most analytics keeps a line per visitor and adds it up later. This keeps the total and never keeps the line. Here is a schedule's last three days, column for column.
                 </p>
             </div>
 
-            <div class="es-dash-card p-6 sm:p-8" data-reveal="panel">
+            <div class="hp-tile p-6 sm:p-8" data-reveal="panel">
                 <div class="overflow-x-auto">
                     <table class="es-dash-table text-left">
-                        <caption class="es-dash-muted mb-4 text-start text-xs">Three days of a schedule's stored view counters. Four device columns, one date, one schedule, and nothing else. The total is added up when you read it, not stored.</caption>
+                        <caption class="hp-muted mb-4 text-start text-xs">Three days of a schedule's stored view counters. Four device columns, one date, one schedule, and nothing else. The total is added up when you read it, not stored.</caption>
                         <thead>
-                            <tr class="es-dash-tag">
+                            <tr class="hp-label">
                                 <th scope="col" class="pb-3 font-bold">Day</th>
                                 <th scope="col" class="pb-3 text-end font-bold">Desktop</th>
                                 <th scope="col" class="pb-3 text-end font-bold">Mobile</th>
@@ -835,27 +623,27 @@
                         <tbody>
                             @foreach ($storedRows as [$rDay, $rDesk, $rMob, $rTab, $rUnk])
                                 <tr class="es-dash-hair border-t">
-                                    <th scope="row" class="es-dash-ink es-dash-num py-3 pe-3 text-sm font-bold">{{ $rDay }}</th>
-                                    <td class="es-dash-muted es-dash-num py-3 text-end text-sm">{{ $rDesk }}</td>
-                                    <td class="es-dash-muted es-dash-num py-3 text-end text-sm">{{ $rMob }}</td>
-                                    <td class="es-dash-muted es-dash-num py-3 text-end text-sm">{{ $rTab }}</td>
-                                    <td class="es-dash-muted es-dash-num py-3 text-end text-sm">{{ $rUnk }}</td>
-                                    <td class="es-dash-accent es-dash-num py-3 text-end text-sm font-bold">{{ $rDesk + $rMob + $rTab + $rUnk }}</td>
+                                    <th scope="row" class="hp-ink es-dash-num py-3 pe-3 text-sm font-bold">{{ $rDay }}</th>
+                                    <td class="hp-muted es-dash-num py-3 text-end text-sm">{{ $rDesk }}</td>
+                                    <td class="hp-muted es-dash-num py-3 text-end text-sm">{{ $rMob }}</td>
+                                    <td class="hp-muted es-dash-num py-3 text-end text-sm">{{ $rTab }}</td>
+                                    <td class="hp-muted es-dash-num py-3 text-end text-sm">{{ $rUnk }}</td>
+                                    <td class="hp-accent es-dash-num py-3 text-end text-sm font-bold">{{ $rDesk + $rMob + $rTab + $rUnk }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
 
-                <p class="es-dash-muted es-dash-hair mt-6 border-t pt-5 text-sm leading-relaxed">
+                <p class="hp-muted es-dash-hair mt-6 border-t pt-5 text-sm leading-relaxed">
                     This table has no visitor column, no session, no name, no email and no page-by-page trail, so nothing in it can answer "who was that". Sources are stored the same way, one line per day per bucket, and a source line holds a domain at most.
                 </p>
 
                 <div class="mt-5 overflow-x-auto">
                     <table class="es-dash-table text-left">
-                        <caption class="es-dash-muted mb-4 text-start text-xs">Three of the matching source rows for the same day.</caption>
+                        <caption class="hp-muted mb-4 text-start text-xs">Three of the matching source rows for the same day.</caption>
                         <thead>
-                            <tr class="es-dash-tag">
+                            <tr class="hp-label">
                                 <th scope="col" class="pb-3 font-bold">Day</th>
                                 <th scope="col" class="pb-3 font-bold">Source</th>
                                 <th scope="col" class="pb-3 font-bold">Domain</th>
@@ -865,10 +653,10 @@
                         <tbody>
                             @foreach ($sourceStoredRows as [$sDay, $sSource, $sDomain, $sViews])
                                 <tr class="es-dash-hair border-t">
-                                    <th scope="row" class="es-dash-ink es-dash-num py-3 pe-3 text-sm font-bold">{{ $sDay }}</th>
-                                    <td class="es-dash-muted es-dash-num py-3 pe-3 text-sm">{{ $sSource }}</td>
-                                    <td class="es-dash-muted es-dash-num py-3 pe-3 text-sm">{{ $sDomain }}</td>
-                                    <td class="es-dash-accent es-dash-num py-3 text-end text-sm font-bold">{{ $sViews }}</td>
+                                    <th scope="row" class="hp-ink es-dash-num py-3 pe-3 text-sm font-bold">{{ $sDay }}</th>
+                                    <td class="hp-muted es-dash-num py-3 pe-3 text-sm">{{ $sSource }}</td>
+                                    <td class="hp-muted es-dash-num py-3 pe-3 text-sm">{{ $sDomain }}</td>
+                                    <td class="hp-accent es-dash-num py-3 text-end text-sm font-bold">{{ $sViews }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -876,7 +664,7 @@
                 </div>
             </div>
 
-            <p class="es-dash-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 Want names? Ask for them. People who subscribe hand over a name and an email on purpose, and from then on they get a digest automatically whenever you publish new events. Anything more is a newsletter you write: ten emails a month on Free, a hundred on Pro, a thousand on Enterprise, counted per recipient, and the automatic digest is outside that count.
             </p>
         </div>
@@ -889,15 +677,14 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-2">
                 <div>
-                    <div class="es-dash-corner mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                    <p class="es-dash-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Where they came in</p>
-                    <h2 class="es-balance es-dash-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Eight doors, and you know <span class="es-dash-accent">which one.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Where they came in</p>
+                    <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Eight doors, and you know <span class="hp-accent">which one.</span>
                     </h2>
-                    <p class="es-dash-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         Five of the buckets are worked out from where the visit arrived from: direct, search, social, email, and other for everything else. Three are set by the link itself, so a newsletter, a boosted post and a promo code link land in their own bucket rather than blurring into social.
                     </p>
-                    <ul class="es-dash-muted space-y-3" data-reveal-group="70">
+                    <ul class="hp-muted space-y-3" data-reveal-group="70">
                         <li class="flex gap-3" data-reveal>
                             <span class="mt-2 es-dash-pip flex-none" aria-hidden="true"></span>
                             <span>A link tag beats guesswork: if the link says newsletter or boost, that wins over the referring site.</span>
@@ -914,7 +701,7 @@
                 </div>
 
                 <div data-reveal="panel">
-                    <div class="es-dash-well relative overflow-hidden p-6 sm:p-7">
+                    <div class="es-dash-well relative overflow-hidden p-6 sm:p-7 hp-on-dark">
                         <p class="es-dash-dim mb-3 es-dash-label">Sources, selected range</p>
                         <div class="es-dash-src" aria-hidden="true">
                             @foreach ($sourceRows as [$sName2, $sCount, $sColor])
@@ -946,7 +733,7 @@
     <!-- 6. Money and doors (fixed-dark band)                         -->
     <!-- ============================================================ -->
     <section id="money" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-dash-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 72% 34%, rgba(4, 120, 87, 0.22), rgba(4, 120, 87, 0) 60%); opacity: 0.55;"></div>
                 <div class="grid-overlay absolute inset-0 opacity-25"></div>
@@ -954,10 +741,9 @@
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-dash-corner mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                    <p class="es-dash-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Money and doors</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Money and doors</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Two more tabs, once you are <span class="es-dash-lit">selling tickets.</span>
+                        Two more tabs, once you are <span class="hp-lit">selling tickets.</span>
                     </h2>
                     <p class="es-dash-fmuted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Views are the free half of the story. Sales and arrivals are the other half. Both tabs are there on every plan, and door scanning fills the Check-ins one for nothing. Revenue needs money to have moved. Revenue starts once you are on Pro at {{ plan_price($proMonthly) }} a month, which is what opens paid ticketing and paid appointment bookings and brings the promo codes and boosts two of the rows below come from.
@@ -965,7 +751,7 @@
                 </div>
 
                 <div class="grid gap-6 md:grid-cols-2" data-reveal-group="100">
-                    <div class="es-dash-card flex h-full flex-col p-6 sm:p-7" data-reveal="panel">
+                    <div class="hp-tile flex h-full flex-col p-6 sm:p-7" data-reveal="panel">
                         <div class="mb-4 flex flex-wrap items-center gap-2">
                             <h3 class="es-dash-fink text-xl font-bold">Revenue</h3>
                             <span class="es-dash-plan">Free</span>
@@ -974,14 +760,14 @@
                             Revenue for the range, split by currency when you sell in more than one. Conversion rate is paid sales against views. Revenue per view is shown only when the money is all in one currency, because averaging two currencies together would be a lie.
                         </p>
                         <ul class="es-dash-fmuted mt-auto space-y-2 text-sm">
-                            <li class="flex gap-2"><span class="es-dash-lit flex-none">/</span><span>Discount given away through promo codes, and a line per code.</span></li>
-                            <li class="flex gap-2"><span class="es-dash-lit flex-none">/</span><span>Your ten highest-earning events for the range.</span></li>
-                            <li class="flex gap-2"><span class="es-dash-lit flex-none">/</span><span>Boost funnel: spend, impressions, clicks, views and sales in one row.</span></li>
-                            <li class="flex gap-2"><span class="es-dash-lit flex-none">/</span><span>Newsletter funnel: sent, opens, clicks, views and sales.</span></li>
+                            <li class="flex gap-2"><span class="hp-lit flex-none">/</span><span>Discount given away through promo codes, and a line per code.</span></li>
+                            <li class="flex gap-2"><span class="hp-lit flex-none">/</span><span>Your ten highest-earning events for the range.</span></li>
+                            <li class="flex gap-2"><span class="hp-lit flex-none">/</span><span>Boost funnel: spend, impressions, clicks, views and sales in one row.</span></li>
+                            <li class="flex gap-2"><span class="hp-lit flex-none">/</span><span>Newsletter funnel: sent, opens, clicks, views and sales.</span></li>
                         </ul>
                     </div>
 
-                    <div class="es-dash-card flex h-full flex-col p-6 sm:p-7" data-reveal="panel">
+                    <div class="hp-tile flex h-full flex-col p-6 sm:p-7" data-reveal="panel">
                         <div class="mb-4 flex flex-wrap items-center gap-2">
                             <h3 class="es-dash-fink text-xl font-bold">Check-ins</h3>
                             <span class="es-dash-plan">Free</span>
@@ -990,15 +776,15 @@
                             The gap between sold and turned up, which is the number nobody has and everybody wants. Scanned codes on the door become an attendance rate, and the shortfall is stated as a no-show rate rather than left for you to subtract.
                         </p>
                         <ul class="es-dash-fmuted mt-auto space-y-2 text-sm">
-                            <li class="flex gap-2"><span class="es-dash-lit flex-none">/</span><span>Tickets sold and tickets checked in, for the range.</span></li>
-                            <li class="flex gap-2"><span class="es-dash-lit flex-none">/</span><span>Arrival times by hour, in the schedule's own timezone.</span></li>
-                            <li class="flex gap-2"><span class="es-dash-lit flex-none">/</span><span>Attendance per ticket type, so the cheap tier can be compared with the good one.</span></li>
-                            <li class="flex gap-2"><span class="es-dash-lit flex-none">/</span><span>A table with a row per event: sold, checked in, rate.</span></li>
+                            <li class="flex gap-2"><span class="hp-lit flex-none">/</span><span>Tickets sold and tickets checked in, for the range.</span></li>
+                            <li class="flex gap-2"><span class="hp-lit flex-none">/</span><span>Arrival times by hour, in the schedule's own timezone.</span></li>
+                            <li class="flex gap-2"><span class="hp-lit flex-none">/</span><span>Attendance per ticket type, so the cheap tier can be compared with the good one.</span></li>
+                            <li class="flex gap-2"><span class="hp-lit flex-none">/</span><span>A table with a row per event: sold, checked in, rate.</span></li>
                         </ul>
                     </div>
                 </div>
 
-                <div class="es-dash-well relative mx-auto mt-8 max-w-3xl overflow-hidden p-6" data-reveal="panel">
+                <div class="es-dash-well relative mx-auto mt-8 max-w-3xl overflow-hidden p-6 hp-on-dark" data-reveal="panel">
                     <p class="es-dash-dim mb-4 es-dash-label">Newsletter funnel, one send</p>
                     <div class="space-y-2.5">
                         @foreach ([['Sent', 420, 100], ['Opened', 214, 51], ['Clicked', 63, 15], ['Views', 58, 14], ['Sales', 11, 3]] as [$fName, $fVal, $fPct])
@@ -1019,7 +805,7 @@
 
                 <p class="es-dash-fmuted mt-10 text-center"  data-reveal>
                     Zero platform fees on anything you sell.
-                    <a href="{{ marketing_url('/features/ticketing') }}" class="es-dash-lit inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
+                    <a href="{{ marketing_url('/features/ticketing') }}" class="hp-lit inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
                         How ticketing works
                         <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                     </a>
@@ -1065,32 +851,31 @@
     <section id="metrics" class="es-dash-hair scroll-mt-24 border-t py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-dash-corner mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                <p class="es-dash-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Which event metrics matter</p>
-                <h2 class="es-balance es-dash-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Five readings decide <span class="es-dash-accent">the next event.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Which event metrics matter</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Five readings decide <span class="hp-accent">the next event.</span>
                 </h2>
-                <p class="es-dash-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Event analytics answers five questions, in the order a guest moves: did they see it, where from, did they buy, when, and did they come. Read them in that order. A problem early in the line shows up as a bad number at every step after it, so fixing the last number first is the commonest way to waste a month.
                 </p>
             </div>
 
             <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="90">
                 @foreach ($metricGuide as [$mNo, $mName, $mQuestion, $mWhere, $mRead, $mAct])
-                    <div class="es-dash-card flex h-full flex-col p-6" data-reveal="panel">
+                    <div class="hp-tile flex h-full flex-col p-6" data-reveal="panel">
                         <div class="mb-3 flex items-center gap-2">
-                            <span class="es-dash-accent es-dash-num text-xs font-bold">{{ $mNo }}</span>
-                            <p class="es-dash-tag">{{ $mName }}</p>
+                            <span class="hp-accent es-dash-num text-xs font-bold">{{ $mNo }}</span>
+                            <p class="hp-label">{{ $mName }}</p>
                         </div>
-                        <h3 class="es-dash-ink mb-1 text-lg font-bold">{{ $mQuestion }}</h3>
-                        <p class="es-dash-muted es-dash-num mb-4 text-xs">{{ $mWhere }}</p>
-                        <p class="es-dash-muted text-sm leading-relaxed">{{ $mRead }}</p>
-                        <p class="es-dash-ink es-dash-hair mt-auto border-t pt-4 text-sm leading-relaxed"><span class="font-bold">When it is low.</span> {{ $mAct }}</p>
+                        <h3 class="hp-ink mb-1 text-lg font-bold">{{ $mQuestion }}</h3>
+                        <p class="hp-muted es-dash-num mb-4 text-xs">{{ $mWhere }}</p>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $mRead }}</p>
+                        <p class="hp-ink es-dash-hair mt-auto border-t pt-4 text-sm leading-relaxed"><span class="font-bold">When it is low.</span> {{ $mAct }}</p>
                     </div>
                 @endforeach
 
                 <!-- The sixth cell: the arithmetic, read across two events. -->
-                <div class="es-dash-well relative flex h-full flex-col overflow-hidden p-6" data-reveal="panel">
+                <div class="es-dash-well relative flex h-full flex-col overflow-hidden p-6 hp-on-dark" data-reveal="panel">
                     <p class="es-dash-dim mb-4 es-dash-label">Two events, read together</p>
                     @foreach ([['Friday show', 1800, 27], ['Sunday matinee', 600, 24]] as [$wName, $wViews, $wSales])
                         <div class="es-dash-hair mb-4 border-b pb-4">
@@ -1137,35 +922,34 @@
     <section id="tagging" class="es-dash-hair scroll-mt-24 border-t py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-dash-corner mb-6" data-reveal aria-hidden="true"><span>08</span></div>
-                <p class="es-dash-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Tag your links</p>
-                <h2 class="es-balance es-dash-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Tell the poster <span class="es-dash-accent">from the post.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Tag your links</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Tell the poster <span class="hp-accent">from the post.</span>
                 </h2>
-                <p class="es-dash-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Analytics can only name a channel the link tells it about. Two habits fix that: UTM tags on every link you post, which name each channel under Campaigns on every plan, and, on Pro, a promoter link for anything you need to count in tickets and money.
                 </p>
             </div>
 
             <div class="grid gap-6 lg:grid-cols-5" data-reveal-group="100">
-                <div class="es-dash-card flex flex-col p-6 sm:p-7 lg:col-span-3" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-6 sm:p-7 lg:col-span-3" data-reveal="panel">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
-                        <h3 class="es-dash-ink text-xl font-bold">Build a tagged link in four parts</h3>
+                        <h3 class="hp-ink text-xl font-bold">Build a tagged link in four parts</h3>
                         <span class="es-dash-plan">Free</span>
                     </div>
-                    <p class="es-dash-muted text-sm leading-relaxed">
+                    <p class="hp-muted text-sm leading-relaxed">
                         Copy the event's address from its page, add a question mark, then three tags joined by &amp;: utm_source for where it is posted, utm_medium for the kind of placement, utm_campaign for the event or the push. If the address already has a question mark in it, start with &amp; instead.
                     </p>
-                    <div class="es-dash-well mt-5 p-4">
+                    <div class="es-dash-well mt-5 p-4 hp-on-dark">
                         <p class="es-dash-dim mb-2 es-dash-label">One link, ready for a poster</p>
-                        <p dir="ltr" class="es-dash-num break-all text-sm"><span class="es-dash-fmuted">yourname.eventschedule.com/summer-concert</span><span class="es-dash-lit">?utm_source=poster&amp;utm_medium=qr&amp;utm_campaign=summer-concert</span></p>
+                        <p dir="ltr" class="es-dash-num break-all text-sm"><span class="es-dash-fmuted">yourname.eventschedule.com/summer-concert</span><span class="hp-lit">?utm_source=poster&amp;utm_medium=qr&amp;utm_campaign=summer-concert</span></p>
                     </div>
 
                     <div class="mt-6 overflow-x-auto">
                         <table class="es-dash-table text-left">
-                            <caption class="es-dash-muted mb-4 text-start text-xs">A naming plan for one event. Swap in your own places; keep the spelling the same every time.</caption>
+                            <caption class="hp-muted mb-4 text-start text-xs">A naming plan for one event. Swap in your own places; keep the spelling the same every time.</caption>
                             <thead>
-                                <tr class="es-dash-tag">
+                                <tr class="hp-label">
                                     <th scope="col" class="pb-3 pe-4 font-bold">Where the link goes</th>
                                     <th scope="col" class="pb-3 pe-4 font-bold">utm_source</th>
                                     <th scope="col" class="pb-3 font-bold">utm_medium</th>
@@ -1174,42 +958,42 @@
                             <tbody>
                                 @foreach ($utmPlan as [$uWhere, $uSource, $uMedium])
                                     <tr class="es-dash-hair border-t">
-                                        <th scope="row" class="es-dash-ink py-3 pe-4 text-sm font-semibold">{{ $uWhere }}</th>
-                                        <td class="es-dash-accent es-dash-num py-3 pe-4 text-sm">{{ $uSource }}</td>
-                                        <td class="es-dash-accent es-dash-num py-3 text-sm">{{ $uMedium }}</td>
+                                        <th scope="row" class="hp-ink py-3 pe-4 text-sm font-semibold">{{ $uWhere }}</th>
+                                        <td class="hp-accent es-dash-num py-3 pe-4 text-sm">{{ $uSource }}</td>
+                                        <td class="hp-accent es-dash-num py-3 text-sm">{{ $uMedium }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
 
-                    <p class="es-dash-muted es-dash-hair mt-auto border-t pt-5 text-sm leading-relaxed">
+                    <p class="hp-muted es-dash-hair mt-auto border-t pt-5 text-sm leading-relaxed">
                         A week later, Web Analytics answers in Sources, under Campaigns, and the views chart shows when each one landed. What a tag counts is views. For tickets, read on.
                     </p>
                 </div>
 
                 <div class="flex flex-col gap-6 lg:col-span-2">
-                    <div class="es-dash-card flex flex-1 flex-col p-6 sm:p-7" data-reveal="panel">
+                    <div class="hp-tile flex flex-1 flex-col p-6 sm:p-7" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <h3 class="es-dash-ink text-xl font-bold">Promoter links count tickets</h3>
+                            <h3 class="hp-ink text-xl font-bold">Promoter links count tickets</h3>
                             <span class="es-dash-plan">Pro</span>
                         </div>
-                        <p class="es-dash-muted text-sm leading-relaxed">
+                        <p class="hp-muted text-sm leading-relaxed">
                             The Promoters tab gives each person who sells for you a link of their own, ending in ?via= and a code. Each row shows the visits it brought, the tickets bought, the revenue with refunds taken off, and the commission earned at the percentage you set; paying it is up to you. A sale is credited to the last promoter link the buyer followed, for that visit, and for 30 days when they allowed marketing cookies.
                         </p>
-                        <p class="es-dash-muted mt-3 text-sm leading-relaxed">
+                        <p class="hp-muted mt-3 text-sm leading-relaxed">
                             A link does not have to be a person. Name one Poster QR and it counts the tickets the posters sold. Only the schedule's own events are credited, not ones it only lists.
                         </p>
-                        <p class="es-dash-muted es-dash-hair mt-auto border-t pt-4 text-sm leading-relaxed">
+                        <p class="hp-muted es-dash-hair mt-auto border-t pt-4 text-sm leading-relaxed">
                             <x-link href="{{ route('marketing.docs.managing_schedules') }}#promoters" class="text-green-700 dark:text-green-300">Promoter links in the guide</x-link>
                         </p>
                     </div>
-                    <div class="es-dash-card flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-dash-ink mb-2 text-lg font-bold">Which one, when</h3>
-                        <ul class="es-dash-muted space-y-2 text-sm leading-relaxed">
-                            <li class="flex gap-2"><span class="es-dash-accent flex-none">/</span><span>Comparing where interest comes from: a UTM tag.</span></li>
-                            <li class="flex gap-2"><span class="es-dash-accent flex-none">/</span><span>Paying someone a commission on sales, or counting a channel in sales: a promoter link.</span></li>
-                            <li class="flex gap-2"><span class="es-dash-accent flex-none">/</span><span>A newsletter or a boost from Event Schedule: neither, they are tagged for you and get a funnel of their own on the Revenue tab.</span></li>
+                    <div class="hp-tile flex flex-col p-6" data-reveal="panel">
+                        <h3 class="hp-ink mb-2 text-lg font-bold">Which one, when</h3>
+                        <ul class="hp-muted space-y-2 text-sm leading-relaxed">
+                            <li class="flex gap-2"><span class="hp-accent flex-none">/</span><span>Comparing where interest comes from: a UTM tag.</span></li>
+                            <li class="flex gap-2"><span class="hp-accent flex-none">/</span><span>Paying someone a commission on sales, or counting a channel in sales: a promoter link.</span></li>
+                            <li class="flex gap-2"><span class="hp-accent flex-none">/</span><span>A newsletter or a boost from Event Schedule: neither, they are tagged for you and get a funnel of their own on the Revenue tab.</span></li>
                         </ul>
                     </div>
                 </div>
@@ -1217,15 +1001,15 @@
 
             <div class="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="70">
                 @foreach ($utmRules as $ruleIndex => [$ruleTitle, $ruleBody])
-                    <div class="es-dash-card flex gap-4 p-6 @if ($ruleIndex === 4) md:col-span-2 lg:col-span-1 @endif" data-reveal="panel">
-                        <span class="es-dash-accent es-dash-num shrink-0 text-lg font-black" aria-hidden="true">{{ str_pad($ruleIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                    <div class="hp-tile flex gap-4 p-6 @if ($ruleIndex === 4) md:col-span-2 lg:col-span-1 @endif" data-reveal="panel">
+                        <span class="hp-accent es-dash-num shrink-0 text-lg font-black" aria-hidden="true">{{ str_pad($ruleIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
                         <div>
-                            <h3 class="es-dash-ink text-base font-bold">{{ $ruleTitle }}</h3>
-                            <p class="es-dash-muted mt-1.5 text-sm leading-relaxed">{{ $ruleBody }}</p>
+                            <h3 class="hp-ink text-base font-bold">{{ $ruleTitle }}</h3>
+                            <p class="hp-muted mt-1.5 text-sm leading-relaxed">{{ $ruleBody }}</p>
                         </div>
                     </div>
                 @endforeach
-                <div class="es-dash-well flex flex-col justify-center p-6 md:col-span-2 lg:col-span-1" data-reveal="panel">
+                <div class="es-dash-well flex flex-col justify-center p-6 md:col-span-2 lg:col-span-1 hp-on-dark" data-reveal="panel">
                     <p class="es-dash-dim mb-2 es-dash-label">The test</p>
                     <p class="es-dash-fink text-sm leading-relaxed">Open the tagged link in a private window, signed out, then reload Web Analytics and look under Campaigns. A visit is counted at once. If yours is not there, nobody else's will be.</p>
                 </div>
@@ -1251,7 +1035,7 @@
         ];
     @endphp
     <section id="when" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-dash-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 30% 30%, rgba(52, 211, 153, 0.12), rgba(52, 211, 153, 0) 60%); opacity: 0.5;"></div>
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
@@ -1259,10 +1043,9 @@
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-dash-corner mb-6" data-reveal aria-hidden="true"><span>09</span></div>
-                    <p class="es-dash-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">When to look at what</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">When to look at what</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        One event, <span class="es-dash-lit">five readings.</span>
+                        One event, <span class="hp-lit">five readings.</span>
                     </h2>
                     <p class="es-dash-fmuted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Checking every number every day teaches you nothing. Each stage of an event has one reading that can still change the outcome; look at that one.
@@ -1271,16 +1054,16 @@
 
                 <ol class="grid gap-6 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="100">
                     @foreach ($whenStages as $stageIndex => [$stageName, $stageReading, $stageBody])
-                        <li class="es-dash-card es-dash-rail flex flex-col p-6" data-reveal="panel">
+                        <li class="hp-tile es-dash-rail flex flex-col p-6" data-reveal="panel">
                             <div class="mb-3 flex items-center gap-2">
-                                <span class="es-dash-lit es-dash-num text-xs">{{ str_pad($stageIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                                <p class="es-dash-tag">{{ $stageName }}</p>
+                                <span class="hp-lit es-dash-num text-xs">{{ str_pad($stageIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                                <p class="hp-label">{{ $stageName }}</p>
                             </div>
                             <h3 class="es-dash-fink mb-2 text-lg font-bold">{{ $stageReading }}</h3>
                             <p class="es-dash-fmuted text-sm leading-relaxed">{{ $stageBody }}</p>
                         </li>
                     @endforeach
-                    <li class="es-dash-card flex flex-col p-6" data-reveal="panel">
+                    <li class="hp-tile flex flex-col p-6" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
                             <h3 class="es-dash-fink text-lg font-bold">What you never see</h3>
                         </div>
@@ -1291,7 +1074,7 @@
                                 Who visited. The counters have no visitor column, and this site gives schedule owners no live list of visitors. Your record of the night is the check-in count, and the Check-Ins tab the morning after.
                             @endif
                         </p>
-                        <a href="{{ route('marketing.docs.analytics') }}#{{ $ownerLive ? 'realtime' : 'checkins' }}" class="es-dash-lit mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold transition-all hover:gap-2">
+                        <a href="{{ route('marketing.docs.analytics') }}#{{ $ownerLive ? 'realtime' : 'checkins' }}" class="hp-lit mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold transition-all hover:gap-2">
                             {{ $ownerLive ? 'Realtime in the guide' : 'Check-Ins in the guide' }}
                             <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -1307,9 +1090,8 @@
     <section id="rest" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-dash-corner mb-6" data-reveal aria-hidden="true"><span>10</span></div>
-                <p class="es-dash-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Everything else</p>
-                <h2 class="es-balance es-dash-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Everything else</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                     The rest of the panel.
                 </h2>
             </div>
@@ -1317,14 +1099,14 @@
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="110">
                 <!-- 1 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-dash-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-dash-ink text-xl font-bold">Narrow it to one thing</h3>
+                                <h3 class="hp-ink text-xl font-bold">Narrow it to one thing</h3>
                                 <span class="es-dash-plan">Free</span>
                             </div>
-                            <p class="es-dash-muted mb-4">Read all your schedules together, or pick one. With one picked you can narrow again to a single event and read that event's views on their own, which is how you find out whether the poster or the venue was doing the work.</p>
-                            <p class="es-dash-muted text-sm">Leave it on all schedules and you also get a per-schedule split, so a quiet second schedule is visible rather than absorbed.</p>
+                            <p class="hp-muted mb-4">Read all your schedules together, or pick one. With one picked you can narrow again to a single event and read that event's views on their own, which is how you find out whether the poster or the venue was doing the work.</p>
+                            <p class="hp-muted text-sm">Leave it on all schedules and you also get a per-schedule split, so a quiet second schedule is visible rather than absorbed.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1333,13 +1115,13 @@
 
                 <!-- 2 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-dash-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-dash-ink text-xl font-bold">Views you earned elsewhere</h3>
+                                <h3 class="hp-ink text-xl font-bold">Views you earned elsewhere</h3>
                                 <span class="es-dash-plan">Free</span>
                             </div>
-                            <p class="es-dash-muted">Event and venue schedules get appearance views: the traffic your events pulled while listed on somebody else's schedule, plus which of those schedules sent the most.</p>
+                            <p class="hp-muted">Event and venue schedules get appearance views: the traffic your events pulled while listed on somebody else's schedule, plus which of those schedules sent the most.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1348,13 +1130,13 @@
 
                 <!-- 3 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-dash-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-dash-ink text-xl font-bold">Campaigns on the same line</h3>
+                                <h3 class="hp-ink text-xl font-bold">Campaigns on the same line</h3>
                                 <span class="es-dash-plan">Free</span>
                             </div>
-                            <p class="es-dash-muted">Send a newsletter or run a boost and the views chart gains a second dashed line for the views that campaign brought in, so a spike has an explanation instead of a shrug.</p>
+                            <p class="hp-muted">Send a newsletter or run a boost and the views chart gains a second dashed line for the views that campaign brought in, so a spike has an explanation instead of a shrug.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1363,16 +1145,16 @@
 
                 <!-- 4 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-dash-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-dash-ink text-xl font-bold">Nothing phones home</h3>
+                                <h3 class="hp-ink text-xl font-bold">Nothing phones home</h3>
                                 <span class="es-dash-plan">Free</span>
                             </div>
-                            <p class="es-dash-muted mb-4">There is no third-party analytics service behind these numbers. Counting a view does not set a tracking cookie either: the dedup key is a hash that expires at midnight. Any other analytics on the page waits for the visitor to allow it.</p>
-                            <p class="es-dash-muted text-sm">
+                            <p class="hp-muted mb-4">There is no third-party analytics service behind these numbers. Counting a view does not set a tracking cookie either: the dedup key is a hash that expires at midnight. Any other analytics on the page waits for the visitor to allow it.</p>
+                            <p class="hp-muted text-sm">
                                 Selfhost it and the numbers never leave your own database. The country lookup reads a file that ships with the app, so even that is a local read.
-                                <a href="{{ marketing_url('/selfhost') }}" class="es-dash-link font-medium hover:underline">About selfhosting</a>
+                                <a href="{{ marketing_url('/selfhost') }}" class="hp-link font-medium hover:underline">About selfhosting</a>
                             </p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
@@ -1382,13 +1164,13 @@
 
                 <!-- 5 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-dash-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-dash-ink text-xl font-bold">Reach, in countries</h3>
+                                <h3 class="hp-ink text-xl font-bold">Reach, in countries</h3>
                                 <span class="es-dash-plan">Free</span>
                             </div>
-                            <p class="es-dash-muted">Ten countries, ranked, with a count each. Enough to know whether you are playing to your own town or to a diaspora, and not one field more.</p>
+                            <p class="hp-muted">Ten countries, ranked, with a count each. Enough to know whether you are playing to your own town or to a diaspora, and not one field more.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1397,14 +1179,14 @@
 
                 <!-- 6 -->
                 <div id="short-links" class="es-bento group relative scroll-mt-24 lg:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-dash-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-dash-ink text-xl font-bold">Where they went next</h3>
+                                <h3 class="hp-ink text-xl font-bold">Where they went next</h3>
                                 <span class="es-dash-plan">Free</span>
                             </div>
-                            <p class="es-dash-muted mb-4">Every link on your schedule has a short address on your own URL: /instagram for Instagram, and the site's own name for one we do not recognise, so merchtable.example answers at /merchtable, or at a name you type if that one is taken. A click through it is counted behind the same crawler filter and daily cap as a page view. It is the one reading that tells you which channel your audience actually uses.</p>
-                            <p class="es-dash-muted text-sm">Your schedule's links list shows each short address with its all-time clicks, and warns you before you change one people have already used. What it is not: there is no share counter, and no way to see what somebody did after they left. Follow-outs, not footsteps.</p>
+                            <p class="hp-muted mb-4">Every link on your schedule has a short address on your own URL: /instagram for Instagram, and the site's own name for one we do not recognise, so merchtable.example answers at /merchtable, or at a name you type if that one is taken. A click through it is counted behind the same crawler filter and daily cap as a page view. It is the one reading that tells you which channel your audience actually uses.</p>
+                            <p class="hp-muted text-sm">Your schedule's links list shows each short address with its all-time clicks, and warns you before you change one people have already used. What it is not: there is no share counter, and no way to see what somebody did after they left. Follow-outs, not footsteps.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1420,10 +1202,10 @@
     <section class="es-dash-hair scroll-mt-24 border-t py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <h2 class="es-balance es-dash-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal>
                     Three steps
                 </h2>
-                <p class="es-dash-muted mt-4 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-4 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     There is nothing to install and no tag to paste. The panel is already wired.
                 </p>
             </div>
@@ -1434,10 +1216,10 @@
                     ['02', 'Tag the links you post', 'Add utm_source, utm_medium or utm_campaign to a link and its values show up in the UTM lists, so a poster QR code and a Facebook post can be told apart. Newsletter and boost links are tagged for you.'],
                     ['03', 'Pick a range and read it', 'Open Analytics, turn the range dial, and read which day, which device, which door and which event.'],
                 ] as [$stepNum, $stepTitle, $stepBody])
-                    <div class="es-dash-card p-7" data-reveal="panel">
-                        <div class="es-dash-accent es-dash-num mb-3 text-2xl font-black">{{ $stepNum }}</div>
-                        <h3 class="es-dash-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
-                        <p class="es-dash-muted text-sm leading-relaxed">{{ $stepBody }}</p>
+                    <div class="hp-tile p-7" data-reveal="panel">
+                        <div class="hp-accent es-dash-num mb-3 text-2xl font-black">{{ $stepNum }}</div>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $stepBody }}</p>
                     </div>
                 @endforeach
             </div>
@@ -1449,7 +1231,7 @@
     <!-- ============================================================ -->
     <section class="es-dash-hair border-t py-20">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-dash-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Key features</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Key features</h2>
             <div class="space-y-3" data-reveal-group="70">
                 <div data-reveal>
                     <x-feature-link-card name="Newsletters" description="Email the people who followed you, then read the opens and clicks" :url="marketing_url('/features/newsletters')" icon-color="emerald">
@@ -1473,7 +1255,7 @@
                 </div>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-dash-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 w-4 h-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1490,12 +1272,12 @@
     <!-- ============================================================ -->
     <section class="es-dash-hair border-t py-16">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-dash-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
             <div class="grid grid-cols-2 gap-4 md:grid-cols-4" data-reveal-group="70">
                 @foreach ([['/for-venues', 'Venues'], ['/for-curators', 'Curators'], ['/for-bars', 'Bars'], ['/for-live-concerts', 'Live Concerts']] as [$relHref, $relName])
-                    <a href="{{ marketing_url($relHref) }}" class="es-dash-hover es-dash-card group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
-                        <span class="es-dash-hover-title es-dash-ink mb-3 text-sm font-semibold transition-colors">For {{ $relName }}</span>
-                        <span class="es-dash-hover-arrow es-dash-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">
+                    <a href="{{ marketing_url($relHref) }}" class="hp-lift hp-tile group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
+                        <span class="hp-lift-title hp-ink mb-3 text-sm font-semibold transition-colors">For {{ $relName }}</span>
+                        <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">
                             Read more
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
@@ -1503,7 +1285,7 @@
                 @endforeach
             </div>
             <div class="mt-8 text-center">
-                <a href="{{ marketing_url('/use-cases') }}" class="es-dash-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/use-cases') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See all use cases
                     <svg aria-hidden="true" class="ml-1 w-4 h-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1521,24 +1303,23 @@
     <section id="faq" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <div class="es-dash-corner mb-6" data-reveal aria-hidden="true"><span>11</span></div>
-                <h2 class="es-balance es-dash-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-dash-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     What people ask once they realise the panel is already running.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-dash-hover es-dash-card group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-dash-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-dash-accent es-dash-num flex-none text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-dash-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-dash-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-lift hp-tile group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent es-dash-num flex-none text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-dash-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1550,25 +1331,25 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-dash-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                 </div>
                 <div class="relative z-10">
-                    <p class="es-dash-tag mb-4">Free on every plan</p>
+                    <p class="hp-label mb-4">Free on every plan</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        Your panel is wired. It just <span class="es-dash-lit">reads zero.</span>
+                        Your panel is wired. It just <span class="hp-lit">reads zero.</span>
                     </h2>
-                    <p class="es-dash-fmuted mx-auto mb-8 max-w-2xl text-lg">
+                    <p class="hp-muted mx-auto mb-8 max-w-2xl text-lg">
                         Take a name, share the link, and watch the first counter move. No tag to paste, no third party, nothing to switch on.
                     </p>
 
                     <!-- The cold panel: the same instrument as the hero, before a single visit.
                          Every detent off, the odometer at zero, the scale flat. -->
-                    <div class="es-dash-well relative mx-auto mb-10 max-w-md overflow-hidden p-5 text-start">
+                    <div class="es-dash-well relative mx-auto mb-10 max-w-md overflow-hidden p-5 text-start hp-on-dark">
                         <div class="es-dash-sweep" aria-hidden="true"></div>
                         <div class="relative">
-                            <p class="es-dash-dim mb-1 es-dash-label">Total views, all time</p>
+                            <p class="hp-muted mb-1 es-dash-label">Total views, all time</p>
                             <span class="es-dash-readout text-4xl">000,000</span>
                             <div class="es-dash-dial mt-4" aria-hidden="true">
                                 @foreach ($ranges as $rLabel)
@@ -1576,7 +1357,7 @@
                                 @endforeach
                             </div>
                             <div class="es-dash-ticks mt-3" aria-hidden="true"></div>
-                            <p class="es-dash-dim mt-2 es-dash-fine">
+                            <p class="hp-muted mt-2 es-dash-fine">
                                 A new panel, before anything has visited. Nothing counted yet, and no visitor column waiting to be filled in.
                             </p>
                         </div>
@@ -1587,9 +1368,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-400 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-dash-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get started free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1600,26 +1381,13 @@
                         </a>
                     </div>
 
-                    <p class="es-dash-fmuted mt-6 text-sm">No credit card required</p>
+                    <p class="hp-muted mt-6 text-sm">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3 dark:border-white/10 es-dash-tip dark:text-gray-300">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <x-marketing.related-pages />

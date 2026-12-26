@@ -39,134 +39,13 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Replace "The Toolbelt" styles.
-
-           THE CONCEPT: one strap, twelve loops. Every tool on this page
-           was bought to hold one job - the sign-up form, the flyer, the
-           mailing list, the link in bio, the spreadsheet, the door code.
-           Twelve products describing ONE event. The belt is the product
-           argument: the twelve jobs are not twelve records here, they
-           are twelve readings of the same Event row, so the date is
-           typed once and the flyer, the ticket, the newsletter and the
-           calendar all follow it.
-
-           SIGNATURE DEVICES
-           1. The strap. A dark woven webbing rail carrying twelve
-              numbered loops, one per replacement page - each loop is a
-              LINK to that page, so the hover lift is an honest
-              affordance and the strap is navigation. The L-numbers are
-              the page's spine: they name the loops in the hero, the
-              failures in section 03, the rows of the census and the
-              plan mapping in section 06. It is a FIXED
-              PHYSICAL OBJECT: `.es-belt-strap` renders identically with
-              `.dark` on and off, so the band overrides for
-              `.grid-overlay`, `.animate-shimmer` and
-              `.es-claim:focus-within` sit AFTER the `.dark` rules and
-              win by document order. Verified with the verifier's
-              --bands=.es-belt-strap flag (expect 0 diffs).
-           2. The collapse. Twelve job ticks funnel down one spine into
-              a single event record. This is deliberately NOT an
-              isometric stack: /saas owns "The Stack" and its isometric
-              ownership device. Here the geometry is a funnel, drawn
-              with abstract bars and one exit dot, never an outline
-              illustration of a belt or a tool.
-           3. The census. A real <table> of twelve rows - tool, the job
-              it was doing, what does that job here, and which plan -
-              because a list of twelve replacements is a record, and a
-              record wants a table. Every row carries its link.
-
-           NO INVENTED BILL. The counters in section 02 count logins,
-           accounts and copies of the date. They deliberately do NOT
-           count invoices or money: several of the twelve have free
-           tiers, so "twelve invoices" would be an assumed competitor
-           bill, which is the exact claim this page was rebuilt to
-           remove. The only prices here are our own.
-
-           COLOUR: the page keeps its existing blue family but drops
-           the shared brand blue/sky/cyan gradient, which is site
-           chrome rather than a page identity. What is left is a single
-           flat workwear blue, #0f4c81 (8.18 on the #f4f6f8 ground) and
-           #8ecbff in the dark (11.11 on #0b0f13), spent on one word
-           per heading and on the loop rivets. Distinctiveness comes
-           from the webbing material, the monospaced loop numbers and
-           the funnel geometry, not from a new hue.
-
-           NEVER use text-gray-500 here: 4.83 on pure white but only
-           4.2-4.5 on this tinted ground. Use .es-belt-muted (7.41).
-
-           NEVER put an .es-aurora inside a strap: the shared rule
-           changes its opacity in dark mode and un-pins the object.
-           ============================================================== */
-
-        /* --- Ground and ink ------------------------------------------- */
-        .es-belt-page { background-color: #f4f6f8; color: #101418; }
-        .dark .es-belt-page { background-color: #0b0f13; color: #e9eef3; }
-        .es-belt-ink { color: #101418; }
-        .dark .es-belt-ink { color: #e9eef3; }
-        .es-belt-muted { color: #4b5158; }
-        .dark .es-belt-muted { color: #9aa6b2; }
-        .es-belt-accent { color: #0f4c81; }
-        .dark .es-belt-accent { color: #8ecbff; }
-
-        /* --- Type ---------------------------------------------------- */
-        .es-belt-tag {
-            font-size: 0.7rem;
-            font-weight: 800;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
-            color: #4b5158;
-        }
-        .dark .es-belt-tag { color: #9aa6b2; }
         .es-belt-mono {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-variant-numeric: tabular-nums;
-            letter-spacing: 0.08em;
         }
         .es-belt-lead { font-size: 1.125rem; line-height: 1.7; }
         .es-belt-small { font-size: 0.8rem; line-height: 1.6; }
         .es-belt-xs { font-size: 0.7rem; line-height: 1.5; }
-
-        /* --- Section mark: a stamped loop tab ------------------------- */
-        .es-belt-tab {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.3rem 0.8rem;
-            border: 1px solid rgba(16, 20, 24, 0.18);
-            border-radius: 0.35rem;
-            background: #ffffff;
-            color: #101418;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-variant-numeric: tabular-nums;
-            font-weight: 800;
-            font-size: 0.72rem;
-            letter-spacing: 0.14em;
-        }
-        .dark .es-belt-tab { border-color: rgba(233, 238, 243, 0.2); background: #151b21; color: #e9eef3; }
-        .es-belt-tab::before {
-            content: "";
-            width: 2px;
-            align-self: stretch;
-            border-radius: 1px;
-            background: #0f4c81;
-        }
-        .dark .es-belt-tab::before { background: #8ecbff; }
-
-        /* --- Cards --------------------------------------------------- */
-        .es-belt-card {
-            border: 1px solid rgba(16, 20, 24, 0.12);
-            border-radius: 0.9rem;
-            background: #ffffff;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
-        }
-        .dark .es-belt-card { border-color: rgba(233, 238, 243, 0.12); background: #151b21; }
-        .es-belt-hover:hover { border-color: rgba(15, 76, 129, 0.45); }
-        .dark .es-belt-hover:hover { border-color: rgba(142, 203, 255, 0.45); }
-        .es-belt-hover:hover .es-belt-hover-title,
-        .es-belt-hover:hover .es-belt-hover-arrow { color: #0f4c81; }
-        .dark .es-belt-hover:hover .es-belt-hover-title,
-        .dark .es-belt-hover:hover .es-belt-hover-arrow { color: #8ecbff; }
 
         /* --- THE STRAP: woven webbing, identical in both colour modes -- */
         .es-belt-strap {
@@ -183,8 +62,7 @@
         /* Ink that lives ON the strap. Fixed values, no dark variants. */
         .es-belt-on { color: #e9eef3; }
         .es-belt-on-muted { color: #9aa6b2; }
-        .es-belt-lit { color: #8ecbff; }
-        .es-belt-strap .es-belt-tag { color: #8ecbff; }
+        .es-belt-strap .hp-label { color: #95b3ff; }
         /* Row of stitching that holds the loops on. */
         .es-belt-stitch {
             border-top: 1px dashed rgba(233, 238, 243, 0.18);
@@ -219,19 +97,18 @@
             width: 5px;
             height: 5px;
             border-radius: 9999px;
-            background: #8ecbff;
+            background: #95b3ff;
             opacity: 0.8;
             box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
         }
-        .es-belt-loop:hover { transform: translateY(-2px); border-color: rgba(142, 203, 255, 0.5); }
-        .es-belt-loop:hover .es-belt-loop-t { color: #8ecbff; }
+        .es-belt-loop:hover { transform: translateY(-2px); border-color: rgba(149, 179, 255, 0.5); }
+        .es-belt-loop:hover .es-belt-loop-t { color: #95b3ff; }
         .es-belt-loop-n {
             display: block;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-variant-numeric: tabular-nums;
             font-size: 0.56rem;
             font-weight: 700;
-            letter-spacing: 0.2em;
             color: #9aa6b2;
         }
         .es-belt-loop-t {
@@ -270,7 +147,6 @@
             font-variant-numeric: tabular-nums;
             font-size: 0.56rem;
             font-weight: 700;
-            letter-spacing: 0.14em;
             color: #9aa6b2;
         }
         .es-belt-job-t { font-size: 0.74rem; font-weight: 600; color: #e9eef3; }
@@ -280,7 +156,7 @@
             position: relative;
             height: 0.4rem;
             border-radius: 9999px;
-            background: linear-gradient(90deg, rgba(142, 203, 255, 0.12), rgba(142, 203, 255, 0.75));
+            background: linear-gradient(90deg, rgba(149, 179, 255, 0.12), rgba(149, 179, 255, 0.75));
         }
         .es-belt-spine::after {
             content: "";
@@ -291,15 +167,15 @@
             height: 10px;
             margin-top: -5px;
             border-radius: 9999px;
-            background: #8ecbff;
-            box-shadow: 0 0 12px rgba(142, 203, 255, 0.75);
+            background: #95b3ff;
+            box-shadow: 0 0 12px rgba(149, 179, 255, 0.75);
         }
         @media (min-width: 1024px) {
             .es-belt-spine {
                 width: 0.4rem;
                 height: 11rem;
                 margin: 0 auto;
-                background: linear-gradient(180deg, rgba(142, 203, 255, 0.12), rgba(142, 203, 255, 0.75) 50%, rgba(142, 203, 255, 0.12));
+                background: linear-gradient(180deg, rgba(149, 179, 255, 0.12), rgba(149, 179, 255, 0.75) 50%, rgba(149, 179, 255, 0.12));
             }
             .es-belt-spine::after { inset-inline-end: -3px; }
             /* The two connectors that make the funnel read as one: jobs
@@ -311,7 +187,7 @@
                 inset-inline-start: -1.6rem;
                 width: 1.6rem;
                 height: 1px;
-                background: linear-gradient(90deg, rgba(142, 203, 255, 0), rgba(142, 203, 255, 0.6));
+                background: linear-gradient(90deg, rgba(149, 179, 255, 0), rgba(149, 179, 255, 0.6));
             }
             .es-belt-out { position: relative; }
             .es-belt-flow > .es-belt-out::before {
@@ -321,12 +197,12 @@
                 inset-inline-start: -1.6rem;
                 width: 1.6rem;
                 height: 1px;
-                background: rgba(142, 203, 255, 0.55);
+                background: rgba(149, 179, 255, 0.55);
             }
         }
         /* The one thing that comes out of the funnel. */
         .es-belt-out {
-            border: 1px solid rgba(142, 203, 255, 0.35);
+            border: 1px solid rgba(149, 179, 255, 0.35);
             border-radius: 0.9rem;
             background: rgba(233, 238, 243, 0.06);
             padding: 1.25rem;
@@ -343,8 +219,6 @@
             flex: none;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.62rem;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
             color: #9aa6b2;
         }
         .es-belt-field-v { font-size: 0.78rem; font-weight: 600; text-align: end; color: #e9eef3; }
@@ -354,7 +228,7 @@
             font-size: 1.9rem;
             font-weight: 800;
             line-height: 1;
-            color: #8ecbff;
+            color: #95b3ff;
         }
 
         /* --- THE CENSUS TABLE ---------------------------------------- */
@@ -366,17 +240,15 @@
             padding-top: 0;
             font-size: 0.7rem;
             font-weight: 800;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
             color: #4b5158;
         }
         .dark .es-belt-table thead th { color: #9aa6b2; }
         .es-belt-row { border-top: 1px solid rgba(16, 20, 24, 0.1); transition: background-color 0.2s ease; }
         .dark .es-belt-row { border-top-color: rgba(233, 238, 243, 0.1); }
-        .es-belt-row:hover { background-color: rgba(15, 76, 129, 0.05); }
-        .dark .es-belt-row:hover { background-color: rgba(142, 203, 255, 0.06); }
-        .es-belt-tool { font-size: 0.95rem; font-weight: 700; color: #0f4c81; }
-        .dark .es-belt-tool { color: #8ecbff; }
+        .es-belt-row:hover { background-color: rgba(31, 80, 220, 0.05); }
+        .dark .es-belt-row:hover { background-color: rgba(149, 179, 255, 0.06); }
+        .es-belt-tool { font-size: 0.95rem; font-weight: 700; color: #1f50dc; }
+        .dark .es-belt-tool { color: #95b3ff; }
         a.es-belt-tool:hover { text-decoration: underline; }
 
         /* --- Plan pills ---------------------------------------------- */
@@ -389,46 +261,30 @@
             border-radius: 0.25rem;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
         }
-        .es-belt-tier-free { border-color: rgba(15, 76, 129, 0.45); color: #0f4c81; }
-        .dark .es-belt-tier-free { border-color: rgba(142, 203, 255, 0.45); color: #8ecbff; }
+        .es-belt-tier-free { border-color: rgba(31, 80, 220, 0.45); color: #1f50dc; }
+        .dark .es-belt-tier-free { border-color: rgba(149, 179, 255, 0.45); color: #95b3ff; }
         .es-belt-tier-pro { border-color: rgba(16, 20, 24, 0.35); color: #101418; }
         .dark .es-belt-tier-pro { border-color: rgba(233, 238, 243, 0.38); color: #e9eef3; }
         .es-belt-tier-ent { border-color: rgba(16, 20, 24, 0.2); color: #4b5158; }
         .dark .es-belt-tier-ent { border-color: rgba(233, 238, 243, 0.2); color: #9aa6b2; }
-
-        /* --- Links and buttons --------------------------------------- */
-        .es-belt-link { color: #0f4c81; }
-        .es-belt-link:hover { color: #101418; }
-        .dark .es-belt-link { color: #8ecbff; }
-        .dark .es-belt-link:hover { color: #e9eef3; }
-        .es-belt-btn {
-            background-color: #0f4c81;
-            color: #ffffff;
-            box-shadow: 0 18px 36px -16px rgba(15, 76, 129, 0.55);
-        }
-        .es-belt-btn:hover { background-color: #0b4272; }
-        .dark .es-belt-btn { background-color: #8ecbff; color: #0b0f13; }
-        .dark .es-belt-btn:hover { background-color: #aed9ff; }
         /* Inside a strap the button is part of the fixed object, so it
            is lit in both modes. This rule follows the .dark rule above
            and wins on document order at equal specificity. */
-        .es-belt-strap .es-belt-btn { background-color: #8ecbff; color: #0e141a; }
-        .es-belt-strap .es-belt-btn:hover { background-color: #aed9ff; }
+        .es-belt-strap .hp-cta { background-color: #95b3ff; color: #0e141a; }
+        .es-belt-strap .hp-cta:hover { background-color: #aed9ff; }
         .es-belt-ghost {
             border: 1px solid rgba(16, 20, 24, 0.18);
             background: #ffffff;
             color: #101418;
         }
-        .es-belt-ghost:hover { border-color: rgba(15, 76, 129, 0.5); }
+        .es-belt-ghost:hover { border-color: rgba(31, 80, 220, 0.5); }
         .dark .es-belt-ghost { border-color: rgba(233, 238, 243, 0.2); background: #151b21; color: #e9eef3; }
-        .dark .es-belt-ghost:hover { border-color: rgba(142, 203, 255, 0.5); }
+        .dark .es-belt-ghost:hover { border-color: rgba(149, 179, 255, 0.5); }
 
         /* --- The buckle: the plate the claim input sits in ------------ */
         .es-belt-buckle {
-            border: 1px solid rgba(142, 203, 255, 0.32);
+            border: 1px solid rgba(149, 179, 255, 0.32);
             border-radius: 1.15rem;
             background: rgba(233, 238, 243, 0.045);
             padding: 0.4rem;
@@ -448,74 +304,40 @@
             background-size: 200% 100%;
         }
         .es-belt-strap .es-claim:focus-within {
-            border-color: rgba(142, 203, 255, 0.75);
-            box-shadow: 0 0 0 4px rgba(142, 203, 255, 0.22);
+            border-color: rgba(149, 179, 255, 0.75);
+            box-shadow: 0 0 0 4px rgba(149, 179, 255, 0.22);
         }
-        /* The stamped tab is riveted to the strap, so it is lit in both
-           modes too. Same document-order trick as the button. */
-        .es-belt-strap .es-belt-tab {
-            border-color: rgba(233, 238, 243, 0.2);
-            background: #1b232b;
-            color: #e9eef3;
-        }
-        .es-belt-strap .es-belt-tab::before { background: #8ecbff; }
 
         /* --- Shared-system recolours (brand blue by default) ---------- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(15, 76, 129, 0.13), rgba(0, 0, 0, 0) 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.13), rgba(0, 0, 0, 0) 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(142, 203, 255, 0.1), rgba(0, 0, 0, 0) 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.1), rgba(0, 0, 0, 0) 60%);
         }
         .es-belt-page .es-glare {
-            background: radial-gradient(620px circle at var(--gx, 50%) var(--gy, 50%), rgba(15, 76, 129, 0.09), rgba(0, 0, 0, 0) 45%);
+            background: radial-gradient(620px circle at var(--gx, 50%) var(--gy, 50%), rgba(31, 80, 220, 0.09), rgba(0, 0, 0, 0) 45%);
         }
         .dark .es-belt-page .es-glare {
             background: radial-gradient(620px circle at var(--gx, 50%) var(--gy, 50%), rgba(233, 238, 243, 0.08), rgba(0, 0, 0, 0) 45%);
         }
         .es-belt-page .es-ring-glow {
-            background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgba(15, 76, 129, 0.6), rgba(142, 203, 255, 0.22) 45%, rgba(0, 0, 0, 0) 70%);
+            background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgba(31, 80, 220, 0.6), rgba(149, 179, 255, 0.22) 45%, rgba(0, 0, 0, 0) 70%);
         }
         .dark .es-belt-page .es-ring-glow {
-            background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgba(142, 203, 255, 0.6), rgba(142, 203, 255, 0.2) 45%, rgba(0, 0, 0, 0) 70%);
+            background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgba(149, 179, 255, 0.6), rgba(149, 179, 255, 0.2) 45%, rgba(0, 0, 0, 0) 70%);
         }
-        .es-dot:hover .es-dot-pip { background-color: rgba(15, 76, 129, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(142, 203, 255, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #0f4c81; }
-        .dark .es-dot.is-active .es-dot-pip { background: #8ecbff; }
 
         /* --- Hero height --------------------------------------------- */
         .es-belt-hero { min-height: calc(80svh - 4rem); }
-
-        /* --- Dot-nav tooltip. Its colours live here rather than in
-               `dark:bg-[...]` utilities: an arbitrary value that is not
-               already in the built CSS silently does nothing, which is
-               how the label ended up grey-on-white in dark mode. ----- */
-        .es-belt-tip { border: 1px solid rgba(16, 20, 24, 0.14); background: #ffffff; color: #101418; }
-        .dark .es-belt-tip { border-color: rgba(233, 238, 243, 0.14); background: #151b21; color: #e9eef3; }
-
-        /* --- Focus rings. No border-radius here: setting it would
-               change the element's own shape on focus. ---------------- */
-        #es-belt-page a:focus-visible,
-        #es-belt-page summary:focus-visible,
-        #es-belt-page button:focus-visible {
-            outline: 2px solid #0f4c81;
-            outline-offset: 3px;
-        }
-        .dark #es-belt-page a:focus-visible,
-        .dark #es-belt-page summary:focus-visible,
-        .dark #es-belt-page button:focus-visible {
-            outline-color: #8ecbff;
-        }
         .es-belt-strap a:focus-visible,
         .es-belt-strap button:focus-visible {
-            outline-color: #8ecbff !important;
+            outline-color: #95b3ff !important;
         }
 
         @media (prefers-reduced-motion: reduce) {
             .es-belt-loop,
             .es-belt-loop-t,
-            .es-belt-card,
             .es-belt-row { transition: none !important; }
             .es-belt-loop:hover { transform: none; }
         }
@@ -620,17 +442,6 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The belt'],
-            ['record', 'One record'],
-            ['retype', 'The retyping'],
-            ['belt', 'The twelve'],
-            ['bench', 'What stays'],
-            ['plans', 'The plans'],
-            ['rest', 'Also on the belt'],
-            ['faq', 'Questions'],
-            ['claim', 'Get started'],
-        ];
     @endphp
 
     <div id="es-belt-page" class="es-belt-page">
@@ -639,28 +450,21 @@
     <!-- 1. Hero: the strap, twelve loops                            -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero es-belt-hero noise relative flex scroll-mt-24 items-center overflow-hidden py-16">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 30% 30%, rgba(15, 76, 129, 0.22), rgba(15, 76, 129, 0) 65%);"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 70% 40%, rgba(142, 203, 255, 0.14), rgba(142, 203, 255, 0) 65%);"></div>
-            <div class="es-spot absolute inset-0"></div>
-            <div class="grid-pattern absolute inset-0"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto max-w-3xl text-center">
-                <h1 class="es-balance es-belt-ink mb-7 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                <h1 class="es-balance hp-ink mb-7 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                     <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
-                        <svg aria-hidden="true" class="es-belt-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <svg aria-hidden="true" class="hp-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h5l4.5 6H21" />
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 18h5l4.5-6" />
                         </svg>
-                        <span class="es-belt-muted text-sm font-medium tracking-wide">All-in-one event platform</span>
+                        <span class="hp-muted text-sm font-medium tracking-wide">All-in-one event platform</span>
                     </x-marketing.hero-eyebrow>
                     <span class="es-mask"><span class="es-mask-line">Twelve tools to describe</span></span>
-                    <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-belt-accent">one</span> event.</span></span>
+                    <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="hp-accent">one</span> event.</span></span>
                 </h1>
 
-                <p class="es-fade-up es-d-2 es-belt-muted es-belt-lead mx-auto mb-9 max-w-2xl">
+                <p class="es-fade-up es-d-2 hp-muted es-belt-lead mx-auto mb-9 max-w-2xl">
                     The sign-up form, the flyer, the mailing list, the link in the bio, the spreadsheet, the code on the door. Twelve subscriptions, all holding a copy of the same date. Event Schedule keeps the date once and does the twelve jobs off it.
                 </p>
 
@@ -669,7 +473,7 @@
                         See all twelve
                         <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                     </a>
-                    <a href="{{ app_url('/sign_up') }}" class="es-belt-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                    <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                         Start for free
                         <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -680,7 +484,7 @@
 
             <!-- The strap itself. Same object in both colour modes. -->
             <div class="es-fade-up es-d-4 mt-14" data-reveal>
-                <div class="es-belt-strap es-belt-rail">
+                <div class="es-belt-strap es-belt-rail hp-on-dark">
                     <div class="es-belt-stitch">
                         <div class="es-belt-loops">
                             @foreach ($loops as [$lNum, $lTool, $lRoute, $lBench, $lJob, $lHere, $lTiers])
@@ -704,17 +508,16 @@
     <!-- 2. The collapse: twelve jobs, one record (fixed strap band)  -->
     <!-- ============================================================ -->
     <section id="record" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-belt-strap noise relative overflow-hidden rounded-[2.5rem] px-4 py-16 sm:px-6 lg:px-10 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="es-belt-strap noise relative overflow-hidden rounded-[2.5rem] px-4 py-16 sm:px-6 lg:px-10 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem] hp-on-dark">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-belt-tab mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                    <p class="es-belt-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The collapse</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The collapse</p>
                     <h2 class="es-balance es-belt-on text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Twelve jobs. <span class="es-belt-lit">One record.</span>
+                        Twelve jobs. <span class="hp-lit">One record.</span>
                     </h2>
                     <p class="es-belt-on-muted es-belt-lead mx-auto mt-5 max-w-2xl" data-reveal style="--reveal-delay: 0.15s;">
                         Nothing on the left is a product here. They are readings of one event row, which is why the belt holds all of them without twelve places to keep the date.
@@ -734,7 +537,7 @@
                     <div class="es-belt-spine" aria-hidden="true"></div>
 
                     <div class="es-belt-out">
-                        <p class="es-belt-tag mb-3">The event</p>
+                        <p class="hp-label mb-3">The event</p>
                         <p class="es-belt-on mb-3 text-lg font-bold">One row, edited once</p>
                         <div>
                             <div class="es-belt-field">
@@ -791,38 +594,37 @@
     <section id="retype" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-belt-tab mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                <p class="es-belt-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The real bill</p>
-                <h2 class="es-balance es-belt-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    The subscriptions are not the <span class="es-belt-accent">expensive part.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The real bill</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    The subscriptions are not the <span class="hp-accent">expensive part.</span>
                 </h2>
-                <p class="es-belt-muted es-belt-lead mt-5" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted es-belt-lead mt-5" data-reveal style="--reveal-delay: 0.15s;">
                     Twelve tools is really twelve copies of the same event, kept in step by hand. Here is what that costs, and what the belt does instead.
                 </p>
             </div>
 
             <div class="grid gap-6 md:grid-cols-3" data-reveal-group="100">
-                <div class="es-belt-card flex flex-col p-7" data-reveal="panel">
-                    <p class="es-belt-mono es-belt-xs es-belt-accent mb-2 font-bold">L03 &middot; L04 &middot; L05</p>
-                    <h3 class="es-belt-ink mb-2 text-lg font-bold">The date drifts</h3>
-                    <p class="es-belt-muted es-belt-small mb-4">The flyer says nine, the bio link still says eight, and the spreadsheet was right on Tuesday. Whoever finds out first is a guest at the wrong door.</p>
-                    <p class="es-belt-accent es-belt-small mt-auto font-semibold">On the belt: the graphic is generated from the event's fields, so it cannot disagree with the page.</p>
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                    <p class="es-belt-mono es-belt-xs hp-accent mb-2 font-bold">L03 &middot; L04 &middot; L05</p>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">The date drifts</h3>
+                    <p class="hp-muted es-belt-small mb-4">The flyer says nine, the bio link still says eight, and the spreadsheet was right on Tuesday. Whoever finds out first is a guest at the wrong door.</p>
+                    <p class="hp-accent es-belt-small mt-auto font-semibold">On the belt: the graphic is generated from the event's fields, so it cannot disagree with the page.</p>
                 </div>
-                <div class="es-belt-card flex flex-col p-7" data-reveal="panel">
-                    <p class="es-belt-mono es-belt-xs es-belt-accent mb-2 font-bold">L01 &middot; L02 &middot; L05</p>
-                    <h3 class="es-belt-ink mb-2 text-lg font-bold">The list splits</h3>
-                    <p class="es-belt-muted es-belt-small mb-4">Sign-ups in the form, subscribers in the email tool, and the people who actually turned up in a third file nobody exports.</p>
-                    <p class="es-belt-accent es-belt-small mt-auto font-semibold">On the belt: followers, email subscribers and ticket buyers are one audience, and the newsletter is written against it. Confirmed subscribers also get a digest of the events you publish, on their own.</p>
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                    <p class="es-belt-mono es-belt-xs hp-accent mb-2 font-bold">L01 &middot; L02 &middot; L05</p>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">The list splits</h3>
+                    <p class="hp-muted es-belt-small mb-4">Sign-ups in the form, subscribers in the email tool, and the people who actually turned up in a third file nobody exports.</p>
+                    <p class="hp-accent es-belt-small mt-auto font-semibold">On the belt: followers, email subscribers and ticket buyers are one audience, and the newsletter is written against it. Confirmed subscribers also get a digest of the events you publish, on their own.</p>
                 </div>
-                <div class="es-belt-card flex flex-col p-7" data-reveal="panel">
-                    <p class="es-belt-mono es-belt-xs es-belt-accent mb-2 font-bold">L01 &middot; L05 &middot; L09</p>
-                    <h3 class="es-belt-ink mb-2 text-lg font-bold">Nothing knows about the ticket</h3>
-                    <p class="es-belt-muted es-belt-small mb-4">A form cannot stop the sixty-first sign-up, a spreadsheet does not know the date sold out, and a code generator cannot tell you whether that code has already come through the door.</p>
-                    <p class="es-belt-accent es-belt-small mt-auto font-semibold">On the belt: inventory and RSVP capacity are counted per date, the door scans the ticket that was sold, and a full refund puts the place back on sale.</p>
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                    <p class="es-belt-mono es-belt-xs hp-accent mb-2 font-bold">L01 &middot; L05 &middot; L09</p>
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Nothing knows about the ticket</h3>
+                    <p class="hp-muted es-belt-small mb-4">A form cannot stop the sixty-first sign-up, a spreadsheet does not know the date sold out, and a code generator cannot tell you whether that code has already come through the door.</p>
+                    <p class="hp-accent es-belt-small mt-auto font-semibold">On the belt: inventory and RSVP capacity are counted per date, the door scans the ticket that was sold, and a full refund puts the place back on sale.</p>
                 </div>
             </div>
 
-            <p class="es-belt-muted es-belt-small mx-auto mt-8 max-w-3xl text-center" data-reveal>
+            <p class="hp-muted es-belt-small mx-auto mt-8 max-w-3xl text-center" data-reveal>
                 Ticket inventory and RSVP capacity are held per occurrence date, so a weekly night does not share one pot of places across the whole run.
             </p>
         </div>
@@ -834,17 +636,16 @@
     <section id="belt" class="scroll-mt-24 border-y border-gray-200 py-20 dark:border-white/10 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-belt-tab mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                <p class="es-belt-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The census</p>
-                <h2 class="es-balance es-belt-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    What is <span class="es-belt-accent">on the belt.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The census</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    What is <span class="hp-accent">on the belt.</span>
                 </h2>
-                <p class="es-belt-muted es-belt-lead mt-5" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted es-belt-lead mt-5" data-reveal style="--reveal-delay: 0.15s;">
                     The twelve tools Event Schedule replaces, the job each one was doing, and what does that job here. Every row links to the detail.
                 </p>
             </div>
 
-            <div class="es-belt-card p-4 sm:p-7" data-reveal="panel">
+            <div class="hp-tile p-4 sm:p-7" data-reveal="panel">
                 <table class="es-belt-table">
                     <caption class="sr-only">Twelve tools Event Schedule can absorb, the job each one was doing, what replaces it, and the plan that includes it</caption>
                     <thead>
@@ -858,17 +659,17 @@
                         @foreach ($loops as [$lNum, $lTool, $lRoute, $lBench, $lJob, $lHere, $lTiers])
                             <tr class="es-belt-row" id="{{ $lNum }}">
                                 <th scope="row" class="font-normal">
-                                    <span class="es-belt-mono es-belt-xs es-belt-muted block font-bold">{{ $lNum }}</span>
+                                    <span class="es-belt-mono es-belt-xs hp-muted block font-bold">{{ $lNum }}</span>
                                     @if (Route::has($lRoute))
                                         <a href="{{ route($lRoute) }}" class="es-belt-tool">{{ $lTool }}</a>
                                     @else
                                         <span class="es-belt-tool">{{ $lTool }}</span>
                                     @endif
-                                    <span class="es-belt-muted es-belt-xs mt-1 block">{{ $lBench }}</span>
+                                    <span class="hp-muted es-belt-xs mt-1 block">{{ $lBench }}</span>
                                 </th>
-                                <td class="es-belt-muted es-belt-small hidden md:table-cell">{{ $lJob }}</td>
+                                <td class="hp-muted es-belt-small hidden md:table-cell">{{ $lJob }}</td>
                                 <td>
-                                    <span class="es-belt-ink es-belt-small block">{{ $lHere }}</span>
+                                    <span class="hp-ink es-belt-small block">{{ $lHere }}</span>
                                     <span class="mt-2 flex flex-wrap gap-1.5">
                                         @foreach ($lTiers as $lTier)
                                             <span @class([
@@ -884,18 +685,18 @@
                         @endforeach
                     </tbody>
                 </table>
-                <p class="es-belt-muted es-belt-xs mt-5">
+                <p class="hp-muted es-belt-xs mt-5">
                     Free is free forever. Pro is {{ plan_price($proMonthly) }} a month, Enterprise is {{ plan_price($entMonthly) }}, and a selfhosted install has every one of them switched on. Where a row shows more than one pill, the basic job is free and the paid pills mark the parts that are not.
                 </p>
             </div>
 
             <div class="mx-auto mt-10 max-w-3xl" data-reveal>
-                <a href="{{ route('marketing.compare') }}" class="es-belt-card es-belt-hover group flex items-center justify-between p-7 hover:-translate-y-1">
+                <a href="{{ route('marketing.compare') }}" class="hp-tile hp-lift group flex items-center justify-between p-7 hover:-translate-y-1">
                     <div>
-                        <h3 class="es-belt-hover-title es-belt-ink mb-2 text-xl font-bold transition-colors">Looking for direct platform comparisons?</h3>
-                        <p class="es-belt-muted es-belt-small">These twelve were never event platforms. For the ones that are, see how Event Schedule compares to Eventbrite, Luma and Ticket Tailor.</p>
+                        <h3 class="hp-lift-title hp-ink mb-2 text-xl font-bold transition-colors">Looking for direct platform comparisons?</h3>
+                        <p class="hp-muted es-belt-small">These twelve were never event platforms. For the ones that are, see how Event Schedule compares to Eventbrite, Luma and Ticket Tailor.</p>
                     </div>
-                    <svg aria-hidden="true" class="es-belt-hover-arrow es-belt-muted ms-6 h-6 w-6 shrink-0 transition-colors rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg aria-hidden="true" class="hp-lift-arrow hp-muted ms-6 h-6 w-6 shrink-0 transition-colors rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                     </svg>
                 </a>
@@ -909,24 +710,23 @@
     <section id="bench" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-belt-tab mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                <p class="es-belt-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Where the belt stops</p>
-                <h2 class="es-balance es-belt-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Eight things that <span class="es-belt-accent">stay on the bench.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Where the belt stops</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Eight things that <span class="hp-accent">stay on the bench.</span>
                 </h2>
-                <p class="es-belt-muted es-belt-lead mt-5" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted es-belt-lead mt-5" data-reveal style="--reveal-delay: 0.15s;">
                     A consolidation page that claims everything is not worth reading. These are the jobs Event Schedule does not replace, where you should keep the specialist.
                 </p>
             </div>
 
             {{-- The buyer's test: what an all-in-one event platform should and should not replace. --}}
-            <div class="es-belt-card mb-6 p-7" data-reveal="panel">
-                <h3 class="es-belt-ink mb-2 text-xl font-bold">The test: does the tool hold a copy of the event?</h3>
-                <p class="es-belt-muted es-belt-small mb-6">An all-in-one event platform earns its place by removing copies, not by owning every login you have. Put each tool you pay for through one question: does it store the date, the place, the price or the list of who is coming, and would it be wrong the day the event moves? If it would, fold it in. If its job would still exist with no event in it, keep the specialist and connect it.</p>
+            <div class="hp-tile mb-6 p-7" data-reveal="panel">
+                <h3 class="hp-ink mb-2 text-xl font-bold">The test: does the tool hold a copy of the event?</h3>
+                <p class="hp-muted es-belt-small mb-6">An all-in-one event platform earns its place by removing copies, not by owning every login you have. Put each tool you pay for through one question: does it store the date, the place, the price or the list of who is coming, and would it be wrong the day the event moves? If it would, fold it in. If its job would still exist with no event in it, keep the specialist and connect it.</p>
                 <div class="grid gap-6 md:grid-cols-2">
                     <div>
-                        <p class="es-belt-tag mb-3">Fold it in when the tool</p>
-                        <ul class="es-belt-muted es-belt-small space-y-2">
+                        <p class="hp-label mb-3">Fold it in when the tool</p>
+                        <ul class="hp-muted es-belt-small space-y-2">
                             <li>holds a date that someone retypes when it moves: the flyer, the bio link, the events page of your website</li>
                             <li>keeps a list of who is coming apart from the list of who paid: a sign-up form, a spreadsheet of names</li>
                             <li>has to know a ticket was sold: a door code, a head count, a "tell me when tickets are out" form (switch on the Mailing list)</li>
@@ -934,8 +734,8 @@
                         </ul>
                     </div>
                     <div>
-                        <p class="es-belt-tag mb-3">Keep the specialist when the tool</p>
-                        <ul class="es-belt-muted es-belt-small space-y-2">
+                        <p class="hp-label mb-3">Keep the specialist when the tool</p>
+                        <ul class="hp-muted es-belt-small space-y-2">
                             <li>does its job with no event in it: the books, payroll, a shop, a blog</li>
                             <li>builds something from nothing: a poster on a blank page, a nurture sequence, a ten-page website</li>
                             <li>owns a channel this one does not use: text messages, live video</li>
@@ -946,41 +746,41 @@
             </div>
 
             <div class="grid gap-6 md:grid-cols-2" data-reveal-group="90">
-                <div class="es-belt-card p-7" data-reveal="panel">
-                    <h3 class="es-belt-ink mb-2 text-lg font-bold">Automations and drip sequences</h3>
-                    <p class="es-belt-muted es-belt-small">Newsletters here are written and sent by you, with open and click rates and an optional subject-line A/B test. There is no automation builder, no branching sequence and no drip. The event news that sends itself is fixed, and it is a fact about the calendar rather than a campaign you build: a digest of the new events you publish, for people who left an email address and confirmed it, and the few emails an event's interest list asked for, when tickets go on sale, if it is cancelled and shortly before it starts. If you run nurture flows, keep the email platform.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Automations and drip sequences</h3>
+                    <p class="hp-muted es-belt-small">Newsletters here are written and sent by you, with open and click rates and an optional subject-line A/B test. There is no automation builder, no branching sequence and no drip. The event news that sends itself is fixed, and it is a fact about the calendar rather than a campaign you build: a digest of the new events you publish, for people who left an email address and confirmed it, and the few emails an event's interest list asked for, when tickets go on sale, if it is cancelled and shortly before it starts. If you run nurture flows, keep the email platform.</p>
                 </div>
-                <div class="es-belt-card p-7" data-reveal="panel">
-                    <h3 class="es-belt-ink mb-2 text-lg font-bold">A blank design canvas</h3>
-                    <p class="es-belt-muted es-belt-small">Event graphics are generated from the event's own fields into set layouts, in the sizes the platforms want. That is what kills the retyping. It is not a place to design a poster from nothing, so an art department keeps its design tool.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-2 text-lg font-bold">A blank design canvas</h3>
+                    <p class="hp-muted es-belt-small">Event graphics are generated from the event's own fields into set layouts, in the sizes the platforms want. That is what kills the retyping. It is not a place to design a poster from nothing, so an art department keeps its design tool.</p>
                 </div>
-                <div class="es-belt-card p-7" data-reveal="panel">
-                    <h3 class="es-belt-ink mb-2 text-lg font-bold">A general website builder</h3>
-                    <p class="es-belt-muted es-belt-small">You get a schedule page and event pages, an embeddable calendar, custom CSS on Pro and your own domain on Enterprise. There is no page builder for an "about us" or a shop, so a site that is more than its events stays where it is, with the calendar embedded in it.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-2 text-lg font-bold">A general website builder</h3>
+                    <p class="hp-muted es-belt-small">You get a schedule page and event pages, an embeddable calendar, custom CSS on Pro and your own domain on Enterprise. There is no page builder for an "about us" or a shop, so a site that is more than its events stays where it is, with the calendar embedded in it.</p>
                 </div>
-                <div class="es-belt-card p-7" data-reveal="panel">
-                    <h3 class="es-belt-ink mb-2 text-lg font-bold">Task boards and free-form databases</h3>
-                    <p class="es-belt-muted es-belt-small">Planning here is event-shaped: sub-schedules, an agenda of parts inside an event, templates for the ones you repeat, and a Requests tab for what the public sends in. There is no kanban and no arbitrary table, so a production board with cards for the van hire stays on its board.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Task boards and free-form databases</h3>
+                    <p class="hp-muted es-belt-small">Planning here is event-shaped: sub-schedules, an agenda of parts inside an event, templates for the ones you repeat, and a Requests tab for what the public sends in. There is no kanban and no arbitrary table, so a production board with cards for the van hire stays on its board.</p>
                 </div>
-                <div class="es-belt-card p-7" data-reveal="panel">
-                    <h3 class="es-belt-ink mb-2 text-lg font-bold">Video hosting and streaming</h3>
-                    <p class="es-belt-muted es-belt-small">An online event here is a link. Tick Online, paste the Zoom, Meet or Teams address, and the public page shows only its domain while the full link goes on each ticket and into the reminder email. Videos on a schedule or an event are YouTube links. Nothing is streamed or stored here, so the stream stays on the video platform and the schedule decides who receives the link.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Video hosting and streaming</h3>
+                    <p class="hp-muted es-belt-small">An online event here is a link. Tick Online, paste the Zoom, Meet or Teams address, and the public page shows only its domain while the full link goes on each ticket and into the reminder email. Videos on a schedule or an event are YouTube links. Nothing is streamed or stored here, so the stream stays on the video platform and the schedule decides who receives the link.</p>
                 </div>
-                <div class="es-belt-card p-7" data-reveal="panel">
-                    <h3 class="es-belt-ink mb-2 text-lg font-bold">Volunteer rotas and shifts</h3>
-                    <p class="es-belt-muted es-belt-small">There are no shifts to fill and no sign-up sheet for helpers. A team is an Enterprise feature, up to five people on eventschedule.com, and on an event schedule its Availability tab lets each member mark the days they are not free, which is a note to the team rather than a rota. A crew of twenty volunteers keeps its rota tool; a zero-price ticket type can still get them scanned in at the door.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Volunteer rotas and shifts</h3>
+                    <p class="hp-muted es-belt-small">There are no shifts to fill and no sign-up sheet for helpers. A team is an Enterprise feature, up to five people on eventschedule.com, and on an event schedule its Availability tab lets each member mark the days they are not free, which is a note to the team rather than a rota. A crew of twenty volunteers keeps its rota tool; a zero-price ticket type can still get them scanned in at the door.</p>
                 </div>
-                <div class="es-belt-card p-7" data-reveal="panel">
-                    <h3 class="es-belt-ink mb-2 text-lg font-bold">Text messages</h3>
-                    <p class="es-belt-muted es-belt-small">Everything sent to an attendee is email: the ticket, the reminder before the event, a change or cancellation notice, the newsletter. Nothing goes to buyers or followers by SMS or WhatsApp. If your audience lives on text, keep the SMS service; on Pro, webhooks can hand each new sale to whatever sends your texts.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Text messages</h3>
+                    <p class="hp-muted es-belt-small">Everything sent to an attendee is email: the ticket, the reminder before the event, a change or cancellation notice, the newsletter. Nothing goes to buyers or followers by SMS or WhatsApp. If your audience lives on text, keep the SMS service; on Pro, webhooks can hand each new sale to whatever sends your texts.</p>
                 </div>
-                <div class="es-belt-card p-7" data-reveal="panel">
-                    <h3 class="es-belt-ink mb-2 text-lg font-bold">Accounting and sales tax</h3>
-                    <p class="es-belt-muted es-belt-small">Sales tax and VAT are not calculated or collected, so set ticket prices that already include them. The Sales page keeps every sale and refund, the sales CSV export on Pro hands your accountant the rows, and Invoice Ninja on Pro can bill a sale as an invoice in your own company. Bookkeeping, tax returns and payroll stay in your accounting software.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-2 text-lg font-bold">Accounting and sales tax</h3>
+                    <p class="hp-muted es-belt-small">Sales tax and VAT are not calculated or collected, so set ticket prices that already include them. The Sales page keeps every sale and refund, the sales CSV export on Pro hands your accountant the rows, and Invoice Ninja on Pro can bill a sale as an invoice in your own company. Bookkeeping, tax returns and payroll stay in your accounting software.</p>
                 </div>
             </div>
 
-            <p class="es-belt-muted es-belt-small mx-auto mt-8 max-w-3xl text-center" data-reveal>
+            <p class="hp-muted es-belt-small mx-auto mt-8 max-w-3xl text-center" data-reveal>
                 One more, because it gets asked: a seating chart is an Enterprise feature. Below that, ticket types are named and priced, and a buyer picks a type rather than a seat.
             </p>
         </div>
@@ -992,21 +792,20 @@
     <section id="plans" class="scroll-mt-24 border-t border-gray-200 py-20 dark:border-white/10 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-belt-tab mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                <p class="es-belt-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The plans</p>
-                <h2 class="es-balance es-belt-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Which loop sits on <span class="es-belt-accent">which plan.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The plans</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Which loop sits on <span class="hp-accent">which plan.</span>
                 </h2>
             </div>
 
             <div class="grid gap-6 md:grid-cols-3" data-reveal-group="100">
-                <div class="es-belt-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex items-baseline gap-2">
-                        <span class="es-belt-ink text-3xl font-black">{{ plan_price(0) }}</span>
+                        <span class="hp-ink text-3xl font-black">{{ plan_price(0) }}</span>
                         <span class="es-belt-tier es-belt-tier-free">Free</span>
                     </div>
-                    <h3 class="es-belt-ink mb-3 text-lg font-bold">Publish, fill the room, be found</h3>
-                    <ul class="es-belt-muted es-belt-small space-y-2">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">Publish, fill the room, be found</h3>
+                    <ul class="hp-muted es-belt-small space-y-2">
                         <li>The schedule page and unlimited events</li>
                         <li>Two-way {{ outlook_sync_enabled() ? 'Google, Outlook and CalDAV' : 'Google and CalDAV' }} sync</li>
                         <li>Free RSVP with a capacity per date, and no monthly ceiling</li>
@@ -1020,16 +819,16 @@
                         <li>Sub-schedules, agenda parts, recurring dates</li>
                         <li>Backup and restore, images included</li>
                     </ul>
-                    <p class="es-belt-muted es-belt-xs mt-auto pt-5">Covers all of L02, L03, L04 and L12, and the unpaid half of L01, L05, L06, L07, L09, L10 and L11.</p>
+                    <p class="hp-muted es-belt-xs mt-auto pt-5">Covers all of L02, L03, L04 and L12, and the unpaid half of L01, L05, L06, L07, L09, L10 and L11.</p>
                 </div>
 
-                <div class="es-belt-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex items-baseline gap-2">
-                        <span class="es-belt-ink text-3xl font-black">{{ plan_price($proMonthly) }}</span>
+                        <span class="hp-ink text-3xl font-black">{{ plan_price($proMonthly) }}</span>
                         <span class="es-belt-tier es-belt-tier-pro">Pro</span>
                     </div>
-                    <h3 class="es-belt-ink mb-3 text-lg font-bold">Put a price on it</h3>
-                    <ul class="es-belt-muted es-belt-small space-y-2">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">Put a price on it</h3>
+                    <ul class="hp-muted es-belt-small space-y-2">
                         <li>Selling tickets that carry a price, refunds from the Sales page, and the live check-in dashboard</li>
                         <li>Passes, subscriptions and individual tickets</li>
                         <li>As many appointment types as you need</li>
@@ -1038,32 +837,32 @@
                         <li>REST API, webhooks, custom CSS, ticket widget embed</li>
                         <li>One hundred newsletter emails a month</li>
                     </ul>
-                    <p class="es-belt-muted es-belt-xs mt-auto pt-5">Covers all of L08, and the paid half of L01, L05, L06, L07, L09, L10 and L11.</p>
+                    <p class="hp-muted es-belt-xs mt-auto pt-5">Covers all of L08, and the paid half of L01, L05, L06, L07, L09, L10 and L11.</p>
                 </div>
 
-                <div class="es-belt-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex items-baseline gap-2">
-                        <span class="es-belt-ink text-3xl font-black">{{ plan_price($entMonthly) }}</span>
+                        <span class="hp-ink text-3xl font-black">{{ plan_price($entMonthly) }}</span>
                         <span class="es-belt-tier es-belt-tier-ent">Ent</span>
                     </div>
-                    <h3 class="es-belt-ink mb-3 text-lg font-bold">Your domain, your team</h3>
-                    <ul class="es-belt-muted es-belt-small space-y-2">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">Your domain, your team</h3>
+                    <ul class="hp-muted es-belt-small space-y-2">
                         <li>Your own domain on the schedule</li>
                         <li>A team of up to five people, you included</li>
                         <li>Internal and unlisted event visibility</li>
                         <li>AI agenda scanning into event parts</li>
                         <li>One thousand newsletter emails a month</li>
                     </ul>
-                    <p class="es-belt-muted es-belt-xs mt-auto pt-5">Finishes L10, and adds the parts a staffed organisation needs.</p>
+                    <p class="hp-muted es-belt-xs mt-auto pt-5">Finishes L10, and adds the parts a staffed organisation needs.</p>
                 </div>
             </div>
 
-            <p class="es-belt-muted es-belt-small mx-auto mt-8 max-w-3xl text-center" data-reveal>
+            <p class="hp-muted es-belt-small mx-auto mt-8 max-w-3xl text-center" data-reveal>
                 Selfhost it instead and every Pro and Enterprise feature is on, because a selfhosted install resolves to the top tier.
             </p>
 
             <div class="mt-6 text-center" data-reveal>
-                <a href="{{ marketing_url('/pricing') }}" class="es-belt-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/pricing') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See the plans in full
                     <svg aria-hidden="true" class="ms-1 h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1079,21 +878,20 @@
     <section id="rest" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-belt-tab mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                <p class="es-belt-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Also on the belt</p>
-                <h2 class="es-balance es-belt-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Things none of the twelve <span class="es-belt-accent">were doing at all.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Also on the belt</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Things none of the twelve <span class="hp-accent">were doing at all.</span>
                 </h2>
             </div>
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="90">
                 <!-- 1 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-belt-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <span class="es-belt-tier es-belt-tier-pro mb-3 inline-flex">Pro</span>
-                            <h3 class="es-belt-ink mb-2 text-xl font-bold">Zero platform fees on ticket sales</h3>
-                            <p class="es-belt-muted es-belt-small">Money moves through your own <a href="{{ route('marketing.stripe') }}" class="es-belt-link font-medium underline hover:no-underline">Stripe</a> or <a href="{{ route('marketing.paypal') }}" class="es-belt-link font-medium underline hover:no-underline">PayPal</a> account and Event Schedule takes none of it, on every plan. Putting a price on a ticket is the Pro step; after that the only cut is the processor's own fee, the same cut it would take anywhere else, and a refund goes back the same way from the Sales page. This is usually the line that pays for the whole switch.</p>
+                            <h3 class="hp-ink mb-2 text-xl font-bold">Zero platform fees on ticket sales</h3>
+                            <p class="hp-muted es-belt-small">Money moves through your own <a href="{{ route('marketing.stripe') }}" class="hp-link font-medium underline hover:no-underline">Stripe</a> or <a href="{{ route('marketing.paypal') }}" class="hp-link font-medium underline hover:no-underline">PayPal</a> account and Event Schedule takes none of it, on every plan. Putting a price on a ticket is the Pro step; after that the only cut is the processor's own fee, the same cut it would take anywhere else, and a refund goes back the same way from the Sales page. This is usually the line that pays for the whole switch.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1101,11 +899,11 @@
                 </div>
                 <!-- 2 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-belt-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <span class="es-belt-tier es-belt-tier-free mb-3 inline-flex">Free</span>
-                            <h3 class="es-belt-ink mb-2 text-xl font-bold">Two-way calendar sync</h3>
-                            <p class="es-belt-muted es-belt-small">{{ outlook_sync_enabled() ? 'Google, Outlook and CalDAV' : 'Google and CalDAV' }}, both directions, on the free plan. The dates keep arriving in the calendar your team already reads.</p>
+                            <h3 class="hp-ink mb-2 text-xl font-bold">Two-way calendar sync</h3>
+                            <p class="hp-muted es-belt-small">{{ outlook_sync_enabled() ? 'Google, Outlook and CalDAV' : 'Google and CalDAV' }}, both directions, on the free plan. The dates keep arriving in the calendar your team already reads.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1113,11 +911,11 @@
                 </div>
                 <!-- 3 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-belt-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <span class="es-belt-tier es-belt-tier-free mb-3 inline-flex">Free</span>
-                            <h3 class="es-belt-ink mb-2 text-xl font-bold">Embed the calendar</h3>
-                            <p class="es-belt-muted es-belt-small">Drop your schedule into the website you already have, so the site does not need replacing for the dates to be right.</p>
+                            <h3 class="hp-ink mb-2 text-xl font-bold">Embed the calendar</h3>
+                            <p class="hp-muted es-belt-small">Drop your schedule into the website you already have, so the site does not need replacing for the dates to be right.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1125,11 +923,11 @@
                 </div>
                 <!-- 4 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-belt-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <span class="es-belt-tier es-belt-tier-free mb-3 inline-flex">Free</span>
-                            <h3 class="es-belt-ink mb-2 text-xl font-bold">Open source, and yours to selfhost</h3>
-                            <p class="es-belt-muted es-belt-small">The whole platform is open source. Run it on your own server and every Pro and Enterprise feature is switched on, which is a different kind of answer to lock-in than an export button. Backup and restore is on the free plan either way.</p>
+                            <h3 class="hp-ink mb-2 text-xl font-bold">Open source, and yours to selfhost</h3>
+                            <p class="hp-muted es-belt-small">The whole platform is open source. Run it on your own server and every Pro and Enterprise feature is switched on, which is a different kind of answer to lock-in than an export button. Backup and restore is on the free plan either way.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1137,11 +935,11 @@
                 </div>
                 <!-- 5 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-belt-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <span class="es-belt-tier es-belt-tier-free mb-3 inline-flex">Free</span>
-                            <h3 class="es-belt-ink mb-2 text-xl font-bold">Analytics built in</h3>
-                            <p class="es-belt-muted es-belt-small">Views, referrers and where your audience is reading from, on the schedule itself, with no tag to install.</p>
+                            <h3 class="hp-ink mb-2 text-xl font-bold">Analytics built in</h3>
+                            <p class="hp-muted es-belt-small">Views, referrers and where your audience is reading from, on the schedule itself, with no tag to install.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1149,11 +947,11 @@
                 </div>
                 <!-- 6 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-belt-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <span class="es-belt-tier es-belt-tier-free mb-3 inline-flex">Free</span>
-                            <h3 class="es-belt-ink mb-2 text-xl font-bold">A calendar feed guests subscribe to</h3>
-                            <p class="es-belt-muted es-belt-small">Anyone can subscribe to your public dates as a <a href="{{ route('marketing.docs.sharing') }}#calendar-feeds" class="es-belt-link font-medium underline hover:no-underline">live calendar feed</a>, without giving an email address. Their calendar keeps re-reading it, so a moved date moves there too, which a shared calendar only does when somebody remembers to edit it.</p>
+                            <h3 class="hp-ink mb-2 text-xl font-bold">A calendar feed guests subscribe to</h3>
+                            <p class="hp-muted es-belt-small">Anyone can subscribe to your public dates as a <a href="{{ route('marketing.docs.sharing') }}#calendar-feeds" class="hp-link font-medium underline hover:no-underline">live calendar feed</a>, without giving an email address. Their calendar keeps re-reading it, so a moved date moves there too, which a shared calendar only does when somebody remembers to edit it.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1161,11 +959,11 @@
                 </div>
                 <!-- 7 -->
                 <div class="es-bento group relative md:col-span-2 lg:col-span-1" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-belt-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <span class="es-belt-tier es-belt-tier-pro mb-3 inline-flex">Pro</span>
-                            <h3 class="es-belt-ink mb-2 text-xl font-bold">An API and webhooks, for the tool you keep</h3>
-                            <p class="es-belt-muted es-belt-small">If one loop stays on the bench, wire it in instead of retyping into it: a REST API over events, schedules, sales and sub-schedules, plus webhooks that fire on sales, event changes and check-ins.</p>
+                            <h3 class="hp-ink mb-2 text-xl font-bold">An API and webhooks, for the tool you keep</h3>
+                            <p class="hp-muted es-belt-small">If one loop stays on the bench, wire it in instead of retyping into it: a REST API over events, schedules, sales and sub-schedules, plus webhooks that fire on sales, event changes and check-ins.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1183,24 +981,23 @@
     <section id="faq" class="scroll-mt-24 border-t border-gray-200 py-20 dark:border-white/10 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <div class="es-belt-tab mb-6" data-reveal aria-hidden="true"><span>08</span></div>
-                <h2 class="es-balance es-belt-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-belt-muted es-belt-lead" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted es-belt-lead" data-reveal style="--reveal-delay: 0.1s;">
                     What people ask before they take a tool off the belt.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-belt-card es-belt-hover group p-6" data-reveal>
-                        <summary class="es-belt-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-belt-accent es-belt-mono flex-none text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-belt-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-belt-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-tile hp-lift group p-6" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent es-belt-mono flex-none text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-belt-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1214,17 +1011,17 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-belt-strap noise relative overflow-hidden rounded-[2.5rem] px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-last noise relative overflow-hidden rounded-[2.5rem] px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                 </div>
 
                 <div class="relative z-10">
-                    <p class="es-belt-tag mb-4">Free forever</p>
+                    <p class="hp-label mb-4">Free forever</p>
                     <h2 class="es-balance es-belt-on mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight md:text-5xl">
-                        Twelve loops. <span class="es-belt-lit">One strap.</span>
+                        Twelve loops. <span class="hp-lit">One strap.</span>
                     </h2>
-                    <p class="es-belt-on-muted es-belt-lead mx-auto mb-10 max-w-2xl">
+                    <p class="hp-muted es-belt-lead mx-auto mb-10 max-w-2xl">
                         Take the name, publish your dates, and move the rest across a loop at a time. No credit card, and nothing taken from the door.
                     </p>
 
@@ -1234,9 +1031,9 @@
                             <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-4 sm:px-5 py-4 backdrop-blur-md transition-all">
                                 <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                     class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-base font-semibold text-white placeholder-gray-400 focus:outline-none focus:ring-0">
-                                <span class="es-belt-on-muted shrink-0 select-none font-mono text-sm sm:text-base">.eventschedule.com</span>
+                                <span class="hp-muted shrink-0 select-none font-mono text-sm sm:text-base">.eventschedule.com</span>
                             </div>
-                            <a href="{{ app_url('/sign_up') }}" class="es-belt-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                            <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                                 <span class="relative z-10 flex items-center gap-2">
                                     Start for free
                                     <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1248,26 +1045,13 @@
                         </div>
                     </div>
 
-                    <p class="es-belt-on-muted es-belt-xs mt-6">Zero platform fees on ticket sales. You only pay your payment provider's processing fee.</p>
+                    <p class="hp-muted es-belt-xs mt-6">Zero platform fees on ticket sales. You only pay your payment provider's processing fee.</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-belt-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <!-- Local confetti (no CDN) + motion engines -->

@@ -19,97 +19,8 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For private-events "The Vault" styles. A vault is not one door.
-           It is a corridor of them, and each one lets a different set of
-           people through: the lobby, the back office, the staff door, and
-           the numbered box you hand a key to. That is exactly the product
-           story here, because visibility is FOUR states on the event
-           (Public, Draft, Internal, Unlisted) and not a single on/off
-           switch, so the page is built around a register of doors rather
-           than a padlock.
-
-           THE SIGNATURE MARK IS A MILLED BRASS DOOR PLATE, not a padlock
-           icon and not a row of password dots. The previous version of
-           this page used blinking password dots in three full-bleed
-           layers; dots say "secret" but say nothing about WHICH door, and
-           the whole argument of this page is which door. The plate is a
-           real physical object, so it renders IDENTICALLY with .dark on
-           and off (verified with --bands=.es-vault-plate). Never hang a
-           dark: utility on it.
-
-           ANTI-COLLISION, and this is binding. /for-libraries owns the
-           ANIMATED brass label (.es-cat-brass: a solid brass gradient with
-           a light bar travelling across it on a 7s loop), and
-           /for-hotels-and-resorts owns the brass-edged card tab used as a
-           section numeral. So this plate must not be a third animated
-           brass sheen. It is a plate SCREWED TO A DOOR: two screw heads
-           milled into the ends, a vertical brushed grain, and NO motion at
-           all. Do not reintroduce a sheen keyframe here, and do not add
-           a left-edge accent border, which is the hotels tab.
-
-           COLOUR: brass. The page's existing hue family was amber/gold
-           and it stays; what changes is the metal. Brass is pulled down
-           and greened (#7a5a12 ink, #b1893a plate, #e5c26a lit) away from
-           the flat amber-500 the other amber pages use, and the grounds
-           are warm stone (#f5f2ec) and burnt oak (#0d0c0a) rather than
-           white and near-black.
-
-           NEVER use text-gray-500 on these tinted grounds - it drops to
-           roughly 4.2. Use .es-vault-muted (8.20 light, 7.19 dark).
-
-           BLADE RULE for this block: no @supports probes with a "#" hex
-           in the condition, it breaks Blade compilation of every later
-           parenthesized directive.
-           ============================================================== */
-
-        /* --- Ground and ink --- */
-        .es-vault-page { background-color: #f5f2ec; color: #171410; }
-        .dark .es-vault-page { background-color: #0d0c0a; color: #ece7dd; }
-        .es-vault-ink { color: #171410; }
-        .dark .es-vault-ink { color: #ece7dd; }
-        .es-vault-muted { color: #4d4740; }
-        .dark .es-vault-muted { color: #a49c8e; }
-        .es-vault-accent { color: #7a5a12; }
-        .dark .es-vault-accent { color: #e5c26a; }
-        /* Always-lit ink, for the bands that stay dark in both colour modes.
-           These must be real CSS: a Tailwind arbitrary value that is not already
-           in the built stylesheet renders as nothing at all. */
-        .es-vault-lit { color: #e5c26a; }
-        .es-vault-band-ink { color: #ece7dd; }
-        .es-vault-band-muted { color: #a49c8e; }
         .es-vault-band-soft { color: #b3ab9d; }
-
-        /* --- Cards --- */
-        .es-vault-card {
-            border: 1px solid rgba(23, 20, 16, 0.12);
-            border-radius: 1rem;
-            background: #ffffff;
-        }
-        .dark .es-vault-card { border-color: rgba(236, 231, 221, 0.12); background: #171614; }
-        .es-vault-band .es-vault-card { border-color: rgba(236, 231, 221, 0.14); background: #16130d; }
-
-        /* --- Fixed-dark band: the inside of the vault, dark in both modes --- */
-        .es-vault-band {
-            background-color: #0b0a08;
-            background-image: radial-gradient(120% 100% at 50% 0%, #1a1610 0%, #100e0a 58%, #070605 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(236, 231, 221, 0.05);
-        }
-        /* Shared classes carry their own .dark rules in marketing.css, so pin them here. */
-        .es-vault-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(236, 231, 221, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(236, 231, 221, 0.05) 1px, transparent 1px);
-        }
-        .es-vault-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-vault-band .es-claim:focus-within {
-            border-color: rgba(229, 194, 106, 0.75);
-            box-shadow: 0 0 0 4px rgba(229, 194, 106, 0.22);
-        }
-        .es-vault-band .es-aurora { opacity: 0.5; }
+        .hp-night .es-aurora { opacity: 0.5; }
 
         /* --- The door plate: the page's one physical object --- */
         .es-vault-plate {
@@ -136,8 +47,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.7rem;
             font-weight: 800;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
             font-variant-numeric: tabular-nums;
         }
         .es-vault-plate > span { position: relative; z-index: 1; }
@@ -162,17 +71,6 @@
         .es-vault-door .es-vault-plate,
         .es-vault-reg .es-vault-plate { min-width: 7.25rem; justify-content: center; }
 
-        /* --- Engraved eyebrow --- */
-        .es-vault-tag {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
-            color: #4d4740;
-        }
-        .dark .es-vault-tag { color: #a49c8e; }
-        .es-vault-band .es-vault-tag { color: #e5c26a; }
-
         /* --- Plan tags --- */
         .es-vault-plan {
             display: inline-flex;
@@ -182,16 +80,14 @@
             border-radius: 0.25rem;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            border: 1px solid rgba(122, 90, 18, 0.45);
-            color: #7a5a12;
+            border: 1px solid rgba(31, 80, 220, 0.45);
+            color: #1f50dc;
         }
-        .dark .es-vault-plan { border-color: rgba(229, 194, 106, 0.45); color: #e5c26a; }
-        .es-vault-band .es-vault-plan { border-color: rgba(229, 194, 106, 0.45); color: #e5c26a; }
+        .dark .es-vault-plan { border-color: rgba(149, 179, 255, 0.45); color: #95b3ff; }
+        .hp-night .es-vault-plan { border-color: rgba(149, 179, 255, 0.45); color: #95b3ff; }
         .es-vault-plan-free { border-color: rgba(23, 20, 16, 0.35); color: #4d4740; }
         .dark .es-vault-plan-free { border-color: rgba(236, 231, 221, 0.35); color: #a49c8e; }
-        .es-vault-band .es-vault-plan-free { border-color: rgba(236, 231, 221, 0.35); color: #a49c8e; }
+        .hp-night .es-vault-plan-free { border-color: rgba(236, 231, 221, 0.35); color: #a49c8e; }
 
         /* --- The corridor: one door per row --- */
         .es-vault-door {
@@ -212,8 +108,6 @@
         .es-vault-reg thead th {
             font-size: 0.62rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4d4740;
         }
         .dark .es-vault-reg thead th { color: #a49c8e; }
@@ -229,12 +123,12 @@
             border-radius: 9999px;
             margin-inline-end: 0.45rem;
         }
-        .es-vault-pip-open { background: #7a5a12; }
-        .dark .es-vault-pip-open { background: #e5c26a; }
+        .es-vault-pip-open { background: #1f50dc; }
+        .dark .es-vault-pip-open { background: #95b3ff; }
         .es-vault-pip-shut { background: transparent; border: 1px dashed rgba(23, 20, 16, 0.5); }
         .dark .es-vault-pip-shut { border-color: rgba(236, 231, 221, 0.5); }
-        .es-vault-pip-key { background: transparent; border: 2px solid #7a5a12; }
-        .dark .es-vault-pip-key { border-color: #e5c26a; }
+        .es-vault-pip-key { background: transparent; border: 2px solid #1f50dc; }
+        .dark .es-vault-pip-key { border-color: #95b3ff; }
 
         /* --- The visibility chooser, as it sits on the event form --- */
         .es-vault-opt {
@@ -246,7 +140,7 @@
             border-radius: 0.75rem;
             background: #16130d;
         }
-        .es-vault-opt.is-on { border-color: rgba(229, 194, 106, 0.55); background: #1d1810; }
+        .es-vault-opt.is-on { border-color: rgba(149, 179, 255, 0.55); background: #1d1810; }
         .es-vault-opt-dot {
             flex: none;
             margin-top: 0.15rem;
@@ -255,7 +149,7 @@
             border-radius: 9999px;
             border: 2px solid rgba(236, 231, 221, 0.35);
         }
-        .es-vault-opt.is-on .es-vault-opt-dot { border-color: #e5c26a; }
+        .es-vault-opt.is-on .es-vault-opt-dot { border-color: #95b3ff; }
         .es-vault-opt.is-on .es-vault-opt-dot::after {
             content: "";
             display: block;
@@ -263,7 +157,7 @@
             height: 0.4rem;
             margin: 0.15rem;
             border-radius: 9999px;
-            background: #e5c26a;
+            background: #95b3ff;
         }
 
         /* --- The key field: the password prompt, recreated --- */
@@ -272,7 +166,6 @@
             border-radius: 0.5rem;
             background: #f5f2ec;
             color: #4d4740;
-            letter-spacing: 0.4em;
         }
         .dark .es-vault-key { border-color: rgba(236, 231, 221, 0.18); background: #0f0e0c; color: #a49c8e; }
 
@@ -298,8 +191,6 @@
             color: #4d4740;
             font-size: 0.76rem;
             font-weight: 600;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
         }
         .dark .es-vault-chip {
             border-color: rgba(236, 231, 221, 0.16);
@@ -307,80 +198,21 @@
             color: #b3ab9d;
         }
 
-        /* --- Links and buttons --- */
-        .es-vault-link { color: #7a5a12; }
-        .es-vault-link:hover { color: #171410; }
-        .dark .es-vault-link { color: #e5c26a; }
-        .dark .es-vault-link:hover { color: #ece7dd; }
-
-        .es-vault-btn {
-            background-color: #6b4f0d;
-            color: #ffffff;
-            box-shadow: 0 18px 36px -14px rgba(107, 79, 13, 0.5);
-        }
-        .es-vault-btn:hover { background-color: #543e08; box-shadow: 0 22px 44px -14px rgba(107, 79, 13, 0.6); }
-        .dark .es-vault-btn { background-color: #e5c26a; color: #171410; }
-        .dark .es-vault-btn:hover { background-color: #f0d288; }
-        /* Inside an always-dark band the button is brass in BOTH modes, or the
-           band stops being one physical object. */
-        .es-vault-band .es-vault-btn {
-            background-color: #e5c26a;
-            color: #171410;
-            box-shadow: 0 18px 36px -14px rgba(229, 194, 106, 0.35);
-        }
-        .es-vault-band .es-vault-btn:hover { background-color: #f0d288; }
-
         .es-vault-ghost {
             border: 1px solid rgba(23, 20, 16, 0.18);
             background: rgba(255, 255, 255, 0.65);
             color: #171410;
         }
-        .es-vault-ghost:hover { border-color: rgba(122, 90, 18, 0.5); }
+        .es-vault-ghost:hover { border-color: rgba(31, 80, 220, 0.5); }
         .dark .es-vault-ghost { border-color: rgba(236, 231, 221, 0.18); background: rgba(236, 231, 221, 0.05); color: #ece7dd; }
-        .dark .es-vault-ghost:hover { border-color: rgba(229, 194, 106, 0.5); }
-
-        /* --- Hover states on cards that are links or details --- */
-        .es-vault-hover:hover { border-color: rgba(122, 90, 18, 0.45); }
-        .dark .es-vault-hover:hover { border-color: rgba(229, 194, 106, 0.45); }
-        .es-vault-hover:hover .es-vault-hover-title,
-        .es-vault-hover:hover .es-vault-hover-arrow { color: #7a5a12; }
-        .dark .es-vault-hover:hover .es-vault-hover-title,
-        .dark .es-vault-hover:hover .es-vault-hover-arrow { color: #e5c26a; }
+        .dark .es-vault-ghost:hover { border-color: rgba(149, 179, 255, 0.5); }
 
         /* --- Shared-system recolours (brand blue by default) --- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(122, 90, 18, 0.13), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.13), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(229, 194, 106, 0.1), transparent 60%);
-        }
-        .es-dot:hover .es-dot-pip { background-color: rgba(122, 90, 18, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(229, 194, 106, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #7a5a12; }
-        .dark .es-dot.is-active .es-dot-pip { background: #e5c26a; }
-        .es-vault-tip {
-            border: 1px solid rgba(23, 20, 16, 0.12);
-            background: #ffffff;
-            color: #4d4740;
-        }
-        .dark .es-vault-tip { border-color: rgba(236, 231, 221, 0.12); background: #171614; color: #a49c8e; }
-
-        /* --- Focus rings. No border-radius here: it would reshape the element. --- */
-        #es-vault-page a:focus-visible,
-        #es-vault-page summary:focus-visible,
-        #es-vault-page button:focus-visible {
-            outline: 2px solid #7a5a12;
-            outline-offset: 3px;
-        }
-        .dark #es-vault-page a:focus-visible,
-        .dark #es-vault-page summary:focus-visible,
-        .dark #es-vault-page button:focus-visible {
-            outline-color: #e5c26a;
-        }
-        .es-vault-band a:focus-visible,
-        .es-vault-band summary:focus-visible,
-        .es-vault-band button:focus-visible {
-            outline-color: #e5c26a !important;
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.1), transparent 60%);
         }
 
         /* The plate carries no animation of its own (see ANTI-COLLISION above), and the
@@ -390,6 +222,7 @@
         @media (prefers-reduced-motion: reduce) {
             .es-vault-plate::after { animation: none !important; }
         }
+        #hp .hp-last .es-vault-band-soft { color: var(--hp-ink-2); }
     </style>
 
     @php
@@ -543,23 +376,9 @@
             ['Your own calendar has its own sharing', 'Unlisted events sync to a connected calendar marked private. Who can read that calendar is decided by the calendar\'s own sharing settings, so check them once.'],
         ];
 
-        $dotSections = [
-            ['top', 'Four doors'],
-            ['states', 'One setting'],
-            ['register', 'The register'],
-            ['unlisted', 'The unlisted link'],
-            ['internal', 'Internal or Draft'],
-            ['default', 'The house default'],
-            ['rest', 'Every other surface'],
-            ['who', 'Who uses it'],
-            ['kinds', 'Which kind'],
-            ['share', 'Sending the link'],
-            ['faq', 'Questions'],
-            ['claim', 'Get started'],
-        ];
     @endphp
 
-    <div id="es-vault-page" class="es-vault-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the corridor of doors                               -->
@@ -575,23 +394,23 @@
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
                 <div>
-                    <h1 class="es-balance es-vault-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 es-vault-ghost inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
-                            <svg aria-hidden="true" class="es-vault-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <svg aria-hidden="true" class="hp-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
                             </svg>
-                            <span class="es-vault-muted text-sm font-medium tracking-wide">Private events</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">Private events</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">A private event is not one door.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">It is <span class="es-vault-accent">four</span> of them.</span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">It is <span class="hp-accent">four</span> of them.</span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-vault-muted mb-10 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-10 max-w-xl text-lg sm:text-xl">
                         Visibility is a setting on the event, not on the schedule. Public, Draft, Internal, or Unlisted with a password, and the rest of your calendar carries on exactly as it did.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col items-start gap-4 sm:flex-row">
-                        <a href="{{ app_url('/sign_up') }}" class="es-vault-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             Get started free
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -608,10 +427,10 @@
 
                 <!-- The corridor: one plate per door, and who it lets through -->
                 <div class="es-fade-up es-d-4" data-reveal>
-                    <div class="es-vault-card p-6 sm:p-7">
+                    <div class="hp-tile p-6 sm:p-7">
                         <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-                            <h2 class="es-vault-ink text-lg font-bold">One event. Four ways to leave it.</h2>
-                            <span class="es-vault-muted font-mono text-xs">Set per event</span>
+                            <h2 class="hp-ink text-lg font-bold">One event. Four ways to leave it.</h2>
+                            <span class="hp-muted font-mono text-xs">Set per event</span>
                         </div>
 
                         @foreach ($doors as [$doorName, $doorWho, $doorNote, $doorEnt])
@@ -619,19 +438,19 @@
                                 <span class="es-vault-plate"><span>{{ $doorName }}</span></span>
                                 <div class="min-w-0 flex-1">
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <span class="es-vault-ink text-sm font-bold">{{ $doorWho }}</span>
+                                        <span class="hp-ink text-sm font-bold">{{ $doorWho }}</span>
                                         @if ($doorEnt)
                                             <span class="es-vault-plan">Enterprise</span>
                                         @else
                                             <span class="es-vault-plan es-vault-plan-free">Free</span>
                                         @endif
                                     </div>
-                                    <p class="es-vault-muted text-xs">{{ $doorNote }}</p>
+                                    <p class="hp-muted text-xs">{{ $doorNote }}</p>
                                 </div>
                             </div>
                         @endforeach
 
-                        <p class="es-vault-muted mt-5 border-t pt-4 text-xs" style="border-color: rgba(122, 90, 18, 0.2);">
+                        <p class="hp-muted mt-5 border-t pt-4 text-xs" style="border-color: rgba(122, 90, 18, 0.2);">
                             Members are the people signed in to your schedule. Everyone else meets the door you chose.
                         </p>
                     </div>
@@ -659,7 +478,7 @@
     <!-- 2. One setting on the event (fixed-dark band)                -->
     <!-- ============================================================ -->
     <section id="states" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-vault-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 28% 28%, rgba(229, 194, 106, 0.13), rgba(229, 194, 106, 0) 60%);"></div>
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
@@ -667,10 +486,9 @@
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <span class="es-vault-plate es-vault-plate-lg mb-6" data-reveal aria-hidden="true"><span>02</span></span>
-                    <p class="es-vault-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The setting</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The setting</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        It is one field on the event, <span class="es-vault-lit">not a plan you move to.</span>
+                        It is one field on the event, <span class="hp-lit">not a plan you move to.</span>
                     </h2>
                     <p class="mt-5 text-lg es-vault-band-soft" data-reveal style="--reveal-delay: 0.15s;">
                         Open the event, open its Listing tab, choose a door. Nothing else about the event changes.
@@ -684,36 +502,36 @@
                                 <span class="es-vault-opt-dot" aria-hidden="true"></span>
                                 <div class="min-w-0">
                                     <div class="mb-1 flex flex-wrap items-center gap-2">
-                                        <span class="font-bold es-vault-band-ink">{{ $optName }}</span>
+                                        <span class="font-bold hp-ink">{{ $optName }}</span>
                                         @if ($optPlan === 'Enterprise')
                                             <span class="es-vault-plan">Enterprise</span>
                                         @else
                                             <span class="es-vault-plan es-vault-plan-free">Free</span>
                                         @endif
                                     </div>
-                                    <p class="text-sm es-vault-band-muted">{{ $optDesc }}</p>
+                                    <p class="text-sm hp-muted">{{ $optDesc }}</p>
                                 </div>
                             </div>
                         @endforeach
                     </div>
 
-                    <div class="es-vault-card p-6" data-reveal="panel">
-                        <p class="es-vault-tag mb-4">What follows the choice</p>
-                        <ul class="space-y-4 text-sm es-vault-band-muted">
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-4">What follows the choice</p>
+                        <ul class="space-y-4 text-sm hp-muted">
                             <li class="flex gap-3">
-                                <svg aria-hidden="true" class="es-vault-lit mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <svg aria-hidden="true" class="hp-lit mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>The password field appears only for Unlisted, because a password is only meaningful on a link anyone can hold.</span>
                             </li>
                             <li class="flex gap-3">
-                                <svg aria-hidden="true" class="es-vault-lit mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <svg aria-hidden="true" class="hp-lit mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>Move an event off Unlisted and the stored password is cleared, so a stale one can never keep a published event locked.</span>
                             </li>
                             <li class="flex gap-3">
-                                <svg aria-hidden="true" class="es-vault-lit mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <svg aria-hidden="true" class="hp-lit mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>Switching something hidden back to Public warns you first: saving will make this event visible to everyone.</span>
                             </li>
                             <li class="flex gap-3">
-                                <svg aria-hidden="true" class="es-vault-lit mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <svg aria-hidden="true" class="hp-lit mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>The quick Publish action is offered for a Draft and never for an Internal event, in the interface or on the route behind it.</span>
                             </li>
                         </ul>
@@ -729,17 +547,16 @@
     <section id="register" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <span class="es-vault-plate es-vault-plate-lg mb-6" data-reveal aria-hidden="true"><span>03</span></span>
-                <p class="es-vault-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The register</p>
-                <h2 class="es-balance es-vault-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Every door, and <span class="es-vault-accent">what it opens onto.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The register</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Every door, and <span class="hp-accent">what it opens onto.</span>
                 </h2>
-                <p class="es-vault-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     This is the whole feature on one page. Each column is a real surface, and each cell is the filter that surface is built from.
                 </p>
             </div>
 
-            <div class="es-vault-card p-5 sm:p-7" data-reveal="panel">
+            <div class="hp-tile p-5 sm:p-7" data-reveal="panel">
                 <div class="es-vault-reg-wrap">
                     <table class="es-vault-reg">
                         <caption class="sr-only">Where an event appears for each of the four visibility states</caption>
@@ -770,17 +587,17 @@
             </div>
 
             <div class="mx-auto mt-8 grid max-w-5xl gap-4 md:grid-cols-3" data-reveal-group="90">
-                <div class="es-vault-card p-5" data-reveal="panel">
-                    <p class="es-vault-tag mb-2">Members only</p>
-                    <p class="es-vault-muted text-sm">Every cell above is what a guest gets. Signed in, you and your members see all four states on the schedule page, badged Draft or Internal. A Draft or Internal event will not open on a direct link either.</p>
+                <div class="hp-tile p-5" data-reveal="panel">
+                    <p class="hp-label mb-2">Members only</p>
+                    <p class="hp-muted text-sm">Every cell above is what a guest gets. Signed in, you and your members see all four states on the schedule page, badged Draft or Internal. A Draft or Internal event will not open on a direct link either.</p>
                 </div>
-                <div class="es-vault-card p-5" data-reveal="panel">
-                    <p class="es-vault-tag mb-2">Set a password</p>
-                    <p class="es-vault-muted text-sm">Whoever opens an Unlisted event can buy a ticket or register for it. With a password, only the people you gave it to can, so the ones booking are the ones you invited.</p>
+                <div class="hp-tile p-5" data-reveal="panel">
+                    <p class="hp-label mb-2">Set a password</p>
+                    <p class="hp-muted text-sm">Whoever opens an Unlisted event can buy a ticket or register for it. With a password, only the people you gave it to can, so the ones booking are the ones you invited.</p>
                 </div>
-                <div class="es-vault-card p-5" data-reveal="panel">
-                    <p class="es-vault-tag mb-2">A separate gate</p>
-                    <p class="es-vault-muted text-sm">Whatever the visibility, an event only appears on a schedule that has accepted it. Acceptance is its own gate and applies to all four states.</p>
+                <div class="hp-tile p-5" data-reveal="panel">
+                    <p class="hp-label mb-2">A separate gate</p>
+                    <p class="hp-muted text-sm">Whatever the visibility, an event only appears on a schedule that has accepted it. Acceptance is its own gate and applies to all four states.</p>
                 </div>
             </div>
         </div>
@@ -792,12 +609,11 @@
     <section id="unlisted" class="scroll-mt-24 border-y py-20 lg:py-28" style="border-color: rgba(122, 90, 18, 0.16);">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <span class="es-vault-plate es-vault-plate-lg mb-6" data-reveal aria-hidden="true"><span>04</span></span>
-                <p class="es-vault-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The numbered box</p>
-                <h2 class="es-balance es-vault-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Hand out a link. <span class="es-vault-accent">Or a link and a key.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The numbered box</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Hand out a link. <span class="hp-accent">Or a link and a key.</span>
                 </h2>
-                <p class="es-vault-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     An Unlisted event is off your schedule, out of the feeds and out of search, and its own URL still works. Add a password and the URL alone stops being enough.
                 </p>
             </div>
@@ -805,18 +621,18 @@
             <div class="grid items-start gap-8 lg:grid-cols-2">
                 <!-- The prompt, as a guest meets it -->
                 <div data-reveal="panel">
-                    <div class="es-vault-card p-6 sm:p-8">
-                        <p class="es-vault-tag mb-5">What a link holder sees first</p>
+                    <div class="hp-tile p-6 sm:p-8">
+                        <p class="hp-label mb-5">What a link holder sees first</p>
                         <div class="mx-auto max-w-sm rounded-xl border p-6 text-center" style="border-color: rgba(122, 90, 18, 0.22);" aria-hidden="true">
-                            <svg aria-hidden="true" class="es-vault-muted mx-auto mb-4 h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <svg aria-hidden="true" class="hp-muted mx-auto mb-4 h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
                             </svg>
-                            <p class="es-vault-ink mb-1 text-lg font-bold">Founders Dinner</p>
-                            <p class="es-vault-muted mb-6 text-sm">This event requires a password to view.</p>
+                            <p class="hp-ink mb-1 text-lg font-bold">Founders Dinner</p>
+                            <p class="hp-muted mb-6 text-sm">This event requires a password to view.</p>
                             <div class="es-vault-key mb-3 px-4 py-2.5 text-center font-mono text-sm">&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;</div>
-                            <div class="es-vault-btn rounded-lg px-4 py-2.5 text-sm font-semibold">Submit</div>
+                            <div class="hp-cta rounded-lg px-4 py-2.5 text-sm font-semibold">Submit</div>
                         </div>
-                        <p class="es-vault-muted mt-6 text-sm">
+                        <p class="hp-muted mt-6 text-sm">
                             The title, and nothing else. No description, no venue, no line-up, no price. Unlock it once and the browser remembers for that visitor, on that device, for the rest of the session.
                         </p>
                     </div>
@@ -824,34 +640,34 @@
 
                 <!-- The redaction: what never leaves the server -->
                 <div data-reveal="panel">
-                    <div class="es-vault-card p-6 sm:p-8">
-                        <p class="es-vault-tag mb-2">What is not in the page</p>
-                        <h3 class="es-vault-ink mb-4 text-xl font-bold">The gate is not a curtain.</h3>
-                        <p class="es-vault-muted mb-6 text-sm">
+                    <div class="hp-tile p-6 sm:p-8">
+                        <p class="hp-label mb-2">What is not in the page</p>
+                        <h3 class="hp-ink mb-4 text-xl font-bold">The gate is not a curtain.</h3>
+                        <p class="hp-muted mb-6 text-sm">
                             A locked event does not render its own page with the details hidden; the request is answered by the prompt above instead. And where a locked event does appear in a listing, the payload is built with these keys emptied before it is serialised, rather than shipped to the browser and covered over.
                         </p>
 
                         <ul class="space-y-2.5">
                             @foreach ($redacted as [$fieldName, $barWidth])
                                 <li class="flex items-center gap-3">
-                                    <span class="es-vault-muted w-44 flex-none text-xs">{{ $fieldName }}</span>
+                                    <span class="hp-muted w-44 flex-none text-xs">{{ $fieldName }}</span>
                                     <span class="es-vault-redact" style="width: {{ $barWidth * 8 }}px;" aria-hidden="true"></span>
-                                    <span class="es-vault-muted font-mono text-[0.6rem] uppercase tracking-widest">null</span>
+                                    <span class="hp-muted font-mono text-[0.6rem] uppercase tracking-widest">null</span>
                                 </li>
                             @endforeach
                         </ul>
 
                         <div class="mt-6 border-t pt-5" style="border-color: rgba(122, 90, 18, 0.2);">
-                            <p class="es-vault-tag mb-3">What survives</p>
+                            <p class="hp-label mb-3">What survives</p>
                             <div class="flex flex-wrap gap-2">
                                 @foreach ($keepers as $keeper)
                                     <span class="es-vault-chip">{{ $keeper }}</span>
                                 @endforeach
                             </div>
-                            <p class="es-vault-muted mt-4 text-sm">Of the fan content only the counts survive, never a photo, a video or a line of a comment.</p>
-                            <p class="es-vault-muted mt-3 text-sm">The locked page is also marked noindex and nofollow, and its social preview tags carry the password notice in place of the event: no name, no description and no flyer. The only picture is your schedule's own logo, or none at all if the schedule has no logo. Pasting the link into a chat gives nothing away.</p>
+                            <p class="hp-muted mt-4 text-sm">Of the fan content only the counts survive, never a photo, a video or a line of a comment.</p>
+                            <p class="hp-muted mt-3 text-sm">The locked page is also marked noindex and nofollow, and its social preview tags carry the password notice in place of the event: no name, no description and no flyer. The only picture is your schedule's own logo, or none at all if the schedule has no logo. Pasting the link into a chat gives nothing away.</p>
                             @if (config('ads.enabled'))
-                                <p class="es-vault-muted mt-3 text-sm">And if your schedule is on the free plan and shows ads, none are ever rendered in front of a password prompt.</p>
+                                <p class="hp-muted mt-3 text-sm">And if your schedule is on the free plan and shows ads, none are ever rendered in front of a password prompt.</p>
                             @endif
                         </div>
                     </div>
@@ -866,39 +682,38 @@
     <section id="internal" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <span class="es-vault-plate es-vault-plate-lg mb-6" data-reveal aria-hidden="true"><span>05</span></span>
-                <p class="es-vault-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The staff door</p>
-                <h2 class="es-balance es-vault-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Draft means not yet. <span class="es-vault-accent">Internal means not ever.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The staff door</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Draft means not yet. <span class="hp-accent">Internal means not ever.</span>
                 </h2>
-                <p class="es-vault-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     They hide an event the same way. What differs is what happens next, and the product takes that difference seriously.
                 </p>
             </div>
 
             <div class="grid gap-6 md:grid-cols-2" data-reveal-group="110">
-                <div class="es-vault-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex flex-wrap items-center gap-2">
                         <span class="es-vault-plate"><span>Draft</span></span>
                         <span class="es-vault-plan es-vault-plan-free">Free</span>
                     </div>
-                    <h3 class="es-vault-ink mb-3 text-xl font-bold">A published event that has not been published yet</h3>
-                    <p class="es-vault-muted mb-4 text-sm">
+                    <h3 class="hp-ink mb-3 text-xl font-bold">A published event that has not been published yet</h3>
+                    <p class="hp-muted mb-4 text-sm">
                         Build the event, hold the date, get the copy right. Your members see it on the calendar with a Draft badge, and one Publish action turns it into a normal public event and starts its calendar sync. Publishing is also what puts it in the next new-event digest your email subscribers get, however long ago you wrote it.
                     </p>
-                    <p class="es-vault-muted mt-auto text-sm">Free on every plan, on any schedule type.</p>
+                    <p class="hp-muted mt-auto text-sm">Free on every plan, on any schedule type.</p>
                 </div>
 
-                <div class="es-vault-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex flex-wrap items-center gap-2">
                         <span class="es-vault-plate"><span>Internal</span></span>
                         <span class="es-vault-plan">Enterprise</span>
                     </div>
-                    <h3 class="es-vault-ink mb-3 text-xl font-bold">An event that was never for the public</h3>
-                    <p class="es-vault-muted mb-4 text-sm">
+                    <h3 class="hp-ink mb-3 text-xl font-bold">An event that was never for the public</h3>
+                    <p class="hp-muted mb-4 text-sm">
                         The board meeting, the staff party, the rehearsal. Internal carries its own badge on your calendar, is never offered a Publish action, and refuses one if a request is crafted by hand. There is no password to circulate because there is no link to circulate.
                     </p>
-                    <p class="es-vault-muted mt-auto text-sm">Restoring a backup re-applies the rule, so an Internal event cannot come back published.</p>
+                    <p class="hp-muted mt-auto text-sm">Restoring a backup re-applies the rule, so an Internal event cannot come back published.</p>
                 </div>
             </div>
         </div>
@@ -908,7 +723,7 @@
     <!-- 6. The house default (fixed-dark band)                       -->
     <!-- ============================================================ -->
     <section id="default" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-vault-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 72% 60%, rgba(229, 194, 106, 0.12), rgba(229, 194, 106, 0) 60%);"></div>
                 <div class="grid-overlay absolute inset-0 opacity-25"></div>
@@ -916,10 +731,9 @@
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <span class="es-vault-plate es-vault-plate-lg mb-6" data-reveal aria-hidden="true"><span>06</span></span>
-                    <p class="es-vault-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The house default</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The house default</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Decide once <span class="es-vault-lit">which door is the default.</span>
+                        Decide once <span class="hp-lit">which door is the default.</span>
                     </h2>
                     <p class="mt-5 text-lg es-vault-band-soft" data-reveal style="--reveal-delay: 0.15s;">
                         The New events row of your schedule's Settings holds the state every new event starts in. Set it to Draft and nothing goes out by accident.
@@ -927,29 +741,29 @@
                 </div>
 
                 <div class="grid gap-6 md:grid-cols-3" data-reveal-group="110">
-                    <div class="es-vault-card p-6" data-reveal="panel">
-                        <p class="es-vault-tag mb-3">On the schedule</p>
-                        <h3 class="mb-2 text-lg font-bold es-vault-band-ink">A starting state</h3>
-                        <p class="text-sm es-vault-band-muted">Public, Draft, Internal or Unlisted. New events open on it, and you can change any individual event afterwards.</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">On the schedule</p>
+                        <h3 class="mb-2 text-lg font-bold hp-ink">A starting state</h3>
+                        <p class="text-sm hp-muted">Public, Draft, Internal or Unlisted. New events open on it, and you can change any individual event afterwards.</p>
                     </div>
-                    <div class="es-vault-card p-6" data-reveal="panel">
-                        <p class="es-vault-tag mb-3">On submissions</p>
-                        <h3 class="mb-2 text-lg font-bold es-vault-band-ink">Guests cannot choose</h3>
-                        <p class="text-sm es-vault-band-muted">The public request form cannot set a visibility of its own. Anything sent in lands on your default, whatever the form was made to say.</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">On submissions</p>
+                        <h3 class="mb-2 text-lg font-bold hp-ink">Guests cannot choose</h3>
+                        <p class="text-sm hp-muted">The public request form cannot set a visibility of its own. Anything sent in lands on your default, whatever the form was made to say.</p>
                     </div>
-                    <div class="es-vault-card p-6" data-reveal="panel">
-                        <p class="es-vault-tag mb-3">On the API</p>
-                        <h3 class="mb-2 text-lg font-bold es-vault-band-ink">The same default</h3>
-                        <p class="text-sm es-vault-band-muted">An API call that names no visibility inherits the schedule default, so a drafts-by-default schedule never publishes something silently.</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">On the API</p>
+                        <h3 class="mb-2 text-lg font-bold hp-ink">The same default</h3>
+                        <p class="text-sm hp-muted">An API call that names no visibility inherits the schedule default, so a drafts-by-default schedule never publishes something silently.</p>
                     </div>
                 </div>
 
-                <div class="es-vault-card mt-6 p-6 sm:p-8" data-reveal="panel">
+                <div class="hp-tile mt-6 p-6 sm:p-8" data-reveal="panel">
                     <div class="flex flex-col gap-6 sm:flex-row sm:items-center">
                         <span class="es-vault-plate es-vault-plate-lg self-start"><span>On downgrade</span></span>
                         <div class="min-w-0 flex-1">
-                            <h3 class="mb-2 text-lg font-bold es-vault-band-ink">A lapse never publishes what you hid</h3>
-                            <p class="text-sm es-vault-band-muted">
+                            <h3 class="mb-2 text-lg font-bold hp-ink">A lapse never publishes what you hid</h3>
+                            <p class="text-sm hp-muted">
                                 Internal and Unlisted are Enterprise states. If the plan lapses, the next save of an Internal or Unlisted event turns it into a Draft, so it stays hidden. The default is the one thing to check: on a schedule that is no longer Enterprise a default of Internal falls back to Draft, but a default of Unlisted falls back to Public. Leave Draft as the default and a lapse cannot change what a new event starts as.
                             </p>
                         </div>
@@ -958,7 +772,7 @@
 
                 <p class="mt-10 text-center es-vault-band-soft" data-reveal>
                     Selfhosting? A selfhosted installation has every feature, so all four doors are open to you.
-                    <a href="{{ marketing_url('/selfhost') }}" class="es-vault-lit inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
+                    <a href="{{ marketing_url('/selfhost') }}" class="hp-lit inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
                         Selfhost Event Schedule
                         <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                     </a>
@@ -973,12 +787,11 @@
     <section id="rest" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <span class="es-vault-plate es-vault-plate-lg mb-6" data-reveal aria-hidden="true"><span>07</span></span>
-                <p class="es-vault-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Every other surface</p>
-                <h2 class="es-balance es-vault-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    A door is only shut if <span class="es-vault-accent">every wall holds.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Every other surface</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    A door is only shut if <span class="hp-accent">every wall holds.</span>
                 </h2>
-                <p class="es-vault-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Hiding an event is not much use if it leaks out of a feed, a round-up or a shared image. Here is the rest of the wall.
                 </p>
             </div>
@@ -990,14 +803,14 @@
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="110">
                 <!-- 1 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-vault-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-vault-ink text-xl font-bold">Feeds, sitemap and discovery</h3>
+                                <h3 class="hp-ink text-xl font-bold">Feeds, sitemap and discovery</h3>
                                 <span class="es-vault-plan es-vault-plan-free">Free</span>
                             </div>
-                            <p class="es-vault-muted mb-4">The public iCal feed, the RSS feed, the XML sitemap and the search on eventschedule.com all start from one filter: not a draft, not unlisted, not cancelled, accepted by the schedule, and not holding a password. The sitemap and the search narrow it further, never wider. That iCal feed is also the live calendar a guest can subscribe to from an event's Add to Calendar menu, so a hidden event cannot reach anybody's calendar through it.</p>
-                            <p class="es-vault-muted text-sm">Four separate surfaces, one privacy rule. That is deliberate: a privacy setting that each surface interprets for itself is a privacy setting that eventually gets one of them wrong.</p>
+                            <p class="hp-muted mb-4">The public iCal feed, the RSS feed, the XML sitemap and the search on eventschedule.com all start from one filter: not a draft, not unlisted, not cancelled, accepted by the schedule, and not holding a password. The sitemap and the search narrow it further, never wider. That iCal feed is also the live calendar a guest can subscribe to from an event's Add to Calendar menu, so a hidden event cannot reach anybody's calendar through it.</p>
+                            <p class="hp-muted text-sm">Four separate surfaces, one privacy rule. That is deliberate: a privacy setting that each surface interprets for itself is a privacy setting that eventually gets one of them wrong.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1006,13 +819,13 @@
 
                 <!-- 2 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-vault-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-vault-ink text-xl font-bold">Newsletters and digests</h3>
+                                <h3 class="hp-ink text-xl font-bold">Newsletters and digests</h3>
                                 <span class="es-vault-plan es-vault-plan-free">Free</span>
                             </div>
-                            <p class="es-vault-muted">The upcoming-events block a newsletter builds for you skips drafts, unlisted, cancelled and password-protected events, so a round-up cannot carry one out to your whole list. The automatic digest of new events your email subscribers get takes public events only.</p>
+                            <p class="hp-muted">The upcoming-events block a newsletter builds for you skips drafts, unlisted, cancelled and password-protected events, so a round-up cannot carry one out to your whole list. The automatic digest of new events your email subscribers get takes public events only.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1021,13 +834,13 @@
 
                 <!-- 3 -->
                 <div class="es-bento group relative{{ $promoLive ? '' : ' lg:col-span-2' }}" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-vault-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-vault-ink text-xl font-bold">Shareable graphics</h3>
+                                <h3 class="hp-ink text-xl font-bold">Shareable graphics</h3>
                                 <span class="es-vault-plan es-vault-plan-free">Free</span>
                             </div>
-                            <p class="es-vault-muted">The Events graphic is drawn from the same public set: drafts, unlisted and password-protected events are left out, so a hidden event cannot end up in an image you post. The scheduled graphic email, an Enterprise extra, is built from that same query.</p>
+                            <p class="hp-muted">The Events graphic is drawn from the same public set: drafts, unlisted and password-protected events are left out, so a hidden event cannot end up in an image you post. The scheduled graphic email, an Enterprise extra, is built from that same query.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1037,13 +850,13 @@
                 @if ($promoLive)
                 <!-- 4 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-vault-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-vault-ink text-xl font-bold">Promotions and ads</h3>
+                                <h3 class="hp-ink text-xl font-bold">Promotions and ads</h3>
                             </div>
-                            <p class="es-vault-muted mb-4">A draft or unlisted event cannot be put behind an on-network promotion. The purchase form refuses it, the submit behind the form checks again before the card is charged, and the serving pool re-checks every time it picks a promotion, so an event you hide after a campaign starts stops being shown. On the other side of the same wall, a free schedule's ads are never rendered in front of a password prompt.</p>
-                            <p class="es-vault-muted text-sm">
+                            <p class="hp-muted mb-4">A draft or unlisted event cannot be put behind an on-network promotion. The purchase form refuses it, the submit behind the form checks again before the card is charged, and the serving pool re-checks every time it picks a promotion, so an event you hide after a campaign starts stops being shown. On the other side of the same wall, a free schedule's ads are never rendered in front of a password prompt.</p>
+                            <p class="hp-muted text-sm">
                                 A refusal at the door and a filter at serve time, which together are the difference between an event that is hard to find and an event that is not there.
                             </p>
                         </div>
@@ -1056,13 +869,13 @@
 
                 <!-- 5 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-vault-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-vault-ink text-xl font-bold">Backups</h3>
+                                <h3 class="hp-ink text-xl font-bold">Backups</h3>
                                 <span class="es-vault-plan es-vault-plan-free">Free</span>
                             </div>
-                            <p class="es-vault-muted">Export your schedule and import it again and the visibility rule is re-applied on the way in, so a hand-edited or legacy file cannot restore an Internal event as a public one.</p>
+                            <p class="hp-muted">Export your schedule and import it again and the visibility rule is re-applied on the way in, so a hand-edited or legacy file cannot restore an Internal event as a public one.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1071,16 +884,16 @@
 
                 <!-- 6 -->
                 <div class="es-bento group relative {{ $promoLive ? 'lg:col-span-2' : 'lg:col-span-3' }}" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-vault-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-vault-ink text-xl font-bold">Sync to your own calendar</h3>
+                                <h3 class="hp-ink text-xl font-bold">Sync to your own calendar</h3>
                                 <span class="es-vault-plan es-vault-plan-free">Free</span>
                             </div>
-                            <p class="es-vault-muted mb-4">Draft and Internal events are never pushed to a connected calendar. An Unlisted event is pushed, and it is written as private: private visibility on Google, {{ outlook_sync_enabled() ? 'private sensitivity on Outlook, and' : 'and' }} CLASS:PRIVATE on CalDAV.</p>
-                            <p class="es-vault-muted text-sm">
+                            <p class="hp-muted mb-4">Draft and Internal events are never pushed to a connected calendar. An Unlisted event is pushed, and it is written as private: private visibility on Google, {{ outlook_sync_enabled() ? 'private sensitivity on Outlook, and' : 'and' }} CLASS:PRIVATE on CalDAV.</p>
+                            <p class="hp-muted text-sm">
                                 That is the distinction that matters. Your own calendar is not a public surface, so an unlisted event belongs on it, marked for what it is.
-                                <a href="{{ marketing_url('/features/calendar-sync') }}" class="es-vault-link font-medium hover:underline">How calendar sync works</a>
+                                <a href="{{ marketing_url('/features/calendar-sync') }}" class="hp-link font-medium hover:underline">How calendar sync works</a>
                             </p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
@@ -1097,25 +910,24 @@
     <section id="who" class="scroll-mt-24 border-t py-20 lg:py-28" style="border-color: rgba(122, 90, 18, 0.16);">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <span class="es-vault-plate es-vault-plate-lg mb-6" data-reveal aria-hidden="true"><span>08</span></span>
-                <h2 class="es-balance es-vault-ink mb-4 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
-                    What people keep <span class="es-vault-accent">behind the door</span>
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                    What people keep <span class="hp-accent">behind the door</span>
                 </h2>
-                <p class="es-vault-muted text-lg sm:text-xl" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg sm:text-xl" data-reveal style="--reveal-delay: 0.1s;">
                     The same calendar, with a private half.
                 </p>
             </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group="80">
                 @foreach ($audiences as [$audName, $audBody, $audIcon])
-                    <div class="es-vault-card flex flex-col p-6" data-reveal="panel">
-                        <span class="es-vault-accent mb-5 inline-flex h-12 w-12 items-center justify-center rounded-xl" style="border: 1px solid rgba(122, 90, 18, 0.28);">
+                    <div class="hp-tile flex flex-col p-6" data-reveal="panel">
+                        <span class="hp-accent mb-5 inline-flex h-12 w-12 items-center justify-center rounded-xl" style="border: 1px solid rgba(122, 90, 18, 0.28);">
                             <svg aria-hidden="true" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="{{ $audIcon }}" />
                             </svg>
                         </span>
-                        <h3 class="es-vault-ink mb-2 text-lg font-bold">{{ $audName }}</h3>
-                        <p class="es-vault-muted text-sm">{{ $audBody }}</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $audName }}</h3>
+                        <p class="hp-muted text-sm">{{ $audBody }}</p>
                     </div>
                 @endforeach
             </div>
@@ -1128,17 +940,16 @@
     <section id="kinds" class="scroll-mt-24 border-t py-20 lg:py-28" style="border-color: rgba(122, 90, 18, 0.16);">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <span class="es-vault-plate es-vault-plate-lg mb-6" data-reveal aria-hidden="true"><span>09</span></span>
-                <p class="es-vault-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Pick the door</p>
-                <h2 class="es-balance es-vault-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Which kind of private <span class="es-vault-accent">is your event?</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Pick the door</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Which kind of private <span class="hp-accent">is your event?</span>
                 </h2>
-                <p class="es-vault-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     "Private" covers events that want opposite things. A staff party should reach nobody outside the team; a wedding should reach every guest and nobody else; a private hire should tell the public the room is taken. Start from who must be able to open the page.
                 </p>
             </div>
 
-            <div class="es-vault-card p-5 sm:p-7" data-reveal="panel">
+            <div class="hp-tile p-5 sm:p-7" data-reveal="panel">
                 <div class="es-vault-reg-wrap">
                     <table class="es-vault-reg">
                         <caption class="sr-only">Five kinds of private event, who should see each, and the visibility to use</caption>
@@ -1153,9 +964,9 @@
                         <tbody>
                             @foreach ($kinds as [$kindEvent, $kindWho, $kindSet, $kindPlan])
                                 <tr>
-                                    <th scope="row" class="es-vault-ink text-sm font-bold">{{ $kindEvent }}</th>
+                                    <th scope="row" class="hp-ink text-sm font-bold">{{ $kindEvent }}</th>
                                     <td>{{ $kindWho }}</td>
-                                    <td class="es-vault-ink font-semibold">{{ $kindSet }}</td>
+                                    <td class="hp-ink font-semibold">{{ $kindSet }}</td>
                                     <td><span class="es-vault-plan @if ($kindPlan === 'Free') es-vault-plan-free @endif">{{ $kindPlan }}</span></td>
                                 </tr>
                             @endforeach
@@ -1165,17 +976,17 @@
             </div>
 
             <div class="mt-8 grid gap-4 md:grid-cols-3" data-reveal-group="90">
-                <div class="es-vault-card flex flex-col p-6" data-reveal="panel">
-                    <p class="es-vault-tag mb-2">Private parties</p>
-                    <p class="es-vault-muted text-sm">Free registration with a capacity does the guest list: each reply is a name and an email address you can see, and the limit stops a forwarded link from filling the room. Ask your own questions, such as dietary needs, with ticket-type questions on any plan.</p>
+                <div class="hp-tile flex flex-col p-6" data-reveal="panel">
+                    <p class="hp-label mb-2">Private parties</p>
+                    <p class="hp-muted text-sm">Free registration with a capacity does the guest list: each reply is a name and an email address you can see, and the limit stops a forwarded link from filling the room. Ask your own questions, such as dietary needs, with ticket-type questions on any plan.</p>
                 </div>
-                <div class="es-vault-card flex flex-col p-6" data-reveal="panel">
-                    <p class="es-vault-tag mb-2">Members-only events</p>
-                    <p class="es-vault-muted text-sm">Put the link and the password in the members' newsletter, and change the password each season so a lapsed member's old copy stops working for anyone new. A members-only event that recurs can stay one Unlisted series with one password.</p>
+                <div class="hp-tile flex flex-col p-6" data-reveal="panel">
+                    <p class="hp-label mb-2">Members-only events</p>
+                    <p class="hp-muted text-sm">Put the link and the password in the members' newsletter, and change the password each season so a lapsed member's old copy stops working for anyone new. A members-only event that recurs can stay one Unlisted series with one password.</p>
                 </div>
-                <div class="es-vault-card flex flex-col p-6" data-reveal="panel">
-                    <p class="es-vault-tag mb-2">Private hire at a venue</p>
-                    <p class="es-vault-muted text-sm">The hirer's party is not yours to announce, but an empty-looking Saturday invites enquiries and walk-ins. A Public event named "Private event", with no description or tickets, shows the room is booked and says nothing about whose party it is. It will also appear in your feeds and in the digest your subscribers get, so keep its name plain.</p>
+                <div class="hp-tile flex flex-col p-6" data-reveal="panel">
+                    <p class="hp-label mb-2">Private hire at a venue</p>
+                    <p class="hp-muted text-sm">The hirer's party is not yours to announce, but an empty-looking Saturday invites enquiries and walk-ins. A Public event named "Private event", with no description or tickets, shows the room is booked and says nothing about whose party it is. It will also appear in your feeds and in the digest your subscribers get, so keep its name plain.</p>
                 </div>
             </div>
         </div>
@@ -1185,7 +996,7 @@
     <!-- 8c. Sending the link (fixed-dark band)                       -->
     <!-- ============================================================ -->
     <section id="share" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-vault-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 30% 25%, rgba(229, 194, 106, 0.12), rgba(229, 194, 106, 0) 60%);"></div>
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
@@ -1193,10 +1004,9 @@
 
             <div class="relative z-10 mx-auto max-w-6xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <span class="es-vault-plate es-vault-plate-lg mb-6" data-reveal aria-hidden="true"><span>10</span></span>
-                    <p class="es-vault-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Handing out the key</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Handing out the key</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Sending an unlisted link, <span class="es-vault-lit">safely.</span>
+                        Sending an unlisted link, <span class="hp-lit">safely.</span>
                     </h2>
                     <p class="mt-5 text-lg es-vault-band-soft" data-reveal style="--reveal-delay: 0.15s;">
                         An Unlisted event is as private as the way you hand it out. Six habits close most of the gaps.
@@ -1205,24 +1015,24 @@
 
                 <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="90">
                     @foreach ($shareSteps as $shareIndex => [$shareTitle, $shareBody])
-                        <div class="es-vault-card flex flex-col p-6" data-reveal="panel">
-                            <p class="es-vault-lit mb-3 font-mono text-sm font-bold">{{ str_pad($shareIndex + 1, 2, '0', STR_PAD_LEFT) }}</p>
-                            <h3 class="mb-2 text-lg font-bold es-vault-band-ink">{{ $shareTitle }}</h3>
-                            <p class="text-sm es-vault-band-muted">{{ $shareBody }}</p>
+                        <div class="hp-tile flex flex-col p-6" data-reveal="panel">
+                            <p class="hp-lit mb-3 font-mono text-sm font-bold">{{ str_pad($shareIndex + 1, 2, '0', STR_PAD_LEFT) }}</p>
+                            <h3 class="mb-2 text-lg font-bold hp-ink">{{ $shareTitle }}</h3>
+                            <p class="text-sm hp-muted">{{ $shareBody }}</p>
                         </div>
                     @endforeach
                 </div>
 
-                <div class="es-vault-card mt-6 p-6 sm:p-8" data-reveal="panel">
+                <div class="hp-tile mt-6 p-6 sm:p-8" data-reveal="panel">
                     <div class="mb-5 flex flex-wrap items-center gap-3">
                         <span class="es-vault-plate"><span>The limits</span></span>
-                        <h3 class="text-lg font-bold es-vault-band-ink">What no visibility setting can promise</h3>
+                        <h3 class="text-lg font-bold hp-ink">What no visibility setting can promise</h3>
                     </div>
                     <div class="grid gap-x-8 gap-y-5 md:grid-cols-2">
                         @foreach ($limits as [$limitTitle, $limitBody])
                             <div>
-                                <p class="text-sm font-bold es-vault-band-ink">{{ $limitTitle }}</p>
-                                <p class="mt-1 text-sm es-vault-band-muted">{{ $limitBody }}</p>
+                                <p class="text-sm font-bold hp-ink">{{ $limitTitle }}</p>
+                                <p class="mt-1 text-sm hp-muted">{{ $limitBody }}</p>
                             </div>
                         @endforeach
                     </div>
@@ -1236,7 +1046,7 @@
     <!-- ============================================================ -->
     <section class="border-t py-20" style="border-color: rgba(122, 90, 18, 0.16);">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-vault-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
             <div class="space-y-3" data-reveal-group="70">
                 <div data-reveal>
                     <x-feature-link-card
@@ -1282,7 +1092,7 @@
                 </div>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-vault-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 w-4 h-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1302,24 +1112,23 @@
     <section id="faq" class="scroll-mt-24 border-t py-20 lg:py-28" style="border-color: rgba(122, 90, 18, 0.16);">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <span class="es-vault-plate es-vault-plate-lg mb-6" data-reveal aria-hidden="true"><span>11</span></span>
-                <h2 class="es-balance es-vault-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-vault-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Everything worth knowing before you hide something.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-vault-hover es-vault-card group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-vault-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-vault-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-vault-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-vault-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-lift hp-tile group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-vault-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1331,12 +1140,12 @@
     <!-- ============================================================ -->
     <section class="border-t py-16" style="border-color: rgba(122, 90, 18, 0.16);">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-vault-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
             <div class="grid grid-cols-2 gap-4 md:grid-cols-4" data-reveal-group="70">
                 @foreach ([['/features/sub-schedules', 'Sub-schedules'], ['/features/calendar-sync', 'Calendar Sync'], ['/features/embed-calendar', 'Embed Calendar'], ['/features/newsletters', 'Newsletters']] as [$relHref, $relName])
-                    <a href="{{ marketing_url($relHref) }}" class="es-vault-hover es-vault-card group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
-                        <span class="es-vault-hover-title es-vault-ink mb-3 text-sm font-semibold transition-colors">{{ $relName }}</span>
-                        <span class="es-vault-hover-arrow es-vault-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">
+                    <a href="{{ marketing_url($relHref) }}" class="hp-lift hp-tile group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
+                        <span class="hp-lift-title hp-ink mb-3 text-sm font-semibold transition-colors">{{ $relName }}</span>
+                        <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">
                             Read more
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
@@ -1351,16 +1160,16 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-vault-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 50% 18%, rgba(229, 194, 106, 0.16), rgba(229, 194, 106, 0) 60%);"></div>
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                 </div>
 
                 <div class="relative z-10">
-                    <span class="es-vault-plate es-vault-plate-lg mb-6" aria-hidden="true"><span>Free to start</span></span>
+                    <span class="hp-label es-vault-plate-lg mb-6" aria-hidden="true"><span>Free to start</span></span>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        Some events are <span class="es-vault-lit">nobody else's business.</span>
+                        Some events are <span class="hp-lit">nobody else's business.</span>
                     </h2>
                     <p class="mx-auto mb-10 max-w-2xl text-lg es-vault-band-soft">
                         Publishing your calendar and holding dates as drafts are free forever. Internal and Unlisted visibility come with Enterprise, and a selfhosted installation has all four.
@@ -1371,9 +1180,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-vault-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get started free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1384,26 +1193,13 @@
                         </a>
                     </div>
 
-                    <p class="mt-6 text-sm es-vault-band-muted">No credit card required</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-vault-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <x-marketing.related-pages />

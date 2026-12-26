@@ -41,57 +41,6 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For-integrations "The Wire" styles. An integration here is not
-           a marketplace tile, it is a WIRE: one end terminated in Event
-           Schedule, the other end terminated in a service the reader
-           already runs. Both ends are visible, and the label on the port
-           says the three things a reader actually needs - which way the
-           wire runs, what makes data move along it, and which plan it is
-           on. The concept and the feature story are the same sentence:
-           there is no broker in the middle, which is exactly why the
-           money lands in the reader's own Stripe account, the calendar
-           events land on the reader's own CalDAV server, and the webhook
-           POSTs to the reader's own URL.
-
-           THE SIGNATURE DEVICE IS A PATCH PANEL, NOT A LOGO WALL. A logo
-           wall was the first-wave device and it is the wrong one twice
-           over: it invites padding the page with services that are not
-           integrated, and it says nothing about direction. The panel is
-           a fixed physical object - the graphite bezel renders
-           IDENTICALLY with .dark on and off, verified with
-           --bands=.es-wire-bezel - so .es-wire-track, .es-wire-dir,
-           .es-wire-tag, .es-wire-plan and .es-wire-stub carry bezel
-           overrides placed AFTER their .dark rules.
-
-           TWO TRAPS THIS PAGE HAS ALREADY PAID FOR, both invisible to the
-           desktop verifier and both about the panel's WIDTH on a phone:
-           (1) this block is rendered after the prebuilt bundle, so a
-           page-local `display:` beats Tailwind's `hidden` on source
-           order - any visibility toggle on an .es-wire-* element must be
-           page-local too (see .es-wire-track-cell). (2) .es-wire-dir is
-           nowrap, so a whole sentence in it sets the panel's min-content
-           and widens the hero grid past the viewport (see
-           .es-wire-legend). Measure with min-content, not by eye.
-
-           COLOUR: this page keeps its existing accent family, the signal
-           green already in the first-wave block (#10b981 / #34d399), on
-           a graphite instrument ground. It reads as a live conductor
-           rather than a brand hue, which is the point: green means this
-           wire is carrying something. Deliberately NOT the bottle green
-           of /for-theaters, the forest of /for-food-trucks, the
-           exit-sign state green of /for-nightclubs or the teal of
-           /for-djs, and deliberately not the shared brand
-           blue-sky-cyan gradient, which is chrome and not a page accent.
-
-           NEVER use text-gray-500 on this page's tinted ground - it
-           drops to about 4.2. Use .es-wire-muted (7.42 on #f4f6f7).
-
-           BLADE RULE for this block: no @supports() probes with a "#"
-           hex inside, which breaks Blade compilation of every later
-           parenthesized directive.
-           ============================================================== */
-
         /* --- Layout and ink helpers that would otherwise be Tailwind
                arbitrary values. The marketing bundle is PREBUILT, so any
                arbitrary-value class that is not already compiled into it
@@ -105,80 +54,21 @@
         }
         .es-wire-rule { border-color: rgba(16, 20, 24, 0.08); }
         .dark .es-wire-rule { border-color: rgba(231, 234, 238, 0.08); }
-        .es-wire-tip { background-color: #ffffff; }
-        .dark .es-wire-tip { background-color: #151a1e; }
         /* Ink for text sitting on an always-dark band, in BOTH colour modes. */
         .es-wire-onband { color: #e7eaee; }
         .es-wire-onband-muted { color: #9aa3ad; }
-
-        /* --- Ground and ink --- */
-        .es-wire-page { background-color: #f4f6f7; color: #101418; }
-        .dark .es-wire-page { background-color: #0a0e10; color: #e7eaee; }
-        .es-wire-ink { color: #101418; }
-        .dark .es-wire-ink { color: #e7eaee; }
-        .es-wire-muted { color: #4a5158; }
-        .dark .es-wire-muted { color: #9aa3ad; }
-        .es-wire-accent { color: #046c50; }
-        .dark .es-wire-accent { color: #34d399; }
-        /* Always-lit conductor, for the fixed-dark bezel and bands. */
-        .es-wire-lit { color: #34d399; }
 
         /* --- Screen-printed label type --- */
         .es-wire-mono {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-variant-numeric: tabular-nums;
         }
-        .es-wire-tag {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
-            color: #4a5158;
-        }
-        .dark .es-wire-tag { color: #9aa3ad; }
-
-        /* --- Cards --- */
-        .es-wire-card {
-            border: 1px solid rgba(16, 20, 24, 0.12);
-            border-radius: 1rem;
-            background: #ffffff;
-        }
-        .dark .es-wire-card {
-            border-color: rgba(231, 234, 238, 0.12);
-            background: #151a1e;
-        }
         /* An unterminated port: hollow on purpose, not merely dimmer. */
         .es-wire-open { border-style: dashed; background: transparent; }
         .dark .es-wire-open { background: transparent; }
-
-        /* --- Fixed-dark band: the wiring cabinet --- */
-        .es-wire-band {
-            background-color: #0c1114;
-            background-image: radial-gradient(120% 100% at 50% 0%, #161d21 0%, #101619 55%, #080b0d 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(231, 234, 238, 0.05);
-        }
-        .es-wire-band .es-wire-card {
-            border-color: rgba(231, 234, 238, 0.14);
-            background: rgba(231, 234, 238, 0.05);
-        }
-        .es-wire-band .es-wire-tag { color: #34d399; }
         /* The direction label is muted-on-light by default, which is invisible
            on an always-dark band in LIGHT mode. Measured 2.36 before this rule. */
-        .es-wire-band .es-wire-dir { color: #9aa3ad; }
-        /* Shared classes that flip with the colour mode inside a fixed band. */
-        .es-wire-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(231, 234, 238, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(231, 234, 238, 0.05) 1px, transparent 1px);
-        }
-        .es-wire-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-wire-band .es-claim:focus-within {
-            border-color: rgba(52, 211, 153, 0.75);
-            box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.22);
-        }
+        .hp-night .es-wire-dir { color: #9aa3ad; }
 
         /* --- The patch panel. A rack face, screen-printed, the same real
                object in light mode and dark mode. --- */
@@ -224,8 +114,8 @@
             width: 1.45rem;
             height: 1.45rem;
             border-radius: 9999px;
-            border: 1px solid rgba(52, 211, 153, 0.45);
-            color: #34d399;
+            border: 1px solid rgba(149, 179, 255, 0.45);
+            color: #95b3ff;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.56rem;
             font-weight: 800;
@@ -233,10 +123,10 @@
         }
         /* The same lug on a page card rather than on the graphite bezel: the
            bright conductor green is 1.5:1 on white, so it has to darken. The
-           bezel is not an .es-wire-card, so its lugs are untouched. */
-        .es-wire-card .es-wire-port { border-color: rgba(4, 108, 80, 0.45); color: #046c50; }
-        .dark .es-wire-card .es-wire-port,
-        .es-wire-band .es-wire-card .es-wire-port { border-color: rgba(52, 211, 153, 0.45); color: #34d399; }
+           bezel is not an .hp-tile, so its lugs are untouched. */
+        .hp-tile .es-wire-port { border-color: rgba(31, 80, 220, 0.45); color: #1f50dc; }
+        .dark .hp-tile .es-wire-port,
+        .hp-night .hp-tile .es-wire-port { border-color: rgba(149, 179, 255, 0.45); color: #95b3ff; }
 
         .es-wire-cell-dir { flex: none; width: 3.4rem; text-align: end; }
         .es-wire-cell-plan { flex: none; width: 3rem; display: flex; justify-content: flex-end; }
@@ -272,7 +162,7 @@
             left: 0;
             width: 34%;
             border-radius: 2px;
-            background: linear-gradient(90deg, transparent, #34d399, transparent);
+            background: linear-gradient(90deg, transparent, #95b3ff, transparent);
             animation: es-wire-run 2.6s linear infinite;
             animation-delay: var(--wd, 0s);
         }
@@ -314,8 +204,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.66rem;
             font-weight: 800;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
             white-space: nowrap;
             color: #4a5158;
         }
@@ -339,23 +227,21 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.62rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            border: 1px solid rgba(4, 108, 80, 0.42);
-            color: #046c50;
+            border: 1px solid rgba(31, 80, 220, 0.42);
+            color: #1f50dc;
         }
-        .dark .es-wire-plan { border-color: rgba(52, 211, 153, 0.42); color: #34d399; }
-        .es-wire-band .es-wire-plan { border-color: rgba(52, 211, 153, 0.42); color: #34d399; }
+        .dark .es-wire-plan { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; }
+        .hp-night .es-wire-plan { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; }
         .es-wire-plan-pro { border-color: rgba(16, 20, 24, 0.35); color: #101418; }
         .dark .es-wire-plan-pro { border-color: rgba(231, 234, 238, 0.38); color: #e7eaee; }
-        .es-wire-band .es-wire-plan-pro { border-color: rgba(231, 234, 238, 0.38); color: #e7eaee; }
+        .hp-night .es-wire-plan-pro { border-color: rgba(231, 234, 238, 0.38); color: #e7eaee; }
 
         /* Bezel overrides. These come AFTER the .dark rules on purpose: equal
            specificity, later declaration wins, so the panel is the same
            physical object whichever colour mode the reader is in. */
-        .es-wire-bezel .es-wire-tag { color: #34d399; }
+        .es-wire-bezel .hp-label { color: #95b3ff; }
         .es-wire-bezel .es-wire-dir { color: #9aa3ad; }
-        .es-wire-bezel .es-wire-plan { border-color: rgba(52, 211, 153, 0.42); color: #34d399; }
+        .es-wire-bezel .es-wire-plan { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; }
         .es-wire-bezel .es-wire-plan-pro { border-color: rgba(231, 234, 238, 0.38); color: #e7eaee; }
 
         /* --- A stub: the honest "no port here" marker, mode-aware --- */
@@ -445,7 +331,7 @@
             background: rgba(231, 234, 238, 0.05);
             color: #e7eaee;
         }
-        .es-wire-band .es-wire-slug {
+        .hp-night .es-wire-slug {
             border-color: rgba(231, 234, 238, 0.16);
             background: rgba(231, 234, 238, 0.05);
             color: #e7eaee;
@@ -458,45 +344,16 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.62rem;
             font-weight: 800;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             padding-top: 0.55rem;
             color: #4a5158;
         }
         .dark .es-wire-spec-k { color: #9aa3ad; }
-        .es-wire-band .es-wire-spec-k { color: #34d399; }
+        .hp-night .es-wire-spec-k { color: #95b3ff; }
         .es-wire-spec-v { font-size: 0.83rem; line-height: 1.5; }
         @media (min-width: 640px) {
             .es-wire-spec { grid-template-columns: 8rem minmax(0, 1fr); row-gap: 0.4rem; }
             .es-wire-spec-k { padding-top: 0.15rem; }
         }
-
-        /* --- Section numeral, stamped on a bezel corner --- */
-        .es-wire-corner {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            padding: 0.35rem 0.85rem;
-            border-radius: 0.3rem;
-            border: 1px solid rgba(16, 20, 24, 0.18);
-            background: #ffffff;
-            color: #101418;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-variant-numeric: tabular-nums;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-        }
-        .dark .es-wire-corner { border-color: rgba(231, 234, 238, 0.2); background: rgba(231, 234, 238, 0.05); color: #e7eaee; }
-        .es-wire-band .es-wire-corner { border-color: rgba(231, 234, 238, 0.2); background: rgba(231, 234, 238, 0.05); color: #e7eaee; }
-        .es-wire-corner::before {
-            content: "";
-            width: 2px;
-            align-self: stretch;
-            border-radius: 1px;
-            background: #046c50;
-        }
-        .dark .es-wire-corner::before { background: #34d399; }
-        .es-wire-band .es-wire-corner::before { background: #34d399; }
 
         /* --- List items: each fact gets its own short strand --- */
         .es-wire-li { position: relative; padding-inline-start: 0.95rem; }
@@ -508,9 +365,9 @@
             width: 0.5rem;
             height: 2px;
             border-radius: 2px;
-            background: #046c50;
+            background: #1f50dc;
         }
-        .dark .es-wire-li::before { background: #34d399; }
+        .dark .es-wire-li::before { background: #95b3ff; }
 
         /* --- Chips --- */
         .es-wire-chip {
@@ -524,8 +381,6 @@
             color: #4a5158;
             font-size: 0.76rem;
             font-weight: 600;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
         }
         .dark .es-wire-chip {
             border-color: rgba(231, 234, 238, 0.16);
@@ -533,68 +388,21 @@
             color: #b0b8c0;
         }
 
-        /* --- Links and buttons --- */
-        .es-wire-link { color: #046c50; }
-        .es-wire-link:hover { color: #101418; }
-        .dark .es-wire-link { color: #34d399; }
-        .dark .es-wire-link:hover { color: #e7eaee; }
-
-        .es-wire-btn {
-            background-color: #046c50;
-            box-shadow: 0 18px 36px -14px rgba(4, 108, 80, 0.5);
-        }
-        .es-wire-btn:hover { background-color: #035a42; box-shadow: 0 22px 44px -14px rgba(4, 108, 80, 0.6); }
-        /* Dark mode flips to a light conductor, so the label has to go dark.
-           .dark .es-wire-btn outranks the text-white utility on its own. */
-        .dark .es-wire-btn { background-color: #34d399; color: #0a0e10; }
-        .dark .es-wire-btn:hover { background-color: #6ee7b7; }
-
-        /* --- FAQ / related hover --- */
-        .es-wire-hover:hover { border-color: rgba(4, 108, 80, 0.45); }
-        .dark .es-wire-hover:hover { border-color: rgba(52, 211, 153, 0.45); }
-        .es-wire-hover:hover .es-wire-hover-title,
-        .es-wire-hover:hover .es-wire-hover-arrow { color: #046c50; }
-        .dark .es-wire-hover:hover .es-wire-hover-title,
-        .dark .es-wire-hover:hover .es-wire-hover-arrow { color: #34d399; }
-
         /* --- Shared-system recolors (brand blue by default) --- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(4, 108, 80, 0.12), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.12), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(52, 211, 153, 0.1), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.1), transparent 60%);
         }
-        #es-wire-page .es-glare {
-            background: radial-gradient(620px circle at var(--gx, 50%) var(--gy, 50%), rgba(4, 108, 80, 0.09), transparent 45%);
+        #.es-glare {
+            background: radial-gradient(620px circle at var(--gx, 50%) var(--gy, 50%), rgba(31, 80, 220, 0.09), transparent 45%);
         }
         .dark #es-wire-page .es-glare {
             background: radial-gradient(620px circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.08), transparent 45%);
         }
         #es-wire-page .es-ring-glow {
-            background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgba(4, 108, 80, 0.6), rgba(52, 211, 153, 0.22) 45%, transparent 70%);
-        }
-        .es-dot:hover .es-dot-pip { background-color: rgba(4, 108, 80, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(52, 211, 153, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #046c50; }
-        .dark .es-dot.is-active .es-dot-pip { background: #34d399; }
-
-        /* --- Focus rings. No border-radius here: setting it would change the
-               element's own shape on focus. Outlines already follow it. --- */
-        #es-wire-page a:focus-visible,
-        #es-wire-page summary:focus-visible,
-        #es-wire-page button:focus-visible {
-            outline: 2px solid #046c50;
-            outline-offset: 3px;
-        }
-        .dark #es-wire-page a:focus-visible,
-        .dark #es-wire-page summary:focus-visible,
-        .dark #es-wire-page button:focus-visible {
-            outline-color: #34d399;
-        }
-        .es-wire-band a:focus-visible,
-        .es-wire-band summary:focus-visible,
-        .es-wire-band button:focus-visible {
-            outline-color: #34d399 !important;
+            background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgba(31, 80, 220, 0.6), rgba(149, 179, 255, 0.22) 45%, transparent 70%);
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -843,24 +651,9 @@
             ['Building a priced event on Free', 'It is easy to set up the whole event and only then learn that a ticket with a price, and the payment ports that collect it, come with Pro. If the event is free, it needs neither: free registration and zero-price tickets need no payment port at all.'],
         ];
 
-        $dotSections = [
-            ['top', 'The panel'],
-            ['direction', 'Direction'],
-            ['register', 'The register'],
-            ['start', 'Where to start'],
-            ['night', 'One night, every wire'],
-            ['calendars', 'Calendar ports'],
-            ['money', 'Money ports'],
-            ['block', 'Terminal block'],
-            ['edges', 'Operator ports'],
-            ['partners', 'Partner apps'],
-            ['open', 'Not wired'],
-            ['faq', 'Questions'],
-            ['claim', 'Wire it up'],
-        ];
     @endphp
 
-    <div id="es-wire-page" class="es-wire-page">
+    <div id="es-wire-page">
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the patch panel                                     -->
@@ -876,18 +669,18 @@
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="es-wire-split grid items-center gap-14">
                 <div>
-                    <h1 class="es-balance es-wire-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
-                            <svg aria-hidden="true" class="es-wire-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <svg aria-hidden="true" class="hp-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
                             </svg>
-                            <span class="es-wire-muted text-sm font-medium tracking-wide">{{ ucfirst($portWord) }} Event Schedule integrations</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">{{ ucfirst($portWord) }} Event Schedule integrations</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">No middle layer.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">Just <span class="es-wire-accent">wires.</span></span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">Just <span class="hp-accent">wires.</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-wire-muted mb-8 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-8 max-w-xl text-lg sm:text-xl">
                         Every Event Schedule integration talks straight to the services you already run: your calendar or your own CalDAV server, your own Stripe or PayPal account, your own endpoint. {{ ucfirst($portWord) }} ports, each labelled with which way it runs, what makes data move, and which plan it is on.
                     </p>
 
@@ -896,7 +689,7 @@
                             Read the wiring register
                             <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                         </a>
-                        <a href="{{ app_url('/sign_up') }}" class="es-wire-btn group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             Start for free
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -907,14 +700,14 @@
 
                 <!-- The panel. A fixed physical object: identical in both colour modes. -->
                 <div class="es-fade-up es-d-4" data-reveal>
-                    <div class="es-wire-bezel">
+                    <div class="es-wire-bezel hp-on-dark">
                         <span class="es-wire-screw" style="top: 0.55rem; left: 0.55rem;" aria-hidden="true"></span>
                         <span class="es-wire-screw" style="top: 0.55rem; right: 0.55rem;" aria-hidden="true"></span>
                         <span class="es-wire-screw" style="bottom: 0.55rem; left: 0.55rem;" aria-hidden="true"></span>
                         <span class="es-wire-screw" style="bottom: 0.55rem; right: 0.55rem;" aria-hidden="true"></span>
 
                         <div class="mb-2 flex items-baseline justify-between gap-3 px-1">
-                            <p class="es-wire-tag">Integration panel</p>
+                            <p class="hp-label">Integration panel</p>
                             <p class="es-wire-dir">{{ $portCount }} ports</p>
                         </div>
                         <div class="es-wire-bar mb-1.5" aria-hidden="true"></div>
@@ -963,17 +756,16 @@
     <!-- 2. Direction (fixed-dark band)                               -->
     <!-- ============================================================ -->
     <section id="direction" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-wire-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-wire-corner mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                    <p class="es-wire-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Direction</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Direction</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        A wire has a direction. <span class="es-wire-lit">So does every port here.</span>
+                        A wire has a direction. <span class="hp-lit">So does every port here.</span>
                     </h2>
                     <p class="mt-5 text-lg es-wire-onband-muted" data-reveal style="--reveal-delay: 0.15s;">
                         Almost every integration question is really a direction question. So this is the first thing the labels tell you.
@@ -981,7 +773,7 @@
                 </div>
 
                 <div class="grid gap-6 md:grid-cols-3" data-reveal-group="110">
-                    <div class="es-wire-card p-6" data-reveal="panel">
+                    <div class="hp-tile p-6" data-reveal="panel">
                         <div class="mb-4 flex items-center gap-3">
                             <span class="es-wire-track block w-full" aria-hidden="true"></span>
                             <span class="es-wire-dir">out</span>
@@ -989,7 +781,7 @@
                         <h3 class="mb-2 text-lg font-bold es-wire-onband">Data leaves here</h3>
                         <p class="text-sm es-wire-onband-muted">Saving an event is the trigger, not a timer: that save is what pushes it to the calendars you have connected and POSTs it to your webhook URL. Nothing waits for a nightly batch.</p>
                     </div>
-                    <div class="es-wire-card p-6" data-reveal="panel">
+                    <div class="hp-tile p-6" data-reveal="panel">
                         <div class="mb-4 flex items-center gap-3">
                             <span class="es-wire-track es-wire-track-in block w-full" aria-hidden="true"></span>
                             <span class="es-wire-dir">in</span>
@@ -997,7 +789,7 @@
                         <h3 class="mb-2 text-lg font-bold es-wire-onband">Data arrives here</h3>
                         <p class="text-sm es-wire-onband-muted">{{ $outlookLive ? 'Google and Microsoft tell us' : 'Google tells us' }} when something changed; Stripe, Invoice Ninja, Payfast and Twilio report the same way. Where a service cannot tell us, we ask: CalDAV on a timer, Eventbrite when you press import. PayPal and Razorpay are asked on purpose, because the payment is confirmed by our own call when the buyer comes back. The REST API is inbound too, with your code doing the calling.</p>
                     </div>
-                    <div class="es-wire-card p-6" data-reveal="panel">
+                    <div class="hp-tile p-6" data-reveal="panel">
                         <div class="mb-4 flex items-center gap-3">
                             <span class="es-wire-track es-wire-track-both block w-full" aria-hidden="true"></span>
                             <span class="es-wire-dir">both</span>
@@ -1020,22 +812,21 @@
     <section id="register" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-wire-corner mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                <p class="es-wire-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The register</p>
-                <h2 class="es-balance es-wire-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    {{ ucfirst($portWord) }} ports, <span class="es-wire-accent">written down.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The register</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    {{ ucfirst($portWord) }} ports, <span class="hp-accent">written down.</span>
                 </h2>
-                <p class="es-wire-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Every one of them is on this page in full: the direction it runs, what makes data move along it, and the plan it is on. No marketplace, no logos we merely admire, and the gaps people hit are spelled out further down rather than left for you to find.
                 </p>
             </div>
 
-            <div class="es-wire-card p-5 sm:p-7" data-reveal="panel">
+            <div class="hp-tile p-5 sm:p-7" data-reveal="panel">
                 <div class="es-wire-scroll">
                     <table class="es-wire-reg" role="table">
                         <caption class="sr-only">The {{ $portWord }} Event Schedule integration ports, with the direction each one runs, what makes data move along it, and the plan it is on</caption>
                         <thead role="rowgroup">
-                            <tr class="es-wire-tag" role="row">
+                            <tr class="hp-label" role="row">
                                 <th scope="col" role="columnheader" class="font-bold">Port</th>
                                 <th scope="col" role="columnheader" class="font-bold">Wire</th>
                                 <th scope="col" role="columnheader" class="font-bold">What moves it</th>
@@ -1045,16 +836,16 @@
                         <tbody role="rowgroup">
                             @foreach ($register as [$regName, $regDir, $regPlan, $regWhat])
                                 <tr role="row">
-                                    <th scope="row" role="rowheader" class="es-wire-ink text-sm font-bold">{{ $regName }}</th>
+                                    <th scope="row" role="rowheader" class="hp-ink text-sm font-bold">{{ $regName }}</th>
                                     <td role="cell" class="es-wire-dir">{{ $regDir }}</td>
-                                    <td role="cell" class="es-wire-muted max-w-md text-sm">{{ $regWhat }}</td>
+                                    <td role="cell" class="hp-muted max-w-md text-sm">{{ $regWhat }}</td>
                                     <td role="cell"><span class="es-wire-plan @if ($regPlan !== 'Free') es-wire-plan-pro @endif">{{ $regPlan }}</span></td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-                <p class="es-wire-muted mt-5 text-xs">
+                <p class="hp-muted mt-5 text-xs">
                     Selfhosted installs resolve to the top tier, so every port above is on from the first boot. On the hosted platform, Pro is {{ plan_price($proMonthly) }} a month and Enterprise, which the WhatsApp port needs, is {{ plan_price($entMonthly) }}.
                 </p>
             </div>
@@ -1067,28 +858,27 @@
     <section id="start" class="scroll-mt-24 es-wire-rule border-t py-20 lg:py-28">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-wire-corner mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                <p class="es-wire-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Where to start</p>
-                <h2 class="es-balance es-wire-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    You will not need all {{ $portWord }}. <span class="es-wire-accent">Start where your events start.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Where to start</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    You will not need all {{ $portWord }}. <span class="hp-accent">Start where your events start.</span>
                 </h2>
-                <p class="es-wire-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The order matters more than the count. Wire the place your events already come from first, then the place the money goes, then whatever has to hear about it. Here is that order for six kinds of organizer.
                 </p>
             </div>
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="90">
                 @foreach ($startCards as [$startWho, $startSub, $startRows, $startPath, $startLink])
-                    <div class="es-wire-card flex flex-col p-7" data-reveal="panel">
-                        <p class="es-wire-tag mb-3">{{ $startSub }}</p>
-                        <h3 class="es-wire-ink mb-4 text-xl font-bold">{{ $startWho }}</h3>
+                    <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                        <p class="hp-label mb-3">{{ $startSub }}</p>
+                        <h3 class="hp-ink mb-4 text-xl font-bold">{{ $startWho }}</h3>
                         <div class="es-wire-spec mb-5">
                             @foreach ($startRows as [$startKey, $startText])
                                 <span class="es-wire-spec-k">{{ $startKey }}</span>
-                                <span class="es-wire-spec-v es-wire-muted">{{ $startText }}</span>
+                                <span class="es-wire-spec-v hp-muted">{{ $startText }}</span>
                             @endforeach
                         </div>
-                        <a href="{{ marketing_url($startPath) }}" class="es-wire-link mt-auto inline-flex items-center gap-1 text-sm font-semibold hover:underline">
+                        <a href="{{ marketing_url($startPath) }}" class="hp-link mt-auto inline-flex items-center gap-1 text-sm font-semibold hover:underline">
                             {{ $startLink }}
                             <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -1097,19 +887,19 @@
             </div>
 
             <div class="mx-auto mt-16 mb-8 max-w-3xl text-center">
-                <p class="es-wire-tag mb-4" data-reveal>What each plan wires</p>
-                <h3 class="es-balance es-wire-ink text-2xl font-black tracking-tight md:text-3xl" data-reveal style="--reveal-delay: 0.05s;">
-                    The calendars are free. <span class="es-wire-accent">The money and the code are Pro.</span>
+                <p class="hp-label mb-4" data-reveal>What each plan wires</p>
+                <h3 class="es-balance hp-ink text-2xl font-black tracking-tight md:text-3xl" data-reveal style="--reveal-delay: 0.05s;">
+                    The calendars are free. <span class="hp-accent">The money and the code are Pro.</span>
                 </h3>
             </div>
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-3" data-reveal-group="100">
-                <div class="es-wire-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex flex-wrap items-center gap-2">
                         <span class="es-wire-plan">Free</span>
                         <span class="es-wire-dir">{{ plan_price(0) }}</span>
                     </div>
-                    <ul class="es-wire-muted space-y-2 text-sm">
+                    <ul class="hp-muted space-y-2 text-sm">
                         <li class="es-wire-li">Two-way sync with {{ $outlookLive ? 'Google Calendar, Outlook' : 'Google Calendar' }} and any CalDAV server</li>
                         <li class="es-wire-li">Your schedule's iCal and RSS feeds, for anybody to subscribe to</li>
                         <li class="es-wire-li">Import from a link or from Google Calendar, and a curator's event sources</li>
@@ -1120,12 +910,12 @@
                         @endif
                     </ul>
                 </div>
-                <div class="es-wire-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex flex-wrap items-center gap-2">
                         <span class="es-wire-plan es-wire-plan-pro">Pro</span>
                         <span class="es-wire-dir">{{ plan_price($proMonthly) }} / month</span>
                     </div>
-                    <ul class="es-wire-muted space-y-2 text-sm">
+                    <ul class="hp-muted space-y-2 text-sm">
                         <li class="es-wire-li">A price on a ticket through Stripe, PayPal, Payfast, Razorpay or Invoice Ninja, or on an appointment through any of them but Invoice Ninja</li>
                         <li class="es-wire-li">Refunds sent back through Stripe, PayPal and Razorpay</li>
                         <li class="es-wire-li">Webhooks, the REST API and the Appointment API</li>
@@ -1133,17 +923,17 @@
                         <li class="es-wire-li">Boosting an event on Facebook and Instagram</li>
                     </ul>
                 </div>
-                <div class="es-wire-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex flex-wrap items-center gap-2">
                         <span class="es-wire-plan es-wire-plan-pro">Ent</span>
                         <span class="es-wire-dir">{{ plan_price($entMonthly) }} / month</span>
                     </div>
-                    <ul class="es-wire-muted space-y-2 text-sm">
+                    <ul class="hp-muted space-y-2 text-sm">
                         <li class="es-wire-li">Everything in Pro</li>
                         <li class="es-wire-li">Feeds: another site's calendar, RSS, Atom or JSON feed, or events page, read about once an hour</li>
                         <li class="es-wire-li">Creating events by sending a WhatsApp message or a photo of a flyer</li>
                     </ul>
-                    <p class="es-wire-muted mt-auto pt-5 text-sm">Selfhosted, every line on all three cards is on from the first boot, and the operator keys are yours to add.</p>
+                    <p class="hp-muted mt-auto pt-5 text-sm">Selfhosted, every line on all three cards is on from the first boot, and the operator keys are yours to add.</p>
                 </div>
             </div>
         </div>
@@ -1153,24 +943,23 @@
     <!-- 5. One ticketed night, through every wire (fixed-dark band)   -->
     <!-- ============================================================ -->
     <section id="night" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-wire-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-wire-corner mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                    <p class="es-wire-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">How the wires fit together</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">How the wires fit together</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        One ticketed night, <span class="es-wire-lit">through every wire.</span>
+                        One ticketed night, <span class="hp-lit">through every wire.</span>
                     </h2>
                     <p class="mt-5 text-lg es-wire-onband-muted" data-reveal style="--reveal-delay: 0.15s;">
                         Integrations are easier to choose when you can see what each one carries on an ordinary night. Here is one show, from the day it is planned to the morning after, with the wire that moves at each step and the webhook your own code would hear.
                     </p>
                 </div>
 
-                <div class="es-wire-card p-6 sm:p-8" data-reveal="panel">
+                <div class="hp-tile p-6 sm:p-8" data-reveal="panel">
                     <div class="es-wire-spec">
                         @foreach ($nightSteps as [$nightWhen, $nightWhat])
                             <span class="es-wire-spec-k">{{ $nightWhen }}</span>
@@ -1180,15 +969,15 @@
                 </div>
 
                 <div class="mx-auto mt-14 mb-8 max-w-3xl text-center">
-                    <p class="es-wire-tag mb-4" data-reveal>Four wiring mistakes</p>
+                    <p class="hp-label mb-4" data-reveal>Four wiring mistakes</p>
                     <h3 class="es-balance text-2xl font-black tracking-tight text-white md:text-3xl" data-reveal style="--reveal-delay: 0.05s;">
-                        What goes wrong when the wires <span class="es-wire-lit">meet.</span>
+                        What goes wrong when the wires <span class="hp-lit">meet.</span>
                     </h3>
                 </div>
 
                 <div class="grid gap-4 md:grid-cols-2" data-reveal-group="100">
                     @foreach ($wireMistakes as [$mistakeTitle, $mistakeText])
-                        <div class="es-wire-card p-6" data-reveal="panel">
+                        <div class="hp-tile p-6" data-reveal="panel">
                             <h4 class="mb-2 text-lg font-bold es-wire-onband">{{ $mistakeTitle }}</h4>
                             <p class="text-sm es-wire-onband-muted">{{ $mistakeText }}</p>
                         </div>
@@ -1196,7 +985,7 @@
                 </div>
 
                 <p class="mx-auto mt-10 max-w-2xl text-center es-wire-onband-muted" data-reveal>
-                    The <a href="{{ route('marketing.docs.developer.webhooks') }}#best-practices" class="es-wire-lit font-semibold hover:underline">webhook best practices</a> and the <a href="{{ route('marketing.docs.creating_schedules') }}#integrations" class="es-wire-lit font-semibold hover:underline">Integrations tab in the user guide</a> go further into each of these.
+                    The <a href="{{ route('marketing.docs.developer.webhooks') }}#best-practices" class="hp-lit font-semibold hover:underline">webhook best practices</a> and the <a href="{{ route('marketing.docs.creating_schedules') }}#integrations" class="hp-lit font-semibold hover:underline">Integrations tab in the user guide</a> go further into each of these.
                 </p>
             </div>
         </div>
@@ -1208,12 +997,11 @@
     <section id="calendars" class="scroll-mt-24 es-wire-rule border-y py-20 lg:py-28">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-wire-corner mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                <p class="es-wire-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Calendar ports</p>
-                <h2 class="es-balance es-wire-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Your calendar, or <span class="es-wire-accent">your own server.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Calendar ports</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Your calendar, or <span class="hp-accent">your own server.</span>
                 </h2>
-                <p class="es-wire-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     {{ $outlookLive ? 'Three ports' : 'Two ports' }}, all free on every plan, all two-way, and all with the direction under your control per schedule.
                 </p>
             </div>
@@ -1221,20 +1009,20 @@
             {{-- Two columns when the Outlook card is off, so the row still closes. --}}
             <div class="grid grid-cols-1 gap-4 {{ $outlookLive ? 'md:grid-cols-3' : 'md:grid-cols-2' }}" data-reveal-group="100">
                 <a href="{{ marketing_url('/google-calendar') }}" class="es-bento group relative block" data-reveal="panel" data-tilt="4">
-                    <div class="es-tilt-inner es-wire-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10 flex h-full flex-col">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
                                 <span class="es-wire-port" aria-hidden="true">{{ $portNo['google'] }}</span>
-                                <h3 class="es-wire-ink text-xl font-bold">Google Calendar</h3>
+                                <h3 class="hp-ink text-xl font-bold">Google Calendar</h3>
                                 <span class="es-wire-plan">Free</span>
                             </div>
-                            <p class="es-wire-muted mb-4 text-sm">Connect with Google, choose which calendar, and pick the direction. Outbound happens on save; inbound arrives on a watch channel, so a change made in Google shows up without waiting.</p>
-                            <ul class="es-wire-muted space-y-2 text-sm">
+                            <p class="hp-muted mb-4 text-sm">Connect with Google, choose which calendar, and pick the direction. Outbound happens on save; inbound arrives on a watch channel, so a change made in Google shows up without waiting.</p>
+                            <ul class="hp-muted space-y-2 text-sm">
                                 <li class="es-wire-li">Pick the calendar, not just the account</li>
                                 <li class="es-wire-li">Sync one event on its own, or take it back out</li>
                                 <li class="es-wire-li">Force a full re-push when a calendar has drifted</li>
                             </ul>
-                            <span class="es-wire-link mt-auto inline-flex items-center gap-1 pt-5 text-sm font-semibold transition-all group-hover:gap-2">
+                            <span class="hp-link mt-auto inline-flex items-center gap-1 pt-5 text-sm font-semibold transition-all group-hover:gap-2">
                                 Google Calendar sync
                                 <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                             </span>
@@ -1246,20 +1034,20 @@
 
                 @if ($outlookLive)
                 <a href="{{ marketing_url('/outlook-calendar') }}" class="es-bento group relative block" data-reveal="panel" data-tilt="4">
-                    <div class="es-tilt-inner es-wire-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10 flex h-full flex-col">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
                                 <span class="es-wire-port" aria-hidden="true">{{ $portNo['outlook'] }}</span>
-                                <h3 class="es-wire-ink text-xl font-bold">Outlook and Microsoft 365</h3>
+                                <h3 class="hp-ink text-xl font-bold">Outlook and Microsoft 365</h3>
                                 <span class="es-wire-plan">Free</span>
                             </div>
-                            <p class="es-wire-muted mb-4 text-sm">The same shape over Microsoft Graph. A change subscription notifies us inbound, and a delta token means a resync reads what changed rather than the whole calendar again.</p>
-                            <ul class="es-wire-muted space-y-2 text-sm">
+                            <p class="hp-muted mb-4 text-sm">The same shape over Microsoft Graph. A change subscription notifies us inbound, and a delta token means a resync reads what changed rather than the whole calendar again.</p>
+                            <ul class="hp-muted space-y-2 text-sm">
                                 <li class="es-wire-li">Personal, work and school accounts</li>
                                 <li class="es-wire-li">Optional Teams meeting on events with no venue</li>
                                 <li class="es-wire-li">The Teams join link lands in the event's link field</li>
                             </ul>
-                            <span class="es-wire-link mt-auto inline-flex items-center gap-1 pt-5 text-sm font-semibold transition-all group-hover:gap-2">
+                            <span class="hp-link mt-auto inline-flex items-center gap-1 pt-5 text-sm font-semibold transition-all group-hover:gap-2">
                                 Outlook calendar sync
                                 <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                             </span>
@@ -1271,20 +1059,20 @@
                 @endif
 
                 <a href="{{ marketing_url('/caldav') }}" class="es-bento group relative block" data-reveal="panel" data-tilt="4">
-                    <div class="es-tilt-inner es-wire-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10 flex h-full flex-col">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
                                 <span class="es-wire-port" aria-hidden="true">{{ $portNo['caldav'] }}</span>
-                                <h3 class="es-wire-ink text-xl font-bold">CalDAV</h3>
+                                <h3 class="hp-ink text-xl font-bold">CalDAV</h3>
                                 <span class="es-wire-plan">Free</span>
                             </div>
-                            <p class="es-wire-muted mb-4 text-sm">Nextcloud, Radicale, Baikal, Fastmail or anything else that speaks CalDAV. Give it a server URL and credentials, test the connection, then choose from the calendars it finds.</p>
-                            <ul class="es-wire-muted space-y-2 text-sm">
+                            <p class="hp-muted mb-4 text-sm">Nextcloud, Radicale, Baikal, Fastmail or anything else that speaks CalDAV. Give it a server URL and credentials, test the connection, then choose from the calendars it finds.</p>
+                            <ul class="hp-muted space-y-2 text-sm">
                                 <li class="es-wire-li">Calendars discovered for you after the test</li>
                                 <li class="es-wire-li">Push, pull, both ways, or off</li>
                                 <li class="es-wire-li">No third party in the path at all</li>
                             </ul>
-                            <span class="es-wire-link mt-auto inline-flex items-center gap-1 pt-5 text-sm font-semibold transition-all group-hover:gap-2">
+                            <span class="hp-link mt-auto inline-flex items-center gap-1 pt-5 text-sm font-semibold transition-all group-hover:gap-2">
                                 CalDAV sync
                                 <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                             </span>
@@ -1295,24 +1083,24 @@
                 </a>
             </div>
 
-            <div class="es-wire-card mx-auto mt-6 max-w-4xl p-7" data-reveal="panel">
-                <p class="es-wire-tag mb-4">The setting people ask about first</p>
-                <h3 class="es-wire-ink mb-3 text-lg font-bold">What happens when you delete it there</h3>
-                <p class="es-wire-muted mb-5 text-sm">
+            <div class="hp-tile mx-auto mt-6 max-w-4xl p-7" data-reveal="panel">
+                <p class="hp-label mb-4">The setting people ask about first</p>
+                <h3 class="hp-ink mb-3 text-lg font-bold">What happens when you delete it there</h3>
+                <p class="hp-muted mb-5 text-sm">
                     For a schedule that imports from a calendar, you choose what an outside deletion means. It is one setting with three answers, and it is the difference between a tidy calendar and a missing show.
                 </p>
                 <div class="es-wire-spec">
                     <span class="es-wire-spec-k">Keep it</span>
-                    <span class="es-wire-spec-v es-wire-muted">The default. The event stays in Event Schedule and your calendar is simply tidier than your schedule.</span>
+                    <span class="es-wire-spec-v hp-muted">The default. The event stays in Event Schedule and your calendar is simply tidier than your schedule.</span>
                     <span class="es-wire-spec-k">Mark cancelled</span>
-                    <span class="es-wire-spec-v es-wire-muted">Hidden from the public schedule, still there for you, and reversible.</span>
+                    <span class="es-wire-spec-v hp-muted">Hidden from the public schedule, still there for you, and reversible.</span>
                     <span class="es-wire-spec-k">Delete it</span>
-                    <span class="es-wire-spec-v es-wire-muted">Gone. Except where the event has ticket sales or a running ad boost, in which case it is hidden instead.</span>
+                    <span class="es-wire-spec-v hp-muted">Gone. Except where the event has ticket sales or a running ad boost, in which case it is hidden instead.</span>
                 </div>
-                <p class="es-wire-muted mt-5 text-sm">
-                    <a href="{{ marketing_url('/features/calendar-sync') }}" class="es-wire-link font-semibold hover:underline">How calendar sync works</a>
+                <p class="hp-muted mt-5 text-sm">
+                    <a href="{{ marketing_url('/features/calendar-sync') }}" class="hp-link font-semibold hover:underline">How calendar sync works</a>
                     is the longer version, and the
-                    <a href="{{ route('marketing.docs.creating_schedules') }}#integrations" class="es-wire-link font-semibold hover:underline">user guide</a>
+                    <a href="{{ route('marketing.docs.creating_schedules') }}#integrations" class="hp-link font-semibold hover:underline">user guide</a>
                     walks through the actual screens.
                 </p>
             </div>
@@ -1325,80 +1113,79 @@
     <section id="money" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-wire-corner mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                <p class="es-wire-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Money ports</p>
-                <h2 class="es-balance es-wire-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    The money never <span class="es-wire-accent">lands here.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Money ports</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    The money never <span class="hp-accent">lands here.</span>
                 </h2>
-                <p class="es-wire-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     All five payment ports terminate in an account you own, and all five come with Pro, which is what lets a ticket carry a price in the first place. Event Schedule charges zero platform fees on ticket sales on every plan, which is only possible because it is not in the middle of the transaction.
                 </p>
             </div>
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-3" data-reveal-group="100">
-                <div class="es-wire-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex flex-wrap items-center gap-2">
                         <span class="es-wire-port" aria-hidden="true">{{ $portNo['stripe'] }}</span>
-                        <h3 class="es-wire-ink text-xl font-bold">Stripe</h3>
+                        <h3 class="hp-ink text-xl font-bold">Stripe</h3>
                         <span class="es-wire-plan es-wire-plan-pro">Pro</span>
                     </div>
-                    <p class="es-wire-muted mb-5 text-sm">Checkout runs on Stripe's own page. On the hosted platform the charge is created on your connected account, so payouts arrive on your Stripe schedule, and the confirmation returns to us as a signed webhook.</p>
+                    <p class="hp-muted mb-5 text-sm">Checkout runs on Stripe's own page. On the hosted platform the charge is created on your connected account, so payouts arrive on your Stripe schedule, and the confirmation returns to us as a signed webhook.</p>
                     <div class="es-wire-spec mb-5">
                         <span class="es-wire-spec-k">Fees</span>
-                        <span class="es-wire-spec-v es-wire-muted">Stripe's processing fee. Nothing from us.</span>
+                        <span class="es-wire-spec-v hp-muted">Stripe's processing fee. Nothing from us.</span>
                         <span class="es-wire-spec-k">Methods</span>
-                        <span class="es-wire-spec-v es-wire-muted">Whatever you have enabled in your own Stripe dashboard.</span>
+                        <span class="es-wire-spec-v hp-muted">Whatever you have enabled in your own Stripe dashboard.</span>
                         <span class="es-wire-spec-k">Selfhost</span>
-                        <span class="es-wire-spec-v es-wire-muted">Your own Stripe keys, used directly.</span>
+                        <span class="es-wire-spec-v hp-muted">Your own Stripe keys, used directly.</span>
                         <span class="es-wire-spec-k">Refunds</span>
-                        <span class="es-wire-spec-v es-wire-muted">Full or partial, from the Sales page, sent back through Stripe.</span>
+                        <span class="es-wire-spec-v hp-muted">Full or partial, from the Sales page, sent back through Stripe.</span>
                     </div>
-                    <a href="{{ marketing_url('/stripe') }}" class="es-wire-link mt-auto inline-flex items-center gap-1 text-sm font-semibold hover:underline">
+                    <a href="{{ marketing_url('/stripe') }}" class="hp-link mt-auto inline-flex items-center gap-1 text-sm font-semibold hover:underline">
                         Stripe payments
                         <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                     </a>
                 </div>
 
-                <div class="es-wire-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex flex-wrap items-center gap-2">
                         <span class="es-wire-port" aria-hidden="true">{{ $portNo['invoiceninja'] }}</span>
-                        <h3 class="es-wire-ink text-xl font-bold">Invoice Ninja</h3>
+                        <h3 class="hp-ink text-xl font-bold">Invoice Ninja</h3>
                         <span class="es-wire-plan es-wire-plan-pro">Pro</span>
                     </div>
-                    <p class="es-wire-muted mb-5 text-sm">Point Event Schedule at your Invoice Ninja install with an API token and URL. Useful when the buyer is an organisation that needs a document rather than a receipt.</p>
+                    <p class="hp-muted mb-5 text-sm">Point Event Schedule at your Invoice Ninja install with an API token and URL. Useful when the buyer is an organisation that needs a document rather than a receipt.</p>
                     <div class="es-wire-spec mb-5">
                         <span class="es-wire-spec-k">Invoice mode</span>
-                        <span class="es-wire-spec-v es-wire-muted">An invoice is raised per sale and the buyer pays it.</span>
+                        <span class="es-wire-spec-v hp-muted">An invoice is raised per sale and the buyer pays it.</span>
                         <span class="es-wire-spec-k">Pay-link mode</span>
-                        <span class="es-wire-spec-v es-wire-muted">The buyer goes to an Invoice Ninja payment link and chooses quantities there.</span>
+                        <span class="es-wire-spec-v hp-muted">The buyer goes to an Invoice Ninja payment link and chooses quantities there.</span>
                         <span class="es-wire-spec-k">Back to us</span>
-                        <span class="es-wire-spec-v es-wire-muted">A webhook marks the sale paid when the payment clears.</span>
+                        <span class="es-wire-spec-v hp-muted">A webhook marks the sale paid when the payment clears.</span>
                         <span class="es-wire-spec-k">Refunds</span>
-                        <span class="es-wire-spec-v es-wire-muted">Recorded here, not sent. Return the money in Invoice Ninja.</span>
+                        <span class="es-wire-spec-v hp-muted">Recorded here, not sent. Return the money in Invoice Ninja.</span>
                     </div>
-                    <a href="{{ marketing_url('/invoiceninja') }}" class="es-wire-link mt-auto inline-flex items-center gap-1 text-sm font-semibold hover:underline">
+                    <a href="{{ marketing_url('/invoiceninja') }}" class="hp-link mt-auto inline-flex items-center gap-1 text-sm font-semibold hover:underline">
                         Invoice Ninja invoicing
                         <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                     </a>
                 </div>
 
-                <div class="es-wire-card es-wire-open flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile es-wire-open flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex flex-wrap items-center gap-3">
                         <span class="es-wire-stub" aria-hidden="true"></span>
-                        <h3 class="es-wire-ink text-xl font-bold">Not a wire</h3>
+                        <h3 class="hp-ink text-xl font-bold">Not a wire</h3>
                     </div>
-                    <p class="es-wire-muted mb-5 text-sm">Two of the payment options are deliberately not integrations, and it is better that you know which.</p>
+                    <p class="hp-muted mb-5 text-sm">Two of the payment options are deliberately not integrations, and it is better that you know which.</p>
                     <div class="es-wire-spec">
                         <span class="es-wire-spec-k">Cash</span>
-                        <span class="es-wire-spec-v es-wire-muted">The sale is recorded with your own payment instructions attached. Nothing is called, nothing confirms itself.</span>
+                        <span class="es-wire-spec-v hp-muted">The sale is recorded with your own payment instructions attached. Nothing is called, nothing confirms itself.</span>
                         <span class="es-wire-spec-k">Payment URL</span>
-                        <span class="es-wire-spec-v es-wire-muted">Send buyers to any link you already use. It is a signpost, not a connection, so you reconcile it yourself.</span>
+                        <span class="es-wire-spec-v hp-muted">Send buyers to any link you already use. It is a signpost, not a connection, so you reconcile it yourself.</span>
                     </div>
-                    <p class="es-wire-muted mt-auto pt-5 text-sm">Free registration with a capacity limit needs no payment port at all, works on every plan, and has no monthly ceiling on it.</p>
+                    <p class="hp-muted mt-auto pt-5 text-sm">Free registration with a capacity limit needs no payment port at all, works on every plan, and has no monthly ceiling on it.</p>
                 </div>
             </div>
 
-            <div class="es-wire-card mx-auto mt-6 max-w-4xl p-7" data-reveal="panel">
+            <div class="hp-tile mx-auto mt-6 max-w-4xl p-7" data-reveal="panel">
                 <div class="mb-4 flex flex-wrap items-center gap-2">
                     {{-- Separate chips, not one reading "06 · 07 · 08": .es-wire-port is a fixed 1.45rem
                          circle with no overflow, sized for the two characters every other row
@@ -1406,47 +1193,47 @@
                     <span class="es-wire-port" aria-hidden="true">{{ $portNo['paypal'] }}</span>
                     <span class="es-wire-port" aria-hidden="true">{{ $portNo['payfast'] }}</span>
                     <span class="es-wire-port" aria-hidden="true">{{ $portNo['razorpay'] }}</span>
-                    <h3 class="es-wire-ink text-lg font-bold">PayPal, Payfast and Razorpay</h3>
+                    <h3 class="hp-ink text-lg font-bold">PayPal, Payfast and Razorpay</h3>
                     <span class="es-wire-dir">both</span>
                     <span class="es-wire-plan es-wire-plan-pro">Pro</span>
                 </div>
-                <p class="es-wire-muted mb-5 text-sm">
+                <p class="hp-muted mb-5 text-sm">
                     Three more ports out to a buyer and back again, which come with Pro like the rest of the money ports. All three let a selfhost operator supply one account for the whole install, which an owner who connects their own keeps overriding.
                 </p>
                 <div class="es-wire-spec mb-5">
                     <span class="es-wire-spec-k">PayPal</span>
-                    <span class="es-wire-spec-v es-wire-muted">The buyer approves at PayPal and the payment is taken by a call we make on their return, so the ticket is issued there rather than waiting for a callback. It can join the multi-event cart; it cannot be used for installments. Refunds, full or partial, go back through PayPal.</span>
+                    <span class="es-wire-spec-v hp-muted">The buyer approves at PayPal and the payment is taken by a call we make on their return, so the ticket is issued there rather than waiting for a callback. It can join the multi-event cart; it cannot be used for installments. Refunds, full or partial, go back through PayPal.</span>
                     <span class="es-wire-spec-k">Payfast</span>
-                    <span class="es-wire-spec-v es-wire-muted">South African rand only, so it is offered on ZAR events and nowhere else, confirmed by an ITN callback. It can join neither the cart nor installments, and a refund is made in your Payfast dashboard.</span>
+                    <span class="es-wire-spec-v hp-muted">South African rand only, so it is offered on ZAR events and nowhere else, confirmed by an ITN callback. It can join neither the cart nor installments, and a refund is made in your Payfast dashboard.</span>
                     <span class="es-wire-spec-k">Razorpay</span>
-                    <span class="es-wire-spec-v es-wire-muted">Indian rupees (INR) only, so it is offered on INR events and nowhere else. The buyer pays by UPI, card, netbanking or wallet on a Razorpay payment link and the ticket is issued on their return, or by a webhook if they never come back. It can join the multi-event cart; it cannot be used for installments. Refunds, full or partial, go back through Razorpay.</span>
+                    <span class="es-wire-spec-v hp-muted">Indian rupees (INR) only, so it is offered on INR events and nowhere else. The buyer pays by UPI, card, netbanking or wallet on a Razorpay payment link and the ticket is issued on their return, or by a webhook if they never come back. It can join the multi-event cart; it cannot be used for installments. Refunds, full or partial, go back through Razorpay.</span>
                 </div>
-                <a href="{{ marketing_url('/paypal') }}" class="es-wire-link inline-flex items-center gap-1 text-sm font-semibold hover:underline">
+                <a href="{{ marketing_url('/paypal') }}" class="hp-link inline-flex items-center gap-1 text-sm font-semibold hover:underline">
                     PayPal payments
                     <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                 </a>
             </div>
 
-            <div id="eventbrite" class="es-wire-card mx-auto mt-6 max-w-4xl scroll-mt-24 p-7" data-reveal="panel">
+            <div id="eventbrite" class="hp-tile mx-auto mt-6 max-w-4xl scroll-mt-24 p-7" data-reveal="panel">
                 <div class="mb-4 flex flex-wrap items-center gap-2">
                     <span class="es-wire-port" aria-hidden="true">{{ $portNo['eventbrite'] }}</span>
-                    <h3 class="es-wire-ink text-lg font-bold">If the money currently lands at Eventbrite</h3>
+                    <h3 class="hp-ink text-lg font-bold">If the money currently lands at Eventbrite</h3>
                     <span class="es-wire-dir">in</span>
                     <span class="es-wire-plan es-wire-plan-pro">Pro</span>
                 </div>
-                <p class="es-wire-muted mb-5 text-sm">
+                <p class="hp-muted mb-5 text-sm">
                     There is one import port, and it points at Eventbrite. It runs when you press the button, not on a timer, so it is a move rather than a running sync.
                 </p>
                 <div class="es-wire-spec">
                     <span class="es-wire-spec-k">Credential</span>
-                    <span class="es-wire-spec-v es-wire-muted">An Eventbrite private token you paste in. It is used for that import and never stored.</span>
+                    <span class="es-wire-spec-v hp-muted">An Eventbrite private token you paste in. It is used for that import and never stored.</span>
                     <span class="es-wire-spec-k">What comes</span>
-                    <span class="es-wire-spec-v es-wire-muted">The events you tick, with their venues, images and ticket types, prices and quantities.</span>
+                    <span class="es-wire-spec-v hp-muted">The events you tick, with their venues, images and ticket types, prices and quantities.</span>
                     <span class="es-wire-spec-k">What does not</span>
-                    <span class="es-wire-spec-v es-wire-muted">Past orders and attendees. Sold tickets stay where they were sold, so run the two in parallel until the last one is scanned.</span>
+                    <span class="es-wire-spec-v hp-muted">Past orders and attendees. Sold tickets stay where they were sold, so run the two in parallel until the last one is scanned.</span>
                 </div>
-                <p class="es-wire-muted mt-5 text-sm">
-                    <a href="{{ marketing_url('/eventbrite-alternative') }}" class="es-wire-link font-semibold hover:underline">Event Schedule compared with Eventbrite</a>
+                <p class="hp-muted mt-5 text-sm">
+                    <a href="{{ marketing_url('/eventbrite-alternative') }}" class="hp-link font-semibold hover:underline">Event Schedule compared with Eventbrite</a>
                     goes through the rest of the move.
                 </p>
             </div>
@@ -1457,7 +1244,7 @@
     <!-- 8. The terminal block (fixed-dark band)                      -->
     <!-- ============================================================ -->
     <section id="block" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-wire-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 28% 28%, rgba(52, 211, 153, 0.12), rgba(52, 211, 153, 0) 60%); opacity: 0.5;"></div>
                 <div class="grid-overlay absolute inset-0 opacity-25"></div>
@@ -1465,10 +1252,9 @@
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-wire-corner mb-6" data-reveal aria-hidden="true"><span>08</span></div>
-                    <p class="es-wire-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The terminal block</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The terminal block</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Two spare terminals, <span class="es-wire-lit">for wires we did not build.</span>
+                        Two spare terminals, <span class="hp-lit">for wires we did not build.</span>
                     </h2>
                     <p class="mt-5 text-lg es-wire-onband-muted" data-reveal style="--reveal-delay: 0.15s;">
                         There is no Zapier app. Instead there is one wire out and one wire in, both general purpose, both documented, both on the Pro plan.
@@ -1476,7 +1262,7 @@
                 </div>
 
                 <div class="grid gap-6 lg:grid-cols-2" data-reveal-group="110">
-                    <div class="es-wire-card p-7" data-reveal="panel">
+                    <div class="hp-tile p-7" data-reveal="panel">
                         <div class="mb-4 flex flex-wrap items-center gap-2">
                             <span class="es-wire-port" aria-hidden="true">{{ $portNo['webhooks'] }}</span>
                             <span class="es-wire-dir">out</span>
@@ -1499,13 +1285,13 @@
                             <span class="es-wire-spec-k">Safety</span>
                             <span class="es-wire-spec-v es-wire-onband-muted">Private and reserved addresses are refused and redirects are not followed, so a webhook cannot be aimed inside the server.</span>
                         </div>
-                        <a href="{{ route('marketing.docs.developer.webhooks') }}" class="es-wire-lit mt-6 inline-flex items-center gap-1 text-sm font-semibold transition-all hover:gap-2">
+                        <a href="{{ route('marketing.docs.developer.webhooks') }}" class="hp-lit mt-6 inline-flex items-center gap-1 text-sm font-semibold transition-all hover:gap-2">
                             Webhook reference
                             <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
                     </div>
 
-                    <div class="es-wire-card p-7" data-reveal="panel">
+                    <div class="hp-tile p-7" data-reveal="panel">
                         <div class="mb-4 flex flex-wrap items-center gap-2">
                             <span class="es-wire-port" aria-hidden="true">{{ $portNo['api'] }}</span>
                             <span class="es-wire-dir">in</span>
@@ -1528,7 +1314,7 @@
                             <span class="es-wire-spec-k">Pairs with</span>
                             <span class="es-wire-spec-v es-wire-onband-muted">The webhook opposite: it tells you something happened, this reads or changes it.</span>
                         </div>
-                        <a href="{{ route('marketing.docs.developer.api') }}" class="es-wire-lit mt-6 inline-flex items-center gap-1 text-sm font-semibold transition-all hover:gap-2">
+                        <a href="{{ route('marketing.docs.developer.api') }}" class="hp-lit mt-6 inline-flex items-center gap-1 text-sm font-semibold transition-all hover:gap-2">
                             API reference
                             <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -1544,12 +1330,11 @@
     <section id="edges" class="scroll-mt-24 es-wire-rule border-t py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-wire-corner mb-6" data-reveal aria-hidden="true"><span>09</span></div>
-                <p class="es-wire-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Operator ports</p>
-                <h2 class="es-balance es-wire-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    {{ $edgeWord }} ports the site operator <span class="es-wire-accent">holds the key to.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Operator ports</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    {{ $edgeWord }} ports the site operator <span class="hp-accent">holds the key to.</span>
                 </h2>
-                <p class="es-wire-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     These {{ strtolower($edgeWord) }} need a credential that belongs to whoever runs the Event Schedule site, not to your schedule. If one of them is missing, that is why.
                 </p>
             </div>
@@ -1558,15 +1343,15 @@
                  count is odd, and the WhatsApp card spans the last row so no hole is left. --}}
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2" data-reveal-group="100">
                 @if ($pushLive)
-                <div id="web-push" class="es-wire-card flex scroll-mt-24 flex-col p-7" data-reveal="panel">
+                <div id="web-push" class="hp-tile flex scroll-mt-24 flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex flex-wrap items-center gap-2">
                         <span class="es-wire-port" aria-hidden="true">{{ $portNo['push'] }}</span>
                         <span class="es-wire-dir">out</span>
-                        <h3 class="es-wire-ink text-xl font-bold">Web push</h3>
+                        <h3 class="hp-ink text-xl font-bold">Web push</h3>
                         <span class="es-wire-plan es-wire-plan-pro">Pro</span>
                     </div>
-                    <p class="es-wire-muted mb-4 text-sm">The notification emails you already receive, repeated as browser and mobile push through OneSignal. On top of email, not instead of it.</p>
-                    <ul class="es-wire-muted mt-auto space-y-2 text-sm">
+                    <p class="hp-muted mb-4 text-sm">The notification emails you already receive, repeated as browser and mobile push through OneSignal. On top of email, not instead of it.</p>
+                    <ul class="hp-muted mt-auto space-y-2 text-sm">
                         <li class="es-wire-li">Per device: enable it on the phone and the laptop separately</li>
                         <li class="es-wire-li">Opt-in, and off until you turn it on</li>
                         <li class="es-wire-li">On iPhone and iPad, the site has to be on the home screen first</li>
@@ -1575,15 +1360,15 @@
                 @endif
 
                 @if ($stayLive)
-                <div id="accommodation-map" class="es-wire-card flex scroll-mt-24 flex-col p-7" data-reveal="panel">
+                <div id="accommodation-map" class="hp-tile flex scroll-mt-24 flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex flex-wrap items-center gap-2">
                         <span class="es-wire-port" aria-hidden="true">{{ $portNo['stay22'] }}</span>
                         <span class="es-wire-dir">out</span>
-                        <h3 class="es-wire-ink text-xl font-bold">Accommodation map</h3>
+                        <h3 class="hp-ink text-xl font-bold">Accommodation map</h3>
                         <span class="es-wire-plan">Free</span>
                     </div>
-                    <p class="es-wire-muted mb-4 text-sm">A Stay22 map of lodging near the venue on your public event pages, with the dates taken from the occurrence being viewed. Free on every plan, off by default.</p>
-                    <ul class="es-wire-muted mt-auto space-y-2 text-sm">
+                    <p class="hp-muted mb-4 text-sm">A Stay22 map of lodging near the venue on your public event pages, with the dates taken from the occurrence being viewed. Free on every plan, off by default.</p>
+                    <ul class="hp-muted mt-auto space-y-2 text-sm">
                         <li class="es-wire-li">Nothing is requested until the visitor consents or clicks</li>
                         <li class="es-wire-li">Suppressed for past events, embeds and password-gated pages</li>
                         <li class="es-wire-li">Add your own affiliate ID and the commission is yours</li>
@@ -1591,74 +1376,74 @@
                 </div>
                 @endif
 
-                <div class="es-wire-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-4 flex flex-wrap items-center gap-2">
                         <span class="es-wire-port" aria-hidden="true">{{ $portNo['meta'] }}</span>
                         <span class="es-wire-dir">out</span>
-                        <h3 class="es-wire-ink text-xl font-bold">Facebook and Instagram ads</h3>
+                        <h3 class="hp-ink text-xl font-bold">Facebook and Instagram ads</h3>
                         <span class="es-wire-plan es-wire-plan-pro">Pro</span>
                     </div>
-                    <p class="es-wire-muted mb-4 text-sm">Boosting turns an event into a Meta campaign. The ads run on the ad account belonging to whoever operates the site, so there is no Meta login for you to connect and no ad manager to learn.</p>
-                    <ul class="es-wire-muted space-y-2 text-sm">
+                    <p class="hp-muted mb-4 text-sm">Boosting turns an event into a Meta campaign. The ads run on the ad account belonging to whoever operates the site, so there is no Meta login for you to connect and no ad manager to learn.</p>
+                    <ul class="hp-muted space-y-2 text-sm">
                         <li class="es-wire-li">Facebook and Instagram feeds, Stories and Reels</li>
                         <li class="es-wire-li">Budget by the day or for the whole run, with your own audience</li>
                         <li class="es-wire-li">The boost is paid for here rather than to Meta</li>
                     </ul>
-                    <p class="es-wire-muted mt-auto pt-5 text-sm">
-                        <a href="{{ marketing_url('/features/boost') }}" class="es-wire-link font-semibold hover:underline">Event boosting</a>
+                    <p class="hp-muted mt-auto pt-5 text-sm">
+                        <a href="{{ marketing_url('/features/boost') }}" class="hp-link font-semibold hover:underline">Event boosting</a>
                     </p>
                 </div>
 
-                <div class="es-wire-card flex flex-col p-7{{ $pushLive xor $stayLive ? ' md:col-span-2' : '' }}" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7{{ $pushLive xor $stayLive ? ' md:col-span-2' : '' }}" data-reveal="panel">
                     <div class="mb-4 flex flex-wrap items-center gap-2">
                         <span class="es-wire-port" aria-hidden="true">{{ $portNo['whatsapp'] }}</span>
                         <span class="es-wire-dir">in</span>
-                        <h3 class="es-wire-ink text-xl font-bold">WhatsApp</h3>
+                        <h3 class="hp-ink text-xl font-bold">WhatsApp</h3>
                         <span class="es-wire-plan es-wire-plan-pro">Ent</span>
                     </div>
-                    <p class="es-wire-muted mb-4 text-sm">The one port where a message becomes an event. Send text or a photo of a flyer to the site's WhatsApp number and the event is created on your default schedule, with a reply carrying its link.</p>
-                    <ul class="es-wire-muted space-y-2 text-sm">
+                    <p class="hp-muted mb-4 text-sm">The one port where a message becomes an event. Send text or a photo of a flyer to the site's WhatsApp number and the event is created on your default schedule, with a reply carrying its link.</p>
+                    <ul class="hp-muted space-y-2 text-sm">
                         <li class="es-wire-li">Runs over the operator's Twilio account, on the Enterprise plan</li>
                         <li class="es-wire-li">Only a phone number verified on your own account can create anything</li>
                         <li class="es-wire-li">The flyer you sent becomes the event's image</li>
                     </ul>
-                    <p class="es-wire-muted mt-auto pt-5 text-sm">
-                        <a href="{{ route('marketing.docs.creating_events') }}#whatsapp" class="es-wire-link font-semibold hover:underline">Creating events over WhatsApp</a>
+                    <p class="hp-muted mt-auto pt-5 text-sm">
+                        <a href="{{ route('marketing.docs.creating_events') }}#whatsapp" class="hp-link font-semibold hover:underline">Creating events over WhatsApp</a>
                     </p>
                 </div>
             </div>
 
             @if ($walletLive)
-            <div id="google-wallet" class="es-wire-card mx-auto mt-6 max-w-4xl scroll-mt-24 p-7" data-reveal="panel">
+            <div id="google-wallet" class="hp-tile mx-auto mt-6 max-w-4xl scroll-mt-24 p-7" data-reveal="panel">
                 <div class="mb-4 flex flex-wrap items-center gap-2">
                     <span class="es-wire-port" aria-hidden="true">{{ $portNo['wallet'] }}</span>
                     <span class="es-wire-dir">out</span>
-                    <h3 class="es-wire-ink text-lg font-bold">{{ $walletTitle }}</h3>
+                    <h3 class="hp-ink text-lg font-bold">{{ $walletTitle }}</h3>
                     <span class="es-wire-plan">Free</span>
                 </div>
-                <p class="es-wire-muted mb-5 text-sm">
+                <p class="hp-muted mb-5 text-sm">
                     A convenience for the people holding your tickets. Buyers get {{ $walletButtons }} on their ticket page, their order page and the confirmation email, and the pass carries the same QR code as the ticket, so the free door scanner reads it like any other.
                 </p>
                 <div class="es-wire-spec">
                     <span class="es-wire-spec-k">Credential</span>
-                    <span class="es-wire-spec-v es-wire-muted">@if ($gWalletLive && $aWalletLive)A Google Wallet issuer account for Google's, an Apple Developer Program membership for Apple's, each belonging to the site operator. A wallet that is not set up shows no button and nothing is sent anywhere.@else{{ $gWalletLive ? 'A Google Wallet issuer account' : 'An Apple Developer Program membership' }}, belonging to the site operator.@endif</span>
+                    <span class="es-wire-spec-v hp-muted">@if ($gWalletLive && $aWalletLive)A Google Wallet issuer account for Google's, an Apple Developer Program membership for Apple's, each belonging to the site operator. A wallet that is not set up shows no button and nothing is sent anywhere.@else{{ $gWalletLive ? 'A Google Wallet issuer account' : 'An Apple Developer Program membership' }}, belonging to the site operator.@endif</span>
                     <span class="es-wire-spec-k">Trigger</span>
-                    <span class="es-wire-spec-v es-wire-muted">The buyer tapping the button. The pass is made then, never while a page or an email is being rendered.</span>
+                    <span class="es-wire-spec-v hp-muted">The buyer tapping the button. The pass is made then, never while a page or an email is being rendered.</span>
                     <span class="es-wire-spec-k">After saving</span>
-                    <span class="es-wire-spec-v es-wire-muted">The pass is a snapshot. A cancelled or refunded ticket stays on the phone but is refused at the door, because the scanner checks the live sale.</span>
+                    <span class="es-wire-spec-v hp-muted">The pass is a snapshot. A cancelled or refunded ticket stays on the phone but is refused at the door, because the scanner checks the live sale.</span>
                 </div>
-                <p class="es-wire-muted mt-5 text-sm">
-                    <a href="{{ route('marketing.docs.tickets') }}#wallet-passes" class="es-wire-link font-semibold hover:underline">Wallet passes in the user guide</a>
+                <p class="hp-muted mt-5 text-sm">
+                    <a href="{{ route('marketing.docs.tickets') }}#wallet-passes" class="hp-link font-semibold hover:underline">Wallet passes in the user guide</a>
                 </p>
             </div>
             @endif
 
-            <div class="es-wire-card mx-auto mt-6 max-w-4xl p-7" data-reveal="panel">
-                <p class="es-wire-tag mb-4">Or hold the keys yourself</p>
-                <h3 class="es-wire-ink mb-3 text-lg font-bold">Selfhosting? You are the operator</h3>
-                <p class="es-wire-muted mb-4 text-sm">Run your own install and {{ $pushLive && $stayLive && $walletLive ? 'all five of those keys are' : 'every operator key, web push, the accommodation map and wallet passes included, is' }} yours to add, alongside your own Google, Microsoft and Stripe credentials. Every port in the register is on, because a selfhosted install resolves to the top tier. An install that is not eventschedule.com can also share its public events with the eventschedule.com listings, which an admin switches on and each schedule's team then chooses to join.</p>
-                <p class="es-wire-muted text-sm">
-                    <a href="{{ route('marketing.docs.selfhost.installation') }}" class="es-wire-link font-semibold hover:underline">Selfhost installation guide</a>
+            <div class="hp-tile mx-auto mt-6 max-w-4xl p-7" data-reveal="panel">
+                <p class="hp-label mb-4">Or hold the keys yourself</p>
+                <h3 class="hp-ink mb-3 text-lg font-bold">Selfhosting? You are the operator</h3>
+                <p class="hp-muted mb-4 text-sm">Run your own install and {{ $pushLive && $stayLive && $walletLive ? 'all five of those keys are' : 'every operator key, web push, the accommodation map and wallet passes included, is' }} yours to add, alongside your own Google, Microsoft and Stripe credentials. Every port in the register is on, because a selfhosted install resolves to the top tier. An install that is not eventschedule.com can also share its public events with the eventschedule.com listings, which an admin switches on and each schedule's team then chooses to join.</p>
+                <p class="hp-muted text-sm">
+                    <a href="{{ route('marketing.docs.selfhost.installation') }}" class="hp-link font-semibold hover:underline">Selfhost installation guide</a>
                 </p>
             </div>
         </div>
@@ -1675,42 +1460,41 @@
     <section id="partners" class="scroll-mt-24 es-wire-rule border-t py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-wire-corner mb-6" data-reveal aria-hidden="true"><span>10</span></div>
-                <p class="es-wire-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Partner apps</p>
-                <h2 class="es-balance es-wire-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Apps that plug in <span class="es-wire-accent">from the other end.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Partner apps</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Apps that plug in <span class="hp-accent">from the other end.</span>
                 </h2>
-                <p class="es-wire-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Not a port of ours, so not one of the {{ $portWord }}: an app on the far side of the wire, which reads your schedule and books into it.
                 </p>
             </div>
 
-            <div class="es-wire-card p-7 sm:p-9" data-reveal="panel">
+            <div class="hp-tile p-7 sm:p-9" data-reveal="panel">
                 <div class="mb-5 flex flex-wrap items-center gap-3">
                     @include('marketing.partials.integration-logo', ['name' => 'stackapella', 'class' => 'h-9 w-9 shrink-0'])
-                    <h3 class="es-wire-ink text-xl font-bold">Stackapella</h3>
+                    <h3 class="hp-ink text-xl font-bold">Stackapella</h3>
                     <span class="es-wire-dir">both</span>
                     <span class="es-wire-dir">being built</span>
                 </div>
-                <p class="es-wire-muted mb-6 text-sm">
+                <p class="hp-muted mb-6 text-sm">
                     A web app where singers learn their part from a guide voice and record every part of a song in time. Voice teachers and choirs can use the two side by side today: the lessons, rehearsals and concerts here, the practice there. The connection being built puts them together.
                 </p>
                 <div class="es-wire-spec mb-6">
                     <span class="es-wire-spec-k">Connecting</span>
-                    <span class="es-wire-spec-v es-wire-muted">From Stackapella's settings: sign in to Event Schedule, approve, pick a schedule. A selfhosted install connects with an API key and its address.</span>
+                    <span class="es-wire-spec-v hp-muted">From Stackapella's settings: sign in to Event Schedule, approve, pick a schedule. A selfhosted install connects with an API key and its address.</span>
                     <span class="es-wire-spec-k">Lessons</span>
-                    <span class="es-wire-spec-v es-wire-muted">Singers book your appointment types from inside Stackapella, at the times your hours leave open, and a move or a cancel in either app reaches the other.</span>
+                    <span class="es-wire-spec-v hp-muted">Singers book your appointment types from inside Stackapella, at the times your hours leave open, and a move or a cancel in either app reaches the other.</span>
                     <span class="es-wire-spec-k">Choirs</span>
-                    <span class="es-wire-spec-v es-wire-muted">A Stackapella choir group shows your next rehearsals and concerts with what to practise, and the songs appear on the event page.</span>
+                    <span class="es-wire-spec-v hp-muted">A Stackapella choir group shows your next rehearsals and concerts with what to practise, and the songs appear on the event page.</span>
                     <span class="es-wire-spec-k">Stays here</span>
-                    <span class="es-wire-spec-v es-wire-muted">Your hours, buffers, calendar sync, reminders and public pages. Stackapella reads them and keeps no second copy.</span>
+                    <span class="es-wire-spec-v hp-muted">Your hours, buffers, calendar sync, reminders and public pages. Stackapella reads them and keeps no second copy.</span>
                 </div>
                 <div class="flex flex-wrap gap-x-6 gap-y-2">
-                    <a href="{{ marketing_url('/stackapella') }}" class="es-wire-link inline-flex items-center gap-1 text-sm font-semibold hover:underline">
+                    <a href="{{ marketing_url('/stackapella') }}" class="hp-link inline-flex items-center gap-1 text-sm font-semibold hover:underline">
                         Event Schedule and Stackapella
                         <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                     </a>
-                    <a href="https://stackapella.com/?ref=eventschedule" target="_blank" rel="noopener" class="es-wire-link inline-flex items-center gap-1 text-sm font-semibold hover:underline">
+                    <a href="https://stackapella.com/?ref=eventschedule" target="_blank" rel="noopener" class="hp-link inline-flex items-center gap-1 text-sm font-semibold hover:underline">
                         stackapella.com
                         <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
                     </a>
@@ -1725,53 +1509,52 @@
     <section id="open" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-wire-corner mb-6" data-reveal aria-hidden="true"><span>11</span></div>
-                <p class="es-wire-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Unterminated</p>
-                <h2 class="es-balance es-wire-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Ports that <span class="es-wire-accent">are not there.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Unterminated</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Ports that <span class="hp-accent">are not there.</span>
                 </h2>
-                <p class="es-wire-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     You came here to find out whether this fits your stack. That answer is worth as much when it is no, so here are the four gaps people hit.
                 </p>
             </div>
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2" data-reveal-group="90">
-                <div class="es-wire-card es-wire-open p-7" data-reveal="panel">
+                <div class="hp-tile es-wire-open p-7" data-reveal="panel">
                     <div class="mb-4 flex items-center gap-3">
                         <span class="es-wire-stub" aria-hidden="true"></span>
-                        <h3 class="es-wire-ink text-lg font-bold">No streaming-platform integrations</h3>
+                        <h3 class="hp-ink text-lg font-bold">No streaming-platform integrations</h3>
                     </div>
-                    <p class="es-wire-muted text-sm">
+                    <p class="hp-muted text-sm">
                         An online event carries one link field. Mark the event as online and paste the URL to wherever you are streaming, whether that is Zoom, Meet, YouTube or something else entirely. Nothing is created for you and nothing is read back.@if ($outlookLive) The single exception is Outlook: turn on Teams meetings and the join link is written into that same field for events with no venue.@endif
                     </p>
                 </div>
 
-                <div class="es-wire-card es-wire-open p-7" data-reveal="panel">
+                <div class="hp-tile es-wire-open p-7" data-reveal="panel">
                     <div class="mb-4 flex items-center gap-3">
                         <span class="es-wire-stub" aria-hidden="true"></span>
-                        <h3 class="es-wire-ink text-lg font-bold">No Zapier or Make app</h3>
+                        <h3 class="hp-ink text-lg font-bold">No Zapier or Make app</h3>
                     </div>
-                    <p class="es-wire-muted text-sm">
+                    <p class="hp-muted text-sm">
                         There is no listing in either directory. The general-purpose route is the terminal block above: a signed webhook out on fourteen event types, and the REST API in. Both accept a plain HTTP client, so an automation tool that can POST and receive JSON can be wired up without a connector.
                     </p>
                 </div>
 
-                <div class="es-wire-card es-wire-open p-7" data-reveal="panel">
+                <div class="hp-tile es-wire-open p-7" data-reveal="panel">
                     <div class="mb-4 flex items-center gap-3">
                         <span class="es-wire-stub" aria-hidden="true"></span>
-                        <h3 class="es-wire-ink text-lg font-bold">No accounting or CRM sync</h3>
+                        <h3 class="hp-ink text-lg font-bold">No accounting or CRM sync</h3>
                     </div>
-                    <p class="es-wire-muted text-sm">
+                    <p class="hp-muted text-sm">
                         Invoice Ninja is the only invoicing wire, and there is nothing that pushes sales into a ledger or contacts into a CRM. What exists instead is a Pro sales export to CSV, including the answers to any custom questions, plus the sale webhooks if you would rather have the data arrive as it happens.
                     </p>
                 </div>
 
-                <div class="es-wire-card es-wire-open p-7" data-reveal="panel">
+                <div class="hp-tile es-wire-open p-7" data-reveal="panel">
                     <div class="mb-4 flex items-center gap-3">
                         <span class="es-wire-stub" aria-hidden="true"></span>
-                        <h3 class="es-wire-ink text-lg font-bold">No conflict detection</h3>
+                        <h3 class="hp-ink text-lg font-bold">No conflict detection</h3>
                     </div>
-                    <p class="es-wire-muted text-sm">
+                    <p class="hp-muted text-sm">
                         Two-way sync copies events between calendars. It does not compare them, and nothing on this page will warn you that you have accepted two things at the same hour. If a clash matters, the calendar you already read every morning is still the place you will spot it.
                     </p>
                 </div>
@@ -1789,24 +1572,23 @@
     <section id="faq" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <div class="es-wire-corner mb-6" data-reveal aria-hidden="true"><span>12</span></div>
-                <h2 class="es-balance es-wire-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-wire-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     What people ask before they wire anything up.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-wire-hover es-wire-card group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-wire-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-wire-accent es-wire-mono flex-none text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-wire-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-wire-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-lift hp-tile group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent es-wire-mono flex-none text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-wire-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1820,28 +1602,28 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-wire-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                 </div>
                 <div class="relative z-10">
-                    <p class="es-wire-tag mb-4">Free forever</p>
+                    <p class="hp-label mb-4">Free forever</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        Pick a port. <span class="es-wire-lit">Wire it up.</span>
+                        Pick a port. <span class="hp-lit">Wire it up.</span>
                     </h2>
-                    <p class="mx-auto mb-10 max-w-2xl text-lg es-wire-onband-muted">
+                    <p class="mx-auto mb-10 max-w-2xl text-lg hp-muted">
                         Calendar sync{{ $stayLive ? ', the accommodation map' : '' }} and free registration with no ceiling on it are free forever. {{ plan_price($proMonthly) }} a month buys paid ticket sales and adds webhooks, the API{{ $pushLive ? ', push' : '' }} and the imports. Nothing is taken from the door on any plan.
                     </p>
 
                     {{-- The last port on the panel is the reader's own, and it is the only
                          one still dashed. The field below is what terminates it. --}}
-                    <div class="es-wire-bezel mx-auto mb-6 max-w-sm text-start" aria-hidden="true">
+                    <div class="es-wire-bezel mx-auto mb-6 max-w-sm text-start hp-on-dark" aria-hidden="true">
                         <span class="es-wire-screw" style="top: 0.5rem; left: 0.5rem;"></span>
                         <span class="es-wire-screw" style="top: 0.5rem; right: 0.5rem;"></span>
                         <span class="es-wire-screw" style="bottom: 0.5rem; left: 0.5rem;"></span>
                         <span class="es-wire-screw" style="bottom: 0.5rem; right: 0.5rem;"></span>
                         <div class="mb-1.5 flex items-baseline justify-between gap-3 px-1">
-                            <p class="es-wire-tag">Port {{ $portCount + 1 }}</p>
+                            <p class="hp-label">Port {{ $portCount + 1 }}</p>
                             <p class="es-wire-dir">open</p>
                         </div>
                         <div class="es-wire-bar mb-1"></div>
@@ -1860,9 +1642,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-4 sm:px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-base font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0">
-                            <span class="shrink-0 select-none font-mono text-sm es-wire-onband-muted sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-wire-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 Start for free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1873,26 +1655,13 @@
                         </a>
                     </div>
 
-                    <p class="mt-6 text-sm es-wire-onband-muted">No credit card required</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3 es-wire-tip dark:border-white/10 dark:text-gray-300">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <script src="{{ asset('vendor/canvas-confetti/confetti.browser.min.js') }}" {!! nonce_attr() !!} defer></script>

@@ -18,92 +18,8 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Check-in "The Head Count" styles.
-
-           CONCEPT: THE ONE NUMBER SOMEBODY IS WATCHING. Every other
-           reporting surface in the product is READ, once, afterwards.
-           This is the only one that is WATCHED - it refreshes itself
-           every ten seconds while you stand at the door - and the thing
-           being watched is a single figure going up against a known
-           total. So the page is that figure, at the size it deserves,
-           and everything else on the page is subordinate to it.
-
-           WHY NOT A DOOR, A TURNSTILE OR A CLICKER. All three are
-           taken, and all three are about ADMITTING one person.
-           /features/ticketing owns "The Turnstile", /for-nightclubs owns
-           "The Door" together with the clicker and the rope. The
-           dashboard is not the act of admitting anyone; it is the count
-           that results, which is why the object here is the SCREEN on
-           the desk rather than the doorway in front of it.
-
-           DELIBERATELY NOT a dashboard of panels: /features/analytics
-           owns "The Dashboard" and is the after-the-fact read. The
-           distinction is load-bearing and the page says it out loud.
-
-           THE SCREEN IS A PHYSICAL OBJECT, so .es-head-screen is FIXED
-           dark in both colour modes - a door tablet at eight in the
-           evening is dark whatever the reader's theme. Only the room
-           around it changes.
-
-           COLOUR: ONE HUE ON THE WHOLE PAGE, and it is the brand's.
-           Every other hue in the /features/* family is spent -
-           analytics emerald, ticketing sky, newsletters cyan, boost and
-           custom-fields orange, gift-cards / embed-tickets /
-           allocated-seating blue, passes teal - and violet is banned.
-           Rather than force a ninth, the identity here is the NUMBER
-           and an achromatic ops surface. State is carried by SHAPE and
-           VALUE (filled bar versus outline, solid versus dashed), never
-           by a second colour, so it survives a mono screen and a
-           colour-blind reader.
-
-           Measured against the grounds this page actually paints:
-             light ground #f3f4f6: ink #0f1115 17.17, muted #4b5563 6.87,
-                                   accent #1e40af 7.93
-             dark ground  #0c0e12: ink #e9eaee 16.07, muted #9aa1ad 7.43,
-                                   accent #93c5fd 10.71
-             screen #15181d (fixed): ink #e8eaed 14.76, muted #8f97a3 6.04,
-                                   accent #93c5fd 9.87
-           text-gray-500 is never used - #6b7280 measures 4.5 exactly on
-           this ground, with no headroom. Use .es-head-muted.
-           ============================================================== */
-
-        .es-head-page { background-color: #f3f4f6; color: #0f1115; }
-        .dark .es-head-page { background-color: #0c0e12; color: #e9eaee; }
-
-        .es-head-ink { color: #0f1115; }
-        .dark .es-head-ink { color: #e9eaee; }
-        .es-head-muted { color: #4b5563; }
-        .dark .es-head-muted { color: #9aa1ad; }
-        .es-head-accent { color: #1e40af; }
-        .dark .es-head-accent { color: #93c5fd; }
-
         .es-head-rule { border-top: 1px solid rgba(15, 17, 21, 0.09); }
         .dark .es-head-rule { border-top-color: rgba(233, 234, 238, 0.10); }
-
-        .es-head-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #1e40af;
-        }
-        .dark .es-head-tag { color: #93c5fd; }
-
-        .es-head-mark {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.75rem;
-            height: 2.75rem;
-            border-radius: 0.75rem;
-            border: 1.5px solid rgba(30, 64, 175, 0.35);
-            font-size: 0.8125rem;
-            font-weight: 800;
-            color: #1e40af;
-        }
-        .dark .es-head-mark { border-color: rgba(147, 197, 253, 0.35); color: #93c5fd; }
 
         .es-head-panel {
             background-color: #ffffff;
@@ -125,7 +41,7 @@
         }
         .es-head-screen-ink { color: #e8eaed; }
         .es-head-screen-muted { color: #8f97a3; }
-        .es-head-screen-accent { color: #93c5fd; }
+        .es-head-screen-accent { color: #95b3ff; }
         .es-head-screen-rule { border-top: 1px solid rgba(255, 255, 255, 0.09); }
 
         /* Tabular figures so the count cannot jiggle as it changes - the one
@@ -151,7 +67,7 @@
             top: 0;
             bottom: 0;
             border-radius: 9999px;
-            background-color: #93c5fd;
+            background-color: #95b3ff;
             transform-origin: left;
         }
         [dir="rtl"] .es-head-fill { transform-origin: right; }
@@ -159,42 +75,9 @@
            no-JS and reduced-motion rest FULL rather than empty. */
         .es-head-fill { transition: transform 1s ease; }
         html.es-anim [data-reveal]:not(.is-revealed) .es-head-fill { transform: scaleX(0); }
-
-        .es-head-band { background-color: #0f1318; }
-        .es-head-band-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #93c5fd;
-        }
-        .es-head-band-grad {
-            background-image: linear-gradient(90deg, #93c5fd, #7dd3fc);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
-        /* Shared classes carry their own .dark rules in marketing.css and would
-           otherwise change inside a band that has none. */
-        .es-head-band .grid-overlay { background-image:
-            linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px); }
-        .es-head-band .es-claim:focus-within { border-color: rgba(147, 197, 253, 0.55); }
-
-        /* marketing.css:248 only rings a.feature-card|bento-card|persona-card. */
-        #es-head-page a:focus-visible,
-        #es-head-page summary:focus-visible,
-        #es-head-page button:focus-visible {
-            outline: 2px solid #1e40af;
-            outline-offset: 2px;
-        }
-        .dark #es-head-page a:focus-visible,
-        .dark #es-head-page summary:focus-visible,
-        .dark #es-head-page button:focus-visible { outline-color: #93c5fd; }
     </style>
 
-    <div id="es-head-page" class="es-head-page">
+    <div>
 
         <!-- ============================================================ -->
         <!-- 1. Hero: the answer, and the screen                          -->
@@ -203,22 +86,22 @@
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="grid items-center gap-12 lg:grid-cols-2">
                     <div>
-                        <h1 class="es-balance es-head-ink text-4xl font-black tracking-tight md:text-6xl" data-reveal style="--reveal-delay: 0.05s;">
-                            <x-marketing.hero-eyebrow class="block es-head-tag mb-4">Event check-in app &middot; QR code check-in, free on every plan</x-marketing.hero-eyebrow>
-                            Scan tickets on any phone. <span class="es-head-accent">Know how many are in.</span>
+                        <h1 class="es-balance hp-ink text-4xl font-black tracking-tight md:text-6xl" data-reveal style="--reveal-delay: 0.05s;">
+                            <x-marketing.hero-eyebrow class="block hp-label mb-4">Event check-in app &middot; QR code check-in, free on every plan</x-marketing.hero-eyebrow>
+                            Scan tickets on any phone. <span class="hp-accent">Know how many are in.</span>
                         </h1>
-                        <p class="es-head-muted mt-6 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                        <p class="hp-muted mt-6 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                             Every ticket and every free registration carries a QR code. At the door, a phone's browser reads it, asks whether the order is paid, for tonight and not used yet, and answers in green, amber or red. One scan admits the whole order. There is no app to install and no scanner to rent.
                         </p>
                         <div class="mt-8 flex flex-wrap gap-3" data-reveal style="--reveal-delay: 0.15s;">
-                            <a href="{{ app_url('/sign_up') }}" class="inline-flex items-center gap-2 rounded-xl bg-[#1e40af] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#1b3894]">
+                            <a href="{{ app_url('/sign_up') }}" class="inline-flex items-center gap-2 rounded-xl bg-[#1f50dc] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#1b3894]">
                                 Start for free
                             </a>
-                            <a href="#door" class="es-head-ink inline-flex items-center gap-2 rounded-xl border border-gray-300 px-6 py-3 font-semibold transition-colors hover:border-[#1e40af] dark:border-white/15">
+                            <a href="#door" class="hp-ink inline-flex items-center gap-2 rounded-xl border border-gray-300 px-6 py-3 font-semibold transition-colors hover:border-[#1f50dc] dark:border-white/15">
                                 How to run the door
                             </a>
                         </div>
-                        <p class="es-head-muted mt-4 text-sm" data-reveal style="--reveal-delay: 0.2s;">
+                        <p class="hp-muted mt-4 text-sm" data-reveal style="--reveal-delay: 0.2s;">
                             Scanning is free on every plan, Free included. The live count beside it is Pro.
                         </p>
                     </div>
@@ -270,12 +153,11 @@
         <section id="how-it-works" class="es-head-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-head-mark mb-6" data-reveal aria-hidden="true"><span>01</span></div>
-                    <p class="es-head-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">How QR ticket check-in works</p>
-                    <h2 class="es-balance es-head-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        The code is a key. <span class="es-head-accent">The record is the lock.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">How QR ticket check-in works</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        The code is a key. <span class="hp-accent">The record is the lock.</span>
                     </h2>
-                    <p class="es-head-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         A QR code on a ticket is only a long, unguessable address. It does not know whether it has been used. What keeps a door honest is the record of the first scan, kept in one place, that every scanning phone asks.
                     </p>
                 </div>
@@ -291,17 +173,17 @@
                 <ol class="grid gap-4 md:grid-cols-2" data-reveal-group="90">
                     @foreach ($checkinSteps as [$stepNo, $stepTitle, $stepBody])
                         <li class="es-head-panel flex flex-col p-6" data-reveal="panel">
-                            <p class="es-head-tag mb-3">Step {{ $stepNo }}</p>
-                            <h3 class="es-head-ink text-lg font-bold">{{ $stepTitle }}</h3>
-                            <p class="es-head-muted mt-2 text-sm leading-relaxed">{{ $stepBody }}</p>
+                            <p class="hp-label mb-3">Step {{ $stepNo }}</p>
+                            <h3 class="hp-ink text-lg font-bold">{{ $stepTitle }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $stepBody }}</p>
                         </li>
                     @endforeach
                 </ol>
 
                 <div class="es-head-panel mt-8 p-6 sm:p-8" data-reveal="panel">
-                    <h3 class="es-head-ink text-lg font-bold">Why a screenshot cannot get two people in</h3>
-                    <p class="es-head-muted mt-2 text-sm leading-relaxed">
-                        A screenshot of a code is the code, so there is no point trying to stop people taking one, and every reason to let them: a screenshot opens with no signal and no hunting through email. What stops a forwarded screenshot is the check in step 3. The first scan admits the order; the second says <span class="es-head-ink font-semibold">Already checked in</span> and the time it first came through. That only works if every phone asks the same record, which is why a door scanner that checks codes against a list stored on each phone can be beaten by two friends at two doors.
+                    <h3 class="hp-ink text-lg font-bold">Why a screenshot cannot get two people in</h3>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
+                        A screenshot of a code is the code, so there is no point trying to stop people taking one, and every reason to let them: a screenshot opens with no signal and no hunting through email. What stops a forwarded screenshot is the check in step 3. The first scan admits the order; the second says <span class="hp-ink font-semibold">Already checked in</span> and the time it first came through. That only works if every phone asks the same record, which is why a door scanner that checks codes against a list stored on each phone can be beaten by two friends at two doors.
                     </p>
                 </div>
             </div>
@@ -325,34 +207,33 @@
         <section id="door" class="es-head-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-head-mark mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                    <p class="es-head-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Staffing the door</p>
-                    <h2 class="es-balance es-head-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        How many scanners <span class="es-head-accent">does the door need?</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Staffing the door</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        How many scanners <span class="hp-accent">does the door need?</span>
                     </h2>
-                    <p class="es-head-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         The total number of guests matters less than how many arrive at once. Nobody queues at 18:00 for a 20:00 show; half the room turns up in the last half hour. Size the door for that half hour.
                     </p>
                 </div>
 
                 <div class="grid gap-4 lg:grid-cols-5" data-reveal-group="90">
                     <div class="es-head-panel flex flex-col p-6 lg:col-span-2" data-reveal="panel">
-                        <p class="es-head-tag mb-3">The rule of thumb</p>
-                        <p class="es-head-figure es-head-ink text-3xl font-black">guests &divide; 450</p>
-                        <p class="es-head-muted mt-2 text-sm leading-relaxed">
+                        <p class="hp-label mb-3">The rule of thumb</p>
+                        <p class="es-head-figure hp-ink text-3xl font-black">guests &divide; 450</p>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             rounded up, is how many scanning lanes the peak needs. Then add one, for the phone that dies, the guest who cannot find the email, and the break somebody will need.
                         </p>
                         <div class="es-head-rule mt-5 pt-5">
-                            <p class="es-head-ink text-sm font-semibold">Where 450 comes from</p>
-                            <ul class="es-head-muted mt-2 space-y-1.5 text-sm leading-relaxed">
+                            <p class="hp-ink text-sm font-semibold">Where 450 comes from</p>
+                            <ul class="hp-muted mt-2 space-y-1.5 text-sm leading-relaxed">
                                 <li>Half the guests arrive in the busiest 30 minutes, so the peak is guests &divide; 60 a minute.</li>
                                 <li>One lane clears a guest about every 8 seconds, from stepping up to walking in: 7.5 a minute.</li>
                                 <li>(guests &divide; 60) &divide; 7.5 = guests &divide; 450.</li>
                             </ul>
                         </div>
                         <div class="es-head-rule mt-auto pt-5">
-                            <p class="es-head-ink text-sm font-semibold">Put your own numbers in</p>
-                            <p class="es-head-muted mt-2 text-sm leading-relaxed">
+                            <p class="hp-ink text-sm font-semibold">Put your own numbers in</p>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">
                                 lanes = guests &times; share arriving in the peak half hour &times; seconds a guest &divide; 1,800. A show with a hard start where 70% arrive at once is guests &divide; 320. Time the first ten guests at your next door and use what you saw.
                             </p>
                         </div>
@@ -360,9 +241,9 @@
 
                     <div class="es-head-panel flex flex-col overflow-x-auto p-6 lg:col-span-3" data-reveal="panel">
                         <table class="w-full text-left text-sm">
-                            <caption class="es-head-muted mb-4 text-left text-sm">Lanes at the peak, worked with the rule of thumb. A rough guide, not a measurement.</caption>
+                            <caption class="hp-muted mb-4 text-left text-sm">Lanes at the peak, worked with the rule of thumb. A rough guide, not a measurement.</caption>
                             <thead>
-                                <tr class="es-head-ink">
+                                <tr class="hp-ink">
                                     <th scope="col" class="pb-3 pe-3 font-semibold">Guests</th>
                                     <th scope="col" class="pb-3 pe-3 font-semibold">Arriving a minute at the peak</th>
                                     <th scope="col" class="pb-3 pe-3 font-semibold">Lanes busy</th>
@@ -372,15 +253,15 @@
                             <tbody>
                                 @foreach ($laneRows as [$laneGuests, $lanePerMinute, $laneLoad, $laneLanes, $laneStaff])
                                     <tr class="es-head-rule">
-                                        <td class="es-head-figure es-head-ink py-3 pe-3 font-semibold">{{ number_format($laneGuests) }}</td>
-                                        <td class="es-head-figure es-head-muted py-3 pe-3">{{ $lanePerMinute }}</td>
-                                        <td class="es-head-figure es-head-muted py-3 pe-3">{{ $laneLoad }} &rarr; {{ $laneLanes }}</td>
-                                        <td class="es-head-figure es-head-accent py-3 font-bold">{{ $laneStaff }}</td>
+                                        <td class="es-head-figure hp-ink py-3 pe-3 font-semibold">{{ number_format($laneGuests) }}</td>
+                                        <td class="es-head-figure hp-muted py-3 pe-3">{{ $lanePerMinute }}</td>
+                                        <td class="es-head-figure hp-muted py-3 pe-3">{{ $laneLoad }} &rarr; {{ $laneLanes }}</td>
+                                        <td class="es-head-figure hp-accent py-3 font-bold">{{ $laneStaff }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
-                        <p class="es-head-muted mt-auto pt-5 text-sm leading-relaxed">
+                        <p class="hp-muted mt-auto pt-5 text-sm leading-relaxed">
                             Two things move it in your favour. One scan admits a whole order, so a door of couples and groups clears faster than one guest per scan. And scanning is rarely the slowest step: if there is a bag check, an ID check or a coat rail at the same table, time that instead, because the scanner will be waiting on it.
                         </p>
                     </div>
@@ -406,12 +287,11 @@
         <section id="checklist" class="es-head-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-head-mark mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                    <p class="es-head-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Before the doors open</p>
-                    <h2 class="es-balance es-head-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Eight checks, <span class="es-head-accent">an hour before.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Before the doors open</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Eight checks, <span class="hp-accent">an hour before.</span>
                     </h2>
-                    <p class="es-head-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Most bad doors are decided before the first guest arrives: a phone at 20%, a scanner set to last week's event, a basement with no signal. None of it takes more than a few minutes to catch.
                     </p>
                 </div>
@@ -419,10 +299,10 @@
                 <ol class="grid gap-4 md:grid-cols-2" data-reveal-group="70">
                     @foreach ($doorChecklist as $i => [$checkTitle, $checkBody])
                         <li class="es-head-panel flex gap-4 p-6" data-reveal="panel">
-                            <span class="es-head-figure es-head-accent shrink-0 text-lg font-black" aria-hidden="true">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="es-head-figure hp-accent shrink-0 text-lg font-black" aria-hidden="true">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
                             <div>
-                                <h3 class="es-head-ink text-base font-bold">{{ $checkTitle }}</h3>
-                                <p class="es-head-muted mt-1.5 text-sm leading-relaxed">{{ $checkBody }}</p>
+                                <h3 class="hp-ink text-base font-bold">{{ $checkTitle }}</h3>
+                                <p class="hp-muted mt-1.5 text-sm leading-relaxed">{{ $checkBody }}</p>
                             </div>
                         </li>
                     @endforeach
@@ -476,12 +356,11 @@
         <section id="awkward-cases" class="es-head-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-head-mark mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                    <p class="es-head-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">At the door</p>
-                    <h2 class="es-balance es-head-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        The six awkward ones, <span class="es-head-accent">and what to do.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">At the door</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        The six awkward ones, <span class="hp-accent">and what to do.</span>
                     </h2>
-                    <p class="es-head-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Most guests are a green and a smile. The queue is made by the rest, so it pays to know the answer before somebody is standing in front of you.
                     </p>
                 </div>
@@ -489,18 +368,18 @@
                 <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="80">
                     @foreach ($doorCases as $case)
                         <div class="es-head-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-head-ink text-lg font-bold">{{ $case['title'] }}</h3>
-                            <p class="es-head-muted mt-2 text-sm leading-relaxed">{{ $case['what'] }}</p>
-                            <p class="es-head-ink mt-3 text-sm leading-relaxed"><span class="font-semibold">What to do.</span> {{ $case['do'] }}</p>
+                            <h3 class="hp-ink text-lg font-bold">{{ $case['title'] }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $case['what'] }}</p>
+                            <p class="hp-ink mt-3 text-sm leading-relaxed"><span class="font-semibold">What to do.</span> {{ $case['do'] }}</p>
                             <div class="es-head-rule mt-auto pt-4">
-                                <p class="es-head-tag mb-1.5">The scanner shows</p>
-                                <p class="es-head-muted text-sm leading-relaxed">{{ $case['shows'] }}</p>
+                                <p class="hp-label mb-1.5">The scanner shows</p>
+                                <p class="hp-muted text-sm leading-relaxed">{{ $case['shows'] }}</p>
                             </div>
                         </div>
                     @endforeach
                 </div>
 
-                <p class="es-head-muted mt-8 text-center text-sm">
+                <p class="hp-muted mt-8 text-center text-sm">
                     Every answer the scanner can give, and what it means, is in the guide:
                     <x-link href="{{ marketing_url('/docs/tickets') }}#scan-results" class="text-blue-800 dark:text-blue-300">what the scanner shows</x-link>.
                 </p>
@@ -513,20 +392,19 @@
         <section id="signal" class="es-head-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-head-mark mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                    <p class="es-head-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The two questions everyone asks</p>
-                    <h2 class="es-balance es-head-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        No signal, <span class="es-head-accent">and volunteers on the door.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The two questions everyone asks</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        No signal, <span class="hp-accent">and volunteers on the door.</span>
                     </h2>
                 </div>
 
                 <div class="grid gap-4 md:grid-cols-2" data-reveal-group="90">
                     <div class="es-head-panel flex flex-col p-6 sm:p-8" data-reveal="panel">
-                        <h3 class="es-head-ink text-lg font-bold">When the venue has no signal</h3>
-                        <p class="es-head-muted mt-2 text-sm leading-relaxed">
-                            Each scan is checked against one shared record, which is what lets three phones on three doors agree that a code has been used. The price of that is a connection. When the door phone has none, the scanner says <span class="es-head-ink font-semibold">No connection</span> and records nothing, so nobody is left half checked in: scan again once it is back. There is no offline mode that stores scans on the phone and sorts them out later, because that is exactly where a forwarded screenshot gets in twice.
+                        <h3 class="hp-ink text-lg font-bold">When the venue has no signal</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
+                            Each scan is checked against one shared record, which is what lets three phones on three doors agree that a code has been used. The price of that is a connection. When the door phone has none, the scanner says <span class="hp-ink font-semibold">No connection</span> and records nothing, so nobody is left half checked in: scan again once it is back. There is no offline mode that stores scans on the phone and sorts them out later, because that is exactly where a forwarded screenshot gets in twice.
                         </p>
-                        <p class="es-head-muted mt-3 text-sm leading-relaxed">
+                        <p class="hp-muted mt-3 text-sm leading-relaxed">
                             So treat signal as part of the set-up. Venue wifi or a phone's hotspot at the door fixes most basements; test it with a real scan before doors.
                             @if (\App\Services\Wallet\GoogleWalletService::isConfigured())
                                 A ticket saved to Google Wallet opens on the guest's phone without signal, which keeps the line moving on their side.
@@ -534,11 +412,11 @@
                         </p>
                     </div>
                     <div class="es-head-panel flex flex-col p-6 sm:p-8" data-reveal="panel">
-                        <h3 class="es-head-ink text-lg font-bold">Door staff who should not see your sales</h3>
-                        <p class="es-head-muted mt-2 text-sm leading-relaxed">
-                            A volunteer on the door needs to scan, not to read what tonight took. Add them to the team as a <span class="es-head-ink font-semibold">viewer</span>: they sign in on their own phone, can scan tickets and read the calendar, and see no sales at all. An <span class="es-head-ink font-semibold">admin</span> runs the schedule day to day and does see the sales and the check-in dashboard.
+                        <h3 class="hp-ink text-lg font-bold">Door staff who should not see your sales</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
+                            A volunteer on the door needs to scan, not to read what tonight took. Add them to the team as a <span class="hp-ink font-semibold">viewer</span>: they sign in on their own phone, can scan tickets and read the calendar, and see no sales at all. An <span class="hp-ink font-semibold">admin</span> runs the schedule day to day and does see the sales and the check-in dashboard.
                         </p>
-                        <p class="es-head-muted mt-3 text-sm leading-relaxed">
+                        <p class="hp-muted mt-3 text-sm leading-relaxed">
                             Team members are on Enterprise, and included on every selfhosted install. Each person scanning has their own sign-in, so nobody shares a password at the door. See <x-link href="{{ marketing_url('/docs/managing-schedules') }}#team" class="text-blue-800 dark:text-blue-300">team members in the guide</x-link>.
                         </p>
                     </div>
@@ -552,32 +430,31 @@
         <section id="split" class="es-head-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-head-mark mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                    <p class="es-head-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What check-in costs</p>
-                    <h2 class="es-balance es-head-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        The door is free. <span class="es-head-accent">The view is Pro.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">What check-in costs</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        The door is free. <span class="hp-accent">The view is Pro.</span>
                     </h2>
-                    <p class="es-head-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Getting people into the room costs nothing on any plan. What Pro adds is being able to see the room from behind the desk while it fills.
                     </p>
                 </div>
 
                 <div class="grid gap-4 md:grid-cols-2" data-reveal-group="90">
                     <div class="es-head-panel flex flex-col p-6" data-reveal="panel">
-                        <p class="es-head-tag mb-3">Every plan, including Free</p>
-                        <h3 class="es-head-ink text-lg font-bold">Scan the ticket</h3>
-                        <p class="es-head-muted mt-2 text-sm leading-relaxed">
+                        <p class="hp-label mb-3">Every plan, including Free</p>
+                        <h3 class="hp-ink text-lg font-bold">Scan the ticket</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Open Sales on a phone and tap Scan Ticket. It reads the QR on any ticket, any free registration and any subscription pass. Each code admits once, a second read says when it was first used, and there is no plan check anywhere in it: a Free schedule scans its registrations exactly as a Pro one scans its ticket holders. On a phone that can, it buzzes once for a check-in and several times for anything else, and a green moves on to the next guest by itself after three seconds.
                         </p>
-                        <p class="es-head-muted mt-auto pt-4 text-xs uppercase tracking-widest">No cap, no gate, no extra app</p>
+                        <p class="hp-muted mt-auto pt-4 text-xs uppercase tracking-widest">No cap, no gate, no extra app</p>
                     </div>
                     <div class="es-head-panel flex flex-col p-6" data-reveal="panel">
-                        <p class="es-head-tag mb-3">Pro</p>
-                        <h3 class="es-head-ink text-lg font-bold">Watch the count</h3>
-                        <p class="es-head-muted mt-2 text-sm leading-relaxed">
+                        <p class="hp-label mb-3">Pro</p>
+                        <h3 class="hp-ink text-lg font-bold">Watch the count</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             The dashboard is the second screen: checked in, still to arrive and sold, the same split per ticket type, the last ten arrivals with their times, and a search for the person in front of you. It is what turns a queue into a decision: hold the doors, open the balcony, start on time.
                         </p>
-                        <p class="es-head-muted mt-auto pt-4 text-xs uppercase tracking-widest">Included on Pro and on every selfhosted install</p>
+                        <p class="hp-muted mt-auto pt-4 text-xs uppercase tracking-widest">Included on Pro and on every selfhosted install</p>
                     </div>
                 </div>
             </div>
@@ -589,12 +466,11 @@
         <section id="dashboard" class="es-head-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-head-mark mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                    <p class="es-head-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">On the check-in dashboard</p>
-                    <h2 class="es-balance es-head-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Everything the desk <span class="es-head-accent">needs, and nothing else.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">On the check-in dashboard</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Everything the desk <span class="hp-accent">needs, and nothing else.</span>
                     </h2>
-                    <p class="es-head-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Every other report is something you read afterwards. This is the one you watch while it happens: a single figure going up against a total you already know. Nothing on it is a trend or a chart of last month; every line answers a question somebody is asking out loud right now.
                     </p>
                 </div>
@@ -612,34 +488,34 @@
                 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-reveal-group="80">
                     @foreach ($checkinFeatures as [$ciName, $ciBody])
                         <div class="es-head-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-head-ink text-base font-bold">{{ $ciName }}</h3>
-                            <p class="es-head-muted mt-2 text-sm leading-relaxed">{{ $ciBody }}</p>
+                            <h3 class="hp-ink text-base font-bold">{{ $ciName }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $ciBody }}</p>
                         </div>
                     @endforeach
                 </div>
 
                 <div class="mt-8 grid gap-4 md:grid-cols-2" data-reveal-group="90">
                     <div class="es-head-panel p-6" data-reveal="panel">
-                        <h3 class="es-head-ink text-base font-bold">It refreshes itself, but not constantly</h3>
-                        <p class="es-head-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">It refreshes itself, but not constantly</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Every ten seconds while the tab is in front of you, and not at all when it is not. That second half matters more than the first: a door screen that kept polling from inside somebody's pocket would flatten the phone that is also running the scanner.
                         </p>
                     </div>
                     <div class="es-head-panel p-6" data-reveal="panel">
-                        <h3 class="es-head-ink text-base font-bold">Tonight means the venue's tonight</h3>
-                        <p class="es-head-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Tonight means the venue's tonight</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             The counts are keyed to the venue's own calendar date, not to whoever is looking. An evening show west of UTC reports as one evening rather than splitting itself across two days at the wrong midnight.
                         </p>
                     </div>
                 </div>
                 <div class="mt-10 flex flex-wrap justify-center gap-x-8 gap-y-3 text-center">
-                    <a href="{{ marketing_url('/docs/tickets') }}#check-in" class="es-head-accent inline-flex items-center font-medium hover:underline">
+                    <a href="{{ marketing_url('/docs/tickets') }}#check-in" class="hp-accent inline-flex items-center font-medium hover:underline">
                         Read the check-in guide
                         <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                         </svg>
                     </a>
-                    <a href="{{ marketing_url('/features') }}" class="es-head-accent inline-flex items-center font-medium hover:underline">
+                    <a href="{{ marketing_url('/features') }}" class="hp-accent inline-flex items-center font-medium hover:underline">
                         See all features
                         <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -665,17 +541,17 @@
         @endphp
         <section id="faq" class="es-head-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-                <h2 class="es-head-ink mb-10 text-center text-3xl font-black tracking-tight md:text-4xl" data-reveal>Event check-in questions</h2>
+                <h2 class="hp-ink mb-10 text-center text-3xl font-black tracking-tight md:text-4xl" data-reveal>Event check-in questions</h2>
                 <div class="space-y-3" data-reveal-group="60">
                     @foreach ($checkinFaqs as $faq)
                         <details class="es-head-panel group p-5" data-reveal="panel">
-                            <summary class="es-head-ink flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
+                            <summary class="hp-ink flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
                                 {{ $faq['q'] }}
                                 <svg class="h-5 w-5 shrink-0 transition-transform group-open:rotate-45" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6" />
                                 </svg>
                             </summary>
-                            <p class="es-head-muted mt-3 text-sm leading-relaxed">{{ $faq['a'] }}</p>
+                            <p class="hp-muted mt-3 text-sm leading-relaxed">{{ $faq['a'] }}</p>
                         </details>
                     @endforeach
                 </div>
@@ -689,15 +565,15 @@
         <!-- ============================================================ -->
         <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
             <div class="mx-auto max-w-6xl">
-                <div class="es-head-band noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-20" data-reveal="panel">
+                <div class="hp-night noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-20" data-reveal="panel">
                     <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                         <div class="grid-overlay absolute inset-0 opacity-25"></div>
                     </div>
 
                     <div class="relative z-10">
-                        <p class="es-head-band-tag mb-6">Free to start</p>
+                        <p class="hp-label mb-6">Free to start</p>
                         <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white md:text-5xl">
-                            Stop counting <span class="es-head-band-grad">on paper</span>.
+                            Stop counting <span class="hp-ink-grad">on paper</span>.
                         </h2>
                         <p class="mx-auto mb-10 max-w-xl text-lg text-gray-300 sm:text-xl">
                             Take the registrations, scan them at the door, and know the number without asking anyone.

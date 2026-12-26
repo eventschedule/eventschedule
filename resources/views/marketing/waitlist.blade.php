@@ -18,91 +18,8 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Waitlist "Now Serving" styles.
-
-           CONCEPT: THE COUNTER THAT SERVES ONE PERSON AT A TIME. A
-           waitlist looks like a list and behaves like a QUEUE, and the
-           whole engineering decision behind it is that exactly one
-           person holds the offer at any moment. Announce a returned seat
-           to forty people and thirty-nine of them find it gone; announce
-           it to one and nobody is disappointed and nothing is oversold.
-           So the page is drawn as a counter with a position showing:
-           one name lit, the rest waiting their turn, and a clock on the
-           one that is lit.
-
-           WHY NOT A LIST. A list has no head. Drawing this as rows of
-           equal weight would picture a broadcast, which is exactly the
-           product this is NOT, and would make the page argue against
-           its own mechanism.
-
-           DELIBERATELY NOT: /for-spoken-word owns "The Sign-Up Sheet"
-           (a clipboard of names, all equal, no queue);
-           /for-nightclubs owns "The Door" and the rope;
-           /features/check-in owns the ops screen and the live count;
-           /features/passes owns the punch card.
-
-           THE BOARD IS A PHYSICAL OBJECT - a counter display is the same
-           display whatever the light in the room - so .es-queue-board is
-           FIXED in both colour modes.
-
-           COLOUR: green, and the semantics come first: green is the seat
-           coming BACK, which is the only good news this feature has to
-           deliver. Green-800 is chosen over the emerald
-           /features/analytics spends (#047857) and the heritage green
-           /for-theaters spends (#14532d); neither page is reachable from
-           this one and neither appears in its related strip. Position is
-           carried by SHAPE and NUMBER as well as colour - the served
-           position is a filled chip with a countdown, the rest are
-           hollow - so the queue reads with no colour at all.
-
-           Measured against the grounds this page actually paints:
-             light ground #f4f6f4: ink #0f1512 17.02, muted #4b5563 6.96,
-                                   accent #166534 6.57
-             dark ground  #0a0d0b: ink #e6ebe7 16.18, muted #9aa39d 7.53,
-                                   accent #86efac 13.91
-             board #121714 (fixed): ink #e6ebe7 15.02, muted #949d97 6.50,
-                                   accent #86efac 12.91
-           text-gray-500 is never used on the tinted ground. Use
-           .es-queue-muted.
-           ============================================================== */
-
-        .es-queue-page { background-color: #f4f6f4; color: #0f1512; }
-        .dark .es-queue-page { background-color: #0a0d0b; color: #e6ebe7; }
-
-        .es-queue-ink { color: #0f1512; }
-        .dark .es-queue-ink { color: #e6ebe7; }
-        .es-queue-muted { color: #4b5563; }
-        .dark .es-queue-muted { color: #9aa39d; }
-        .es-queue-accent { color: #166534; }
-        .dark .es-queue-accent { color: #86efac; }
-
         .es-queue-rule { border-top: 1px solid rgba(15, 21, 18, 0.10); }
         .dark .es-queue-rule { border-top-color: rgba(230, 235, 231, 0.10); }
-
-        .es-queue-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #166534;
-        }
-        .dark .es-queue-tag { color: #86efac; }
-
-        .es-queue-mark {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.75rem;
-            height: 2.75rem;
-            border-radius: 0.75rem;
-            border: 1.5px solid rgba(22, 101, 52, 0.35);
-            font-size: 0.8125rem;
-            font-weight: 800;
-            color: #166534;
-        }
-        .dark .es-queue-mark { border-color: rgba(134, 239, 172, 0.35); color: #86efac; }
 
         .es-queue-panel {
             background-color: #ffffff;
@@ -124,7 +41,7 @@
         }
         .es-queue-board-ink { color: #e6ebe7; }
         .es-queue-board-muted { color: #949d97; }
-        .es-queue-board-accent { color: #86efac; }
+        .es-queue-board-accent { color: #95b3ff; }
         .es-queue-board-rule { border-top: 1px solid rgba(255, 255, 255, 0.09); }
 
         /* A position in the queue. The one being served is a filled chip; the rest
@@ -144,46 +61,13 @@
             color: #949d97;
         }
         .es-queue-chip-now {
-            background-color: #86efac;
-            border-color: #86efac;
+            background-color: #95b3ff;
+            border-color: #95b3ff;
             color: #0f1512;
         }
-
-        .es-queue-band { background-color: #0e1411; }
-        .es-queue-band-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #86efac;
-        }
-        .es-queue-band-grad {
-            background-image: linear-gradient(90deg, #86efac, #7dd3fc);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
-        /* Shared classes carry their own .dark rules in marketing.css and would
-           otherwise change inside a band that has none. */
-        .es-queue-band .grid-overlay { background-image:
-            linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px); }
-        .es-queue-band .es-claim:focus-within { border-color: rgba(134, 239, 172, 0.55); }
-
-        /* marketing.css:248 only rings a.feature-card|bento-card|persona-card. */
-        #es-queue-page a:focus-visible,
-        #es-queue-page summary:focus-visible,
-        #es-queue-page button:focus-visible {
-            outline: 2px solid #166534;
-            outline-offset: 2px;
-        }
-        .dark #es-queue-page a:focus-visible,
-        .dark #es-queue-page summary:focus-visible,
-        .dark #es-queue-page button:focus-visible { outline-color: #86efac; }
     </style>
 
-    <div id="es-queue-page" class="es-queue-page">
+    <div>
 
         <!-- ============================================================ -->
         <!-- 1. Hero: the board                                           -->
@@ -192,22 +76,22 @@
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="grid items-center gap-12 lg:grid-cols-2">
                     <div>
-                        <h1 class="es-balance es-queue-ink text-4xl font-black tracking-tight md:text-6xl" data-reveal style="--reveal-delay: 0.05s;">
-                            <x-marketing.hero-eyebrow class="block es-queue-tag mb-4">Ticket waitlist &middot; free on registration, Pro on tickets</x-marketing.hero-eyebrow>
-                            Sold out is not <span class="es-queue-accent">the end of it.</span>
+                        <h1 class="es-balance hp-ink text-4xl font-black tracking-tight md:text-6xl" data-reveal style="--reveal-delay: 0.05s;">
+                            <x-marketing.hero-eyebrow class="block hp-label mb-4">Ticket waitlist &middot; free on registration, Pro on tickets</x-marketing.hero-eyebrow>
+                            Sold out is not <span class="hp-accent">the end of it.</span>
                         </h1>
-                        <p class="es-queue-muted mt-6 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                        <p class="hp-muted mt-6 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                             Seats come back. A card is declined, an order is refunded, a pass holder cancels the night before. When one does, the next person on your waitlist is emailed, not all of them, and has a day's head start before the offer passes on.
                         </p>
                         <div class="mt-8 flex flex-wrap gap-3" data-reveal style="--reveal-delay: 0.15s;">
-                            <a href="{{ app_url('/sign_up?intent=sell') }}" class="inline-flex items-center gap-2 rounded-xl bg-[#166534] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#12522a]">
+                            <a href="{{ app_url('/sign_up?intent=sell') }}" class="inline-flex items-center gap-2 rounded-xl bg-[#1f50dc] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#12522a]">
                                 Start for free
                             </a>
-                            <a href="{{ marketing_url('/docs/tickets') }}#waitlist" class="es-queue-ink inline-flex items-center gap-2 rounded-xl border border-gray-300 px-6 py-3 font-semibold transition-colors hover:border-[#166534] dark:border-white/15">
+                            <a href="{{ marketing_url('/docs/tickets') }}#waitlist" class="hp-ink inline-flex items-center gap-2 rounded-xl border border-gray-300 px-6 py-3 font-semibold transition-colors hover:border-[#1f50dc] dark:border-white/15">
                                 Read the guide
                             </a>
                         </div>
-                        <p class="es-queue-muted mt-4 text-sm" data-reveal style="--reveal-delay: 0.2s;">
+                        <p class="hp-muted mt-4 text-sm" data-reveal style="--reveal-delay: 0.2s;">
                             On a full registration date the waitlist works on every plan, including Free.
                         </p>
                     </div>
@@ -256,12 +140,11 @@
         <section id="returns" class="es-queue-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-queue-mark mb-6" data-reveal aria-hidden="true"><span>01</span></div>
-                    <p class="es-queue-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The returns</p>
-                    <h2 class="es-balance es-queue-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        More seats come back <span class="es-queue-accent">than you think.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The returns</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        More seats come back <span class="hp-accent">than you think.</span>
                     </h2>
-                    <p class="es-queue-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         A sold-out date is not a fixed thing. Four ordinary events put a place back into the room, and each one wakes the queue on its own.
                     </p>
                 </div>
@@ -277,8 +160,8 @@
                 <div class="grid gap-4 sm:grid-cols-2" data-reveal-group="80">
                     @foreach ($queueReturns as [$qrName, $qrBody])
                         <div class="es-queue-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-queue-ink text-base font-bold">{{ $qrName }}</h3>
-                            <p class="es-queue-muted mt-2 text-sm leading-relaxed">{{ $qrBody }}</p>
+                            <h3 class="hp-ink text-base font-bold">{{ $qrName }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $qrBody }}</p>
                         </div>
                     @endforeach
                 </div>
@@ -291,45 +174,44 @@
         <section id="order" class="es-queue-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-queue-mark mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                    <p class="es-queue-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">How the waitlist works</p>
-                    <h2 class="es-balance es-queue-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        One person, <span class="es-queue-accent">one seat, one day.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">How the waitlist works</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        One person, <span class="hp-accent">one seat, one day.</span>
                     </h2>
-                    <p class="es-queue-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         The alternative - emailing everybody and letting them race - is how thirty-nine people are told about a seat that has already gone.
                     </p>
                 </div>
 
                 <div class="grid gap-4 md:grid-cols-3" data-reveal-group="90">
                     <div class="es-queue-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-queue-ink text-base font-bold">Only the next in line hears</h3>
-                        <p class="es-queue-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Only the next in line hears</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             When a place frees up, one email goes out, to one person, carrying a link that will let them buy it. Nobody else on the list is emailed about it yet.
                         </p>
                     </div>
                     <div class="es-queue-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-queue-ink text-base font-bold">Each offer runs for 24 hours</h3>
-                        <p class="es-queue-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Each offer runs for 24 hours</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Long enough for somebody at work to see it and decide, short enough that the seat is not still sitting there on the night. When the window closes without a purchase, the offer moves on by itself.
                         </p>
                     </div>
                     <div class="es-queue-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-queue-ink text-base font-bold">Then it passes on</h3>
-                        <p class="es-queue-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Then it passes on</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Position two becomes position one and the same thing happens again, until somebody takes it. The queue drains in the order people joined it, without anyone needing to run it.
                         </p>
                     </div>
                 </div>
 
                 <div class="es-queue-panel mt-8 p-6" data-reveal="panel">
-                    <h3 class="es-queue-ink text-base font-bold">You can see the whole queue</h3>
-                    <p class="es-queue-muted mt-2 text-sm leading-relaxed">
+                    <h3 class="hp-ink text-base font-bold">You can see the whole queue</h3>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
                         A Waitlist tab appears on the Sales page as soon as there is one entry, listing each person's name and email with the event, the date, their status and when they joined, which is their place in the line. It is the demand that did not fit, in writing - which is worth reading before you decide whether to add a second night.
                     </p>
                 </div>
                 <div class="mt-10 text-center">
-                    <a href="{{ marketing_url('/features') }}" class="es-queue-accent inline-flex items-center font-medium hover:underline">
+                    <a href="{{ marketing_url('/features') }}" class="hp-accent inline-flex items-center font-medium hover:underline">
                         See all features
                         <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -345,12 +227,11 @@
         <section id="setup" class="es-queue-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-queue-mark mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                    <p class="es-queue-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">How to set up a ticket waitlist</p>
-                    <h2 class="es-balance es-queue-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Six things to settle <span class="es-queue-accent">before you sell out.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">How to set up a ticket waitlist</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Six things to settle <span class="hp-accent">before you sell out.</span>
                     </h2>
-                    <p class="es-queue-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         A waitlist only works if the date can really fill up, the seats that come back really come back, and the people in the queue know what they signed up for. Each of those is a setting or a sentence you decide now, not on the night.
                     </p>
                 </div>
@@ -368,11 +249,11 @@
                 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-reveal-group="80">
                     @foreach ($queueSetup as $qsIndex => [$qsName, $qsBody, $qsLink])
                         <div class="es-queue-panel flex flex-col p-6" data-reveal="panel">
-                            <p class="es-queue-tag mb-3">Step {{ $qsIndex + 1 }}</p>
-                            <h3 class="es-queue-ink text-base font-bold">{{ $qsName }}</h3>
-                            <p class="es-queue-muted mt-2 text-sm leading-relaxed">{{ $qsBody }}</p>
+                            <p class="hp-label mb-3">Step {{ $qsIndex + 1 }}</p>
+                            <h3 class="hp-ink text-base font-bold">{{ $qsName }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $qsBody }}</p>
                             @if ($qsLink)
-                                <a href="{{ $qsLink[0] }}" class="es-queue-accent mt-auto pt-4 text-sm font-semibold hover:underline">{{ $qsLink[1] }}</a>
+                                <a href="{{ $qsLink[0] }}" class="hp-accent mt-auto pt-4 text-sm font-semibold hover:underline">{{ $qsLink[1] }}</a>
                             @endif
                         </div>
                     @endforeach
@@ -396,12 +277,11 @@
         <section id="clock" class="es-queue-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-queue-mark mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                    <p class="es-queue-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">How long a waitlist offer lasts</p>
-                    <h2 class="es-balance es-queue-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        A day per person, <span class="es-queue-accent">so late seats travel less far.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">How long a waitlist offer lasts</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        A day per person, <span class="hp-accent">so late seats travel less far.</span>
                     </h2>
-                    <p class="es-queue-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Each offer runs for 24 hours before it passes on (the check runs every hour, so it can be a little over). That is fair to the person at the front, and it has a cost you can count: the closer to the night a seat comes back, the fewer people in the queue it can reach if nobody answers.
                     </p>
                 </div>
@@ -419,26 +299,26 @@
                 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group="80">
                     @foreach ($queueClock as [$qcNum, $qcWhen, $qcBody])
                         <div class="es-queue-panel flex flex-col p-6" data-reveal="panel">
-                            <p class="es-queue-accent text-4xl font-black tabular-nums">{{ $qcNum }}</p>
-                            <h3 class="es-queue-ink mt-2 text-base font-bold">{{ $qcWhen }}</h3>
-                            <p class="es-queue-muted mt-2 text-sm leading-relaxed">{{ $qcBody }}</p>
+                            <p class="hp-accent text-4xl font-black tabular-nums">{{ $qcNum }}</p>
+                            <h3 class="hp-ink mt-2 text-base font-bold">{{ $qcWhen }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $qcBody }}</p>
                         </div>
                     @endforeach
                 </div>
-                <p class="es-queue-muted mx-auto mt-6 max-w-3xl text-center text-sm">
+                <p class="hp-muted mx-auto mt-6 max-w-3xl text-center text-sm">
                     Figures are the most people an unanswered seat can be offered to, one after another, before the doors open.
                 </p>
 
                 <div class="mt-8 grid gap-4 md:grid-cols-2" data-reveal-group="90">
                     <div class="es-queue-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-queue-ink text-base font-bold">An offer is a head start, not a hold</h3>
-                        <p class="es-queue-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">An offer is a head start, not a hold</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             The moment a seat comes back, the date is on sale again, so somebody who happens to open the event page can buy it before the person who was emailed. Checkout counts stock, so the seat is never sold twice. If a passer-by takes it, the queue simply waits: when the emailed person's day runs out, the next in line is told only if the date still has room.
                         </p>
                     </div>
                     <div class="es-queue-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-queue-ink text-base font-bold">In the last day, people beat the queue</h3>
-                        <p class="es-queue-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">In the last day, people beat the queue</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Because the final offers have so little time to travel, the last seats of a sold-out night tend to go to whoever is watching the page. If you would rather they went to the queue, ask buyers to cancel early: a cancellation a week out reaches up to seven people, one on the day reaches one.
                         </p>
                     </div>
@@ -452,41 +332,40 @@
         <section id="demand" class="es-queue-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-queue-mark mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                    <p class="es-queue-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What a waitlist tells you</p>
-                    <h2 class="es-balance es-queue-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        A long queue is a reason <span class="es-queue-accent">to add a night.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">What a waitlist tells you</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        A long queue is a reason <span class="hp-accent">to add a night.</span>
                     </h2>
-                    <p class="es-queue-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Most of the people on a waitlist will never be offered a seat, because only a handful come back. The list is more useful as a measure: it counts the demand you turned away, by date, with an email address for each person.
                     </p>
                 </div>
 
                 <div class="grid gap-4 md:grid-cols-3" data-reveal-group="90">
                     <div class="es-queue-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-queue-ink text-base font-bold">An entry is a person, not a seat</h3>
-                        <p class="es-queue-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">An entry is a person, not a seat</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Joining asks for a name and an email, never a number of tickets, and one address can be on a date's list once. Somebody who joins usually wants seats for the people they would have come with. If your typical order is two tickets, read forty entries as up to about eighty seats.
                         </p>
                     </div>
                     <div class="es-queue-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-queue-ink text-base font-bold">Size the extra night below the list</h3>
-                        <p class="es-queue-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Size the extra night below the list</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Joining costs nothing and plans change, so not everyone will buy when the new date opens. A second night is safer sized at a fraction of what the queue suggests, in a smaller room or with fewer tickets released, and grown if it sells.
                         </p>
                     </div>
                     <div class="es-queue-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-queue-ink text-base font-bold">Tell the queue first</h3>
-                        <p class="es-queue-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Tell the queue first</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Newsletters have a Waitlist segment, on every plan, that can be narrowed to one event. Send the new date to it before you announce it anywhere else. On the hosted plans, unless you send through your own email settings, each person counts as one email against the monthly newsletter allowance.
                         </p>
-                        <a href="{{ marketing_url('/docs/newsletters') }}#managing-segments" class="es-queue-accent mt-auto pt-4 text-sm font-semibold hover:underline">Segments in the guide</a>
+                        <a href="{{ marketing_url('/docs/newsletters') }}#managing-segments" class="hp-accent mt-auto pt-4 text-sm font-semibold hover:underline">Segments in the guide</a>
                     </div>
                 </div>
 
                 <div class="es-queue-panel mt-8 p-6 sm:p-8" data-reveal="panel">
-                    <h3 class="es-queue-ink text-base font-bold">Keeping the list clean</h3>
-                    <ul class="es-queue-muted mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
+                    <h3 class="hp-ink text-base font-bold">Keeping the list clean</h3>
+                    <ul class="hp-muted mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
                         <li>When somebody on a ticketed date's list pays for a ticket to that date with the same email address, their entry is marked Purchased by itself, so the queue does not offer them a second seat.</li>
                         <li>A person who asks to be taken off can be removed with Remove at the end of their row, after a confirmation.</li>
                         <li>A recurring event keeps one queue per date. Adding a new date starts an empty queue for it, which is another reason to write to the old one.</li>
@@ -512,19 +391,19 @@
         @endphp
         <section id="faq" class="es-queue-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-                <h2 class="es-queue-ink mb-10 text-center text-3xl font-black tracking-tight md:text-4xl" data-reveal>Waitlist questions</h2>
+                <h2 class="hp-ink mb-10 text-center text-3xl font-black tracking-tight md:text-4xl" data-reveal>Waitlist questions</h2>
                 <div class="space-y-3" data-reveal-group="60">
                     @foreach ($waitlistFaqs as $faq)
                         <details class="es-queue-panel group p-5" data-reveal="panel">
-                            <summary class="es-queue-ink flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
+                            <summary class="hp-ink flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
                                 {{ $faq['q'] }}
                                 <svg class="h-5 w-5 shrink-0 transition-transform group-open:rotate-45" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6" />
                                 </svg>
                             </summary>
-                            <p class="es-queue-muted mt-3 text-sm leading-relaxed">{{ $faq['a'] }}</p>
+                            <p class="hp-muted mt-3 text-sm leading-relaxed">{{ $faq['a'] }}</p>
                             @if (! empty($faq['link']))
-                                <a href="{{ $faq['link'][0] }}" class="es-queue-accent mt-3 inline-block text-sm font-semibold hover:underline">{{ $faq['link'][1] }}</a>
+                                <a href="{{ $faq['link'][0] }}" class="hp-accent mt-3 inline-block text-sm font-semibold hover:underline">{{ $faq['link'][1] }}</a>
                             @endif
                         </details>
                     @endforeach
@@ -539,15 +418,15 @@
         <!-- ============================================================ -->
         <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
             <div class="mx-auto max-w-6xl">
-                <div class="es-queue-band noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-20" data-reveal="panel">
+                <div class="hp-night noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-20" data-reveal="panel">
                     <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                         <div class="grid-overlay absolute inset-0 opacity-25"></div>
                     </div>
 
                     <div class="relative z-10">
-                        <p class="es-queue-band-tag mb-6">Free to start</p>
+                        <p class="hp-label mb-6">Free to start</p>
                         <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white md:text-5xl">
-                            Keep the queue <span class="es-queue-band-grad">outside the door</span>.
+                            Keep the queue <span class="hp-ink-grad">outside the door</span>.
                         </h2>
                         <p class="mx-auto mb-10 max-w-xl text-lg text-gray-300 sm:text-xl">
                             Sell the seat that comes back, to the person who asked for it first.

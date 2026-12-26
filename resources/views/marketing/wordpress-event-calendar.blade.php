@@ -48,65 +48,8 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           WordPress event calendar "The Block" styles.
-
-           CONCEPT: one block in the editor. The entire integration is a
-           Custom HTML block holding four lines of code, and the page's
-           job is to make that feel as small as it is. So the hero is the
-           block itself, code and all, and the steps below it are numbered
-           like an instruction sheet.
-
-           DELIBERATELY NOT: /features/embed-calendar owns the pasteboard
-           device and the any-website pitch; /the-events-calendar-
-           alternative is the comparison table. No WordPress logo, no
-           plugin imagery: there is no plugin.
-
-           COLOUR: harbour blue. Sky-800 #075985 light, sky-300 #7dd3fc
-           dark. Cool and plain, like an admin screen.
-             light ground #f3f7fa: ink #0f172a 17.0, muted #475569 7.2,
-                                   accent #075985 7.4
-             dark ground  #0a0f14: ink #e8eef4 16.7, muted #9fb0c0 8.1,
-                                   accent #7dd3fc 12.2
-           The code block is FIXED dark in both modes, as editors show it.
-           ============================================================== */
-
-        .es-wp-page { background-color: #f3f7fa; color: #0f172a; }
-        .dark .es-wp-page { background-color: #0a0f14; color: #e8eef4; }
-
-        .es-wp-ink { color: #0f172a; }
-        .dark .es-wp-ink { color: #e8eef4; }
-        .es-wp-muted { color: #475569; }
-        .dark .es-wp-muted { color: #9fb0c0; }
-        .es-wp-accent { color: #075985; }
-        .dark .es-wp-accent { color: #7dd3fc; }
-
         .es-wp-rule { border-top: 1px solid rgba(15, 23, 42, 0.10); }
         .dark .es-wp-rule { border-top-color: rgba(232, 238, 244, 0.10); }
-
-        .es-wp-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #075985;
-        }
-        .dark .es-wp-tag { color: #7dd3fc; }
-
-        .es-wp-mark {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.75rem;
-            height: 2.75rem;
-            border-radius: 0.75rem;
-            border: 1.5px solid rgba(7, 89, 133, 0.35);
-            font-size: 0.8125rem;
-            font-weight: 800;
-            color: #075985;
-        }
-        .dark .es-wp-mark { border-color: rgba(125, 211, 252, 0.35); color: #7dd3fc; }
 
         .es-wp-panel {
             background-color: #ffffff;
@@ -126,12 +69,12 @@
             height: 2rem;
             flex: none;
             border-radius: 9999px;
-            background-color: #075985;
+            background-color: #1f50dc;
             color: #ffffff;
             font-size: 0.875rem;
             font-weight: 800;
         }
-        .dark .es-wp-step { background-color: #7dd3fc; color: #0a0f14; }
+        .dark .es-wp-step { background-color: #95b3ff; color: #0a0f14; }
 
         /* ---- THE CODE BLOCK. Fixed dark in both modes; see the contract above. ---- */
         .es-wp-code {
@@ -145,7 +88,7 @@
             overflow-x: auto;
             white-space: pre;
         }
-        .es-wp-code .k { color: #7dd3fc; }
+        .es-wp-code .k { color: #95b3ff; }
         .es-wp-code .s { color: #bef264; }
         .es-wp-code .c { color: #94a3b8; }
 
@@ -159,36 +102,6 @@
         .dark .es-wp-editor { box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55); }
         .es-wp-editor-muted { color: #475569; }
         .es-wp-editor-bar { border-bottom: 1px solid rgba(15, 23, 42, 0.08); }
-
-        .es-wp-band { background-color: #0b1620; }
-        .es-wp-band-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #7dd3fc;
-        }
-        .es-wp-band-grad {
-            background-image: linear-gradient(90deg, #7dd3fc, #22d3ee);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
-        .es-wp-band .grid-overlay { background-image:
-            linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px); }
-        .es-wp-band .es-claim:focus-within { border-color: rgba(125, 211, 252, 0.55); }
-
-        #es-wp-page a:focus-visible,
-        #es-wp-page summary:focus-visible,
-        #es-wp-page button:focus-visible {
-            outline: 2px solid #075985;
-            outline-offset: 2px;
-        }
-        .dark #es-wp-page a:focus-visible,
-        .dark #es-wp-page summary:focus-visible,
-        .dark #es-wp-page button:focus-visible { outline-color: #7dd3fc; }
     </style>
 
     @php
@@ -196,7 +109,7 @@
         $wpExampleUrl = route('role.view_guest', ['subdomain' => 'your-schedule']);
     @endphp
 
-    <div id="es-wp-page" class="es-wp-page">
+    <div>
 
         <!-- ============================================================ -->
         <!-- 1. Hero: the block                                           -->
@@ -205,22 +118,22 @@
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
                     <div class="min-w-0">
-                        <h1 class="es-balance es-wp-ink text-4xl font-black tracking-tight md:text-6xl" data-reveal style="--reveal-delay: 0.05s;">
-                            <x-marketing.hero-eyebrow class="block es-wp-tag mb-4">WordPress event calendar &middot; no plugin</x-marketing.hero-eyebrow>
-                            One block. <span class="es-wp-accent">Nothing to update.</span>
+                        <h1 class="es-balance hp-ink text-4xl font-black tracking-tight md:text-6xl" data-reveal style="--reveal-delay: 0.05s;">
+                            <x-marketing.hero-eyebrow class="block hp-label mb-4">WordPress event calendar &middot; no plugin</x-marketing.hero-eyebrow>
+                            One block. <span class="hp-accent">Nothing to update.</span>
                         </h1>
-                        <p class="es-wp-muted mt-6 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                        <p class="hp-muted mt-6 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                             Keep your events on Event Schedule and show them on your WordPress site with a single Custom HTML block. There is no plugin to install, no database tables added to your site and no update that breaks your theme. Change an event once and your site shows it straight away.
                         </p>
                         <div class="mt-8 flex flex-wrap gap-3" data-reveal style="--reveal-delay: 0.15s;">
-                            <a href="{{ app_url('/sign_up') }}" class="inline-flex items-center gap-2 rounded-xl bg-[#075985] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#0c4a6e]">
+                            <a href="{{ app_url('/sign_up') }}" class="inline-flex items-center gap-2 rounded-xl bg-[#1f50dc] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#0c4a6e]">
                                 Start for free
                             </a>
-                            <a href="#steps" class="es-wp-ink inline-flex items-center gap-2 rounded-xl border border-gray-300 px-6 py-3 font-semibold transition-colors hover:border-[#075985] dark:border-white/15">
+                            <a href="#steps" class="hp-ink inline-flex items-center gap-2 rounded-xl border border-gray-300 px-6 py-3 font-semibold transition-colors hover:border-[#1f50dc] dark:border-white/15">
                                 See the steps
                             </a>
                         </div>
-                        <p class="es-wp-muted mt-4 text-sm" data-reveal style="--reveal-delay: 0.2s;">
+                        <p class="hp-muted mt-4 text-sm" data-reveal style="--reveal-delay: 0.2s;">
                             Embedding the calendar is free on every plan. Takes about ten minutes.
                         </p>
                     </div>
@@ -250,12 +163,11 @@
         <section id="steps" class="es-wp-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-wp-mark mb-6" data-reveal aria-hidden="true"><span>01</span></div>
-                    <p class="es-wp-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Step by step</p>
-                    <h2 class="es-balance es-wp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        From no calendar <span class="es-wp-accent">to a published page.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Step by step</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        From no calendar <span class="hp-accent">to a published page.</span>
                     </h2>
-                    <p class="es-wp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Four steps, the last two inside WordPress. Nothing here needs a developer, FTP access or a child theme.
                     </p>
                 </div>
@@ -273,16 +185,16 @@
                         <li class="es-wp-panel flex gap-4 p-6" data-reveal="panel">
                             <span class="es-wp-step" aria-hidden="true">{{ $wsIndex + 1 }}</span>
                             <div class="min-w-0">
-                                <h3 class="es-wp-ink text-base font-bold">{{ $wsName }}</h3>
-                                <p class="es-wp-muted mt-2 text-sm leading-relaxed">{{ $wsBody }}</p>
+                                <h3 class="hp-ink text-base font-bold">{{ $wsName }}</h3>
+                                <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $wsBody }}</p>
                             </div>
                         </li>
                     @endforeach
                 </ol>
 
                 <div class="es-wp-panel mt-8 p-6" data-reveal="panel">
-                    <h3 class="es-wp-ink text-base font-bold">Not using the block editor?</h3>
-                    <p class="es-wp-muted mt-2 text-sm leading-relaxed">
+                    <h3 class="hp-ink text-base font-bold">Not using the block editor?</h3>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
                         The code is plain HTML, so it goes anywhere WordPress accepts HTML. Put it in a Custom HTML widget to show upcoming events in a sidebar or footer, in a Custom HTML block inside the site editor's templates, or in the HTML or code element most page builders offer. The steps are the same: paste, preview, publish.
                     </p>
                 </div>
@@ -305,12 +217,11 @@
         <section id="placement" class="es-wp-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-wp-mark mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                    <p class="es-wp-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Where the code goes</p>
-                    <h2 class="es-balance es-wp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Block editor, classic editor, <span class="es-wp-accent">widgets and builders.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Where the code goes</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Block editor, classic editor, <span class="hp-accent">widgets and builders.</span>
                     </h2>
-                    <p class="es-wp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         WordPress has several places that accept HTML, and one tempting place that does not. Which to use depends on the editor your site runs and where on the page the calendar belongs.
                     </p>
                 </div>
@@ -318,21 +229,21 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" data-reveal-group="80">
                     @foreach ($wpPlaces as [$wplName, $wplBody])
                         <div class="es-wp-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-wp-ink text-base font-bold">{{ $wplName }}</h3>
-                            <p class="es-wp-muted mt-2 text-sm leading-relaxed">{{ $wplBody }}</p>
+                            <h3 class="hp-ink text-base font-bold">{{ $wplName }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $wplBody }}</p>
                         </div>
                     @endforeach
                 </div>
 
                 <div class="es-wp-panel mt-8 p-6 sm:p-8" data-reveal="panel">
-                    <h3 class="es-wp-ink text-base font-bold">A better tag for a calendar lower down the page</h3>
-                    <p class="es-wp-muted mt-2 text-sm leading-relaxed">
+                    <h3 class="hp-ink text-base font-bold">A better tag for a calendar lower down the page</h3>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
                         The code from the Embed Schedule dialog works as it is. For a list of upcoming events halfway down your homepage, two standard HTML attributes help, and WordPress leaves both in place when you paste them.
                     </p>
                     <pre class="es-wp-code mt-4 p-4" dir="ltr"><span class="k">&lt;iframe</span> src=<span class="s">"{{ $wpExampleUrl }}?embed=true&amp;layout=list"</span>
   title=<span class="s">"Upcoming events"</span> width=<span class="s">"100%"</span> height=<span class="s">"600"</span>
   loading=<span class="s">"lazy"</span> style=<span class="s">"border: none;"</span><span class="k">&gt;&lt;/iframe&gt;</span></pre>
-                    <ul class="es-wp-muted mt-4 list-disc space-y-2 ps-5 text-sm leading-relaxed">
+                    <ul class="hp-muted mt-4 list-disc space-y-2 ps-5 text-sm leading-relaxed">
                         <li><code dir="ltr">title</code> is worth adding by hand. It names the frame for people using a screen reader, who otherwise hear only that there is a frame.</li>
                         <li><code dir="ltr">loading="lazy"</code> asks the browser to wait until the visitor scrolls near the frame. WordPress 5.7 and later already adds it to a frame with a width and height in the page content, except near the top of the page; add it yourself in a page builder or template, where WordPress does not.</li>
                         <li><code dir="ltr">layout=list</code> and a height of 600 suit a homepage column. On the Events page itself, keep the dialog's 800 or go to 1000 for a busy month.</li>
@@ -347,12 +258,11 @@
         <section id="options" class="es-wp-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-wp-mark mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                    <p class="es-wp-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Fitting your theme</p>
-                    <h2 class="es-balance es-wp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Tune it with <span class="es-wp-accent">the address, not a settings page.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Fitting your theme</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Tune it with <span class="hp-accent">the address, not a settings page.</span>
                     </h2>
-                    <p class="es-wp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Everything the frame can do is set by adding to the address inside the code, after <code dir="ltr">?embed=true</code> and separated by <code dir="ltr">&amp;</code>. Your colours, background and font come from your schedule's own style settings.
                     </p>
                 </div>
@@ -368,15 +278,15 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" data-reveal-group="80">
                     @foreach ($wpParams as [$wpName, $wpBody])
                         <div class="es-wp-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-wp-ink text-base font-bold"><code dir="ltr">{{ $wpName }}</code></h3>
-                            <p class="es-wp-muted mt-2 text-sm leading-relaxed">{{ $wpBody }}</p>
+                            <h3 class="hp-ink text-base font-bold"><code dir="ltr">{{ $wpName }}</code></h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $wpBody }}</p>
                         </div>
                     @endforeach
                 </div>
 
                 <div class="es-wp-panel mt-8 p-6" data-reveal="panel">
-                    <h3 class="es-wp-ink text-base font-bold">What visitors get inside the frame</h3>
-                    <p class="es-wp-muted mt-2 text-sm leading-relaxed">
+                    <h3 class="hp-ink text-base font-bold">What visitors get inside the frame</h3>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
                         Your events only, with no header, footer or ads. Clicking an event shows it over your WordPress page, with the details, the map, prices and add-to-calendar, so visitors stay on your site; Register or Buy opens the event's page in a new tab, on a secure page. On a Free schedule the copied code adds a small "Powered by Event Schedule" line under the frame, outside it, where you can see and delete it; <x-link href="{{ marketing_url('/features/white-label') }}">removing our branding</x-link> from your pages is part of Pro. The full list of options is in the <x-link href="{{ marketing_url('/docs/sharing') }}#embed-parameters">embedding guide</x-link>.
                     </p>
                 </div>
@@ -389,33 +299,32 @@
         <section id="tickets" class="es-wp-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-wp-mark mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                    <p class="es-wp-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Sign-ups on the page</p>
-                    <h2 class="es-balance es-wp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Let people register <span class="es-wp-accent">without leaving your site.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Sign-ups on the page</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Let people register <span class="hp-accent">without leaving your site.</span>
                     </h2>
-                    <p class="es-wp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         The calendar embed lists everything. For one event with its own WordPress page, such as the annual gala or the spring workshop, you can embed its sign-up form instead.
                     </p>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2" data-reveal-group="80">
                     <div class="es-wp-panel flex flex-col p-6" data-reveal="panel">
-                        <p class="es-wp-tag">Free on every plan</p>
-                        <h3 class="es-wp-ink mt-2 text-base font-bold">The registration form</h3>
-                        <p class="es-wp-muted mt-2 text-sm leading-relaxed">
+                        <p class="hp-label">Free on every plan</p>
+                        <h3 class="hp-ink mt-2 text-base font-bold">The registration form</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Turn on <x-link href="{{ marketing_url('/features/registration') }}">free registration</x-link> for the event, open its page on Event Schedule, and copy its address. Add <code dir="ltr">?rsvp=true&amp;embed=true</code> to the end and use it as the src of the same kind of iframe, in a Custom HTML block on your event's WordPress page. Guests register inside the frame and get their confirmation and QR code by email.
                         </p>
                         <pre class="es-wp-code mt-4 p-4" dir="ltr"><span class="k">&lt;iframe</span> src=<span class="s">"…/your-event?rsvp=true&amp;embed=true"</span>
   width=<span class="s">"100%"</span> height=<span class="s">"700"</span> style=<span class="s">"border: none;"</span><span class="k">&gt;&lt;/iframe&gt;</span></pre>
                     </div>
                     <div class="es-wp-panel flex flex-col p-6" data-reveal="panel">
-                        <p class="es-wp-tag">Pro</p>
-                        <h3 class="es-wp-ink mt-2 text-base font-bold">The ticket checkout</h3>
-                        <p class="es-wp-muted mt-2 text-sm leading-relaxed">
+                        <p class="hp-label">Pro</p>
+                        <h3 class="hp-ink mt-2 text-base font-bold">The ticket checkout</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Selling tickets with a price is a Pro feature, and so is the <x-link href="{{ marketing_url('/features/embed-tickets') }}">ticket widget</x-link>. On Pro, the event editor has an Embed Tickets link next to the Tickets heading that hands you the code. Buyers choose tickets inside the frame; card and PayPal payments open in the full browser window, because payment pages refuse to load inside another site's frame, and bring the buyer back to their ticket afterwards. There is no platform fee on any ticket.
                         </p>
-                        <a href="{{ marketing_url('/features/ticketing') }}" class="es-wp-accent mt-auto inline-flex items-center pt-5 text-sm font-semibold hover:underline">
+                        <a href="{{ marketing_url('/features/ticketing') }}" class="hp-accent mt-auto inline-flex items-center pt-5 text-sm font-semibold hover:underline">
                             How ticketing works
                             <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -430,46 +339,45 @@
         <section id="why" class="es-wp-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-wp-mark mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                    <p class="es-wp-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Embed or plugin</p>
-                    <h2 class="es-balance es-wp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Why keep the calendar <span class="es-wp-accent">outside WordPress?</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Embed or plugin</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Why keep the calendar <span class="hp-accent">outside WordPress?</span>
                     </h2>
-                    <p class="es-wp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         An events plugin runs inside your site, which is its strength and its cost. An embedded calendar runs somewhere else and shows up on your page. Here is what that trade gets you.
                     </p>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" data-reveal-group="80">
                     <div class="es-wp-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-wp-ink text-base font-bold">No plugin to keep alive</h3>
-                        <p class="es-wp-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">No plugin to keep alive</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             There is nothing on your WordPress server to update, and nothing that stops working after a WordPress, PHP or theme upgrade. Your site stays as lean as it was, and the events never touch your WordPress database.
                         </p>
                     </div>
                     <div class="es-wp-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-wp-ink text-base font-bold">Your events outlive your theme</h3>
-                        <p class="es-wp-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Your events outlive your theme</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Redesign the site, move hosts or leave WordPress altogether and the calendar comes with you: paste the same code into the new site. The schedule also has its own public page, so it works even with no website at all.
                         </p>
                     </div>
                     <div class="es-wp-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-wp-ink text-base font-bold">More than a list of dates</h3>
-                        <p class="es-wp-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">More than a list of dates</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             The same schedule takes registrations, sells tickets on Pro, scans QR codes at the door, syncs both ways with Google Calendar{{ outlook_sync_enabled() ? ' and Outlook' : '' }}, and emails a digest of new events to people who sign up. None of it needs an add-on.
                         </p>
                     </div>
                     <div class="es-wp-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-wp-ink text-base font-bold">Your page still ranks</h3>
-                        <p class="es-wp-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Your page still ranks</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             The address inside the frame is served as noindex, so it never competes with your WordPress page in search. Your schedule's own public page, with a page for each event, is there for search engines to find as well.
                         </p>
                     </div>
                 </div>
 
                 <div class="es-wp-panel mt-8 p-6" data-reveal="panel">
-                    <h3 class="es-wp-ink text-base font-bold">When a plugin is the better fit</h3>
-                    <p class="es-wp-muted mt-2 text-sm leading-relaxed">
+                    <h3 class="hp-ink text-base font-bold">When a plugin is the better fit</h3>
+                    <p class="hp-muted mt-2 text-sm leading-relaxed">
                         If you want every event stored as a WordPress post and styled by your own theme's templates, an events plugin is built for that and an iframe is not. The most popular one, The Events Calendar, is set beside Event Schedule on our <x-link href="{{ marketing_url('/compare') }}">comparison page</x-link>. For embedding on any other website builder, see <x-link href="{{ marketing_url('/features/embed-calendar') }}">embedding an event calendar</x-link>.
                     </p>
                 </div>
@@ -504,12 +412,11 @@
         <section id="decide" class="es-wp-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-wp-mark mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                    <p class="es-wp-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Before you choose</p>
-                    <h2 class="es-balance es-wp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Plugin or hosted calendar: <span class="es-wp-accent">the trade-off, row by row.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Before you choose</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Plugin or hosted calendar: <span class="hp-accent">the trade-off, row by row.</span>
                     </h2>
-                    <p class="es-wp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Both are reasonable ways to put events on a WordPress site. They put the work in different places, so the right one depends on who looks after your site and what the calendar has to do.
                     </p>
                 </div>
@@ -517,30 +424,30 @@
                 <div class="es-wp-panel p-6 sm:p-8" data-reveal="panel">
                     <div class="hidden gap-x-6 pb-3 md:grid md:grid-cols-5" aria-hidden="true">
                         <span></span>
-                        <span class="es-wp-tag md:col-span-2">An events plugin</span>
-                        <span class="es-wp-tag md:col-span-2">An embedded hosted calendar</span>
+                        <span class="hp-label md:col-span-2">An events plugin</span>
+                        <span class="hp-label md:col-span-2">An embedded hosted calendar</span>
                     </div>
                     @foreach ($wpTrade as [$wtName, $wtPlugin, $wtEmbed])
                         <div class="es-wp-rule grid gap-2 gap-x-6 py-4 md:grid-cols-5">
-                            <h3 class="es-wp-ink text-sm font-bold">{{ $wtName }}</h3>
-                            <p class="es-wp-muted text-sm leading-relaxed md:col-span-2"><span class="es-wp-ink font-semibold md:hidden">Plugin: </span>{{ $wtPlugin }}</p>
-                            <p class="es-wp-muted text-sm leading-relaxed md:col-span-2"><span class="es-wp-ink font-semibold md:hidden">Embedded: </span>{{ $wtEmbed }}</p>
+                            <h3 class="hp-ink text-sm font-bold">{{ $wtName }}</h3>
+                            <p class="hp-muted text-sm leading-relaxed md:col-span-2"><span class="hp-ink font-semibold md:hidden">Plugin: </span>{{ $wtPlugin }}</p>
+                            <p class="hp-muted text-sm leading-relaxed md:col-span-2"><span class="hp-ink font-semibold md:hidden">Embedded: </span>{{ $wtEmbed }}</p>
                         </div>
                     @endforeach
                 </div>
 
                 <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2" data-reveal-group="90">
                     <div class="es-wp-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-wp-ink text-base font-bold">Pick a plugin when</h3>
-                        <ul class="es-wp-muted mt-3 list-disc space-y-2 ps-5 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Pick a plugin when</h3>
+                        <ul class="hp-muted mt-3 list-disc space-y-2 ps-5 text-sm leading-relaxed">
                             <li>every listing must be styled by your theme's own templates;</li>
                             <li>events have to be WordPress posts, for your site search or for other plugins that read them;</li>
                             <li>someone already updates and backs up the site every month, and one more plugin is no extra burden.</li>
                         </ul>
                     </div>
                     <div class="es-wp-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-wp-ink text-base font-bold">Pick an embedded calendar when</h3>
-                        <ul class="es-wp-muted mt-3 list-disc space-y-2 ps-5 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Pick an embedded calendar when</h3>
+                        <ul class="hp-muted mt-3 list-disc space-y-2 ps-5 text-sm leading-relaxed">
                             <li>nobody is paid to look after the site, and an update that breaks the events page would go unnoticed;</li>
                             <li>people outside the WordPress admin add events, or submit them for you to approve;</li>
                             <li>you take registrations or sell tickets and want them checked in at the door from the same place;</li>
@@ -549,14 +456,14 @@
                     </div>
                 </div>
 
-                <h3 class="es-wp-ink mt-16 mb-6 text-center text-2xl font-black tracking-tight" data-reveal>Eight questions to ask any WordPress event calendar</h3>
+                <h3 class="hp-ink mt-16 mb-6 text-center text-2xl font-black tracking-tight" data-reveal>Eight questions to ask any WordPress event calendar</h3>
                 <ol class="grid grid-cols-1 gap-4 sm:grid-cols-2" data-reveal-group="80">
                     @foreach ($wpChecks as $wcIndex => [$wcName, $wcBody])
                         <li class="es-wp-panel flex gap-4 p-6" data-reveal="panel">
                             <span class="es-wp-step" aria-hidden="true">{{ $wcIndex + 1 }}</span>
                             <div class="min-w-0">
-                                <h4 class="es-wp-ink text-base font-bold">{{ $wcName }}</h4>
-                                <p class="es-wp-muted mt-2 text-sm leading-relaxed">{{ $wcBody }}</p>
+                                <h4 class="hp-ink text-base font-bold">{{ $wcName }}</h4>
+                                <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $wcBody }}</p>
                             </div>
                         </li>
                     @endforeach
@@ -564,17 +471,17 @@
 
                 <div class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2" data-reveal-group="90">
                     <div class="es-wp-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-wp-ink text-base font-bold">How Event Schedule answers them</h3>
-                        <p class="es-wp-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">How Event Schedule answers them</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             Events repeat daily, weekly on chosen days, every 2 to 52 weeks, monthly by date or by weekday such as the second Tuesday, and yearly, with single dates skipped or added. Below about 768 pixels the embed shows a day-by-day agenda. Every event has Add to Calendar, and the schedule a live iCal feed. Submissions come in through a request form with an approval queue, free. Registration is free; priced tickets are Pro, with no platform fee on top of your payment provider's. Each event has its own page with structured event data, and you can export a backup of the schedule whenever you like.
                         </p>
                     </div>
                     <div class="es-wp-panel flex flex-col p-6" data-reveal="panel">
-                        <h3 class="es-wp-ink text-base font-bold">Moving from a plugin you already have</h3>
-                        <p class="es-wp-muted mt-2 text-sm leading-relaxed">
+                        <h3 class="hp-ink text-base font-bold">Moving from a plugin you already have</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">
                             In Event Schedule, open Actions, Import Events and paste the address of your plugin's iCal export, if it has one, or of your events page. A calendar feed, or a page carrying the structured event data many plugins add for search engines, is read directly for the next 12 months, up to 100 events a read, with past events left out; any other page is read by AI. Check the list, add the events, swap the plugin's block or shortcode for the embed, and deactivate the plugin once the new page looks right.
                         </p>
-                        <a href="{{ marketing_url('/docs/ai-import') }}#link-import" class="es-wp-accent mt-auto inline-flex items-center pt-5 text-sm font-semibold hover:underline">
+                        <a href="{{ marketing_url('/docs/ai-import') }}#link-import" class="hp-accent mt-auto inline-flex items-center pt-5 text-sm font-semibold hover:underline">
                             Importing from a link
                             <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -589,10 +496,9 @@
         <section id="troubleshooting" class="es-wp-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-wp-mark mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                    <p class="es-wp-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">If it does not show</p>
-                    <h2 class="es-balance es-wp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Four things <span class="es-wp-accent">worth checking.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">If it does not show</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Four things <span class="hp-accent">worth checking.</span>
                     </h2>
                 </div>
 
@@ -607,8 +513,8 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" data-reveal-group="80">
                     @foreach ($wpFixes as [$wfName, $wfBody])
                         <div class="es-wp-panel flex flex-col p-6" data-reveal="panel">
-                            <h3 class="es-wp-ink text-base font-bold">{{ $wfName }}</h3>
-                            <p class="es-wp-muted mt-2 text-sm leading-relaxed">{{ $wfBody }}</p>
+                            <h3 class="hp-ink text-base font-bold">{{ $wfName }}</h3>
+                            <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $wfBody }}</p>
                         </div>
                     @endforeach
                 </div>
@@ -631,19 +537,19 @@
         @endphp
         <section id="faq" class="es-wp-rule scroll-mt-24 py-20 lg:py-28">
             <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-                <h2 class="es-wp-ink mb-10 text-center text-3xl font-black tracking-tight md:text-4xl" data-reveal>WordPress calendar questions</h2>
+                <h2 class="hp-ink mb-10 text-center text-3xl font-black tracking-tight md:text-4xl" data-reveal>WordPress calendar questions</h2>
                 <div class="space-y-3" data-reveal-group="60">
                     @foreach ($wordpressFaqs as $faq)
                         <details class="es-wp-panel group p-5" data-reveal="panel">
-                            <summary class="es-wp-ink flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
+                            <summary class="hp-ink flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
                                 {{ $faq['q'] }}
                                 <svg class="h-5 w-5 shrink-0 transition-transform group-open:rotate-45" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6" />
                                 </svg>
                             </summary>
-                            <p class="es-wp-muted mt-3 text-sm leading-relaxed">{{ $faq['a'] }}</p>
+                            <p class="hp-muted mt-3 text-sm leading-relaxed">{{ $faq['a'] }}</p>
                             @if (! empty($faq['link']))
-                                <a href="{{ $faq['link'][0] }}" class="es-wp-accent mt-3 inline-block text-sm font-semibold hover:underline">{{ $faq['link'][1] }}</a>
+                                <a href="{{ $faq['link'][0] }}" class="hp-accent mt-3 inline-block text-sm font-semibold hover:underline">{{ $faq['link'][1] }}</a>
                             @endif
                         </details>
                     @endforeach
@@ -658,15 +564,15 @@
         <!-- ============================================================ -->
         <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
             <div class="mx-auto max-w-6xl">
-                <div class="es-wp-band noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-20" data-reveal="panel">
+                <div class="hp-night noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-20" data-reveal="panel">
                     <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                         <div class="grid-overlay absolute inset-0 opacity-25"></div>
                     </div>
 
                     <div class="relative z-10">
-                        <p class="es-wp-band-tag mb-6">Free to start</p>
+                        <p class="hp-label mb-6">Free to start</p>
                         <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white md:text-5xl">
-                            Your events, <span class="es-wp-band-grad">on your WordPress site</span>.
+                            Your events, <span class="hp-ink-grad">on your WordPress site</span>.
                         </h2>
                         <p class="mx-auto mb-10 max-w-xl text-lg text-gray-300 sm:text-xl">
                             Make the schedule here. Paste one block there.

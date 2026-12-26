@@ -105,7 +105,7 @@
            names, and this page follows a name from the event page it is
            printed on, to the page it links to, to the wall and the band
            of logos on the schedule. The page is written on the house
-           style kit (partials/hp-kit) and adds only what the kit has no
+           style kit (daylight-kit.css) and adds only what the kit has no
            word for: the four pictures of guest pages.
 
            DELIBERATELY NOT: /event-landing-page owns the anatomy of the

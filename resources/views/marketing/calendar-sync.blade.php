@@ -22,68 +22,14 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For calendar-sync "The Round Trip" styles. Renamed from
-           "The Loop", which /features/recurring-events already held - a
-           recurrence really is a loop, whereas a two-way sync is a
-           round trip. Keep that note: it is the anti-collision record.
-
-           THE PAGE IS AN ITINERARY WITH TWO LEGS, NOT A GRADIENT WITH
-           A SYNC ICON. A round trip is bought as one fare and flown as
-           two legs, and that is exactly the product: LEG 01 is what
-           leaves here when you save, LEG 02 is what comes back when you
-           edit in your calendar app. Every section is labelled as a
-           leg, and the whole argument of the page is that the product
-           sells you the return leg too.
-
-           COLOUR IS A DIRECTION, NOT DECORATION. The page keeps its
-           existing blue + teal family, but stops using it as one
-           left-to-right gradient. Blue #1d4ed8 is ALWAYS outbound and
-           teal #0f6f66 is ALWAYS the return leg, on every rail, plate,
-           arrow and table tick. A reader can tell which way a sentence
-           points before reading it. No gradient headline text anywhere:
-           solid accent words only, so no bright stop is ever scored
-           against a light ground.
-
-           THE STUB IS A PRINTED TICKET, so it is pinned: .es-trip-stub
-           and everything inside it render IDENTICALLY with `.dark` on
-           and off (verified with the verifier's --bands flag). Nothing
-           inside it may use a `dark:` utility or a shared class that
-           carries its own `.dark` rule - hence the stub gets its own
-           ink, muted, tag, rule and pill classes rather than reusing
-           the page ones.
-
-           The dark bands are fixed objects too, so .es-trip-band
-           re-inks .grid-overlay, .animate-shimmer and
-           .es-claim:focus-within after the base rules. Deliberately NO
-           .es-aurora inside a band: the shared rule flips its opacity
-           0.5 -> 0.55 with the colour mode and would break the pin.
-
-           NEVER use text-gray-500 on this ground - #6b7280 measures
-           only 4.4 on #f5f7f9. Use .es-trip-muted (7.15).
-
-           BLADE RULE for this block: never use @supports probes here.
-           A "#" hex inside a parenthesized at-rule condition breaks
-           Blade compilation of every later parenthesized directive.
-           ============================================================== */
-
-        /* --- Ground and ink --- */
-        .es-trip-page { background-color: #f5f7f9; color: #12171e; }
-        .dark .es-trip-page { background-color: #0a0d12; color: #e8edf2; }
-        .es-trip-ink { color: #12171e; }
-        .dark .es-trip-ink { color: #e8edf2; }
-        .es-trip-muted { color: #4b5460; }
-        .dark .es-trip-muted { color: #9aa5b1; }
-
         /* --- The two directions. Blue leaves, teal returns. --- */
-        .es-trip-out { color: #1d4ed8; }
-        .dark .es-trip-out { color: #7fb2ff; }
+        .es-trip-out { color: #1f50dc; }
+        .dark .es-trip-out { color: #95b3ff; }
         .es-trip-back { color: #0f6f66; }
         .dark .es-trip-back { color: #5eead4; }
         /* Always-bright variants, for the fixed-dark bands in both modes. */
-        .es-trip-lit-out { color: #7fb2ff; }
+        .es-trip-lit-out { color: #95b3ff; }
         .es-trip-lit-back { color: #5eead4; }
-        .es-trip-band .es-trip-muted { color: #9aa5b1; }
 
         /* --- Hairlines. These are page-local classes and NOT Tailwind
                arbitrary values, because no build runs during a rebuild:
@@ -103,42 +49,6 @@
         .es-trip-hair { border: 1px solid rgba(18, 23, 30, 0.12); }
         .dark .es-trip-hair { border-color: rgba(232, 237, 242, 0.12); }
 
-        /* --- Cards --- */
-        .es-trip-card {
-            border: 1px solid rgba(18, 23, 30, 0.12);
-            border-radius: 1rem;
-            background: #ffffff;
-        }
-        .dark .es-trip-card {
-            border-color: rgba(232, 237, 242, 0.12);
-            background: rgba(232, 237, 242, 0.04);
-        }
-        .es-trip-band .es-trip-card {
-            border-color: rgba(232, 237, 242, 0.14);
-            background: rgba(232, 237, 242, 0.05);
-        }
-
-        /* --- Fixed-dark bands --- */
-        .es-trip-band {
-            background-color: #0b1016;
-            background-image: radial-gradient(120% 100% at 50% 0%, #13203a 0%, #0d1420 55%, #070a0f 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(232, 237, 242, 0.05);
-        }
-        /* Shared classes that flip with the colour mode inside a band. */
-        .es-trip-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(232, 237, 242, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(232, 237, 242, 0.05) 1px, transparent 1px);
-        }
-        .es-trip-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-trip-band .es-claim:focus-within {
-            border-color: rgba(127, 178, 255, 0.75);
-            box-shadow: 0 0 0 4px rgba(127, 178, 255, 0.22);
-        }
-
         /* --- The rail: two tracks running opposite ways at once. This is
                the motif, and it replaces the old single row of pulsing
                dots, which said "activity" but not "both directions". --- */
@@ -150,7 +60,7 @@
             background-size: 26px 3px;
         }
         .es-trip-track-out {
-            background-image: linear-gradient(90deg, rgba(29, 78, 216, 0.85) 0, rgba(29, 78, 216, 0.85) 12px, rgba(29, 78, 216, 0) 12px, rgba(29, 78, 216, 0) 26px);
+            background-image: linear-gradient(90deg, rgba(31, 80, 220, 0.85) 0, rgba(31, 80, 220, 0.85) 12px, rgba(31, 80, 220, 0) 12px, rgba(31, 80, 220, 0) 26px);
             animation: es-trip-run-out 2.6s linear infinite;
         }
         .es-trip-track-back {
@@ -158,11 +68,11 @@
             animation: es-trip-run-back 2.6s linear infinite;
         }
         .dark .es-trip-track-out,
-        .es-trip-band .es-trip-track-out {
-            background-image: linear-gradient(90deg, rgba(127, 178, 255, 0.8) 0, rgba(127, 178, 255, 0.8) 12px, rgba(127, 178, 255, 0) 12px, rgba(127, 178, 255, 0) 26px);
+        .hp-night .es-trip-track-out {
+            background-image: linear-gradient(90deg, rgba(149, 179, 255, 0.8) 0, rgba(149, 179, 255, 0.8) 12px, rgba(149, 179, 255, 0) 12px, rgba(149, 179, 255, 0) 26px);
         }
         .dark .es-trip-track-back,
-        .es-trip-band .es-trip-track-back {
+        .hp-night .es-trip-track-back {
             background-image: linear-gradient(90deg, rgba(94, 234, 212, 0.8) 0, rgba(94, 234, 212, 0.8) 12px, rgba(94, 234, 212, 0) 12px, rgba(94, 234, 212, 0) 26px);
         }
         @keyframes es-trip-run-out { to { background-position: 26px 0; } }
@@ -182,11 +92,9 @@
             font-variant-numeric: tabular-nums;
             font-size: 0.66rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
         }
         .dark .es-trip-leg,
-        .es-trip-band .es-trip-leg {
+        .hp-night .es-trip-leg {
             border-color: rgba(232, 237, 242, 0.2);
             background: rgba(232, 237, 242, 0.05);
             color: #e8edf2;
@@ -196,25 +104,14 @@
             width: 2px;
             align-self: stretch;
             border-radius: 1px;
-            background: #1d4ed8;
+            background: #1f50dc;
         }
         .dark .es-trip-leg::before,
-        .es-trip-band .es-trip-leg::before { background: #7fb2ff; }
+        .hp-night .es-trip-leg::before { background: #95b3ff; }
         /* Return-leg plate: same object, other direction. */
         .es-trip-leg-in::before { background: #0f6f66; }
         .dark .es-trip-leg-in::before,
-        .es-trip-band .es-trip-leg-in::before { background: #5eead4; }
-
-        /* --- Eyebrow --- */
-        .es-trip-tag {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
-            color: #4b5460;
-        }
-        .dark .es-trip-tag { color: #9aa5b1; }
-        .es-trip-band .es-trip-tag { color: #7fb2ff; }
+        .hp-night .es-trip-leg-in::before { background: #5eead4; }
 
         /* --- Plan pill. Everything on this page is on the free plan, so
                there is deliberately one pill and no Pro variant. --- */
@@ -226,13 +123,11 @@
             border-radius: 0.25rem;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            border: 1px solid rgba(29, 78, 216, 0.4);
-            color: #1d4ed8;
+            border: 1px solid rgba(31, 80, 220, 0.4);
+            color: #1f50dc;
         }
         .dark .es-trip-plan,
-        .es-trip-band .es-trip-plan { border-color: rgba(127, 178, 255, 0.42); color: #7fb2ff; }
+        .hp-night .es-trip-plan { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; }
 
         /* --- Carrier chip --- */
         .es-trip-chip {
@@ -247,13 +142,11 @@
             color: #4b5460;
             font-size: 0.74rem;
             font-weight: 600;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
         }
         /* The band copy is listed with the dark one because a chip inside a
            fixed-dark band must not flip with the page mode. */
         .dark .es-trip-chip,
-        .es-trip-band .es-trip-chip {
+        .hp-night .es-trip-chip {
             border-color: rgba(232, 237, 242, 0.16);
             background: rgba(232, 237, 242, 0.05);
             color: #b0b9c4;
@@ -275,14 +168,12 @@
         }
         .es-trip-stub-ink { color: #14181c; }
         .es-trip-stub-muted { color: #4d5560; }
-        .es-trip-stub-out { color: #1d4ed8; }
+        .es-trip-stub-out { color: #1f50dc; }
         .es-trip-stub-back { color: #0f6f66; }
         .es-trip-stub-tag {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.6rem;
             font-weight: 700;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
             color: #4d5560;
         }
         .es-trip-stub-code {
@@ -300,8 +191,6 @@
             border: 1px solid rgba(20, 24, 28, 0.24);
             font-size: 0.58rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
             color: #14181c;
         }
         /* One leg of the itinerary: marker, route, note. */
@@ -315,8 +204,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.58rem;
             font-weight: 800;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
             padding-top: 0.18rem;
             color: #4d5560;
         }
@@ -328,7 +215,7 @@
             background-size: 20px 2px;
         }
         .es-trip-stub-track-out {
-            background-image: linear-gradient(90deg, rgba(29, 78, 216, 0.85) 0, rgba(29, 78, 216, 0.85) 9px, rgba(29, 78, 216, 0) 9px, rgba(29, 78, 216, 0) 20px);
+            background-image: linear-gradient(90deg, rgba(31, 80, 220, 0.85) 0, rgba(31, 80, 220, 0.85) 9px, rgba(31, 80, 220, 0) 9px, rgba(31, 80, 220, 0) 20px);
         }
         .es-trip-stub-track-back {
             background-image: linear-gradient(90deg, rgba(15, 111, 102, 0.85) 0, rgba(15, 111, 102, 0.85) 9px, rgba(15, 111, 102, 0) 9px, rgba(15, 111, 102, 0) 20px);
@@ -424,12 +311,12 @@
             height: 0.6rem;
             margin: 0 auto;
             border-radius: 9999px;
-            background: #1d4ed8;
-            box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.16);
+            background: #1f50dc;
+            box-shadow: 0 0 0 4px rgba(31, 80, 220, 0.16);
         }
         .dark .es-trip-stop {
-            background: #7fb2ff;
-            box-shadow: 0 0 0 4px rgba(127, 178, 255, 0.18);
+            background: #95b3ff;
+            box-shadow: 0 0 0 4px rgba(149, 179, 255, 0.18);
         }
         /* The step marker borrows the stub's printed-marker typography rather
            than a big display numeral, so a counter reads as an itinerary line. */
@@ -438,78 +325,16 @@
             font-variant-numeric: tabular-nums;
             font-size: 0.62rem;
             font-weight: 800;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #1d4ed8;
+            color: #1f50dc;
         }
-        .dark .es-trip-stepmark { color: #7fb2ff; }
-
-        /* --- Links, buttons, hover states --- */
-        .es-trip-link { color: #1d4ed8; }
-        .es-trip-link:hover { color: #12171e; }
-        .dark .es-trip-link { color: #7fb2ff; }
-        .dark .es-trip-link:hover { color: #e8edf2; }
-
-        .es-trip-btn {
-            background-color: #1d4ed8;
-            color: #ffffff;
-            box-shadow: 0 18px 36px -14px rgba(29, 78, 216, 0.5);
-        }
-        .es-trip-btn:hover { background-color: #1a45c0; box-shadow: 0 22px 44px -14px rgba(29, 78, 216, 0.6); }
-        .dark .es-trip-btn { background-color: #7fb2ff; color: #0a0d12; }
-        .dark .es-trip-btn:hover { background-color: #a3c8ff; }
-
-        .es-trip-hover:hover { border-color: rgba(29, 78, 216, 0.45); }
-        .dark .es-trip-hover:hover { border-color: rgba(127, 178, 255, 0.45); }
-        .es-trip-hover:hover .es-trip-hover-title,
-        .es-trip-hover:hover .es-trip-hover-arrow { color: #1d4ed8; }
-        .dark .es-trip-hover:hover .es-trip-hover-title,
-        .dark .es-trip-hover:hover .es-trip-hover-arrow { color: #7fb2ff; }
+        .dark .es-trip-stepmark { color: #95b3ff; }
 
         /* --- Shared-system recolors (brand blue by default) --- */
         .es-trip-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(29, 78, 216, 0.12), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.12), transparent 60%);
         }
         .dark .es-trip-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(127, 178, 255, 0.1), transparent 60%);
-        }
-        /* Dot-nav tooltip. Its own class, not `dark:bg-[#12171e]`, which is
-           not in the built CSS and would leave dark ink on a white pill. */
-        .es-trip-tip {
-            border: 1px solid rgba(18, 23, 30, 0.14);
-            background: #ffffff;
-            color: #4b5460;
-        }
-        .dark .es-trip-tip {
-            border-color: rgba(232, 237, 242, 0.14);
-            background: #12171e;
-            color: #d3d9df;
-        }
-        .es-dot:hover .es-dot-pip { background-color: rgba(29, 78, 216, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(127, 178, 255, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: linear-gradient(180deg, #1d4ed8, #0f6f66); }
-        .dark .es-dot.is-active .es-dot-pip { background: linear-gradient(180deg, #7fb2ff, #5eead4); }
-
-        /* --- Focus rings. No border-radius here: setting it changes the
-               element's own shape on focus. Outlines already follow it. --- */
-        #es-trip-page a:focus-visible,
-        #es-trip-page summary:focus-visible,
-        #es-trip-page button:focus-visible,
-        #es-trip-page input:focus-visible {
-            outline: 2px solid #1d4ed8;
-            outline-offset: 3px;
-        }
-        .dark #es-trip-page a:focus-visible,
-        .dark #es-trip-page summary:focus-visible,
-        .dark #es-trip-page button:focus-visible,
-        .dark #es-trip-page input:focus-visible {
-            outline-color: #7fb2ff;
-        }
-        .es-trip-band a:focus-visible,
-        .es-trip-band summary:focus-visible,
-        .es-trip-band button:focus-visible,
-        .es-trip-band input:focus-visible {
-            outline-color: #7fb2ff !important;
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.1), transparent 60%);
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -605,20 +430,9 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The ticket'],
-            ['out', 'Leg 01: out'],
-            ['back', 'Leg 02: back'],
-            ['carriers', 'The carriers'],
-            ['audience', 'Your audience'],
-            ['rest', 'Everything else'],
-            ['setup', 'Set it up'],
-            ['faq', 'Questions'],
-            ['claim', 'Book it'],
-        ];
     @endphp
 
-    <div id="es-trip-page" class="es-trip-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the round-trip stub                                 -->
@@ -634,18 +448,18 @@
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
                 <div>
-                    <h1 class="es-balance es-trip-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
                             <svg aria-hidden="true" class="es-trip-out h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                             </svg>
-                            <span class="es-trip-muted text-sm font-medium tracking-wide">Two-way calendar sync, always free</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">Two-way calendar sync, always free</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Sync your events with Google Calendar.</span></span>
                         <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-trip-out">Both ways.</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-trip-muted mb-8 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-8 max-w-xl text-lg sm:text-xl">
                         Every event you save on your schedule is copied to {{ $outlookLive ? 'Google Calendar, Outlook or any CalDAV calendar' : 'Google Calendar or any CalDAV calendar' }}, and the events you add or change in that calendar are imported back onto your schedule automatically. You select the calendar and the direction for each schedule. Free on every plan.
                     </p>
 
@@ -665,7 +479,7 @@
                             See the return leg
                             <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                         </a>
-                        <a href="{{ app_url('/sign_up') }}" class="es-trip-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             Get started free
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -753,7 +567,7 @@
     <!-- 2. Leg 01: outbound (fixed-dark band)                        -->
     <!-- ============================================================ -->
     <section id="out" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-trip-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
                 <div class="es-trip-rail absolute inset-x-8 bottom-8 opacity-60" style="mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);">
@@ -764,7 +578,7 @@
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
                     <div class="es-trip-leg mb-6" data-reveal><span>Leg 01 &middot; outbound</span></div>
-                    <p class="es-trip-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What leaves here</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">What leaves here</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                         From your schedule to your calendar, <span class="es-trip-lit-out">on every save.</span>
                     </h2>
@@ -774,33 +588,33 @@
                 </div>
 
                 <div class="grid gap-6 md:grid-cols-3" data-reveal-group="110">
-                    <div class="es-trip-card p-6" data-reveal="panel">
-                        <p class="es-trip-tag mb-3">On save</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">On save</p>
                         <h3 class="mb-2 text-lg font-bold text-white">Create, edit, delete</h3>
-                        <p class="es-trip-muted text-sm">All three travel. Add an event and the entry appears, change the time and the same entry moves, delete it and the entry goes too.</p>
+                        <p class="hp-muted text-sm">All three travel. Add an event and the entry appears, change the time and the same entry moves, delete it and the entry goes too.</p>
                     </div>
-                    <div class="es-trip-card p-6" data-reveal="panel">
-                        <p class="es-trip-tag mb-3">The wording</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">The wording</p>
                         <h3 class="mb-2 text-lg font-bold text-white">Say it your way</h3>
-                        <p class="es-trip-muted text-sm">An optional description template decides what the entry says, with variables for the name, date, time, venue and link.</p>
+                        <p class="hp-muted text-sm">An optional description template decides what the entry says, with variables for the name, date, time, venue and link.</p>
                     </div>
                     @if ($outlookLive)
-                    <div class="es-trip-card p-6" data-reveal="panel">
-                        <p class="es-trip-tag mb-3">Online events</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">Online events</p>
                         <h3 class="mb-2 text-lg font-bold text-white">A meeting, not just a slot</h3>
-                        <p class="es-trip-muted text-sm">Switch it on and an online event with no venue leaves Outlook as a Microsoft Teams meeting. The join link is written back onto the event when it does not already have one, so the calendar entry is the thing people click.</p>
+                        <p class="hp-muted text-sm">Switch it on and an online event with no venue leaves Outlook as a Microsoft Teams meeting. The join link is written back onto the event when it does not already have one, so the calendar entry is the thing people click.</p>
                     </div>
                     @else
                     {{-- The Teams card is Outlook's; its place in the row of three goes to what never leaves. --}}
-                    <div class="es-trip-card p-6" data-reveal="panel">
-                        <p class="es-trip-tag mb-3">What stays</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">What stays</p>
                         <h3 class="mb-2 text-lg font-bold text-white">Drafts stay home</h3>
-                        <p class="es-trip-muted text-sm">Drafts and Internal events are never copied out, and cancelling an event takes its entry off the calendar, so the calendar only ever holds what is really on.</p>
+                        <p class="hp-muted text-sm">Drafts and Internal events are never copied out, and cancelling an event takes its entry off the calendar, so the calendar only ever holds what is really on.</p>
                     </div>
                     @endif
                 </div>
 
-                <p class="es-trip-muted mx-auto mt-10 max-w-2xl text-center text-sm" data-reveal>
+                <p class="hp-muted mx-auto mt-10 max-w-2xl text-center text-sm" data-reveal>
                     Set the direction to <span class="es-trip-lit-out font-semibold">out</span> and you are done: a publish-only pipe from your schedule to your calendar app, and nothing you do in the calendar app can move your public listings.
                 </p>
             </div>
@@ -814,64 +628,64 @@
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-trip-leg es-trip-leg-in mb-6" data-reveal><span>Leg 02 &middot; return</span></div>
-                <p class="es-trip-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What comes back</p>
-                <h2 class="es-balance es-trip-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">What comes back</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                     From your calendar to your schedule, <span class="es-trip-back">imported automatically.</span>
                 </h2>
-                <p class="es-trip-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Plenty of tools push a copy of your events into a calendar. Two-way sync also reads the calendar back, so an event you add or move in the calendar app you already had open turns up on your schedule without typing it twice.
                 </p>
             </div>
 
-            <div class="es-trip-card p-5 sm:p-7" data-reveal="panel">
+            <div class="hp-tile p-5 sm:p-7" data-reveal="panel">
                 <div class="es-trip-ledger-head mb-5">
-                    <p class="es-trip-tag">In your calendar app</p>
+                    <p class="hp-label">In your calendar app</p>
                     <p aria-hidden="true"></p>
-                    <p class="es-trip-tag">On your schedule</p>
+                    <p class="hp-label">On your schedule</p>
                 </div>
 
                 <div class="es-trip-ledger">
                     @foreach ($ledger as $row)
                         <div class="es-trip-ledger-row">
                             <div class="es-trip-ledger-cell es-trip-ledger-there">
-                                <p class="es-trip-ink text-sm font-bold">{{ $row['there'] }}</p>
+                                <p class="hp-ink text-sm font-bold">{{ $row['there'] }}</p>
                             </div>
                             <div class="es-trip-ledger-arrow" aria-hidden="true">
                                 <svg aria-hidden="true" class="h-5 w-5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                             </div>
                             <div class="es-trip-ledger-cell es-trip-ledger-here">
-                                <p class="es-trip-muted text-sm">{{ $row['here'] }}</p>
+                                <p class="hp-muted text-sm">{{ $row['here'] }}</p>
                             </div>
                         </div>
                     @endforeach
                 </div>
 
-                <p class="es-trip-muted mt-5 es-trip-rule-t pt-4 text-xs">
+                <p class="hp-muted mt-5 es-trip-rule-t pt-4 text-xs">
                     Imported events arrive as drafts until you publish them, or you can publish them as they arrive. Entries the calendar marks private, invitations you declined, out-of-office blocks and cancelled meetings are never read in, and a change that arrives from the calendar is not pushed straight back out again.
                 </p>
             </div>
 
             <div class="mt-10 grid gap-6 md:grid-cols-3" data-reveal-group="100">
-                <div class="es-trip-card p-6" data-reveal="panel">
+                <div class="hp-tile p-6" data-reveal="panel">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
-                        <h3 class="es-trip-ink text-lg font-bold">A push, not a wait</h3>
+                        <h3 class="hp-ink text-lg font-bold">A push, not a wait</h3>
                         <span class="es-trip-plan">Free</span>
                     </div>
-                    <p class="es-trip-muted text-sm">{{ $outlookLive ? 'Google and Microsoft both send a webhook' : 'Google sends a webhook' }} the moment something changes on their side, so the import normally runs within a minute or two of you closing the dialog.</p>
+                    <p class="hp-muted text-sm">{{ $outlookLive ? 'Google and Microsoft both send a webhook' : 'Google sends a webhook' }} the moment something changes on their side, so the import normally runs within a minute or two of you closing the dialog.</p>
                 </div>
-                <div class="es-trip-card p-6" data-reveal="panel">
+                <div class="hp-tile p-6" data-reveal="panel">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
-                        <h3 class="es-trip-ink text-lg font-bold">Only what changed</h3>
+                        <h3 class="hp-ink text-lg font-bold">Only what changed</h3>
                         <span class="es-trip-plan">Free</span>
                     </div>
-                    <p class="es-trip-muted text-sm">Each connection keeps a cursor, so a sync reads only the entries that moved. A CalDAV calendar that has not changed is skipped.</p>
+                    <p class="hp-muted text-sm">Each connection keeps a cursor, so a sync reads only the entries that moved. A CalDAV calendar that has not changed is skipped.</p>
                 </div>
-                <div class="es-trip-card p-6" data-reveal="panel">
+                <div class="hp-tile p-6" data-reveal="panel">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
-                        <h3 class="es-trip-ink text-lg font-bold">A sweep behind it</h3>
+                        <h3 class="hp-ink text-lg font-bold">A sweep behind it</h3>
                         <span class="es-trip-plan">Free</span>
                     </div>
-                    <p class="es-trip-muted text-sm">A scheduled sweep runs every fifteen minutes for {{ $outlookLive ? 'all three carriers' : 'both carriers' }}, so a notification that never arrives costs you a quarter of an hour, not a missed show.</p>
+                    <p class="hp-muted text-sm">A scheduled sweep runs every fifteen minutes for {{ $outlookLive ? 'all three carriers' : 'both carriers' }}, so a notification that never arrives costs you a quarter of an hour, not a missed show.</p>
                 </div>
             </div>
         </div>
@@ -884,20 +698,20 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-trip-leg mb-6" data-reveal><span>Choose a carrier</span></div>
-                <h2 class="es-balance es-trip-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     {{ $outlookLive ? 'Three carriers.' : 'Two carriers.' }} <span class="es-trip-out">{{ $outlookLive ? 'Both legs on all of them.' : 'Both legs on each.' }}</span>
                 </h2>
-                <p class="es-trip-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Every column below runs the round trip. The differences are how you sign in, how fast the return leg is, and how much you have to set up if you selfhost.
                 </p>
             </div>
 
-            <div class="es-trip-card overflow-x-auto p-2 sm:p-4" data-reveal="panel">
+            <div class="hp-tile overflow-x-auto p-2 sm:p-4" data-reveal="panel">
                 <table class="es-trip-table text-sm">
                     <caption class="sr-only">{{ $outlookLive ? 'Google Calendar, Outlook and CalDAV compared on' : 'Google Calendar and CalDAV compared on' }} how you connect, how fast the return leg runs, and what setup a selfhosted install needs</caption>
                     <thead>
                         <tr>
-                            <th scope="col" class="es-trip-tag">Feature</th>
+                            <th scope="col" class="hp-label">Feature</th>
                             <th scope="col">
                                 <span class="es-trip-carrier">
                                     <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
@@ -923,12 +737,12 @@
                     <tbody>
                         @foreach ($carrierRows as $row)
                             <tr>
-                                <th scope="row" class="es-trip-ink font-bold">{{ $row['label'] }}</th>
-                                <td class="es-trip-muted">{{ $row['google'] }}</td>
+                                <th scope="row" class="hp-ink font-bold">{{ $row['label'] }}</th>
+                                <td class="hp-muted">{{ $row['google'] }}</td>
                                 @if ($outlookLive)
-                                <td class="es-trip-muted">{{ $row['microsoft'] }}</td>
+                                <td class="hp-muted">{{ $row['microsoft'] }}</td>
                                 @endif
-                                <td class="es-trip-muted">{{ $row['caldav'] }}</td>
+                                <td class="hp-muted">{{ $row['caldav'] }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -936,28 +750,28 @@
             </div>
 
             <div class="mt-8 grid gap-4 {{ $outlookLive ? 'md:grid-cols-3' : 'md:grid-cols-2' }}" data-reveal-group="90">
-                <a href="{{ marketing_url('/google-calendar') }}" class="es-trip-hover es-trip-card group flex flex-col p-6 transition-all duration-200 hover:shadow-md" data-reveal>
-                    <span class="es-trip-hover-title es-trip-ink mb-2 font-bold transition-colors">Google Calendar sync</span>
-                    <span class="es-trip-muted mb-4 text-sm">One-click sign-in, push notifications, and a per-member calendar setting.</span>
-                    <span class="es-trip-hover-arrow es-trip-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] transition-colors">
+                <a href="{{ marketing_url('/google-calendar') }}" class="hp-lift hp-tile group flex flex-col p-6 transition-all duration-200 hover:shadow-md" data-reveal>
+                    <span class="hp-lift-title hp-ink mb-2 font-bold transition-colors">Google Calendar sync</span>
+                    <span class="hp-muted mb-4 text-sm">One-click sign-in, push notifications, and a per-member calendar setting.</span>
+                    <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] transition-colors">
                         Read more
                         <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                     </span>
                 </a>
                 @if ($outlookLive)
-                <a href="{{ marketing_url('/outlook-calendar') }}" class="es-trip-hover es-trip-card group flex flex-col p-6 transition-all duration-200 hover:shadow-md" data-reveal>
-                    <span class="es-trip-hover-title es-trip-ink mb-2 font-bold transition-colors">Outlook calendar sync</span>
-                    <span class="es-trip-muted mb-4 text-sm">Microsoft 365 over the Graph API, with optional Teams meetings for online events.</span>
-                    <span class="es-trip-hover-arrow es-trip-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] transition-colors">
+                <a href="{{ marketing_url('/outlook-calendar') }}" class="hp-lift hp-tile group flex flex-col p-6 transition-all duration-200 hover:shadow-md" data-reveal>
+                    <span class="hp-lift-title hp-ink mb-2 font-bold transition-colors">Outlook calendar sync</span>
+                    <span class="hp-muted mb-4 text-sm">Microsoft 365 over the Graph API, with optional Teams meetings for online events.</span>
+                    <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] transition-colors">
                         Read more
                         <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                     </span>
                 </a>
                 @endif
-                <a href="{{ marketing_url('/caldav') }}" class="es-trip-hover es-trip-card group flex flex-col p-6 transition-all duration-200 hover:shadow-md" data-reveal>
-                    <span class="es-trip-hover-title es-trip-ink mb-2 font-bold transition-colors">CalDAV sync</span>
-                    <span class="es-trip-muted mb-4 text-sm">The open standard. Point it at your own server: Nextcloud, Fastmail, anything that speaks CalDAV.</span>
-                    <span class="es-trip-hover-arrow es-trip-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] transition-colors">
+                <a href="{{ marketing_url('/caldav') }}" class="hp-lift hp-tile group flex flex-col p-6 transition-all duration-200 hover:shadow-md" data-reveal>
+                    <span class="hp-lift-title hp-ink mb-2 font-bold transition-colors">CalDAV sync</span>
+                    <span class="hp-muted mb-4 text-sm">The open standard. Point it at your own server: Nextcloud, Fastmail, anything that speaks CalDAV.</span>
+                    <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] transition-colors">
                         Read more
                         <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                     </span>
@@ -970,7 +784,7 @@
     <!-- 5. The audience's leg (fixed-dark band)                      -->
     <!-- ============================================================ -->
     <section id="audience" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-trip-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
                 <div class="es-trip-rail absolute inset-x-8 bottom-8 opacity-60" style="mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);">
@@ -982,7 +796,7 @@
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
                     <div class="es-trip-leg mb-6" data-reveal><span>Your audience</span></div>
-                    <p class="es-trip-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The third leg</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The third leg</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                         Get on their calendar, <span class="es-trip-lit-out">not just yours.</span>
                     </h2>
@@ -992,27 +806,27 @@
                 </div>
 
                 <div class="grid gap-6 md:grid-cols-2" data-reveal-group="110">
-                    <div class="es-trip-card p-7" data-reveal="panel">
+                    <div class="hp-tile p-7" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
                             <h3 class="text-xl font-bold text-white">One night: add to calendar</h3>
                             <span class="es-trip-plan">Free</span>
                         </div>
-                        <p class="es-trip-muted mb-5">Event pages carry an Add to Calendar menu, except where the page is already leading with a Register or Buy tickets button. No account, no sign-up, no app.</p>
+                        <p class="hp-muted mb-5">Event pages carry an Add to Calendar menu, except where the page is already leading with a Register or Buy tickets button. No account, no sign-up, no app.</p>
                         <div class="mb-5 flex flex-wrap gap-2" aria-hidden="true">
                             <span class="es-trip-chip">Google Calendar</span>
                             <span class="es-trip-chip">Apple Calendar</span>
                             <span class="es-trip-chip">Outlook</span>
                         </div>
-                        <p class="es-trip-muted text-sm">It is a one-way copy of one event, so a later change does not reach it. Anybody who wants to stay current wants the feed, the last line of the same menu.</p>
+                        <p class="hp-muted text-sm">It is a one-way copy of one event, so a later change does not reach it. Anybody who wants to stay current wants the feed, the last line of the same menu.</p>
                     </div>
 
-                    <div id="feed" class="es-trip-card flex scroll-mt-24 flex-col p-7" data-reveal="panel">
+                    <div id="feed" class="hp-tile flex scroll-mt-24 flex-col p-7" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
                             <h3 class="text-xl font-bold text-white">Everything: subscribe to the feed</h3>
                             <span class="es-trip-plan">Free</span>
                         </div>
-                        <p class="es-trip-muted mb-5">Subscribe to all events from your schedule is the last line of every Add to Calendar menu: a live iCal feed with no account and no email address, which Google Calendar, Apple Calendar and Outlook all keep current.</p>
-                        <ul class="es-trip-muted space-y-3 text-sm">
+                        <p class="hp-muted mb-5">Subscribe to all events from your schedule is the last line of every Add to Calendar menu: a live iCal feed with no account and no email address, which Google Calendar, Apple Calendar and Outlook all keep current.</p>
+                        <ul class="hp-muted space-y-3 text-sm">
                             <li class="flex gap-3">
                                 <svg aria-hidden="true" class="es-trip-lit-back mt-0.5 h-4 w-4 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>A recurring event arrives as one entry per date for the next ninety days, not as one vague repeating blob.</span>
@@ -1053,10 +867,10 @@
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <div class="es-trip-leg mb-6" data-reveal><span>The small print</span></div>
-                <h2 class="es-balance es-trip-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                     Deletions, calendars and repeats.
                 </h2>
-                <p class="es-trip-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Six things that decide whether a sync holds up over a real season.
                 </p>
             </div>
@@ -1064,25 +878,25 @@
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="110">
                 <!-- 1 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-trip-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-trip-ink text-xl font-bold">Deleted over there is a decision, not an accident</h3>
+                                <h3 class="hp-ink text-xl font-bold">Deleted over there is a decision, not an accident</h3>
                                 <span class="es-trip-plan">Free</span>
                             </div>
-                            <p class="es-trip-muted mb-4">Decide once, per schedule, what a deletion in {{ $outlookLive ? 'Google or Outlook' : 'Google Calendar' }} means here.</p>
+                            <p class="hp-muted mb-4">Decide once, per schedule, what a deletion in {{ $outlookLive ? 'Google or Outlook' : 'Google Calendar' }} means here.</p>
                             <div class="grid gap-3 sm:grid-cols-3">
                                 <div class="es-trip-hair rounded-lg p-3">
-                                    <p class="es-trip-ink text-sm font-bold">Keep it here</p>
-                                    <p class="es-trip-muted mt-1 text-xs">The calendar is a working copy. Your listing is the record.</p>
+                                    <p class="hp-ink text-sm font-bold">Keep it here</p>
+                                    <p class="hp-muted mt-1 text-xs">The calendar is a working copy. Your listing is the record.</p>
                                 </div>
                                 <div class="es-trip-hair rounded-lg p-3">
-                                    <p class="es-trip-ink text-sm font-bold">Mark it cancelled</p>
-                                    <p class="es-trip-muted mt-1 text-xs">Hidden from the public page and reversible. The right answer once tickets exist.</p>
+                                    <p class="hp-ink text-sm font-bold">Mark it cancelled</p>
+                                    <p class="hp-muted mt-1 text-xs">Hidden from the public page and reversible. The right answer once tickets exist.</p>
                                 </div>
                                 <div class="es-trip-hair rounded-lg p-3">
-                                    <p class="es-trip-ink text-sm font-bold">Delete it here</p>
-                                    <p class="es-trip-muted mt-1 text-xs">Gone. Except where money is involved: events with sales or ad spend are hidden instead.</p>
+                                    <p class="hp-ink text-sm font-bold">Delete it here</p>
+                                    <p class="hp-muted mt-1 text-xs">Gone. Except where money is involved: events with sales or ad spend are hidden instead.</p>
                                 </div>
                             </div>
                         </div>
@@ -1093,13 +907,13 @@
 
                 <!-- 2 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-trip-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-trip-ink text-xl font-bold">Select which calendar to sync</h3>
+                                <h3 class="hp-ink text-xl font-bold">Select which calendar to sync</h3>
                                 <span class="es-trip-plan">Free</span>
                             </div>
-                            <p class="es-trip-muted">Your calendar list is read from the account you connected, and you select one per schedule. Your main calendar is never chosen for you, so gigs, the choir and your dentist stay where they belong.</p>
+                            <p class="hp-muted">Your calendar list is read from the account you connected, and you select one per schedule. Your main calendar is never chosen for you, so gigs, the choir and your dentist stay where they belong.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1108,10 +922,10 @@
 
                 <!-- 3 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-trip-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
-                            <h3 class="es-trip-ink mb-4 text-xl font-bold">One schedule, several calendars</h3>
-                            <p class="es-trip-muted">On Google, each admin on a schedule can also send its events to a calendar of their own instead of sharing the owner's. Team members are part of the Enterprise plan.</p>
+                            <h3 class="hp-ink mb-4 text-xl font-bold">One schedule, several calendars</h3>
+                            <p class="hp-muted">On Google, each admin on a schedule can also send its events to a calendar of their own instead of sharing the owner's. Team members are part of the Enterprise plan.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1120,15 +934,15 @@
 
                 <!-- 4 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-trip-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-trip-ink text-xl font-bold">A recurring night leaves as one entry</h3>
+                                <h3 class="hp-ink text-xl font-bold">A recurring night leaves as one entry</h3>
                                 <span class="es-trip-plan">Free</span>
                             </div>
-                            <p class="es-trip-muted mb-4">A weekly night goes out as a single calendar entry on its start date, not fifty copies. A repeating entry in Google{{ $outlookLive ? ' or Outlook' : '' }} comes in as one event per date. The feed is the place that lists every date, for anybody who wants each night in their own calendar.</p>
-                            <p class="es-trip-muted text-sm">
-                                <a href="{{ marketing_url('/features/recurring-events') }}" class="es-trip-link font-semibold hover:underline">How recurring events work</a>
+                            <p class="hp-muted mb-4">A weekly night goes out as a single calendar entry on its start date, not fifty copies. A repeating entry in Google{{ $outlookLive ? ' or Outlook' : '' }} comes in as one event per date. The feed is the place that lists every date, for anybody who wants each night in their own calendar.</p>
+                            <p class="hp-muted text-sm">
+                                <a href="{{ marketing_url('/features/recurring-events') }}" class="hp-link font-semibold hover:underline">How recurring events work</a>
                             </p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
@@ -1138,13 +952,13 @@
 
                 <!-- 5 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-trip-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-trip-ink text-xl font-bold">Selfhosted</h3>
+                                <h3 class="hp-ink text-xl font-bold">Selfhosted</h3>
                                 <span class="es-trip-plan">Free</span>
                             </div>
-                            <p class="es-trip-muted">{{ $outlookLive ? 'All three carriers work on your own server. Google wants its own API credentials and Outlook an Azure app registration;' : 'Both carriers work on your own server. Google wants its own API credentials;' }} CalDAV wants a URL and nothing else.</p>
+                            <p class="hp-muted">{{ $outlookLive ? 'All three carriers work on your own server. Google wants its own API credentials and Outlook an Azure app registration;' : 'Both carriers work on your own server. Google wants its own API credentials;' }} CalDAV wants a URL and nothing else.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1153,13 +967,13 @@
 
                 <!-- 6 -->
                 <div class="es-bento group relative lg:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-trip-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-trip-ink text-xl font-bold">Turn one leg off whenever you like</h3>
+                                <h3 class="hp-ink text-xl font-bold">Turn one leg off whenever you like</h3>
                                 <span class="es-trip-plan">Free</span>
                             </div>
-                            <p class="es-trip-muted mb-4">Direction is one setting per schedule: out, back, both, or off. Disconnecting stops the sync without touching the events on either side.</p>
+                            <p class="hp-muted mb-4">Direction is one setting per schedule: out, back, both, or off. Disconnecting stops the sync without touching the events on either side.</p>
                             <div class="es-trip-rail max-w-sm" aria-hidden="true">
                                 <div class="es-trip-track es-trip-track-out"></div>
                                 <div class="es-trip-track es-trip-track-back"></div>
@@ -1180,10 +994,10 @@
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-trip-leg mb-6" data-reveal><span>Setup &middot; three steps</span></div>
-                <h2 class="es-balance es-trip-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                     How to set up Google Calendar sync
                 </h2>
-                <p class="es-trip-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Three settings, once, on the schedule's Integrations tab. {{ $outlookLive ? 'Outlook and CalDAV work the same way.' : 'CalDAV works the same way.' }}
                 </p>
             </div>
@@ -1209,17 +1023,17 @@
 
             <div class="grid grid-cols-1 gap-6 md:grid-cols-3" data-reveal-group="120">
                 @foreach ($steps as [$stepNum, $stepTitle, $stepBody])
-                    <div class="es-trip-card p-7" data-reveal="panel">
+                    <div class="hp-tile p-7" data-reveal="panel">
                         <div class="es-trip-stepmark mb-3">Step {{ $stepNum }}</div>
-                        <h3 class="es-trip-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
-                        <p class="es-trip-muted text-sm leading-relaxed">{{ $stepBody }}</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $stepBody }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <p class="es-trip-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 Step by step, with screenshots, in the
-                <a href="{{ route('marketing.docs.creating_schedules') }}#integrations-google" class="es-trip-link font-semibold hover:underline">calendar sync guide</a>.
+                <a href="{{ route('marketing.docs.creating_schedules') }}#integrations-google" class="hp-link font-semibold hover:underline">calendar sync guide</a>.
             </p>
         </div>
     </section>
@@ -1231,7 +1045,7 @@
     <!-- ============================================================ -->
     <section class="es-trip-rule-t py-20">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-trip-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
             <div class="space-y-3" data-reveal-group="70">
                 <div data-reveal>
                     <x-feature-link-card name="Recurring Events" description="A day-of-week pattern with exceptions, so a weekly night is one event" :url="marketing_url('/features/recurring-events')" icon-color="green">
@@ -1255,7 +1069,7 @@
                 </div>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-trip-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 w-4 h-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1270,7 +1084,7 @@
     <!-- ============================================================ -->
     <section class="es-trip-rule-t py-16">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-trip-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Popular with</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Popular with</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-reveal-group="70">
                 @php
                     $popular = [
@@ -1280,10 +1094,10 @@
                     ];
                 @endphp
                 @foreach ($popular as [$relHref, $relName, $relBlurb])
-                    <a href="{{ marketing_url($relHref) }}" class="es-trip-hover es-trip-card group flex flex-col p-6 transition-all duration-200 hover:shadow-md" data-reveal>
-                        <span class="es-trip-hover-title es-trip-ink mb-2 font-bold transition-colors">For {{ $relName }}</span>
-                        <span class="es-trip-muted mb-4 text-sm">{{ $relBlurb }}</span>
-                        <span class="es-trip-hover-arrow es-trip-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] transition-colors">
+                    <a href="{{ marketing_url($relHref) }}" class="hp-lift hp-tile group flex flex-col p-6 transition-all duration-200 hover:shadow-md" data-reveal>
+                        <span class="hp-lift-title hp-ink mb-2 font-bold transition-colors">For {{ $relName }}</span>
+                        <span class="hp-muted mb-4 text-sm">{{ $relBlurb }}</span>
+                        <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] transition-colors">
                             Read more
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
@@ -1291,7 +1105,7 @@
                 @endforeach
             </div>
             <div class="mt-8 text-center">
-                <a href="{{ marketing_url('/use-cases') }}" class="es-trip-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/use-cases') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See all use cases
                     <svg aria-hidden="true" class="ml-1 w-4 h-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1310,23 +1124,23 @@
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
                 <div class="es-trip-leg mb-6" data-reveal><span>Before you board</span></div>
-                <h2 class="es-balance es-trip-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-trip-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Everything people ask before they connect a calendar.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-trip-hover es-trip-card group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-trip-ink flex cursor-pointer items-start gap-3 font-semibold">
+                    <details name="faq" class="hp-lift hp-tile group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
                             <span class="es-trip-out flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-trip-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-trip-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-trip-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1338,7 +1152,7 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-trip-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                     <div class="es-trip-rail absolute inset-x-8 bottom-8 opacity-60" style="mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);">
@@ -1347,11 +1161,11 @@
                     </div>
                 </div>
                 <div class="relative z-10">
-                    <p class="es-trip-tag mb-4">Free on every plan</p>
+                    <p class="hp-label mb-4">Free on every plan</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
                         Book the round trip. <span class="es-trip-lit-back">Both legs included.</span>
                     </h2>
-                    <p class="mx-auto mb-10 max-w-2xl text-lg text-gray-300">
+                    <p class="mx-auto mb-10 max-w-2xl text-lg hp-muted">
                         {{ $outlookLive ? 'Connect Google Calendar, Outlook or any CalDAV server, choose' : 'Connect Google Calendar or any CalDAV server, choose' }} your direction, and stop keeping two calendars in your head.
                     </p>
 
@@ -1360,9 +1174,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-400 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-trip-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get started free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1373,26 +1187,13 @@
                         </a>
                     </div>
 
-                    <p class="mt-6 text-sm text-gray-400">No credit card required</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full es-trip-tip px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <x-marketing.related-pages />

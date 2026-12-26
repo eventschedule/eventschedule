@@ -18,86 +18,9 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Team-scheduling "The Lineup" styles.
-
-           CONCEPT: THE LINEUP CARD. Before anybody plays, somebody
-           writes a card: a fixed number of numbered slots, one name per
-           slot, and a position code beside each name. That is exactly
-           the shape of this product's data - role_user has one row per
-           person with a `level` of owner, admin or viewer, and on
-           eventschedule.com there are at most five of them
-           (RoleController::storeMember caps at 5 when config('app.hosted')).
-           So the metaphor and the feature story are one sentence: the
-           card is finite, the position decides what the name may do,
-           and only the person who wrote the card may change it.
-
-           THE SIGNATURE DEVICE IS A SLOT, NOT A ROSTER OF AVATARS. The
-           first-wave page drew a wave of popping avatar circles, which
-           says "team!" and nothing else. A slot can be EMPTY, and an
-           empty slot is the honest picture of the free plan: one name,
-           four hollow rows, and a line saying what opens them. The tier
-           truth is drawn rather than disclaimed.
-
-           DELIBERATELY NOT A KEY, A DOOR OR A CREDENTIAL.
-           /why-create-account owns engraved key tags ("The Keyring"),
-           /ticketing owns the turnstile and /for-nightclubs the steel
-           door. Nothing here is described as unlocking anything: a
-           position is written on a card, not cut into metal, and the
-           material is card stock and hairline rules rather than
-           anodised plate.
-
-           NEAREST NEIGHBOUR IS /for-spoken-word ("The Sign-Up Sheet"),
-           which also numbers slots down a page, so the two are held
-           apart on purpose. That sheet is a fixed ivory paper that
-           STRANGERS fill top-down, and its argument is the queue. This
-           card is mode-adaptive stock that ONE person writes, its
-           argument is the position code beside each name (OW/AD/VW, a
-           mark no other page uses), and its slots stay hollow to draw
-           the plan limit. Do not import ivory paper, ballpoint/felt-tip
-           inks, or a margin numeral column from that page.
-
-           COLOUR: the page keeps its inherited cyan-to-teal family, but
-           spent as INK ON CARD rather than as a glowing gradient. Deep
-           #0b5f73 on the light card (6.67 on the page ground), bright
-           #38d9ee in the dark. Sibling cyan pages get their identity
-           from light; this one gets it from ruled paper, tabular
-           numerals and two-letter position codes.
-
-           NEVER text-gray-500 here: #6b7280 measures only 4.45 on this
-           page's #f3f6f7 ground. Use .es-line-muted (7.34).
-
-           BLADE RULE for this block: no @supports probes - a "#" hex
-           inside a parenthesised at-rule condition breaks Blade
-           compilation of every later parenthesised directive.
-           ============================================================== */
-
-        /* --- Ground and ink ------------------------------------------ */
-        .es-line-page { background-color: #f3f6f7; color: #0f1619; }
-        .dark .es-line-page { background-color: #070d10; color: #e6eef1; }
-        .es-line-ink { color: #0f1619; }
-        .dark .es-line-ink { color: #e6eef1; }
-        .es-line-muted { color: #4a5257; }
-        .dark .es-line-muted { color: #93a3a9; }
-        .es-line-accent { color: #0b5f73; }
-        .dark .es-line-accent { color: #38d9ee; }
-        /* Always-lit accent, for the bands that stay dark in both modes. */
-        .es-line-lit { color: #5fe3f5; }
-
         /* --- Hairline rule ------------------------------------------- */
         .es-line-rule { border-top: 1px solid rgba(15, 22, 25, 0.12); }
         .dark .es-line-rule { border-top-color: rgba(230, 238, 241, 0.13); }
-
-        /* --- Cards --------------------------------------------------- */
-        .es-line-card {
-            border: 1px solid rgba(15, 22, 25, 0.12);
-            border-radius: 1rem;
-            background: #ffffff;
-        }
-        .dark .es-line-card {
-            border-color: rgba(230, 238, 241, 0.12);
-            background: rgba(230, 238, 241, 0.04);
-        }
 
         /* --- THE LINEUP CARD ----------------------------------------
            Card stock: a ruled sheet with a printed header band, a
@@ -110,13 +33,13 @@
             border: 1px solid rgba(15, 22, 25, 0.16);
             border-radius: 0.9rem;
             background: #ffffff;
-            background-image: linear-gradient(180deg, rgba(11, 95, 115, 0.05) 0%, rgba(11, 95, 115, 0) 42%);
+            background-image: linear-gradient(180deg, rgba(31, 80, 220, 0.05) 0%, rgba(31, 80, 220, 0) 42%);
             box-shadow: 0 22px 44px -28px rgba(15, 22, 25, 0.4);
         }
         .dark .es-line-sheet {
             border-color: rgba(230, 238, 241, 0.16);
             background: #0d1417;
-            background-image: linear-gradient(180deg, rgba(56, 217, 238, 0.07) 0%, rgba(56, 217, 238, 0) 42%);
+            background-image: linear-gradient(180deg, rgba(149, 179, 255, 0.07) 0%, rgba(149, 179, 255, 0) 42%);
             box-shadow: 0 22px 44px -28px rgba(0, 0, 0, 0.8);
         }
         .es-line-sheet-head {
@@ -129,11 +52,9 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.66rem;
             font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: #0b5f73;
+            color: #1f50dc;
         }
-        .dark .es-line-sheet-head { border-bottom-color: rgba(230, 238, 241, 0.14); color: #38d9ee; }
+        .dark .es-line-sheet-head { border-bottom-color: rgba(230, 238, 241, 0.14); color: #95b3ff; }
 
         /* One line of the card. */
         .es-line-slot {
@@ -181,7 +102,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.62rem;
             font-weight: 600;
-            letter-spacing: 0.05em;
             color: #4a5257;
         }
         .dark .es-line-sub { color: #93a3a9; }
@@ -196,18 +116,17 @@
             min-width: 2.6rem;
             padding: 0.2rem 0.45rem;
             border-radius: 0.3rem;
-            border: 1px solid rgba(11, 95, 115, 0.45);
-            background: rgba(11, 95, 115, 0.08);
-            color: #0b5f73;
+            border: 1px solid rgba(31, 80, 220, 0.45);
+            background: rgba(31, 80, 220, 0.08);
+            color: #1f50dc;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.66rem;
             font-weight: 800;
-            letter-spacing: 0.12em;
         }
         .dark .es-line-code {
-            border-color: rgba(56, 217, 238, 0.42);
-            background: rgba(56, 217, 238, 0.09);
-            color: #38d9ee;
+            border-color: rgba(149, 179, 255, 0.42);
+            background: rgba(149, 179, 255, 0.09);
+            color: #95b3ff;
         }
         .es-line-code-ad {
             border-color: rgba(14, 107, 98, 0.5);
@@ -238,12 +157,12 @@
             position: absolute;
             inset: 0;
             pointer-events: none;
-            background: linear-gradient(105deg, transparent 38%, rgba(11, 95, 115, 0.07) 50%, transparent 62%);
+            background: linear-gradient(105deg, transparent 38%, rgba(31, 80, 220, 0.07) 50%, transparent 62%);
             transform: translateX(-30%);
             opacity: 0;
         }
         .dark .es-line-sheet::after {
-            background: linear-gradient(105deg, transparent 38%, rgba(56, 217, 238, 0.08) 50%, transparent 62%);
+            background: linear-gradient(105deg, transparent 38%, rgba(149, 179, 255, 0.08) 50%, transparent 62%);
         }
         html.es-anim .es-line-sheet::after {
             opacity: 1;
@@ -276,9 +195,9 @@
             width: 0.72rem;
             height: 0.72rem;
             border-radius: 9999px;
-            background: #0b5f73;
+            background: #1f50dc;
         }
-        .dark .es-line-pip { background: #38d9ee; }
+        .dark .es-line-pip { background: #95b3ff; }
         .es-line-pip-off {
             display: inline-block;
             width: 0.72rem;
@@ -321,70 +240,13 @@
             border: 1px solid rgba(15, 22, 25, 0.2);
             font-size: 0.63rem;
             font-weight: 700;
-            letter-spacing: 0.05em;
             color: #35404a;
         }
         .dark .es-line-act { border-color: rgba(230, 238, 241, 0.22); color: #c3ced4; }
-        .es-line-act-ev { border-color: rgba(11, 95, 115, 0.45); color: #0b5f73; }
-        .dark .es-line-act-ev { border-color: rgba(56, 217, 238, 0.42); color: #38d9ee; }
+        .es-line-act-ev { border-color: rgba(31, 80, 220, 0.45); color: #1f50dc; }
+        .dark .es-line-act-ev { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; }
         .es-line-act-sc { border-color: rgba(14, 107, 98, 0.5); color: #0d5f57; }
         .dark .es-line-act-sc { border-color: rgba(94, 234, 212, 0.4); color: #5eead4; }
-
-        /* --- Fixed-dark band ---------------------------------------- */
-        .es-line-band {
-            /* Pin the INHERITED ink too, not just the painted surfaces: without
-               this the band root inherits #0f1619 in light and #e6eef1 in dark
-               from .es-line-page, so any text inside that does not set its own
-               colour would flip, and the mode-diff probe reports the band as
-               non-identical. Set on the band element itself, so there is no
-               specificity contest with `.dark .es-line-page`. */
-            color: #e6eef1;
-            background-color: #0a1114;
-            background-image: radial-gradient(120% 100% at 50% 0%, #101c21 0%, #0a1114 55%, #050a0c 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(230, 238, 241, 0.05);
-        }
-        /* Its descendant overrides live at the FOOT of this block, after every
-           `.dark .es-line-*` rule they have to beat. A `.es-line-band .x` and a
-           `.dark .x` selector carry the same specificity, so source order is the
-           only thing deciding the winner, and a band declared up here loses. */
-
-        /* --- Eyebrow, numeral, plan tag ------------------------------ */
-        .es-line-tag {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
-            color: #4a5257;
-        }
-        .dark .es-line-tag { color: #93a3a9; }
-
-        .es-line-num {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            padding: 0.35rem 0.85rem;
-            border-radius: 0.3rem;
-            border: 1px solid rgba(15, 22, 25, 0.18);
-            background: #ffffff;
-            color: #0f1619;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-variant-numeric: tabular-nums;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-        }
-        .dark .es-line-num {
-            border-color: rgba(230, 238, 241, 0.2);
-            background: rgba(230, 238, 241, 0.05);
-            color: #e6eef1;
-        }
-        .es-line-num::before {
-            content: "";
-            width: 2px;
-            align-self: stretch;
-            border-radius: 1px;
-            background: #0b5f73;
-        }
-        .dark .es-line-num::before { background: #38d9ee; }
 
         .es-line-plan {
             display: inline-flex;
@@ -394,12 +256,10 @@
             border-radius: 0.25rem;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            border: 1px solid rgba(11, 95, 115, 0.45);
-            color: #0b5f73;
+            border: 1px solid rgba(31, 80, 220, 0.45);
+            color: #1f50dc;
         }
-        .dark .es-line-plan { border-color: rgba(56, 217, 238, 0.42); color: #38d9ee; }
+        .dark .es-line-plan { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; }
         .es-line-plan-ent { border-color: rgba(15, 22, 25, 0.35); color: #0f1619; }
         .dark .es-line-plan-ent { border-color: rgba(230, 238, 241, 0.38); color: #e6eef1; }
 
@@ -410,9 +270,9 @@
             font-size: 1.5rem;
             font-weight: 900;
             line-height: 1;
-            color: #0b5f73;
+            color: #1f50dc;
         }
-        .dark .es-line-step { color: #38d9ee; }
+        .dark .es-line-step { color: #95b3ff; }
 
         /* --- Chips (marquee) ----------------------------------------- */
         .es-line-chip {
@@ -426,8 +286,6 @@
             color: #4a5257;
             font-size: 0.76rem;
             font-weight: 600;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
         }
         .dark .es-line-chip {
             border-color: rgba(230, 238, 241, 0.16);
@@ -435,142 +293,38 @@
             color: #aab7bd;
         }
 
-        /* --- Links and buttons --------------------------------------- */
-        .es-line-link { color: #0b5f73; }
-        .es-line-link:hover { color: #0f1619; }
-        .dark .es-line-link { color: #38d9ee; }
-        .dark .es-line-link:hover { color: #e6eef1; }
-
-        .es-line-btn {
-            background-color: #0b5f73;
-            box-shadow: 0 18px 36px -14px rgba(11, 95, 115, 0.55);
-        }
-        .es-line-btn:hover { background-color: #084a5a; box-shadow: 0 22px 44px -14px rgba(11, 95, 115, 0.65); }
-        /* Dark mode flips the button to bright cyan, so the label has to go dark
-           with it. This must be a real rule: an arbitrary Tailwind value like
-           dark:text-[#070d10] is not in the built stylesheet and paints nothing. */
-        .dark .es-line-btn { background-color: #38d9ee; color: #070d10; }
-        .dark .es-line-btn:hover { background-color: #66e6f5; }
-
-        /* --- Dot-nav tooltip ----------------------------------------- */
-        .es-line-tip {
-            border: 1px solid rgba(15, 22, 25, 0.14);
-            background: #ffffff;
-            color: #35404a;
-        }
-        .dark .es-line-tip {
-            border-color: rgba(230, 238, 241, 0.14);
-            background: #0d1417;
-            color: #c3ced4;
-        }
-
-        /* --- Hover states on cards / FAQ / related ------------------- */
-        .es-line-hover:hover { border-color: rgba(11, 95, 115, 0.45); }
-        .dark .es-line-hover:hover { border-color: rgba(56, 217, 238, 0.45); }
-        .es-line-hover:hover .es-line-hover-title,
-        .es-line-hover:hover .es-line-hover-arrow { color: #0b5f73; }
-        .dark .es-line-hover:hover .es-line-hover-title,
-        .dark .es-line-hover:hover .es-line-hover-arrow { color: #38d9ee; }
-
         /* --- Shared-system recolours (brand blue by default) --------- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(11, 95, 115, 0.13), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.13), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(56, 217, 238, 0.1), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.1), transparent 60%);
         }
-        .es-dot:hover .es-dot-pip { background-color: rgba(11, 95, 115, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(56, 217, 238, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #0b5f73; }
-        .dark .es-dot.is-active .es-dot-pip { background: #38d9ee; }
-
-        /* --- THE BAND'S FIXED INTERIOR ------------------------------
-           A band that stays dark in both colour modes has to pin every
-           class inside it that would otherwise flip. These rules must sit
-           after all the `.dark .es-line-*` rules above: equal specificity
-           means last-one-wins, and this is the "last one". Verified with
-           the verifier's --bands=.es-line-band flag (0 diffs). ------- */
-        .es-line-band .es-line-ink { color: #e6eef1; }
-        .es-line-band .es-line-muted { color: #95a5ab; }
-        .es-line-band .es-line-card {
-            border-color: rgba(230, 238, 241, 0.13);
-            background: rgba(230, 238, 241, 0.05);
-        }
-        .es-line-band .es-line-tag { color: #5fe3f5; }
-        .es-line-band .es-line-num {
-            border-color: rgba(230, 238, 241, 0.2);
-            background: rgba(230, 238, 241, 0.05);
-            color: #e6eef1;
-        }
-        .es-line-band .es-line-num::before { background: #5fe3f5; }
-        .es-line-band .es-line-plan { border-color: rgba(95, 227, 245, 0.45); color: #5fe3f5; }
-        .es-line-band .es-line-plan-ent { border-color: rgba(230, 238, 241, 0.38); color: #e6eef1; }
+        .hp-night .es-line-plan { border-color: rgba(149, 179, 255, 0.45); color: #95b3ff; }
+        .hp-night .es-line-plan-ent { border-color: rgba(230, 238, 241, 0.38); color: #e6eef1; }
         /* The card reappears in the finale, so the whole sheet is pinned too:
            surface #111a1e (ink 15.01, muted 6.93, lit accent 11.59). */
-        .es-line-band .es-line-sheet {
+        .hp-night .es-line-sheet {
             border-color: rgba(230, 238, 241, 0.16);
             background: #111a1e;
-            background-image: linear-gradient(180deg, rgba(95, 227, 245, 0.07) 0%, rgba(95, 227, 245, 0) 42%);
+            background-image: linear-gradient(180deg, rgba(149, 179, 255, 0.07) 0%, rgba(149, 179, 255, 0) 42%);
             box-shadow: 0 22px 44px -28px rgba(0, 0, 0, 0.8);
         }
-        .es-line-band .es-line-sheet::after {
-            background: linear-gradient(105deg, transparent 38%, rgba(95, 227, 245, 0.08) 50%, transparent 62%);
+        .hp-night .es-line-sheet::after {
+            background: linear-gradient(105deg, transparent 38%, rgba(149, 179, 255, 0.08) 50%, transparent 62%);
         }
-        .es-line-band .es-line-sheet-head { border-bottom-color: rgba(230, 238, 241, 0.14); color: #5fe3f5; }
-        .es-line-band .es-line-slot { border-bottom-color: rgba(230, 238, 241, 0.09); }
-        .es-line-band .es-line-name { color: #e6eef1; }
-        .es-line-band .es-line-slot-open .es-line-name {
+        .hp-night .es-line-sheet-head { border-bottom-color: rgba(230, 238, 241, 0.14); color: #95b3ff; }
+        .hp-night .es-line-slot { border-bottom-color: rgba(230, 238, 241, 0.09); }
+        .hp-night .es-line-name { color: #e6eef1; }
+        .hp-night .es-line-slot-open .es-line-name {
             border-bottom-color: rgba(230, 238, 241, 0.28);
             color: #95a5ab;
         }
-        .es-line-band .es-line-no { color: #95a5ab; }
-        .es-line-band .es-line-code {
-            border-color: rgba(95, 227, 245, 0.45);
-            background: rgba(95, 227, 245, 0.09);
-            color: #5fe3f5;
-        }
-        /* Shared classes carry their own .dark rules in marketing.css, so a
-           band that must look identical in both modes has to pin them too. */
-        .es-line-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(230, 238, 241, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(230, 238, 241, 0.05) 1px, transparent 1px);
-        }
-        .es-line-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-line-band .es-claim:focus-within {
-            border-color: rgba(95, 227, 245, 0.75);
-            box-shadow: 0 0 0 4px rgba(95, 227, 245, 0.22);
-        }
-        /* The finale CTA lives ON the fixed-dark band, so it must not follow the
-           page mode: `.dark .es-line-btn` flipped it from deep teal with a white
-           label to bright cyan with a dark one, which is a visible change to a
-           surface that is the same dark object in both modes. Pinned to the lit
-           treatment, which is the one that belongs on a dark ground:
-           #070d10 on #38d9ee measures 10.74. The `color` here also drives the
-           label span and the arrow SVG, both of which inherit currentColor. */
-        .es-line-band .es-line-btn { background-color: #38d9ee; color: #070d10; }
-        .es-line-band .es-line-btn:hover { background-color: #66e6f5; }
-
-        /* --- Focus rings. No border-radius here: setting it would change
-               the element's own shape on focus. --- */
-        #es-line-page a:focus-visible,
-        #es-line-page summary:focus-visible,
-        #es-line-page button:focus-visible {
-            outline: 2px solid #0b5f73;
-            outline-offset: 3px;
-        }
-        .dark #es-line-page a:focus-visible,
-        .dark #es-line-page summary:focus-visible,
-        .dark #es-line-page button:focus-visible {
-            outline-color: #38d9ee;
-        }
-        .es-line-band a:focus-visible,
-        .es-line-band summary:focus-visible,
-        .es-line-band button:focus-visible {
-            outline-color: #5fe3f5 !important;
+        .hp-night .es-line-no { color: #95a5ab; }
+        .hp-night .es-line-code {
+            border-color: rgba(149, 179, 255, 0.45);
+            background: rgba(149, 179, 255, 0.09);
+            color: #95b3ff;
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -645,20 +399,9 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'Team scheduling'],
-            ['seats', 'How many people'],
-            ['positions', 'Owner, admin, viewer'],
-            ['matrix', 'Permissions'],
-            ['invite', 'Inviting your team'],
-            ['kit', 'Their own settings'],
-            ['log', 'The audit log'],
-            ['faq', 'Questions'],
-            ['claim', 'Get started'],
-        ];
     @endphp
 
-    <div id="es-line-page" class="es-line-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the lineup card                                     -->
@@ -674,22 +417,22 @@
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
                 <div>
-                    <h1 class="es-balance es-line-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
-                            <svg aria-hidden="true" class="es-line-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <svg aria-hidden="true" class="hp-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75h10.5M9 12h10.5M9 17.25h10.5M4.5 6.75h.008v.008H4.5V6.75Zm0 5.25h.008v.008H4.5V12Zm0 5.25h.008v.008H4.5v-.008Z" />
                             </svg>
-                            <span class="es-line-muted text-sm font-medium tracking-wide">Team scheduling and permissions</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">Team scheduling and permissions</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Share your event schedule</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">with <span class="es-line-accent">your team.</span></span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">with <span class="hp-accent">your team.</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-line-muted mb-8 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-8 max-w-xl text-lg sm:text-xl">
                         Invite your team or crew onto one shared schedule and give each person a level. Admins add and edit events, answer requests and see ticket sales. Viewers see the calendar, mark the days they cannot do and scan tickets at the door. The owner keeps billing and decides who does what.
                     </p>
 
-                    <p class="es-fade-up es-d-2 es-line-muted mb-10 max-w-xl text-base">
+                    <p class="es-fade-up es-d-2 hp-muted mb-10 max-w-xl text-base">
                         The free plan is one member, you. A team of up to five people is the Enterprise plan.
                     </p>
 
@@ -698,7 +441,7 @@
                             See the three positions
                             <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                         </a>
-                        <a href="{{ app_url('/sign_up') }}" class="es-line-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             Start for free
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -729,7 +472,7 @@
                                 @endif
                             </div>
                         @endforeach
-                        <p class="es-line-muted es-line-rule px-4 py-3 text-xs">
+                        <p class="hp-muted es-line-rule px-4 py-3 text-xs">
                             OW is owner. Slots 2 to 5 take an AD (admin) or a VW (viewer). A selfhosted install has no cap on the number of slots.
                         </p>
                     </div>
@@ -756,53 +499,52 @@
     <!-- 2. How many names fit on the card (fixed-dark band)          -->
     <!-- ============================================================ -->
     <section id="seats" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-line-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-line-num mb-6" data-reveal aria-hidden="true"><span>01</span></div>
-                    <p class="es-line-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The count</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The count</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        How many people <span class="es-line-lit">can share a schedule</span>
+                        How many people <span class="hp-lit">can share a schedule</span>
                     </h2>
-                    <p class="es-line-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         It decides whether the rest of this page applies to you, so it comes first.
                     </p>
                 </div>
 
                 <div class="grid gap-6 md:grid-cols-3" data-reveal-group="110">
-                    <div class="es-line-card p-7" data-reveal="panel">
+                    <div class="hp-tile p-7" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
                             <span class="es-line-plan">Free</span>
                         </div>
-                        <p class="es-line-ink mb-2 text-4xl font-black" aria-hidden="true">1</p>
-                        <h3 class="es-line-ink mb-2 text-lg font-bold">One member</h3>
-                        <p class="es-line-muted text-sm">You. Unlimited events, calendar sync and analytics, but no second member.</p>
+                        <p class="hp-ink mb-2 text-4xl font-black" aria-hidden="true">1</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">One member</h3>
+                        <p class="hp-muted text-sm">You. Unlimited events, calendar sync and analytics, but no second member.</p>
                     </div>
-                    <div class="es-line-card p-7" data-reveal="panel">
+                    <div class="hp-tile p-7" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
                             <span class="es-line-plan es-line-plan-ent">Enterprise</span>
                         </div>
-                        <p class="es-line-ink mb-2 text-4xl font-black" aria-hidden="true">5</p>
-                        <h3 class="es-line-ink mb-2 text-lg font-bold">Up to five, in total</h3>
-                        <p class="es-line-muted text-sm">{{ plan_price($entMonthly) }} a month, or {{ plan_price($entYearly) }} a year. Five people in total, owner included, so four others. Per-member availability comes with it.</p>
+                        <p class="hp-ink mb-2 text-4xl font-black" aria-hidden="true">5</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">Up to five, in total</h3>
+                        <p class="hp-muted text-sm">{{ plan_price($entMonthly) }} a month, or {{ plan_price($entYearly) }} a year. Five people in total, owner included, so four others. Per-member availability comes with it.</p>
                     </div>
-                    <div class="es-line-card p-7" data-reveal="panel">
+                    <div class="hp-tile p-7" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
                             <span class="es-line-plan es-line-plan-ent">Selfhost</span>
                         </div>
-                        <p class="es-line-ink mb-2 text-4xl font-black" aria-hidden="true">&infin;</p>
-                        <h3 class="es-line-ink mb-2 text-lg font-bold">No cap at all</h3>
-                        <p class="es-line-muted text-sm">A selfhosted install gets Enterprise features and no member limit, because the limit applies only on the hosted service.</p>
+                        <p class="hp-ink mb-2 text-4xl font-black" aria-hidden="true">&infin;</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">No cap at all</h3>
+                        <p class="hp-muted text-sm">A selfhosted install gets Enterprise features and no member limit, because the limit applies only on the hosted service.</p>
                     </div>
                 </div>
 
-                <p class="es-line-muted mt-10 text-center" data-reveal>
+                <p class="hp-muted mt-10 text-center" data-reveal>
                     Not sure which plan you are on?
-                    <a href="{{ marketing_url('/pricing') }}" class="es-line-lit inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
+                    <a href="{{ marketing_url('/pricing') }}" class="hp-lit inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
                         Compare the plans
                         <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                     </a>
@@ -817,86 +559,85 @@
     <section id="positions" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-line-num mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                <p class="es-line-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Permission levels</p>
-                <h2 class="es-balance es-line-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Owner, admin <span class="es-line-accent">or viewer</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Permission levels</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Owner, admin <span class="hp-accent">or viewer</span>
                 </h2>
-                <p class="es-line-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     You pick one of three levels when you invite somebody, and the owner can change it afterwards. There are no custom levels to configure.
                 </p>
             </div>
 
             <div class="grid gap-6 md:grid-cols-3" data-reveal-group="100">
-                <div class="es-line-card p-7" data-reveal="panel">
+                <div class="hp-tile p-7" data-reveal="panel">
                     <div class="mb-4 flex items-center gap-3">
                         <span class="es-line-code">OW</span>
-                        <h3 class="es-line-ink text-lg font-bold">Owner</h3>
+                        <h3 class="hp-ink text-lg font-bold">Owner</h3>
                     </div>
-                    <p class="es-line-muted mb-4 text-sm">Whoever created the schedule. There is exactly one, and it can be handed to somebody else: Transfer ownership sits on the same Team tab, on every plan including Free.</p>
-                    <ul class="es-line-muted space-y-2 text-sm">
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Everything an admin can do</span></li>
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Changes any member's position</span></li>
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Removes any member</span></li>
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Holds the plan and billing</span></li>
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Deletes the schedule, and cannot be removed from it</span></li>
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Hands the whole schedule to another account, ticket revenue included</span></li>
+                    <p class="hp-muted mb-4 text-sm">Whoever created the schedule. There is exactly one, and it can be handed to somebody else: Transfer ownership sits on the same Team tab, on every plan including Free.</p>
+                    <ul class="hp-muted space-y-2 text-sm">
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Everything an admin can do</span></li>
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Changes any member's position</span></li>
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Removes any member</span></li>
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Holds the plan and billing</span></li>
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Deletes the schedule, and cannot be removed from it</span></li>
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Hands the whole schedule to another account, ticket revenue included</span></li>
                     </ul>
                 </div>
 
-                <div class="es-line-card p-7" data-reveal="panel">
+                <div class="hp-tile p-7" data-reveal="panel">
                     <div class="mb-4 flex items-center gap-3">
                         <span class="es-line-code es-line-code-ad">AD</span>
-                        <h3 class="es-line-ink text-lg font-bold">Admin</h3>
+                        <h3 class="hp-ink text-lg font-bold">Admin</h3>
                     </div>
-                    <p class="es-line-muted mb-4 text-sm">The working position. An admin runs the calendar day to day and needs nothing from you to do it.</p>
-                    <ul class="es-line-muted space-y-2 text-sm">
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Creates, edits and deletes events</span></li>
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Accepts or declines event requests</span></li>
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Changes settings, branding and sub-schedules</span></li>
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Invites another member</span></li>
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Sees ticket sales, the waitlist and the check-in dashboard, and can refund a sale</span></li>
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Reads the audit log</span></li>
+                    <p class="hp-muted mb-4 text-sm">The working position. An admin runs the calendar day to day and needs nothing from you to do it.</p>
+                    <ul class="hp-muted space-y-2 text-sm">
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Creates, edits and deletes events</span></li>
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Accepts or declines event requests</span></li>
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Changes settings, branding and sub-schedules</span></li>
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Invites another member</span></li>
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Sees ticket sales, the waitlist and the check-in dashboard, and can refund a sale</span></li>
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Reads the audit log</span></li>
                     </ul>
                 </div>
 
-                <div class="es-line-card p-7" data-reveal="panel">
+                <div class="hp-tile p-7" data-reveal="panel">
                     <div class="mb-4 flex items-center gap-3">
                         <span class="es-line-code es-line-code-vw">VW</span>
-                        <h3 class="es-line-ink text-lg font-bold">Viewer</h3>
+                        <h3 class="hp-ink text-lg font-bold">Viewer</h3>
                     </div>
-                    <p class="es-line-muted mb-4 text-sm">Read-only across the tabs it can reach, with two deliberate exceptions: their own days away, and the door.</p>
-                    <ul class="es-line-muted space-y-2 text-sm">
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Sees the Schedule tab's calendar</span></li>
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Marks their own unavailable days, on an event schedule</span></li>
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Scans tickets and checks people in</span></li>
-                        <li class="flex gap-2"><span class="es-line-muted flex-none font-bold" aria-hidden="true">&minus;</span><span>Sees none of the schedule's ticket sales</span></li>
-                        <li class="flex gap-2"><span class="es-line-muted flex-none font-bold" aria-hidden="true">&minus;</span><span>Cannot add or change an event</span></li>
-                        <li class="flex gap-2"><span class="es-line-muted flex-none font-bold" aria-hidden="true">&minus;</span><span>Cannot open requests, bookings, followers or the team</span></li>
-                        <li class="flex gap-2"><span class="es-line-muted flex-none font-bold" aria-hidden="true">&minus;</span><span>Cannot open the settings page at all</span></li>
+                    <p class="hp-muted mb-4 text-sm">Read-only across the tabs it can reach, with two deliberate exceptions: their own days away, and the door.</p>
+                    <ul class="hp-muted space-y-2 text-sm">
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Sees the Schedule tab's calendar</span></li>
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Marks their own unavailable days, on an event schedule</span></li>
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Scans tickets and checks people in</span></li>
+                        <li class="flex gap-2"><span class="hp-muted flex-none font-bold" aria-hidden="true">&minus;</span><span>Sees none of the schedule's ticket sales</span></li>
+                        <li class="flex gap-2"><span class="hp-muted flex-none font-bold" aria-hidden="true">&minus;</span><span>Cannot add or change an event</span></li>
+                        <li class="flex gap-2"><span class="hp-muted flex-none font-bold" aria-hidden="true">&minus;</span><span>Cannot open requests, bookings, followers or the team</span></li>
+                        <li class="flex gap-2"><span class="hp-muted flex-none font-bold" aria-hidden="true">&minus;</span><span>Cannot open the settings page at all</span></li>
                     </ul>
                 </div>
             </div>
 
             {{-- The handover: what the Owner card's last line means, spelled out. /features links here by name. --}}
-            <div id="transfer" class="es-line-card mt-8 scroll-mt-24 p-6 sm:p-8" data-reveal="panel">
+            <div id="transfer" class="hp-tile mt-8 scroll-mt-24 p-6 sm:p-8" data-reveal="panel">
                 <div class="grid gap-8 md:grid-cols-2">
                     <div>
                         <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <h3 class="es-line-ink text-xl font-bold">The owner's seat can change hands</h3>
+                            <h3 class="hp-ink text-xl font-bold">The owner's seat can change hands</h3>
                             <span class="es-line-plan">Free</span>
                         </div>
-                        <p class="es-line-muted mb-4">
+                        <p class="hp-muted mb-4">
                             A venue is sold or an organizer moves on. From your own row on the Team tab, choose Transfer ownership and enter the new owner's email address.
                         </p>
-                        <p class="es-line-muted text-sm">
+                        <p class="hp-muted text-sm">
                             Nothing moves until they accept by signing in with the address you sent it to. A request nobody answers lapses after seven days.
                         </p>
                     </div>
-                    <ul class="es-line-muted space-y-3 text-sm">
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Every event, follower, image and setting goes with the schedule.</span></li>
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>Ticket money for its events settles into the new owner's payment account.</span></li>
-                        <li class="flex gap-2"><span class="es-line-accent flex-none font-bold" aria-hidden="true">+</span><span>On Enterprise and on a selfhosted install you can stay on as an admin.</span></li>
+                    <ul class="hp-muted space-y-3 text-sm">
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Every event, follower, image and setting goes with the schedule.</span></li>
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>Ticket money for its events settles into the new owner's payment account.</span></li>
+                        <li class="flex gap-2"><span class="hp-accent flex-none font-bold" aria-hidden="true">+</span><span>On Enterprise and on a selfhosted install you can stay on as an admin.</span></li>
                     </ul>
                 </div>
             </div>
@@ -910,22 +651,21 @@
     <section id="matrix" class="es-line-rule scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-line-num mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                <p class="es-line-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Permissions</p>
-                <h2 class="es-balance es-line-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    What each team member <span class="es-line-accent">can do</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Permissions</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    What each team member <span class="hp-accent">can do</span>
                 </h2>
-                <p class="es-line-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Owner, admin and viewer, across everything a schedule holds.
                 </p>
             </div>
 
-            <div class="es-line-card p-5 sm:p-8" data-reveal="panel">
+            <div class="hp-tile p-5 sm:p-8" data-reveal="panel">
                 <div class="overflow-x-auto">
                     <table class="es-line-matrix">
                         <caption class="sr-only">What the owner, admin and viewer positions can each do on a schedule</caption>
                         <thead>
-                            <tr class="es-line-tag">
+                            <tr class="hp-label">
                                 <th scope="col" class="pb-3 text-start font-bold">Surface</th>
                                 <th scope="col" class="pb-3 font-bold">OW</th>
                                 <th scope="col" class="pb-3 font-bold">AD</th>
@@ -952,12 +692,12 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="es-line-muted es-line-rule mt-5 pt-4 text-xs">
-                    A filled dot is yes, a hollow ring is no. The ticket <a href="{{ route('marketing.waitlist') }}" class="es-line-link font-medium hover:underline">waitlist</a> and the <a href="{{ route('marketing.check_in') }}" class="es-line-link font-medium hover:underline">check-in dashboard</a> are Pro features whoever opens them.
+                <p class="hp-muted es-line-rule mt-5 pt-4 text-xs">
+                    A filled dot is yes, a hollow ring is no. The ticket <a href="{{ route('marketing.waitlist') }}" class="hp-link font-medium hover:underline">waitlist</a> and the <a href="{{ route('marketing.check_in') }}" class="hp-link font-medium hover:underline">check-in dashboard</a> are Pro features whoever opens them.
                 </p>
             </div>
 
-            <p class="es-line-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 Worth saying plainly: there is no conflict detection between events, so nothing warns an admin that two events overlap. The shared schedule gives you one calendar instead of several, and a log of who changed it.
             </p>
         </div>
@@ -969,12 +709,11 @@
     <section id="invite" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-line-num mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                <p class="es-line-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The invitation</p>
-                <h2 class="es-balance es-line-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    How to invite <span class="es-line-accent">your team</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The invitation</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    How to invite <span class="hp-accent">your team</span>
                 </h2>
-                <p class="es-line-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     They do not need an Event Schedule account first. If they have one, the invitation attaches to it.
                 </p>
             </div>
@@ -986,24 +725,24 @@
                     ['03', 'Pick Admin or Viewer', 'A single dropdown with two entries, defaulting to Admin. Owner is not in the list, because there is already one.'],
                     ['04', 'They get an email', 'New to Event Schedule? The link sets their password. Already have an account? It takes them straight into your schedule.'],
                 ] as [$stepNum, $stepTitle, $stepBody])
-                    <div class="es-line-card flex flex-col p-7" data-reveal="panel">
+                    <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                         <div class="es-line-step mb-3">{{ $stepNum }}</div>
-                        <h3 class="es-line-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
-                        <p class="es-line-muted text-sm leading-relaxed">{{ $stepBody }}</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $stepBody }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <div class="es-line-card mt-8 p-6 sm:p-8" data-reveal="panel">
+            <div class="hp-tile mt-8 p-6 sm:p-8" data-reveal="panel">
                 <div class="grid gap-8 md:grid-cols-2 md:items-center">
                     <div>
-                        <h3 class="es-line-ink mb-3 text-xl font-bold">Their place is held while you wait</h3>
-                        <p class="es-line-muted mb-4">
+                        <h3 class="hp-ink mb-3 text-xl font-bold">Their place is held while you wait</h3>
+                        <p class="hp-muted mb-4">
                             An invited person appears on the Team tab straight away. Until they finish signing up, their row carries a Resend invite button, so a lost email costs one click.
                         </p>
-                        <p class="es-line-muted text-sm">
+                        <p class="hp-muted text-sm">
                             Step by step in the
-                            <a href="{{ route('marketing.docs.creating_schedules') }}" class="es-line-link font-medium hover:underline">schedules guide</a>.
+                            <a href="{{ route('marketing.docs.creating_schedules') }}" class="hp-link font-medium hover:underline">schedules guide</a>.
                         </p>
                     </div>
 
@@ -1048,12 +787,11 @@
     <section id="kit" class="es-line-rule scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-line-num mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                <p class="es-line-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Shared, not merged</p>
-                <h2 class="es-balance es-line-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    One schedule. <span class="es-line-accent">Separate settings.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Shared, not merged</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    One schedule. <span class="hp-accent">Separate settings.</span>
                 </h2>
-                <p class="es-line-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Sharing a calendar should not mean sharing an inbox, so these are kept per member.
                 </p>
             </div>
@@ -1061,13 +799,13 @@
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="90">
 
                 <div class="es-bento group relative lg:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-line-card relative flex h-full flex-col overflow-hidden p-7 lg:p-9">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7 lg:p-9">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-line-ink text-xl font-bold">Each editor picks their own alerts</h3>
+                                <h3 class="hp-ink text-xl font-bold">Each editor picks their own alerts</h3>
                                 <span class="es-line-plan">Free</span>
                             </div>
-                            <p class="es-line-muted mb-5">
+                            <p class="hp-muted mb-5">
                                 The person who handles bookings can take the request emails and nobody else has to. Alerts go to the owner and admins, never to a viewer.
                             </p>
                             <div>
@@ -1080,12 +818,12 @@
                                     ['Installments come due, or one fails', 'Pro, on by default'],
                                 ] as [$alertName, $alertNote])
                                     <div class="es-line-rule flex items-baseline justify-between gap-3 py-2">
-                                        <span class="es-line-ink text-sm font-semibold">{{ $alertName }}</span>
+                                        <span class="hp-ink text-sm font-semibold">{{ $alertName }}</span>
                                         <span class="es-line-sub">{{ $alertNote }}</span>
                                     </div>
                                 @endforeach
                             </div>
-                            <p class="es-line-muted es-line-rule mt-4 pt-3 text-xs">
+                            <p class="hp-muted es-line-rule mt-4 pt-3 text-xs">
                                 On eventschedule.com the ticket, feedback and poll alerts email only once the schedule has its own email settings{{ \App\Services\Messaging\OneSignalService::isConfigured() ? ', unless push notifications are set up, which keeps the ticket and feedback ones usable as a push' : '' }}.
                             </p>
                         </div>
@@ -1095,18 +833,18 @@
                 </div>
 
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-line-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-line-ink text-xl font-bold">Their calendar, not yours</h3>
+                                <h3 class="hp-ink text-xl font-bold">Their calendar, not yours</h3>
                                 <span class="es-line-plan">Free</span>
                             </div>
-                            <p class="es-line-muted">
+                            <p class="hp-muted">
                                 An admin opens the schedule's Google Calendar settings and turns on Sync to My Calendar, and the events land in the Google Calendar they already look at. The schedule-wide sync, {{ outlook_sync_enabled() ? 'Outlook and CalDAV' : 'CalDAV' }} included, runs from the owner's account.
                             </p>
                         </div>
-                        <p class="es-line-muted relative z-10 mt-auto pt-4 text-sm">
-                            <a href="{{ marketing_url('/features/calendar-sync') }}" class="es-line-link font-medium hover:underline">How calendar sync works</a>
+                        <p class="hp-muted relative z-10 mt-auto pt-4 text-sm">
+                            <a href="{{ marketing_url('/features/calendar-sync') }}" class="hp-link font-medium hover:underline">How calendar sync works</a>
                         </p>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1114,18 +852,18 @@
                 </div>
 
                 <div class="es-bento group relative md:col-span-2 lg:col-span-3" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-line-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-line-ink text-xl font-bold">Days they cannot do</h3>
+                                <h3 class="hp-ink text-xl font-bold">Days they cannot do</h3>
                                 <span class="es-line-plan es-line-plan-ent">Enterprise</span>
                             </div>
-                            <p class="es-line-muted">
+                            <p class="hp-muted">
                                 An event schedule carries an Availability tab, where each member marks their own unavailable dates. Those days are tinted amber on the shared Schedule tab, with a mark that names who is out when you point at it, so nobody pencils in a date the sound engineer already blocked.
                             </p>
                         </div>
-                        <p class="es-line-muted relative z-10 mt-auto pt-4 text-sm">
-                            <a href="{{ marketing_url('/features/availability') }}" class="es-line-link font-medium hover:underline">More on availability</a>
+                        <p class="hp-muted relative z-10 mt-auto pt-4 text-sm">
+                            <a href="{{ marketing_url('/features/availability') }}" class="hp-link font-medium hover:underline">More on availability</a>
                         </p>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1144,45 +882,44 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-2">
                 <div>
-                    <div class="es-line-num mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                    <p class="es-line-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The audit log</p>
-                    <h2 class="es-balance es-line-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                        See who changed what <span class="es-line-accent">in the audit log</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The audit log</p>
+                    <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                        See who changed what <span class="hp-accent">in the audit log</span>
                     </h2>
-                    <p class="es-line-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         Every schedule keeps an audit log: when it happened, which team member did it, what the action was, and which event or member it touched.
                     </p>
-                    <ul class="es-line-muted space-y-3" data-reveal-group="70">
+                    <ul class="hp-muted space-y-3" data-reveal-group="70">
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-line-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Events created, updated, published, cancelled and deleted, plus requests accepted or declined.</span>
                         </li>
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-line-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Members added and removed, settings changed, and plan changes.</span>
                         </li>
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-line-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Ticket checkouts, payments, refunds and check-ins, so a door shift is legible afterwards.</span>
                         </li>
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-line-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Filter by category, narrow to a date range, or search the text. Free on every plan, and open to the owner and admins.</span>
                         </li>
                     </ul>
                 </div>
 
                 <div data-reveal="panel">
-                    <div class="es-line-card p-6 sm:p-7">
+                    <div class="hp-tile p-6 sm:p-7">
                         <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-                            <h3 class="es-line-ink text-lg font-bold">Audit log</h3>
+                            <h3 class="hp-ink text-lg font-bold">Audit log</h3>
                             <span class="es-line-sub">Fri 12 Jun</span>
                         </div>
                         <div class="overflow-x-auto">
                             <table class="es-line-log">
                                 <caption class="sr-only">An example day in a schedule's audit log</caption>
                                 <thead>
-                                    <tr class="es-line-tag">
+                                    <tr class="hp-label">
                                         <th scope="col" class="pb-2 pe-3 text-start font-bold">Time</th>
                                         <th scope="col" class="pb-2 pe-3 text-start font-bold">Member</th>
                                         <th scope="col" class="pb-2 text-start font-bold">Action</th>
@@ -1202,7 +939,7 @@
                                 </tbody>
                             </table>
                         </div>
-                        <p class="es-line-muted es-line-rule mt-4 pt-4 text-xs">
+                        <p class="hp-muted es-line-rule mt-4 pt-4 text-xs">
                             Illustrative rows. The real log carries every action on the schedule, newest first, fifty to a page.
                         </p>
                     </div>
@@ -1216,7 +953,7 @@
     <!-- ============================================================ -->
     <section class="es-line-rule py-20">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-line-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
             <div class="space-y-3" data-reveal-group="70">
                 <div data-reveal>
                     <x-feature-link-card
@@ -1304,7 +1041,7 @@
                 </div>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-line-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 w-4 h-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1324,31 +1061,30 @@
     <section id="faq" class="es-line-rule scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <div class="es-line-num mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                <h2 class="es-balance es-line-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-line-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Everything people ask before they hand somebody else the calendar.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-line-hover es-line-card group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-line-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-line-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-line-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-line-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-lift hp-tile group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-line-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
 
-            <p class="es-line-muted mt-8 text-center text-sm" data-reveal>
+            <p class="hp-muted mt-8 text-center text-sm" data-reveal>
                 Step-by-step instructions live in the guide:
-                <a href="{{ route('marketing.docs.managing_schedules') }}#team" class="es-line-link font-medium hover:underline">managing your team</a>.
+                <a href="{{ route('marketing.docs.managing_schedules') }}#team" class="hp-link font-medium hover:underline">managing your team</a>.
             </p>
         </div>
     </section>
@@ -1358,22 +1094,22 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-line-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                 </div>
                 <div class="relative z-10">
-                    <p class="es-line-tag mb-4">Slot one is free</p>
+                    <p class="hp-label mb-4">Slot one is free</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        Start the card with <span class="es-line-lit">your own name.</span>
+                        Start the card with <span class="hp-lit">your own name.</span>
                     </h2>
-                    <p class="es-line-muted mx-auto mb-10 max-w-2xl text-lg">
+                    <p class="hp-muted mx-auto mb-10 max-w-2xl text-lg">
                         Build the schedule first. The other four slots are there when the job outgrows one person, and nothing about the calendar changes when you add them.
                     </p>
 
                     {{-- The card one last time, empty: slot 01 is the name you are about to
                          write, and 02 is what the plan opens. Pinned to the band's fixed
-                         dark surface by the .es-line-band overrides at the foot of the
+                         dark surface by the .hp-night overrides at the foot of the
                          style block, so it renders identically in both colour modes. --}}
                     <div class="mx-auto mb-10 max-w-xs text-start">
                         <div class="es-line-sheet" aria-hidden="true">
@@ -1399,9 +1135,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-team" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-400 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-line-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get started free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1412,26 +1148,13 @@
                         </a>
                     </div>
 
-                    <p class="es-line-muted mt-6 text-sm">No credit card required</p>
+                    <p class="hp-muted mt-6 text-sm">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-line-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <x-marketing.related-pages />

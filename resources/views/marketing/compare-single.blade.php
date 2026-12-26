@@ -142,39 +142,7 @@
         // the two can never drift apart.
         $faqs = array_map(fn ($item) => ['q' => $item['question'], 'a' => $item['answer']], $faq);
 
-        // --- Field numbering ----------------------------------------------
-        // The card's fields are numbered like a real scorecard. The import
-        // field only exists for competitors with an importer, so the numbers
-        // are derived rather than typed. This list holds ONLY the sections
-        // that actually print a plate, so the sequence runs 01..0N with no
-        // gaps: the hero is the head of the card, not a field, and numbering
-        // a section that never shows its number made the printed run skip
-        // (03 then 05, with the dark band silently holding 04).
-        $fieldKeys = array_values(array_filter([
-            ! empty($auto_import) ? 'import' : null,
-            ! empty($fee_example) ? 'fees' : null,
-            'card',
-            'limits',
-            'edge',
-            'both',
-            'switch',
-            'faq',
-            'claim',
-        ]));
-        $fieldNo = fn ($key) => str_pad((string) (array_search($key, $fieldKeys, true) + 1), 2, '0', STR_PAD_LEFT);
 
-        $dotSections = array_values(array_filter([
-            ['top', 'The scorecard'],
-            ! empty($auto_import) ? ['import', 'Bring them over'] : null,
-            ! empty($fee_example) ? ['fees', 'Fees, worked out'] : null,
-            ['card', 'Line by line'],
-            ['limits', 'What we do not claim'],
-            ['edge', 'Where the marks fall'],
-            ['both', 'Both columns'],
-            ['switch', 'How to switch'],
-            ['faq', 'Questions'],
-            ['claim', 'Start free'],
-        ]));
     @endphp
 
     {{-- Each competitor carries its own meta_title (the "X alternative" phrase
@@ -204,79 +172,6 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Compare-single "The Scorecard" styles. A comparison page IS a
-           judge's card: a stiff ruled card, one line per contested point,
-           a mark in each column, a tally in the margin. The concept and
-           the argument are the same object, because the only honest way
-           to win a scorecard is line by line.
-
-           WHY THIS DEVICE. The /compare hub owns the typographic "vs"
-           mark, so the singles must not reuse it: here "vs" is a small
-           inline mark inside the h1 and the identity work is done by the
-           two NAME PLATES (ours inked, theirs hollow). That is also the
-           only identity available - there are no rival logos in this repo
-           and none will be added, so the plates are typographic on
-           purpose, not for want of an image.
-
-           DATA. This file renders every competitor URL from
-           getComparisonData(). Nothing here may hard-code a rival name,
-           price, fee or logo. The tally, the section scores and the three
-           standing lines are all COUNTED from the rows, so pretix (open
-           source, selfhostable, and level with us on the Platform group)
-           reads correctly with no special-casing.
-
-           COLOUR: the page keeps its existing blue family, but drops the
-           blue-to-sky-to-cyan sweep it used to paint on every heading -
-           that gradient is the shared site chrome, and its bright cyan
-           stop is the single most common AA failure in this codebase
-           (#06b6d4 on white is 2.43). One ink blue instead, #1d4ed8 for
-           fills and #1e40af for type on card stock. Distinctiveness comes
-           from the MATERIAL (card stock in light, a graphite plate in
-           dark), the RULES (hairlines, not boxes) and the TYPE (tabular
-           mono numerals, wide-tracked field labels).
-
-           MUTED INK: never text-gray-500 here. #6b7280 measures 4.23 on
-           this page's tinted ground. .es-score-muted is #4b5158 (7.36 on
-           the page ground, 8.02 on the card).
-
-           FIXED OBJECT: the card is deliberately NOT pinned across colour
-           modes - it is stock in light and graphite in dark. The two
-           .es-score-band sections ARE pinned: they carry the three shared
-           overrides (grid-overlay / animate-shimmer / es-claim) AND every
-           page-local part they contain (card, tag, field plate, rule, tally),
-           so they render identically with .dark on and off.
-           ============================================================== */
-
-        /* --- Ground and ink --- */
-        .es-score-page { background-color: #f4f5f7; color: #12161c; }
-        .dark .es-score-page { background-color: #0b0e13; color: #e7eaef; }
-
-        .es-score-ink { color: #12161c; }
-        .dark .es-score-ink { color: #e7eaef; }
-        .es-score-muted { color: #4b5158; }
-        .dark .es-score-muted { color: #9aa4b0; }
-        .es-score-accent { color: #1e40af; }
-        .dark .es-score-accent { color: #9cc0ff; }
-
-        /* Always-lit ink for the fixed-dark bands, in both colour modes. */
-        .es-score-band-ink { color: #f2f5f9; }
-        .es-score-band-muted { color: #a3adba; }
-        .es-score-lit { color: #9cc0ff; }
-
-        /* --- The card: stiff stock in light, a graphite plate in dark --- */
-        .es-score-card {
-            background: #ffffff;
-            border: 1px solid rgba(18, 22, 28, 0.12);
-            border-radius: 0.9rem;
-            box-shadow: 0 1px 2px rgba(18, 22, 28, 0.05);
-        }
-        .dark .es-score-card {
-            background: #14181f;
-            border-color: rgba(231, 234, 239, 0.12);
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-        }
-
         /* --- Section separators. These were `border-[rgba(18,22,28,0.08)]`
                and `dark:border-[rgba(231,234,239,0.08)]` utilities, and
                NEITHER is in the built marketing CSS: both silently did
@@ -302,16 +197,6 @@
         }
         .dark .es-score-rule { background: rgba(231, 234, 239, 0.12); }
 
-        /* --- Field labels: wide-tracked micro caps --- */
-        .es-score-tag {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.24em;
-            text-transform: uppercase;
-            color: #4b5158;
-        }
-        .dark .es-score-tag { color: #9aa4b0; }
-
         /* --- Field numeral: the card's own field number --- */
         .es-score-field {
             display: inline-flex;
@@ -326,7 +211,6 @@
             font-variant-numeric: tabular-nums;
             font-weight: 800;
             font-size: 0.8rem;
-            letter-spacing: 0.06em;
         }
         .dark .es-score-field {
             border-color: rgba(231, 234, 239, 0.2);
@@ -338,17 +222,15 @@
             width: 2px;
             align-self: stretch;
             border-radius: 1px;
-            background: #1d4ed8;
+            background: #1f50dc;
         }
-        .dark .es-score-field::before { background: #9cc0ff; }
+        .dark .es-score-field::before { background: #95b3ff; }
 
         /* --- The h1's inline "vs". Small on purpose: the /compare hub owns
                the big typographic vs mark and must keep it. --- */
         .es-score-vs {
             font-size: 0.42em;
             font-weight: 700;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
             vertical-align: 0.34em;
             color: #4b5158;
         }
@@ -367,7 +249,7 @@
             letter-spacing: -0.01em;
             line-height: 1.25;
         }
-        .es-score-plate-ours { background: #1d4ed8; color: #ffffff; }
+        .es-score-plate-ours { background: #1f50dc; color: #ffffff; }
         .es-score-plate-theirs {
             border: 1px solid rgba(18, 22, 28, 0.3);
             color: #12161c;
@@ -398,9 +280,9 @@
         .dark .es-score-tick { background: rgba(231, 234, 239, 0.18); }
         .es-score-tick-on {
             height: 100%;
-            background: #1d4ed8;
+            background: #1f50dc;
         }
-        .dark .es-score-tick-on { background: #9cc0ff; }
+        .dark .es-score-tick-on { background: #95b3ff; }
         /* Only the UNDRAWN pre-state is gated, so a no-JS or reduced-motion
            visitor sees the finished tally. */
         html.es-anim [data-reveal]:not(.is-revealed) .es-score-tick { transform: scaleY(0.1); }
@@ -438,9 +320,8 @@
         /* SELFHOSTING is eleven characters and cannot wrap, so the strip's
            labels track tighter than the page's field labels or they run into
            the mark beside them at 390px. */
-        .es-score-standing .es-score-tag {
+        .es-score-standing .hp-label {
             font-size: 0.63rem;
-            letter-spacing: 0.1em;
         }
 
         /* --- The card proper: a ruled table. border-spacing rather than
@@ -539,14 +420,14 @@
 
         /* Our column carries the faintest wash, so the eye can hold the
            column while scrolling sideways. */
-        .es-score-ours { box-shadow: inset 0 0 0 999px rgba(29, 78, 216, 0.045); }
-        .dark .es-score-ours { box-shadow: inset 0 0 0 999px rgba(156, 192, 255, 0.06); }
+        .es-score-ours { box-shadow: inset 0 0 0 999px rgba(31, 80, 220, 0.045); }
+        .dark .es-score-ours { box-shadow: inset 0 0 0 999px rgba(149, 179, 255, 0.06); }
 
         /* The three lines the whole page rests on. */
         .es-score-key th,
-        .es-score-key td { border-top-color: rgba(29, 78, 216, 0.4); }
+        .es-score-key td { border-top-color: rgba(31, 80, 220, 0.4); }
         .dark .es-score-key th,
-        .dark .es-score-key td { border-top-color: rgba(156, 192, 255, 0.35); }
+        .dark .es-score-key td { border-top-color: rgba(149, 179, 255, 0.35); }
 
         @media (max-width: 767px) {
             .es-score-table th[scope="row"] {
@@ -578,10 +459,10 @@
             width: 0.36rem;
             height: 0.36rem;
             border-radius: 1px;
-            background: #1d4ed8;
+            background: #1f50dc;
             transform: rotate(45deg);
         }
-        .dark .es-score-wedge { background: #9cc0ff; }
+        .dark .es-score-wedge { background: #95b3ff; }
         /* A neutral list mark. The diamond above is spoken for by the legend
            ("Event Schedule has the edge"), so the competitor's strengths get
            their own mark rather than borrowing ours. */
@@ -602,7 +483,7 @@
             flex: none;
             border-radius: 0.2rem;
         }
-        .es-score-mark-yes { background: #1d4ed8; }
+        .es-score-mark-yes { background: #1f50dc; }
         .es-score-mark-yes::after {
             content: "";
             position: absolute;
@@ -632,20 +513,18 @@
             color: #12161c;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
         }
         .dark .es-score-plan {
             border-color: rgba(231, 234, 239, 0.34);
             color: #e7eaef;
         }
         .es-score-plan-free {
-            border-color: rgba(29, 78, 216, 0.45);
-            color: #1e40af;
+            border-color: rgba(31, 80, 220, 0.45);
+            color: #1f50dc;
         }
         .dark .es-score-plan-free {
-            border-color: rgba(156, 192, 255, 0.45);
-            color: #9cc0ff;
+            border-color: rgba(149, 179, 255, 0.45);
+            color: #95b3ff;
         }
 
         /* --- Cell text --- */
@@ -672,14 +551,14 @@
             width: 2.5rem;
             height: 2.5rem;
             border-radius: 0.6rem;
-            border: 1px solid rgba(29, 78, 216, 0.28);
-            background: rgba(29, 78, 216, 0.07);
-            color: #1e40af;
+            border: 1px solid rgba(31, 80, 220, 0.28);
+            background: rgba(31, 80, 220, 0.07);
+            color: #1f50dc;
         }
         .dark .es-score-icon {
-            border-color: rgba(156, 192, 255, 0.3);
-            background: rgba(156, 192, 255, 0.08);
-            color: #9cc0ff;
+            border-color: rgba(149, 179, 255, 0.3);
+            background: rgba(149, 179, 255, 0.08);
+            color: #95b3ff;
         }
 
         /* --- The two facing columns: their side and ours, one hairline
@@ -701,21 +580,6 @@
             }
             .dark .es-score-facing { border-inline-start-color: rgba(231, 234, 239, 0.12); }
         }
-
-        /* --- Fixed-dark bands: identical with .dark on and off --- */
-        .es-score-band {
-            background-color: #0a0d12;
-            background-image: radial-gradient(120% 100% at 50% 0%, #141b25 0%, #0d1218 55%, #080b0f 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(231, 234, 239, 0.05);
-        }
-        /* Shared classes that flip with the colour mode. Pin them inside the
-           bands, AFTER their base rules, or the "same object" changes shade. */
-        .es-score-band .es-score-card {
-            background: #12171e;
-            border-color: rgba(231, 234, 239, 0.12);
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-        }
-        .es-score-band .es-score-tag { color: #9cc0ff; }
         /* The bands are fields of the SAME card, so everything the card is made
            of has to be pinned inside them too, or the object changes material
            halfway down the page: the numbered field plate, the hairline, and
@@ -723,96 +587,22 @@
            invisible, and whose filled tick is a dark blue that vanishes the
            same way). None of this is catchable by the contrast probe, because a
            tick is not text. */
-        .es-score-band .es-score-field {
+        .hp-night .es-score-field {
             border-color: rgba(231, 234, 239, 0.22);
             background: rgba(231, 234, 239, 0.06);
             color: #f2f5f9;
         }
-        .es-score-band .es-score-field::before { background: #9cc0ff; }
-        .es-score-band .es-score-rule { background: rgba(231, 234, 239, 0.14); }
-        .es-score-band .es-score-tick { background: rgba(231, 234, 239, 0.2); }
-        .es-score-band .es-score-tick-on { background: #9cc0ff; }
-        .es-score-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(231, 234, 239, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(231, 234, 239, 0.05) 1px, transparent 1px);
-        }
-        .es-score-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-score-band .es-claim:focus-within {
-            border-color: rgba(156, 192, 255, 0.75);
-            box-shadow: 0 0 0 4px rgba(156, 192, 255, 0.22);
-        }
-
-        /* --- Buttons and links --- */
-        .es-score-btn {
-            background-color: #1d4ed8;
-            color: #ffffff;
-            box-shadow: 0 18px 36px -14px rgba(29, 78, 216, 0.45);
-        }
-        .es-score-btn:hover {
-            background-color: #1e40af;
-            box-shadow: 0 22px 44px -14px rgba(29, 78, 216, 0.55);
-        }
-        .es-score-link { color: #1e40af; }
-        .es-score-link:hover { color: #12161c; }
-        .dark .es-score-link { color: #9cc0ff; }
-        .dark .es-score-link:hover { color: #e7eaef; }
-
-        .es-score-hover:hover { border-color: rgba(29, 78, 216, 0.45); }
-        .dark .es-score-hover:hover { border-color: rgba(156, 192, 255, 0.45); }
-        .es-score-hover:hover .es-score-hover-title,
-        .es-score-hover:hover .es-score-hover-arrow { color: #1e40af; }
-        .dark .es-score-hover:hover .es-score-hover-title,
-        .dark .es-score-hover:hover .es-score-hover-arrow { color: #9cc0ff; }
+        .hp-night .es-score-field::before { background: #95b3ff; }
+        .hp-night .es-score-rule { background: rgba(231, 234, 239, 0.14); }
+        .hp-night .es-score-tick { background: rgba(231, 234, 239, 0.2); }
+        .hp-night .es-score-tick-on { background: #95b3ff; }
 
         /* --- Shared-system recolours (brand blue by default) --- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(29, 78, 216, 0.13), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.13), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(156, 192, 255, 0.12), transparent 60%);
-        }
-        /* The dot-nav tooltip. Its colours live here rather than as
-           `dark:bg-[#14181f]` utilities, because an arbitrary Tailwind value
-           that is not already in the built marketing CSS silently does
-           nothing - which left white-on-white labels in dark mode. */
-        .es-score-tip {
-            background: #ffffff;
-            border: 1px solid rgba(18, 22, 28, 0.14);
-            color: #12161c;
-        }
-        .dark .es-score-tip {
-            background: #14181f;
-            border-color: rgba(231, 234, 239, 0.14);
-            color: #e7eaef;
-        }
-
-        .es-dot:hover .es-dot-pip { background-color: rgba(29, 78, 216, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(156, 192, 255, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #1d4ed8; }
-        .dark .es-dot.is-active .es-dot-pip { background: #9cc0ff; }
-
-        /* --- Focus rings. No border-radius here: it would reshape the
-               element itself, and outlines already follow its shape. --- */
-        #es-score-page a:focus-visible,
-        #es-score-page summary:focus-visible,
-        #es-score-page button:focus-visible,
-        #es-score-page input:focus-visible {
-            outline: 2px solid #1d4ed8;
-            outline-offset: 3px;
-        }
-        .dark #es-score-page a:focus-visible,
-        .dark #es-score-page summary:focus-visible,
-        .dark #es-score-page button:focus-visible,
-        .dark #es-score-page input:focus-visible {
-            outline-color: #9cc0ff;
-        }
-        .es-score-band a:focus-visible,
-        .es-score-band input:focus-visible {
-            outline-color: #9cc0ff !important;
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.12), transparent 60%);
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -823,44 +613,37 @@
         }
     </style>
 
-    <div id="es-score-page" class="es-score-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the head of the card                                -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero noise relative flex min-h-[calc(72svh-4rem)] scroll-mt-24 items-center overflow-hidden py-16">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 30% 30%, rgba(29, 78, 216, 0.16), rgba(29, 78, 216, 0) 65%);"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 70% 40%, rgba(30, 64, 175, 0.12), rgba(30, 64, 175, 0) 65%);"></div>
-            <div class="es-spot absolute inset-0"></div>
-            <div class="grid-pattern absolute inset-0 bg-[size:60px_60px] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_40%,black_25%,transparent_75%)]"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
                 <div>
                     <div class="es-fade-up es-d-1 mb-6">
-                        <a href="{{ route('marketing.compare') }}" class="es-score-link inline-flex min-h-[24px] items-center text-sm font-medium">
+                        <a href="{{ route('marketing.compare') }}" class="hp-link inline-flex min-h-[24px] items-center text-sm font-medium">
                             &larr; Compare all platforms
                         </a>
                     </div>
 
-                    <h1 class="es-balance es-score-ink mb-7 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
-                        <x-marketing.hero-eyebrow class="block es-fade-up es-d-1 es-score-tag mb-5">{{ $name }} alternative scorecard</x-marketing.hero-eyebrow>
+                    <h1 class="es-balance hp-ink mb-7 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                        <x-marketing.hero-eyebrow class="block es-fade-up es-d-1 hp-label mb-5">{{ $name }} alternative scorecard</x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Event Schedule</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-score-vs">vs</span> <span class="es-score-accent">{{ $name }}</span></span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-score-vs">vs</span> <span class="hp-accent">{{ $name }}</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-score-muted mb-9 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-9 max-w-xl text-lg sm:text-xl">
                         {{ $tagline }}
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col items-start gap-4 sm:flex-row">
-                        <a href="#card" class="glass es-score-ink group inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
+                        <a href="#card" class="glass hp-ink group inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
                             Read the card
                             <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                         </a>
-                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="es-score-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             Get started free
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -872,7 +655,7 @@
                 <!-- The head of the card: two plates, the tally, the score,
                      and the three lines that hold on every card. -->
                 <div class="es-fade-up es-d-4" data-reveal>
-                    <div class="es-score-card p-6 sm:p-7">
+                    <div class="hp-tile p-6 sm:p-7">
                         <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
                             <span class="es-score-plate es-score-plate-ours">Event Schedule</span>
                             <span class="es-score-vs" aria-hidden="true">vs</span>
@@ -890,10 +673,10 @@
                         </div>
 
                         <div class="es-score-scoreline mb-5">
-                            <p class="es-score-num es-score-accent text-5xl">
-                                <span data-count-to="{{ $edgeTotal }}">{{ $edgeTotal }}</span><span class="es-score-muted text-2xl">/{{ $lineTotal }}</span>
+                            <p class="es-score-num hp-accent text-5xl">
+                                <span data-count-to="{{ $edgeTotal }}">{{ $edgeTotal }}</span><span class="hp-muted text-2xl">/{{ $lineTotal }}</span>
                             </p>
-                            <p class="es-score-muted pb-1 text-sm leading-snug">
+                            <p class="hp-muted pb-1 text-sm leading-snug">
                                 lines where Event&nbsp;Schedule has the edge.<br>
                                 The other {{ $restTotal }} are a match or go to {{ $name }}.
                             </p>
@@ -907,7 +690,7 @@
                                 $theirsValue = $readValue($row[2]);
                             @endphp
                             <div class="es-score-standing">
-                                <span class="es-score-tag">{{ $row[0] }}</span>
+                                <span class="hp-label">{{ $row[0] }}</span>
                                 @foreach ([$oursValue, $theirsValue] as $value)
                                     <span class="flex min-w-0 items-center gap-1.5">
                                         @if ($value['kind'] === 'yes')
@@ -948,17 +731,16 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-start gap-12 lg:grid-cols-2">
                 <div>
-                    <div class="es-score-field mb-6" data-reveal aria-hidden="true"><span>{{ $fieldNo('import') }}</span></div>
-                    <p class="es-score-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Import from {{ $name }}</p>
-                    <h2 class="es-balance es-score-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Import from {{ $name }}</p>
+                    <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
                         {{ $auto_import['title'] }}
                     </h2>
-                    <p class="es-score-muted mb-8 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-8 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         {{ $auto_import['description'] }}
                     </p>
                     <ul class="space-y-3" data-reveal-group="70">
                         @foreach ($auto_import['bullets'] as $bullet)
-                            <li class="es-score-muted flex items-center gap-3" data-reveal>
+                            <li class="hp-muted flex items-center gap-3" data-reveal>
                                 <span class="es-score-mark es-score-mark-yes" aria-hidden="true"></span>
                                 <span>{{ $bullet }}</span>
                             </li>
@@ -968,11 +750,11 @@
 
                 <div class="space-y-3" data-reveal-group="90">
                     @foreach ($auto_import['steps'] as $index => $step)
-                        <div class="es-score-card flex items-start gap-4 p-5" data-reveal="panel">
-                            <span class="es-score-num es-score-accent pt-0.5 text-xl" aria-hidden="true">{{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                        <div class="hp-tile flex items-start gap-4 p-5" data-reveal="panel">
+                            <span class="es-score-num hp-accent pt-0.5 text-xl" aria-hidden="true">{{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</span>
                             <div class="min-w-0">
-                                <h3 class="es-score-ink mb-1 font-bold">{{ $step['title'] }}</h3>
-                                <p class="es-score-muted text-sm">{{ $step['description'] }}</p>
+                                <h3 class="hp-ink mb-1 font-bold">{{ $step['title'] }}</h3>
+                                <p class="hp-muted text-sm">{{ $step['description'] }}</p>
                             </div>
                         </div>
                     @endforeach
@@ -991,25 +773,24 @@
     <section id="fees" class="es-score-sep-y scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-score-field mb-6" data-reveal aria-hidden="true"><span>{{ $fieldNo('fees') }}</span></div>
-                <p class="es-score-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">{{ $fee_example['tag'] }}</p>
-                <h2 class="es-balance es-score-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">{{ $fee_example['tag'] }}</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                     {{ $fee_example['title'] }}
                 </h2>
-                <p class="es-score-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     {{ $fee_example['lead'] }}
                 </p>
             </div>
 
-            <div class="es-score-card overflow-hidden" data-reveal="panel">
+            <div class="hp-tile overflow-hidden" data-reveal="panel">
                 <div class="es-score-scroll">
                     <table class="es-score-table es-fee-table">
                         <caption class="sr-only">{{ $fee_example['caption'] }}</caption>
                         <thead>
                             <tr>
-                                <th scope="col"><span class="es-score-tag">Platform</span></th>
-                                <th scope="col" class="es-fee-charges"><span class="es-score-tag">What it takes</span></th>
-                                <th scope="col" class="text-end"><span class="es-score-tag">{{ $fee_example['total_label'] }}</span></th>
+                                <th scope="col"><span class="hp-label">Platform</span></th>
+                                <th scope="col" class="es-fee-charges"><span class="hp-label">What it takes</span></th>
+                                <th scope="col" class="text-end"><span class="hp-label">{{ $fee_example['total_label'] }}</span></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1017,10 +798,10 @@
                                 <tr class="es-score-row">
                                     <th scope="row" class="{{ $feeRow['ours'] ? 'es-score-ours' : '' }}">
                                         <span class="es-score-plate {{ $feeRow['ours'] ? 'es-score-plate-ours' : 'es-score-plate-theirs' }}">{{ $feeRow['name'] }}</span>
-                                        <span class="es-fee-sub es-score-muted mt-2 text-xs font-normal">{{ $feeRow['charges'] }}</span>
+                                        <span class="es-fee-sub hp-muted mt-2 text-xs font-normal">{{ $feeRow['charges'] }}</span>
                                     </th>
-                                    <td class="es-fee-charges es-score-muted text-sm {{ $feeRow['ours'] ? 'es-score-ours' : '' }}">{{ $feeRow['charges'] }}</td>
-                                    <td class="es-score-num text-end text-xl {{ $feeRow['ours'] ? 'es-score-ours es-score-accent' : 'es-score-ink' }}">{{ $feeRow['total'] }}</td>
+                                    <td class="es-fee-charges hp-muted text-sm {{ $feeRow['ours'] ? 'es-score-ours' : '' }}">{{ $feeRow['charges'] }}</td>
+                                    <td class="es-score-num text-end text-xl {{ $feeRow['ours'] ? 'es-score-ours hp-accent' : 'hp-ink' }}">{{ $feeRow['total'] }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -1030,7 +811,7 @@
 
             <div class="mx-auto mt-8 max-w-3xl space-y-3" data-reveal>
                 @foreach ($fee_example['notes'] as $feeNote)
-                    <p class="es-score-muted">{{ $feeNote }}</p>
+                    <p class="hp-muted">{{ $feeNote }}</p>
                 @endforeach
             </div>
         </div>
@@ -1043,24 +824,23 @@
     <section id="card" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-score-field mb-6" data-reveal aria-hidden="true"><span>{{ $fieldNo('card') }}</span></div>
-                <p class="es-score-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The card</p>
-                <h2 class="es-balance es-score-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Scored <span class="es-score-accent">line by line.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The card</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Scored <span class="hp-accent">line by line.</span>
                 </h2>
-                <p class="es-score-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     A feature-by-feature comparison of Event Schedule and {{ $name }}, in {{ $lineTotal }} lines across {{ count($sections) }} sections. Our column names the plan behind every gated feature, because a comparison that hides the tier is not a comparison.
                 </p>
             </div>
 
-            <div class="es-score-card overflow-hidden" data-reveal="panel">
+            <div class="hp-tile overflow-hidden" data-reveal="panel">
                 <div class="es-score-scroll">
                     <table class="es-score-table">
                         <caption class="sr-only">Feature-by-feature comparison of Event Schedule and {{ $name }}. A diamond in the margin marks a line where Event Schedule has the edge.</caption>
                         <thead>
                             <tr>
                                 <th scope="col">
-                                    <span class="es-score-tag">Line</span>
+                                    <span class="hp-label">Line</span>
                                 </th>
                                 <th scope="col" class="es-score-ours">
                                     <span class="es-score-plate es-score-plate-ours">Event Schedule</span>
@@ -1076,7 +856,7 @@
                                 <tr class="es-score-sec">
                                     <th scope="colgroup" colspan="3">
                                         <span class="es-score-secgroup">
-                                            <span class="es-score-tag">{{ $sectionName }}</span>
+                                            <span class="hp-label">{{ $sectionName }}</span>
                                             <span class="es-score-note">
                                                 {{ $sectionScore[$sectionName]['edge'] }} of {{ $sectionScore[$sectionName]['total'] }} to Event Schedule
                                             </span>
@@ -1101,7 +881,7 @@
                                                         <span class="es-score-wedge"></span>
                                                     @endif
                                                 </span>
-                                                <span class="es-score-ink min-w-0 text-sm font-semibold">
+                                                <span class="hp-ink min-w-0 text-sm font-semibold">
                                                     {{ $row[0] }}
                                                     @if ($won)
                                                         <span class="sr-only">(Event Schedule has the edge on this line)</span>
@@ -1175,7 +955,7 @@
                 </span>
             </div>
 
-            <p class="es-score-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-3xl text-center text-sm" data-reveal>
                 Selfhost Event Schedule and every one of those plan chips opens: a selfhosted install resolves to Enterprise, so no line on the card is held back by a plan. Either way, ticket sales run through your own Stripe or PayPal account and Event Schedule takes 0%.
             </p>
         </div>
@@ -1185,19 +965,18 @@
     <!-- 4. What the card does not claim (fixed-dark band)            -->
     <!-- ============================================================ -->
     <section id="limits" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-score-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-25"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-score-field mb-6" data-reveal aria-hidden="true"><span>{{ $fieldNo('limits') }}</span></div>
-                    <p class="es-score-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Straight answers</p>
-                    <h2 class="es-balance es-score-band-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Three lines <span class="es-score-lit">we do not claim.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Straight answers</p>
+                    <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Three lines <span class="hp-lit">we do not claim.</span>
                     </h2>
-                    <p class="es-score-band-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         @if (! empty($limits))
                             A card you can trust has to name what is missing from it. These are the three that matter most if you are coming from {{ $name }}.
                         @else
@@ -1208,17 +987,17 @@
 
                 <div class="grid gap-4 md:grid-cols-3" data-reveal-group="110">
                     @foreach ($limitCards as $limitCard)
-                        <div class="es-score-card flex flex-col p-6" data-reveal="panel">
-                            <p class="es-score-tag mb-3">{{ $limitCard['tag'] }}</p>
-                            <h3 class="es-score-band-ink mb-2 text-lg font-bold">{{ $limitCard['title'] }}</h3>
-                            <p class="es-score-band-muted text-sm">{{ $limitCard['text'] }}</p>
+                        <div class="hp-tile flex flex-col p-6" data-reveal="panel">
+                            <p class="hp-label mb-3">{{ $limitCard['tag'] }}</p>
+                            <h3 class="hp-ink mb-2 text-lg font-bold">{{ $limitCard['title'] }}</h3>
+                            <p class="hp-muted text-sm">{{ $limitCard['text'] }}</p>
                         </div>
                     @endforeach
                 </div>
 
-                <p class="es-score-band-muted mt-10 text-center" data-reveal>
+                <p class="hp-muted mt-10 text-center" data-reveal>
                     Everything else on this page is a line you can check for yourself.
-                    <a href="#card" class="es-score-lit inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
+                    <a href="#card" class="hp-lit inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
                         Back to the card
                         <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                     </a>
@@ -1233,30 +1012,29 @@
     <section id="edge" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-score-field mb-6" data-reveal aria-hidden="true"><span>{{ $fieldNo('edge') }}</span></div>
-                <p class="es-score-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The margin marks</p>
-                <h2 class="es-balance es-score-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Where the marks <span class="es-score-accent">fall our way.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The margin marks</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Where the marks <span class="hp-accent">fall our way.</span>
                 </h2>
-                <p class="es-score-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     {{ $edgeTotal }} of the {{ $lineTotal }} lines above carry a diamond. Here are the {{ count($key_advantages) }} advantages over {{ $name }} that most often decide it, in plain language rather than table cells.
                 </p>
             </div>
 
             <div class="mx-auto grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="80">
                 @foreach ($key_advantages as $advantage)
-                    <div class="es-score-card es-score-hover flex flex-col p-7 transition-all duration-200 hover:-translate-y-1 hover:shadow-md" data-reveal="panel">
+                    <div class="hp-tile hp-lift flex flex-col p-7 transition-all duration-200 hover:-translate-y-1 hover:shadow-md" data-reveal="panel">
                         <span class="es-score-icon mb-5">
                             <x-marketing-icon :icon="$advantage['icon']" class="h-5 w-5" />
                         </span>
                         {{-- Each of these IS a marked line, so its title carries the same
                              margin diamond the table prints in the gutter, in the same
                              gutter slot. The legend above already spells the mark out. --}}
-                        <h3 class="es-score-ink mb-2 flex items-start gap-2 text-lg font-bold">
+                        <h3 class="hp-ink mb-2 flex items-start gap-2 text-lg font-bold">
                             <span class="es-score-gutter pt-2" aria-hidden="true"><span class="es-score-wedge"></span></span>
-                            <span class="es-score-hover-title min-w-0 transition-colors">{{ $advantage['title'] }}</span>
+                            <span class="hp-lift-title min-w-0 transition-colors">{{ $advantage['title'] }}</span>
                         </h3>
-                        <p class="es-score-muted text-sm leading-relaxed">{{ $advantage['description'] }}</p>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $advantage['description'] }}</p>
                     </div>
                 @endforeach
             </div>
@@ -1269,10 +1047,9 @@
     <section id="both" class="es-score-sep scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-score-field mb-6" data-reveal aria-hidden="true"><span>{{ $fieldNo('both') }}</span></div>
-                <p class="es-score-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Both columns</p>
-                <h2 class="es-balance es-score-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Read both sides <span class="es-score-accent">before you sign.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Both columns</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Read both sides <span class="hp-accent">before you sign.</span>
                 </h2>
             </div>
 
@@ -1281,14 +1058,14 @@
                     <div class="mb-5">
                         <span class="es-score-plate es-score-plate-theirs">{{ $name }}</span>
                     </div>
-                    <h3 class="es-score-ink mb-4 text-2xl font-bold">About {{ $name }}</h3>
-                    <p class="es-score-muted mb-6">{{ $about }}</p>
-                    <p class="es-score-tag mb-4">{{ $name }}'s strengths</p>
+                    <h3 class="hp-ink mb-4 text-2xl font-bold">About {{ $name }}</h3>
+                    <p class="hp-muted mb-6">{{ $about }}</p>
+                    <p class="hp-label mb-4">{{ $name }}'s strengths</p>
                     <ul class="space-y-3">
                         @foreach ($competitor_strengths as $strength)
                             <li class="flex items-start gap-3">
                                 <span class="es-score-gutter pt-3" aria-hidden="true"><span class="es-score-bullet"></span></span>
-                                <span class="es-score-muted">{{ $strength }}</span>
+                                <span class="hp-muted">{{ $strength }}</span>
                             </li>
                         @endforeach
                     </ul>
@@ -1298,14 +1075,14 @@
                     <div class="mb-5">
                         <span class="es-score-plate es-score-plate-ours">Event Schedule</span>
                     </div>
-                    <h3 class="es-score-ink mb-4 text-2xl font-bold">Why choose Event Schedule?</h3>
-                    <p class="es-score-muted mb-6">{{ $whyChooseSummary }}</p>
-                    <p class="es-score-tag mb-4">What you get</p>
+                    <h3 class="hp-ink mb-4 text-2xl font-bold">Why choose Event Schedule?</h3>
+                    <p class="hp-muted mb-6">{{ $whyChooseSummary }}</p>
+                    <p class="hp-label mb-4">What you get</p>
                     <ul class="space-y-3">
                         @foreach ($whyChoosePoints as $point)
                             <li class="flex items-start gap-3">
                                 <span class="es-score-mark es-score-mark-yes mt-1" aria-hidden="true"></span>
-                                <span class="es-score-muted">{{ $point }}</span>
+                                <span class="hp-muted">{{ $point }}</span>
                             </li>
                         @endforeach
                     </ul>
@@ -1320,12 +1097,11 @@
     <section id="switch" class="es-score-sep scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-score-field mb-6" data-reveal aria-hidden="true"><span>{{ $fieldNo('switch') }}</span></div>
-                <p class="es-score-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">A fresh card</p>
-                <h2 class="es-balance es-score-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    How to switch in <span class="es-score-accent">{{ count($switchSteps) }} steps</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">A fresh card</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    How to switch in <span class="hp-accent">{{ count($switchSteps) }} steps</span>
                 </h2>
-                <p class="es-score-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     @if (! empty($auto_import))
                         Bring your {{ $name }} events across with the importer above, or paste the details in and let the parser do the typing.
                     @else
@@ -1344,15 +1120,15 @@
                 ]) data-reveal-group="100">
                 @foreach ($switchSteps as $index => $step)
                     @php($stepGuide = ! empty($step['doc']) ? \App\Services\Docs\DocsUtils::guide($step['doc']) : null)
-                    <div class="es-score-card flex flex-col p-7" data-reveal="panel">
-                        <p class="es-score-num es-score-accent mb-3 text-2xl">{{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</p>
-                        <h3 class="es-score-ink mb-2 text-lg font-bold">{{ $step['title'] }}</h3>
-                        <p class="es-score-muted text-sm leading-relaxed">{{ $step['description'] }}</p>
+                    <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                        <p class="es-score-num hp-accent mb-3 text-2xl">{{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $step['title'] }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $step['description'] }}</p>
                         {{-- mt-auto so the links line up across cards whatever the copy above them. It and
                              pt-5 sit on the wrapper: marketing.css's target-size rule outranks them on the link. --}}
                         @if ($stepGuide)
                             <p class="mt-auto pt-5">
-                                <a href="{{ $stepGuide['url'] }}" class="es-score-link inline-flex items-center gap-1 text-sm font-medium transition-all duration-200 hover:gap-2 hover:underline">
+                                <a href="{{ $stepGuide['url'] }}" class="hp-link inline-flex items-center gap-1 text-sm font-medium transition-all duration-200 hover:gap-2 hover:underline">
                                     {{ $stepGuide['title'] }} guide
                                     <svg aria-hidden="true" class="h-4 w-4 flex-none rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                                 </a>
@@ -1374,24 +1150,23 @@
     <section id="faq" class="es-score-sep scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <div class="es-score-field mb-6" data-reveal aria-hidden="true"><span>{{ $fieldNo('faq') }}</span></div>
-                <h2 class="es-balance es-score-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-score-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Common questions about switching from {{ $name }}.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $item)
-                    <details name="faq" class="es-score-card es-score-hover group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-score-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-score-num es-score-accent flex-none pt-1 text-sm" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-score-hover-title flex-1 transition-colors">{{ $item['q'] }}</span>
-                            <svg aria-hidden="true" class="es-score-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-tile hp-lift group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="es-score-num hp-accent flex-none pt-1 text-sm" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $item['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-score-muted mt-4 leading-relaxed ps-9">{{ $item['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $item['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1403,14 +1178,14 @@
     <!-- ============================================================ -->
     <section class="es-score-sep py-16">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-score-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Also compare with</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Also compare with</h2>
 
             <div class="mx-auto grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-3" data-reveal-group="80">
                 @foreach ($cross_links as $link)
-                    <a href="{{ route($link['route']) }}" class="es-score-card es-score-hover group flex flex-col p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md" data-reveal>
-                        <span class="es-score-tag mb-2">Event Schedule vs</span>
-                        <span class="es-score-hover-title es-score-ink mb-4 text-lg font-bold transition-colors">{{ $link['name'] }}</span>
-                        <span class="es-score-hover-arrow es-score-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">
+                    <a href="{{ route($link['route']) }}" class="hp-tile hp-lift group flex flex-col p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md" data-reveal>
+                        <span class="hp-label mb-2">Event Schedule vs</span>
+                        <span class="hp-lift-title hp-ink mb-4 text-lg font-bold transition-colors">{{ $link['name'] }}</span>
+                        <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">
                             Read the card
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
@@ -1419,7 +1194,7 @@
             </div>
 
             <div class="mt-8 text-center">
-                <a href="{{ route('marketing.compare') }}" class="es-score-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ route('marketing.compare') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See every comparison
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1434,16 +1209,15 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-score-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                 </div>
 
                 <div class="relative z-10">
-                    <div class="es-score-field mb-6" aria-hidden="true"><span>{{ $fieldNo('claim') }}</span></div>
-                    <p class="es-score-tag mb-4">Free forever, 0% platform fees</p>
-                    <h2 class="es-balance es-score-band-ink mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight md:text-5xl">
-                        That is the card. <span class="es-score-lit">Now sign it.</span>
+                    <p class="hp-label mb-4">Free forever, 0% platform fees</p>
+                    <h2 class="es-balance hp-ink mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight md:text-5xl">
+                        That is the card. <span class="hp-lit">Now sign it.</span>
                     </h2>
 
                     {{-- The foot of the card: the same rule, the same tally and the
@@ -1459,12 +1233,12 @@
                                 @endif
                             @endforeach
                         </div>
-                        <p class="es-score-band-muted text-sm">
-                            Final tally: <span class="es-score-num es-score-lit">{{ $edgeTotal }}</span> of <span class="es-score-num">{{ $lineTotal }}</span> lines to Event&nbsp;Schedule.
+                        <p class="hp-muted text-sm">
+                            Final tally: <span class="es-score-num hp-lit">{{ $edgeTotal }}</span> of <span class="es-score-num">{{ $lineTotal }}</span> lines to Event&nbsp;Schedule.
                         </p>
                     </div>
 
-                    <p class="es-score-band-muted mx-auto mb-10 max-w-2xl text-lg sm:text-xl">
+                    <p class="hp-muted mx-auto mb-10 max-w-2xl text-lg sm:text-xl">
                         Create your free schedule today. No credit card required, and nothing taken from your ticket sales.
                     </p>
 
@@ -1473,9 +1247,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-400 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="es-score-band-muted shrink-0 select-none font-mono text-sm sm:text-base">.eventschedule.com</span>
+                            <span class="hp-muted shrink-0 select-none font-mono text-sm sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="es-score-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up?intent=sell') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get Started Free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1486,26 +1260,13 @@
                         </a>
                     </div>
 
-                    <p class="es-score-band-muted mt-6 text-sm">Open source, and yours to selfhost whenever you want it.</p>
+                    <p class="hp-muted mt-6 text-sm">Open source, and yours to selfhost whenever you want it.</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-score-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <x-marketing.related-pages />

@@ -19,60 +19,6 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For custom-fields "The Form" styles. The page IS a form: a
-           definition on one side, an answer on the other. A custom field
-           is written once and the product renders it as a question and
-           files it as a column, so the whole page is built out of two
-           marks - the RULE (a blank waiting to be filled) and the SLOT
-           (the numbered register the answer lands in).
-
-           THE SIGNATURE DEVICE IS A BASELINE RULE, NOT A BOXED INPUT.
-           Boxed inputs are house furniture: every mock on this site
-           already draws them, and /for-spoken-word owns the physical
-           paper sign-up sheet. So controls here are drawn as underlines
-           on a cool office grey, and an unanswered field is a hollow
-           rule while an answered one is an inked rule. The section marks
-           are {custom_1} to {custom_10}, which are the product's REAL
-           template variables, so the page's numbering is also its
-           argument.
-
-           COLOUR: the page keeps its inherited amber family but spends
-           it at the burnt end (#9a3412 stamped ink) on a cool grey
-           ground rather than the warm gold-on-black the other amber
-           pages use. Measured: #9a3412 on #f4f5f7 = 6.70, #fdba74 on
-           #0c0f12 = 11.40, white on #9a3412 = 7.31, #0c0f12 on #fdba74
-           = 11.40.
-
-           NEVER use text-gray-500 here - it measures 4.83 on pure white
-           but drops on this tinted ground. Use .es-form-muted (7.36 on
-           the light ground, 7.51 on the dark one).
-
-           NO GRADIENT HEADING TEXT on purpose: a gradient is scored at
-           every stop and the bright amber stops fail on a light ground.
-           Accent words get .es-form-fill instead, which is a filled-in
-           blank and is on-concept.
-
-           BLADE RULE for this block: never use @supports probes here.
-           A "#" hex inside a parenthesized at-rule condition breaks
-           Blade compilation of every later parenthesized directive.
-           ============================================================== */
-
-        /* --- Ground and ink --- */
-        .es-form-page { background-color: #f4f5f7; color: #14181c; }
-        .dark .es-form-page { background-color: #0c0f12; color: #e9edf1; }
-
-        .es-form-ink { color: #14181c; }
-        .dark .es-form-ink { color: #e9edf1; }
-        .es-form-band .es-form-ink { color: #e9edf1; }
-
-        .es-form-muted { color: #4b5158; }
-        .dark .es-form-muted { color: #9aa3ac; }
-        .es-form-band .es-form-muted { color: #9aa3ac; }
-
-        .es-form-accent { color: #9a3412; }
-        .dark .es-form-accent { color: #fdba74; }
-
         /* An accent word sitting on a filled-in blank. Drawn with
            text-decoration, NOT a background gradient: a contrast probe that
            walks up for the effective ground takes a gradient's first colour
@@ -81,39 +27,29 @@
            underline is also the truer mark here - it is the rule of the
            blank the word fills in. */
         .es-form-fill {
-            color: #9a3412;
+            color: #1f50dc;
             text-decoration-line: underline;
-            text-decoration-color: rgba(154, 52, 18, 0.55);
+            text-decoration-color: rgba(31, 80, 220, 0.55);
             text-decoration-thickness: 0.09em;
             text-underline-offset: 0.15em;
         }
         .dark .es-form-fill {
-            color: #fdba74;
-            text-decoration-color: rgba(253, 186, 116, 0.6);
+            color: #95b3ff;
+            text-decoration-color: rgba(149, 179, 255, 0.6);
         }
-        .es-form-band .es-form-fill {
-            color: #fdba74;
-            text-decoration-color: rgba(253, 186, 116, 0.6);
+        .hp-night .es-form-fill {
+            color: #95b3ff;
+            text-decoration-color: rgba(149, 179, 255, 0.6);
         }
-
-        /* --- Eyebrow labels and mono keys --- */
-        .es-form-tag {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
-            color: #4b5158;
-        }
-        .dark .es-form-tag { color: #9aa3ac; }
-        .es-form-band .es-form-tag { color: #fdba74; }
+        .hp-last .es-form-fill { color: var(--hp-ink); }
 
         .es-form-key {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.72rem;
             letter-spacing: 0.02em;
-            color: #9a3412;
+            color: #1f50dc;
         }
-        .dark .es-form-key { color: #fdba74; }
+        .dark .es-form-key { color: #95b3ff; }
 
         /* --- Section mark: the slot number IS the template variable --- */
         .es-form-slot {
@@ -131,31 +67,16 @@
             font-weight: 700;
         }
         .dark .es-form-slot { border-color: rgba(233, 237, 241, 0.18); background: rgba(233, 237, 241, 0.05); color: #e9edf1; }
-        .es-form-band .es-form-slot { border-color: rgba(233, 237, 241, 0.18); background: rgba(233, 237, 241, 0.05); color: #e9edf1; }
+        .hp-night .es-form-slot { border-color: rgba(233, 237, 241, 0.18); background: rgba(233, 237, 241, 0.05); color: #e9edf1; }
         .es-form-slot::before {
             content: "";
             width: 2px;
             align-self: stretch;
             border-radius: 1px;
-            background: #9a3412;
+            background: #1f50dc;
         }
-        .dark .es-form-slot::before { background: #fdba74; }
-        .es-form-band .es-form-slot::before { background: #fdba74; }
-
-        /* --- Surfaces --- */
-        .es-form-card {
-            border: 1px solid rgba(20, 24, 28, 0.12);
-            border-radius: 1rem;
-            background: #ffffff;
-        }
-        .dark .es-form-card {
-            border-color: rgba(233, 237, 241, 0.12);
-            background: rgba(233, 237, 241, 0.04);
-        }
-        .es-form-band .es-form-card {
-            border-color: rgba(233, 237, 241, 0.13);
-            background: rgba(233, 237, 241, 0.05);
-        }
+        .dark .es-form-slot::before { background: #95b3ff; }
+        .hp-night .es-form-slot::before { background: #95b3ff; }
 
         /* Secondary surface for the form mocks nested inside a card. */
         .es-form-well {
@@ -164,28 +85,6 @@
             background: #eceef1;
         }
         .dark .es-form-well { border-color: rgba(233, 237, 241, 0.1); background: #141a20; }
-
-        /* --- Fixed-dark band --- */
-        .es-form-band {
-            background-color: #0e1318;
-            background-image: radial-gradient(120% 100% at 50% 0%, #18202a 0%, #10161c 55%, #080b0e 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(233, 237, 241, 0.05);
-        }
-        /* Shared classes that flip with the colour mode: pin them so the band
-           renders identically with .dark on and off. */
-        .es-form-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(233, 237, 241, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(233, 237, 241, 0.05) 1px, transparent 1px);
-        }
-        .es-form-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-form-band .es-claim:focus-within {
-            border-color: rgba(253, 186, 116, 0.75);
-            box-shadow: 0 0 0 4px rgba(253, 186, 116, 0.22);
-        }
 
         /* --- The control, drawn as a blank rule --- */
         .es-form-ctl {
@@ -201,11 +100,11 @@
         .dark .es-form-ctl { border-bottom-color: rgba(233, 237, 241, 0.22); color: #9aa3ac; }
         /* An answered blank: inked rule, ink value. */
         .es-form-ctl-on {
-            border-bottom-color: #9a3412;
+            border-bottom-color: #1f50dc;
             color: #14181c;
             font-weight: 600;
         }
-        .dark .es-form-ctl-on { border-bottom-color: #fdba74; color: #e9edf1; }
+        .dark .es-form-ctl-on { border-bottom-color: #95b3ff; color: #e9edf1; }
 
         /* --- The definition slip: a spec sheet, label left, value right --- */
         .es-form-spec { margin: 0; }
@@ -221,8 +120,6 @@
         .es-form-spec dt {
             font-size: 0.7rem;
             font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
             color: #4b5158;
             padding-top: 0.15rem;
         }
@@ -263,10 +160,10 @@
             border: 1.5px solid currentColor;
         }
         .es-form-switch-on {
-            border-color: rgba(154, 52, 18, 0.45);
-            color: #9a3412;
+            border-color: rgba(31, 80, 220, 0.45);
+            color: #1f50dc;
         }
-        .dark .es-form-switch-on { border-color: rgba(253, 186, 116, 0.45); color: #fdba74; }
+        .dark .es-form-switch-on { border-color: rgba(149, 179, 255, 0.45); color: #95b3ff; }
         .es-form-switch-on::before { background: currentColor; }
 
         /* --- The band texture: a row of blanks, some inked.
@@ -284,48 +181,15 @@
             background: rgba(233, 237, 241, 0.16);
         }
         .es-form-blank-on {
-            background: #fdba74;
-            animation: es-form-ink var(--bk-dur, 3.4s) ease-in-out infinite;
+            background: #95b3ff;
+            animation: hp-ink var(--bk-dur, 3.4s) ease-in-out infinite;
             animation-delay: var(--bk-delay, 0s);
         }
-        @keyframes es-form-ink {
+        @keyframes hp-ink {
             0%, 100% { opacity: 0.35; transform: scaleX(0.55); }
             50% { opacity: 1; transform: scaleX(1); }
         }
         .es-form-blank-on { transform-origin: left center; }
-
-        /* --- The ten-slot register (real content, not ornament) --- */
-        .es-form-reg {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-        }
-        .es-form-reg-slot {
-            display: inline-flex;
-            flex-direction: column;
-            gap: 0.35rem;
-            flex: 1 1 4.5rem;
-            min-width: 4.5rem;
-            padding: 0.55rem 0.6rem;
-            border-radius: 0.5rem;
-            border: 1px dashed rgba(20, 24, 28, 0.2);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 0.65rem;
-            font-variant-numeric: tabular-nums;
-            color: #4b5158;
-        }
-        .dark .es-form-reg-slot { border-color: rgba(233, 237, 241, 0.2); color: #9aa3ac; }
-        .es-form-reg-slot-on {
-            border-style: solid;
-            border-color: rgba(154, 52, 18, 0.5);
-            background: rgba(154, 52, 18, 0.07);
-            color: #9a3412;
-        }
-        .dark .es-form-reg-slot-on {
-            border-color: rgba(253, 186, 116, 0.5);
-            background: rgba(253, 186, 116, 0.08);
-            color: #fdba74;
-        }
 
         /* --- Real tables --- */
         .es-form-table { width: 100%; border-collapse: collapse; }
@@ -343,8 +207,6 @@
             padding-top: 0;
             font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4b5158;
         }
         .dark .es-form-table thead th { color: #9aa3ac; }
@@ -378,15 +240,13 @@
             border-top: 0;
             padding-top: 0;
             font-weight: 700;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
             color: #4b5158;
         }
         .dark .es-form-csv thead th { color: #9aa3ac; }
         .es-form-csv tbody td { color: #14181c; }
         .dark .es-form-csv tbody td { color: #e9edf1; }
-        .es-form-csv .es-form-csv-new { color: #9a3412; }
-        .dark .es-form-csv .es-form-csv-new { color: #fdba74; }
+        .es-form-csv .es-form-csv-new { color: #1f50dc; }
+        .dark .es-form-csv .es-form-csv-new { color: #95b3ff; }
 
         /* --- Section separators. Written as real rules rather than
                border-[rgba(...)] utilities, because an arbitrary Tailwind value
@@ -400,18 +260,6 @@
         .dark .es-form-hr-y {
             border-top-color: rgba(233, 237, 241, 0.09);
             border-bottom-color: rgba(233, 237, 241, 0.09);
-        }
-
-        /* Dot-nav tooltip ground (the shared nav ships brand-blue defaults). */
-        .es-form-tip {
-            border: 1px solid rgba(20, 24, 28, 0.12);
-            background: #ffffff;
-            color: #14181c;
-        }
-        .dark .es-form-tip {
-            border-color: rgba(233, 237, 241, 0.12);
-            background: #141a20;
-            color: #e9edf1;
         }
 
         /* --- The duplex rule: definition on one side, answer on the other --- */
@@ -436,43 +284,14 @@
             border-radius: 0.25rem;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
             border: 1px solid rgba(20, 24, 28, 0.35);
             color: #14181c;
         }
         .dark .es-form-plan { border-color: rgba(233, 237, 241, 0.38); color: #e9edf1; }
-        .es-form-band .es-form-plan { border-color: rgba(233, 237, 241, 0.38); color: #e9edf1; }
-        .es-form-plan-pro { border-color: rgba(154, 52, 18, 0.5); color: #9a3412; }
-        .dark .es-form-plan-pro { border-color: rgba(253, 186, 116, 0.5); color: #fdba74; }
-        .es-form-band .es-form-plan-pro { border-color: rgba(253, 186, 116, 0.5); color: #fdba74; }
-
-        /* --- Links and buttons --- */
-        .es-form-link { color: #9a3412; }
-        .es-form-link:hover { color: #14181c; }
-        .dark .es-form-link { color: #fdba74; }
-        .dark .es-form-link:hover { color: #e9edf1; }
-        .es-form-band .es-form-link { color: #fdba74; }
-        .es-form-band .es-form-link:hover { color: #e9edf1; }
-
-        .es-form-btn {
-            background-color: #9a3412;
-            color: #ffffff;
-            box-shadow: 0 18px 36px -14px rgba(154, 52, 18, 0.5);
-        }
-        .es-form-btn:hover { background-color: #7c2a0e; box-shadow: 0 22px 44px -14px rgba(154, 52, 18, 0.6); }
-        .dark .es-form-btn { background-color: #fdba74; color: #0c0f12; }
-        .dark .es-form-btn:hover { background-color: #fed7aa; }
-        .es-form-band .es-form-btn { background-color: #fdba74; color: #0c0f12; }
-        .es-form-band .es-form-btn:hover { background-color: #fed7aa; }
-
-        /* --- Hover states on cards that are links or summaries --- */
-        .es-form-hover:hover { border-color: rgba(154, 52, 18, 0.45); }
-        .dark .es-form-hover:hover { border-color: rgba(253, 186, 116, 0.45); }
-        .es-form-hover:hover .es-form-hover-title,
-        .es-form-hover:hover .es-form-hover-arrow { color: #9a3412; }
-        .dark .es-form-hover:hover .es-form-hover-title,
-        .dark .es-form-hover:hover .es-form-hover-arrow { color: #fdba74; }
+        .hp-night .es-form-plan { border-color: rgba(233, 237, 241, 0.38); color: #e9edf1; }
+        .es-form-plan-pro { border-color: rgba(31, 80, 220, 0.5); color: #1f50dc; }
+        .dark .es-form-plan-pro { border-color: rgba(149, 179, 255, 0.5); color: #95b3ff; }
+        .hp-night .es-form-plan-pro { border-color: rgba(149, 179, 255, 0.5); color: #95b3ff; }
 
         /* --- Marquee chips: real questions people ask --- */
         .es-form-chip {
@@ -507,33 +326,10 @@
 
         /* --- Shared-system recolors (brand blue by default) --- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(154, 52, 18, 0.12), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.12), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(253, 186, 116, 0.1), transparent 60%);
-        }
-        .es-dot:hover .es-dot-pip { background-color: rgba(154, 52, 18, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(253, 186, 116, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #9a3412; }
-        .dark .es-dot.is-active .es-dot-pip { background: #fdba74; }
-
-        /* --- Focus rings. No border-radius here: setting it changes the
-               element's own shape on focus. Outlines already follow it. --- */
-        #es-form-page a:focus-visible,
-        #es-form-page summary:focus-visible,
-        #es-form-page button:focus-visible {
-            outline: 2px solid #9a3412;
-            outline-offset: 3px;
-        }
-        .dark #es-form-page a:focus-visible,
-        .dark #es-form-page summary:focus-visible,
-        .dark #es-form-page button:focus-visible {
-            outline-color: #fdba74;
-        }
-        .es-form-band a:focus-visible,
-        .es-form-band summary:focus-visible,
-        .es-form-band button:focus-visible {
-            outline-color: #fdba74 !important;
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.1), transparent 60%);
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -632,20 +428,9 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'Custom fields'],
-            ['places', 'Where a field is asked'],
-            ['types', 'Field types'],
-            ['switches', 'Field settings'],
-            ['free', 'What it costs'],
-            ['column', 'Where answers go'],
-            ['requests', 'On the request form'],
-            ['faq', 'Questions'],
-            ['claim', 'Start asking'],
-        ];
     @endphp
 
-    <div id="es-form-page" class="es-form-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: one field definition, and what it renders as        -->
@@ -661,18 +446,18 @@
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
                 <div>
-                    <h1 class="es-balance es-form-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
-                            <svg aria-hidden="true" class="h-5 w-5 es-form-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <svg aria-hidden="true" class="h-5 w-5 hp-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h13" />
                             </svg>
-                            <span class="es-form-muted text-sm font-medium tracking-wide">Custom fields for registration and checkout</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">Custom fields for registration and checkout</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Ask your own questions</span></span>
                         <span class="es-mask es-mask-2"><span class="es-mask-line">on every <span class="es-form-fill">event form.</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-form-muted mb-10 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-10 max-w-xl text-lg sm:text-xl">
                         Custom fields add your own questions to an event's forms: at ticket checkout, on the free registration form and on your public event request form. Choose from six field types (text, long text, Yes / No, date, dropdown and multi-select), and each answer is filed on the order, the ticket and the sales export.
                     </p>
 
@@ -681,7 +466,7 @@
                             Where a field lives
                             <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                         </a>
-                        <a href="{{ app_url('/sign_up') }}" class="es-form-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             Create a schedule
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -692,9 +477,9 @@
 
                 <!-- The definition slip, and the control it becomes. -->
                 <div class="es-fade-up es-d-4" data-reveal>
-                    <div class="es-form-card p-6 sm:p-7">
+                    <div class="hp-tile p-6 sm:p-7">
                         <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-                            <h2 class="es-form-ink text-lg font-bold">One field, defined once</h2>
+                            <h2 class="hp-ink text-lg font-bold">One field, defined once</h2>
                             <span class="es-form-key">{custom_3}</span>
                         </div>
 
@@ -722,20 +507,20 @@
                             </div>
                         </dl>
 
-                        <p class="es-form-tag mb-3 mt-6">Renders as</p>
+                        <p class="hp-label mb-3 mt-6">Renders as</p>
                         <div class="es-form-well p-4" aria-hidden="true">
-                            <p class="es-form-tag mb-2">Dietary requirements *</p>
+                            <p class="hp-label mb-2">Dietary requirements *</p>
                             <div class="es-form-ctl es-form-ctl-on">
                                 <span>Vegetarian</span>
                                 <svg aria-hidden="true" class="h-4 w-4 self-center" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                             </div>
-                            <p class="es-form-tag mb-2 mt-5">Access needs</p>
+                            <p class="hp-label mb-2 mt-5">Access needs</p>
                             <div class="es-form-ctl">
                                 <span>Optional</span>
                             </div>
                         </div>
 
-                        <p class="es-form-muted mt-5 text-xs">
+                        <p class="hp-muted mt-5 text-xs">
                             This one lives on the schedule, so it is asked on your own event form and on your public event request form. Write a field on an event or a ticket type instead and it is asked at checkout.
                         </p>
                     </div>
@@ -766,24 +551,24 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_1}</span></div>
-                <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Three places</p>
-                <h2 class="es-balance es-form-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Three places</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                     Event fields, order fields and <span class="es-form-fill">ticket fields.</span>
                 </h2>
-                <p class="es-form-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Where you define a field decides who is asked and when. Each place takes up to ten fields.
                 </p>
             </div>
 
             <div class="grid gap-6 md:grid-cols-3" data-reveal-group="100">
                 @foreach ($homes as [$homeName, $homeWhere, $homeBody, $homeSwitches, $homeWho, $homePlan])
-                    <div class="es-form-card flex h-full flex-col p-7" data-reveal="panel">
+                    <div class="hp-tile flex h-full flex-col p-7" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <h3 class="es-form-ink text-lg font-bold">{{ $homeName }}</h3>
+                            <h3 class="hp-ink text-lg font-bold">{{ $homeName }}</h3>
                             <span class="es-form-plan @if ($homePlan === 'Pro') es-form-plan-pro @endif">{{ $homePlan }}</span>
                         </div>
                         <p class="es-form-key mb-4">{{ $homeWhere }}</p>
-                        <p class="es-form-muted mb-6 text-sm">{{ $homeBody }}</p>
+                        <p class="hp-muted mb-6 text-sm">{{ $homeBody }}</p>
                         <div class="es-form-well mt-auto p-4">
                             <dl class="es-form-spec es-form-spec-tight">
                                 <div>
@@ -795,13 +580,13 @@
                                     <dd>{{ $homeSwitches }}</dd>
                                 </div>
                             </dl>
-                            <p class="es-form-muted mt-3 text-xs">All six field types, in any combination.</p>
+                            <p class="hp-muted mt-3 text-xs">All six field types, in any combination.</p>
                         </div>
                     </div>
                 @endforeach
             </div>
 
-            <p class="es-form-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 A checkout field carries a name, a type, its choices and whether it is required. The extra settings below are on schedule fields.
             </p>
         </div>
@@ -814,16 +599,16 @@
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
                 <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_2}</span></div>
-                <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Six types</p>
-                <h2 class="es-balance es-form-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Six types</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
                     Six custom field <span class="es-form-fill">types.</span>
                 </h2>
-                <p class="es-form-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The whole list, what the person filling in the form gets, and where the choices come from.
                 </p>
             </div>
 
-            <div class="es-form-card p-6 sm:p-8" data-reveal="panel">
+            <div class="hp-tile p-6 sm:p-8" data-reveal="panel">
                 <div class="overflow-x-auto">
                     <table class="es-form-table">
                         <caption class="sr-only">The six custom field types, what each renders as, where its choices come from, and whether a validation pattern applies</caption>
@@ -850,32 +635,32 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="es-form-muted mt-5 text-xs">
+                <p class="hp-muted mt-5 text-xs">
                     A long text field is checked against its pattern on the server only; a text field is checked in the browser too.
                 </p>
             </div>
 
             <div class="mt-8 grid gap-4 sm:grid-cols-2" data-reveal-group="90">
-                <div class="es-form-card flex h-full flex-col p-6" data-reveal="panel">
-                    <p class="es-form-tag mb-3">A dropdown</p>
+                <div class="hp-tile flex h-full flex-col p-6" data-reveal="panel">
+                    <p class="hp-label mb-3">A dropdown</p>
                     <div class="es-form-well p-4" aria-hidden="true">
-                        <p class="es-form-tag mb-2">T-shirt size *</p>
+                        <p class="hp-label mb-2">T-shirt size *</p>
                         <div class="es-form-ctl es-form-ctl-on mb-5">
                             <span>Large</span>
                             <svg aria-hidden="true" class="h-4 w-4 self-center" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </div>
-                        <p class="es-form-tag mb-2">Experience level *</p>
+                        <p class="hp-label mb-2">Experience level *</p>
                         <div class="es-form-ctl">
                             <span>Select...</span>
                             <svg aria-hidden="true" class="h-4 w-4 self-center" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </div>
                     </div>
-                    <p class="es-form-muted mt-auto pt-4 text-sm">You type <span class="es-form-key">Small, Medium, Large, XL</span> once and every buyer picks from exactly those.</p>
+                    <p class="hp-muted mt-auto pt-4 text-sm">You type <span class="es-form-key">Small, Medium, Large, XL</span> once and every buyer picks from exactly those.</p>
                 </div>
-                <div class="es-form-card flex h-full flex-col p-6" data-reveal="panel">
-                    <p class="es-form-tag mb-3">A multi-select</p>
+                <div class="hp-tile flex h-full flex-col p-6" data-reveal="panel">
+                    <p class="hp-label mb-3">A multi-select</p>
                     <div class="es-form-well p-4" aria-hidden="true">
-                        <p class="es-form-tag mb-3">Equipment needed</p>
+                        <p class="hp-label mb-3">Equipment needed</p>
                         <div class="flex flex-col items-start gap-2">
                             <span class="es-form-switch es-form-switch-on">Projector</span>
                             <span class="es-form-switch">PA system</span>
@@ -883,7 +668,7 @@
                             <span class="es-form-switch">Piano</span>
                         </div>
                     </div>
-                    <p class="es-form-muted mt-auto pt-4 text-sm">The same comma separated list, ticked any number of times.</p>
+                    <p class="hp-muted mt-auto pt-4 text-sm">The same comma separated list, ticked any number of times.</p>
                 </div>
             </div>
         </div>
@@ -897,67 +682,67 @@
             <div class="grid items-start gap-12 lg:grid-cols-2">
                 <div>
                     <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_3}</span></div>
-                    <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Field settings</p>
-                    <h2 class="es-balance es-form-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Field settings</p>
+                    <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
                         Required, private, a filter, <span class="es-form-fill">or on the event page.</span>
                     </h2>
-                    <p class="es-form-muted mb-8 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-8 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         Each field on your schedule carries six settings that decide who sees the question and where the answer is shown.
                     </p>
 
                     <div class="space-y-4" data-reveal-group="80">
                         @foreach ($flags as [$flagName, $flagState, $flagBody])
-                            <div class="es-form-card p-6" data-reveal="panel">
+                            <div class="hp-tile p-6" data-reveal="panel">
                                 <div class="mb-2 flex flex-wrap items-center gap-3">
                                     <span class="es-form-switch @if ($flagState === 'on') es-form-switch-on @endif">{{ $flagName }}</span>
                                     <span class="es-form-plan es-form-plan-pro">Pro</span>
                                 </div>
-                                <p class="es-form-muted text-sm leading-relaxed">{{ $flagBody }}</p>
+                                <p class="hp-muted text-sm leading-relaxed">{{ $flagBody }}</p>
                             </div>
                         @endforeach
                     </div>
                 </div>
 
                 <div data-reveal="panel">
-                    <div class="es-form-card p-6 sm:p-7">
+                    <div class="hp-tile p-6 sm:p-7">
                         <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                            <h3 class="es-form-ink text-lg font-bold">A pattern, and a hint</h3>
+                            <h3 class="hp-ink text-lg font-bold">A pattern, and a hint</h3>
                             <span class="es-form-key">string</span>
                         </div>
 
                         <div class="es-form-well p-4" aria-hidden="true">
-                            <p class="es-form-tag mb-2">Preset</p>
+                            <p class="hp-label mb-2">Preset</p>
                             <div class="es-form-ctl es-form-ctl-on mb-5">
                                 <span>Phone number</span>
                                 <svg aria-hidden="true" class="h-4 w-4 self-center" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                             </div>
-                            <p class="es-form-tag mb-2">Pattern</p>
+                            <p class="hp-label mb-2">Pattern</p>
                             <div class="es-form-ctl es-form-ctl-on mb-5">
                                 <span class="es-form-key">\+?[0-9 ()\-]{6,20}</span>
                             </div>
-                            <p class="es-form-tag mb-2">Test a value</p>
+                            <p class="hp-label mb-2">Test a value</p>
                             <div class="es-form-ctl es-form-ctl-on">
                                 <span>+44 20 7946 0018</span>
-                                <svg aria-hidden="true" class="h-4 w-4 self-center es-form-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <svg aria-hidden="true" class="h-4 w-4 self-center hp-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             </div>
                         </div>
 
                         <ul class="mt-6 space-y-3" data-reveal-group="70">
-                            <li class="es-form-muted flex gap-3 text-sm" data-reveal>
-                                <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none es-form-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <li class="hp-muted flex gap-3 text-sm" data-reveal>
+                                <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none hp-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>Five ready-made presets: email address, phone number, web address, numbers only, letters and numbers.</span>
                             </li>
-                            <li class="es-form-muted flex gap-3 text-sm" data-reveal>
-                                <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none es-form-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <li class="hp-muted flex gap-3 text-sm" data-reveal>
+                                <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none hp-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>Or write your own, and try a sample value against it before you save.</span>
                             </li>
-                            <li class="es-form-muted flex gap-3 text-sm" data-reveal>
-                                <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none es-form-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <li class="hp-muted flex gap-3 text-sm" data-reveal>
+                                <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none hp-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 <span>Your hint prints under the field, so nobody has to guess what format you meant.</span>
                             </li>
                         </ul>
 
-                        <p class="es-form-muted mt-5 text-xs">
+                        <p class="hp-muted mt-5 text-xs">
                             Drag the fields into the order you want them asked in. The order you set is the order on every form.
                         </p>
                     </div>
@@ -970,7 +755,7 @@
     <!-- 5. Free list, Pro questions (fixed-dark band)                -->
     <!-- ============================================================ -->
     <section id="free" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-form-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 28% 26%, rgba(253, 186, 116, 0.12), rgba(253, 186, 116, 0) 60%); opacity: 0.5;"></div>
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
@@ -984,41 +769,41 @@
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
                     <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_4}</span></div>
-                    <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What it costs</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">What it costs</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                         The list is free. <span class="es-form-fill">The questions are Pro.</span>
                     </h2>
-                    <p class="es-form-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Questions on a single ticket type are the exception: those work on every plan.
                     </p>
                 </div>
 
                 <div class="grid gap-6 md:grid-cols-3" data-reveal-group="110">
-                    <div class="es-form-card p-6" data-reveal="panel">
+                    <div class="hp-tile p-6" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <h3 class="es-form-ink text-lg font-bold">Taking names</h3>
+                            <h3 class="hp-ink text-lg font-bold">Taking names</h3>
                             <span class="es-form-plan">Free</span>
                         </div>
-                        <p class="es-form-muted text-sm leading-relaxed">Turn on registration and people sign up with their name and email. Set a capacity and each date shows how many places are left. Free forever, on every date of a recurring event.</p>
+                        <p class="hp-muted text-sm leading-relaxed">Turn on registration and people sign up with their name and email. Set a capacity and each date shows how many places are left. Free forever, on every date of a recurring event.</p>
                     </div>
-                    <div class="es-form-card p-6" data-reveal="panel">
+                    <div class="hp-tile p-6" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <h3 class="es-form-ink text-lg font-bold">Asking anything else</h3>
+                            <h3 class="hp-ink text-lg font-bold">Asking anything else</h3>
                             <span class="es-form-plan es-form-plan-pro">Pro</span>
                         </div>
-                        <p class="es-form-muted text-sm leading-relaxed">Custom questions on that same form are Pro, at {{ plan_price($proMonthly) }} a month with a {{ config('app.trial_days') }}-day free trial. The form does not change shape, it just starts asking what you need.</p>
+                        <p class="hp-muted text-sm leading-relaxed">Custom questions on that same form are Pro, at {{ plan_price($proMonthly) }} a month with a {{ config('app.trial_days') }}-day free trial. The form does not change shape, it just starts asking what you need.</p>
                     </div>
-                    <div class="es-form-card p-6" data-reveal="panel">
+                    <div class="hp-tile p-6" data-reveal="panel">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <h3 class="es-form-ink text-lg font-bold">Taking money</h3>
+                            <h3 class="hp-ink text-lg font-bold">Taking money</h3>
                             <span class="es-form-plan es-form-plan-pro">Pro</span>
                         </div>
-                        <p class="es-form-muted text-sm leading-relaxed">A ticket with a price on it is Pro, taken through your own Stripe or <a href="{{ route('marketing.paypal') }}" class="es-form-link font-medium hover:underline">PayPal</a> account. Event Schedule charges zero platform fees on every plan.</p>
+                        <p class="hp-muted text-sm leading-relaxed">A ticket with a price on it is Pro, taken through your own Stripe or <a href="{{ route('marketing.paypal') }}" class="hp-link font-medium hover:underline">PayPal</a> account. Event Schedule charges zero platform fees on every plan.</p>
                     </div>
                 </div>
 
-                <p class="es-form-muted mt-10 text-center" data-reveal>
-                    <a href="{{ marketing_url('/pricing') }}" class="es-form-link inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
+                <p class="hp-muted mt-10 text-center" data-reveal>
+                    <a href="{{ marketing_url('/pricing') }}" class="hp-link inline-flex items-center gap-1 font-semibold transition-all hover:gap-2">
                         See the plans
                         <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                     </a>
@@ -1034,32 +819,32 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
                 <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_5}</span></div>
-                <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Question and column</p>
-                <h2 class="es-balance es-form-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Question and column</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                     Where the answers <span class="es-form-fill">turn up.</span>
                 </h2>
-                <p class="es-form-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     A field is only worth defining if the answer turns up somewhere useful.
                 </p>
             </div>
 
             <div class="grid gap-10 md:grid-cols-2" data-reveal-group="90">
                 <div data-reveal="panel">
-                    <p class="es-form-tag mb-4">The question you ask</p>
-                    <div class="es-form-card p-6 sm:p-7">
+                    <p class="hp-label mb-4">The question you ask</p>
+                    <div class="hp-tile p-6 sm:p-7">
                         <div class="es-form-well p-5" aria-hidden="true">
-                            <p class="es-form-tag mb-3">Checkout</p>
-                            <p class="es-form-tag mb-2">Name *</p>
+                            <p class="hp-label mb-3">Checkout</p>
+                            <p class="hp-label mb-2">Name *</p>
                             <div class="es-form-ctl es-form-ctl-on mb-5"><span>Dana Ruiz</span></div>
-                            <p class="es-form-tag mb-2">Dietary requirements *</p>
+                            <p class="hp-label mb-2">Dietary requirements *</p>
                             <div class="es-form-ctl es-form-ctl-on mb-5">
                                 <span>Vegetarian</span>
                                 <svg aria-hidden="true" class="h-4 w-4 self-center" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                             </div>
-                            <p class="es-form-tag mb-2">Access needs</p>
+                            <p class="hp-label mb-2">Access needs</p>
                             <div class="es-form-ctl es-form-ctl-on"><span>Step-free access</span></div>
                         </div>
-                        <p class="es-form-muted mt-5 text-sm">
+                        <p class="hp-muted mt-5 text-sm">
                             Two extra questions on a form somebody was already filling in.
                         </p>
                     </div>
@@ -1068,8 +853,8 @@
                 {{-- min-w-0: holds the sales-CSV extract table, which otherwise sets
                      this grid track to its min-content and scrolls the page on a phone. --}}
                 <div class="es-form-divide min-w-0" data-reveal="panel">
-                    <p class="es-form-tag mb-4">The column you get</p>
-                    <div class="es-form-card p-6 sm:p-7">
+                    <p class="hp-label mb-4">The column you get</p>
+                    <div class="hp-tile p-6 sm:p-7">
                         <div class="overflow-x-auto">
                             <table class="es-form-csv">
                                 <caption class="sr-only">An extract of the sales CSV export, with one column added for each custom field</caption>
@@ -1103,7 +888,7 @@
                                 </tbody>
                             </table>
                         </div>
-                        <p class="es-form-muted mt-5 text-sm">
+                        <p class="hp-muted mt-5 text-sm">
                             The sales export grows one column per field, so the caterer gets a count instead of a conversation.
                         </p>
                     </div>
@@ -1112,9 +897,9 @@
 
             <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-reveal-group="80">
                 @foreach ($landings as [$landName, $landBody])
-                    <div class="es-form-card flex h-full flex-col p-6" data-reveal="panel">
-                        <h3 class="es-form-ink mb-2 text-base font-bold">{{ $landName }}</h3>
-                        <p class="es-form-muted text-sm leading-relaxed">{{ $landBody }}</p>
+                    <div class="hp-tile flex h-full flex-col p-6" data-reveal="panel">
+                        <h3 class="hp-ink mb-2 text-base font-bold">{{ $landName }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $landBody }}</p>
                     </div>
                 @endforeach
             </div>
@@ -1129,57 +914,57 @@
             <div class="grid items-center gap-12 lg:grid-cols-2">
                 <div>
                     <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_6}</span></div>
-                    <p class="es-form-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">On the request form</p>
-                    <h2 class="es-balance es-form-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">On the request form</p>
+                    <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
                         Custom questions on your <span class="es-form-fill">event request form.</span>
                     </h2>
-                    <p class="es-form-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         If you take event requests from other people, every schedule field is also a question on that public form, so what you would email about is answered before the request reaches you.
                     </p>
                     <ul class="space-y-3" data-reveal-group="70">
-                        <li class="es-form-muted flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none es-form-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                        <li class="hp-muted flex gap-3" data-reveal>
+                            <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none hp-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>A multi-select becomes a kit checklist: which of your equipment they need, ticked.</span>
                         </li>
-                        <li class="es-form-muted flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none es-form-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                        <li class="hp-muted flex gap-3" data-reveal>
+                            <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none hp-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>A pattern forces a reference number into the shape your own records use.</span>
                         </li>
-                        <li class="es-form-muted flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none es-form-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                        <li class="hp-muted flex gap-3" data-reveal>
+                            <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none hp-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Answers land on the request card in your admin portal, and stay with the event once you accept it.</span>
                         </li>
-                        <li class="es-form-muted flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none es-form-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                        <li class="hp-muted flex gap-3" data-reveal>
+                            <svg aria-hidden="true" class="mt-0.5 h-5 w-5 flex-none hp-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Uncheck one switch to keep a field for your own use and off the public form entirely.</span>
                         </li>
                     </ul>
-                    <p class="es-form-muted mt-7 text-sm">
-                        <a href="{{ route('marketing.docs.creating_schedules') }}#customize-custom-fields" class="es-form-link font-medium hover:underline">Read the Custom Fields guide</a>
+                    <p class="hp-muted mt-7 text-sm">
+                        <a href="{{ route('marketing.docs.creating_schedules') }}#customize-custom-fields" class="hp-link font-medium hover:underline">Read the Custom Fields guide</a>
                         for the field-by-field reference.
                     </p>
                 </div>
 
                 <div data-reveal="panel">
-                    <div class="es-form-card p-6 sm:p-7">
+                    <div class="hp-tile p-6 sm:p-7">
                         <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                            <h3 class="es-form-ink text-lg font-bold">Request from a visitor</h3>
+                            <h3 class="hp-ink text-lg font-bold">Request from a visitor</h3>
                             <span class="es-form-key">Additional information</span>
                         </div>
                         <div class="es-form-well p-5" aria-hidden="true">
-                            <p class="es-form-tag mb-2">Expected head count *</p>
+                            <p class="hp-label mb-2">Expected head count *</p>
                             <div class="es-form-ctl es-form-ctl-on mb-5"><span>120</span></div>
-                            <p class="es-form-tag mb-3">Equipment needed</p>
+                            <p class="hp-label mb-3">Equipment needed</p>
                             <div class="mb-5 flex flex-col items-start gap-2">
                                 <span class="es-form-switch es-form-switch-on">Projector</span>
                                 <span class="es-form-switch">PA system</span>
                                 <span class="es-form-switch es-form-switch-on">Two mics</span>
                             </div>
-                            <p class="es-form-tag mb-2">Booking reference *</p>
+                            <p class="hp-label mb-2">Booking reference *</p>
                             <div class="es-form-ctl es-form-ctl-on mb-1"><span class="es-form-key">RQ-4417</span></div>
-                            <p class="es-form-muted text-xs">Two letters, a hyphen and four digits.</p>
+                            <p class="hp-muted text-xs">Two letters, a hyphen and four digits.</p>
                         </div>
-                        <p class="es-form-muted mt-5 text-xs">
+                        <p class="hp-muted mt-5 text-xs">
                             The hint under the last field is yours to write.
                         </p>
                     </div>
@@ -1193,7 +978,7 @@
     <!-- ============================================================ -->
     <section class="scroll-mt-24 py-20 lg:py-24">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-form-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related features</h2>
             <div class="space-y-3" data-reveal-group="70">
                 <div data-reveal>
                     <x-feature-link-card name="Ticketing" description="Named ticket types, QR check-in and zero platform fees" :url="marketing_url('/features/ticketing')" icon-color="orange">
@@ -1217,7 +1002,7 @@
                 </div>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-form-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 w-4 h-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1225,13 +1010,13 @@
                 </a>
             </div>
 
-            <h2 class="es-form-ink mb-6 mt-16 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Popular with</h2>
+            <h2 class="hp-ink mb-6 mt-16 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Popular with</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-reveal-group="70">
                 @foreach ([['/for-venues', 'Venues', 'Ask a visiting act what kit they need before you accept the date.'], ['/for-hotels-and-resorts', 'Hotels and Resorts', 'Take an arrival time or a dietary note with the booking.'], ['/for-fitness-and-yoga', 'Fitness and Yoga', 'Collect an injury note or an experience level with the sign-up.']] as [$popHref, $popName, $popBlurb])
-                    <a href="{{ marketing_url($popHref) }}" class="es-form-hover es-form-card group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
-                        <span class="es-form-hover-title es-form-ink mb-2 text-sm font-semibold transition-colors">For {{ $popName }}</span>
-                        <span class="es-form-muted mb-4 text-xs leading-relaxed">{{ $popBlurb }}</span>
-                        <span class="es-form-hover-arrow es-form-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">
+                    <a href="{{ marketing_url($popHref) }}" class="hp-lift hp-tile group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
+                        <span class="hp-lift-title hp-ink mb-2 text-sm font-semibold transition-colors">For {{ $popName }}</span>
+                        <span class="hp-muted mb-4 text-xs leading-relaxed">{{ $popBlurb }}</span>
+                        <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">
                             Read more
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
@@ -1250,23 +1035,23 @@
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
                 <div class="es-form-slot mb-6" data-reveal aria-hidden="true"><span>{custom_7}</span></div>
-                <h2 class="es-balance es-form-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-form-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     What people ask before they add their first field.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-form-hover es-form-card group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-form-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-form-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-form-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-form-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-lift hp-tile group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-form-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1278,7 +1063,7 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-form-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                     <div class="es-form-blanks absolute bottom-6 left-0 right-0 mx-auto h-10 max-w-3xl px-8 opacity-50" style="mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);">
@@ -1292,7 +1077,7 @@
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
                         Stop chasing answers. <span class="es-form-fill">Ask on the form.</span>
                     </h2>
-                    <p class="es-form-muted mx-auto mb-10 max-w-2xl text-lg">
+                    <p class="hp-muted mx-auto mb-10 max-w-2xl text-lg">
                         Registration and capacity are free forever. Custom questions come with Pro at {{ plan_price($proMonthly) }} a month, with a {{ config('app.trial_days') }}-day free trial and no platform fees on anything you sell.
                     </p>
 
@@ -1301,9 +1086,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-form-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 Create your schedule
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1314,26 +1099,13 @@
                         </a>
                     </div>
 
-                    <p class="es-form-muted mt-6 text-sm">No credit card required to start</p>
+                    <p class="hp-muted mt-6 text-sm">No credit card required to start</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full es-form-tip px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <x-marketing.related-pages />

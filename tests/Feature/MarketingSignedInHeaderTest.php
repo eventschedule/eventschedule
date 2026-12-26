@@ -41,11 +41,10 @@ class MarketingSignedInHeaderTest extends TestCase
 
     public function test_the_anonymous_copy_carries_both_pairs_and_the_script_that_picks_one(): void
     {
-        // The seven pages of the daylight look have a header of their own; the rest share the older one.
-        foreach (['/pricing' => 'Sign in', '/about' => 'Sign In'] as $path => $signIn) {
+        foreach (['/pricing', '/about', '/for-djs'] as $path) {
             $html = $this->get($path)->assertOk()->getContent();
 
-            $this->assertMatchesRegularExpression('/class="es-auth-guest[^"]*"[^>]*>\s*'.$signIn.'/', $html);
+            $this->assertMatchesRegularExpression('/class="[^"]*es-auth-guest"[^>]*>\s*Sign in/', $html);
             $this->assertMatchesRegularExpression('/class="es-auth-user[^"]*"[^>]*>\s*Dashboard/', $html);
             $this->assertStringContainsString('html:not(.es-signed-in) .es-auth-user { display: none !important; }', $html);
             $this->assertStringContainsString('es_signed_in=1', $html);

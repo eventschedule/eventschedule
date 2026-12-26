@@ -70,7 +70,7 @@
            CONCEPT: the page is the product's own screens. A market map
            is a picture of a real place, so every picture here is a real
            screen of the app on a made-up market, never a drawing of one.
-           The page is written on the house style kit (partials/hp-kit)
+           The page is written on the house style kit (daylight-kit.css)
            and adds only the frames the screens sit in and the plan pills.
 
            DELIBERATELY NOT: /features/allocated-seating owns seats sold

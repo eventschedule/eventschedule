@@ -28,10 +28,10 @@
 - resources/views/marketing
 + resources/views/marketing/privacy.blade.php
 + resources/views/marketing/terms.blade.php
-+ resources/views/marketing/partials/header.blade.php
-+ resources/views/marketing/partials/footer.blade.php
-+ resources/views/marketing/partials/hp-head.blade.php
-+ resources/views/marketing/partials/hp-kit.blade.php
++ resources/views/marketing/daylight/head.blade.php
++ resources/views/marketing/daylight/header.blade.php
++ resources/views/marketing/daylight/logo.blade.php
++ resources/views/marketing/daylight/footer.blade.php
 # Named by components/marketing/fee-calculator, which ships with the other components.
 + resources/views/marketing/partials/ticket-fee-math.blade.php
 # Named by components/marketing/more-tools, which ships with the other components.
@@ -42,6 +42,9 @@
 
 # The marketing pages' own pictures and screenshots, and two never named at all.
 - public/images/marketing
+# The squares behind the first screen of the pages above that ship (resources/css/daylight-kit.css).
++ public/images/marketing/squares-blue.svg
++ public/images/marketing/squares-white.svg
 - public/images/screenshots
 - public/images/landing.jpg
 - public/images/landing.webp

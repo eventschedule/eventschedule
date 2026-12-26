@@ -19,144 +19,8 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For custom-labels "The Rename" styles.
-
-           CONCEPT: a proof sheet with correction tape. Every renameable
-           string is a word already printed on your public schedule, and a
-           custom label is a strip of tape laid over it. So the page's
-           signature is not an illustration, it is a DUPLEX: the same
-           interface rendered twice, once in the shipped vocabulary and
-           once in yours, with both columns locked to the same baselines
-           so the eye reads "nothing moved except the word".
-
-           WHY NOT THE FIRST-WAVE TAG CLOUD: pulsing pills of random width
-           said "labels" but argued nothing, and it repeated the chip and
-           marquee furniture that already appears on a dozen WP pages. The
-           duplex is the argument, and the 43-row specimen table is the
-           record.
-
-           NO FULL-TRANSLATION IMAGERY. A custom label carries exactly two
-           forms (value and value_en); the first-wave file drew a wall of
-           twelve language chips, which is a different product. The
-           two-language moment on this page is deliberately a PAIR.
-
-           COLOUR: teal, kept from the first-wave file per the campaign's
-           palette rule, but pushed dark on the light ground. #0d9488
-           measures 3.45 on this paper and was the single largest source
-           of AA failures in the old file, so the light accent is #0f5f57
-           (6.93) and the bright #5eead4 is reserved for the dark ground
-           and the fixed-dark bands. There are no gradient headings at
-           all: a gradient is scored per stop and this page gains nothing
-           from one.
-
-           DIFFERENTIATION: /for-djs and /for-dance-groups own teal as
-           NEON and as MIRROR GLASS. Here it is printer's ink on paper, so
-           the distinctiveness is material and typographic rather than
-           hue: tabular monospace for the shipped strings, heavy grotesque
-           for the replacements, and a strike that is a real ruled line
-           rather than a text-decoration.
-
-           NEVER text-gray-500 on this ground (4.23). Use .es-ren-muted,
-           which measures 7.02 light and 7.69 dark.
-
-           BLADE RULE for this block: no @supports probes. A "#" hex
-           inside a parenthesised at-rule condition breaks Blade
-           compilation of every later parenthesised directive.
-           ============================================================== */
-
-        /* --- Ground and ink --- */
-        .es-ren-page { background-color: #f4f6f6; color: #101817; }
-        .dark .es-ren-page { background-color: #0a1212; color: #e6eceb; }
-        .es-ren-ink { color: #101817; }
-        .dark .es-ren-ink { color: #e6eceb; }
-        .es-ren-muted { color: #4b5654; }
-        .dark .es-ren-muted { color: #9aa8a6; }
-        .es-ren-accent { color: #0f5f57; }
-        .dark .es-ren-accent { color: #5eead4; }
-        /* Always-lit accent, for the bands that stay dark in both modes. */
-        .es-ren-lit { color: #5eead4; }
         .es-ren-rule { border-color: rgba(16, 24, 23, 0.1); }
         .dark .es-ren-rule { border-color: rgba(230, 236, 235, 0.12); }
-
-        /* --- Cards --- */
-        .es-ren-card {
-            border: 1px solid rgba(16, 24, 23, 0.12);
-            border-radius: 1rem;
-            background: #ffffff;
-        }
-        .dark .es-ren-card {
-            border-color: rgba(230, 236, 235, 0.12);
-            background: rgba(230, 236, 235, 0.04);
-        }
-        .es-ren-band .es-ren-card {
-            border-color: rgba(230, 236, 235, 0.14);
-            background: rgba(230, 236, 235, 0.05);
-        }
-
-        /* --- Fixed-dark band: the desk the two screens sit on --- */
-        .es-ren-band {
-            background-color: #0b1413;
-            background-image: radial-gradient(120% 100% at 50% 0%, #14211f 0%, #0e1a18 55%, #070d0c 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(230, 236, 235, 0.05);
-        }
-        /* Shared classes that otherwise flip with the colour mode inside a band. */
-        .es-ren-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(230, 236, 235, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(230, 236, 235, 0.05) 1px, transparent 1px);
-        }
-        .es-ren-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-ren-band .es-claim:focus-within {
-            border-color: rgba(94, 234, 212, 0.75);
-            box-shadow: 0 0 0 4px rgba(94, 234, 212, 0.22);
-        }
-        /* Ink for text sitting directly on the band, in BOTH colour modes.
-           Not .es-ren-muted: that resolves to #4b5654 in light mode, which is
-           unreadable on #111d1c. */
-        .es-ren-band-ink { color: #e6eceb; }
-        .es-ren-band-muted { color: #9aa8a6; }
-
-        /* --- Eyebrow --- */
-        .es-ren-tag {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.24em;
-            text-transform: uppercase;
-            color: #4b5654;
-        }
-        .dark .es-ren-tag { color: #9aa8a6; }
-        .es-ren-band .es-ren-tag { color: #5eead4; }
-
-        /* --- Section numeral --- */
-        .es-ren-corner {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            padding: 0.35rem 0.85rem;
-            border-radius: 0.3rem;
-            border: 1px solid rgba(16, 24, 23, 0.18);
-            background: #ffffff;
-            color: #101817;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-variant-numeric: tabular-nums;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-        }
-        .dark .es-ren-corner { border-color: rgba(230, 236, 235, 0.2); background: rgba(230, 236, 235, 0.05); color: #e6eceb; }
-        .es-ren-band .es-ren-corner { border-color: rgba(230, 236, 235, 0.2); background: rgba(230, 236, 235, 0.05); color: #e6eceb; }
-        .es-ren-corner::before {
-            content: "";
-            width: 2px;
-            align-self: stretch;
-            border-radius: 1px;
-            background: #0f5f57;
-        }
-        .dark .es-ren-corner::before { background: #5eead4; }
-        .es-ren-band .es-ren-corner::before { background: #5eead4; }
 
         /* --- Plan tags --- */
         .es-ren-plan {
@@ -167,12 +31,10 @@
             border-radius: 0.25rem;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            border: 1px solid rgba(15, 95, 87, 0.42);
-            color: #0f5f57;
+            border: 1px solid rgba(31, 80, 220, 0.42);
+            color: #1f50dc;
         }
-        .dark .es-ren-plan { border-color: rgba(94, 234, 212, 0.42); color: #5eead4; }
+        .dark .es-ren-plan { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; }
         .es-ren-plan-neutral { border-color: rgba(16, 24, 23, 0.35); color: #101817; }
         .dark .es-ren-plan-neutral { border-color: rgba(230, 236, 235, 0.38); color: #e6eceb; }
 
@@ -196,9 +58,9 @@
             top: 52%;
             height: 2px;
             border-radius: 1px;
-            background: rgba(15, 95, 87, 0.55);
+            background: rgba(31, 80, 220, 0.55);
         }
-        .dark .es-ren-key::after { background: rgba(94, 234, 212, 0.5); }
+        .dark .es-ren-key::after { background: rgba(149, 179, 255, 0.5); }
 
         /* The tape's fill is on the tape ELEMENT, not on an absolutely-positioned
            child. A contrast probe walks ANCESTOR backgrounds, so a sibling fill
@@ -227,7 +89,7 @@
         /* Inside a fixed-dark band the tape is the SAME physical strip in both
            colour modes, so it is pinned to the brighter stock rather than left
            to follow the mode. #062120 on #7fe3d3 measures 11.10. */
-        .es-ren-band .es-ren-tape {
+        .hp-night .es-ren-tape {
             color: #062120;
             background-color: #7fe3d3;
             background-image: linear-gradient(to bottom, #96ecdf, #7fe3d3);
@@ -243,8 +105,8 @@
             border-radius: 0.1em;
         }
 
-        .es-ren-arrow { color: #0f5f57; flex: none; }
-        .dark .es-ren-arrow { color: #5eead4; }
+        .es-ren-arrow { color: #1f50dc; flex: none; }
+        .dark .es-ren-arrow { color: #95b3ff; }
 
         /* Blinking caret after the renamed word in the hero: the gesture of
            typing your own word in, and the page's only keyframe. */
@@ -254,10 +116,10 @@
             height: 0.9em;
             vertical-align: -0.06em;
             border-radius: 1px;
-            background: #0f5f57;
+            background: #1f50dc;
             animation: es-ren-blink 1.15s steps(1, end) infinite;
         }
-        .dark .es-ren-caret { background: #5eead4; }
+        .dark .es-ren-caret { background: #95b3ff; }
         @keyframes es-ren-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.12; } }
 
         /* --- THE DUPLEX: two lit screens on the dark desk. Both columns use
@@ -301,8 +163,6 @@
             margin-bottom: 0.45rem;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
             color: #4b5654;
         }
         @media (max-width: 699px) {
@@ -312,7 +172,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #5eead4;
+            color: #95b3ff;
         }
         @media (max-width: 699px) {
             .es-ren-gut { padding: 0.15rem 0; transform: rotate(90deg); }
@@ -324,7 +184,7 @@
             align-items: center;
             border-radius: 0.5rem;
             padding: 0.4rem 0.85rem;
-            background: #0d5450;
+            background: #1f50dc;
             color: #ffffff;
             font-size: 0.8rem;
             font-weight: 700;
@@ -334,8 +194,8 @@
             align-items: center;
             border-radius: 0.5rem;
             padding: 0.4rem 0.85rem;
-            border: 1px solid rgba(13, 84, 80, 0.5);
-            color: #0d5450;
+            border: 1px solid rgba(31, 80, 220, 0.5);
+            color: #1f50dc;
             font-size: 0.8rem;
             font-weight: 700;
         }
@@ -344,8 +204,6 @@
             width: 100%;
             font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4b5654;
         }
         .es-ren-s-field-box {
@@ -369,8 +227,6 @@
         .es-ren-sheet thead th {
             font-size: 0.66rem;
             font-weight: 800;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
             color: #4b5654;
             border-bottom: 1px solid rgba(16, 24, 23, 0.18);
         }
@@ -379,11 +235,9 @@
             padding-top: 1.4rem;
             font-size: 0.72rem;
             font-weight: 800;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #0f5f57;
+            color: #1f50dc;
         }
-        .dark .es-ren-sheet-group th { color: #5eead4; }
+        .dark .es-ren-sheet-group th { color: #95b3ff; }
         .es-ren-sheet tbody tr + tr:not(.es-ren-sheet-group) th,
         .es-ren-sheet tbody tr + tr:not(.es-ren-sheet-group) td {
             border-top: 1px solid rgba(16, 24, 23, 0.08);
@@ -408,11 +262,11 @@
            own ring here, instead of the UA's blue one which is nearly invisible
            on the dark ground. */
         .es-ren-sheet-wrap { overflow-x: auto; }
-        #es-ren-page .es-ren-sheet-wrap:focus-visible {
-            outline: 2px solid #0f5f57;
+        #.es-ren-sheet-wrap:focus-visible {
+            outline: 2px solid #1f50dc;
             outline-offset: 3px;
         }
-        .dark #es-ren-page .es-ren-sheet-wrap:focus-visible { outline-color: #5eead4; }
+        .dark #es-ren-page .es-ren-sheet-wrap:focus-visible { outline-color: #95b3ff; }
 
         /* --- Chips --- */
         .es-ren-chip {
@@ -426,7 +280,6 @@
             color: #4b5654;
             font-size: 0.76rem;
             font-weight: 600;
-            letter-spacing: 0.05em;
         }
         .dark .es-ren-chip {
             border-color: rgba(230, 236, 235, 0.16);
@@ -435,74 +288,15 @@
         }
 
         /* --- The stop rule: where the rename ends --- */
-        .es-ren-stop { border-top: 2px solid #0f5f57; }
-        .dark .es-ren-stop { border-top-color: #5eead4; }
-
-        /* --- Links and buttons --- */
-        .es-ren-link { color: #0f5f57; }
-        .es-ren-link:hover { color: #101817; }
-        .dark .es-ren-link { color: #5eead4; }
-        .dark .es-ren-link:hover { color: #e6eceb; }
-
-        /* Button ink lives here rather than on a dark:text-[...] utility: an
-           arbitrary Tailwind value that is not already in the built CSS is a
-           silent no-op, and this page cannot run a build. */
-        .es-ren-btn {
-            background-color: #0d5450;
-            color: #ffffff;
-            box-shadow: 0 18px 36px -14px rgba(13, 84, 80, 0.5);
-        }
-        .es-ren-btn:hover { background-color: #0a423f; box-shadow: 0 22px 44px -14px rgba(13, 84, 80, 0.6); }
-        .dark .es-ren-btn { background-color: #5eead4; color: #0a1212; }
-        .dark .es-ren-btn:hover { background-color: #86f3e2; }
-        /* A button standing on a fixed-dark band must not follow the colour
-           mode: in light mode the mode-following fill (#0d5450) is a dark blob
-           on a near-black band, and it registered as the ONE real mode diff in
-           the band once the diff snapshot was taken AFTER the 200ms
-           transition settled - reading computed style immediately after the
-           class flip returns the pre-transition value, so an un-settled band
-           diff reports 0 for every transitioned property. Pinned to the lit
-           fill: #0a1212 on #5eead4 measures 12.81. */
-        .es-ren-band .es-ren-btn { background-color: #5eead4; color: #0a1212; }
-        .es-ren-band .es-ren-btn:hover { background-color: #86f3e2; }
-
-        /* --- FAQ / related hover --- */
-        .es-ren-hover:hover { border-color: rgba(15, 95, 87, 0.45); }
-        .dark .es-ren-hover:hover { border-color: rgba(94, 234, 212, 0.45); }
-        .es-ren-hover:hover .es-ren-hover-title,
-        .es-ren-hover:hover .es-ren-hover-arrow { color: #0f5f57; }
-        .dark .es-ren-hover:hover .es-ren-hover-title,
-        .dark .es-ren-hover:hover .es-ren-hover-arrow { color: #5eead4; }
+        .es-ren-stop { border-top: 2px solid #1f50dc; }
+        .dark .es-ren-stop { border-top-color: #95b3ff; }
 
         /* --- Shared-system recolours (brand blue by default) --- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(15, 95, 87, 0.12), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.12), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(94, 234, 212, 0.1), transparent 60%);
-        }
-        .es-dot:hover .es-dot-pip { background-color: rgba(15, 95, 87, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(94, 234, 212, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #0f5f57; }
-        .dark .es-dot.is-active .es-dot-pip { background: #5eead4; }
-
-        /* --- Focus rings. No border-radius here: setting it would change the
-               element's own shape on focus, and outlines already follow it. --- */
-        #es-ren-page a:focus-visible,
-        #es-ren-page summary:focus-visible,
-        #es-ren-page button:focus-visible {
-            outline: 2px solid #0f5f57;
-            outline-offset: 3px;
-        }
-        .dark #es-ren-page a:focus-visible,
-        .dark #es-ren-page summary:focus-visible,
-        .dark #es-ren-page button:focus-visible {
-            outline-color: #5eead4;
-        }
-        .es-ren-band a:focus-visible,
-        .es-ren-band summary:focus-visible,
-        .es-ren-band button:focus-visible {
-            outline-color: #5eead4 !important;
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.1), transparent 60%);
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -694,22 +488,9 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The rename'],
-            ['room', 'Your room\'s word'],
-            ['duplex', 'The same page twice'],
-            ['sheet', 'All ' . $sheetCount . ' labels'],
-            ['languages', 'Two languages'],
-            ['stop', 'Where it stops'],
-            ['choosing', 'Choosing the words'],
-            ['rest', 'Everything else'],
-            ['steps', 'Three steps'],
-            ['faq', 'Questions'],
-            ['claim', 'Start'],
-        ];
     @endphp
 
-    <div id="es-ren-page" class="es-ren-page">
+    <div id="es-ren-page">
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the swap                                            -->
@@ -725,19 +506,19 @@
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
                 <div>
-                    <h1 class="es-balance es-ren-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
-                            <svg aria-hidden="true" class="h-5 w-5 es-ren-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                            <svg aria-hidden="true" class="h-5 w-5 hp-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6Z" />
                             </svg>
-                            <span class="es-ren-muted text-sm font-medium tracking-wide">Custom labels, on the Pro plan</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">Custom labels, on the Pro plan</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">Rename the words.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="es-ren-accent">Move nothing else.</span><span class="es-ren-caret" aria-hidden="true"></span></span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="hp-accent">Move nothing else.</span><span class="es-ren-caret" aria-hidden="true"></span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-ren-muted mb-10 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-10 max-w-xl text-lg sm:text-xl">
                         Your visitors do not call them events. They call them classes, services, gigs, openings or sessions. {{ $sheetCount }} of the words Event Schedule prints on your public schedule are yours to rewrite, and rewriting one moves nothing on the page except the word itself.
                     </p>
 
@@ -746,7 +527,7 @@
                             See the page twice
                             <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                         </a>
-                        <a href="{{ app_url('/sign_up') }}" class="es-ren-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             Get started free
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -757,9 +538,9 @@
 
                 <!-- The swap: four shipped strings, four replacements on tape. -->
                 <div class="es-fade-up es-d-4" data-reveal>
-                    <div class="es-ren-card p-6 sm:p-7">
-                        <p class="es-ren-tag mb-1">Custom labels</p>
-                        <p class="es-ren-muted mb-5 text-sm">One studio's overrides. The struck words are what ships.</p>
+                    <div class="hp-tile p-6 sm:p-7">
+                        <p class="hp-label mb-1">Custom labels</p>
+                        <p class="hp-muted mb-5 text-sm">One studio's overrides. The struck words are what ships.</p>
 
                         <div class="space-y-3">
                             @foreach ($heroSwaps as $swapIndex => [$shipped, $yours])
@@ -771,7 +552,7 @@
                             @endforeach
                         </div>
 
-                        <p class="es-ren-muted es-ren-rule mt-6 border-t pt-4 text-xs">
+                        <p class="hp-muted es-ren-rule mt-6 border-t pt-4 text-xs">
                             Stored on the schedule, not on the account. Two schedules under one login can speak differently.
                         </p>
                     </div>
@@ -782,7 +563,7 @@
                  unlabelled band of words reads as a menu to pick from, and there
                  is no menu - the replacement is a free-text field. -->
             <div class="es-fade-up es-d-4 mx-auto mt-14 max-w-3xl">
-                <p class="es-ren-muted mb-4 text-center text-xs">Words other schedules typed in themselves. There is no list to pick from; you write the replacement.</p>
+                <p class="hp-muted mb-4 text-center text-xs">Words other schedules typed in themselves. There is no list to pick from; you write the replacement.</p>
                 <div class="es-marquee-mask">
                     <div class="es-marquee" data-marquee="1">
                         <div class="es-marquee-track">
@@ -804,21 +585,20 @@
     <section id="room" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-ren-corner mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                <p class="es-ren-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The vocabulary</p>
-                <h2 class="es-balance es-ren-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Nobody in your room says <span class="es-ren-accent">events.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The vocabulary</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Nobody in your room says <span class="hp-accent">events.</span>
                 </h2>
-                <p class="es-ren-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     They say the word they have always said. When the page says something else, the page is the thing that looks wrong.
                 </p>
             </div>
 
             <div class="grid gap-6 md:grid-cols-3" data-reveal-group="100">
                 @foreach ($houses as $house)
-                    <div class="es-ren-card flex flex-col p-7" data-reveal="panel">
-                        <h3 class="es-ren-ink mb-2 text-lg font-bold">{{ $house['who'] }}</h3>
-                        <p class="es-ren-muted mb-5 text-sm">{{ $house['note'] }}</p>
+                    <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $house['who'] }}</h3>
+                        <p class="hp-muted mb-5 text-sm">{{ $house['note'] }}</p>
                         <div class="mt-auto space-y-2.5">
                             @foreach ($house['pairs'] as $pairIndex => [$shipped, $yours])
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -832,7 +612,7 @@
                 @endforeach
             </div>
 
-            <p class="es-ren-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 It is also the word they type into a search box when they go looking for you. Matching it costs one setting, not a redesign.
             </p>
         </div>
@@ -842,7 +622,7 @@
     <!-- 3. THE DUPLEX: the same page under two vocabularies          -->
     <!-- ============================================================ -->
     <section id="duplex" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-ren-band noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 30% 25%, rgba(94, 234, 212, 0.12), rgba(94, 234, 212, 0) 60%); opacity: 0.5;"></div>
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
@@ -850,10 +630,9 @@
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-ren-corner mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                    <p class="es-ren-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The same page, twice</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The same page, twice</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Nothing moves. <span class="es-ren-lit">Only the words.</span>
+                        Nothing moves. <span class="hp-lit">Only the words.</span>
                     </h2>
                     <p class="mt-5 text-lg text-gray-300" data-reveal style="--reveal-delay: 0.15s;">
                         One schedule, rendered under the shipped vocabulary and under a studio's. Same layout, same buttons, same positions, six different strings.
@@ -862,9 +641,9 @@
 
                 <div data-reveal="panel">
                     <div class="es-ren-dxhead">
-                        <p class="es-ren-tag">Ships as</p>
+                        <p class="hp-label">Ships as</p>
                         <span aria-hidden="true"></span>
-                        <p class="es-ren-tag">Reads as</p>
+                        <p class="hp-label">Reads as</p>
                     </div>
 
                     <div class="es-ren-duplex">
@@ -915,22 +694,22 @@
                 </div>
 
                 <div class="mt-10 grid gap-6 md:grid-cols-3" data-reveal-group="110">
-                    <div class="es-ren-card p-6" data-reveal="panel">
-                        <p class="es-ren-tag mb-3">What changed</p>
-                        <h3 class="es-ren-band-ink mb-2 text-lg font-bold">
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">What changed</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">
                             <span data-count-to="6">6</span> strings
                         </h3>
-                        <p class="es-ren-band-muted text-sm">Stored as a small map on the schedule itself. No template was edited and no stylesheet was touched.</p>
+                        <p class="hp-muted text-sm">Stored as a small map on the schedule itself. No template was edited and no stylesheet was touched.</p>
                     </div>
-                    <div class="es-ren-card p-6" data-reveal="panel">
-                        <p class="es-ren-tag mb-3">What did not</p>
-                        <h3 class="es-ren-band-ink mb-2 text-lg font-bold">Everything</h3>
-                        <p class="es-ren-band-muted text-sm">Layout, order, links, colours, the calendar behaviour and every URL. A rename cannot break a page it does not restructure.</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">What did not</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">Everything</h3>
+                        <p class="hp-muted text-sm">Layout, order, links, colours, the calendar behaviour and every URL. A rename cannot break a page it does not restructure.</p>
                     </div>
-                    <div class="es-ren-card p-6" data-reveal="panel">
-                        <p class="es-ren-tag mb-3">Reversible</p>
-                        <h3 class="es-ren-band-ink mb-2 text-lg font-bold">Remove and revert</h3>
-                        <p class="es-ren-band-muted text-sm">Delete an override and the shipped word returns, already translated, with nothing left behind.</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-3">Reversible</p>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">Remove and revert</h3>
+                        <p class="hp-muted text-sm">Delete an override and the shipped word returns, already translated, with nothing left behind.</p>
                     </div>
                 </div>
             </div>
@@ -943,20 +722,19 @@
     <section id="sheet" class="scroll-mt-24 border-y py-20 es-ren-rule lg:py-28">
         <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-ren-corner mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                <p class="es-ren-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The whole list</p>
-                <h2 class="es-balance es-ren-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    All <span class="es-ren-accent">{{ $sheetCount }}</span> of them, printed here.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The whole list</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    All <span class="hp-accent">{{ $sheetCount }}</span> of them, printed here.
                 </h2>
-                <p class="es-ren-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     A renameable label is a word the app prints for you. Anything you typed yourself was always yours, so it is not on this list. The right column is one studio's wording, to show the shape of the thing rather than to offer you a menu.
                 </p>
             </div>
 
-            <div class="es-ren-card p-5 sm:p-8" data-reveal="panel">
+            <div class="hp-tile p-5 sm:p-8" data-reveal="panel">
                 <div class="es-ren-sheet-wrap" role="region" aria-label="Every renameable label" tabindex="0">
                     <table class="es-ren-sheet">
-                        <caption class="es-ren-muted mb-4 text-left text-sm">
+                        <caption class="hp-muted mb-4 text-left text-sm">
                             Every label you can override, grouped by the surface it appears on. Left is the wording Event Schedule ships in English; right is an example replacement.
                         </caption>
                         <thead>
@@ -983,12 +761,12 @@
 
                 <div class="es-ren-rule mt-6 space-y-2 border-t pt-5">
                     @foreach ($sheet as [$groupName, $groupWhere, $groupRows])
-                        <p class="es-ren-muted text-xs"><span class="es-ren-ink font-semibold">{{ $groupName }}:</span> {{ $groupWhere }}</p>
+                        <p class="hp-muted text-xs"><span class="hp-ink font-semibold">{{ $groupName }}:</span> {{ $groupWhere }}</p>
                     @endforeach
                 </div>
             </div>
 
-            <p class="es-ren-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 The list is fixed at {{ $sheetCount }}. You cannot add a new label, and one schedule can carry up to 30 overrides at a time.
             </p>
         </div>
@@ -1001,51 +779,50 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-2">
                 <div>
-                    <div class="es-ren-corner mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                    <p class="es-ren-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Two languages</p>
-                    <h2 class="es-balance es-ren-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Your word, and <span class="es-ren-accent">your word translated.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Two languages</p>
+                    <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Your word, and <span class="hp-accent">your word translated.</span>
                     </h2>
-                    <p class="es-ren-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         A schedule is written in one language and can offer a second. Each override therefore holds two forms: the wording you typed, and the same wording in the language you translate into. Visitors who flip the language toggle read the right one.
                     </p>
-                    <ul class="es-ren-muted space-y-3" data-reveal-group="70">
+                    <ul class="hp-muted space-y-3" data-reveal-group="70">
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-ren-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Leave the second form empty and the scheduled translation run fills it in, provided an AI key is configured.</span>
                         </li>
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-ren-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>On a schedule written in something other than English, the second field sits directly under the first, so you can write that form yourself and nothing overwrites it. Trade names and in-jokes rarely survive a machine translation.</span>
                         </li>
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-ren-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Offering a translation is free on every plan. The rename itself is the Pro part.</span>
                         </li>
                     </ul>
                 </div>
 
                 <div data-reveal="panel">
-                    <div class="es-ren-card p-6 sm:p-7">
+                    <div class="hp-tile p-6 sm:p-7">
                         <div class="mb-5 flex flex-wrap items-center gap-2">
-                            <h3 class="es-ren-ink text-lg font-bold">One override</h3>
+                            <h3 class="hp-ink text-lg font-bold">One override</h3>
                             <span class="es-ren-plan es-ren-plan-neutral">Pro</span>
                         </div>
 
-                        <p class="es-ren-tag mb-2">Label</p>
+                        <p class="hp-label mb-2">Label</p>
                         <p class="mb-6"><span class="es-ren-key">Events</span></p>
 
-                        <p class="es-ren-tag mb-2">Your wording</p>
+                        <p class="hp-label mb-2">Your wording</p>
                         <p class="mb-6 text-2xl">
                             <span class="es-ren-tape">Cours</span>
                         </p>
 
-                        <p class="es-ren-tag mb-2">Translated into English</p>
+                        <p class="hp-label mb-2">Translated into English</p>
                         <p class="mb-6 text-2xl">
                             <span class="es-ren-tape" style="--es-ren-tape-delay: 0.2s;">Classes</span>
                         </p>
 
-                        <p class="es-ren-muted es-ren-rule border-t pt-4 text-xs">
+                        <p class="hp-muted es-ren-rule border-t pt-4 text-xs">
                             Two forms, not {{ count(config('app.supported_languages', [])) }}. Event Schedule already ships every built-in label translated in all {{ count(config('app.supported_languages', [])) }} of its languages; an override replaces that pair for your schedule.
                         </p>
                     </div>
@@ -1060,19 +837,18 @@
     <section id="stop" class="scroll-mt-24 py-20 es-ren-rule border-t lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-ren-corner mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                <p class="es-ren-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The edges</p>
-                <h2 class="es-balance es-ren-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Where the rename <span class="es-ren-accent">stops.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The edges</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Where the rename <span class="hp-accent">stops.</span>
                 </h2>
-                <p class="es-ren-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Worth knowing before you buy the plan for it, rather than after.
                 </p>
             </div>
 
             <div class="grid gap-6 md:grid-cols-2" data-reveal-group="100">
-                <div class="es-ren-card p-7" data-reveal="panel">
-                    <p class="es-ren-tag mb-4">It reaches</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <p class="hp-label mb-4">It reaches</p>
                     <ul class="space-y-3">
                         @foreach ([
                             'Your public schedule page and its calendar.',
@@ -1081,15 +857,15 @@
                             'The Schedule tab of your admin portal, which renders that same calendar.',
                         ] as $reach)
                             <li class="flex gap-3">
-                                <svg aria-hidden="true" class="es-ren-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span class="es-ren-muted text-sm">{{ $reach }}</span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span class="hp-muted text-sm">{{ $reach }}</span>
                             </li>
                         @endforeach
                     </ul>
                 </div>
 
-                <div class="es-ren-card es-ren-stop p-7" data-reveal="panel">
-                    <p class="es-ren-tag mb-4">It does not reach</p>
+                <div class="hp-tile es-ren-stop p-7" data-reveal="panel">
+                    <p class="hp-label mb-4">It does not reach</p>
                     <ul class="space-y-3">
                         @foreach ([
                             'The rest of the admin portal. This is a rename of what visitors read, not a re-skin of the software you work in.',
@@ -1098,8 +874,8 @@
                             'Anybody else\'s schedule. Overrides live on one schedule, so a curator page that lists your events reads in the curator\'s own words, not yours.',
                         ] as $limit)
                             <li class="flex gap-3">
-                                <svg aria-hidden="true" class="es-ren-muted mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                                <span class="es-ren-muted text-sm">{{ $limit }}</span>
+                                <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                                <span class="hp-muted text-sm">{{ $limit }}</span>
                             </li>
                         @endforeach
                     </ul>
@@ -1114,20 +890,19 @@
     <section id="choosing" class="scroll-mt-24 py-20 es-ren-rule border-t lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-ren-corner mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                <p class="es-ren-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Choosing the words</p>
-                <h2 class="es-balance es-ren-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Rename the family, <span class="es-ren-accent">not just the word.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Choosing the words</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Rename the family, <span class="hp-accent">not just the word.</span>
                 </h2>
-                <p class="es-ren-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     An easy slip is renaming Events and stopping there. One idea is printed by several labels, and a page that says Classes in the heading and events in the filter reads as half finished. Here is what goes together, and what keeps the shipped wording whatever you do.
                 </p>
             </div>
 
-            <div class="es-ren-card p-5 sm:p-8" data-reveal="panel">
+            <div class="hp-tile p-5 sm:p-8" data-reveal="panel">
                 <div class="es-ren-sheet-wrap" role="region" aria-label="Labels that belong together" tabindex="0">
                     <table class="es-ren-sheet">
-                        <caption class="es-ren-muted mb-4 text-left text-sm">
+                        <caption class="hp-muted mb-4 text-left text-sm">
                             Labels that print the same idea. Rename the first column and check the second; the third is what these renames do not reach.
                         </caption>
                         <thead>
@@ -1150,13 +925,13 @@
                 </div>
             </div>
 
-            <h3 class="es-ren-ink mt-14 mb-6 text-center text-2xl font-black tracking-tight" data-reveal>Six rules for a good rename</h3>
+            <h3 class="hp-ink mt-14 mb-6 text-center text-2xl font-black tracking-tight" data-reveal>Six rules for a good rename</h3>
             <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="90">
                 @foreach ($wordRules as $ruleIndex => [$ruleTitle, $ruleBody])
-                    <div class="es-ren-card flex flex-col p-7" data-reveal="panel">
-                        <div class="es-ren-accent mb-3 font-mono text-sm font-black">{{ sprintf('%02d', $ruleIndex + 1) }}</div>
-                        <h4 class="es-ren-ink mb-2 text-lg font-bold">{{ $ruleTitle }}</h4>
-                        <p class="es-ren-muted text-sm leading-relaxed">{{ $ruleBody }}</p>
+                    <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                        <div class="hp-accent mb-3 font-mono text-sm font-black">{{ sprintf('%02d', $ruleIndex + 1) }}</div>
+                        <h4 class="hp-ink mb-2 text-lg font-bold">{{ $ruleTitle }}</h4>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $ruleBody }}</p>
                     </div>
                 @endforeach
             </div>
@@ -1169,9 +944,8 @@
     <section id="rest" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-ren-corner mb-6" data-reveal aria-hidden="true"><span>08</span></div>
-                <p class="es-ren-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Everything else</p>
-                <h2 class="es-balance es-ren-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Everything else</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
                     The rest of making it yours.
                 </h2>
             </div>
@@ -1179,16 +953,16 @@
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="110">
                 <!-- 1 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-ren-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10 flex flex-1 flex-col">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-ren-ink text-xl font-bold">Most of the words were already yours</h3>
+                                <h3 class="hp-ink text-xl font-bold">Most of the words were already yours</h3>
                                 <span class="es-ren-plan">Free</span>
                             </div>
-                            <p class="es-ren-muted mb-4">Event titles, descriptions, category names and sub-schedule names are text you type on the free plan, so no plan has ever stood between you and them. Custom labels only cover the {{ $sheetCount }} strings the app supplies.</p>
-                            <p class="es-ren-muted mt-auto text-sm">
+                            <p class="hp-muted mb-4">Event titles, descriptions, category names and sub-schedule names are text you type on the free plan, so no plan has ever stood between you and them. Custom labels only cover the {{ $sheetCount }} strings the app supplies.</p>
+                            <p class="hp-muted mt-auto text-sm">
                                 Sub-schedules split one link into strands with their own names and colours.
-                                <a href="{{ marketing_url('/features/sub-schedules') }}" class="es-ren-link font-medium hover:underline">How sub-schedules work</a>
+                                <a href="{{ marketing_url('/features/sub-schedules') }}" class="hp-link font-medium hover:underline">How sub-schedules work</a>
                             </p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
@@ -1198,13 +972,13 @@
 
                 <!-- 2 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-ren-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-ren-ink text-xl font-bold">Your own CSS</h3>
+                                <h3 class="hp-ink text-xl font-bold">Your own CSS</h3>
                                 <span class="es-ren-plan es-ren-plan-neutral">Pro</span>
                             </div>
-                            <p class="es-ren-muted">Labels change what the page says. Custom CSS changes how it looks, on the same public pages.</p>
+                            <p class="hp-muted">Labels change what the page says. Custom CSS changes how it looks, on the same public pages.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1213,13 +987,13 @@
 
                 <!-- 3 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-ren-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-ren-ink text-xl font-bold">No Event Schedule branding</h3>
+                                <h3 class="hp-ink text-xl font-bold">No Event Schedule branding</h3>
                                 <span class="es-ren-plan es-ren-plan-neutral">Pro</span>
                             </div>
-                            <p class="es-ren-muted">White label removes the "Made with Event Schedule" credit, so the page carries your words and nobody else's name.</p>
+                            <p class="hp-muted">White label removes the "Made with Event Schedule" credit, so the page carries your words and nobody else's name.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1228,15 +1002,15 @@
 
                 <!-- 4 -->
                 <div class="es-bento group relative md:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-ren-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10 flex flex-1 flex-col">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-ren-ink text-xl font-bold">Your own domain</h3>
+                                <h3 class="hp-ink text-xl font-bold">Your own domain</h3>
                                 <span class="es-ren-plan es-ren-plan-neutral">Enterprise</span>
                             </div>
-                            <p class="es-ren-muted mb-4">Renaming the words and then serving them from your own domain is the last step in making a schedule read as part of your site rather than a page on somebody else's.</p>
-                            <p class="es-ren-muted mt-auto text-sm">
-                                <a href="{{ marketing_url('/features/custom-domain') }}" class="es-ren-link font-medium hover:underline">How custom domains work</a>
+                            <p class="hp-muted mb-4">Renaming the words and then serving them from your own domain is the last step in making a schedule read as part of your site rather than a page on somebody else's.</p>
+                            <p class="hp-muted mt-auto text-sm">
+                                <a href="{{ marketing_url('/features/custom-domain') }}" class="hp-link font-medium hover:underline">How custom domains work</a>
                             </p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
@@ -1246,13 +1020,13 @@
 
                 <!-- 5 -->
                 <div class="es-bento group relative" data-reveal="panel" data-tilt="5">
-                    <div class="es-tilt-inner es-ren-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-ren-ink text-xl font-bold">Ask in your own words</h3>
+                                <h3 class="hp-ink text-xl font-bold">Ask in your own words</h3>
                                 <span class="es-ren-plan es-ren-plan-neutral">Pro</span>
                             </div>
-                            <p class="es-ren-muted">Custom fields let you write the questions on your event and request forms, label and hint included.</p>
+                            <p class="hp-muted">Custom fields let you write the questions on your event and request forms, label and hint included.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1261,16 +1035,16 @@
 
                 <!-- 6 -->
                 <div class="es-bento group relative lg:col-span-2" data-reveal="panel" data-tilt="3.5">
-                    <div class="es-tilt-inner es-ren-card relative flex h-full flex-col overflow-hidden p-7">
+                    <div class="es-tilt-inner hp-tile relative flex h-full flex-col overflow-hidden p-7">
                         <div class="relative z-10 flex flex-1 flex-col">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <h3 class="es-ren-ink text-xl font-bold">Pick the language you publish in</h3>
+                                <h3 class="hp-ink text-xl font-bold">Pick the language you publish in</h3>
                                 <span class="es-ren-plan">Free</span>
                             </div>
-                            <p class="es-ren-muted mb-4">Set the language your schedule is written in, and optionally a second one to translate into, from the {{ count(config('app.supported_languages', [])) }} Event Schedule speaks. Visitors get a toggle, and your custom labels come along.</p>
-                            <p class="es-ren-muted mt-auto text-sm">
+                            <p class="hp-muted mb-4">Set the language your schedule is written in, and optionally a second one to translate into, from the {{ count(config('app.supported_languages', [])) }} Event Schedule speaks. Visitors get a toggle, and your custom labels come along.</p>
+                            <p class="hp-muted mt-auto text-sm">
                                 Details are in the schedule guide.
-                                <a href="{{ route('marketing.docs.creating_schedules') }}#customize-custom-labels" class="es-ren-link font-medium hover:underline">Read the Custom Labels guide</a>
+                                <a href="{{ route('marketing.docs.creating_schedules') }}#customize-custom-labels" class="hp-link font-medium hover:underline">Read the Custom Labels guide</a>
                             </p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
@@ -1287,18 +1061,17 @@
     <section id="steps" class="scroll-mt-24 es-ren-rule border-t py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-ren-corner mb-6" data-reveal aria-hidden="true"><span>09</span></div>
-                <h2 class="es-balance es-ren-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.05s;">
                     Three steps
                 </h2>
             </div>
 
             <div class="grid grid-cols-1 gap-6 md:grid-cols-3" data-reveal-group="120">
                 @foreach ($steps as [$stepNum, $stepTitle, $stepBody])
-                    <div class="es-ren-card p-7" data-reveal="panel">
-                        <div class="es-ren-accent mb-3 font-mono text-2xl font-black">{{ $stepNum }}</div>
-                        <h3 class="es-ren-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
-                        <p class="es-ren-muted text-sm leading-relaxed">{{ $stepBody }}</p>
+                    <div class="hp-tile p-7" data-reveal="panel">
+                        <div class="hp-accent mb-3 font-mono text-2xl font-black">{{ $stepNum }}</div>
+                        <h3 class="hp-ink mb-2 text-lg font-bold">{{ $stepTitle }}</h3>
+                        <p class="hp-muted text-sm leading-relaxed">{{ $stepBody }}</p>
                     </div>
                 @endforeach
             </div>
@@ -1310,7 +1083,7 @@
     <!-- ============================================================ -->
     <section class="es-ren-rule border-t py-20">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-ren-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Key features</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Key features</h2>
             <div class="space-y-3" data-reveal-group="70">
                 <div data-reveal>
                     <x-feature-link-card name="White Label" description="Remove the Made with Event Schedule credit from your public pages" :url="marketing_url('/features/white-label')" icon-color="teal">
@@ -1334,7 +1107,7 @@
                 </div>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-ren-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 w-4 h-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1351,12 +1124,12 @@
     <!-- ============================================================ -->
     <section class="es-ren-rule border-t py-16">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-ren-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
             <div class="grid grid-cols-2 gap-4 md:grid-cols-4" data-reveal-group="70">
                 @foreach ([['/features/white-label', 'White Label'], ['/features/custom-css', 'Custom CSS'], ['/features/custom-domain', 'Custom Domain'], ['/features/sub-schedules', 'Sub-schedules']] as [$relHref, $relName])
-                    <a href="{{ marketing_url($relHref) }}" class="es-ren-hover es-ren-card group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
-                        <span class="es-ren-hover-title es-ren-ink mb-3 text-sm font-semibold transition-colors">{{ $relName }}</span>
-                        <span class="es-ren-hover-arrow es-ren-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">
+                    <a href="{{ marketing_url($relHref) }}" class="hp-lift hp-tile group flex flex-col p-5 transition-all duration-200 hover:shadow-md" data-reveal>
+                        <span class="hp-lift-title hp-ink mb-3 text-sm font-semibold transition-colors">{{ $relName }}</span>
+                        <span class="hp-lift-arrow hp-muted mt-auto inline-flex items-center gap-1 text-xs font-medium transition-colors">
                             Read more
                             <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                         </span>
@@ -1364,7 +1137,7 @@
                 @endforeach
             </div>
             <div class="mt-8 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-ren-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     Browse every feature
                     <svg aria-hidden="true" class="ml-1 w-4 h-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1382,24 +1155,23 @@
     <section id="faq" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <div class="es-ren-corner mb-6" data-reveal aria-hidden="true"><span>10</span></div>
-                <h2 class="es-balance es-ren-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-ren-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     Everything you need to know about custom labels.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-ren-hover es-ren-card group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-ren-ink flex cursor-pointer items-start gap-3 font-semibold">
-                            <span class="es-ren-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-ren-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-ren-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    <details name="faq" class="hp-lift hp-tile group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
+                            <span class="hp-accent flex-none font-mono text-sm font-bold" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-ren-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-9">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1410,16 +1182,16 @@
     <!-- 12. Finale                                                   -->
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
-        <div class="es-ren-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+        <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-30"></div>
             </div>
             <div class="relative z-10 mx-auto max-w-6xl">
-                <p class="es-ren-tag mb-4">Free to start</p>
+                <p class="hp-label mb-4">Free to start</p>
                 <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
                     Your schedule, <span class="es-ren-tape es-ren-tape-lg">your words.</span>
                 </h2>
-                <p class="mx-auto mb-10 max-w-2xl text-lg text-gray-300">
+                <p class="mx-auto mb-10 max-w-2xl text-lg hp-muted">
                     Claim the address, publish the calendar, and rename the {{ $sheetCount }} words when you upgrade. No credit card required.
                 </p>
 
@@ -1428,9 +1200,9 @@
                     <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                         <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                             class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                        <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                        <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                     </div>
-                    <a href="{{ app_url('/sign_up') }}" class="es-ren-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                    <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                         <span class="relative z-10 flex items-center gap-2">
                             Start for free
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1441,25 +1213,12 @@
                     </a>
                 </div>
 
-                <p class="mt-6 text-sm text-gray-400">No credit card required</p>
+                <p class="mt-6 text-sm hp-muted">No credit card required</p>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3 dark:border-white/10 dark:bg-[#141d1b] dark:text-gray-300">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <x-marketing.related-pages />

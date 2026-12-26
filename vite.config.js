@@ -43,6 +43,7 @@ export default defineConfig({
                 'resources/js/seating-chart-maker.js',
                 'resources/js/flyer-maker.js',
                 'resources/css/daylight.css',
+                'resources/css/daylight-kit.css',
                 'resources/js/pages/daylight/common.js',
                 'resources/js/pages/daylight/pricing.js',
                 'resources/js/pages/daylight/features.js',

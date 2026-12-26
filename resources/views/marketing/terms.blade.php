@@ -33,132 +33,14 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Terms "The Fine Print" styles.
-
-           CONCEPT: an executed legal instrument, given the apparatus a
-           contract deserves. Not one legal word changes; what changes is
-           the reading. Seventeen clauses get a section sign and a number
-           you can cite and link to, the run-on warranties are unpacked
-           into their own lettered limbs, the defined terms are set in
-           small caps wherever they appear, and the whole schedule of
-           contents rides alongside the text. "The fine print" is the
-           joke and the argument: the apparatus is set small, the
-           agreement itself is set large.
-
-           WHY THIS ARGUES THE PRODUCT: it does not have to invent a
-           feature. Clause 7 already says "The User owns all data
-           generated in their eventschedule.com account" and "Event
-           Schedule will not access, modify or distribute User account
-           data." That is the product promise, in the document's own
-           words, so it is the one clause the page sets as an endorsement
-           panel. Every other capability claim was deliberately left out:
-           a terms page that markets is a terms page nobody trusts.
-
-           THE LEGAL TEXT IS DATA, NOT MARKUP. Every clause lives in the
-           $clauses array below and is rendered through one loop, so the
-           schedule of contents, the rail and the body cannot drift. DO
-           NOT edit a character of it, do not reorder it, and do not add
-           a plain-language gloss beside it - a summary that narrows a
-           clause is worse than no summary. Markers like "(i)" stay
-           inside the item text and are hung into the margin with a
-           negative text-indent, so copying the page still yields the
-           instrument verbatim.
-
-           DEVICES DELIBERATELY AVOIDED, because sibling pages own them
-           (checked on disk, treat as binding):
-             - paper stock with laid/chain lines and a serif measure:
-               /about "The Colophon" owns that, and it is also blue.
-             - dotted TOC leaders: /faq notes four siblings already use
-               leader dots, so the contents here is numerals and
-               hairlines.
-             - the printed legal-pad margin rule: /for-comedians,
-               /for-spoken-word and /for-online-classes own it.
-             - the printer's double rule: /about, /browse and /faq.
-           What is left, and what this page is built on, is the section
-           sign, the hanging roman limb, small-caps defined terms, a
-           typographic watermark, an execution block and a real print
-           edition. None of those appear anywhere else in the WP.
-
-           THE EXECUTION BLOCK closes the instrument after the last clause and
-           reuses the cover sheet's own .es-fine-facts register, so the
-           document is book-ended by one device instead of stopping mid
-           air. Its rows are facts about the DOCUMENT (how many clauses,
-           what sits beside it, that it prints) or pointers into it. Do
-           not add a row that restates the substance of a clause: the
-           hero's "Governing law" row is the only restatement on the page
-           and it is a jurisdiction stamp, not a gloss.
-
-           THE SET IS THE POINT. The four legal pages (terms, privacy,
-           accessibility, self-hosting-terms) share this nickname and the
-           es-fine- prefix on purpose: legal pages have to look like one
-           set of paperwork, not four campaigns. So every token here is
-           the family's, read off the siblings on disk rather than
-           invented - ground #f5f5f2 / #0b0c0f, sheet #ffffff / #12141a,
-           ink #16181c / #e9ebef, body #24272c / #d9dce2, muted #4b5158 /
-           #9aa1ab, accent #1d4ed8 / #93c5fd, the 0.9rem radius, the
-           64ch / 1.0625rem / 1.7 measure, and the shared class
-           vocabulary this page draws on (-page / -ink / -muted / -accent
-           / -mono / -tag / -title / -lede / -intro / -masthead / -clause
-           / -num / -h / -link). If you re-ink one of the four, re-ink all
-           four.
-
-           COLOUR: the inherited blue, kept, but demoted from a three-stop
-           display gradient to ONE functional ink - clause numbers, links,
-           the index marker, the focus ring. The shared brand -> sky ->
-           cyan chrome gradient is deliberately not adopted as a page
-           accent, and there is no gradient heading text left to score.
-
-           THE FACE IS THE INHERITED SANS, not a serif, even though the
-           concept would take one: /about "The Colophon" is already a
-           serif-on-laid-paper page in the same blue, and the other three
-           legal pages set h1, h2 and body in the sans. Distinctiveness
-           here comes from structure, not from the face.
-
-           Measured with the campaign probe, on the family tokens:
-             light  ink 16.27 on ground / 17.77 on sheet; body 13.72 /
-                    14.98; muted 7.35 / 8.02 / 7.30 on the accent tint
-                    #f1f4fd; accent 6.14 / 6.70 / 6.09.
-             dark   ink 16.39 on ground / 15.42 on sheet; body 14.24 /
-                    13.40; muted 7.51 / 7.07 / 6.60 on the tint #161b28;
-                    accent 10.85 / 10.21 / 9.53.
-
-           NO FIXED PHYSICAL OBJECT ANYWHERE. There is no always-dark or
-           always-light band on this page, so nothing here has to survive
-           the --bands mode diff. If you add one, pin .grid-overlay,
-           .animate-shimmer and .es-claim:focus-within inside it.
-
-           NEVER text-gray-500 or dark:text-gray-500: the grounds are
-           tinted and both measure below AA on them. Use .es-fine-muted
-           (7.35 light / 7.51 dark). MEASURE is 64ch on .es-fine-p and
-           .es-fine-limbs; do not widen it.
-
-           BLADE RULE for this block: no @supports() probes - a "#" hex
-           inside a parenthesized at-rule condition breaks Blade
-           compilation of every later parenthesized directive.
-           ============================================================== */
-
-        /* --- Ground, stock and ink (family tokens) ------------------- */
-        .es-fine-page {
-            background-color: #f5f5f2;
-            color: #16181c;
+        #hp {
             --fine-hair: rgba(22, 24, 28, 0.12);
             --fine-hair-strong: rgba(22, 24, 28, 0.22);
         }
-        .dark .es-fine-page {
-            background-color: #0b0c0f;
-            color: #e9ebef;
+        .dark #hp {
             --fine-hair: rgba(233, 235, 239, 0.12);
             --fine-hair-strong: rgba(233, 235, 239, 0.24);
         }
-
-        .es-fine-ink { color: #16181c; }
-        .dark .es-fine-ink { color: #e9ebef; }
-        .es-fine-muted { color: #4b5158; }
-        .dark .es-fine-muted { color: #9aa1ab; }
-        .es-fine-accent { color: #1d4ed8; }
-        .dark .es-fine-accent { color: #93c5fd; }
-
         /* A cut edge, never a shadow: this is a document, not a card deck. */
         .es-fine-edge { border-top: 1px solid var(--fine-hair); }
 
@@ -167,15 +49,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
             font-variant-numeric: tabular-nums;
         }
-        .es-fine-tag {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-            font-size: 0.66rem;
-            font-weight: 700;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
-            color: #4b5158;
-        }
-        .dark .es-fine-tag { color: #9aa1ab; }
 
         /* The watermark. Typographic, not an illustration: one section
            sign at display size, sitting under the cover sheet. */
@@ -251,8 +124,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
             font-size: 0.64rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4b5158;
         }
         .dark .es-fine-fact dt { color: #9aa1ab; }
@@ -297,8 +168,8 @@
             transition: color 0.2s ease, border-color 0.2s ease;
         }
         .dark .es-fine-toc-item { color: #9aa1ab; }
-        .es-fine-toc-item:hover { color: #1d4ed8; border-color: var(--fine-hair-strong); }
-        .dark .es-fine-toc-item:hover { color: #93c5fd; }
+        .es-fine-toc-item:hover { color: #1f50dc; border-color: var(--fine-hair-strong); }
+        .dark .es-fine-toc-item:hover { color: #95b3ff; }
         .es-fine-toc-num {
             flex: none;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -306,9 +177,9 @@
             font-size: 0.72rem;
             font-weight: 700;
             letter-spacing: 0.04em;
-            color: #1d4ed8;
+            color: #1f50dc;
         }
-        .dark .es-fine-toc-num { color: #93c5fd; }
+        .dark .es-fine-toc-num { color: #95b3ff; }
 
         /* --- A clause -------------------------------------------------
            The section sign hangs in its own gutter from md up, so the
@@ -332,15 +203,14 @@
             font-variant-numeric: tabular-nums;
             font-size: 0.72rem;
             font-weight: 700;
-            letter-spacing: 0.06em;
             /* 0.72rem x 2 is 23px, one pixel under the WCAG 2.2 target minimum,
                and this is the clause index every reader taps to navigate. */
             line-height: 2;
             padding-block: 0.15rem;
-            color: #1d4ed8;
+            color: #1f50dc;
             transition: color 0.2s ease;
         }
-        .dark .es-fine-num { color: #93c5fd; }
+        .dark .es-fine-num { color: #95b3ff; }
         .es-fine-num:hover { color: #16181c; }
         .dark .es-fine-num:hover { color: #e9ebef; }
 
@@ -394,10 +264,10 @@
             margin-top: 1rem;
             padding: 1.4rem 1.6rem;
             background-color: #f1f4fd;
-            border-inline-start: 3px solid #1d4ed8;
+            border-inline-start: 3px solid #1f50dc;
             border-radius: 0 0.9rem 0.9rem 0;
         }
-        .dark .es-fine-endorse { background-color: #161b28; border-inline-start-color: #93c5fd; }
+        .dark .es-fine-endorse { background-color: #161b28; border-inline-start-color: #95b3ff; }
         .es-fine-endorse-line {
             font-size: 1.2rem;
             line-height: 1.5;
@@ -430,8 +300,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
             font-size: 0.66rem;
             font-weight: 700;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
             color: #4b5158;
         }
         .dark .es-fine-endmark { color: #9aa1ab; }
@@ -442,61 +310,21 @@
             height: 1px;
             background-color: var(--fine-hair-strong);
         }
-
-        /* --- Links and counterpart documents ------------------------ */
-        .es-fine-link {
-            color: #1d4ed8;
-            text-decoration: underline;
-            text-underline-offset: 2px;
-        }
-        .es-fine-link:hover { color: #16181c; }
-        .dark .es-fine-link { color: #93c5fd; }
-        .dark .es-fine-link:hover { color: #e9ebef; }
-
-        .es-fine-card {
-            background-color: #ffffff;
-            border: 1px solid var(--fine-hair);
-            border-radius: 0.9rem;
-            transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .dark .es-fine-card { background-color: #12141a; }
-        .es-fine-card:hover {
-            border-color: var(--fine-hair-strong);
-            transform: translateY(-2px);
-            box-shadow: 0 12px 28px -22px rgba(22, 24, 28, 0.55);
-        }
-        .dark .es-fine-card:hover { box-shadow: 0 12px 28px -22px rgba(0, 0, 0, 0.9); }
-        .es-fine-card:hover .es-fine-card-title { color: #1d4ed8; }
-        .dark .es-fine-card:hover .es-fine-card-title { color: #93c5fd; }
+        .hp-tile:hover .es-fine-card-title { color: #1f50dc; }
+        .dark .hp-tile:hover .es-fine-card-title { color: #95b3ff; }
         .es-fine-card-title { transition: color 0.2s ease; }
-
-        /* --- Focus. No border-radius here: an outline already follows
-               the element's own shape. --------------------------------- */
-        #es-fine-page a:focus-visible {
-            outline: 2px solid #1d4ed8;
-            outline-offset: 3px;
-        }
-        .dark #es-fine-page a:focus-visible { outline-color: #93c5fd; }
-
-        @media (prefers-reduced-motion: reduce) {
-            .es-fine-card:hover { transform: none; }
-        }
 
         /* --- The print edition. People print their terms. ------------ */
         @media print {
-            .es-fine-page { background-color: #ffffff; color: #000000; }
             .es-fine-mark, .es-fine-rail { display: none; }
-            .es-fine-ink, .es-fine-h, .es-fine-num, .es-fine-muted,
-            .es-fine-tag, .es-fine-lede, .es-fine-intro, .es-fine-title,
-            .es-fine-p, .es-fine-endorse-line, .es-fine-link,
-            .es-fine-endmark, .es-fine-fact dt, .es-fine-fact dd { color: #000000; }
+            .es-fine-h, .es-fine-num, .es-fine-lede, .es-fine-intro, .es-fine-title, .es-fine-p, .es-fine-endorse-line, .es-fine-endmark, .es-fine-fact dt, .es-fine-fact dd { color: #000000; }
             .es-fine-endmark::before,
             .es-fine-endmark::after { background-color: #999999; }
             .es-fine-doc { display: block; }
             .es-fine-clause, .es-fine-close { break-inside: avoid; }
             .es-fine-p, .es-fine-limbs, .es-fine-endorse, .es-fine-close { max-width: none; font-size: 11pt; }
             .es-fine-endorse { background-color: transparent; border-inline-start-color: #000000; }
-            .es-fine-recital, .es-fine-card { border-color: #999999; }
+            .es-fine-recital { border-color: #999999; }
         }
     </style>
 
@@ -650,7 +478,7 @@
                 'id' => 'accessibility',
                 'title' => 'Accessibility',
                 'blocks' => [
-                    ['raw', 'Event Schedule is committed to making our platform accessible to everyone. For details on our accessibility standards and how to report any issues, see our <a href="' . marketing_url('/accessibility') . '" class="es-fine-link">Accessibility Statement</a>.'],
+                    ['raw', 'Event Schedule is committed to making our platform accessible to everyone. For details on our accessibility standards and how to report any issues, see our <a href="' . marketing_url('/accessibility') . '" class="hp-link">Accessibility Statement</a>.'],
                 ],
             ],
             [
@@ -661,14 +489,14 @@
                     ['p', 'Message frequency: one message per request, and no more than five an hour. Message and data rates may apply.'],
                     ['p', 'Reply STOP to any message to opt out, and you will receive no more. Reply HELP for help, or write to contact@eventschedule.com.'],
                     ['p', 'Mobile carriers are not liable for delayed or undelivered messages.'],
-                    ['raw', 'How we handle your number is set out in our <a href="' . e(policy_url('privacy')) . '#sms" class="es-fine-link">Privacy Policy</a>. We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.'],
+                    ['raw', 'How we handle your number is set out in our <a href="' . e(policy_url('privacy')) . '#sms" class="hp-link">Privacy Policy</a>. We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.'],
                 ],
             ],
             [
                 'id' => 'communication-resolution',
                 'title' => 'Communication & Resolution',
                 'blocks' => [
-                    ['raw', 'Questions regarding the terms &amp; conditions of Event Schedule account(s), contact: <a href="mailto:legal@eventschedule.com" class="es-fine-link">legal@eventschedule.com</a>'],
+                    ['raw', 'Questions regarding the terms &amp; conditions of Event Schedule account(s), contact: <a href="mailto:legal@eventschedule.com" class="hp-link">legal@eventschedule.com</a>'],
                 ],
             ],
         ];
@@ -688,7 +516,7 @@
         };
     @endphp
 
-    <div id="es-fine-page" class="es-fine-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. The cover sheet                                           -->
@@ -711,14 +539,9 @@
         <div class="relative z-10 mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="max-w-3xl">
             <div class="es-fine-masthead">
-                <div class="es-fade-up es-d-1 glass mb-7 inline-flex items-center gap-2 rounded-full px-4 py-2">
-                    <svg aria-hidden="true" class="es-fine-accent h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-                    </svg>
-                    <span class="es-fine-tag">Legal</span>
-                </div>
+                <p class="es-fade-up es-d-1 hp-label mb-7">Legal</p>
 
-                <h1 class="es-fine-title es-balance es-fade-up es-d-2">Terms of <span class="es-fine-accent">Service</span></h1>
+                <h1 class="es-fine-title es-balance es-fade-up es-d-2">Terms of <span class="hp-accent">Service</span></h1>
 
                 <p class="es-fine-lede es-fade-up es-d-3 mt-3">Event Schedule, operated by Invoice Ninja LLC</p>
 
@@ -730,7 +553,7 @@
             </div>
 
             <div id="acceptance" class="es-fine-recital es-fade-up es-d-4 mt-9 scroll-mt-24 p-6 sm:p-7" data-reveal>
-                <p class="es-fine-tag mb-3">Acceptance</p>
+                <p class="hp-label mb-3">Acceptance</p>
                 <p class="es-fine-p" style="margin-top: 0;">
                     By Creating an Account with Event Schedule you are agreeing to the following terms. These Terms of Service apply to all websites, subdomains and URL extensions, including but not limited to eventschedule.com, owned and operated by Invoice Ninja LLC ("Event Schedule", "we"). By utilizing the eventschedule.com website you are agreeing to the following terms of service &amp; conditions of use and constitute a binding agreement. If you do not agree to the below terms &amp; conditions, do not use the Event Schedule platform.
                 </p>
@@ -743,15 +566,15 @@
                 </div>
                 <div class="es-fine-fact">
                     <dt>Governing law</dt>
-                    <dd>United States of America, State of Florida <a href="#governing-law" class="es-fine-mono es-fine-link text-xs" aria-label="Clause 14, Governing Law">&sect;&nbsp;14</a></dd>
+                    <dd>United States of America, State of Florida <a href="#governing-law" class="es-fine-mono hp-link text-xs" aria-label="Clause 14, Governing Law">&sect;&nbsp;14</a></dd>
                 </div>
                 <div class="es-fine-fact">
                     <dt>Questions</dt>
-                    <dd><a href="mailto:legal@eventschedule.com" class="es-fine-link">legal@eventschedule.com</a> <a href="#communication-resolution" class="es-fine-mono es-fine-link text-xs" aria-label="Clause 18, Communication and Resolution">&sect;&nbsp;18</a></dd>
+                    <dd><a href="mailto:legal@eventschedule.com" class="hp-link">legal@eventschedule.com</a> <a href="#communication-resolution" class="es-fine-mono hp-link text-xs" aria-label="Clause 18, Communication and Resolution">&sect;&nbsp;18</a></dd>
                 </div>
                 <div class="es-fine-fact">
                     <dt>Contents</dt>
-                    <dd><a href="#contents" class="es-fine-link">Seventeen clauses, in the order they appear</a></dd>
+                    <dd><a href="#contents" class="hp-link">Seventeen clauses, in the order they appear</a></dd>
                 </div>
             </dl>
             </div>
@@ -767,7 +590,7 @@
 
                 <aside class="es-fine-rail" data-reveal>
                     <nav aria-labelledby="es-fine-contents-h">
-                        <p id="es-fine-contents-h" class="es-fine-tag mb-3">Contents</p>
+                        <p id="es-fine-contents-h" class="hp-label mb-3">Contents</p>
                         <ol class="es-fine-toc list-none">
                             @foreach ($clauses as $tocIndex => $tocClause)
                                 <li>
@@ -827,11 +650,11 @@
                         <dl class="es-fine-facts mt-7">
                             <div class="es-fine-fact">
                                 <dt>Instrument</dt>
-                                <dd>Eighteen clauses, <span class="es-fine-mono">&sect;&nbsp;01</span> to <span class="es-fine-mono">&sect;&nbsp;18</span>, under the <a href="#acceptance" class="es-fine-link">acceptance paragraph</a></dd>
+                                <dd>Eighteen clauses, <span class="es-fine-mono">&sect;&nbsp;01</span> to <span class="es-fine-mono">&sect;&nbsp;18</span>, under the <a href="#acceptance" class="hp-link">acceptance paragraph</a></dd>
                             </div>
                             <div class="es-fine-fact">
                                 <dt>Counterparts</dt>
-                                <dd><a href="#counterparts" class="es-fine-link">Three further documents</a> sit beside this one</dd>
+                                <dd><a href="#counterparts" class="hp-link">Three further documents</a> sit beside this one</dd>
                             </div>
                             <div class="es-fine-fact">
                                 <dt>Hard copy</dt>
@@ -839,7 +662,7 @@
                             </div>
                         </dl>
                         <p class="mt-7">
-                            <a href="#es-fine-page" class="es-fine-link es-fine-mono text-xs">Back to the top of the document</a>
+                            <a href="#hp" class="hp-link es-fine-mono text-xs">Back to the top of the document</a>
                         </p>
                     </div>
                 </div>
@@ -853,8 +676,8 @@
     <!-- ============================================================ -->
     <section id="counterparts" class="es-fine-edge scroll-mt-24 py-16 lg:py-20">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <p class="es-fine-tag mb-3" data-reveal>Counterparts</p>
-            <h2 class="es-balance es-fine-ink mb-3 text-2xl font-black tracking-tight" data-reveal>The documents that sit beside this one</h2>
+            <p class="hp-label mb-3" data-reveal>Counterparts</p>
+            <h2 class="es-balance hp-ink mb-3 text-2xl font-black tracking-tight" data-reveal>The documents that sit beside this one</h2>
             <p class="es-fine-intro mb-9" data-reveal>
                 Three more, each doing one job. The privacy policy covers your data, the accessibility
                 statement covers the interface, and the selfhosting terms cover running your own instance.
@@ -866,10 +689,10 @@
                     ['/accessibility', 'Accessibility Statement', 'The standards we hold the interface to, and how to tell us when something falls short.'],
                     ['/self-hosting-terms-of-service', 'Selfhosting Terms', 'The terms that apply when you run Event Schedule on your own infrastructure instead of ours.'],
                 ] as [$docHref, $docName, $docBlurb])
-                    <a href="{{ marketing_url($docHref) }}" class="es-fine-card flex flex-col p-6" data-reveal>
-                        <h3 class="es-fine-card-title es-fine-ink text-base font-bold">{{ $docName }}</h3>
-                        <p class="es-fine-muted mt-2 text-sm leading-relaxed">{{ $docBlurb }}</p>
-                        <span class="es-fine-accent es-fine-mono mt-auto inline-flex items-center gap-1.5 pt-5 text-xs font-bold">
+                    <a href="{{ marketing_url($docHref) }}" class="hp-tile flex flex-col p-6" data-reveal>
+                        <h3 class="es-fine-card-title hp-ink text-base font-bold">{{ $docName }}</h3>
+                        <p class="hp-muted mt-2 text-sm leading-relaxed">{{ $docBlurb }}</p>
+                        <span class="hp-accent es-fine-mono mt-auto inline-flex items-center gap-1.5 pt-5 text-xs font-bold">
                             Read it
                             <svg aria-hidden="true" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -879,9 +702,9 @@
                 @endforeach
             </div>
 
-            <p class="es-fine-muted mt-10 text-sm" data-reveal>
+            <p class="hp-muted mt-10 text-sm" data-reveal>
                 Anything in here you want explained, or think is wrong, goes to
-                <a href="mailto:legal@eventschedule.com" class="es-fine-link">legal@eventschedule.com</a>.
+                <a href="mailto:legal@eventschedule.com" class="hp-link">legal@eventschedule.com</a>.
                 A real person reads it.
             </p>
         </div>

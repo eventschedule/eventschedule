@@ -535,7 +535,7 @@ class AppServiceProvider extends ServiceProvider
     /** What the marketing site's views are given. */
     private function registerMarketingComposers(): void
     {
-        View::composer(['marketing.partials.header', 'marketing.daylight.header'], function ($view) {
+        View::composer('marketing.daylight.header', function ($view) {
             $view->with('githubStars', GitHubUtils::getStars());
         });
 

@@ -19,82 +19,6 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For-ai "The Spark" styles.
-
-           THE CONCEPT IS A SPARK GAP, not a wand and not a swarm of
-           twinkling stars (the first-wave page used both, and sparkles
-           are the single most generic AI ornament there is). A spark gap
-           has two terminals and a measured distance between them. On one
-           side is the scrap somebody actually sent you: a WhatsApp
-           message, a photo of a poster taped to a wall. On the other is
-           the record the product needs: starts_at, duration, venue,
-           ticket_price, event_country_code. The gap is real, it is
-           narrow, and exactly one thing crosses it. That framing is also
-           the product argument, because it forces the page to say what
-           does NOT cross.
-
-           Until October 2026 that was "a link": the parser read only the
-           text and the image it was handed. LinkImportService changed it.
-           An editor's pasted link is now opened: a calendar feed and a
-           page's own event data (JSON-LD) are read directly with no model
-           call (bar one that copies the description of a page's single
-           event when its data carries only a summary), and any other page has its text read by the parser. What
-           still does not cross is a page behind a sign-in (Facebook and
-           Instagram are refused before any request is made), a private
-           calendar, and a page that fills in its events with script. The
-           public submission form takes no links at all. Section 01 and
-           the first FAQ say exactly that, and LinkImportDocsClaimTest
-           fails the build if the old claim comes back.
-
-           DEVICES
-             1. .es-spark-arcv / .es-spark-arc - the gap itself: two pads
-                joined by a filament with one travelling node. Vertical in
-                panels (which is how the real import screen is laid out:
-                paste box above, parsed results below), horizontal in the
-                section mark, so every section head is a small gap.
-             2. .es-spark-scrap vs .es-spark-rec - recessed dashed scrap
-                against a hard-edged record with a lit leading edge. The
-                two terminals, repeated.
-             3. .es-spark-table - the field manifest. A real <table>,
-                because the thing being described IS a record. Field names
-                are the literal keys GeminiUtils::parseEvent asks for.
-             4. .es-spark-rung - the venue resolution ladder, indented one
-                step per rung, in the order the code actually tries them
-                (GeminiUtils::parseEvent rungs 1-3, then the save-time
-                safety-net lookup in EventRepo::saveEvent, then creation).
-                Indentation carries the "only if the rung above missed".
-
-           COLOUR: the page keeps its inherited blue family but drops the
-           three-stop brand chrome gradient (blue -> sky -> cyan), which
-           is shared furniture and whose cyan stop measures 2.43 on white
-           and failed AA four times on the first-wave page. One solid
-           blue instead: #1d4ed8 light (6.09 on the #f2f4f8 ground),
-           #93c5fd dark (10.91 on #080b12). Distinctiveness comes from
-           the graphite worksheet ground, the monospace field language
-           and the gap structure, not from a new hue.
-
-           NEVER text-gray-500 here: 4.83 on pure white but only ~4.4 on
-           this page's tinted ground. Use .es-spark-muted (#474e5c, 7.59)
-           and .es-spark-bmuted (#9aa5bd, 7.15+) inside the dark bands.
-
-           .es-spark-band is a FIXED-DARK object: it renders identically
-           with .dark on and off, so the shared classes that flip inside
-           it (.grid-overlay, .animate-shimmer, .es-claim:focus-within,
-           .es-aurora) are pinned below.
-           ============================================================== */
-
-        /* --- Ground and ink --- */
-        .es-spark-page { background-color: #f2f4f8; color: #101623; }
-        .dark .es-spark-page { background-color: #080b12; color: #e9edf6; }
-        .es-spark-ink { color: #101623; }
-        .dark .es-spark-ink { color: #e9edf6; }
-        .es-spark-muted { color: #474e5c; }
-        .dark .es-spark-muted { color: #9aa5bd; }
-        .es-spark-accent { color: #1d4ed8; }
-        .dark .es-spark-accent { color: #93c5fd; }
-        /* Always-lit ink for the fixed-dark bands, in BOTH colour modes. */
-        .es-spark-lit { color: #93c5fd; }
         .es-spark-bmuted { color: #9aa5bd; }
         .es-spark-mono {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -113,21 +37,6 @@
         .es-spark-ladder > li + li { border-top: 1px solid rgba(16, 22, 35, 0.08); }
         .dark .es-spark-ladder > li + li { border-top-color: rgba(233, 237, 246, 0.1); }
 
-        /* --- Cards --- */
-        .es-spark-card {
-            border: 1px solid rgba(16, 22, 35, 0.12);
-            border-radius: 1rem;
-            background: #ffffff;
-        }
-        .dark .es-spark-card {
-            border-color: rgba(233, 237, 246, 0.12);
-            background: #111725;
-        }
-        .es-spark-band .es-spark-card {
-            border-color: rgba(233, 237, 246, 0.14);
-            background: rgba(233, 237, 246, 0.05);
-        }
-
         /* --- Terminal one: the scrap. Recessed, dashed, unresolved. --- */
         .es-spark-scrap {
             border: 1px dashed rgba(16, 22, 35, 0.3);
@@ -143,15 +52,15 @@
         /* --- Terminal two: the record. Hard edge, lit leading rule. --- */
         .es-spark-rec {
             position: relative;
-            border: 1px solid rgba(29, 78, 216, 0.35);
+            border: 1px solid rgba(31, 80, 220, 0.35);
             border-radius: 0.85rem;
-            background: rgba(29, 78, 216, 0.05);
+            background: rgba(31, 80, 220, 0.05);
             padding: 1rem 1.1rem;
             overflow: hidden;
         }
         .dark .es-spark-rec {
-            border-color: rgba(147, 197, 253, 0.35);
-            background: rgba(147, 197, 253, 0.07);
+            border-color: rgba(149, 179, 255, 0.35);
+            background: rgba(149, 179, 255, 0.07);
         }
         .es-spark-rec::before {
             content: "";
@@ -159,9 +68,9 @@
             inset-block: 0;
             inset-inline-start: 0;
             width: 3px;
-            background: #1d4ed8;
+            background: #1f50dc;
         }
-        .dark .es-spark-rec::before { background: #93c5fd; }
+        .dark .es-spark-rec::before { background: #95b3ff; }
 
         /* A single parsed field: monospace key, plain value. */
         .es-spark-row {
@@ -179,9 +88,9 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.7rem;
             letter-spacing: 0.01em;
-            color: #1d4ed8;
+            color: #1f50dc;
         }
-        .dark .es-spark-key { color: #93c5fd; }
+        .dark .es-spark-key { color: #95b3ff; }
         .es-spark-val { font-size: 0.82rem; font-weight: 600; }
 
         /* --- The gap. Vertical in panels, horizontal in the section mark. --- */
@@ -191,10 +100,10 @@
             height: 2.6rem;
             margin-inline: auto;
             border-radius: 1px;
-            background: linear-gradient(180deg, rgba(29, 78, 216, 0.12), rgba(29, 78, 216, 0.5), rgba(29, 78, 216, 0.12));
+            background: linear-gradient(180deg, rgba(31, 80, 220, 0.12), rgba(31, 80, 220, 0.5), rgba(31, 80, 220, 0.12));
         }
         .dark .es-spark-arcv {
-            background: linear-gradient(180deg, rgba(147, 197, 253, 0.14), rgba(147, 197, 253, 0.55), rgba(147, 197, 253, 0.14));
+            background: linear-gradient(180deg, rgba(149, 179, 255, 0.14), rgba(149, 179, 255, 0.55), rgba(149, 179, 255, 0.14));
         }
         .es-spark-arcv::after {
             content: "";
@@ -204,13 +113,13 @@
             width: 8px;
             height: 8px;
             border-radius: 9999px;
-            background: #1d4ed8;
-            box-shadow: 0 0 10px 2px rgba(29, 78, 216, 0.5);
+            background: #1f50dc;
+            box-shadow: 0 0 10px 2px rgba(31, 80, 220, 0.5);
             animation: es-spark-jumpv 3.4s cubic-bezier(0.5, 0, 0.5, 1) infinite;
         }
         .dark .es-spark-arcv::after {
             background: #bfdbfe;
-            box-shadow: 0 0 12px 3px rgba(147, 197, 253, 0.55);
+            box-shadow: 0 0 12px 3px rgba(149, 179, 255, 0.55);
         }
         @keyframes es-spark-jumpv {
             0% { top: 0; opacity: 0; }
@@ -225,11 +134,11 @@
             width: 2.4rem;
             height: 2px;
             border-radius: 1px;
-            background: linear-gradient(90deg, rgba(29, 78, 216, 0.14), rgba(29, 78, 216, 0.55), rgba(29, 78, 216, 0.14));
+            background: linear-gradient(90deg, rgba(31, 80, 220, 0.14), rgba(31, 80, 220, 0.55), rgba(31, 80, 220, 0.14));
         }
         .dark .es-spark-arc,
-        .es-spark-band .es-spark-arc {
-            background: linear-gradient(90deg, rgba(147, 197, 253, 0.16), rgba(147, 197, 253, 0.6), rgba(147, 197, 253, 0.16));
+        .hp-night .es-spark-arc {
+            background: linear-gradient(90deg, rgba(149, 179, 255, 0.16), rgba(149, 179, 255, 0.6), rgba(149, 179, 255, 0.16));
         }
         .es-spark-arc::after {
             content: "";
@@ -239,14 +148,14 @@
             width: 8px;
             height: 8px;
             border-radius: 9999px;
-            background: #1d4ed8;
-            box-shadow: 0 0 10px 2px rgba(29, 78, 216, 0.45);
+            background: #1f50dc;
+            box-shadow: 0 0 10px 2px rgba(31, 80, 220, 0.45);
             animation: es-spark-jumph 3.4s cubic-bezier(0.5, 0, 0.5, 1) infinite;
         }
         .dark .es-spark-arc::after,
-        .es-spark-band .es-spark-arc::after {
+        .hp-night .es-spark-arc::after {
             background: #bfdbfe;
-            box-shadow: 0 0 12px 3px rgba(147, 197, 253, 0.5);
+            box-shadow: 0 0 12px 3px rgba(149, 179, 255, 0.5);
         }
         @keyframes es-spark-jumph {
             0% { inset-inline-start: 0; opacity: 0; }
@@ -254,34 +163,15 @@
             64% { inset-inline-start: calc(100% - 8px); opacity: 1; }
             82%, 100% { inset-inline-start: calc(100% - 8px); opacity: 0; }
         }
-
-        /* --- Section mark: numeral, then a gap being crossed. --- */
-        .es-spark-mark {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.7rem;
-        }
         .es-spark-num {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-variant-numeric: tabular-nums;
             font-size: 0.72rem;
             font-weight: 800;
-            letter-spacing: 0.16em;
-            color: #1d4ed8;
+            color: #1f50dc;
         }
-        .dark .es-spark-num { color: #93c5fd; }
-        .es-spark-band .es-spark-num { color: #93c5fd; }
-
-        /* --- Eyebrow --- */
-        .es-spark-tag {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
-            color: #474e5c;
-        }
-        .dark .es-spark-tag { color: #9aa5bd; }
-        .es-spark-band .es-spark-tag { color: #93c5fd; }
+        .dark .es-spark-num { color: #95b3ff; }
+        .hp-night .es-spark-num { color: #95b3ff; }
 
         /* --- Plan pills --- */
         .es-spark-plan {
@@ -292,13 +182,11 @@
             border-radius: 0.25rem;
             font-size: 0.6rem;
             font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            border: 1px solid rgba(29, 78, 216, 0.42);
-            color: #1d4ed8;
+            border: 1px solid rgba(31, 80, 220, 0.42);
+            color: #1f50dc;
         }
-        .dark .es-spark-plan { border-color: rgba(147, 197, 253, 0.45); color: #93c5fd; }
-        .es-spark-band .es-spark-plan { border-color: rgba(147, 197, 253, 0.45); color: #93c5fd; }
+        .dark .es-spark-plan { border-color: rgba(149, 179, 255, 0.45); color: #95b3ff; }
+        .hp-night .es-spark-plan { border-color: rgba(149, 179, 255, 0.45); color: #95b3ff; }
         .es-spark-plan-alt {
             border-color: rgba(16, 22, 35, 0.32);
             color: #101623;
@@ -340,11 +228,9 @@
             padding-top: 1.2rem;
             font-size: 0.68rem;
             font-weight: 800;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
-            color: #1d4ed8;
+            color: #1f50dc;
         }
-        .dark .es-spark-group th { color: #93c5fd; }
+        .dark .es-spark-group th { color: #95b3ff; }
         .es-spark-field {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.74rem;
@@ -370,8 +256,6 @@
             border-top: 0;
             font-size: 0.68rem;
             font-weight: 800;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
             color: #474e5c;
         }
         .dark .es-spark-board thead th { color: #9aa5bd; }
@@ -390,18 +274,11 @@
             width: 0.55rem;
             height: 2px;
             border-radius: 1px;
-            background: #1d4ed8;
+            background: #1f50dc;
         }
-        .dark .es-spark-rung::before { background: #93c5fd; }
+        .dark .es-spark-rung::before { background: #95b3ff; }
         .es-spark-rung-last::before { background: rgba(16, 22, 35, 0.32); }
         .dark .es-spark-rung-last::before { background: rgba(233, 237, 246, 0.34); }
-
-        /* --- Fixed-dark band. Identical with .dark on and off. --- */
-        .es-spark-band {
-            background-color: #070a11;
-            background-image: radial-gradient(120% 100% at 50% 0%, #10182b 0%, #0a1020 55%, #05070d 100%);
-            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(233, 237, 246, 0.05);
-        }
         /* The two terminals as inline chips, for the one-line gap in the finale. */
         .es-spark-term {
             display: inline-flex;
@@ -417,104 +294,30 @@
            .dark .es-spark-scrap / .es-spark-rec would otherwise repaint them
            when the visitor is in dark mode. Same specificity, so these must
            stay AFTER the base rules. */
-        .es-spark-band .es-spark-scrap {
+        .hp-night .es-spark-scrap {
             border-color: rgba(233, 237, 246, 0.28);
             background: rgba(233, 237, 246, 0.06);
         }
-        .es-spark-band .es-spark-rec {
-            border-color: rgba(147, 197, 253, 0.35);
-            background: rgba(147, 197, 253, 0.08);
+        .hp-night .es-spark-rec {
+            border-color: rgba(149, 179, 255, 0.35);
+            background: rgba(149, 179, 255, 0.08);
         }
-        .es-spark-band .es-spark-rec::before { background: #93c5fd; }
-        .es-spark-band .es-spark-arcv {
-            background: linear-gradient(180deg, rgba(147, 197, 253, 0.14), rgba(147, 197, 253, 0.55), rgba(147, 197, 253, 0.14));
+        .hp-night .es-spark-rec::before { background: #95b3ff; }
+        .hp-night .es-spark-arcv {
+            background: linear-gradient(180deg, rgba(149, 179, 255, 0.14), rgba(149, 179, 255, 0.55), rgba(149, 179, 255, 0.14));
         }
-        .es-spark-band .es-spark-arcv::after {
+        .hp-night .es-spark-arcv::after {
             background: #bfdbfe;
-            box-shadow: 0 0 12px 3px rgba(147, 197, 253, 0.55);
+            box-shadow: 0 0 12px 3px rgba(149, 179, 255, 0.55);
         }
-
-        /* Shared classes that would otherwise flip with the colour mode. */
-        .es-spark-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(233, 237, 246, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(233, 237, 246, 0.05) 1px, transparent 1px);
-        }
-        .es-spark-band .es-aurora { opacity: 0.5; }
-        .es-spark-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-spark-band .es-claim:focus-within {
-            border-color: rgba(147, 197, 253, 0.75);
-            box-shadow: 0 0 0 4px rgba(147, 197, 253, 0.24);
-        }
-
-        /* --- Links and buttons --- */
-        .es-spark-link { color: #1d4ed8; }
-        .es-spark-link:hover { color: #101623; }
-        .dark .es-spark-link { color: #93c5fd; }
-        .dark .es-spark-link:hover { color: #e9edf6; }
-
-        .es-spark-btn {
-            background-color: #1d4ed8;
-            color: #ffffff;
-            box-shadow: 0 18px 36px -14px rgba(29, 78, 216, 0.55);
-        }
-        .es-spark-btn:hover { background-color: #1e40af; box-shadow: 0 22px 44px -14px rgba(29, 78, 216, 0.65); }
-        .dark .es-spark-btn { background-color: #93c5fd; color: #080b12; }
-        .dark .es-spark-btn:hover { background-color: #bfdbfe; }
-        .es-spark-band .es-spark-btn { background-color: #93c5fd; color: #080b12; }
-        .es-spark-band .es-spark-btn:hover { background-color: #bfdbfe; }
-
-        /* --- Hover affordance on cards that are links --- */
-        .es-spark-hover:hover { border-color: rgba(29, 78, 216, 0.5); }
-        .dark .es-spark-hover:hover { border-color: rgba(147, 197, 253, 0.5); }
-        .es-spark-hover:hover .es-spark-hover-title { color: #1d4ed8; }
-        .dark .es-spark-hover:hover .es-spark-hover-title { color: #93c5fd; }
+        .hp-night .es-aurora { opacity: 0.5; }
 
         /* --- Recolour the shared hero spotlight to this page's blue --- */
         .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(29, 78, 216, 0.12), transparent 60%);
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(31, 80, 220, 0.12), transparent 60%);
         }
         .dark .es-hero .es-spot {
-            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(147, 197, 253, 0.1), transparent 60%);
-        }
-        .es-dot:hover .es-dot-pip { background-color: rgba(29, 78, 216, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(147, 197, 253, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #1d4ed8; }
-        .dark .es-dot.is-active .es-dot-pip { background: #93c5fd; }
-
-        /* Dot-nav tooltip. Its colours live here, not in a Tailwind arbitrary
-           value: an unbuilt `dark:bg-[#111725]` does nothing, which left light
-           ink on a white pill and failed AA twelve times. */
-        .es-spark-tip {
-            border: 1px solid rgba(16, 22, 35, 0.14);
-            background: #ffffff;
-            color: #474e5c;
-        }
-        .dark .es-spark-tip {
-            border-color: rgba(233, 237, 246, 0.14);
-            background: #111725;
-            color: #e9edf6;
-        }
-
-        /* --- Focus rings. No border-radius here: it would reshape the element. --- */
-        #es-spark-page a:focus-visible,
-        #es-spark-page summary:focus-visible,
-        #es-spark-page button:focus-visible {
-            outline: 2px solid #1d4ed8;
-            outline-offset: 3px;
-        }
-        .dark #es-spark-page a:focus-visible,
-        .dark #es-spark-page summary:focus-visible,
-        .dark #es-spark-page button:focus-visible {
-            outline-color: #93c5fd;
-        }
-        .es-spark-band a:focus-visible,
-        .es-spark-band summary:focus-visible,
-        .es-spark-band button:focus-visible {
-            outline-color: #93c5fd !important;
+            background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(149, 179, 255, 0.1), transparent 60%);
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -684,25 +487,9 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'The gap'],
-            ['crosses', 'What crosses'],
-            ['which', 'Which way in'],
-            ['manifest', 'The record'],
-            ['match', 'The ladder'],
-            ['check', 'Before you add'],
-            ['agenda', 'The agenda'],
-            ['generate', 'What else it lights'],
-            ['languages', 'Languages'],
-            ['whatsapp', 'WhatsApp'],
-            ['allowance', 'Allowances'],
-            ['next', 'Next'],
-            ['faq', 'Questions'],
-            ['claim', 'Start'],
-        ];
     @endphp
 
-    <div id="es-spark-page" class="es-spark-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the gap, and one thing crossing it                  -->
@@ -718,23 +505,23 @@
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
                 <div>
-                    <h1 class="es-balance es-spark-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
+                    <h1 class="es-balance hp-ink mb-8 text-[2.4rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                         <x-marketing.hero-eyebrow class="es-fade-up es-d-1 glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 mb-8">
-                            <svg aria-hidden="true" class="es-spark-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <svg aria-hidden="true" class="hp-accent h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 3L5 14h5l-1 7 8-11h-5l1-7z" />
                             </svg>
-                            <span class="es-spark-muted text-sm font-medium tracking-wide">AI event import, described exactly</span>
+                            <span class="hp-muted text-sm font-medium tracking-wide">AI event import, described exactly</span>
                         </x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">A poster is not an event.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">Something has to <span class="es-spark-accent">cross the gap.</span></span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">Something has to <span class="hp-accent">cross the gap.</span></span></span>
                     </h1>
 
-                    <p class="es-fade-up es-d-2 es-spark-muted mb-10 max-w-xl text-lg sm:text-xl">
+                    <p class="es-fade-up es-d-2 hp-muted mb-10 max-w-xl text-lg sm:text-xl">
                         On one side, the scrap somebody sent you. On the other, the fields a listing needs: a date, a duration, a venue, a price, a currency. Paste the text, drop the image or hand over the link, and the form is filled in. You still get the last word on every field.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col items-start gap-4 sm:flex-row">
-                        <a href="{{ app_url('/sign_up') }}" class="es-spark-btn group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             Try it free
                             <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -750,10 +537,10 @@
                 <!-- The gap, vertical: scrap above, record below, exactly as the
                      import screen is laid out. -->
                 <div class="es-fade-up es-d-4" data-reveal>
-                    <div class="es-spark-card p-6 sm:p-7">
-                        <p class="es-spark-tag mb-3">What you were sent</p>
+                    <div class="hp-tile p-6 sm:p-7">
+                        <p class="hp-label mb-3">What you were sent</p>
                         <div class="es-spark-scrap">
-                            <p class="es-spark-mono es-spark-muted text-[0.8rem] leading-relaxed">
+                            <p class="es-spark-mono hp-muted text-[0.8rem] leading-relaxed">
                                 @foreach ($scrapLines as $line)
                                     {{ $line }}@if (! $loop->last)<br>@endif
                                 @endforeach
@@ -762,17 +549,17 @@
 
                         <div class="es-spark-arcv my-3" aria-hidden="true"></div>
 
-                        <p class="es-spark-tag mb-3">What the form receives</p>
+                        <p class="hp-label mb-3">What the form receives</p>
                         <div class="es-spark-rec">
                             @foreach ($landed as [$k, $v])
                                 <div class="es-spark-row">
                                     <span class="es-spark-key">{{ $k }}</span>
-                                    <span class="es-spark-val es-spark-ink">{{ $v }}</span>
+                                    <span class="es-spark-val hp-ink">{{ $v }}</span>
                                 </div>
                             @endforeach
                         </div>
 
-                        <p class="es-spark-muted es-spark-sep mt-5 pt-4 text-xs">
+                        <p class="hp-muted es-spark-sep mt-5 pt-4 text-xs">
                             Every one of those is an editable input in the preview. Nothing is saved to your schedule until you save the row.
                         </p>
                     </div>
@@ -787,15 +574,11 @@
     <section id="crosses" class="scroll-mt-24 es-spark-edge py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-spark-mark mb-6" data-reveal aria-hidden="true">
-                    <span class="es-spark-num">01</span>
-                    <span class="es-spark-arc"></span>
-                </div>
-                <p class="es-spark-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The gap is narrow on purpose</p>
-                <h2 class="es-balance es-spark-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Three inputs cross it. <span class="es-spark-accent">A sign-in wall does not.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The gap is narrow on purpose</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Three inputs cross it. <span class="hp-accent">A sign-in wall does not.</span>
                 </h2>
-                <p class="es-spark-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Most tools are vague about this and you find out the hard way. So here it is plainly: what the import reads, how it reads it, and the one kind of page it cannot.
                 </p>
             </div>
@@ -804,10 +587,10 @@
                  columns would leave the last row a third full. The fifth is not a fourth input:
                  it is the link again, kept in sync, so it spans the row under them. --}}
             <div class="grid gap-4 sm:grid-cols-2" data-reveal-group="90">
-                <div class="es-spark-card flex h-full flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex h-full flex-col p-7" data-reveal="panel">
                     <span class="es-spark-num mb-4">IN</span>
-                    <h3 class="es-spark-ink mb-3 text-xl font-bold">Text you paste or type</h3>
-                    <p class="es-spark-muted mb-5">A forwarded email, a message thread, a line off a listings page, a setlist. Any language: fields come back in the language they were written in, and the translated twins get filled alongside them.</p>
+                    <h3 class="hp-ink mb-3 text-xl font-bold">Text you paste or type</h3>
+                    <p class="hp-muted mb-5">A forwarded email, a message thread, a line off a listings page, a setlist. Any language: fields come back in the language they were written in, and the translated twins get filled alongside them.</p>
                     <div class="mt-auto flex flex-wrap gap-2">
                         <span class="es-spark-chip">Paste</span>
                         <span class="es-spark-chip">Type</span>
@@ -815,10 +598,10 @@
                     </div>
                 </div>
 
-                <div class="es-spark-card flex h-full flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex h-full flex-col p-7" data-reveal="panel">
                     <span class="es-spark-num mb-4">IN</span>
-                    <h3 class="es-spark-ink mb-3 text-xl font-bold">One image, however you have it</h3>
-                    <p class="es-spark-muted mb-5">Drag it onto the box, paste it out of your clipboard, or pick a file. JPEG, PNG, GIF and WebP, which covers a phone photo of a poster and a screenshot of a group chat. The image can become the event image too.</p>
+                    <h3 class="hp-ink mb-3 text-xl font-bold">One image, however you have it</h3>
+                    <p class="hp-muted mb-5">Drag it onto the box, paste it out of your clipboard, or pick a file. JPEG, PNG, GIF and WebP, which covers a phone photo of a poster and a screenshot of a group chat. The image can become the event image too.</p>
                     <div class="mt-auto flex flex-wrap gap-2">
                         <span class="es-spark-chip">Drop</span>
                         <span class="es-spark-chip">Paste</span>
@@ -826,11 +609,11 @@
                     </div>
                 </div>
 
-                <div id="link-import" class="es-spark-card flex h-full scroll-mt-24 flex-col p-7" data-reveal="panel">
+                <div id="link-import" class="hp-tile flex h-full scroll-mt-24 flex-col p-7" data-reveal="panel">
                     <span class="es-spark-num mb-4">IN</span>
-                    <h3 class="es-spark-ink mb-3 text-xl font-bold">A link to where they are listed</h3>
-                    <p class="es-spark-muted mb-5">Paste the address of your events page or of a calendar and the import opens it for you. A calendar feed is read as written, repeating events included. A page that publishes its events as data is read from that data. Neither one uses AI. Any other page has its text read by the parser, exactly as if you had pasted it yourself.</p>
-                    <p class="es-spark-muted mb-5 text-sm">It is a one-time copy, not a subscription: read the link again to pick up what was added since. The subscription is a feed, below. Links are read on your own import screen, not on the public submission form.</p>
+                    <h3 class="hp-ink mb-3 text-xl font-bold">A link to where they are listed</h3>
+                    <p class="hp-muted mb-5">Paste the address of your events page or of a calendar and the import opens it for you. A calendar feed is read as written, repeating events included. A page that publishes its events as data is read from that data. Neither one uses AI. Any other page has its text read by the parser, exactly as if you had pasted it yourself.</p>
+                    <p class="hp-muted mb-5 text-sm">It is a one-time copy, not a subscription: read the link again to pick up what was added since. The subscription is a feed, below. Links are read on your own import screen, not on the public submission form.</p>
                     <div class="mt-auto flex flex-wrap gap-2">
                         <span class="es-spark-chip">Calendar feed</span>
                         <span class="es-spark-chip">Events page</span>
@@ -838,26 +621,26 @@
                     </div>
                 </div>
 
-                <div class="es-spark-card flex h-full flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex h-full flex-col p-7" data-reveal="panel">
                     <span class="es-spark-num mb-4">NOT IN</span>
-                    <h3 class="es-spark-ink mb-3 text-xl font-bold">A page behind a sign-in</h3>
-                    <p class="es-spark-muted mb-5">Facebook and Instagram do not let other sites read their pages. A private calendar cannot be read from its link. A page that only fills in its events after it loads has nothing in it to read. A Facebook or Instagram link and a private Google calendar are each named for what they are; a page that gives up nothing is reported as one with no events found. For all three a screenshot crosses the gap: drop it in the same box.</p>
-                    <p class="es-spark-muted mt-auto text-sm">
-                        Reading a link is something you do, once. A <a href="{{ marketing_url('/selfhost') }}" class="es-spark-link font-semibold hover:underline">selfhosted install</a> can also be given a list of source pages and cities and swept once a day by the import command. That runs on your own server with your own keys, so it is not part of the hosted service.
+                    <h3 class="hp-ink mb-3 text-xl font-bold">A page behind a sign-in</h3>
+                    <p class="hp-muted mb-5">Facebook and Instagram do not let other sites read their pages. A private calendar cannot be read from its link. A page that only fills in its events after it loads has nothing in it to read. A Facebook or Instagram link and a private Google calendar are each named for what they are; a page that gives up nothing is reported as one with no events found. For all three a screenshot crosses the gap: drop it in the same box.</p>
+                    <p class="hp-muted mt-auto text-sm">
+                        Reading a link is something you do, once. A <a href="{{ marketing_url('/selfhost') }}" class="hp-link font-semibold hover:underline">selfhosted install</a> can also be given a list of source pages and cities and swept once a day by the import command. That runs on your own server with your own keys, so it is not part of the hosted service.
                     </p>
                 </div>
 
-                <div id="feeds" class="es-spark-card scroll-mt-24 p-7 sm:col-span-2" data-reveal="panel">
+                <div id="feeds" class="hp-tile scroll-mt-24 p-7 sm:col-span-2" data-reveal="panel">
                     <div class="grid gap-6 lg:grid-cols-2 lg:gap-12">
                         <div>
                             <div class="mb-4 flex flex-wrap items-center gap-2">
                                 <span class="es-spark-num">KEPT IN</span>
                                 <span class="es-spark-plan">Enterprise</span>
                             </div>
-                            <h3 class="es-spark-ink mb-3 text-xl font-bold">A link it goes on reading</h3>
-                            <p class="es-spark-muted">A feed is the standing version of that link: an address your schedule reads again about once an hour. New events arrive on their own, a change at the source is copied to the event here, and anything you edited yourself stays as you left it.</p>
+                            <h3 class="hp-ink mb-3 text-xl font-bold">A link it goes on reading</h3>
+                            <p class="hp-muted">A feed is the standing version of that link: an address your schedule reads again about once an hour. New events arrive on their own, a change at the source is copied to the event here, and anything you edited yourself stays as you left it.</p>
                         </div>
-                        <ul class="es-spark-muted space-y-3 text-sm">
+                        <ul class="hp-muted space-y-3 text-sm">
                             <li>A calendar address, including a Google or Outlook calendar's public link, an RSS, Atom or JSON feed, or a page that carries its events as data. No AI reads a feed, so a read costs nothing against your allowance.</li>
                             <li>New events are published as they arrive, or held as drafts for you to look over first.</li>
                             <li>When an event leaves the feed you decide what happens here: leave it, mark it cancelled or remove it. An event people have signed up for is never changed without you.</li>
@@ -891,22 +674,18 @@
     <section id="which" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-spark-mark mb-6" data-reveal aria-hidden="true">
-                    <span class="es-spark-num">02</span>
-                    <span class="es-spark-arc"></span>
-                </div>
-                <p class="es-spark-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Which way in</p>
-                <h2 class="es-balance es-spark-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Start from where the events <span class="es-spark-accent">already live.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Which way in</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Start from where the events <span class="hp-accent">already live.</span>
                 </h2>
-                <p class="es-spark-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The same box takes all of these, but they are not equal. A source that publishes its
                     events as data is copied exactly and costs nothing; a picture has to be read, and reading
                     can be wrong. Work down this list and use the first row that fits.
                 </p>
             </div>
 
-            <div class="es-spark-card overflow-x-auto p-6 sm:p-8" data-reveal="panel">
+            <div class="hp-tile overflow-x-auto p-6 sm:p-8" data-reveal="panel">
                 <table class="es-spark-board">
                     <caption class="sr-only">Where your events are listed now, which import to use, whether it uses AI, and what to know</caption>
                     <thead>
@@ -920,11 +699,11 @@
                     <tbody>
                         @foreach ($whichWayIn as [$wSource, $wUse, $wAi, $wNote])
                             <tr>
-                                <th scope="row" class="es-spark-ink pe-3 font-semibold">
+                                <th scope="row" class="hp-ink pe-3 font-semibold">
                                     {{ $wSource }}
-                                    <span class="es-spark-muted mt-1 block text-xs font-normal md:hidden">{{ $wNote }}</span>
+                                    <span class="hp-muted mt-1 block text-xs font-normal md:hidden">{{ $wNote }}</span>
                                 </th>
-                                <td class="es-spark-ink pe-3">{{ $wUse }}</td>
+                                <td class="hp-ink pe-3">{{ $wUse }}</td>
                                 <td class="pe-3">
                                     @if ($wAi === false)
                                         <span class="es-spark-plan">None</span>
@@ -934,7 +713,7 @@
                                         <span class="es-spark-plan es-spark-plan-alt">Sometimes</span>
                                     @endif
                                 </td>
-                                <td class="es-spark-muted hidden text-sm md:table-cell">{{ $wNote }}</td>
+                                <td class="hp-muted hidden text-sm md:table-cell">{{ $wNote }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -942,13 +721,13 @@
             </div>
 
             <div class="mt-4 grid gap-4 md:grid-cols-2" data-reveal-group="90">
-                <div class="es-spark-card p-7" data-reveal="panel">
-                    <h3 class="es-spark-ink mb-3 text-lg font-bold">One request, however many events</h3>
-                    <p class="es-spark-muted text-sm">A text or image submission counts once against the schedule's daily allowance, whether it holds one gig or a month grid of twenty. So paste the whole listing in one go rather than event by event, and a busy month costs a single request.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">One request, however many events</h3>
+                    <p class="hp-muted text-sm">A text or image submission counts once against the schedule's daily allowance, whether it holds one gig or a month grid of twenty. So paste the whole listing in one go rather than event by event, and a busy month costs a single request.</p>
                 </div>
-                <div class="es-spark-card p-7" data-reveal="panel">
-                    <h3 class="es-spark-ink mb-3 text-lg font-bold">When a page gives up only some of its events</h3>
-                    <p class="es-spark-muted text-sm">A page's own event data does not always cover everything printed on it. When that happens, Missing events or details? Read the whole page reads its text with AI instead. A page that loads its events only after it opens, or sits behind a sign-in, gives up nothing: paste its text or add a screenshot.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">When a page gives up only some of its events</h3>
+                    <p class="hp-muted text-sm">A page's own event data does not always cover everything printed on it. When that happens, Missing events or details? Read the whole page reads its text with AI instead. A page that loads its events only after it opens, or sits behind a sign-in, gives up nothing: paste its text or add a screenshot.</p>
                 </div>
             </div>
         </div>
@@ -960,26 +739,22 @@
     <section id="manifest" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-spark-mark mb-6" data-reveal aria-hidden="true">
-                    <span class="es-spark-num">03</span>
-                    <span class="es-spark-arc"></span>
-                </div>
-                <p class="es-spark-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The far terminal</p>
-                <h2 class="es-balance es-spark-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    The record it has to <span class="es-spark-accent">land in.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The far terminal</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    The record it has to <span class="hp-accent">land in.</span>
                 </h2>
-                <p class="es-spark-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Not a blob of text with a date somewhere in it. These are the fields the extraction actually asks for, and the ones you will be editing in the preview.
                 </p>
             </div>
 
-            <div class="es-spark-card overflow-x-auto p-6 sm:p-8" data-reveal="panel">
+            <div class="hp-tile overflow-x-auto p-6 sm:p-8" data-reveal="panel">
                 <table class="es-spark-table">
                     <caption class="sr-only">Every field the AI parser extracts, grouped, with what lands in each one</caption>
                     <thead>
                         <tr>
-                            <th scope="col" class="es-spark-tag">Field</th>
-                            <th scope="col" class="es-spark-tag">What lands in it</th>
+                            <th scope="col" class="hp-label">Field</th>
+                            <th scope="col" class="hp-label">What lands in it</th>
                         </tr>
                     </thead>
                     @foreach ($manifest as [$groupName, $rows])
@@ -990,7 +765,7 @@
                             @foreach ($rows as [$field, $desc])
                                 <tr>
                                     <th scope="row" class="es-spark-field">{{ $field }}</th>
-                                    <td class="es-spark-muted text-sm">{{ $desc }}</td>
+                                    <td class="hp-muted text-sm">{{ $desc }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -999,32 +774,32 @@
             </div>
 
             <div class="mt-4 grid gap-4 md:grid-cols-2" data-reveal-group="90">
-                <div class="es-spark-card p-7" data-reveal="panel">
-                    <h3 class="es-spark-ink mb-3 text-lg font-bold">Translated twins, filled in the same pass</h3>
-                    <p class="es-spark-muted text-sm">Name, short name, short description, address, city, state, venue name and performer name each have a translated twin, and the twin is asked for only when the main field is not already English. If your schedule language is not English the AI is told outright: keep the original wording in the main field, put the translation in the twin, rather than quietly overwriting one with the other.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">Translated twins, filled in the same pass</h3>
+                    <p class="hp-muted text-sm">Name, short name, short description, address, city, state, venue name and performer name each have a translated twin, and the twin is asked for only when the main field is not already English. If your schedule language is not English the AI is told outright: keep the original wording in the main field, put the translation in the twin, rather than quietly overwriting one with the other.</p>
                 </div>
-                <div class="es-spark-card flex flex-col p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
-                        <h3 class="es-spark-ink text-lg font-bold">Your own custom fields, too</h3>
+                        <h3 class="hp-ink text-lg font-bold">Your own custom fields, too</h3>
                         <span class="es-spark-plan es-spark-plan-alt">Pro</span>
                     </div>
-                    <p class="es-spark-muted text-sm">Custom fields you have added to events are appended to the extraction list with their type, their options and any hint you wrote for them, so a dropdown comes back as one of your options and a switch comes back as yes or no.</p>
+                    <p class="hp-muted text-sm">Custom fields you have added to events are appended to the extraction list with their type, their options and any hint you wrote for them, so a dropdown comes back as one of your options and a switch comes back as yes or no.</p>
                     <p class="mt-auto pt-4">
                         <x-link href="{{ marketing_url('/features/custom-fields') }}">About custom fields</x-link>
                     </p>
                 </div>
             </div>
 
-            <div class="es-spark-card mt-4 p-7 sm:p-8" data-reveal="panel">
+            <div class="hp-tile mt-4 p-7 sm:p-8" data-reveal="panel">
                 <div class="grid items-center gap-8 md:grid-cols-2">
                     <div>
-                        <h3 class="es-spark-ink mb-3 text-xl font-bold">One document, several events</h3>
-                        <p class="es-spark-muted mb-4">The parser returns a list, not a single record, and it is told to split distinct performers into separate events. A month grid, a festival line-up or a weekend of three sets comes back as one row per event, each with its own date, venue and performer.</p>
-                        <p class="es-spark-muted text-sm">Save them one at a time as you check them, or work down the list. A row that turns out to be nonsense is simply not saved.</p>
+                        <h3 class="hp-ink mb-3 text-xl font-bold">One document, several events</h3>
+                        <p class="hp-muted mb-4">The parser returns a list, not a single record, and it is told to split distinct performers into separate events. A month grid, a festival line-up or a weekend of three sets comes back as one row per event, each with its own date, venue and performer.</p>
+                        <p class="hp-muted text-sm">Save them one at a time as you check them, or work down the list. A row that turns out to be nonsense is simply not saved.</p>
                     </div>
                     <div aria-hidden="true">
                         <div class="es-spark-scrap mb-3">
-                            <p class="es-spark-mono es-spark-muted text-[0.7rem] leading-relaxed">one image: 3 acts, 3 dates</p>
+                            <p class="es-spark-mono hp-muted text-[0.7rem] leading-relaxed">one image: 3 acts, 3 dates</p>
                         </div>
                         <div class="es-spark-arcv mb-3"></div>
                         <div class="space-y-2">
@@ -1032,15 +807,15 @@
                                 <div class="es-spark-rec">
                                     <div class="es-spark-row">
                                         <span class="es-spark-key">event_name</span>
-                                        <span class="es-spark-val es-spark-ink">{{ $who }}</span>
+                                        <span class="es-spark-val hp-ink">{{ $who }}</span>
                                     </div>
                                     <div class="es-spark-row">
                                         <span class="es-spark-key">venue_name</span>
-                                        <span class="es-spark-val es-spark-ink">{{ $where }}</span>
+                                        <span class="es-spark-val hp-ink">{{ $where }}</span>
                                     </div>
                                     <div class="es-spark-row">
                                         <span class="es-spark-key">event_date_time</span>
-                                        <span class="es-spark-val es-spark-ink">{{ $demo->copy()->addDays($ri * 7)->format('Y-m-d H:i') }}</span>
+                                        <span class="es-spark-val hp-ink">{{ $demo->copy()->addDays($ri * 7)->format('Y-m-d H:i') }}</span>
                                     </div>
                                 </div>
                             @endforeach
@@ -1057,52 +832,48 @@
     <section id="match" class="scroll-mt-24 es-spark-edge py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-spark-mark mb-6" data-reveal aria-hidden="true">
-                    <span class="es-spark-num">04</span>
-                    <span class="es-spark-arc"></span>
-                </div>
-                <p class="es-spark-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Before it creates anything</p>
-                <h2 class="es-balance es-spark-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Five rungs down, then <span class="es-spark-accent">and only then</span>, a new venue.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Before it creates anything</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Five rungs down, then <span class="hp-accent">and only then</span>, a new venue.
                 </h2>
-                <p class="es-spark-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The expensive failure in event import is not a wrong date, it is nine copies of the same room. So the lookup climbs down a ladder, and each rung only runs because the one above it missed.
                 </p>
             </div>
 
-            <div class="es-spark-card p-6 sm:p-8" data-reveal="panel">
+            <div class="hp-tile p-6 sm:p-8" data-reveal="panel">
                 <ol class="es-spark-ladder">
                     @foreach ($ladder as [$n, $test, $detail, $indent])
                         <li class="es-spark-rung @if ($loop->last) es-spark-rung-last @endif" style="--rung: {{ $indent }};">
                             <div class="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                                 <span class="es-spark-num" aria-hidden="true">{{ $n }}</span>
-                                <h3 class="es-spark-ink text-base font-bold">{{ $test }}</h3>
+                                <h3 class="hp-ink text-base font-bold">{{ $test }}</h3>
                             </div>
-                            <p class="es-spark-muted text-sm">{{ $detail }}</p>
+                            <p class="hp-muted text-sm">{{ $detail }}</p>
                         </li>
                     @endforeach
                 </ol>
             </div>
 
             <div class="mt-4 grid gap-4 md:grid-cols-3" data-reveal-group="90">
-                <div class="es-spark-card flex flex-col p-7" data-reveal="panel">
-                    <h3 class="es-spark-ink mb-3 text-lg font-bold">Performers, two rungs of their own</h3>
-                    <p class="es-spark-muted text-sm">The parsed name as written, plus your schedule's country, preferring a record that already has an email. Then the performers this schedule has worked with before, on name alone. A match links the event to the performer who exists instead of making a second one. No match, and saving creates the performer: a page in their name that lists your date, credits your schedule for it and waits for them to claim it.</p>
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">Performers, two rungs of their own</h3>
+                    <p class="hp-muted text-sm">The parsed name as written, plus your schedule's country, preferring a record that already has an email. Then the performers this schedule has worked with before, on name alone. A match links the event to the performer who exists instead of making a second one. No match, and saving creates the performer: a page in their name that lists your date, credits your schedule for it and waits for them to claim it.</p>
                     <p class="mt-auto pt-4">
                         <x-link href="{{ route('marketing.docs.creating_events') }}#claim">How claiming works</x-link>
                     </p>
                 </div>
-                <div class="es-spark-card p-7" data-reveal="panel">
-                    <h3 class="es-spark-ink mb-3 text-lg font-bold">Your own schedule is assumed</h3>
-                    <p class="es-spark-muted text-sm">Importing into a venue schedule pins every event to that venue and uses its address. Importing into an event schedule pins every event to that schedule. There is nothing to match, because you already told us.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">Your own schedule is assumed</h3>
+                    <p class="hp-muted text-sm">Importing into a venue schedule pins every event to that venue and uses its address. Importing into an event schedule pins every event to that schedule. There is nothing to match, because you already told us.</p>
                 </div>
-                <div class="es-spark-card p-7" data-reveal="panel">
-                    <h3 class="es-spark-ink mb-3 text-lg font-bold">Already on the schedule</h3>
-                    <p class="es-spark-muted text-sm">If an upcoming event here already shares the registration link, or the start time plus the venue address or the performer, the row links to the event that exists rather than making a near duplicate of it.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">Already on the schedule</h3>
+                    <p class="hp-muted text-sm">If an upcoming event here already shares the registration link, or the start time plus the venue address or the performer, the row links to the event that exists rather than making a near duplicate of it.</p>
                 </div>
             </div>
 
-            <p class="es-spark-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 Matching is normalisation, not guesswork. Curly quotes, long dashes, non-breaking spaces and capitals are folded on both sides first, so "The Blue Note" and "the blue note" are the same room and neither becomes a new one.
             </p>
         </div>
@@ -1133,15 +904,11 @@
     <section id="check" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-spark-mark mb-6" data-reveal aria-hidden="true">
-                    <span class="es-spark-num">05</span>
-                    <span class="es-spark-arc"></span>
-                </div>
-                <p class="es-spark-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Before you press Add</p>
-                <h2 class="es-balance es-spark-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Where an import goes wrong, <span class="es-spark-accent">and where to look.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Before you press Add</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Where an import goes wrong, <span class="hp-accent">and where to look.</span>
                 </h2>
-                <p class="es-spark-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The parser can only read what is legible, and most mistakes are not invented facts but
                     missing ones filled with a default. These are the eight places to look on every card,
                     roughly in the order they cause trouble on the night.
@@ -1150,31 +917,31 @@
 
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="70">
                 @foreach ($checkCards as [$cKey, $cTitle, $cBody])
-                    <div class="es-spark-card p-6" data-reveal="panel">
-                        <p class="es-spark-tag mb-2">{{ $cKey }}</p>
-                        <h3 class="es-spark-ink mb-2 text-base font-bold">{{ $cTitle }}</h3>
-                        <p class="es-spark-muted text-sm">{{ $cBody }}</p>
+                    <div class="hp-tile p-6" data-reveal="panel">
+                        <p class="hp-label mb-2">{{ $cKey }}</p>
+                        <h3 class="hp-ink mb-2 text-base font-bold">{{ $cTitle }}</h3>
+                        <p class="hp-muted text-sm">{{ $cBody }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <h3 class="es-spark-ink mb-6 mt-14 text-center text-2xl font-black tracking-tight" data-reveal>After you press Add</h3>
+            <h3 class="hp-ink mb-6 mt-14 text-center text-2xl font-black tracking-tight" data-reveal>After you press Add</h3>
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="90">
-                <div class="es-spark-card p-7" data-reveal="panel">
-                    <h4 class="es-spark-ink mb-3 text-lg font-bold">It is published at once</h4>
-                    <p class="es-spark-muted text-sm">What you add goes on your schedule straight away, not into a drafts folder, so the card is your last look before visitors get theirs. On eventschedule.com a schedule can create only so many events in a day; an import that reaches the limit stops and says so, and the rest can be added the next day.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h4 class="hp-ink mb-3 text-lg font-bold">It is published at once</h4>
+                    <p class="hp-muted text-sm">What you add goes on your schedule straight away, not into a drafts folder, so the card is your last look before visitors get theirs. On eventschedule.com a schedule can create only so many events in a day; an import that reaches the limit stops and says so, and the rest can be added the next day.</p>
                 </div>
-                <div class="es-spark-card p-7" data-reveal="panel">
-                    <h4 class="es-spark-ink mb-3 text-lg font-bold">Undo is there for a day</h4>
-                    <p class="es-spark-muted text-sm">Undo this import removes what that import added, for 24 hours, in the browser you imported with while you stay signed in. Events you made by hand and earlier imports stay, and so does any imported event somebody already holds a ticket or a booking for.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h4 class="hp-ink mb-3 text-lg font-bold">Undo is there for a day</h4>
+                    <p class="hp-muted text-sm">Undo this import removes what that import added, for 24 hours, in the browser you imported with while you stay signed in. Events you made by hand and earlier imports stay, and so does any imported event somebody already holds a ticket or a booking for.</p>
                 </div>
-                <div class="es-spark-card p-7" data-reveal="panel">
-                    <h4 class="es-spark-ink mb-3 text-lg font-bold">Read the link again for what is new</h4>
-                    <p class="es-spark-muted text-sm">A link is a one-time copy. Read it again next month and the events you already have are left out, or come back unticked, so only the new ones are offered.</p>
+                <div class="hp-tile p-7" data-reveal="panel">
+                    <h4 class="hp-ink mb-3 text-lg font-bold">Read the link again for what is new</h4>
+                    <p class="hp-muted text-sm">A link is a one-time copy. Read it again next month and the events you already have are left out, or come back unticked, so only the new ones are offered.</p>
                 </div>
-                <div class="es-spark-card flex flex-col p-7" data-reveal="panel">
-                    <h4 class="es-spark-ink mb-3 text-lg font-bold">What the AI provider is sent</h4>
-                    <p class="es-spark-muted text-sm">Only what the read needs: the text you pasted, the image you added or the text of the page behind your link, with your schedule's category and custom field names so the answer fits your schedule. Never your password or payment details. A calendar feed, or a page's own event data, is read without AI, so nothing from it goes to a provider, unless a page about one event gives only a summary in its data: then the page's text goes to the provider so the full description can be copied from it. A line above the import box says when what you add will be read by an AI service.</p>
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                    <h4 class="hp-ink mb-3 text-lg font-bold">What the AI provider is sent</h4>
+                    <p class="hp-muted text-sm">Only what the read needs: the text you pasted, the image you added or the text of the page behind your link, with your schedule's category and custom field names so the answer fits your schedule. Never your password or payment details. A calendar feed, or a page's own event data, is read without AI, so nothing from it goes to a provider, unless a page about one event gives only a summary in its data: then the page's text goes to the provider so the full description can be copied from it. A line above the import box says when what you add will be read by an AI service.</p>
                     <p class="mt-auto pt-4">
                         <x-link href="{{ policy_url('privacy') }}">Privacy policy</x-link>
                     </p>
@@ -1190,32 +957,28 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-2">
                 <div>
-                    <div class="es-spark-mark mb-6" data-reveal aria-hidden="true">
-                        <span class="es-spark-num">06</span>
-                        <span class="es-spark-arc"></span>
-                    </div>
-                    <p class="es-spark-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Inside one event</p>
-                    <h2 class="es-balance es-spark-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                        The same gap, <span class="es-spark-accent">one level down.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Inside one event</p>
+                    <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                        The same gap, <span class="hp-accent">one level down.</span>
                     </h2>
-                    <p class="es-spark-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         A conference day, a festival stage or a two hour set is not one thing, it is a running order. Point your camera at the printed agenda or upload the image, and each line becomes a part of the event with its own name, note and times.
                     </p>
-                    <ul class="es-spark-muted space-y-3" data-reveal-group="70">
+                    <ul class="hp-muted space-y-3" data-reveal-group="70">
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-spark-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Four things per line: a name, an optional note or speaker, a start time and an end time, in 24 hour form.</span>
                         </li>
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-spark-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>A setlist with no times comes back in its printed order with the times left empty, rather than invented.</span>
                         </li>
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-spark-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Keep the photo of the agenda on the event if you want it, or throw it away after the scan.</span>
                         </li>
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-spark-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Agenda scanning is an Enterprise feature. Event parts themselves are free to build by hand on any plan.</span>
                         </li>
                     </ul>
@@ -1225,13 +988,13 @@
                 </div>
 
                 <div data-reveal="panel">
-                    <div class="es-spark-card p-6 sm:p-7">
+                    <div class="hp-tile p-6 sm:p-7">
                         <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <p class="es-spark-tag">The printed sheet</p>
+                            <p class="hp-label">The printed sheet</p>
                             <span class="es-spark-plan">Enterprise</span>
                         </div>
                         <div class="es-spark-scrap">
-                            <p class="es-spark-mono es-spark-muted text-[0.8rem] leading-relaxed">
+                            <p class="es-spark-mono hp-muted text-[0.8rem] leading-relaxed">
                                 09:00 Opening keynote, R. Adeyemi<br>
                                 10:30 Panel: touring on a budget<br>
                                 12:00 Lunch<br>
@@ -1242,20 +1005,20 @@
                         <div class="es-spark-arcv my-3" aria-hidden="true"></div>
 
                         <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <p class="es-spark-tag">Event parts</p>
+                            <p class="hp-label">Event parts</p>
                             <span class="es-spark-chip">Prompt: ignore the breaks</span>
                         </div>
                         <div class="es-spark-rec" aria-hidden="true">
                             @foreach ([['Opening keynote', 'R. Adeyemi', '09:00', '10:15'], ['Panel: touring on a budget', 'Main room', '10:30', '11:45'], ['Workshop A', 'Studio 2', '13:30', '15:00']] as [$pn, $pd, $ps, $pe])
                                 <div class="es-spark-row">
                                     <span class="es-spark-key">{{ $ps }}-{{ $pe }}</span>
-                                    <span class="es-spark-val es-spark-ink">{{ $pn }}</span>
-                                    <span class="es-spark-muted text-xs">{{ $pd }}</span>
+                                    <span class="es-spark-val hp-ink">{{ $pn }}</span>
+                                    <span class="hp-muted text-xs">{{ $pd }}</span>
                                 </div>
                             @endforeach
                         </div>
 
-                        <p class="es-spark-muted es-spark-sep mt-5 pt-4 text-xs">
+                        <p class="hp-muted es-spark-sep mt-5 pt-4 text-xs">
                             Write the instructions once and save them as the schedule default, then override them on the one event that is laid out differently.
                         </p>
                     </div>
@@ -1268,7 +1031,7 @@
     <!-- 6. What else the spark lights (fixed-dark band)              -->
     <!-- ============================================================ -->
     <section id="generate" class="scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-spark-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-4 py-16 sm:px-6 lg:px-8 lg:py-24 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-4 py-16 sm:px-6 lg:px-8 lg:py-24 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 26% 26%, rgba(29, 78, 216, 0.3), rgba(29, 78, 216, 0) 62%);"></div>
                 <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 74% 66%, rgba(147, 197, 253, 0.16), rgba(147, 197, 253, 0) 62%);"></div>
@@ -1277,13 +1040,9 @@
 
             <div class="relative z-10 mx-auto max-w-6xl">
                 <div class="mx-auto mb-12 max-w-3xl text-center">
-                    <div class="es-spark-mark mb-6" data-reveal aria-hidden="true">
-                        <span class="es-spark-num">07</span>
-                        <span class="es-spark-arc"></span>
-                    </div>
-                    <p class="es-spark-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Enterprise generation</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Enterprise generation</p>
                     <h2 class="es-balance mb-5 text-3xl font-black tracking-tight text-white md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Six more places it <span class="es-spark-lit">strikes.</span>
+                        Six more places it <span class="hp-lit">strikes.</span>
                     </h2>
                     <p class="es-spark-bmuted mx-auto max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         Reading is on every plan. Writing and drawing sit on the Enterprise plan, each one a separate button you press deliberately rather than something running in the background.
@@ -1292,13 +1051,13 @@
 
                 <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal-group="80">
                     @foreach ($generates as [$gTitle, $gBody, $gPath])
-                        <div class="es-spark-card flex h-full flex-col p-7" data-reveal="panel">
+                        <div class="hp-tile flex h-full flex-col p-7" data-reveal="panel">
                             <div class="mb-3 flex flex-wrap items-center gap-2">
                                 <h3 class="text-lg font-bold text-white">{{ $gTitle }}</h3>
                                 <span class="es-spark-plan">Enterprise</span>
                             </div>
                             <p class="es-spark-bmuted mb-5 text-sm">{{ $gBody }}</p>
-                            <p class="es-spark-mono es-spark-lit mt-auto text-[0.7rem]">{{ $gPath }}</p>
+                            <p class="es-spark-mono hp-lit mt-auto text-[0.7rem]">{{ $gPath }}</p>
                         </div>
                     @endforeach
                 </div>
@@ -1319,45 +1078,41 @@
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-[1fr_1.05fr]">
                 <div>
-                    <div class="es-spark-mark mb-6" data-reveal aria-hidden="true">
-                        <span class="es-spark-num">08</span>
-                        <span class="es-spark-arc"></span>
-                    </div>
-                    <p class="es-spark-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Free on every plan</p>
-                    <h2 class="es-balance es-spark-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Write it once. <span class="es-spark-accent">Publish it twice.</span>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Free on every plan</p>
+                    <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                        Write it once. <span class="hp-accent">Publish it twice.</span>
                     </h2>
-                    <p class="es-spark-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-6 text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         Pick one target language for the schedule and the whole thing is translated in the background: the schedule name and descriptions, every event, event parts, sub-schedule names, your request terms. Visitors get a switch between your language and the target.
                     </p>
-                    <ul class="es-spark-muted space-y-3" data-reveal-group="70">
+                    <ul class="hp-muted space-y-3" data-reveal-group="70">
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-spark-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Translations are stored, not fetched per visit, so a guest page never waits on a model.</span>
                         </li>
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-spark-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>Change the target language and the stored translations are cleared and rebuilt in the new one, including sub-schedule names.</span>
                         </li>
                         <li class="flex gap-3" data-reveal>
-                            <svg aria-hidden="true" class="es-spark-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span>You can edit any translated value by hand and keep your wording instead of the model's.</span>
                         </li>
                     </ul>
                 </div>
 
                 <div data-reveal="panel">
-                    <div class="es-spark-card p-6 sm:p-8">
-                        <p class="es-spark-tag mb-4">{{ $langCount }} languages</p>
+                    <div class="hp-tile p-6 sm:p-8">
+                        <p class="hp-label mb-4">{{ $langCount }} languages</p>
                         <div class="flex flex-wrap gap-2">
                             @foreach (config('app.supported_languages') as $langCode => $langName)
                                 <span class="es-spark-chip">
-                                    <span class="es-spark-mono es-spark-accent me-2 text-[0.7rem] uppercase">{{ $langCode }}</span>
+                                    <span class="es-spark-mono hp-accent me-2 text-[0.7rem] uppercase">{{ $langCode }}</span>
                                     {{ __('messages.'.$langName, [], 'en') }}
                                 </span>
                             @endforeach
                         </div>
-                        <p class="es-spark-muted es-spark-sep mt-6 pt-5 text-sm">
+                        <p class="hp-muted es-spark-sep mt-6 pt-5 text-sm">
                             Parsing is not limited to this list. It reads whatever the source is written in and keeps it that way. The list is what the schedule can be published in.
                         </p>
                     </div>
@@ -1372,23 +1127,19 @@
     <section id="whatsapp" class="scroll-mt-24 es-spark-edge py-20 lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-spark-mark mb-6" data-reveal aria-hidden="true">
-                    <span class="es-spark-num">09</span>
-                    <span class="es-spark-arc"></span>
-                </div>
-                <p class="es-spark-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The gap, with no screen</p>
-                <h2 class="es-balance es-spark-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Photograph the poster. <span class="es-spark-accent">Send it. Done.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The gap, with no screen</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Photograph the poster. <span class="hp-accent">Send it. Done.</span>
                 </h2>
-                <p class="es-spark-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The one place the AI does save without you. It is meant for the moment you are standing in front of a wall of flyers, so it goes all the way and then reports back.
                 </p>
             </div>
 
             <div class="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
-                <div class="es-spark-card flex flex-col p-7 sm:p-8" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-7 sm:p-8" data-reveal="panel">
                     <div class="mb-5 flex flex-wrap items-center gap-2">
-                        <h3 class="es-spark-ink text-xl font-bold">How it actually works</h3>
+                        <h3 class="hp-ink text-xl font-bold">How it actually works</h3>
                         <span class="es-spark-plan">Enterprise</span>
                     </div>
                     <ol class="space-y-4">
@@ -1400,27 +1151,27 @@
                         ] as [$wn, $wtext])
                             <li class="flex gap-4">
                                 <span class="es-spark-num mt-1 flex-none" aria-hidden="true">{{ $wn }}</span>
-                                <p class="es-spark-muted text-sm leading-relaxed">{{ $wtext }}</p>
+                                <p class="hp-muted text-sm leading-relaxed">{{ $wtext }}</p>
                             </li>
                         @endforeach
                     </ol>
-                    <p class="es-spark-muted es-spark-sep mt-auto pt-5 text-xs">
+                    <p class="hp-muted es-spark-sep mt-auto pt-5 text-xs">
                         The message only ever makes the event. Tickets, visibility, recurrence and everything else are still set the ordinary way afterwards, on the edit screen.
                     </p>
                 </div>
 
                 <div class="flex flex-col gap-4">
-                    <div class="es-spark-card p-7" data-reveal="panel">
-                        <h3 class="es-spark-ink mb-3 text-lg font-bold">Auto-curation still applies</h3>
-                        <p class="es-spark-muted text-sm">If the schedule is set to curate into others automatically, the new event goes out to them as well, the same as one you had typed in yourself, and waits for approval wherever that curator reviews submissions.</p>
+                    <div class="hp-tile p-7" data-reveal="panel">
+                        <h3 class="hp-ink mb-3 text-lg font-bold">Auto-curation still applies</h3>
+                        <p class="hp-muted text-sm">If the schedule is set to curate into others automatically, the new event goes out to them as well, the same as one you had typed in yourself, and waits for approval wherever that curator reviews submissions.</p>
                     </div>
-                    <div class="es-spark-card p-7" data-reveal="panel">
-                        <h3 class="es-spark-ink mb-3 text-lg font-bold">Already have it? It says so.</h3>
-                        <p class="es-spark-muted text-sm">A message that resolves to an event already on your schedule gets a link back to that event instead of a duplicate.</p>
+                    <div class="hp-tile p-7" data-reveal="panel">
+                        <h3 class="hp-ink mb-3 text-lg font-bold">Already have it? It says so.</h3>
+                        <p class="hp-muted text-sm">A message that resolves to an event already on your schedule gets a link back to that event instead of a duplicate.</p>
                     </div>
-                    <div class="es-spark-card p-7" data-reveal="panel">
-                        <h3 class="es-spark-ink mb-3 text-lg font-bold">Needs Twilio</h3>
-                        <p class="es-spark-muted text-sm">WhatsApp runs through Twilio, so a selfhosted install has to configure that first before the feature exists at all.</p>
+                    <div class="hp-tile p-7" data-reveal="panel">
+                        <h3 class="hp-ink mb-3 text-lg font-bold">Needs Twilio</h3>
+                        <p class="hp-muted text-sm">WhatsApp runs through Twilio, so a selfhosted install has to configure that first before the feature exists at all.</p>
                     </div>
                 </div>
             </div>
@@ -1433,20 +1184,16 @@
     <section id="allowance" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-spark-mark mb-6" data-reveal aria-hidden="true">
-                    <span class="es-spark-num">10</span>
-                    <span class="es-spark-arc"></span>
-                </div>
-                <p class="es-spark-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Plans and allowances</p>
-                <h2 class="es-balance es-spark-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                    What is free, what is not, <span class="es-spark-accent">and where it stops.</span>
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Plans and allowances</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
+                    What is free, what is not, <span class="hp-accent">and where it stops.</span>
                 </h2>
-                <p class="es-spark-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted mx-auto mt-5 max-w-2xl text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Model calls cost real money, so the ones on the free plan are metered rather than pretended to be infinite. Here are the actual limits.
                 </p>
             </div>
 
-            <div class="es-spark-card overflow-x-auto p-6 sm:p-8" data-reveal="panel">
+            <div class="hp-tile overflow-x-auto p-6 sm:p-8" data-reveal="panel">
                 <table class="es-spark-board">
                     <caption class="sr-only">Which AI features are on which plan, and their daily allowance</caption>
                     <thead>
@@ -1459,11 +1206,11 @@
                     <tbody>
                         @foreach ($board as [$bFeature, $bPlan, $bCap])
                             <tr>
-                                <th scope="row" class="es-spark-ink pe-3 font-semibold">{{ $bFeature }}</th>
+                                <th scope="row" class="hp-ink pe-3 font-semibold">{{ $bFeature }}</th>
                                 <td class="pe-3">
                                     <span class="es-spark-plan @if ($bPlan !== 'Every plan') es-spark-plan-alt @endif">{{ $bPlan }}</span>
                                 </td>
-                                <td class="es-spark-muted es-spark-mono text-xs">{{ $bCap }}</td>
+                                <td class="hp-muted es-spark-mono text-xs">{{ $bCap }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -1471,16 +1218,16 @@
             </div>
 
             <div class="mt-4 grid gap-4 md:grid-cols-2" data-reveal-group="90">
-                <div class="es-spark-card flex flex-col p-7" data-reveal="panel">
-                    <h3 class="es-spark-ink mb-3 text-lg font-bold">Selfhost and the caps disappear</h3>
-                    <p class="es-spark-muted mb-4 text-sm">Every one of those allowances only exists on the hosted service. A selfhosted install supplies its own Gemini and OpenAI keys, pays the model provider directly and is not metered by us at all.</p>
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">Selfhost and the caps disappear</h3>
+                    <p class="hp-muted mb-4 text-sm">Every one of those allowances only exists on the hosted service. A selfhosted install supplies its own Gemini and OpenAI keys, pays the model provider directly and is not metered by us at all.</p>
                     <p class="mt-auto">
                         <x-link href="{{ route('marketing.docs.selfhost.ai') }}">Selfhosted AI setup</x-link>
                     </p>
                 </div>
-                <div class="es-spark-card flex flex-col p-7" data-reveal="panel">
-                    <h3 class="es-spark-ink mb-3 text-lg font-bold">Agents can drive all of this</h3>
-                    <p class="es-spark-muted mb-4 text-sm">There is a REST API with an OpenAPI 3.0 spec, plus llms.txt and agents.json so an agent can discover it and work without a human reading the docs first. API access is on the Pro plan.</p>
+                <div class="hp-tile flex flex-col p-7" data-reveal="panel">
+                    <h3 class="hp-ink mb-3 text-lg font-bold">Agents can drive all of this</h3>
+                    <p class="hp-muted mb-4 text-sm">There is a REST API with an OpenAPI 3.0 spec, plus llms.txt and agents.json so an agent can discover it and work without a human reading the docs first. API access is on the Pro plan.</p>
                     <p class="mt-auto">
                         <x-link href="{{ marketing_url('/for-ai-agents') }}">The API for AI agents</x-link>
                     </p>
@@ -1495,12 +1242,8 @@
     <section id="next" class="scroll-mt-24 es-spark-edge py-20 lg:py-24">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <div class="es-spark-mark mb-6" data-reveal aria-hidden="true">
-                    <span class="es-spark-num">11</span>
-                    <span class="es-spark-arc"></span>
-                </div>
-                <h2 class="es-balance es-spark-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
-                    Where this <span class="es-spark-accent">usually leads.</span>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                    Where this <span class="hp-accent">usually leads.</span>
                 </h2>
             </div>
 
@@ -1513,10 +1256,10 @@
                     ['Recurring events', 'A weekly night is one event with a day-of-week pattern, not fifty rows to import.', marketing_url('/features/recurring-events')],
                     ['Custom fields', 'Add your own fields and the parser will extract them alongside the built-in ones.', marketing_url('/features/custom-fields')],
                 ] as [$nTitle, $nBody, $nHref])
-                    <a href="{{ $nHref }}" class="es-spark-card es-spark-hover group flex h-full flex-col p-7 transition-all duration-200 hover:-translate-y-0.5" data-reveal="panel">
-                        <h3 class="es-spark-ink es-spark-hover-title mb-3 text-lg font-bold transition-colors">{{ $nTitle }}</h3>
-                        <p class="es-spark-muted mb-5 text-sm">{{ $nBody }}</p>
-                        <span class="es-spark-accent mt-auto inline-flex items-center gap-2 text-sm font-semibold transition-all group-hover:gap-3">
+                    <a href="{{ $nHref }}" class="hp-tile hp-lift group flex h-full flex-col p-7 transition-all duration-200 hover:-translate-y-0.5" data-reveal="panel">
+                        <h3 class="hp-ink hp-lift-title mb-3 text-lg font-bold transition-colors">{{ $nTitle }}</h3>
+                        <p class="hp-muted mb-5 text-sm">{{ $nBody }}</p>
+                        <span class="hp-accent mt-auto inline-flex items-center gap-2 text-sm font-semibold transition-all group-hover:gap-3">
                             Read more
                             <svg aria-hidden="true" class="h-4 w-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </span>
@@ -1525,13 +1268,13 @@
             </div>
 
             <div class="mt-8 flex flex-wrap items-center justify-center gap-3" data-reveal>
-                <span class="es-spark-tag me-1">Most used by</span>
+                <span class="hp-label me-1">Most used by</span>
                 @foreach ([['/for-curators', 'Curators'], ['/for-live-concerts', 'Live Concerts'], ['/for-venues', 'Venues']] as [$aHref, $aLabel])
-                    <a href="{{ marketing_url($aHref) }}" class="es-spark-chip es-spark-hover transition-colors">{{ $aLabel }}</a>
+                    <a href="{{ marketing_url($aHref) }}" class="es-spark-chip hp-lift transition-colors">{{ $aLabel }}</a>
                 @endforeach
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-spark-link inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-link inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1549,27 +1292,23 @@
     <section id="faq" class="scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <div class="es-spark-mark mb-6" data-reveal aria-hidden="true">
-                    <span class="es-spark-num">12</span>
-                    <span class="es-spark-arc"></span>
-                </div>
-                <h2 class="es-balance es-spark-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
+                <h2 class="es-balance hp-ink mb-4 text-3xl font-black tracking-tight md:text-4xl" data-reveal style="--reveal-delay: 0.05s;">
                     Frequently asked questions
                 </h2>
-                <p class="es-spark-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.1s;">
                     The ones worth answering precisely, because the vague answers are what waste your afternoon.
                 </p>
             </div>
 
             <div class="space-y-3" data-reveal-group="80">
                 @foreach ($faqs as $faqIndex => $faq)
-                    <details name="faq" class="es-spark-card es-spark-hover group p-6 transition-all duration-200" data-reveal>
-                        <summary class="es-spark-ink flex cursor-pointer items-start gap-3 font-semibold">
+                    <details name="faq" class="hp-tile hp-lift group p-6 transition-all duration-200" data-reveal>
+                        <summary class="hp-ink flex cursor-pointer items-start gap-3 font-semibold">
                             <span class="es-spark-num mt-1 flex-none" aria-hidden="true">{{ str_pad($faqIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="es-spark-hover-title flex-1 transition-colors">{{ $faq['q'] }}</span>
-                            <svg aria-hidden="true" class="es-spark-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                            <span class="hp-lift-title flex-1 transition-colors">{{ $faq['q'] }}</span>
+                            <svg aria-hidden="true" class="hp-muted mt-0.5 h-5 w-5 flex-none transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                         </summary>
-                        <p class="faq-answer es-spark-muted mt-4 leading-relaxed ps-10">{{ $faq['a'] }}</p>
+                        <p class="faq-answer hp-muted mt-4 leading-relaxed ps-10">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1581,25 +1320,25 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-spark-band noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 50% 18%, rgba(29, 78, 216, 0.34), rgba(29, 78, 216, 0) 60%);"></div>
                     <div class="grid-overlay absolute inset-0 opacity-30"></div>
                 </div>
 
                 <div class="relative z-10">
-                    <p class="es-spark-tag mb-4">Free to start</p>
+                    <p class="hp-label mb-4">Free to start</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black tracking-tight text-white md:text-5xl">
-                        Paste the mess. <span class="es-spark-lit">Keep the listing.</span>
+                        Paste the mess. <span class="hp-lit">Keep the listing.</span>
                     </h2>
-                    <p class="es-spark-bmuted mx-auto mb-8 max-w-2xl text-lg sm:text-xl">
+                    <p class="hp-muted mx-auto mb-8 max-w-2xl text-lg sm:text-xl">
                         Parsing and translation are included on the free plan, and Event Schedule takes zero platform fees on ticket sales.
                     </p>
 
                     {{-- The gap one last time, at the smallest scale the page uses:
                          one scrap, one filament, one record. --}}
                     <div class="mx-auto mb-10 flex max-w-xl flex-col items-center justify-center gap-2 sm:flex-row sm:gap-4">
-                        <span class="es-spark-scrap es-spark-term es-spark-mono es-spark-bmuted">a photo on your phone</span>
+                        <span class="es-spark-scrap es-spark-term es-spark-mono hp-muted">a photo on your phone</span>
                         <span class="es-spark-arcv sm:hidden" aria-hidden="true"></span>
                         <span class="es-spark-arc hidden sm:block" aria-hidden="true"></span>
                         <span class="es-spark-rec es-spark-term es-spark-mono text-white">an event on your schedule</span>
@@ -1610,9 +1349,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-schedule" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up') }}" class="es-spark-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
+                        <a href="{{ app_url('/sign_up') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-2xl px-8 py-4 text-lg font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02]">
                             <span class="relative z-10 flex items-center gap-2">
                                 Get started free
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1623,26 +1362,13 @@
                         </a>
                     </div>
 
-                    <p class="es-spark-bmuted mt-6 text-sm">No credit card required</p>
+                    <p class="hp-muted mt-6 text-sm">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Desktop dot nav -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="es-spark-tip pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     {{-- The shared plan band. Every one of these pages states its tiers inline

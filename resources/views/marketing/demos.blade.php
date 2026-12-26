@@ -78,7 +78,7 @@
            forward, as a phone shows it. Under the wall one schedule is opened
            up and its parts are numbered.
 
-           Plain CSS under #hp (the house style, partials/hp-kit) on purpose:
+           Plain CSS under #hp (the house style, daylight-kit.css) on purpose:
            a utility class that is not in the built stylesheet draws nothing.
            Every note here is a Blade comment, so none reaches a visitor.
            ============================================================== --}}
@@ -717,8 +717,8 @@
         @media (min-width: 800px) {
             .ex-ends { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
-        .ex-ends li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; font-size: 0.95rem; line-height: 1.5; color: #c5cde2; }
-        .ex-ends li > b { font-family: var(--hp-mono); font-size: 0.78rem; font-variation-settings: normal; letter-spacing: 0.08em; line-height: 1.9; color: #a9c3ff; }
+        .ex-ends li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; font-size: 0.95rem; line-height: 1.5; color: #eaf0ff; }
+        .ex-ends li > b { font-family: var(--hp-mono); font-size: 0.78rem; font-variation-settings: normal; letter-spacing: 0.08em; line-height: 1.9; color: #fff; }
         .ex-ends strong { display: block; color: #fff; }
         @media (max-width: 479.98px) {
             {{-- Room in the box for a name and its ending on one line. --}}

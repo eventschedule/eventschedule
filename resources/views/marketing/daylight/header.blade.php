@@ -1,6 +1,6 @@
-{{-- The daylight header. The links are the ones marketing/partials/header has, in its order, and so
-     is who sees what: the edge serves one copy to everyone, so the browser picks the signed-in pair
-     from the es_signed_in cookie (MarkSignedIn). $active is the current page's key. --}}
+{{-- The header of every marketing page. Its links are curated by hand. The edge serves one copy to
+     everyone, so the browser picks the signed-in pair from the es_signed_in cookie (MarkSignedIn).
+     $active is the current page's key. --}}
 @php
     $links = [
         'features' => ['Features', '/features'],

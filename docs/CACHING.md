@@ -241,7 +241,7 @@ HIT the origin is never consulted, so the origin's own `no-cache, private` for a
 never gets a chance to apply. A rule without the cookie clauses would serve the guest header to
 signed-in visitors for up to the edge TTL. `session.domain` is `.eventschedule.com`
 (`AppServiceProvider.php`), so the apex really does receive `laravel_session`, and
-`marketing/partials/header.blade.php` really does branch on `@auth`.
+`marketing/daylight/header.blade.php` really does branch on `@auth`.
 That branch only runs on a miss, though. On the live zone the cookie clauses do not work (a request
 carrying `laravel_session` comes back `cf-cache-status: HIT`), so the anonymous copy also carries a
 Dashboard link, and the page shows it instead of Sign In and Get Started when the browser holds the

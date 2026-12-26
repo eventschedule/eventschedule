@@ -1,4 +1,4 @@
-<x-marketing-layout>
+<x-marketing-layout :hp="true">
     <x-slot name="title">Nonprofit Ticket Sales and Free Event Registration</x-slot>
     <x-slot name="description">Nonprofit ticket sales with zero platform fees, and free online event registration for galas, volunteer days and campaigns, on one page supporters follow.</x-slot>
     <x-slot name="breadcrumbTitle">For Nonprofits</x-slot>
@@ -20,72 +20,11 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           For-nonprofits "Where It Goes" styles.
-
-           CONCEPT: a nonprofit's calendar is two calendars. Most of it
-           costs nothing to attend - the volunteer morning, the info
-           session, the clean-up - and the one question is who is coming.
-           Then there is the night that raises money, and there the one
-           question is how much of the ticket reaches the work. The hero
-           answers the second question with a receipt: the ticket, the
-           payment provider's own fee, a platform line that reads 0, and
-           the rest.
-
-           CLAIM DISCIPLINE. Event Schedule sells tickets and takes
-           registrations. It does not process standalone donations, issue
-           tax receipts or keep a donor CRM, and the page says so in its
-           own section rather than letting "fundraising" imply it. No
-           Stripe or PayPal percentage is quoted: the provider sets it.
-           Prices on tickets are Pro (Event::canSellPaidTickets), so the
-           gateways and refunds are presented as Pro too.
-
-           COLOUR: a deep harbour teal, #0f5e5a (hue 177). The nearest
-           siblings are /for-djs (193, sat 82%) and /for-art-galleries
-           (205, sat 23%). Dark accent #7fd3cc. NEVER text-gray-500 on
-           these grounds - use .es-cause-muted.
-           ============================================================== */
-
-        /* --- Ground and ink --- */
-        .es-cause-page { background-color: #f3f6f5; color: #13201f; }
-        .dark .es-cause-page { background-color: #0b1111; color: #e8efee; }
-        .es-cause-ink { color: #13201f; }
-        .dark .es-cause-ink { color: #e8efee; }
-        .es-cause-muted { color: #475654; }
-        .dark .es-cause-muted { color: #9fb0ae; }
-        .es-cause-accent { color: #0f5e5a; }
-        .dark .es-cause-accent { color: #7fd3cc; }
-        .es-cause-lit { color: #7fd3cc; }
-
-        .es-cause-grad {
-            background-image: linear-gradient(100deg, #0f5e5a, #17736d);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .dark .es-cause-grad,
-        .es-cause-band .es-cause-grad {
-            background-image: linear-gradient(100deg, #a6e4de, #7fd3cc);
-        }
-
-        /* --- Surfaces --- */
-        .es-cause-card {
-            background-color: #fbfcfc;
-            border: 1px solid rgba(19, 32, 31, 0.12);
-            border-radius: 0.75rem;
-        }
-        .dark .es-cause-card {
-            background-color: #141b1b;
-            border-color: rgba(232, 239, 238, 0.12);
-        }
         .es-cause-sub {
-            background-color: rgba(15, 94, 90, 0.06);
+            background-color: rgba(31, 80, 220, 0.06);
             border-radius: 0.5rem;
         }
-        .dark .es-cause-sub { background-color: rgba(127, 211, 204, 0.07); }
-        .es-cause-hover { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-        .es-cause-hover:hover { border-color: rgba(15, 94, 90, 0.45); box-shadow: 0 10px 28px -18px rgba(19, 32, 31, 0.5); }
-        .dark .es-cause-hover:hover { border-color: rgba(127, 211, 204, 0.4); box-shadow: 0 10px 28px -18px rgba(0, 0, 0, 0.8); }
+        .dark .es-cause-sub { background-color: rgba(149, 179, 255, 0.07); }
 
         /* --- The receipt -------------------------------------------
            A fixed object: the same paper in both colour modes, so it
@@ -98,10 +37,10 @@
         }
         .es-cause-receipt-muted { color: #4d5a58; }
         .es-cause-receipt-rule { border-top: 1px dashed rgba(27, 35, 34, 0.28); }
-        .es-cause-zero { color: #0f5e5a; }
+        .es-cause-zero { color: #1f50dc; }
         .es-cause-bar { height: 0.7rem; border-radius: 999px; background-color: rgba(27, 35, 34, 0.08); overflow: hidden; display: flex; }
         .es-cause-bar-fee { background-color: #9aa8a6; }
-        .es-cause-bar-cause { background-color: #0f5e5a; }
+        .es-cause-bar-cause { background-color: #1f50dc; }
         .es-cause-num {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
             font-variant-numeric: tabular-nums;
@@ -109,36 +48,7 @@
         .es-cause-cap {
             font-size: 0.62rem;
             font-weight: 800;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
         }
-
-        /* --- Eyebrow, chips, plan tags --- */
-        .es-cause-tag {
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: #0f5e5a;
-        }
-        .dark .es-cause-tag { color: #7fd3cc; }
-        .es-cause-band .es-cause-tag { color: #7fd3cc; }
-
-        .es-cause-chip {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.6rem;
-            height: 2.6rem;
-            border-radius: 999px;
-            border: 1.5px solid #0f5e5a;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 0.8rem;
-            font-weight: 700;
-            color: #0f5e5a;
-        }
-        .dark .es-cause-chip { border-color: #7fd3cc; color: #7fd3cc; }
-        .es-cause-band .es-cause-chip { border-color: #7fd3cc; color: #7fd3cc; }
 
         /* Plan tiers ONLY. */
         .es-cause-plan {
@@ -149,83 +59,24 @@
             padding: 0.1rem 0.5rem;
             font-size: 0.6rem;
             font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
             white-space: nowrap;
         }
         .es-cause-plan-free { border-color: rgba(19, 32, 31, 0.22); color: #475654; }
         .dark .es-cause-plan-free { border-color: rgba(232, 239, 238, 0.26); color: #9fb0ae; }
-        .es-cause-plan-pro { border-color: rgba(15, 94, 90, 0.5); color: #0f5e5a; background: rgba(15, 94, 90, 0.08); }
-        .dark .es-cause-plan-pro { border-color: rgba(127, 211, 204, 0.42); color: #7fd3cc; background: rgba(127, 211, 204, 0.1); }
+        .es-cause-plan-pro { border-color: rgba(31, 80, 220, 0.5); color: #1f50dc; background: rgba(31, 80, 220, 0.08); }
+        .dark .es-cause-plan-pro { border-color: rgba(149, 179, 255, 0.42); color: #95b3ff; background: rgba(149, 179, 255, 0.1); }
         .es-cause-plan-ent { border-color: rgba(19, 32, 31, 0.4); color: #13201f; background: rgba(19, 32, 31, 0.06); }
         .dark .es-cause-plan-ent { border-color: rgba(232, 239, 238, 0.4); color: #e8efee; background: rgba(232, 239, 238, 0.08); }
-
-        /* --- Buttons --- */
-        .es-cause-btn {
-            background-color: #0f5e5a;
-            color: #ffffff;
-            transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .es-cause-btn:hover { background-color: #0a4845; transform: translateY(-1px); box-shadow: 0 14px 28px -16px rgba(15, 94, 90, 0.9); }
         .es-cause-ghost {
             border: 1px solid rgba(19, 32, 31, 0.22);
             color: #13201f;
             transition: border-color 0.2s ease, background-color 0.2s ease;
         }
-        .es-cause-ghost:hover { border-color: rgba(15, 94, 90, 0.5); background-color: rgba(15, 94, 90, 0.06); }
+        .es-cause-ghost:hover { border-color: rgba(31, 80, 220, 0.5); background-color: rgba(31, 80, 220, 0.06); }
         .dark .es-cause-ghost { border-color: rgba(232, 239, 238, 0.24); color: #e8efee; }
-        .dark .es-cause-ghost:hover { border-color: rgba(127, 211, 204, 0.45); background-color: rgba(127, 211, 204, 0.08); }
-
-        /* --- The dark band: identical in both colour modes. --- */
-        .es-cause-band {
-            background-color: #0d1515;
-            background-image:
-                radial-gradient(ellipse 70% 50% at 50% 0%, rgba(15, 94, 90, 0.55), rgba(15, 94, 90, 0) 70%),
-                linear-gradient(180deg, #121c1c, #0d1515);
-        }
-        .es-cause-band .grid-overlay {
-            background-image:
-                linear-gradient(rgba(232, 239, 238, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(232, 239, 238, 0.05) 1px, transparent 1px);
-        }
-        .es-cause-band .animate-shimmer {
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            background-size: 200% 100%;
-        }
-        .es-cause-band .es-claim:focus-within {
-            border-color: rgba(127, 211, 204, 0.75);
-            box-shadow: 0 0 0 4px rgba(127, 211, 204, 0.22);
-        }
+        .dark .es-cause-ghost:hover { border-color: rgba(149, 179, 255, 0.45); background-color: rgba(149, 179, 255, 0.08); }
 
         /* Shared chrome that is hard-coded brand blue. */
-        .es-dot:hover .es-dot-pip { background-color: rgba(15, 94, 90, 0.6); }
-        .dark .es-dot:hover .es-dot-pip { background-color: rgba(127, 211, 204, 0.6); }
-        .es-dot.is-active .es-dot-pip { background: #0f5e5a; }
-        .dark .es-dot.is-active .es-dot-pip { background: #7fd3cc; }
-
-        #es-cause-page a:focus-visible,
-        #es-cause-page summary:focus-visible,
-        #es-cause-page button:focus-visible,
-        #es-cause-page input:focus-visible {
-            outline: 2px solid #0f5e5a;
-            outline-offset: 2px;
-        }
-        .dark #es-cause-page a:focus-visible,
-        .dark #es-cause-page summary:focus-visible,
-        .dark #es-cause-page button:focus-visible,
-        .dark #es-cause-page input:focus-visible {
-            outline-color: #7fd3cc;
-        }
-        .es-cause-band a:focus-visible,
-        .es-cause-band summary:focus-visible,
-        .es-cause-band button:focus-visible,
-        .es-cause-band input:focus-visible {
-            outline-color: #7fd3cc !important;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .es-cause-btn:hover { transform: none; }
-        }
     </style>
 
     @php
@@ -261,52 +112,31 @@
             ],
         ];
 
-        $dotSections = [
-            ['top', 'Where it goes'],
-            ['gala', 'The gala'],
-            ['price', 'Pricing the night'],
-            ['timeline', 'The run-up'],
-            ['free', 'The free half'],
-            ['volunteers', 'Volunteers'],
-            ['supporters', 'Supporters'],
-            ['programs', 'Programs'],
-            ['honest', 'What it is not'],
-            ['who', 'Who it is for'],
-            ['how', 'How it works'],
-            ['faq', 'Questions'],
-            ['claim', 'Get started'],
-        ];
     @endphp
 
-    <div id="es-cause-page" class="es-cause-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- 1. Hero: the receipt                                         -->
     <!-- ============================================================ -->
     <section id="top" class="es-hero noise relative flex min-h-[calc(88svh-4rem)] scroll-mt-24 items-center overflow-hidden pb-16 pt-28">
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div class="es-aurora es-aurora-1" style="background: radial-gradient(circle at 24% 32%, rgba(15, 94, 90, 0.2), rgba(15, 94, 90, 0) 62%); opacity: 0.6;"></div>
-            <div class="es-aurora es-aurora-2" style="background: radial-gradient(circle at 78% 58%, rgba(127, 211, 204, 0.16), rgba(127, 211, 204, 0) 62%); opacity: 0.5;"></div>
-            <div class="grid-pattern absolute inset-0 bg-[size:76px_76px] [mask-image:radial-gradient(ellipse_72%_62%_at_50%_38%,black_22%,transparent_74%)]"></div>
-        </div>
-
         <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
                 <div>
                     <h1 class="es-balance mb-7 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
-                        <x-marketing.hero-eyebrow class="block es-cause-tag es-fade-up es-d-1 mb-5">Nonprofit ticket sales and free registration, without the platform fee</x-marketing.hero-eyebrow>
+                        <x-marketing.hero-eyebrow class="block hp-label es-fade-up es-d-1 mb-5">Nonprofit ticket sales and free registration, without the platform fee</x-marketing.hero-eyebrow>
                         <span class="es-mask"><span class="es-mask-line">The ticket pays for the cause.</span></span>
-                        <span class="es-mask es-mask-2"><span class="es-mask-line">Not for <span class="es-cause-grad">the platform</span>.</span></span>
+                        <span class="es-mask es-mask-2"><span class="es-mask-line">Not for <span class="hp-ink-grad">the platform</span>.</span></span>
                     </h1>
 
-                    <p class="es-cause-muted es-fade-up es-d-2 mb-9 max-w-xl text-lg sm:text-xl">
+                    <p class="hp-muted es-fade-up es-d-2 mb-9 max-w-xl text-lg sm:text-xl">
                         Most of what a nonprofit puts on costs nothing to attend, and the only question is
                         who is coming. Then there is the one night that raises money. Event Schedule runs
                         both from one page, and takes nothing from the ticket.
                     </p>
 
                     <div class="es-fade-up es-d-3 flex flex-col gap-3 sm:flex-row">
-                        <a href="{{ app_url('/sign_up?type=curator') }}" class="es-cause-btn inline-flex items-center justify-center gap-2 rounded-lg px-7 py-4 text-base font-semibold">
+                        <a href="{{ app_url('/sign_up?type=curator') }}" class="hp-cta inline-flex items-center justify-center gap-2 rounded-lg px-7 py-4 text-base font-semibold">
                             Start your schedule
                             <svg aria-hidden="true" class="h-5 w-5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -358,7 +188,7 @@
                         <p class="es-cause-cap es-cause-receipt-muted mt-3">Paid into your own account</p>
                     </div>
 
-                    <p class="es-cause-muted mt-5 text-sm">
+                    <p class="hp-muted mt-5 text-sm">
                         Illustrative amounts. The provider share is set by Stripe or PayPal, not by us.
                     </p>
                 </div>
@@ -373,12 +203,11 @@
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-14 lg:grid-cols-2 lg:gap-16">
                 <div>
-                    <div class="es-cause-chip mb-6" data-reveal aria-hidden="true"><span>01</span></div>
-                    <p class="es-cause-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The gala</p>
-                    <h2 class="es-balance es-cause-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        The night that <span class="es-cause-grad">pays for the year</span>.
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The gala</p>
+                    <h2 class="es-balance hp-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        The night that <span class="hp-ink-grad">pays for the year</span>.
                     </h2>
-                    <p class="es-cause-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         A fundraiser is rarely one price. There is the supporter ticket, the table a local
                         business buys for its staff, and the student rate that keeps the room from being
                         only donors. Each is its own ticket type with its own price and quantity, on one
@@ -393,23 +222,23 @@
                             ['Refunds you can do yourself', 'From the Sales page, back through Stripe, PayPal or Razorpay in full or in part when a guest cannot come.'],
                         ] as [$t, $d])
                             <li class="flex items-start gap-3" data-reveal>
-                                <svg aria-hidden="true" class="es-cause-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span><span class="es-cause-ink font-semibold">{{ $t }}</span> <span class="es-cause-muted">- {{ $d }}</span></span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span><span class="hp-ink font-semibold">{{ $t }}</span> <span class="hp-muted">- {{ $d }}</span></span>
                             </li>
                         @endforeach
                     </ul>
 
                     <p class="mt-7" data-reveal>
                         <span class="es-cause-plan es-cause-plan-pro">Pro plan</span>
-                        <span class="es-cause-muted ml-2 text-sm">A price on a ticket, and everything that moves the money, is Pro. The platform fee is zero on every plan.</span>
+                        <span class="hp-muted ml-2 text-sm">A price on a ticket, and everything that moves the money, is Pro. The platform fee is zero on every plan.</span>
                     </p>
                 </div>
 
                 <div class="es-bento group relative" data-tilt="3" data-reveal="panel">
-                    <div class="es-tilt-inner es-cause-card overflow-hidden p-6 sm:p-7">
+                    <div class="es-tilt-inner hp-tile overflow-hidden p-6 sm:p-7">
                         <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                            <h3 class="es-cause-ink text-lg font-bold">What the gala page carries</h3>
-                            <span class="es-cause-muted es-cause-num text-xs">1 event</span>
+                            <h3 class="hp-ink text-lg font-bold">What the gala page carries</h3>
+                            <span class="hp-muted es-cause-num text-xs">1 event</span>
                         </div>
 
                         <div class="space-y-2.5">
@@ -421,13 +250,13 @@
                                 ['At the door', 'QR scan on any phone'],
                             ] as [$fLabel, $fValue])
                                 <div class="es-cause-sub flex items-baseline justify-between gap-3 p-3.5">
-                                    <span class="es-cause-muted w-24 shrink-0 text-xs uppercase tracking-wider">{{ $fLabel }}</span>
-                                    <span class="es-cause-ink min-w-0 flex-1 truncate text-right text-sm font-semibold">{{ $fValue }}</span>
+                                    <span class="hp-muted w-24 shrink-0 text-xs uppercase tracking-wider">{{ $fLabel }}</span>
+                                    <span class="hp-ink min-w-0 flex-1 truncate text-right text-sm font-semibold">{{ $fValue }}</span>
                                 </div>
                             @endforeach
                         </div>
 
-                        <p class="es-cause-muted mt-5 border-t border-[rgba(19,32,31,0.1)] pt-4 text-xs dark:border-[rgba(232,239,238,0.12)]">
+                        <p class="hp-muted mt-5 border-t border-[rgba(19,32,31,0.1)] pt-4 text-xs dark:border-[rgba(232,239,238,0.12)]">
                             Scanning tickets at the door works on every plan. The live check-in dashboard,
                             with a running count by ticket type, is Pro.
                         </p>
@@ -466,12 +295,11 @@
     <section id="price" class="scroll-mt-24 border-t border-[rgba(19,32,31,0.1)] py-20 dark:border-[rgba(232,239,238,0.1)] lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-cause-chip mb-6" data-reveal aria-hidden="true"><span>02</span></div>
-                <p class="es-cause-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Pricing the night</p>
-                <h2 class="es-balance es-cause-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Start from the goal, <span class="es-cause-grad">not the ticket price</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Pricing the night</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Start from the goal, <span class="hp-ink-grad">not the ticket price</span>.
                 </h2>
-                <p class="es-cause-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Most galas price the ticket by what last year charged, then hope. Work the other way:
                     agree what the night must raise after costs, find out what the room costs per head,
                     and you will see quickly that the tickets pay for the evening and the evening pays for
@@ -480,31 +308,31 @@
             </div>
 
             <div class="grid gap-4 lg:grid-cols-5">
-                <div class="es-cause-card flex flex-col p-6 sm:p-7 lg:col-span-3" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-6 sm:p-7 lg:col-span-3" data-reveal="panel">
                     <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 class="es-cause-ink text-lg font-bold">A dinner for 200 that must raise 20,000</h3>
-                        <span class="es-cause-muted es-cause-num text-xs">worked example</span>
+                        <h3 class="hp-ink text-lg font-bold">A dinner for 200 that must raise 20,000</h3>
+                        <span class="hp-muted es-cause-num text-xs">worked example</span>
                     </div>
                     <div class="space-y-2.5">
                         @foreach ($galaMath as [$mLabel, $mNote, $mAmount])
                             <div class="es-cause-sub flex items-baseline justify-between gap-4 p-3.5">
                                 <div class="min-w-0 flex-1">
-                                    <p class="es-cause-ink text-sm font-semibold">{{ $mLabel }}</p>
-                                    <p class="es-cause-muted mt-0.5 text-xs">{{ $mNote }}</p>
+                                    <p class="hp-ink text-sm font-semibold">{{ $mLabel }}</p>
+                                    <p class="hp-muted mt-0.5 text-xs">{{ $mNote }}</p>
                                 </div>
-                                <span class="es-cause-num es-cause-ink shrink-0 text-sm font-bold">{{ $mAmount }}</span>
+                                <span class="es-cause-num hp-ink shrink-0 text-sm font-bold">{{ $mAmount }}</span>
                             </div>
                         @endforeach
                     </div>
-                    <p class="es-cause-muted mt-auto border-t border-[rgba(19,32,31,0.1)] pt-4 text-sm dark:border-[rgba(232,239,238,0.12)]">
+                    <p class="hp-muted mt-auto border-t border-[rgba(19,32,31,0.1)] pt-4 text-sm dark:border-[rgba(232,239,238,0.12)]">
                         Illustrative amounts, before your payment provider's fee. The money comes in at
                         35,000 and the night costs 15,000, so it costs 0.43 to raise each 1. That ratio is
                         the number to compare from one year to the next.
                     </p>
                 </div>
 
-                <div class="es-cause-card flex flex-col p-6 sm:p-7 lg:col-span-2" data-reveal="panel">
-                    <h3 class="es-cause-ink text-lg font-bold">Setting the ladder</h3>
+                <div class="hp-tile flex flex-col p-6 sm:p-7 lg:col-span-2" data-reveal="panel">
+                    <h3 class="hp-ink text-lg font-bold">Setting the ladder</h3>
                     <ul class="mt-4 space-y-3">
                         @foreach ([
                             'Start the supporter ticket at about one and a half times the cost per head. Here, 60 a head becomes 90 or a little more; this example uses 95.',
@@ -514,33 +342,33 @@
                             'Ask for the rest separately. On Pro, a donation added at checkout sits on top of the ticket and no promo code ever discounts it.',
                         ] as $point)
                             <li class="flex items-start gap-3">
-                                <svg aria-hidden="true" class="es-cause-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span class="es-cause-muted text-sm">{{ $point }}</span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span class="hp-muted text-sm">{{ $point }}</span>
                             </li>
                         @endforeach
                     </ul>
                     <p class="mt-auto pt-5">
                         <span class="es-cause-plan es-cause-plan-free">Free plan</span>
-                        <span class="es-cause-muted ml-1 text-xs">volume discounts, descriptions, sales dates</span>
+                        <span class="hp-muted ml-1 text-xs">volume discounts, descriptions, sales dates</span>
                     </p>
                     <p class="mt-2">
                         <span class="es-cause-plan es-cause-plan-pro">Pro plan</span>
-                        <span class="es-cause-muted ml-1 text-xs">prices, donations, add-ons, promo codes</span>
+                        <span class="hp-muted ml-1 text-xs">prices, donations, add-ons, promo codes</span>
                     </p>
                 </div>
             </div>
 
-            <h3 class="es-cause-ink mb-5 mt-14 text-center text-xl font-bold" data-reveal>Four pricing mistakes that cost a gala money</h3>
+            <h3 class="hp-ink mb-5 mt-14 text-center text-xl font-bold" data-reveal>Four pricing mistakes that cost a gala money</h3>
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="90">
                 @foreach ($galaMistakes as [$t, $d])
-                    <div class="es-cause-card es-cause-hover flex flex-col p-6" data-reveal>
-                        <h4 class="es-cause-ink text-base font-bold">{{ $t }}</h4>
-                        <p class="es-cause-muted mt-2 text-sm">{{ $d }}</p>
+                    <div class="hp-tile hp-lift flex flex-col p-6" data-reveal>
+                        <h4 class="hp-ink text-base font-bold">{{ $t }}</h4>
+                        <p class="hp-muted mt-2 text-sm">{{ $d }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <p class="es-cause-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 How the donation step looks to a buyer, and which payment providers take it, is in the
                 <x-link href="{{ marketing_url('/docs/tickets') }}#donations">tickets guide</x-link>.
                 Volume discounts are set on the ticket type, described under
@@ -574,12 +402,11 @@
     <section id="timeline" class="scroll-mt-24 border-t border-[rgba(19,32,31,0.1)] py-20 dark:border-[rgba(232,239,238,0.1)] lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-cause-chip mb-6" data-reveal aria-hidden="true"><span>03</span></div>
-                <p class="es-cause-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The run-up</p>
-                <h2 class="es-balance es-cause-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Twelve weeks to the night, <span class="es-cause-grad">one morning after</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The run-up</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Twelve weeks to the night, <span class="hp-ink-grad">one morning after</span>.
                 </h2>
-                <p class="es-cause-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     A fundraiser run by a small staff and a committee of volunteers goes wrong in the
                     same places every year: tickets that open too late, a caterer given a guess, and a
                     board report written from memory. This is the order that avoids all three.
@@ -588,31 +415,31 @@
 
             <ol class="grid gap-4 md:grid-cols-2" data-reveal-group="70">
                 @foreach ($galaRunUp as [$when, $t, $d])
-                    <li class="es-cause-card flex gap-4 p-6" data-reveal="panel">
-                        <span class="es-cause-cap es-cause-accent w-20 shrink-0 pt-1">{{ $when }}</span>
+                    <li class="hp-tile flex gap-4 p-6" data-reveal="panel">
+                        <span class="es-cause-cap hp-accent w-20 shrink-0 pt-1">{{ $when }}</span>
                         <div>
-                            <h3 class="es-cause-ink text-base font-bold">{{ $t }}</h3>
-                            <p class="es-cause-muted mt-1.5 text-sm">{{ $d }}</p>
+                            <h3 class="hp-ink text-base font-bold">{{ $t }}</h3>
+                            <p class="hp-muted mt-1.5 text-sm">{{ $d }}</p>
                         </div>
                     </li>
                 @endforeach
             </ol>
 
-            <div class="es-cause-card mt-10 p-6 sm:p-8" data-reveal="panel">
+            <div class="hp-tile mt-10 p-6 sm:p-8" data-reveal="panel">
                 <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 class="es-cause-ink text-lg font-bold">Five questions the board will ask, and where each answer is</h3>
+                    <h3 class="hp-ink text-lg font-bold">Five questions the board will ask, and where each answer is</h3>
                     <span class="es-cause-plan es-cause-plan-free">Analytics on every plan</span>
                 </div>
                 <div class="grid gap-3 md:grid-cols-2">
                     @foreach ($boardReport as [$q, $a])
                         <div class="es-cause-sub p-4">
-                            <p class="es-cause-ink text-sm font-semibold">{{ $q }}</p>
-                            <p class="es-cause-muted mt-1 text-sm">{{ $a }}</p>
+                            <p class="hp-ink text-sm font-semibold">{{ $q }}</p>
+                            <p class="hp-muted mt-1 text-sm">{{ $a }}</p>
                         </div>
                     @endforeach
                     <div class="es-cause-sub p-4">
-                        <p class="es-cause-ink text-sm font-semibold">Read the guide</p>
-                        <p class="es-cause-muted mt-1 text-sm">
+                        <p class="hp-ink text-sm font-semibold">Read the guide</p>
+                        <p class="hp-muted mt-1 text-sm">
                             What each figure counts, and what it leaves out, is set out in the
                             <x-link href="{{ marketing_url('/docs/analytics') }}">analytics guide</x-link>.
                         </p>
@@ -628,12 +455,11 @@
     <section id="free" class="scroll-mt-24 border-t border-[rgba(19,32,31,0.1)] py-20 dark:border-[rgba(232,239,238,0.1)] lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-cause-chip mb-6" data-reveal aria-hidden="true"><span>04</span></div>
-                <p class="es-cause-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">The free half</p>
-                <h2 class="es-balance es-cause-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Most of your calendar <span class="es-cause-grad">costs nothing to attend</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">The free half</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Most of your calendar <span class="hp-ink-grad">costs nothing to attend</span>.
                 </h2>
-                <p class="es-cause-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The Saturday clean-up, the new-volunteer induction, the info evening for families
                     who might use the service. Nobody pays, and you still need to know who is coming
                     before you buy the sandwiches.
@@ -649,15 +475,15 @@
                     ['A QR code at the door', 'Every registration carries one, and scanning it at the door works on any phone and on every plan.'],
                     ['Online sessions too', 'Paste the join link into an online event. It is printed on the registration, while the public page shows only where it is hosted.'],
                 ] as [$t, $d])
-                    <div class="es-cause-card es-cause-hover flex flex-col p-6" data-reveal>
-                        <h3 class="es-cause-ink text-lg font-bold">{{ $t }}</h3>
-                        <p class="es-cause-muted mt-2 text-sm">{{ $d }}</p>
+                    <div class="hp-tile hp-lift flex flex-col p-6" data-reveal>
+                        <h3 class="hp-ink text-lg font-bold">{{ $t }}</h3>
+                        <p class="hp-muted mt-2 text-sm">{{ $d }}</p>
                         <p class="mt-auto pt-5"><span class="es-cause-plan es-cause-plan-free">Free plan</span></p>
                     </div>
                 @endforeach
             </div>
 
-            <p class="es-cause-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
+            <p class="hp-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
                 Free registration is unlimited on every plan and never counts against anything. A
                 volunteer program can run for years without the question of a subscription coming up.
             </p>
@@ -686,12 +512,11 @@
     <section id="volunteers" class="scroll-mt-24 border-t border-[rgba(19,32,31,0.1)] py-20 dark:border-[rgba(232,239,238,0.1)] lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-cause-chip mb-6" data-reveal aria-hidden="true"><span>05</span></div>
-                <p class="es-cause-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Volunteers</p>
-                <h2 class="es-balance es-cause-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Sign-ups here. <span class="es-cause-grad">The rota stays with you</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Volunteers</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Sign-ups here. <span class="hp-ink-grad">The rota stays with you</span>.
                 </h2>
-                <p class="es-cause-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     Event Schedule is not volunteer management software, and it is better to know that
                     before the first shift. What it does well is the part volunteers see: a public list of
                     dates, a place they can claim, an email that tells them where to go, and a reminder
@@ -701,40 +526,40 @@
 
             <div class="grid gap-4 md:grid-cols-3" data-reveal-group="90">
                 @foreach ($volunteerWorks as [$t, $d])
-                    <div class="es-cause-card es-cause-hover flex flex-col p-6" data-reveal>
-                        <h3 class="es-cause-ink text-lg font-bold">{{ $t }}</h3>
-                        <p class="es-cause-muted mt-2 text-sm">{{ $d }}</p>
+                    <div class="hp-tile hp-lift flex flex-col p-6" data-reveal>
+                        <h3 class="hp-ink text-lg font-bold">{{ $t }}</h3>
+                        <p class="hp-muted mt-2 text-sm">{{ $d }}</p>
                         <p class="mt-auto pt-5"><span class="es-cause-plan es-cause-plan-free">Free plan</span></p>
                     </div>
                 @endforeach
             </div>
 
             <div class="mt-10 grid gap-4 lg:grid-cols-2">
-                <div class="es-cause-card flex flex-col p-6 sm:p-7" data-reveal="panel">
-                    <p class="es-cause-cap es-cause-muted">Keep in your own volunteer tool</p>
+                <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal="panel">
+                    <p class="es-cause-cap hp-muted">Keep in your own volunteer tool</p>
                     <ul class="mt-4 space-y-3">
                         @foreach ($volunteerElsewhere as $point)
                             <li class="flex items-start gap-3">
-                                <svg aria-hidden="true" class="es-cause-muted mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                                <span class="es-cause-ink text-sm">{{ $point }}</span>
+                                <svg aria-hidden="true" class="hp-muted mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                                <span class="hp-ink text-sm">{{ $point }}</span>
                             </li>
                         @endforeach
                     </ul>
-                    <p class="es-cause-muted mt-auto pt-5 text-sm">
+                    <p class="hp-muted mt-auto pt-5 text-sm">
                         A spreadsheet is often enough for these. The registration list on the Sales page
                         gives it the names to start from.
                     </p>
                 </div>
 
-                <div class="es-cause-card flex flex-col p-6 sm:p-7" data-reveal="panel">
-                    <p class="es-cause-cap es-cause-accent">How many places to open</p>
-                    <p class="es-cause-muted mt-4 text-sm">
+                <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal="panel">
+                    <p class="es-cause-cap hp-accent">How many places to open</p>
+                    <p class="hp-muted mt-4 text-sm">
                         Some people who sign up for an unpaid shift will not come, and nothing is lost to
                         them by staying home. Count your own: compare the names on the list with the faces
                         at the last three shifts. If 12 of every 15 turn up and the job needs 12, open 15
                         places, not 12, and let the waiting list cover the rest.
                     </p>
-                    <p class="es-cause-muted mt-3 text-sm">
+                    <p class="hp-muted mt-3 text-sm">
                         On a sold-out ticket type the waiting list is a Pro feature. On a full free
                         registration it is free, which is one more reason to use registration for a shift
                         with one job.
@@ -755,10 +580,10 @@
             <div class="grid items-center gap-14 lg:grid-cols-2 lg:gap-16">
                 <div class="order-2 lg:order-1">
                     <div class="es-bento group relative" data-tilt="3" data-reveal="panel">
-                        <div class="es-tilt-inner es-cause-card overflow-hidden p-6 sm:p-7">
+                        <div class="es-tilt-inner hp-tile overflow-hidden p-6 sm:p-7">
                             <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                                <h3 class="es-cause-ink text-lg font-bold">Newsletter allowance</h3>
-                                <span class="es-cause-muted es-cause-num text-xs">emails a month</span>
+                                <h3 class="hp-ink text-lg font-bold">Newsletter allowance</h3>
+                                <span class="hp-muted es-cause-num text-xs">emails a month</span>
                             </div>
 
                             <div class="space-y-2.5">
@@ -769,13 +594,13 @@
                                     ['Your own email settings, or selfhosted', 'No limit'],
                                 ] as [$pName, $pAllow])
                                     <div class="es-cause-sub flex items-baseline justify-between gap-3 p-3.5">
-                                        <span class="es-cause-ink min-w-0 flex-1 text-sm font-semibold">{{ $pName }}</span>
-                                        <span class="es-cause-muted es-cause-num shrink-0 text-xs">{{ $pAllow }}</span>
+                                        <span class="hp-ink min-w-0 flex-1 text-sm font-semibold">{{ $pName }}</span>
+                                        <span class="hp-muted es-cause-num shrink-0 text-xs">{{ $pAllow }}</span>
                                     </div>
                                 @endforeach
                             </div>
 
-                            <p class="es-cause-muted mt-5 border-t border-[rgba(19,32,31,0.1)] pt-4 text-xs dark:border-[rgba(232,239,238,0.12)]">
+                            <p class="hp-muted mt-5 border-t border-[rgba(19,32,31,0.1)] pt-4 text-xs dark:border-[rgba(232,239,238,0.12)]">
                                 The count is per recipient, not per send. One appeal to 300 supporters uses 300,
                                 which is three months of Pro. The digest of new events does not count at all.
                             </p>
@@ -787,12 +612,11 @@
                 </div>
 
                 <div class="order-1 lg:order-2">
-                    <div class="es-cause-chip mb-6" data-reveal aria-hidden="true"><span>06</span></div>
-                    <p class="es-cause-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Supporters</p>
-                    <h2 class="es-balance es-cause-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        A list that is <span class="es-cause-grad">yours to keep</span>.
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Supporters</p>
+                    <h2 class="es-balance hp-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        A list that is <span class="hp-ink-grad">yours to keep</span>.
                     </h2>
-                    <p class="es-cause-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-8 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         Social posts reach whoever the feed decides. The people who leave their email on
                         your page reach you, and you reach them, without anything in between.
                     </p>
@@ -804,9 +628,9 @@
                             ['Tell me when tickets go on sale', 'Switch on the "Notify me" card and people can leave an address on a gala announced months ahead. They hear when tickets open, if it is cancelled, and shortly before it starts.'],
                             ['Or no email at all', 'Anyone can subscribe to your live calendar feed, and every new volunteer day and event appears in their own calendar.'],
                         ] as [$t, $d])
-                            <div class="es-cause-card es-cause-hover p-4" data-reveal>
-                                <p class="es-cause-ink text-sm font-bold">{{ $t }}</p>
-                                <p class="es-cause-muted mt-1 text-sm">{{ $d }}</p>
+                            <div class="hp-tile hp-lift p-4" data-reveal>
+                                <p class="hp-ink text-sm font-bold">{{ $t }}</p>
+                                <p class="hp-muted mt-1 text-sm">{{ $d }}</p>
                             </div>
                         @endforeach
                     </div>
@@ -821,12 +645,11 @@
     <section id="programs" class="scroll-mt-24 border-t border-[rgba(19,32,31,0.1)] py-20 dark:border-[rgba(232,239,238,0.1)] lg:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-cause-chip mb-6" data-reveal aria-hidden="true"><span>07</span></div>
-                <p class="es-cause-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Programs</p>
-                <h2 class="es-balance es-cause-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    One organization, <span class="es-cause-grad">many front doors</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Programs</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    One organization, <span class="hp-ink-grad">many front doors</span>.
                 </h2>
-                <p class="es-cause-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
+                <p class="hp-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     The youth program does not want the trustees' AGM on its page, and the north chapter
                     does not care about the south chapter's quiz night. Split them, and keep one calendar
                     for everyone who wants the lot.
@@ -834,12 +657,12 @@
             </div>
 
             <div class="grid gap-4 lg:grid-cols-2">
-                <div class="es-cause-card flex flex-col p-6 sm:p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal="panel">
                     <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 class="es-cause-ink text-lg font-bold">Sub-schedules and the website</h3>
+                        <h3 class="hp-ink text-lg font-bold">Sub-schedules and the website</h3>
                         <span class="es-cause-plan es-cause-plan-free">Free plan</span>
                     </div>
-                    <p class="es-cause-muted mb-5 text-sm">Structure that costs nothing.</p>
+                    <p class="hp-muted mb-5 text-sm">Structure that costs nothing.</p>
                     <ul class="space-y-3">
                         @foreach ([
                             'A sub-schedule for each program, chapter or campaign, each with its own link to share.',
@@ -848,19 +671,19 @@
                             'Draft events that stay members-only until the date is confirmed with the venue.',
                         ] as $point)
                             <li class="flex items-start gap-3">
-                                <svg aria-hidden="true" class="es-cause-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span class="es-cause-muted text-sm">{{ $point }}</span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span class="hp-muted text-sm">{{ $point }}</span>
                             </li>
                         @endforeach
                     </ul>
                 </div>
 
-                <div class="es-cause-card flex flex-col p-6 sm:p-7" data-reveal="panel">
+                <div class="hp-tile flex flex-col p-6 sm:p-7" data-reveal="panel">
                     <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 class="es-cause-ink text-lg font-bold">Sponsors, feedback and the team</h3>
+                        <h3 class="hp-ink text-lg font-bold">Sponsors, feedback and the team</h3>
                         <span class="es-cause-plan es-cause-plan-pro">Pro plan</span>
                     </div>
-                    <p class="es-cause-muted mb-5 text-sm">For the organization that reports back to funders.</p>
+                    <p class="hp-muted mb-5 text-sm">For the organization that reports back to funders.</p>
                     <ul class="space-y-3">
                         @foreach ([
                             'Sponsor and partner logos on the schedule page, in tiers, so the headline sponsor gets the headline spot.',
@@ -869,12 +692,12 @@
                             'More than one colleague managing the schedule is Enterprise, with admins who see sales and viewers who scan at the door.',
                         ] as $point)
                             <li class="flex items-start gap-3">
-                                <svg aria-hidden="true" class="es-cause-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                <span class="es-cause-muted text-sm">{{ $point }}</span>
+                                <svg aria-hidden="true" class="hp-accent mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                <span class="hp-muted text-sm">{{ $point }}</span>
                             </li>
                         @endforeach
                     </ul>
-                    <p class="mt-auto pt-5"><span class="es-cause-plan es-cause-plan-ent">Enterprise</span> <span class="es-cause-muted ml-1 text-xs">for extra team members</span></p>
+                    <p class="mt-auto pt-5"><span class="es-cause-plan es-cause-plan-ent">Enterprise</span> <span class="hp-muted ml-1 text-xs">for extra team members</span></p>
                 </div>
             </div>
         </div>
@@ -887,18 +710,17 @@
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-start gap-14 lg:grid-cols-2 lg:gap-16">
                 <div>
-                    <div class="es-cause-chip mb-6" data-reveal aria-hidden="true"><span>08</span></div>
-                    <p class="es-cause-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What it is not</p>
-                    <h2 class="es-balance es-cause-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        An events tool, <span class="es-cause-grad">not a donor database</span>.
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">What it is not</p>
+                    <h2 class="es-balance hp-ink mb-6 text-3xl font-black leading-tight tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                        An events tool, <span class="hp-ink-grad">not a donor database</span>.
                     </h2>
-                    <p class="es-cause-muted mb-6 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
+                    <p class="hp-muted mb-6 max-w-xl text-lg leading-relaxed" data-reveal style="--reveal-delay: 0.15s;">
                         Better to say it here than after you have moved the gala over. Event Schedule sells
                         tickets, takes registrations and, on Pro, a donation added at checkout. It does not process standalone donations, issue tax
                         receipts or keep a CRM of giving history. Keep the tools you use for those, and link
                         to your donation page from the event description.
                     </p>
-                    <p class="es-cause-muted max-w-xl text-base leading-relaxed" data-reveal>
+                    <p class="hp-muted max-w-xl text-base leading-relaxed" data-reveal>
                         If you are weighing it against a platform built for nonprofit ticketing, the
                         side-by-side pages set out the differences: see the
                         <x-link href="{{ marketing_url('/humanitix-alternative') }}">Humanitix comparison</x-link>,
@@ -914,15 +736,15 @@
                         ['Does not', 'Take a donation that is not attached to a ticket.'],
                         ['Does not', 'Issue tax receipts or track giving history.'],
                     ] as [$kind, $text])
-                        <div class="es-cause-card flex flex-col p-5" data-reveal>
-                            <p @class(['es-cause-cap', 'es-cause-accent' => $kind === 'Does', 'es-cause-muted' => $kind !== 'Does'])>{{ $kind }}</p>
-                            <p class="es-cause-ink mt-2 text-sm font-semibold">{{ $text }}</p>
+                        <div class="hp-tile flex flex-col p-5" data-reveal>
+                            <p @class(['es-cause-cap', 'hp-accent' => $kind === 'Does', 'hp-muted' => $kind !== 'Does'])>{{ $kind }}</p>
+                            <p class="hp-ink mt-2 text-sm font-semibold">{{ $text }}</p>
                         </div>
                     @endforeach
 
-                    <div class="es-cause-card flex flex-col p-5 sm:col-span-2" data-reveal>
-                        <p class="es-cause-cap es-cause-accent">Your data, your server</p>
-                        <p class="es-cause-muted mt-2 text-sm">
+                    <div class="hp-tile flex flex-col p-5 sm:col-span-2" data-reveal>
+                        <p class="es-cause-cap hp-accent">Your data, your server</p>
+                        <p class="hp-muted mt-2 text-sm">
                             Event Schedule is open source. An organization with a data-protection policy that
                             keeps personal data in-house can
                             <x-link href="{{ marketing_url('/selfhost') }}">selfhost the whole platform</x-link>,
@@ -941,10 +763,9 @@
     <section id="who" class="scroll-mt-24 border-t border-[rgba(19,32,31,0.1)] py-20 dark:border-[rgba(232,239,238,0.1)] lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-cause-chip mb-6" data-reveal aria-hidden="true"><span>09</span></div>
-                <p class="es-cause-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Who it is for</p>
-                <h2 class="es-balance es-cause-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Any group that <span class="es-cause-grad">runs on goodwill</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Who it is for</p>
+                <h2 class="es-balance hp-ink mb-5 text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Any group that <span class="hp-ink-grad">runs on goodwill</span>.
                 </h2>
             </div>
 
@@ -1008,17 +829,16 @@
     <!-- 8. How it works (10, dark band)                              -->
     <!-- ============================================================ -->
     <section id="how" class="relative scroll-mt-24 px-2 py-14 sm:px-4 lg:py-20">
-        <div class="es-cause-band noise relative overflow-hidden rounded-[2rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
+        <div class="hp-night noise relative overflow-hidden rounded-[2rem] border border-white/[0.06] px-4 py-16 sm:px-6 lg:px-8 lg:py-20 2xl:mx-auto 2xl:max-w-[100rem]">
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="grid-overlay absolute inset-0 opacity-20"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-5xl">
                 <div class="mx-auto mb-14 max-w-3xl text-center">
-                    <div class="es-cause-chip mb-6" data-reveal aria-hidden="true"><span>10</span></div>
-                    <p class="es-cause-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">How it works</p>
+                    <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">How it works</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Set up in an afternoon, <span class="es-cause-grad">run all year</span>.
+                        Set up in an afternoon, <span class="hp-ink-grad">run all year</span>.
                     </h2>
                 </div>
 
@@ -1029,7 +849,7 @@
                         ['03', 'Sell the gala', 'On Pro, ticket types and prices paid into your own account, with nothing taken by the platform.'],
                     ] as [$n, $t, $d])
                         <div class="rounded-lg border border-white/10 bg-white/[0.05] p-7 backdrop-blur-sm" data-reveal="panel">
-                            <p class="es-cause-lit es-cause-num mb-3 text-sm font-bold">{{ $n }}</p>
+                            <p class="hp-lit es-cause-num mb-3 text-sm font-bold">{{ $n }}</p>
                             <h3 class="mb-2 text-lg font-bold text-white">{{ $t }}</h3>
                             <p class="text-sm text-gray-400">{{ $d }}</p>
                         </div>
@@ -1044,7 +864,7 @@
     <!-- ============================================================ -->
     <section class="scroll-mt-24 border-t border-[rgba(19,32,31,0.1)] py-20 dark:border-[rgba(232,239,238,0.1)]">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-cause-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Key features</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Key features</h2>
             <div class="space-y-3" data-reveal-group="70">
                 <div data-reveal>
                     <x-feature-link-card name="Ticketing" description="Gala ticket types, QR check-in and zero platform fees, with prices on the Pro plan" :url="marketing_url('/features/ticketing')" icon-color="amber">
@@ -1073,7 +893,7 @@
                 </div>
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/features') }}" class="es-cause-accent inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/features') }}" class="hp-accent inline-flex items-center font-medium hover:underline">
                     See all features
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1090,7 +910,7 @@
     <!-- ============================================================ -->
     <section class="border-t border-[rgba(19,32,31,0.1)] py-16 dark:border-[rgba(232,239,238,0.1)]">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 class="es-cause-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
+            <h2 class="hp-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Related pages</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" data-reveal-group="70">
                 @foreach ([
                     ['/for-churches', 'Churches'],
@@ -1098,19 +918,19 @@
                     ['/for-festivals', 'Festivals'],
                     ['/for-libraries', 'Libraries'],
                 ] as [$relHref, $relName])
-                    <a href="{{ marketing_url($relHref) }}" data-reveal class="es-cause-card es-cause-hover group flex items-center justify-between p-5">
+                    <a href="{{ marketing_url($relHref) }}" data-reveal class="hp-tile hp-lift group flex items-center justify-between p-5">
                         <div>
-                            <div class="es-cause-muted text-sm">Event Schedule for</div>
-                            <div class="es-cause-ink text-lg font-semibold">{{ $relName }}</div>
+                            <div class="hp-muted text-sm">Event Schedule for</div>
+                            <div class="hp-ink text-lg font-semibold">{{ $relName }}</div>
                         </div>
-                        <svg aria-hidden="true" class="es-cause-accent h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg aria-hidden="true" class="hp-accent h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                         </svg>
                     </a>
                 @endforeach
             </div>
             <div class="mt-6 text-center">
-                <a href="{{ marketing_url('/use-cases') }}" class="es-cause-accent inline-flex items-center font-medium hover:underline">
+                <a href="{{ marketing_url('/use-cases') }}" class="hp-accent inline-flex items-center font-medium hover:underline">
                     See all use cases
                     <svg aria-hidden="true" class="ml-1 h-4 w-4 rtl:ml-0 rtl:mr-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1128,23 +948,22 @@
     <section id="faq" class="scroll-mt-24 border-t border-[rgba(19,32,31,0.1)] py-20 dark:border-[rgba(232,239,238,0.1)] lg:py-28">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-14 max-w-3xl text-center">
-                <div class="es-cause-chip mb-6" data-reveal aria-hidden="true"><span>11</span></div>
-                <p class="es-cause-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">Questions</p>
-                <h2 class="es-balance es-cause-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
-                    Asked at <span class="es-cause-grad">the board meeting</span>.
+                <p class="hp-label mb-4" data-reveal style="--reveal-delay: 0.05s;">Questions</p>
+                <h2 class="es-balance hp-ink text-3xl font-black tracking-tight md:text-5xl" data-reveal style="--reveal-delay: 0.1s;">
+                    Asked at <span class="hp-ink-grad">the board meeting</span>.
                 </h2>
             </div>
 
             <div class="space-y-4" data-reveal-group="80">
                 @foreach ($faqs as $faq)
-                    <details name="faq" data-reveal class="es-cause-card group/faq overflow-hidden">
+                    <details name="faq" data-reveal class="hp-tile group/faq overflow-hidden">
                         <summary class="flex cursor-pointer items-center justify-between gap-4 p-6">
-                            <h3 class="es-cause-ink text-lg font-semibold">{{ $faq['q'] }}</h3>
-                            <svg aria-hidden="true" class="es-cause-muted h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <h3 class="hp-ink text-lg font-semibold">{{ $faq['q'] }}</h3>
+                            <svg aria-hidden="true" class="hp-muted h-5 w-5 shrink-0 transition-transform duration-300 group-open/faq:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                             </svg>
                         </summary>
-                        <p class="es-cause-muted faq-answer px-6 pb-6">{{ $faq['a'] }}</p>
+                        <p class="hp-muted faq-answer px-6 pb-6">{{ $faq['a'] }}</p>
                     </details>
                 @endforeach
             </div>
@@ -1158,17 +977,17 @@
     <!-- ============================================================ -->
     <section id="claim" class="relative scroll-mt-24 px-2 py-16 sm:px-4 lg:py-24">
         <div class="mx-auto max-w-6xl">
-            <div class="es-cause-band noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
+            <div class="hp-night hp-last noise relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-2xl sm:px-12 lg:py-24" data-confetti data-reveal="panel">
                 <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                     <div class="grid-overlay absolute inset-0 opacity-25"></div>
                 </div>
 
                 <div class="relative z-10">
-                    <p class="es-cause-tag mb-6">Free forever</p>
+                    <p class="hp-label mb-6">Free forever</p>
                     <h2 class="es-balance mx-auto mb-6 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white md:text-5xl">
-                        Keep every ticket <span class="es-cause-grad">working for the cause</span>.
+                        Keep every ticket <span class="hp-ink-grad">working for the cause</span>.
                     </h2>
-                    <p class="mx-auto mb-10 max-w-xl text-lg text-gray-300 sm:text-xl">
+                    <p class="mx-auto mb-10 max-w-xl text-lg hp-muted sm:text-xl">
                         Volunteer days, info sessions and a page supporters follow cost nothing. Putting a
                         price on the gala ticket is the part that needs Pro.
                     </p>
@@ -1178,9 +997,9 @@
                         <div dir="ltr" class="es-claim flex min-w-0 flex-1 items-center rounded-lg border border-white/15 bg-white/[0.07] px-5 py-4 backdrop-blur-md transition-all">
                             <input id="es-claim-input" type="text" placeholder="your-cause" autocomplete="off" spellcheck="false" maxlength="30"
                                 class="min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-mono text-sm font-semibold text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-base">
-                            <span class="shrink-0 select-none font-mono text-sm text-gray-400 sm:text-base">.eventschedule.com</span>
+                            <span class="shrink-0 select-none font-mono text-sm hp-muted sm:text-base">.eventschedule.com</span>
                         </div>
-                        <a href="{{ app_url('/sign_up?type=curator') }}" class="es-cause-btn group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg px-8 py-4 text-lg font-semibold">
+                        <a href="{{ app_url('/sign_up?type=curator') }}" class="hp-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg px-8 py-4 text-lg font-semibold">
                             <span class="relative z-10 flex items-center gap-2">
                                 Start your schedule
                                 <svg aria-hidden="true" class="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1191,26 +1010,13 @@
                         </a>
                     </div>
 
-                    <p class="mt-6 text-sm text-gray-400">No credit card required</p>
+                    <p class="mt-6 text-sm hp-muted">No credit card required</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Section dot navigation -->
-    <nav class="es-dotnav fixed top-1/2 z-40 hidden -translate-y-1/2 lg:block ltr:right-5 rtl:left-5" aria-label="Page sections">
-        <ul class="glass flex flex-col items-center gap-1.5 rounded-full px-2 py-3">
-            @foreach ($dotSections as [$sectionId, $sectionLabel])
-                <li class="relative">
-                    <a href="#{{ $sectionId }}" class="es-dot group block rounded-full" aria-label="{{ $sectionLabel }}">
-                        <span class="es-dot-pip block h-2 w-2 rounded-full bg-gray-400/60 dark:bg-white/30"></span>
-                        <span class="pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ltr:right-full ltr:mr-3 rtl:left-full rtl:ml-3 dark:border-white/10 dark:bg-[#141b1b] dark:text-gray-300">{{ $sectionLabel }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-
     </div>
 
     <script src="{{ asset('vendor/canvas-confetti/confetti.browser.min.js') }}" {!! nonce_attr() !!} defer></script>

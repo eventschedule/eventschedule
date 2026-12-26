@@ -35,115 +35,6 @@
     </script>
 
     <style {!! nonce_attr() !!}>
-        /* ==============================================================
-           Privacy "The Fine Print" styles.
-
-           CONCEPT: THE INSTRUMENT. A privacy policy is not a landing page.
-           The words ARE the product here. They were rewritten on 2026-10-04
-           to describe what the code does (the $doc comment below), and every
-           change to them is a change of policy, made in the same commit as
-           the code it describes. The apparatus around the words lays the
-           page out as a legal instrument: a masthead register, roman-numeral
-           parts, hanging clause numbers on a continuous margin rule, a
-           standing contents rail, and schedules where the content is a list.
-
-           THE ARGUMENT IS THE FORM. The product's privacy position is that
-           everything is enumerable: a named list of processors, a named list
-           of browser identifiers, a numbered erasure procedure that ends in
-           a permanent delete. A page that can print those as schedules is
-           making the claim by being able to make it. So the devices are:
-
-             1. THE MARGIN RULE - a continuous hairline down the left of the
-                text block with a monospace clause number hanging in the
-                gutter. It is what makes the clauses a document
-                rather than a scroll. The number is an ANCHOR, not an
-                ornament, carrying its own aria-label ("Clause 8,
-                Restriction/Erasure...") so the citation the masthead
-                promises is real and reaches assistive tech. /terms does the
-                same; if you demote it back to a decorative <p>, delete the
-                masthead sentence about citing a single line.
-             2. THE DOCKET - a masthead register of cells (scope,
-                erasure, privacy contact) under a single 2px rule, the way a
-                statute states its own extent before its first section. Each
-                cell ends in a cross-reference to the clause that governs it
-                (&sect; 01 / &sect; 08 / &sect; 16), so the masthead
-                demonstrates the citation form rather than describing it, and
-                the register carries the document's strongest promise instead
-                of restating its own table of contents. NOT a printer's
-                double rule: /about, /browse and /faq own that, and the
-                sibling /terms header records avoiding it. Treat that as
-                binding.
-                The fourth cell is the date the policy last changed, which
-                is a fact about the document: $lastUpdated in the php block
-                below, moved only in a commit that changes a clause.
-             3. THE CONTENTS RAIL - a standing index, the roman-numeral
-                parts over their clauses ($partCount and $clauseCount below), sticky on desktop and printed at
-                the head of the document on mobile.
-             4. SCHEDULES - the third-party processors become a real
-                <table> (vendor / purpose, split on the dash the source
-                already used), the erasure steps a numbered procedure, and
-                the browser identifiers a scannable register of the exact
-                strings named in that clause.
-
-           TYPOGRAPHY IS THE APPARATUS, not the differentiator. Two system
-           stacks: the inherited sans at a 64ch measure for the instrument,
-           and monospace for every identifier, clause number and docket
-           label. A serif document face was built and then REMOVED, because
-           all three sibling legal pages measure Inter for h1, h2 and body -
-           see the note on the stacks below. No aurora, no rays, no gradient
-           display type, no dark band, no hero art, no reveal animation.
-           Legibility is the whole win.
-
-           NOT A FIXED PHYSICAL OBJECT. The sheet is a document, not a piece
-           of paper: someone reads this for minutes, so dark mode gets a dark
-           document rather than a lit rectangle. Both modes are designed and
-           there is nothing to pin with --bands.
-
-           COLOUR: the page's existing blue family, kept. But it is demoted
-           from a three-stop display gradient to ONE ink used functionally -
-           clause numbers, links, the index marker, the focus ring. The
-           shared brand->sky->cyan chrome gradient is deliberately not
-           adopted as a page accent.
-
-           THE SET IS THE POINT, so every token here was taken from the three
-           sibling legal pages already on disk rather than invented: ground
-           #f5f5f2 / #0b0c0f and sheet #ffffff / #12141a and muted #4b5158 /
-           #9aa1ab from /self-hosting-terms, accent #1d4ed8 (which
-           /accessibility and /self-hosting-terms both use) with #93c5fd at
-           night, ink #16181c / #e9ebef, body #24272c / #d9dce2, the 0.9rem
-           radius, the 1.0625rem body size, the 64ch measure /terms fixed,
-           the pill-and-shield eyebrow, and the class names themselves
-           (es-fine-page / -sheet / -tag / -docket / -index-num / -measure /
-           -table / -scroll / -num / -link / -muted). If you re-ink one of
-           the four, re-ink all four.
-
-           Measured with the campaign probe:
-             light  ink #16181c 17.77 on sheet #ffffff, 16.27 on ground
-                    #f5f5f2, 16.03 on the chip tint #f3f3f4, 15.74 on the
-                    code tint #f1f1f1; body #24272c 14.98 / 14.11 on the
-                    aside #f8f8f8; muted #4b5158 8.02 / 7.35 / 7.56 / 7.30
-                    on the accent tint #f1f4fd; accent #1d4ed8 6.70 / 6.14 /
-                    6.09 / 6.31; white on a #1d4ed8 fill 6.70.
-             dark   ink #e9ebef 15.42 on sheet #12141a, 16.39 on ground
-                    #0b0c0f, 13.48 on chip #1f2127, 12.83 on code #23252b;
-                    body #d9dce2 13.40 / 12.41; muted #9aa1ab 7.07 / 7.51 /
-                    6.54 / 5.98; accent #93c5fd 10.21 / 10.85 / 8.65 / 9.45.
-           NEVER text-gray-500 or dark:text-gray-500 here - the grounds are
-           tinted and both measure below AA on them.
-
-           The four legal pages (privacy, terms, accessibility,
-           self-hosting-terms) share this one restrained family under this
-           nickname and the es-fine- prefix, on purpose: legal pages must
-           look like a set. Do not give one of them its own motif.
-           ============================================================== */
-
-        /* --- Ground, stock and ink ---------------------------------- */
-        .es-fine-page { background-color: #f5f5f2; color: #16181c; }
-        .dark .es-fine-page { background-color: #0b0c0f; color: #e9ebef; }
-
-        .es-fine-muted { color: #4b5158; }
-        .dark .es-fine-muted { color: #9aa1ab; }
-
         /* The sheet the instrument is set on. Its vertical padding is set
            here rather than with sm:pb-12, which is not in the built Tailwind
            bundle and would have silently done nothing. */
@@ -158,7 +49,7 @@
             .es-fine-sheet { padding-bottom: 3rem; }
         }
         .dark .es-fine-sheet {
-            background-color: #12141a;
+            background-color: #161e34;
             border-color: rgba(233, 235, 239, 0.12);
         }
 
@@ -189,30 +80,6 @@
         }
         .dark .es-fine-masthead { border-bottom-color: rgba(233, 235, 239, 0.24); }
 
-        /* The family eyebrow: a pill with a shield, as on /terms and
-           /self-hosting-terms. The first-wave privacy page had this pill too,
-           so restoring it is faithful in both directions. */
-        .es-fine-tag {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.3rem 0.8rem;
-            border: 1px solid rgba(22, 24, 28, 0.14);
-            border-radius: 999px;
-            background-color: rgba(22, 24, 28, 0.03);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: #4b5158;
-        }
-        .dark .es-fine-tag {
-            border-color: rgba(233, 235, 239, 0.14);
-            background-color: rgba(233, 235, 239, 0.04);
-            color: #9aa1ab;
-        }
-
         .es-fine-title {
             font-size: clamp(2.25rem, 5vw, 3rem);
             line-height: 1.05;
@@ -221,8 +88,6 @@
             color: #16181c;
         }
         .dark .es-fine-title { color: #e9ebef; }
-        .es-fine-accent { color: #1d4ed8; }
-        .dark .es-fine-accent { color: #93c5fd; }
 
         /* Mono, exactly as /terms sets the same line. */
         .es-fine-lede {
@@ -243,8 +108,6 @@
         .es-fine-docket-key {
             font-size: 0.64rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4b5158;
             margin-bottom: 0.2rem;
         }
@@ -258,8 +121,6 @@
         .es-fine-index-title {
             font-size: 0.64rem;
             font-weight: 700;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
             color: #4b5158;
         }
         .dark .es-fine-index-title { color: #9aa1ab; }
@@ -267,8 +128,6 @@
         .es-fine-index-part {
             font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
             color: #16181c;
             margin: 1.1rem 0 0.4rem;
             padding-bottom: 0.35rem;
@@ -290,23 +149,23 @@
         }
         .dark .es-fine-index-link { color: #9aa1ab; }
         .es-fine-index-link:hover {
-            color: #1d4ed8;
-            background-color: rgba(29, 78, 216, 0.07);
-            border-inline-start-color: #1d4ed8;
+            color: #1f50dc;
+            background-color: rgba(31, 80, 220, 0.07);
+            border-inline-start-color: #1f50dc;
         }
         .dark .es-fine-index-link:hover {
-            color: #93c5fd;
-            background-color: rgba(147, 197, 253, 0.1);
-            border-inline-start-color: #93c5fd;
+            color: #95b3ff;
+            background-color: rgba(149, 179, 255, 0.1);
+            border-inline-start-color: #95b3ff;
         }
         .es-fine-index-num {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
             font-variant-numeric: tabular-nums;
             font-size: 0.72rem;
             font-weight: 700;
-            color: #1d4ed8;
+            color: #1f50dc;
         }
-        .dark .es-fine-index-num { color: #93c5fd; }
+        .dark .es-fine-index-num { color: #95b3ff; }
 
         /* --- Part divider inside the instrument ---------------------- */
         .es-fine-part {
@@ -316,8 +175,6 @@
             padding-top: 2.75rem;
             font-size: 0.7rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4b5158;
         }
         .dark .es-fine-part { color: #9aa1ab; }
@@ -325,9 +182,9 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
             font-size: 0.78rem;
             font-weight: 700;
-            color: #1d4ed8;
+            color: #1f50dc;
         }
-        .dark .es-fine-part-num { color: #93c5fd; }
+        .dark .es-fine-part-num { color: #95b3ff; }
         .es-fine-part-rule {
             flex: 1 1 auto;
             height: 1px;
@@ -353,13 +210,12 @@
             font-variant-numeric: tabular-nums;
             font-size: 0.72rem;
             font-weight: 700;
-            letter-spacing: 0.06em;
-            color: #1d4ed8;
+            color: #1f50dc;
             padding-top: 1.6rem;
             text-decoration: none;
             transition: color 0.18s ease;
         }
-        .dark .es-fine-num { color: #93c5fd; }
+        .dark .es-fine-num { color: #95b3ff; }
         .es-fine-num:hover {
             text-decoration: underline;
             text-decoration-thickness: 1px;
@@ -374,12 +230,12 @@
             font-size: 0.7rem;
             font-weight: 700;
             white-space: nowrap;
-            color: #1d4ed8;
+            color: #1f50dc;
             text-decoration: underline;
             text-decoration-thickness: 1px;
             text-underline-offset: 2px;
         }
-        .dark .es-fine-cite { color: #93c5fd; }
+        .dark .es-fine-cite { color: #95b3ff; }
         .es-fine-cite:hover { text-decoration-thickness: 2px; }
         .es-fine-clause-body { padding: 1.5rem 0 0.25rem; }
 
@@ -419,8 +275,8 @@
             color: #24272c;
         }
         .dark .es-fine-list li { color: #d9dce2; }
-        .es-fine-list li::marker { color: #1d4ed8; }
-        .dark .es-fine-list li::marker { color: #93c5fd; }
+        .es-fine-list li::marker { color: #1f50dc; }
+        .dark .es-fine-list li::marker { color: #95b3ff; }
 
         /* Erasure procedure: a numbered instruction set, not a bullet list. */
         .es-fine-steps {
@@ -447,9 +303,9 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
             font-size: 0.72rem;
             font-weight: 700;
-            color: #1d4ed8;
+            color: #1f50dc;
         }
-        .dark .es-fine-steps li::before { color: #93c5fd; }
+        .dark .es-fine-steps li::before { color: #95b3ff; }
 
         /* --- Schedule: the processor table --------------------------- */
         .es-fine-scroll { overflow-x: auto; margin-top: 1.1rem; }
@@ -473,8 +329,6 @@
             padding-bottom: 0.55rem;
             font-size: 0.64rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
             color: #4b5158;
         }
         .dark .es-fine-table caption { color: #9aa1ab; }
@@ -483,8 +337,6 @@
             padding: 0.45rem 0.9rem 0.45rem 0;
             font-size: 0.66rem;
             font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
             color: #4b5158;
             border-bottom: 1px solid rgba(22, 24, 28, 0.2);
             white-space: nowrap;
@@ -545,19 +397,9 @@
             font-style: normal;
             font-weight: 700;
             color: #16181c;
-            border-bottom: 1px dotted rgba(29, 78, 216, 0.6);
+            border-bottom: 1px dotted rgba(31, 80, 220, 0.6);
         }
-        .dark .es-fine-dfn { color: #e9ebef; border-bottom-color: rgba(147, 197, 253, 0.6); }
-
-        /* --- Links, buttons, endmark -------------------------------- */
-        .es-fine-link {
-            color: #1d4ed8;
-            text-decoration: underline;
-            text-decoration-thickness: 1px;
-            text-underline-offset: 2px;
-        }
-        .dark .es-fine-link { color: #93c5fd; }
-        .es-fine-link:hover { text-decoration-thickness: 2px; }
+        .dark .es-fine-dfn { color: #e9ebef; border-bottom-color: rgba(149, 179, 255, 0.6); }
         .es-fine-ext {
             display: inline-block;
             width: 0.72em;
@@ -566,36 +408,6 @@
             vertical-align: baseline;
         }
 
-        /* The only real control in the instrument. Its border is its affordance,
-           so it has to clear WCAG 1.4.11's 3:1 for non-text contrast, which the
-           campaign probe does NOT measure (it scores text nodes only). At 0.45
-           alpha the edge computed 2.16:1 on the white sheet; 0.7 computes
-           3.58:1 on #ffffff and 0.6 computes 4.45:1 on the #12141a sheet.
-           NOTE: this button only renders when cookie_banner_visible() is true, so it is
-           absent from a local render and cannot be probed here.
-           If you re-ink it, recompute both edges by hand. */
-        .es-fine-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            margin-top: 1.1rem;
-            padding: 0.6rem 1rem;
-            border: 1px solid rgba(29, 78, 216, 0.7);
-            border-radius: 0.4rem;
-            background-color: rgba(29, 78, 216, 0.06);
-            color: #1d4ed8;
-            font-size: 0.9rem;
-            font-weight: 600;
-            transition: background-color 0.2s ease, border-color 0.2s ease;
-        }
-        .es-fine-btn:hover { background-color: rgba(29, 78, 216, 0.12); border-color: #1d4ed8; }
-        .dark .es-fine-btn {
-            border-color: rgba(147, 197, 253, 0.6);
-            background-color: rgba(147, 197, 253, 0.09);
-            color: #93c5fd;
-        }
-        .dark .es-fine-btn:hover { background-color: rgba(147, 197, 253, 0.16); border-color: #93c5fd; }
-
         .es-fine-endmark {
             display: flex;
             align-items: center;
@@ -603,8 +415,6 @@
             margin-top: 3.25rem;
             font-size: 0.64rem;
             font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
             color: #4b5158;
         }
         .dark .es-fine-endmark { color: #9aa1ab; }
@@ -619,26 +429,10 @@
         .dark .es-fine-endmark::after { background-color: rgba(233, 235, 239, 0.14); }
 
         /* --- Companion documents ------------------------------------ */
-        .es-fine-card {
+        .hp-tile {
             display: flex;
             flex-direction: column;
             padding: 1.15rem 1.25rem;
-            background-color: #ffffff;
-            border: 1px solid rgba(22, 24, 28, 0.12);
-            border-radius: 0.9rem;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-        .es-fine-card:hover {
-            border-color: rgba(29, 78, 216, 0.45);
-            box-shadow: 0 10px 26px -18px rgba(22, 24, 28, 0.45);
-        }
-        .dark .es-fine-card {
-            background-color: #12141a;
-            border-color: rgba(233, 235, 239, 0.12);
-        }
-        .dark .es-fine-card:hover {
-            border-color: rgba(147, 197, 253, 0.45);
-            box-shadow: 0 10px 26px -18px rgba(0, 0, 0, 0.85);
         }
         .es-fine-card-t { font-size: 1rem; font-weight: 700; color: #16181c; }
         .dark .es-fine-card-t { color: #e9ebef; }
@@ -652,11 +446,11 @@
             padding-top: 0.85rem;
             font-size: 0.8rem;
             font-weight: 600;
-            color: #1d4ed8;
+            color: #1f50dc;
         }
-        .dark .es-fine-card-go { color: #93c5fd; }
+        .dark .es-fine-card-go { color: #95b3ff; }
         .es-fine-card-arrow { width: 0.85rem; height: 0.85rem; transition: transform 0.2s ease; }
-        .es-fine-card:hover .es-fine-card-arrow { transform: translateX(2px); }
+        .hp-tile:hover .es-fine-card-arrow { transform: translateX(2px); }
 
         /* --- Wider viewports: the margin rule and the standing rail -- */
         @media (min-width: 768px) {
@@ -683,23 +477,11 @@
             }
         }
 
-        /* Focus rings. No border-radius here: an outline already follows the
-           element's own radius. */
-        #es-fine-page a:focus-visible,
-        #es-fine-page button:focus-visible {
-            outline: 2px solid #1d4ed8;
-            outline-offset: 2px;
-        }
-        .dark #es-fine-page a:focus-visible,
-        .dark #es-fine-page button:focus-visible { outline-color: #93c5fd; }
-
         @media (prefers-reduced-motion: reduce) {
-            .es-fine-card,
-            .es-fine-btn,
             .es-fine-num,
             .es-fine-card-arrow,
             .es-fine-index-link { transition: none; }
-            .es-fine-card:hover .es-fine-card-arrow { transform: none; }
+            .hp-tile:hover .es-fine-card-arrow { transform: none; }
         }
     </style>
 
@@ -879,7 +661,7 @@
         $sessionHours = max(1, (int) round(((int) config('session.lifetime')) / 60));
     @endphp
 
-    <div id="es-fine-page" class="es-fine-page">
+    <div>
 
     <!-- ============================================================ -->
     <!-- Masthead: the register                                       -->
@@ -894,14 +676,14 @@
         <div class="relative mx-auto max-w-5xl">
             <div class="es-fine-masthead">
                 <p class="es-fade-up es-d-1">
-                    <span class="es-fine-tag">
+                    <span class="hp-label">
                         <svg class="h-3.5 w-3.5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
                         </svg>
                         Privacy
                     </span>
                 </p>
-                <h1 class="es-fine-title es-balance es-fade-up es-d-2 mt-4">Privacy <span class="es-fine-accent">Policy</span></h1>
+                <h1 class="es-fine-title es-balance es-fade-up es-d-2 mt-4">Privacy <span class="hp-accent">Policy</span></h1>
                 <p class="es-fine-lede es-fade-up es-d-3 mt-3">Event Schedule, operated by Invoice Ninja LLC</p>
                 <p class="es-fine-intro es-fade-up es-d-3 mt-4">
                     Set out in {{ $partCount }} parts and {{ $clauseCount }} numbered clauses. Every section
@@ -931,7 +713,7 @@
                 <div>
                     <dt class="es-fine-docket-key">Privacy contact</dt>
                     <dd class="es-fine-docket-val">
-                        <a href="mailto:privacy@eventschedule.com" class="es-fine-link">privacy@eventschedule.com</a>
+                        <a href="mailto:privacy@eventschedule.com" class="hp-link">privacy@eventschedule.com</a>
                         <a href="#contact" class="es-fine-cite" aria-label="Clause 21, Communication and Resolution">&sect;&nbsp;21</a>
                     </dd>
                 </div>
@@ -1190,13 +972,13 @@
                                                     When a schedule owner connects their own payment account, calendar or email server, the data needed for that runs through the service they chose, under their agreement with it.
                                                 </p>
                                                 <p id="sms">
-                                                    <strong>Text messages (SMS).</strong> When you enter your mobile number and ask us to verify it, Invoice Ninja LLC sends one text message with a verification code to that number, through Twilio. Your number and your consent to receive texts are used only to send the messages you asked for. We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes. Reply STOP to any message to receive no more, or HELP for help. The SMS terms are in clause 17 of our <a href="{{ policy_url('terms') }}#sms-terms" class="es-fine-link">Terms of Service</a>.
+                                                    <strong>Text messages (SMS).</strong> When you enter your mobile number and ask us to verify it, Invoice Ninja LLC sends one text message with a verification code to that number, through Twilio. Your number and your consent to receive texts are used only to send the messages you asked for. We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes. Reply STOP to any message to receive no more, or HELP for help. The SMS terms are in clause 17 of our <a href="{{ policy_url('terms') }}#sms-terms" class="hp-link">Terms of Service</a>.
                                                 </p>
                                                 @break
 
                                             @case('transfers')
                                                 <p>
-                                                    Event Schedule is run from the United States, and the service and its data are hosted there. Most of the providers above are based there too. If you use the service from the European Economic Area, the United Kingdom or Switzerland, your data is therefore transferred to the United States. Write to <a href="mailto:privacy@eventschedule.com" class="es-fine-link">privacy@eventschedule.com</a> for a copy of the safeguards that apply to those transfers.
+                                                    Event Schedule is run from the United States, and the service and its data are hosted there. Most of the providers above are based there too. If you use the service from the European Economic Area, the United Kingdom or Switzerland, your data is therefore transferred to the United States. Write to <a href="mailto:privacy@eventschedule.com" class="hp-link">privacy@eventschedule.com</a> for a copy of the safeguards that apply to those transfers.
                                                 </p>
                                                 @break
 
@@ -1262,7 +1044,7 @@
                                                     What it holds depends on your analytics choice. If you allow analytics, each page you view is recorded with the page, the referring site and campaign tag, your country (looked up from your IP address, which itself is not stored), your device type, browser and operating system, and how long the page stays open, under a one-way hash of your IP address, browser and language settings that changes every day; while you are signed in it is linked to your account, including the pages you viewed in this browser just before signing in. If you decline, do not answer, or your browser sends Global Privacy Control, each page view is still counted, but with no identifier and nothing that links it to you or to your other page views: only the page (for pages behind sign-in, just which kind of page), your country, your device type and, when you arrive from another site or a tagged link, that site and campaign tag. Either way, records are deleted about an hour after your last activity. Before they go, each page view is added to hourly totals: one for its part of the site (how many pages were viewed and how many visits began that hour), kept for about two months, and one each for the page, the country and the referring site (how many views or visits each had that hour), kept for about a month. These totals say nothing about who viewed a page. They do note which schedule or event a page belongs to, so that the pages of an account blocked for abuse can be left out of them. If you withdraw your consent, the identifiers are removed from what this browser still has on its current network and, if you are signed in when you withdraw, from your account's records.
                                                 </p>
                                                 <p>
-                                                    We honor the <a href="https://globalprivacycontrol.org/" target="_blank" rel="noopener" class="es-fine-link">Global Privacy Control<svg class="es-fine-ext" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M13 5h6v6M19 5L9 15M15 19H5V9" /></svg></a> signal: if your browser sends GPC, we treat it as declining both categories, and the banner does not appear.
+                                                    We honor the <a href="https://globalprivacycontrol.org/" target="_blank" rel="noopener" class="hp-link">Global Privacy Control<svg class="es-fine-ext" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M13 5h6v6M19 5L9 15M15 19H5V9" /></svg></a> signal: if your browser sends GPC, we treat it as declining both categories, and the banner does not appear.
                                                 </p>
                                                 <p>
                                                     Your choice is stored in a cookie named <code class="es-fine-code">cookie_consent</code>, with the categories you allowed and when, so one choice holds across EventSchedule.com and its subdomains and our server can honor it too; your browser keeps a copy in <code class="es-fine-code">localStorage</code> under the same name. A schedule on its own domain asks separately. It records nothing but the choice itself, and we do not store it against any account.
@@ -1300,7 +1082,7 @@
                                                                 ['Marketing', 'Third-party cookies', 'Set by '.(\App\Services\Promotions\Stay22Service::isEnabled() ? 'Google Maps, YouTube and Stay22' : 'Google Maps and YouTube').' when one of them loads. Their own policies apply.'],
                                                             ]) as [$kind, $name, $what])
                                                                 <tr>
-                                                                    <td><span class="es-fine-chip">{{ $name }}</span><br><span class="es-fine-muted text-xs">{{ $kind }}</span></td>
+                                                                    <td><span class="es-fine-chip">{{ $name }}</span><br><span class="hp-muted text-xs">{{ $kind }}</span></td>
                                                                     <td>{{ $what }}</td>
                                                                 </tr>
                                                             @endforeach
@@ -1320,7 +1102,7 @@
                                                     {{ __('messages.cookie_consent_privacy_body') }}
                                                 </p>
                                                 @if (cookie_banner_visible())
-                                                    <button type="button" data-cookie-consent-reopen class="es-fine-btn">
+                                                    <button type="button" data-cookie-consent-reopen class="hp-cta">
                                                         <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                                                             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -1427,13 +1209,13 @@
                                                     <li><strong>Withdraw consent</strong> you gave, such as for cookies, at any time, without affecting what was done before.</li>
                                                 </ul>
                                                 <p>
-                                                    Write to <a href="mailto:privacy@eventschedule.com" class="es-fine-link">privacy@eventschedule.com</a> for anything you cannot do in Settings. We answer within one month, and may ask you to confirm it is you. For details an organizer holds, such as a ticket you bought, write to the organizer, or to us and we will pass it on. If you are in the European Economic Area, the United Kingdom or Switzerland, you also have the right to complain to your data protection authority.
+                                                    Write to <a href="mailto:privacy@eventschedule.com" class="hp-link">privacy@eventschedule.com</a> for anything you cannot do in Settings. We answer within one month, and may ask you to confirm it is you. For details an organizer holds, such as a ticket you bought, write to the organizer, or to us and we will pass it on. If you are in the European Economic Area, the United Kingdom or Switzerland, you also have the right to complain to your data protection authority.
                                                 </p>
                                                 @break
 
                                             @case('newsletter')
                                                 <p>
-                                                    We send account holders occasional product news, tips, and digests about their own schedules to the email address on the account. You can say no on the sign-up page, switch them off under Settings, or use the "unsubscribe" link in any of them, which your email app may also show as a button; you can also write to <a href="mailto:privacy@eventschedule.com" class="es-fine-link">privacy@eventschedule.com</a>. Note that we may still send legally required notifications, and the emails your account needs, such as receipts, password resets and security notices, to your registered email.
+                                                    We send account holders occasional product news, tips, and digests about their own schedules to the email address on the account. You can say no on the sign-up page, switch them off under Settings, or use the "unsubscribe" link in any of them, which your email app may also show as a button; you can also write to <a href="mailto:privacy@eventschedule.com" class="hp-link">privacy@eventschedule.com</a>. Note that we may still send legally required notifications, and the emails your account needs, such as receipts, password resets and security notices, to your registered email.
                                                 </p>
                                                 @break
 
@@ -1457,7 +1239,7 @@
 
                                             @case('contact')
                                                 <p>
-                                                    If you have any questions about your privacy, data usage, or how to purge your data, please contact us at <a href="mailto:privacy@eventschedule.com" class="es-fine-link">privacy@eventschedule.com</a>
+                                                    If you have any questions about your privacy, data usage, or how to purge your data, please contact us at <a href="mailto:privacy@eventschedule.com" class="hp-link">privacy@eventschedule.com</a>
                                                 </p>
                                                 @break
 
@@ -1472,7 +1254,7 @@
                     <p class="es-fine-endmark">End of policy</p>
 
                     <p class="mt-6 text-center">
-                        <a href="#es-fine-masthead" class="es-fine-link">Back to the top of the document</a>
+                        <a href="#es-fine-masthead" class="hp-link">Back to the top of the document</a>
                     </p>
                 </div>
             </div>
@@ -1484,9 +1266,9 @@
     <!-- ============================================================ -->
     <section class="px-4 pb-20 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-5xl">
-            <p class="mb-3"><span class="es-fine-tag">The set</span></p>
+            <p class="mb-3"><span class="hp-label">The set</span></p>
             <h2 class="es-balance es-fine-h mb-2">The other documents</h2>
-            <p class="es-fine-muted mb-6 max-w-2xl text-sm">
+            <p class="hp-muted mb-6 max-w-2xl text-sm">
                 Three more instruments sit beside this one: the Terms of Service cover the
                 agreement, the accessibility statement covers the interface, and the selfhosting
                 terms cover running Event Schedule on your own server. The documentation covers
@@ -1494,7 +1276,7 @@
             </p>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($companions as [$href, $name, $blurb])
-                    <a href="{{ marketing_url($href) }}" class="es-fine-card">
+                    <a href="{{ marketing_url($href) }}" class="hp-tile">
                         <span class="es-fine-card-t">{{ $name }}</span>
                         <span class="es-fine-card-d">{{ $blurb }}</span>
                         <span class="es-fine-card-go">
@@ -1506,9 +1288,9 @@
                     </a>
                 @endforeach
             </div>
-            <p class="es-fine-muted mt-9 max-w-2xl text-sm">
+            <p class="hp-muted mt-9 max-w-2xl text-sm">
                 Anything in this policy you want explained, or think is wrong, goes to
-                <a href="mailto:privacy@eventschedule.com" class="es-fine-link">privacy@eventschedule.com</a>.
+                <a href="mailto:privacy@eventschedule.com" class="hp-link">privacy@eventschedule.com</a>.
                 A real person reads it.
             </p>
         </div>
