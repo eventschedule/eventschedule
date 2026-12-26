@@ -3,8 +3,11 @@
 namespace Tests\Feature;
 
 use App\Listeners\VerifyApplicationHealth;
+use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 /**
@@ -90,5 +93,36 @@ class HealthEndpointTest extends TestCase
         $this->assertStringNotContainsString('a-store-that-does-not-exist', $body);
         $this->assertStringNotContainsString('Cache store', $body);
         $this->assertStringContainsString('experiencing problems', $body);
+    }
+
+    /**
+     * A container's own health check and a load balancer's arrive in the same second. With one
+     * cache entry for every probe, the second overwrote the first one's value before it was read
+     * back, and a healthy install answered 500.
+     */
+    public function test_two_checks_at_once_do_not_fail_each_other(): void
+    {
+        $keys = [];
+        Event::listen(KeyWritten::class, function (KeyWritten $event) use (&$keys) {
+            if (! str_starts_with($event->key, 'health:probe')) {
+                return;
+            }
+
+            $keys[] = $event->key;
+
+            if (count($keys) === 1) {
+                (new VerifyApplicationHealth)->handle();
+            }
+        });
+
+        (new VerifyApplicationHealth)->handle();
+
+        $this->assertCount(2, $keys, 'The second check never ran inside the first.');
+
+        // One entry per check would otherwise pile up in a database store, which deletes an
+        // expired row only when its key is read again.
+        foreach ($keys as $key) {
+            $this->assertNull(Cache::get($key));
+        }
     }
 }

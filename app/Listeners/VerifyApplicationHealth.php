@@ -45,7 +45,7 @@ class VerifyApplicationHealth
 {
     /**
      * Long enough to survive the read that follows it, short enough that a stuck row expires
-     * before anyone can be confused by it. Nothing else reads this key.
+     * before anyone can be confused by it. Nothing else reads these keys.
      */
     private const PROBE_TTL_SECONDS = 10;
 
@@ -64,13 +64,16 @@ class VerifyApplicationHealth
 
     private function checkCacheStore(): void
     {
-        // Unique per call, so a value left behind by an earlier probe cannot make a broken
-        // store look healthy.
+        // Both unique per call: the value, so one left behind by an earlier probe cannot make a
+        // broken store look healthy; the key, so two probes at once do not overwrite each other
+        // and call a working store broken.
         $expected = (string) bin2hex(random_bytes(8));
+        $key = self::PROBE_KEY.':'.$expected;
 
-        Cache::put(self::PROBE_KEY, $expected, self::PROBE_TTL_SECONDS);
+        Cache::put($key, $expected, self::PROBE_TTL_SECONDS);
 
-        if (Cache::get(self::PROBE_KEY) !== $expected) {
+        // Taken out again, or the database store would keep a row for every probe.
+        if (Cache::pull($key) !== $expected) {
             throw new RuntimeException(
                 'Cache store "'.config('cache.default').'" did not return the value just written to it.'
             );
