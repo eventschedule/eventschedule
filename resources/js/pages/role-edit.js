@@ -882,6 +882,13 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     if (roleVerifyCodeBtn) {
+        // Enter in the box asks about the code typed in it, and does not send the whole form.
+        document.getElementById('role-phone-verification-code').addEventListener('keydown', function(e) {
+            if (e.key !== 'Enter' || e.isComposing) return;
+            e.preventDefault();
+            roleVerifyCodeBtn.click();
+        });
+
         roleVerifyCodeBtn.addEventListener('click', function() {
             var code = document.getElementById('role-phone-verification-code').value;
             roleVerifyCodeBtn.disabled = true;

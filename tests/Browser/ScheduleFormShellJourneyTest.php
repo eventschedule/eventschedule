@@ -436,6 +436,28 @@ class ScheduleFormShellJourneyTest extends DuskTestCase
         });
     }
 
+    /** Enter in the box of the code asks about the code: it sent the whole form, and the code with nobody. */
+    public function test_enter_in_the_code_box_verifies_and_does_not_save(): void
+    {
+        $this->schedule('talent', ['phone' => '+12125550123']);
+        $this->browse(function (Browser $browser) {
+            $this->beforeEveryPage($browser, 'window.__calls = []; window.__sent = 0;
+                document.addEventListener("DOMContentLoaded", function () {
+                    document.getElementById("name").insertAdjacentHTML("afterend", "<input type=text id=role-phone-verification-code maxlength=6><button type=button id=role-phone-verify-code-btn>Verify</button><p id=role-phone-verify-message></p>");
+                });
+                document.addEventListener("submit", function (e) { window.__sent++; e.preventDefault(); });
+                var real = window.fetch;
+                window.fetch = function (url, options) { if (! /verify-code$/.test(String(url))) { return real.apply(this, arguments); } window.__calls.push(options.body); return new Promise(function () {}); };');
+            $this->open($browser);
+            $browser->type('#role-phone-verification-code', '123456');
+            // An Enter that ends a word being composed is not a press.
+            $browser->script('document.getElementById("role-phone-verification-code").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true }));');
+            $this->assertSame([], $this->js($browser, 'window.__calls'));
+            $browser->keys('#role-phone-verification-code', '{enter}')->pause(200);
+            $this->assertSame([['{"code":"123456"}'], 0], $this->js($browser, '[window.__calls, window.__sent]'));
+        });
+    }
+
     /** Copy says so for a moment. Pressed again in that moment it kept saying so for good. */
     public function test_copy_pressed_twice_gives_the_button_back(): void
     {
