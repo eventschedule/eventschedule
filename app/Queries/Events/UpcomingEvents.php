@@ -5,12 +5,15 @@ namespace App\Queries\Events;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
+use App\Queries\Schedules\ScheduleListColumns;
 use App\Services\Events\Occurrences;
+use App\Services\GuestPages\GuestHeader;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * A schedule's coming public events as its guest page lists them, and the few the page leads with
@@ -20,6 +23,15 @@ use Illuminate\Support\Facades\Cache;
  */
 class UpcomingEvents
 {
+    /** The most events a schedule page's plain list names, the fifty in full included. */
+    public const PLAIN_LIST_LIMIT = 300;
+
+    /** What a one-line row of that list does not read. */
+    private const LONG_TEXTS = [
+        'description', 'description_html', 'description_en', 'description_html_en',
+        'short_description', 'short_description_en',
+    ];
+
     /**
      * How many recurring series upcomingForGuest() considers. Each costs a nextOccurrenceFrom()
      * scan, so this bounds the CPU a schedule page can spend on them.
@@ -232,6 +244,37 @@ class UpcomingEvents
         return $oneOff->concat($series)
             ->sortBy(fn (array $row) => $row['date'].' '.$row['event']->localTimeOfDay())
             ->take($limit)
+            ->values();
+    }
+
+    /**
+     * The events after $listed, the full first page of upcomingForGuest(): what the schedule page
+     * adds to its plain list for a reader that runs no scripts, a search engine or an AI. It ended
+     * at fifty, so a curator with a hundred nights ahead looked empty from the third week on.
+     *
+     * Asked only where the first page is full. The rows come without their long texts, and so do
+     * their schedules: a curator's own row is loaded once for every event it lists
+     * (ScheduleListColumns). Read a name, a date, a place and a link from them, and never save one.
+     *
+     * @param  Collection<int, array{event: Event, date: string}>  $listed
+     * @return Collection<int, array{event: Event, date: string}>
+     */
+    public function laterForGuest(Role $role, ?Group $group, Collection $listed): Collection
+    {
+        if ($listed->count() < GuestHeader::UPCOMING_CAP) {
+            return collect();
+        }
+
+        $columns = array_map(fn (string $column) => 'events.'.$column, array_values(array_diff(Schema::getColumnListing('events'), self::LONG_TEXTS)));
+        $schedule = ScheduleListColumns::select();
+        $shown = $listed->mapWithKeys(fn (array $row) => [$row['event']->id => true]);
+
+        // The first page is asked for again and dropped, not left out in SQL: the series among it
+        // then keep the dates upcomingSeriesDates() already remembers for the page.
+        return $this->upcomingForGuest($role, $group, self::PLAIN_LIST_LIMIT, narrow: fn ($query) => $query
+            ->select($columns)
+            ->with(['roles' => fn ($q) => $q->select($schedule), 'creatorRole' => fn ($q) => $q->select($schedule)]))
+            ->reject(fn (array $row) => $shown->has($row['event']->id))
             ->values();
     }
 

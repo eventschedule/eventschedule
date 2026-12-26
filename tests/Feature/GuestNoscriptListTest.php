@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\EventPoll;
 use App\Models\Role;
+use App\Queries\Events\UpcomingEvents;
 use App\Services\Events\EventUrls;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,7 +20,8 @@ use Tests\TestCase;
  * ever created (scopeInMonth() admits any days_of_week row, ended or not), each loaded with its
  * roles, parts, videos, photos, commenters and polls, and then its creating schedule lazily, one
  * query per row. A 3,000-event schedule took 6.65 s to first byte. It is now
- * UpcomingEvents::upcomingForGuest($role, $group, 50) - the next 50 public events, dated by occurrence -
+ * UpcomingEvents::upcomingForGuest($role, $group, 50) - the next 50 public events, dated by occurrence,
+ * and one line for each later one (laterForGuest()) -
  * while ?graphic=1, which renders the month itself, keeps the full month.
  */
 class GuestNoscriptListTest extends TestCase
@@ -48,23 +50,52 @@ class GuestNoscriptListTest extends TestCase
         return $this->get('/'.$role->subdomain.$path)->assertOk()->getContent();
     }
 
-    public function test_the_list_is_the_next_fifty_events_soonest_first(): void
+    /** The later ones used to be nowhere on the page for a reader without scripts, a search engine or an AI. */
+    public function test_the_next_fifty_are_listed_in_full_and_the_later_ones_in_a_line_each(): void
     {
-        $role = $this->createRole($this->createOwner(), 'venue', ['name' => 'Blue Room']);
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue', ['name' => 'Blue Room', 'city' => 'Springfield']);
 
         foreach (range(1, 55) as $day) {
-            $this->createEvent($role, [
+            $event = $this->createEvent($role, [
                 'name' => sprintf('Session %02d', $day),
+                'short_description' => sprintf('About night %02d', $day),
                 'starts_at' => now()->addDays($day)->setTime(18, 0)->format('Y-m-d H:i:s'),
             ]);
         }
+        // Hidden from a visitor, however far ahead.
+        $this->createEvent($role, ['name' => 'Draft Night', 'is_draft' => true, 'starts_at' => now()->addDays(56)->format('Y-m-d H:i:s')]);
+        $this->createEvent($role, ['name' => 'Unlisted Night', 'is_private' => true, 'starts_at' => now()->addDays(57)->format('Y-m-d H:i:s')]);
+
         $noscript = $this->noscript($this->schedulePage($role));
 
-        $this->assertSame(50, substr_count($noscript, '<li'));
-        $this->assertStringContainsString('Session 01', $noscript);
-        $this->assertStringContainsString('Session 50', $noscript);
-        $this->assertStringNotContainsString('Session 51', $noscript);
-        $this->assertLessThan(strpos($noscript, 'Session 02'), strpos($noscript, 'Session 01'), 'Soonest first');
+        preg_match_all('/Session (\d\d)/', $noscript, $names);
+        $this->assertSame(array_map(fn ($n) => sprintf('%02d', $n), range(1, 55)), $names[1], 'Each once, soonest first');
+        $this->assertStringContainsString('About night 50', $noscript);
+        $this->assertStringNotContainsString('About night 51', $noscript);
+        $this->assertStringNotContainsString('Draft Night', $noscript);
+        $this->assertStringNotContainsString('Unlisted Night', $noscript);
+
+        $last = substr($noscript, strrpos($noscript, '<li'));
+        $this->assertStringContainsString('href="'.(new EventUrls($event))->getUndatedGuestUrl($role->subdomain).'"', $last);
+        $this->assertStringContainsString($event->localStartsAt(true), $last);
+        $this->assertStringContainsString('Blue Room | Springfield', $last);
+    }
+
+    public function test_the_plain_list_ends_at_three_hundred(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'venue', ['name' => 'Blue Room']);
+        $first = $this->createEvent($role, ['name' => 'Session', 'starts_at' => now()->addDay()->format('Y-m-d H:i:s')]);
+        $row = collect($first->getRawOriginal())->except('id')->all();
+        $link = (array) DB::table('event_role')->where('event_id', $first->id)->first();
+        unset($link['id']);
+
+        foreach (range(2, UpcomingEvents::PLAIN_LIST_LIMIT + 5) as $day) {
+            $id = DB::table('events')->insertGetId(['starts_at' => now()->addDays($day)->format('Y-m-d H:i:s')] + $row);
+            DB::table('event_role')->insert(['event_id' => $id] + $link);
+        }
+
+        $this->assertSame(UpcomingEvents::PLAIN_LIST_LIMIT, substr_count($this->noscript($this->schedulePage($role)), '<li'));
     }
 
     /**
@@ -198,9 +229,12 @@ class GuestNoscriptListTest extends TestCase
         // With the same card image fields the Ajax payload carries.
         $this->assertStringContainsString('"image_thumb_url"', $graphic);
 
-        // The plain page lists only what is still to come, 50 of it.
+        // Nobody looks an event up in a page that is drawn as a picture.
+        $this->assertSame(50, substr_count($this->noscript($graphic), '<li'));
+
+        // The plain page lists only what is still to come, all of it.
         $noscript = $this->noscript($this->schedulePage($role));
-        $this->assertSame(50, substr_count($noscript, '<li'));
+        $this->assertSame(52, substr_count($noscript, '<li'));
         $this->assertStringNotContainsString('Early September Session', $noscript);
     }
 
