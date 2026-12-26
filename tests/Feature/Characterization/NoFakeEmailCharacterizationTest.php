@@ -3,12 +3,13 @@
 namespace Tests\Feature\Characterization;
 
 use App\Rules\NoFakeEmail;
+use App\Services\Accounts\SpamWatch;
 use Tests\TestCase;
 
 /**
- * Characterizes app/Rules/NoFakeEmail.php ahead of the O2 blocklist-to-data-
- * file move (REFACTOR_PLAN.md): known-blocked domains rejected, real domains
- * pass, the substring-matching semantics, and the exact blocklist size.
+ * App\Rules\NoFakeEmail: throwaway mail services refused, real ones let through, and one list for
+ * the whole app (SpamWatch's). Until 2026-12 the rule had a list of its own, matched as a
+ * substring; three of the addresses below that must pass were on it.
  */
 class NoFakeEmailCharacterizationTest extends TestCase
 {
@@ -17,8 +18,9 @@ class NoFakeEmailCharacterizationTest extends TestCase
         $rule = new NoFakeEmail;
 
         foreach ([
-            'user@padvn.com',        // first entry
-            'user@zzz.com',          // last entry
+            'user@zzz.com',
+            'user@anonmart.com',
+            'User@ZZZ.com',
             'user@sharklasers.com',
             'user@0815.ru',
         ] as $email) {
@@ -43,6 +45,10 @@ class NoFakeEmailCharacterizationTest extends TestCase
             'user@company.co.il',
             // A mainstream provider for Russian speakers, unblocked 2026-09-25.
             'user@yandex.com',
+            // Mailbox providers and a relay to a real inbox, on the rule's own list until 2026-12.
+            'user@xmail.com',
+            'user@vfemail.net',
+            'user@anonaddy.me',
             // example.org/net are handled by Sale::excludeTestEmails, NOT here.
             'user@example.org',
         ] as $email) {
@@ -50,29 +56,26 @@ class NoFakeEmailCharacterizationTest extends TestCase
         }
     }
 
-    public function test_matching_is_substring_based_not_exact_domain(): void
+    public function test_the_whole_domain_is_matched(): void
     {
         $rule = new NoFakeEmail;
 
-        // The check is strpos($value, "@$domain") - a blocked domain appearing
-        // mid-hostname is still rejected. The O2 move must not "fix" this to
-        // exact-domain matching.
-        $this->assertFalse($rule->passes('email', 'user@0815.ru.evil.com'));
-
-        // But a superstring domain does not match the "@domain" needle.
+        $this->assertTrue($rule->passes('email', 'user@zzz.com.eventschedule-test.org'));
         $this->assertTrue($rule->passes('email', 'user@notzzz.com'));
     }
 
-    public function test_blocklist_size_is_pinned(): void
+    public function test_the_app_has_one_list_of_throwaway_services(): void
     {
-        // The list is a data file since O2 (resources/data/fake-email-domains.txt), which must
-        // load exactly the entries the array literal held, in its order.
-        $domains = NoFakeEmail::fakeDomains();
+        $this->assertFileDoesNotExist(resource_path('data/fake-email-domains.txt'));
 
-        $this->assertCount(3631, $domains);
-        $this->assertSame('padvn.com', $domains[0]);
-        $this->assertSame('zzz.com', end($domains));
-        $this->assertStringNotContainsString('padvn.com', file_get_contents(app_path('Rules/NoFakeEmail.php')), 'the list is not in the code any more');
+        $domains = file(resource_path(SpamWatch::THROWAWAY_DOMAINS_FILE), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        // An unreadable list refuses nobody, and says nothing about it.
+        $this->assertGreaterThan(10000, count($domains));
+    }
+
+    public function test_something_that_is_not_text_is_refused(): void
+    {
+        $this->assertFalse((new NoFakeEmail)->passes('email', ['user@gmail.com']));
     }
 
     public function test_validation_message_is_pinned(): void

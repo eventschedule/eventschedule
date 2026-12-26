@@ -272,7 +272,7 @@ class SpamSignalsAndEdgeAddressTest extends TestCase
         $passes = fn (string $email) => Validator::make(['email' => $email], ['email' => [new NotBlocklisted]])->passes();
 
         config(['app.hosted' => true]);
-        $this->assertFalse($passes('someone@anonmart.com'), 'on the throwaway list, not on NoFakeEmail\'s');
+        $this->assertFalse($passes('someone@anonmart.com'), 'on the throwaway list');
         $this->assertFalse($passes('Someone@ANONMART.com'));
         $this->assertTrue($passes('someone@gmail.com'));
         $this->assertTrue($passes('name.7.46.6@gmail.com'), 'the Gmail digit rule is a reason to look, never to refuse');

@@ -2,16 +2,16 @@
 
 namespace App\Rules;
 
+use App\Services\Accounts\SpamWatch;
 use Illuminate\Contracts\Validation\Rule;
 
+/**
+ * Refuses an address at a throwaway mail service, and example.com. Which services those are is
+ * SpamWatch's list (resources/data/disposable-email-domains.txt), the one list the app has: until
+ * 2026-12 this rule kept a shorter one of its own, which had real mailbox providers on it.
+ */
 class NoFakeEmail implements Rule
 {
-    /** One domain a line, matched as "@domain" anywhere in the address (passes()). */
-    public const DOMAINS_FILE = 'data/fake-email-domains.txt';
-
-    /** @var list<string>|null read once per process */
-    private static ?array $fakeDomains = null;
-
     public function passes($attribute, $value)
     {
         // A query parameter or form field arrives as an array for `email[]=x`, and strpos() below
@@ -28,25 +28,7 @@ class NoFakeEmail implements Rule
             return false;
         }
 
-        foreach (self::fakeDomains() as $domain) {
-            if (strpos($value, "@$domain") !== false) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * The disposable mail domains refused, in the file's order (until 2026-12 an array literal of
-     * 3,631 lines here). SpamWatch's longer list (resources/data/disposable-email-domains.txt) is
-     * a different rule: NotBlocklisted holds a new account on hosted to it.
-     *
-     * @return list<string>
-     */
-    public static function fakeDomains(): array
-    {
-        return self::$fakeDomains ??= file(resource_path(self::DOMAINS_FILE), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        return ! SpamWatch::throwawayDomain($value);
     }
 
     public function message()

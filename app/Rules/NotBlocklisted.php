@@ -18,7 +18,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
  *
  * On hosted it also refuses an address at a throwaway mail service (SpamWatch::throwawayDomain()):
  * the support and billing scams that were blocked in 2026-11 signed up with them, and nobody else
- * did. Checkout keeps NoFakeEmail's shorter list, because a ticket is not an account.
+ * did. NoFakeEmail reads the same list for the forms that make no account.
  *
  * The sentence says which of the two it was. Whoever is refused finds that out by trying
  * anyway, and somebody who shares an office's address with a spammer should not be told their
