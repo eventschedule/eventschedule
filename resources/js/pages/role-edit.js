@@ -173,6 +173,13 @@ document.addEventListener('DOMContentLoaded', function() {
     const sections = document.querySelectorAll('.section-content');
     const mobileHeaders = document.querySelectorAll('.mobile-section-header');
 
+    // The tabs the save bar names after "Check: ...", as it was last told.
+    let pointedAt = [];
+    function pointAt(sectionIds) {
+        pointedAt = sectionIds;
+        document.dispatchEvent(new CustomEvent('formkit:errors', { detail: { sections: sectionIds } }));
+    }
+
     // Function to sync mobile accordion headers
     function syncMobileHeaders(sectionId) {
         mobileHeaders.forEach(header => {
@@ -260,7 +267,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (addressEditor && addressEditor.classList.contains('hidden') && addressEditor.querySelector('ul.text-red-600, ul.text-red-400')) {
                 toggleSubdomainEdit();
             }
-            document.dispatchEvent(new CustomEvent('formkit:errors', { detail: { sections: errorTabs } }));
+            pointAt(errorTabs);
             window.scrollTo(0, 0);
             return;
         }
@@ -329,7 +336,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }, true); // Use capture phase since invalid doesn't bubble
 
-        // Form submit handler - check validity before submission.
+        // The fields that are in the way of a save, in the page's order.
         //
         // Only the fields of the form's own tabs are checked. The form also wraps things that are
         // not fields of it (the Add Link dialog's address box, the box a sponsor's link is typed
@@ -339,10 +346,15 @@ document.addEventListener('DOMContentLoaded', function() {
         // And a field in a closed row, behind the address editor or in a block that is folded
         // away (the gift card settings while gift cards are off) cannot take focus or show its
         // message, which had the same result: whatever holds it is opened first (FormKit.reveal).
-        form.addEventListener('submit', function(e) {
-            const invalidFields = Array.from(form.querySelectorAll('input, select, textarea')).filter(function(field) {
-                return field.name && field.closest('.section-content') && ! field.disabled && ! field.checkValidity();
+        function fieldsInTheWay() {
+            return Array.from(form.querySelectorAll('input, select, textarea')).filter(function(field) {
+                return field.name && field.closest('.section-content') && field.willValidate && ! field.validity.valid;
             });
+        }
+
+        // Form submit handler - check validity before submission.
+        form.addEventListener('submit', function(e) {
+            const invalidFields = fieldsInTheWay();
 
             if (invalidFields.length) {
                 e.preventDefault();
@@ -357,7 +369,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         highlightSectionError(tabId);
                     }
                 });
-                document.dispatchEvent(new CustomEvent('formkit:errors', { detail: { sections: invalidTabs } }));
+                pointAt(invalidTabs);
 
                 window.FormKit.reveal(firstInvalidField);
                 const addressEditor = firstInvalidField.closest('#subdomain-edit');
@@ -371,29 +383,30 @@ document.addEventListener('DOMContentLoaded', function() {
                     firstInvalidField.reportValidity();
                 }, 100);
             } else {
-                document.dispatchEvent(new CustomEvent('formkit:errors', { detail: { sections: [] } }));
+                pointAt([]);
                 document.dispatchEvent(new CustomEvent('formkit:saving', { detail: { saving: true } }));
             }
         });
 
-        // Clear error state when any required field becomes valid
-        const allRequiredFields = form.querySelectorAll('[required]');
-        allRequiredFields.forEach(field => {
-            const handler = function() {
-                if (this.checkValidity()) {
-                    const sectionContent = this.closest('.section-content');
-                    if (sectionContent) {
-                        const sectionFields = sectionContent.querySelectorAll('[required]');
-                        const allValid = Array.from(sectionFields).every(f => f.checkValidity());
-                        if (allValid) {
-                            clearSectionErrorById(sectionContent.id);
-                        }
-                    }
-                }
-            };
-            field.addEventListener('input', handler);
-            field.addEventListener('change', handler);
-        });
+        // A tab that is pointed at is let go once nothing in it is in the way of a save: its mark, and its name in
+        // the bar. Asked of every field of the tab and not of its required ones alone, or an address put right
+        // left its tab marked, and "Check: ..." in the bar, for as long as the page was open. A message of the
+        // server's is let go by the next change in its tab, as on the event form; what the page writes in its
+        // own fields as it starts is no such change. A required field that is emptied points at its tab at once.
+        const letGo = function(e) {
+            const section = e.target.closest ? e.target.closest('.section-content') : null;
+            if (! section || ! window.FormKit.isArmed()) return;
+            if (e.target.required && ! e.target.checkValidity()) return;
+            const marked = document.querySelector(`.section-nav-link.validation-error[data-section="${section.id}"]`);
+            if (! marked && ! pointedAt.includes(section.id)) return;
+            if (fieldsInTheWay().some(field => section.contains(field))) return;
+            clearSectionErrorById(section.id);
+            if (pointedAt.includes(section.id)) {
+                pointAt(pointedAt.filter(id => id !== section.id));
+            }
+        };
+        form.addEventListener('input', letGo);
+        form.addEventListener('change', letGo);
     }
 });
 

@@ -279,6 +279,38 @@ class ScheduleFormShellJourneyTest extends DuskTestCase
         });
     }
 
+    /** What the page points at is let go once it is put right, field by field: the tab's mark, and "Check: ..." in the save bar. */
+    public function test_a_tab_put_right_is_no_longer_pointed_at(): void
+    {
+        $this->schedule();
+        $this->browse(function (Browser $browser) {
+            $this->open($browser);
+            $bar = fn () => trim(preg_replace('/\s+/', ' ', $this->js($browser, 'document.querySelector("#form-save-bar .event-save-status").innerText')));
+            $check = fn (string ...$tabs) => __('messages.check_tabs').': '.implode(' · ', $tabs);
+            // The website is not a required field, and the last to be put right. Nothing is sent: the last listener stops it.
+            $browser->script('document.addEventListener("submit", function (e) { e.preventDefault(); });');
+            $this->field($browser, '#website', 'not an address');
+            $this->field($browser, '#email', 'nobody');
+            $this->field($browser, '#new_subdomain', '');
+            $browser->script('document.getElementById("new_subdomain").setAttribute("minlength", "3"); document.getElementById("new_subdomain").required = false; document.getElementById("new_subdomain").setCustomValidity("Too short"); document.getElementById("edit-form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));');
+            $browser->pause(200);
+            $this->assertSame(['section-details,section-settings', 'section-details,section-settings'], $this->marked($browser));
+            $this->assertSame($check(__('messages.details'), __('messages.schedule_settings')), $bar());
+
+            // One of the two in Details is still wrong, whatever else is typed there.
+            $this->field($browser, '#email', 'shell@gmail.com');
+            $this->field($browser, '#name', 'Shell');
+            $this->assertSame('section-details,section-settings', $this->marked($browser)[0]);
+            $this->field($browser, '#website', 'https://example.org', 'change');
+            $this->assertSame(['section-settings', 'section-settings'], $this->marked($browser));
+            $this->assertSame($check(__('messages.schedule_settings')), $bar());
+            $browser->script('document.getElementById("new_subdomain").setCustomValidity("");');
+            $this->field($browser, '#new_subdomain', 'shellquartet');
+            $this->assertSame(['', ''], $this->marked($browser));
+            $this->assertStringNotContainsString(__('messages.check_tabs'), $bar());
+        });
+    }
+
     /** A save the server refused: every tab with a message is marked, the first is shown, the bar names them. */
     public function test_a_save_the_server_refused_marks_every_tab_with_a_message(): void
     {
@@ -294,6 +326,10 @@ class ScheduleFormShellJourneyTest extends DuskTestCase
             $this->assertSame(['section-settings,section-integrations', 'section-settings,section-integrations'], $this->marked($browser));
             $this->assertSame([['section-settings', 'section-integrations']], $this->js($browser, 'window.__said'));
             $this->assertFalse($this->js($browser, 'document.getElementById("subdomain-edit").classList.contains("hidden")'), 'the address editor is open, its message can be read');
+            // The next change in one of them lets that one go.
+            $this->field($browser, '#new_subdomain', 'another');
+            $this->assertSame(['section-integrations', 'section-integrations'], $this->marked($browser));
+            $this->assertSame(['section-integrations'], $this->js($browser, 'window.__said[window.__said.length - 1]'));
         });
     }
 
@@ -592,6 +628,8 @@ class ScheduleFormShellJourneyTest extends DuskTestCase
         'address #section-page',
         '#edit-form hears invalid first',
         '#edit-form hears submit',
+        '#edit-form hears input',
+        '#edit-form hears change',
         'forgets detailsActiveTab',
         'document hears click',
         'document hears change',
