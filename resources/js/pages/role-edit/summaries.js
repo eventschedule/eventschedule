@@ -10,6 +10,7 @@
 // handlers before it have set the fields. The page is armed 600 ms after it has loaded, when its pickers and lists
 // have drawn themselves; nothing before that is a change. Nothing runs when the module is loaded.
 
+import { showCopied } from './copied.js';
 import { initSwitch as initGiftCardSwitch } from './gift-cards.js';
 import { initForm as initSponsorForm } from './sponsors.js';
 
@@ -698,10 +699,8 @@ export function init(config) {
     var copyLink = byId('copy-schedule-link-btn');
     if (copyLink) {
         copyLink.addEventListener('click', function() {
-            var label = copyLink.textContent;
             navigator.clipboard.writeText(copyLink.getAttribute('data-copy-text')).then(function() {
-                copyLink.textContent = copyLink.getAttribute('data-copied');
-                setTimeout(function() { copyLink.textContent = label; }, 2000);
+                showCopied(copyLink, function() { copyLink.textContent = copyLink.getAttribute('data-copied'); });
             }).catch(function() {});
         });
     }

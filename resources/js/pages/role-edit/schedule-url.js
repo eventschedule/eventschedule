@@ -8,6 +8,8 @@
 // What it starts from is App\View\Schedules\AddressEditor's (`addressSetup` in the island): the
 // address Copy hands out and the hostname. Nothing here runs when the module is loaded.
 
+import { showCopied } from './copied.js';
+
 var setup = null;
 
 // Called by the entry where this code stood: the feed buttons' click (heard in the capture phase, as
@@ -50,45 +52,39 @@ export function init(config) {
 export function copyFeedUrl(inputId, button) {
     const url = document.getElementById(inputId).value;
     navigator.clipboard.writeText(url).then(() => {
-        const originalHTML = button.innerHTML;
-        button.innerHTML = `
+        showCopied(button, () => {
+            button.innerHTML = `
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-green-500">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
             </svg>
         `;
-        setTimeout(() => {
-            button.innerHTML = originalHTML;
-        }, 2000);
+        });
     }).catch(() => {});
 }
 
 export function copyHostname(button) {
     const hostname = setup.appHostname;
     navigator.clipboard.writeText(hostname).then(() => {
-        const originalHTML = button.innerHTML;
-        button.innerHTML = `
+        showCopied(button, () => {
+            button.innerHTML = `
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-green-500">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
             </svg>
         `;
-        setTimeout(() => {
-            button.innerHTML = originalHTML;
-        }, 2000);
+        });
     }).catch(() => {});
 }
 
 export function copyRoleUrl(button) {
     const url = setup.scheduleUrl;
     navigator.clipboard.writeText(url).then(() => {
-        const originalHTML = button.innerHTML;
-        button.innerHTML = `
+        showCopied(button, () => {
+            button.innerHTML = `
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
             </svg>
         `;
-        setTimeout(() => {
-            button.innerHTML = originalHTML;
-        }, 2000);
+        });
     }).catch(() => {});
 }
 

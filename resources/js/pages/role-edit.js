@@ -23,6 +23,7 @@ import { initTestEmail, initTestFeedback } from './role-edit/test-mail.js';
 import { init as initScheduleUrl, copyHostname, copyRoleUrl, toggleSubdomainEdit } from './role-edit/schedule-url.js';
 import { init as initImportLists, initSchedulePickers, initTestImportButton, closeImportOutput, addImportUrlField, addApprovedSubdomainField, addSourceScheduleField, addImportCityField } from './role-edit/import-lists.js';
 import { escapeHtml } from './role-edit/html.js';
+import { showCopied } from './role-edit/copied.js';
 import { initSwitch as initTranslationSwitch, initGlossary } from './role-edit/translation.js';
 import { init as initMergeVenue } from './role-edit/merge-venue.js';
 import { init as initGiftCards } from './role-edit/gift-cards.js';
@@ -615,9 +616,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 break;
             case 'copy-vanity-url':
                 navigator.clipboard.writeText(btn.dataset.url).then(function() {
-                    var originalHTML = btn.innerHTML;
-                    btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5 text-green-500"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>';
-                    setTimeout(function() { btn.innerHTML = originalHTML; }, 1500);
+                    showCopied(btn, function() {
+                        btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5 text-green-500"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>';
+                    }, 1500);
                 }).catch(function() {});
                 break;
             case 'toggle-subdomain-edit':

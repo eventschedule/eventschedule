@@ -8,6 +8,8 @@
 // calls init() where its code stood, at the top level while the module runs, and initSwitch() from the
 // summaries handler, where the switch's code stood; nothing runs when the module is loaded.
 
+import { showCopied } from './copied.js';
+
 // Gift cards (Tickets): the amounts list and the purchase link's Copy (printed on a saved schedule).
 export function init(setup) {
     if (setup.giftCardsOn) {
@@ -37,9 +39,7 @@ export function init(setup) {
             if (copyButton && urlInput) {
                 copyButton.addEventListener('click', function () {
                     var done = function () {
-                        var original = copyButton.textContent;
-                        copyButton.textContent = setup.t.copied;
-                        setTimeout(function () { copyButton.textContent = original; }, 2000);
+                        showCopied(copyButton, function () { copyButton.textContent = setup.t.copied; });
                     };
                     if (navigator.clipboard && navigator.clipboard.writeText) {
                         navigator.clipboard.writeText(urlInput.value).then(done).catch(function () {});

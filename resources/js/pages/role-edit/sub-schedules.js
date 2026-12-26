@@ -8,6 +8,8 @@
 // Nothing here runs when the module is loaded: init() is called where this code stood in the
 // entry, and the three functions only when a row's button is pressed.
 
+import { showCopied } from './copied.js';
+
 var setup = null;
 
 export function init(config) {
@@ -69,15 +71,13 @@ export function addGroupField() {
 
 export function copyGroupUrl(button, url) {
     navigator.clipboard.writeText(url).then(() => {
-        const originalHTML = button.innerHTML;
-        button.innerHTML = `
+        showCopied(button, () => {
+            button.innerHTML = `
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
             </svg>
         `;
-        setTimeout(() => {
-            button.innerHTML = originalHTML;
-        }, 2000);
+        });
     }).catch(() => {});
 }
 

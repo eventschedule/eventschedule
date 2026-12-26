@@ -436,6 +436,32 @@ class ScheduleFormShellJourneyTest extends DuskTestCase
         });
     }
 
+    /** Copy says so for a moment. Pressed again in that moment it kept saying so for good. */
+    public function test_copy_pressed_twice_gives_the_button_back(): void
+    {
+        $role = $this->schedule('talent', ['gift_cards_enabled' => true, 'gift_card_amounts' => [25], 'gift_card_payment_method' => 'cash']);
+        $group = new Group;
+        $group->forceFill(['role_id' => $role->id, 'name' => 'Main stage', 'slug' => 'main-stage'])->save();
+        $this->browse(function (Browser $browser) {
+            $this->open($browser);
+            $browser->script('Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: function () { return Promise.resolve(); } } });
+                document.getElementById("section-details").insertAdjacentHTML("beforeend", "<button type=button data-action=copy-vanity-url data-url=x><b>Copy</b></button><button type=button data-action=copy-hostname><b>Copy</b></button>");
+                window.__buttons = ["#copy-schedule-link-btn", "[data-action=copy-role-url]", "[data-action=copy-hostname]", "[data-action=copy-group-url]", "[data-action=copy-vanity-url]", "#copy-gift-card-url", ".js-copy-feed-url[data-feed=rss_feed_url]"].map(function (s) { return [s, document.querySelector(s)]; });
+                window.__was = window.__buttons.map(function (b) { return b[1].innerHTML; });
+                window.__press = function () { window.__buttons.forEach(function (b) { b[1].click(); }); };
+                window.__changed = function () { return window.__buttons.filter(function (b, i) { return b[1].innerHTML !== window.__was[i]; }).map(function (b) { return b[0]; }); };');
+            $all = $this->js($browser, 'window.__buttons.map(function (b) { return b[0]; })');
+            $browser->script('window.__press();');
+            $browser->pause(1000);
+            $this->assertSame($all, $this->js($browser, 'window.__changed()'), 'each says so');
+            $browser->script('window.__press();');
+            $browser->pause(1200);
+            $this->assertSame($all, $this->js($browser, 'window.__changed()'), 'and for its whole moment from the last press');
+            $browser->pause(1300);
+            $this->assertSame([], $this->js($browser, 'window.__changed()'), 'then each is what it was');
+        });
+    }
+
     /** The buttons and fields that answer through the page's one handler and that no other journey presses. */
     public function test_the_small_buttons_and_fields_answer(): void
     {
