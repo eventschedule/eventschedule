@@ -63,7 +63,7 @@ class ScheduleStyleTabTest extends TestCase
         return preg_replace('/\{\{--.*?--\}\}/s', '', file_get_contents(resource_path('views/role/edit.blade.php')))
             .implode('', array_map(
                 fn (string $script) => file_get_contents(resource_path('js/pages/'.$script)),
-                ['role-edit.js', 'role-edit/style.js', 'role-edit/style-pictures.js', 'role-edit/style-preview.js', 'role-edit/ai-style.js'],
+                ['role-edit.js', 'role-edit/style.js', 'role-edit/style-pictures.js', 'role-edit/style-preview.js', 'role-edit/ai-style.js', 'role-edit/summaries.js'],
             ));
     }
 

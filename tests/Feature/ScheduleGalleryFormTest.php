@@ -84,9 +84,9 @@ class ScheduleGalleryFormTest extends TestCase
     /** The number of photos the row's line says before the editor is started (the island's summary words). */
     private function counted(string $html): int
     {
-        $this->assertSame(1, preg_match('/get summaryWords\(\) \{ return (\{.*\}); \},$/m', $html, $m));
+        $this->assertSame(1, preg_match('/^\s*summariesSetup: (\{.*\}),$/m', $html, $m));
 
-        return json_decode($m[1], true, 512, JSON_THROW_ON_ERROR)['gallery_count'];
+        return json_decode($m[1], true, 512, JSON_THROW_ON_ERROR)['words']['gallery_count'];
     }
 
     /** The editor's mount and its mode, as drawn. */
