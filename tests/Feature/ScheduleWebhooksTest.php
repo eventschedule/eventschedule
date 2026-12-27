@@ -3,15 +3,18 @@
 namespace Tests\Feature;
 
 use App\Actions\Audience\ConfirmSubscription;
+use App\Actions\Schedules\FollowSchedule;
 use App\Jobs\SendWebhook;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Models\User;
+use App\Services\Outbound\ScheduleWebhooks;
 use App\Services\Ticketing\AudienceOptIn;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -108,6 +111,42 @@ class ScheduleWebhooksTest extends TestCase
         $this->assertSame($visitor->name, $data['name']);
         $this->assertSame($role->subdomain, $data['schedule']['subdomain']);
         $this->assertSame(UrlUtils::encodeId($role->id), $data['schedule']['id']);
+    }
+
+    public function test_following_and_unfollowing_by_turns_is_told_once_a_day(): void
+    {
+        $role = $this->schedule();
+        $visitor = $this->createOwner();
+        $follow = fn (User $user) => (new FollowSchedule)->handle($user->fresh(), $role->fresh(), false);
+
+        foreach (range(1, 4) as $time) {
+            $follow($visitor);
+            $visitor->roles()->detach($role->id);
+        }
+        $this->onlyOne('follower.created');
+
+        $follow($this->createOwner());
+        $this->assertCount(2, $this->sent('follower.created'), 'somebody else is told of');
+
+        $this->travel(25)->hours();
+        $follow($visitor);
+        $this->assertCount(3, $this->sent('follower.created'));
+    }
+
+    /** A venue a calendar import made carries its importer's id, and they only follow it. */
+    public function test_a_page_its_account_does_not_run_tells_it_nothing(): void
+    {
+        config(['app.hosted' => false]);
+        $role = $this->schedule([], 'venue');
+        $visitor = $this->createOwner();
+        DB::table('role_user')->where('role_id', $role->id)->update(['level' => 'follower']);
+
+        ScheduleWebhooks::followed($role->fresh(), $visitor);
+        $this->assertSame([], $this->sent('follower.created'));
+
+        DB::table('role_user')->where('role_id', $role->id)->update(['level' => 'owner']);
+        ScheduleWebhooks::followed($role->fresh(), $visitor);
+        $this->onlyOne('follower.created');
     }
 
     public function test_a_subscriber_is_told_when_confirmed_and_not_before(): void

@@ -175,7 +175,7 @@
                     <tr><td class="font-mono text-sm">ticket.booked</td><td>A pass holder reserves a place on a specific date in advance.</td></tr>
                     <tr><td class="font-mono text-sm">ticket.booking_cancelled</td><td>A pass holder releases a place they had reserved.</td></tr>
                     <tr><td class="font-mono text-sm">feedback.submitted</td><td>An attendee submits a rating, and optionally a comment, for an event they attended.</td></tr>
-                    <tr><td class="font-mono text-sm">follower.created</td><td>A signed-in person follows your schedule, with its Follow button or by sending it an event where an account is required.</td></tr>
+                    <tr><td class="font-mono text-sm">follower.created</td><td>A signed-in person follows your schedule, with its Follow button or by sending it an event where an account is required. Sent at most once a day for each person.</td></tr>
                     <tr><td class="font-mono text-sm">subscriber.confirmed</td><td>Somebody confirms their address for your schedule's email list, or ticks the box for future events when they buy a ticket or register. An address that was only typed in sends nothing. A new subscriber may also become a follower; you get this one delivery, not both.</td></tr>
                 </tbody>
             </table>

@@ -128,8 +128,9 @@ class WebhookService
 
         $webhooks = self::subscribed($role->user_id, $eventType);
 
-        // The plan is asked second: most owners have no webhook, and it can cost a query.
-        if ($webhooks->isEmpty() || ! $role->isPro()) {
+        // The plan and the owner are asked second: most have no webhook, and each can cost a query.
+        // A venue a calendar import made holds its importer's id, who only follows it.
+        if ($webhooks->isEmpty() || ! $role->isPro() || ! $role->hasRealOwner()) {
             return;
         }
 

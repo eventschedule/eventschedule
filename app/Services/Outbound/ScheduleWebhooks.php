@@ -10,6 +10,7 @@ use App\Services\CustomFields\CustomFieldDisplay;
 use App\Services\Events\RequestSummary;
 use App\Services\Mail\NotificationEmailService;
 use App\Utils\UrlUtils;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -24,14 +25,18 @@ use Illuminate\Support\Facades\DB;
  */
 final class ScheduleWebhooks
 {
-    /** Somebody followed $role with the Follow button, or by sending it an event. */
+    /**
+     * Somebody followed $role with the Follow button, or by sending it an event. Told once a day
+     * for each person: following and unfollowing by turns sent the owner's address a request every
+     * time, and an automation tool charges its customer for each.
+     */
     public static function followed(Role $role, User $user): void
     {
-        self::send('follower.created', $role, fn () => [
+        self::send('follower.created', $role, fn () => Cache::add("follow_webhook:{$role->id}:{$user->id}", 1, now()->addDay()) ? [
             'name' => $user->name ?: null,
             'email' => $user->email,
             'followed_at' => now()->toIso8601String(),
-        ]);
+        ] : null);
     }
 
     /** An address on $role's email list was confirmed: by its owner's button, or at a checkout. */
