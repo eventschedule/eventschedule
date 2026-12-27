@@ -12,6 +12,7 @@ use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleBotTraffic;
 use App\Http\Middleware\MarkSignedIn;
 use App\Http\Middleware\NormalizeLanguageQuery;
+use App\Http\Middleware\PlainProxyPrefix;
 use App\Http\Middleware\RecordActiveDay;
 use App\Http\Middleware\RedirectIfAuthenticated;
 use App\Http\Middleware\RedirectPublicPath;
@@ -144,6 +145,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // An address on the www host goes to the page that replaced it in one 301, ahead of
         // DetectTrailingSlash, whose own hop for a trailing slash was a second one there.
         $middleware->prepend(RedirectWwwHost::class);
+
+        // Ahead of everything that builds an address, and of Laravel's TrustProxies.
+        $middleware->prepend(PlainProxyPrefix::class);
 
         $middleware->append(SecurityHeaders::class);
 
