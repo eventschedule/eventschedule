@@ -3156,6 +3156,222 @@
         }
       }
     },
+    "/webhooks": {
+      "get": {
+        "operationId": "list_webhooks",
+        "tags": ["Webhooks"],
+        "summary": "List webhooks",
+        "description": "Every webhook on the account, oldest first. The signing secret is never listed.",
+        "responses": {
+          "200": {
+            "description": "The account's webhooks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Webhook"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "create_webhook",
+        "tags": ["Webhooks"],
+        "summary": "Create a webhook",
+        "description": "Subscribe a URL to event types. On the hosted service at least one schedule the account runs must be on a Pro or Enterprise plan. The signing secret is returned by this call only.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2048,
+                    "description": "A public http or https address"
+                  },
+                  "event_types": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "sale.created",
+                        "sale.paid",
+                        "sale.refunded",
+                        "sale.cancelled",
+                        "installment.paid",
+                        "installment.failed",
+                        "event.created",
+                        "event.updated",
+                        "event.deleted",
+                        "event.cancelled",
+                        "event.requested",
+                        "ticket.scanned",
+                        "ticket.booked",
+                        "ticket.booking_cancelled",
+                        "feedback.submitted",
+                        "follower.created",
+                        "subscriber.confirmed"
+                      ]
+                    },
+                    "description": "Leave out to receive every type, the ones added later included"
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 255
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Webhook created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Webhook"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "secret": {
+                              "type": "string",
+                              "description": "Signs every delivery (HMAC-SHA256). Returned once."
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No schedule on a Pro plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error, or the account has 50 webhooks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/{id}": {
+      "delete": {
+        "operationId": "delete_webhook",
+        "tags": ["Webhooks"],
+        "summary": "Delete a webhook",
+        "description": "Stops the deliveries and removes the webhook with its delivery log.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The webhook's ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Webhook deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Webhook not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/boosts": {
       "get": {
         "operationId": "list_boosts",
@@ -5211,6 +5427,62 @@
           }
         }
       },
+      "Webhook": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "event_types": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sale.created",
+                "sale.paid",
+                "sale.refunded",
+                "sale.cancelled",
+                "installment.paid",
+                "installment.failed",
+                "event.created",
+                "event.updated",
+                "event.deleted",
+                "event.cancelled",
+                "event.requested",
+                "ticket.scanned",
+                "ticket.booked",
+                "ticket.booking_cancelled",
+                "feedback.submitted",
+                "follower.created",
+                "subscriber.confirmed"
+              ]
+            }
+          },
+          "all_events": {
+            "type": "boolean",
+            "description": "Receives every type, the ones added later included"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "last_triggered_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "Boost": {
         "type": "object",
         "description": "A boost request on one of a boost partner's schedules. It launches under the partner's own Facebook Page and ad account only when the current version is approved AND the current budget is paid.",
@@ -5436,6 +5708,10 @@
     {
       "name": "Appointments",
       "description": "List an appointment type's open times and book them, for an agent that talks to the guest (a voice agent on a phone line, for example). Requires a Pro plan."
+    },
+    {
+      "name": "Webhooks",
+      "description": "Subscribe a URL to what happens on your schedules, and unsubscribe it. For automation tools and your own code. Payloads: https://eventschedule.com/docs/developer/webhooks"
     },
     {
       "name": "Boosts",

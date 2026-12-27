@@ -694,7 +694,7 @@
             Webhooks
         </h2>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
-            The second section of the <strong class="text-gray-900 dark:text-white">Developers</strong> entry. A webhook POSTs a JSON payload to a URL of yours whenever something happens in your schedules, such as a sale, a refund, an event change or a check-in. Webhooks are a <strong class="text-gray-900 dark:text-white">Pro</strong> feature: if none of your schedules are on Pro the section shows an upgrade notice, and activity on a schedule below Pro is never delivered. See the <a href="{{ route('marketing.docs.developer.webhooks') }}" class="doc-link">Webhook documentation</a> for payload formats and signature verification.
+            The second section of the <strong class="text-gray-900 dark:text-white">Developers</strong> entry. A webhook POSTs a JSON payload to a URL of yours whenever something happens in your schedules, such as a sale, a refund, an event change, a check-in, an event request or a new follower. Webhooks are a <strong class="text-gray-900 dark:text-white">Pro</strong> feature: if none of your schedules are on Pro the section shows an upgrade notice, and activity on a schedule below Pro is never delivered. See the <a href="{{ route('marketing.docs.developer.webhooks') }}" class="doc-link">Webhook documentation</a> for payload formats and signature verification.
         </p>
 
         <h3 class="doc-subheading">Adding a webhook</h3>

@@ -5,7 +5,7 @@
     @endphp
 
     <x-slot name="title">Event Scheduling API for AI Agents & Developers - Event Schedule</x-slot>
-    <x-slot name="description">Create events, sell tickets and book appointments from your code or an AI agent: 41 REST endpoints, an OpenAPI 3.0 spec, llms.txt and webhooks. Open source.</x-slot>
+    <x-slot name="description">Create events, sell tickets and book appointments from your code or an AI agent: 44 REST endpoints, an OpenAPI 3.0 spec, llms.txt and webhooks. Open source.</x-slot>
     <x-slot name="breadcrumbTitle">For AI Agents</x-slot>
 
     <x-slot name="structuredData">
@@ -809,6 +809,11 @@
                 ['GET', '/api/appointment-types/{id}/slots', 'Open times, each with a sentence to read out.'],
                 ['POST', '/api/appointment-types/{id}/bookings', 'Book one. A taken time answers 409 with the three nearest.'],
             ]],
+            ['Webhooks', 'Subscribe to what happens, from your code.', [
+                ['GET', '/api/webhooks', 'The webhooks on your account.'],
+                ['POST', '/api/webhooks', 'A URL and the event types you want. The signing secret comes back once.'],
+                ['DELETE', '/api/webhooks/{id}', 'Stop the deliveries.'],
+            ]],
             ['Boosts', 'For a network that runs its schedules\' ad boosts under its own Facebook Page.', [
                 ['GET', '/api/boosts', 'Every request on the network\'s schedules.'],
                 ['GET', '/api/boosts/{id}', 'One request, with its ad, approval, payment and spend.'],
@@ -859,10 +864,13 @@
             ['event.updated', 'An event changed.'],
             ['event.deleted', 'An event is gone.'],
             ['event.cancelled', 'An event is cancelled.'],
+            ['event.requested', 'Somebody asks to be listed on your schedule.'],
             ['ticket.scanned', 'A ticket QR code is scanned at the door.'],
             ['ticket.booked', 'A pass holder reserves a place on a date.'],
             ['ticket.booking_cancelled', 'A pass holder releases a reserved place.'],
             ['feedback.submitted', 'An attendee left a rating.'],
+            ['follower.created', 'Somebody follows your schedule.'],
+            ['subscriber.confirmed', 'An address joins your email list.'],
         ];
 
         $steps = [
@@ -1428,10 +1436,10 @@ HTML,
                         </div>
                     </div>
 
-                    <!-- the fourteen types -->
+                    <!-- the types -->
                     <div class="ax-box ax-signal-box ax-gap" data-reveal>
                         <div class="ax-box-head">
-                            <strong>Fourteen event types</strong>
+                            <strong>Seventeen event types</strong>
                             <span class="ax-tag ax-tag-pro ax-right">pro</span>
                         </div>
                         <ul class="ax-signals" dir="ltr">

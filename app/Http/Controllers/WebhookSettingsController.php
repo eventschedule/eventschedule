@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Webhooks\AddWebhook;
+use App\Actions\Webhooks\RemoveWebhook;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Services\Admin\AuditService;
@@ -12,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 
 class WebhookSettingsController extends Controller
 {
-    public function store(Request $request)
+    public function store(Request $request, AddWebhook $addWebhook)
     {
         if (is_demo_mode()) {
             return redirect()->to(route('profile.edit').'#section-webhooks')
@@ -42,21 +44,7 @@ class WebhookSettingsController extends Controller
                 ->withErrors(['url' => __('messages.webhook_url_not_allowed')]);
         }
 
-        $secret = bin2hex(random_bytes(32));
-
-        $eventTypes = $request->event_types;
-        if (empty($eventTypes) || count($eventTypes) === count(Webhook::EVENT_TYPES)) {
-            $eventTypes = null;
-        }
-
-        $webhook = auth()->user()->webhooks()->create([
-            'url' => $url,
-            'secret' => $secret,
-            'description' => $request->description,
-            'event_types' => $eventTypes,
-        ]);
-
-        AuditService::log(AuditService::WEBHOOK_CREATE, auth()->id(), 'Webhook', $webhook->id, null, null, $url);
+        [, $secret] = $addWebhook->handle($request->user(), $url, $request->description, $request->event_types);
 
         return redirect()->to(route('profile.edit').'#section-webhooks')
             ->with('message', __('messages.webhook_created'))
@@ -99,15 +87,10 @@ class WebhookSettingsController extends Controller
                 ->withErrors(['url' => __('messages.webhook_url_not_allowed')]);
         }
 
-        $eventTypes = $request->event_types;
-        if (empty($eventTypes) || count($eventTypes) === count(Webhook::EVENT_TYPES)) {
-            $eventTypes = null;
-        }
-
         $webhook->update([
             'url' => $url,
             'description' => $request->description,
-            'event_types' => $eventTypes,
+            'event_types' => Webhook::typesToStore($request->event_types),
         ]);
 
         AuditService::log(AuditService::WEBHOOK_UPDATE, auth()->id(), 'Webhook', $webhook->id, null, null, $url);
@@ -116,7 +99,7 @@ class WebhookSettingsController extends Controller
             ->with('message', __('messages.webhook_updated'));
     }
 
-    public function destroy(string $webhookHash)
+    public function destroy(string $webhookHash, RemoveWebhook $removeWebhook)
     {
         if (is_demo_mode()) {
             return redirect()->to(route('profile.edit').'#section-webhooks')
@@ -129,11 +112,7 @@ class WebhookSettingsController extends Controller
             abort(403);
         }
 
-        $webhookId = $webhook->id;
-        $webhookUrl = $webhook->url;
-        $webhook->delete();
-
-        AuditService::log(AuditService::WEBHOOK_DELETE, auth()->id(), 'Webhook', $webhookId, null, null, $webhookUrl);
+        $removeWebhook->handle(auth()->user(), $webhook);
 
         return redirect()->to(route('profile.edit').'#section-webhooks')
             ->with('message', __('messages.webhook_deleted'));

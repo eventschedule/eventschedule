@@ -8,6 +8,7 @@ use App\Models\Group;
 use App\Services\Accounts\GuestAccountService;
 use App\Services\Demo\DemoService;
 use App\Services\Events\PendingRequestNotice;
+use App\Services\Outbound\ScheduleWebhooks;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Storage\StoredFiles;
@@ -59,6 +60,7 @@ final class SubmitEventRequest
 
         if (! $isAccepted) {
             PendingRequestNotice::tell($role);
+            ScheduleWebhooks::requested($role, $event);
         }
 
         return new SubmitEventRequestOutcome($event, null, $isAccepted);
@@ -106,6 +108,7 @@ final class SubmitEventRequest
         // Auto-follow the curator (the form discloses this). Demo users never follow.
         if (! DemoService::isDemoUser($user) && ! $user->isConnected($role->subdomain)) {
             $user->roles()->attach($role->id, ['level' => 'follower', 'created_at' => now()]);
+            ScheduleWebhooks::followed($role, $user);
         }
         if (! $user->follow_consent_dismissed) {
             $user->follow_consent_dismissed = true;
@@ -169,6 +172,10 @@ final class SubmitEventRequest
                 }
 
                 $event->roles()->attach($role->id, $pivot);
+
+                if (! $isAccepted) {
+                    ScheduleWebhooks::requested($role, $event);
+                }
             }
 
             // Cascade to the talent's own default curators, matching the other import paths.

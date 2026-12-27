@@ -6,6 +6,7 @@ use App\Models\NewsletterUnsubscribe;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Models\User;
+use App\Services\Outbound\ScheduleWebhooks;
 use App\Services\Schedules\ScheduleAccess;
 use Illuminate\Database\QueryException;
 
@@ -34,6 +35,8 @@ final class ConfirmSubscription
         NewsletterUnsubscribe::where('role_id', $role->id)
             ->where('email', $subscriber->email)
             ->delete();
+
+        ScheduleWebhooks::subscribed($role, $subscriber);
 
         return $this->linkAccount($role, $subscriber);
     }

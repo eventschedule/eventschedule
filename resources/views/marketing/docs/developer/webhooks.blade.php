@@ -1,9 +1,9 @@
 <x-docs-page
     key="developer/webhooks"
     title="Webhooks: Signed Sale and Event Alerts - Event Schedule"
-    description="Signed POST notifications for sales, refunds, installments, events, check-ins and feedback: fourteen event types, HMAC-SHA256 signatures, a delivery log."
+    description="Signed POST notifications for sales, refunds, installments, events, requests, check-ins and followers: seventeen event types, HMAC-SHA256 signatures, a delivery log."
     lede="Receive real-time HTTP POST notifications when events happen in your schedules."
-    article-description="Signed HTTP POST notifications for sales, refunds, installments, events, check-ins and feedback, with the payload format, signature checks and delivery rules."
+    article-description="Signed HTTP POST notifications for sales, refunds, installments, events, event requests, check-ins, feedback, followers and subscribers, with the payload format, signature checks and delivery rules."
     plan="pro"
 >
     <x-slot:toc>
@@ -113,6 +113,9 @@
             <li>Press <strong class="text-gray-900 dark:text-white">Test</strong> on the saved webhook and confirm your endpoint answers with a 2xx status. The result is reported as "Test webhook sent successfully (HTTP 200)." or, with the status it did get, "Test webhook failed (HTTP 500)."</li>
         </ol>
 
+        <h3 class="doc-subheading" id="api-subscribe">Adding a webhook from code</h3>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">An automation tool can add and remove its own webhooks with <a href="{{ route('marketing.docs.developer.api') }}#create-webhook" class="doc-link">Create Webhook</a> and <a href="{{ route('marketing.docs.developer.api') }}#delete-webhook" class="doc-link">Delete Webhook</a>. They are the same webhooks as on this page, so one made through the API is listed here too, where you can test it, turn it off or read its deliveries.</p>
+
         <h3 class="doc-subheading" id="managing">Managing a webhook</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
             Each saved webhook is one row: its description or, without one, the URL's host, marked <strong class="text-gray-900 dark:text-white">Enabled</strong> or <strong class="text-gray-900 dark:text-white">Disabled</strong>, then its URL, then the event types it receives (the first three and a count of the rest, or <strong class="text-gray-900 dark:text-white">All events</strong>) and when it was last triggered. Three actions sit at the end of the row.
@@ -146,7 +149,7 @@
             Event Types
         </h2>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
-            These are the fourteen event types you can subscribe to. They are the same list, in the same order, as the boxes under <strong class="text-gray-900 dark:text-white">Event types</strong> on the Add Webhook form.
+            These are the seventeen event types you can subscribe to. They are the same list, in the same order, as the boxes under <strong class="text-gray-900 dark:text-white">Event types</strong> on the Add Webhook form.
         </p>
         <div class="doc-table-wrap mb-6">
             <table class="doc-table">
@@ -167,16 +170,19 @@
                     <tr><td class="font-mono text-sm">event.updated</td><td>A published event is saved, whether or not anything changed, an appointment is rescheduled, or a cancelled event is restored. Moving a published event back to draft sends nothing.</td></tr>
                     <tr><td class="font-mono text-sm">event.deleted</td><td>A published event is deleted. The payload is captured before the row is removed.</td></tr>
                     <tr><td class="font-mono text-sm">event.cancelled</td><td>An event is cancelled rather than deleted, in the app or through <a href="{{ route('marketing.docs.developer.api') }}#cancel-event" class="doc-link">Cancel Event</a>. Its payload has <code class="doc-inline-code">is_cancelled</code> set.</td></tr>
+                    <tr><td class="font-mono text-sm">event.requested</td><td>Somebody asks to have an event listed on your schedule and it waits for your answer: the request form, an event another schedule adds you to, or an imported event at your venue. An event your schedule accepts by itself sends nothing, and neither does an appointment booking, which is a <code class="doc-inline-code">sale.created</code>.</td></tr>
                     <tr><td class="font-mono text-sm">ticket.scanned</td><td>A ticket or pass QR code is scanned and accepted at check-in.</td></tr>
                     <tr><td class="font-mono text-sm">ticket.booked</td><td>A pass holder reserves a place on a specific date in advance.</td></tr>
                     <tr><td class="font-mono text-sm">ticket.booking_cancelled</td><td>A pass holder releases a place they had reserved.</td></tr>
                     <tr><td class="font-mono text-sm">feedback.submitted</td><td>An attendee submits a rating, and optionally a comment, for an event they attended.</td></tr>
+                    <tr><td class="font-mono text-sm">follower.created</td><td>A signed-in person follows your schedule, with its Follow button or by sending it an event where an account is required.</td></tr>
+                    <tr><td class="font-mono text-sm">subscriber.confirmed</td><td>Somebody confirms their address for your schedule's email list, or ticks the box for future events when they buy a ticket or register. An address that was only typed in sends nothing. A new subscriber may also become a follower; you get this one delivery, not both.</td></tr>
                 </tbody>
             </table>
         </div>
 
         <h3 class="doc-subheading" id="drafts">Drafts never fire an event webhook</h3>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">Saving, cancelling or deleting a draft event sends nothing. The first delivery for a draft is the <code class="doc-inline-code">event.created</code> you get when it is published.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Saving, cancelling or deleting a draft event sends nothing. The first delivery for a draft is the <code class="doc-inline-code">event.created</code> you get when it is published. The schedule a draft asks to be listed on is told: its owner gets <code class="doc-inline-code">event.requested</code>, as they get the email.</p>
 
         <h3 class="doc-subheading" id="group-orders">Group orders send one delivery per ticket holder</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">When one buyer checks out for several named guests, each row in the order gets its own <code class="doc-inline-code">sale.*</code> delivery. The primary row carries the totals for the whole group; the guest rows report <code class="doc-inline-code">payment_amount</code> as <code class="doc-inline-code">0</code> so you do not count the money twice. Use <code class="doc-inline-code">is_primary</code> and <code class="doc-inline-code">group_id</code> in the payload to tell them apart.</p>
@@ -228,7 +234,36 @@
             <li><code class="doc-inline-code">ticket.scanned</code> from a pass adds <code class="doc-inline-code">scanned_event_id</code> and <code class="doc-inline-code">scanned_event_date</code>, so you can tell which occurrence the pass was used on.</li>
             <li><code class="doc-inline-code">ticket.booked</code> adds <code class="doc-inline-code">booked_event_id</code> and <code class="doc-inline-code">booked_event_date</code>.</li>
             <li><code class="doc-inline-code">ticket.booking_cancelled</code> adds the same two fields plus <code class="doc-inline-code">forfeited</code>, which is <code class="doc-inline-code">true</code> when the release happened after the cancellation cutoff and the visit was used up.</li>
-            <li><code class="doc-inline-code">feedback.submitted</code> is the one type that does not follow the API shape. Its <code class="doc-inline-code">data</code> holds <code class="doc-inline-code">event_id</code>, <code class="doc-inline-code">event_name</code>, <code class="doc-inline-code">event_date</code>, <code class="doc-inline-code">attendee_name</code>, <code class="doc-inline-code">attendee_email</code>, <code class="doc-inline-code">rating</code> and <code class="doc-inline-code">comment</code>, and it has no <code class="doc-inline-code">id</code>.</li>
+            <li><code class="doc-inline-code">feedback.submitted</code> does not follow the API shape. Its <code class="doc-inline-code">data</code> holds <code class="doc-inline-code">event_id</code>, <code class="doc-inline-code">event_name</code>, <code class="doc-inline-code">event_date</code>, <code class="doc-inline-code">attendee_name</code>, <code class="doc-inline-code">attendee_email</code>, <code class="doc-inline-code">rating</code> and <code class="doc-inline-code">comment</code>, and it has no <code class="doc-inline-code">id</code>.</li>
+            <li><code class="doc-inline-code">event.requested</code>, <code class="doc-inline-code">follower.created</code> and <code class="doc-inline-code">subscriber.confirmed</code> have shapes of their own, each with a <code class="doc-inline-code">schedule</code> object (<code class="doc-inline-code">id</code>, <code class="doc-inline-code">subdomain</code>, <code class="doc-inline-code">name</code>, <code class="doc-inline-code">type</code>) saying which of your schedules it is about. <a href="#schedule-payloads" class="doc-link">See them below</a>.</li>
+        </ul>
+
+        <h3 class="doc-subheading" id="schedule-payloads">Requests, followers and subscribers</h3>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">These three are about a schedule, so they go to the account that <strong class="text-gray-900 dark:text-white">owns</strong> it, whoever made the event, and only while the schedule is on Pro or above. An <code class="doc-inline-code">event.requested</code> delivery:</p>
+        <div class="doc-code-block">
+            <pre><code>{
+    "event": "event.requested",
+    "timestamp": "2026-03-01T12:00:00+00:00",
+    "data": {
+        "event_id": "def456",
+        "name": "Summer Concert",
+        "starts_at": "2026-06-20 23:00:00",
+        "duration": 2,
+        "timezone": "America/New_York",
+        "venue_name": "The Blue Room",
+        "sub_schedule": null,
+        "requested_by": { "name": "Jane Doe", "email": "jane@example.com", "phone": null },
+        "answers": [ { "label": "Expected crowd", "value": "150" } ],
+        "message": "Two sets of forty minutes.",
+        "review_url": "https://example.com/my-schedule/requests",
+        "schedule": { "id": "abc123", "subdomain": "my-schedule", "name": "My Schedule", "type": "venue" }
+    }
+}</code></pre>
+        </div>
+        <ul class="doc-list mt-4">
+            <li><code class="doc-inline-code">requested_by</code> names the person who filled in your request form. When another schedule adds your schedule to its event, it holds that schedule's name, and <code class="doc-inline-code">email</code> and <code class="doc-inline-code">phone</code> are <code class="doc-inline-code">null</code>.</li>
+            <li><code class="doc-inline-code">follower.created</code> carries <code class="doc-inline-code">name</code>, <code class="doc-inline-code">email</code> and <code class="doc-inline-code">followed_at</code>.</li>
+            <li><code class="doc-inline-code">subscriber.confirmed</code> carries <code class="doc-inline-code">name</code>, <code class="doc-inline-code">email</code>, <code class="doc-inline-code">language</code>, <code class="doc-inline-code">source</code> and <code class="doc-inline-code">confirmed_at</code>. <code class="doc-inline-code">source</code> is <code class="doc-inline-code">guest_panel</code> or <code class="doc-inline-code">guest_modal</code> for a sign-up on your schedule's page, <code class="doc-inline-code">embed</code> for the form on your own site and <code class="doc-inline-code">checkout</code> for a buyer who ticked the box.</li>
         </ul>
     </section>
 

@@ -4,6 +4,7 @@ namespace App\Actions\Schedules;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Outbound\ScheduleWebhooks;
 
 /**
  * A person follows a schedule (RoleFollowController::follow(), which HomeController::home() also
@@ -25,6 +26,7 @@ final class FollowSchedule
 
         if (! $user->isConnected($role->subdomain)) {
             $user->roles()->attach($role->id, ['level' => 'follower', 'created_at' => now()]);
+            ScheduleWebhooks::followed($role, $user);
 
             return true;
         }

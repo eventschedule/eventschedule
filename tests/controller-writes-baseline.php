@@ -103,6 +103,6 @@ return [
     'app/Http/Controllers/VendorSpotController.php' => 1,
     'app/Http/Controllers/VenueMapController.php' => 2,
     'app/Http/Controllers/WaitlistController.php' => 3,
-    'app/Http/Controllers/WebhookSettingsController.php' => 5,
+    'app/Http/Controllers/WebhookSettingsController.php' => 4,
     'app/Http/Controllers/WhatsAppWebhookController.php' => 1,
 ];

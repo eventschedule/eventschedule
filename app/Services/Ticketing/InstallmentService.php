@@ -517,7 +517,7 @@ class InstallmentService
     private function announce(SaleInstallmentPlan $plan, ?SaleInstallment $installment, string $outcome, float $paidAmount, ?string $reference): void
     {
         // Advertised in Webhook::EVENT_TYPES, the developer docs and the marketing copy that now
-        // says "fourteen event types" - so they have to actually fire. Dispatched with the SALE,
+        // counts the event types - so they have to actually fire. Dispatched with the SALE,
         // because WebhookService resolves only Sale and Event and silently returns for anything
         // else; the installment detail rides along in $extraData.
         if ($sale = $plan->sale) {

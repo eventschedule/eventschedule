@@ -4,8 +4,11 @@ namespace App\Services\Outbound;
 
 use App\Jobs\SendWebhook;
 use App\Models\Event;
+use App\Models\Role;
 use App\Models\Sale;
 use App\Models\Webhook;
+use App\Utils\UrlUtils;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class WebhookService
@@ -70,13 +73,7 @@ class WebhookService
             }
         }
 
-        // Load matching webhooks
-        $query = Webhook::where('user_id', $userId)
-            ->where('is_active', true);
-        $webhooks = (self::$readAhead === null
-            ? $query->get()
-            : Webhook::hydrate(self::$readAhead[$userId] ??= $query->toBase()->get()->all()))
-            ->filter(fn ($webhook) => $webhook->subscribesTo($eventType));
+        $webhooks = self::subscribed($userId, $eventType);
 
         if ($webhooks->isEmpty()) {
             return;
@@ -113,6 +110,65 @@ class WebhookService
             ];
         }
 
+        self::deliver($webhooks, $payload, $eventType);
+    }
+
+    /**
+     * A webhook about a schedule itself (a request, a follower, a subscriber), sent to the account
+     * that owns it. ScheduleWebhooks says what each one carries. $data is asked for only when
+     * somebody listens, and may answer null to send nothing.
+     *
+     * @param  callable(): (array<string, mixed>|null)  $data
+     */
+    public static function dispatchForSchedule(string $eventType, Role $role, callable $data): void
+    {
+        if (! $role->user_id || $role->is_deleted) {
+            return;
+        }
+
+        $webhooks = self::subscribed($role->user_id, $eventType);
+
+        // The plan is asked second: most owners have no webhook, and it can cost a query.
+        if ($webhooks->isEmpty() || ! $role->isPro()) {
+            return;
+        }
+
+        $data = $data();
+        if ($data === null) {
+            return;
+        }
+
+        self::deliver($webhooks, [
+            'event' => $eventType,
+            'timestamp' => now()->toIso8601String(),
+            'data' => $data + ['schedule' => [
+                'id' => UrlUtils::encodeId($role->id),
+                'subdomain' => $role->subdomain,
+                'name' => $role->name,
+                'type' => $role->type,
+            ]],
+        ], $eventType);
+    }
+
+    /**
+     * The account's active webhooks that listen for $eventType.
+     *
+     * @return Collection<int, Webhook>
+     */
+    private static function subscribed(int $userId, string $eventType): Collection
+    {
+        $query = Webhook::where('user_id', $userId)
+            ->where('is_active', true);
+
+        return (self::$readAhead === null
+            ? $query->get()
+            : Webhook::hydrate(self::$readAhead[$userId] ??= $query->toBase()->get()->all()))
+            ->filter(fn ($webhook) => $webhook->subscribesTo($eventType));
+    }
+
+    /** @param  Collection<int, Webhook>  $webhooks */
+    private static function deliver(Collection $webhooks, array $payload, string $eventType): void
+    {
         $dispatchFn = function () use ($webhooks, $payload, $eventType) {
             foreach ($webhooks as $webhook) {
                 SendWebhook::dispatchAfterResponse($webhook, $payload, $eventType);

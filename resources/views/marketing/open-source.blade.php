@@ -901,7 +901,7 @@
                 'excerpt' => $src::take('app/Jobs/SendWebhook.php', '$jsonBody = json_encode(', '$timestamp = now()', [["hash_hmac('sha256'", 1]]),
                 'note' => 'An HMAC-SHA256 over the exact body that is sent, so you can verify a delivery came from your install and not from somebody who guessed your endpoint.',
                 'body' => [
-                    'Fourteen event types, from <span class="os-inline">sale.created</span> through <span class="os-inline">ticket.scanned</span> to <span class="os-inline">feedback.submitted</span>. Each delivery carries its signature in a header.',
+                    'Seventeen event types, from <span class="os-inline">sale.created</span> through <span class="os-inline">ticket.scanned</span> to <span class="os-inline">follower.created</span>. Each delivery carries its signature in a header.',
                     'Up to three attempts, about thirty then sixty seconds apart, on a real queue; the default sync queue sends once. The secret is stored encrypted.',
                 ],
                 'more' => ['Webhook reference', marketing_url('/docs/developer/webhooks')],
@@ -1018,6 +1018,9 @@
             ['GET', '/api/schedules/{subdomain}/appointment-types', 'Appointments', 'The types a guest can book'],
             ['GET', '/api/appointment-types/{id}/slots', 'Appointments', 'Open times, each with a sentence to read out'],
             ['POST', '/api/appointment-types/{id}/bookings', 'Appointments', 'Book one, with the nearest times if it was taken'],
+            ['GET', '/api/webhooks', 'Webhooks', 'The webhooks on the account'],
+            ['POST', '/api/webhooks', 'Webhooks', 'Subscribe a URL to event types'],
+            ['DELETE', '/api/webhooks/{id}', 'Webhooks', 'Unsubscribe it'],
             ['GET', '/api/boosts', 'Boosts', 'A network\'s boost requests, changed since a time'],
             ['GET', '/api/boosts/{id}', 'Boosts', 'One request: the exact ad, its approval and payment'],
             ['POST', '/api/boosts/{id}/approve', 'Boosts', 'Approve the version you reviewed'],
@@ -1048,7 +1051,7 @@
 
         // Published surfaces, all served as static files out of public/.
         $specFiles = [
-            ['/api/openapi.json', 'OpenAPI 3.0.3', 'Thirty paths, forty-one operations, request and response schemas.'],
+            ['/api/openapi.json', 'OpenAPI 3.0.3', 'Thirty-two paths, forty-four operations, request and response schemas.'],
             ['/llms.txt', 'Short brief', 'The product in one page: schedule types, auth, plans, rate limits.'],
             ['/llms-full.txt', 'Long brief', 'The same, expanded, for a model with room to read.'],
             ['/.well-known/agents.json', 'Agent flows', 'Five named flows with their steps written out: register and set up, create an event with tickets, sell tickets, manage a schedule, book an appointment.'],
@@ -1475,7 +1478,7 @@
             <div class="hp-head is-center">
                 <span class="hp-kicker" data-reveal>04 / The API</span>
                 <h2 class="hp-h2" data-reveal style="--reveal-delay: 0.08s;">
-                    Thirty-eight endpoints, <span class="hp-ink-grad">one header.</span>
+                    Forty-one endpoints, <span class="hp-ink-grad">one header.</span>
                 </h2>
                 <p class="hp-lead" data-reveal style="--reveal-delay: 0.14s;">
                     Send an <span class="os-inline">X-API-Key</span> header, get JSON back: schedules, sub-schedules, events, categories, sales and refunds, appointment booking, boost requests and their monthly statements, and read access to attendee feedback. Here is the whole surface, transcribed from the route file rather than described.
@@ -1483,7 +1486,7 @@
             </div>
 
             <div class="os-api-bar" data-reveal>
-                <h3 class="os-api-count">Thirty-eight authenticated endpoints, eight resources</h3>
+                <h3 class="os-api-count">Forty-one authenticated endpoints, nine resources</h3>
                 {{-- Shown by the script that makes them work. --}}
                 <div class="os-api-tools" data-os-api-tools hidden>
                     <div class="os-verbs" role="group" aria-label="Show by method" data-os-verbs>

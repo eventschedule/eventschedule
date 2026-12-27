@@ -2,6 +2,8 @@
 
 namespace App\Actions\Events;
 
+use App\Services\Outbound\ScheduleWebhooks;
+
 /**
  * A curator puts an event on its own list by hand (EventListingController::curate(): the Add button on an
  * event's page and the import page's list). The door has decided who may reach the event (a draft,
@@ -47,6 +49,10 @@ final class CurateEvent
         $role->events()->attach($event->id, [
             'is_accepted' => $accepted ?: null,
         ]);
+
+        if (! $accepted) {
+            ScheduleWebhooks::requested($role, $event);
+        }
 
         return null;
     }

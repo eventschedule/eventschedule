@@ -4,6 +4,7 @@ namespace App\Services\Calendars;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Outbound\ScheduleWebhooks;
 use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\Subdomains;
@@ -93,6 +94,10 @@ trait ConvertsLocationToVenue
         $event->roles()->attach($venue->id, [
             'is_accepted' => $accepted ?: null,
         ]);
+
+        if (! $accepted) {
+            ScheduleWebhooks::requested($venue, $event);
+        }
 
         return true;
     }

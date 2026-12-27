@@ -4,6 +4,7 @@ namespace App\Services\Ticketing;
 
 use App\Models\Role;
 use App\Models\RoleSubscriber;
+use App\Services\Outbound\ScheduleWebhooks;
 use Illuminate\Database\QueryException;
 
 /**
@@ -78,6 +79,8 @@ final class AudienceOptIn
                 ]
             );
 
+            $joined = $subscriber->wasRecentlyCreated;
+
             // firstOrCreate writes nothing when the row already exists, so somebody who used the
             // public panel and never clicked the confirmation link would stay unmailable forever
             // even after ticking this box - despite the address now being proven by the very
@@ -86,6 +89,11 @@ final class AudienceOptIn
             // and leaves the review list with it.
             if (! $subscriber->isConfirmed() || $subscriber->held_at !== null) {
                 $subscriber->forceFill(['confirmed_at' => $subscriber->confirmed_at ?: now(), 'confirm_token' => null, 'held_at' => null])->save();
+                $joined = true;
+            }
+
+            if ($joined) {
+                ScheduleWebhooks::subscribed($role, $subscriber);
             }
         } catch (QueryException $e) {
             // ONLY a duplicate-key race is safe to swallow here. This runs inside the checkout

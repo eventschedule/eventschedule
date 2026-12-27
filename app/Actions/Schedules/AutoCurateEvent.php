@@ -5,6 +5,7 @@ namespace App\Actions\Schedules;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Outbound\ScheduleWebhooks;
 use App\Services\Schedules\ScheduleAccess;
 
 /**
@@ -44,6 +45,10 @@ final class AutoCurateEvent
             $isAccepted = (new ScheduleAccess($curator))->autoAcceptsEventFrom($actingUser, $role);
 
             $event->roles()->attach($curator->id, ['is_accepted' => $isAccepted ?: null]);
+
+            if (! $isAccepted) {
+                ScheduleWebhooks::requested($curator, $event);
+            }
         }
     }
 }

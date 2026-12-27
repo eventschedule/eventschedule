@@ -166,7 +166,7 @@
 
         <div>
             <p class="event-group-label">{{ __('messages.webhook_events') }}</p>
-            {{-- One switch for the usual case; the list of fourteen is for sending fewer. --}}
+            {{-- One switch for the usual case; the list of types is for sending fewer. --}}
             @php $webhookNewAll = $webhookFormBack !== 'add' || count((array) old('event_types', [])) === count(\App\Models\Webhook::EVENT_TYPES) || old('event_types') === null; @endphp
             <x-toggle name="webhook_all_events" id="webhook_all_events_new" label="{{ __('messages.all_events') }}" :checked="$webhookNewAll" data-webhook-all-events />
             <p class="event-hint mt-3" data-webhook-events @if ($webhookNewAll) hidden @endif>{{ __('messages.settings_webhook_no_events_help') }}</p>

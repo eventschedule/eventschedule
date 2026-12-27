@@ -500,7 +500,7 @@
             ],
             [
                 'Webhooks', 'out', 'Pro',
-                'Fourteen event types, POSTed as JSON to your URL with an HMAC-SHA256 signature. Five-second timeout, up to three tries, and every attempt logged. A selfhost left on the sync queue tries once.',
+                'Seventeen event types, POSTed as JSON to your URL with an HMAC-SHA256 signature. Five-second timeout, up to three tries, and every attempt logged. A selfhost left on the sync queue tries once.',
             ],
             [
                 'REST API', 'in', 'Pro',
@@ -537,13 +537,14 @@
         $hookTypes = [
             'sale.created', 'sale.paid', 'sale.refunded', 'sale.cancelled',
             'installment.paid', 'installment.failed',
-            'event.created', 'event.updated', 'event.deleted', 'event.cancelled',
+            'event.created', 'event.updated', 'event.deleted', 'event.cancelled', 'event.requested',
             'ticket.scanned', 'ticket.booked', 'ticket.booking_cancelled', 'feedback.submitted',
+            'follower.created', 'subscriber.confirmed',
         ];
 
         $apiPaths = [
             '/api/schedules', '/api/events', '/api/sales',
-            '/api/categories', '/api/feedback', '/api/fan-content',
+            '/api/categories', '/api/feedback', '/api/fan-content', '/api/webhooks',
         ];
 
         $faqs = [
@@ -1269,7 +1270,7 @@
                             <h3 class="text-xl font-bold es-wire-onband">Webhooks</h3>
                             <span class="es-wire-plan es-wire-plan-pro">Pro</span>
                         </div>
-                        <p class="mb-5 text-sm es-wire-onband-muted">Fourteen event types, POSTed as JSON to a URL you own. Subscribe to all of them or pick the ones you care about.</p>
+                        <p class="mb-5 text-sm es-wire-onband-muted">Seventeen event types, POSTed as JSON to a URL you own. Subscribe to all of them or pick the ones you care about.</p>
                         <div class="mb-6 flex flex-wrap gap-1.5" aria-hidden="true">
                             @foreach ($hookTypes as $hookType)
                                 <span class="es-wire-slug">{{ $hookType }}</span>
@@ -1535,7 +1536,7 @@
                         <h3 class="hp-ink text-lg font-bold">No Zapier or Make app</h3>
                     </div>
                     <p class="hp-muted text-sm">
-                        There is no listing in either directory. The general-purpose route is the terminal block above: a signed webhook out on fourteen event types, and the REST API in. Both accept a plain HTTP client, so an automation tool that can POST and receive JSON can be wired up without a connector.
+                        There is no listing in either directory. The general-purpose route is the terminal block above: a signed webhook out on seventeen event types, and the REST API in. Both accept a plain HTTP client, so an automation tool that can POST and receive JSON can be wired up without a connector.
                     </p>
                 </div>
 

@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
 use App\Queries\Schedules\ListingTargets;
+use App\Services\Outbound\ScheduleWebhooks;
 use App\Services\Schedules\CuratorSourceService;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Ticketing\TicketPresets;
@@ -151,7 +152,7 @@ final class SyncListings
 
         [$autoSourcedBefore, $pivotBefore, $declinedBefore] = $this->pivotsBefore($event);
 
-        $event->roles()->sync($roleIds);
+        $attached = $event->roles()->sync($roleIds)['attached'];
 
         $this->answerEachSchedule($choice, $event, $currentRole, $user, $roles, $keptNotNamed, $declinedBefore);
 
@@ -163,7 +164,29 @@ final class SyncListings
 
         $this->restoreAutoSourcedPivots($event, $pivotBefore);
 
+        $this->tellWhoIsAsked($event, $roles, $attached, $currentRole);
+
         return $roles;
+    }
+
+    /**
+     * The webhook of each schedule this save has put the event on, which sends only for one that
+     * is left waiting (ScheduleWebhooks::requested()). Not the schedule the save runs through:
+     * where a guest is sending it an event, the form they used tells it, once it is complete.
+     *
+     * @param  list<int|string>  $attached  the schedules this save added
+     */
+    private function tellWhoIsAsked(Event $event, array $roles, array $attached, $currentRole): void
+    {
+        $told = [];
+
+        foreach ($roles as $role) {
+            if ($role && in_array((int) $role->id, array_map('intval', $attached), true)
+                && $role->id !== $currentRole?->id && ! isset($told[$role->id])) {
+                $told[$role->id] = true;
+                ScheduleWebhooks::requested($role, $event);
+            }
+        }
     }
 
     /** The curators the saver only follows that list this event through their sources, accepted. */

@@ -10,6 +10,6 @@
  */
 
 return [
-    'app/Models/Event.php' => 1867,
+    'app/Models/Event.php' => 1866,
     'app/Models/Role.php' => 2431,
 ];

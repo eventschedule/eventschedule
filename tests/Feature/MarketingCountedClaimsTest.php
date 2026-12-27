@@ -102,7 +102,7 @@ class MarketingCountedClaimsTest extends TestCase
     public function test_the_webhook_event_type_count_matches_the_model(): void
     {
         $count = count(Webhook::EVENT_TYPES);
-        $words = [12 => 'Twelve', 13 => 'Thirteen', 14 => 'Fourteen', 15 => 'Fifteen', 16 => 'Sixteen'];
+        $words = [12 => 'Twelve', 13 => 'Thirteen', 14 => 'Fourteen', 15 => 'Fifteen', 16 => 'Sixteen', 17 => 'Seventeen'];
         $this->assertArrayHasKey($count, $words, 'add the new number word to this test');
 
         $this->assertStringContainsString(
@@ -155,7 +155,7 @@ class MarketingCountedClaimsTest extends TestCase
         $words = [22 => 'Twenty-two', 23 => 'Twenty-three', 24 => 'Twenty-four', 25 => 'Twenty-five', 26 => 'Twenty-six',
             27 => 'Twenty-seven', 28 => 'Twenty-eight', 29 => 'Twenty-nine', 30 => 'Thirty', 31 => 'Thirty-one',
             32 => 'Thirty-two', 33 => 'Thirty-three', 34 => 'Thirty-four', 35 => 'Thirty-five', 36 => 'Thirty-six',
-            37 => 'Thirty-seven', 38 => 'Thirty-eight', 39 => 'Thirty-nine', 40 => 'Forty'];
+            37 => 'Thirty-seven', 38 => 'Thirty-eight', 39 => 'Thirty-nine', 40 => 'Forty', 41 => 'Forty-one'];
         $this->assertArrayHasKey($authenticated, $words, 'add the new number word to this test');
 
         $this->assertStringContainsString(
@@ -172,12 +172,12 @@ class MarketingCountedClaimsTest extends TestCase
     }
 
     /**
-     * /for-ai-agents prints the API as a ledger of 41 rows and states that number
+     * /for-ai-agents prints the API as a ledger of 44 rows and states that number
      * in its own meta description. The count is the easy half: what actually
      * matters is that each printed row is a route that exists, because a reader
      * of that page is an agent about to call it.
      *
-     * 41: the page documents the three auth routes plus the 38 behind the key,
+     * 44: the page documents the three auth routes plus the 41 behind the key,
      * and leaves out the four machine-to-machine ones (translation suggestions,
      * federation), the /admin/realtime browser beacon and the operator's growth
      * data pull (/api/internal/growth), none of which anything on that page would
@@ -232,11 +232,11 @@ class MarketingCountedClaimsTest extends TestCase
 
         $source = $this->page('open-source');
         $this->assertMatchesRegularExpression(
-            '/Thirty paths, forty-one operations/i',
+            '/Thirty-two paths, forty-four operations/i',
             $source,
             "/open-source states the OpenAPI shape; public/api/openapi.json now has {$paths} paths and {$operations} operations"
         );
-        $this->assertSame(30, $paths);
-        $this->assertSame(41, $operations);
+        $this->assertSame(32, $paths);
+        $this->assertSame(44, $operations);
     }
 }

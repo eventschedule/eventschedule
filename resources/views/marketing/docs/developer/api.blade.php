@@ -56,6 +56,11 @@
             <x-doc-nav-link href="#list-appointment-slots" search="appointment slots open times get /api/appointment-types/slots label timezone"><span class="api-method-dot api-method-get"></span>List Open Times</x-doc-nav-link>
             <x-doc-nav-link href="#create-appointment-booking" search="book appointment post /api/appointment-types/bookings slot_taken alternatives idempotency-key awaiting_payment voice agent"><span class="api-method-dot api-method-post"></span>Book an Appointment</x-doc-nav-link>
         </x-doc-nav-group>
+        <x-doc-nav-group label="Webhooks">
+            <x-doc-nav-link href="#list-webhooks" search="list webhooks get /api/webhooks subscriptions"><span class="api-method-dot api-method-get"></span>List Webhooks</x-doc-nav-link>
+            <x-doc-nav-link href="#create-webhook" search="create webhook post /api/webhooks subscribe zapier make n8n event_types secret"><span class="api-method-dot api-method-post"></span>Create Webhook</x-doc-nav-link>
+            <x-doc-nav-link href="#delete-webhook" search="delete webhook /api/webhooks unsubscribe"><span class="api-method-dot api-method-delete"></span>Delete Webhook</x-doc-nav-link>
+        </x-doc-nav-group>
         <x-doc-nav-group label="Boosts">
             <x-doc-nav-link href="#boosts" search="boosts list get /api/boosts partner network updated_since"><span class="api-method-dot api-method-get"></span>List Boosts</x-doc-nav-link>
             <x-doc-nav-link href="#get-boost" search="boost get /api/boosts version ad approval payment spend"><span class="api-method-dot api-method-get"></span>Get a Boost</x-doc-nav-link>
@@ -2183,6 +2188,117 @@
                 </div>
             </section>
 
+
+            <!-- Webhooks: List Webhooks -->
+            <section id="list-webhooks" class="doc-section api-endpoint-section">
+                <div class="api-endpoint-row">
+                    <div class="api-endpoint-desc">
+                        <h2 class="doc-heading">
+                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-gray-500 dark:text-gray-400 flex-shrink-0">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 017.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 011.06 0z" />
+                            </svg>
+                            List Webhooks
+                        </h2>
+                        <div class="flex items-center gap-2 mb-4">
+                            <span class="api-method-pill api-method-pill-get px-2 py-1 rounded text-sm font-medium">GET</span>
+                            <code class="doc-inline-code">/api/webhooks</code>
+                        </div>
+                        <p class="text-gray-600 dark:text-gray-300 mb-6">Every <a href="{{ route('marketing.docs.developer.webhooks') }}" class="doc-link">webhook</a> on your account, oldest first, whether it was added here or under <strong class="text-gray-900 dark:text-white">Settings</strong>. The signing secret is never listed. <code class="doc-inline-code">all_events</code> is <code class="doc-inline-code">true</code> for a webhook that receives every type, the ones added later included.</p>
+                    </div>
+                    <div class="api-endpoint-code">
+                        <div class="doc-code-block">
+                            <div class="doc-code-header"><span>cURL</span><button class="doc-copy-btn">Copy</button></div>
+                            <pre><code><span class="code-keyword">curl</span> <span class="code-string">"{{ config('app.url') }}/api/webhooks"</span> \
+     -H <span class="code-string">"X-API-Key: your_api_key_here"</span></code></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Webhooks: Create Webhook -->
+            <section id="create-webhook" class="doc-section api-endpoint-section">
+                <div class="api-endpoint-row">
+                    <div class="api-endpoint-desc">
+                        <h2 class="doc-heading">
+                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-gray-500 dark:text-gray-400 flex-shrink-0">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 017.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 011.06 0z" />
+                            </svg>
+                            Create Webhook
+                        </h2>
+                        <div class="flex items-center gap-2 mb-4">
+                            <span class="api-method-pill api-method-pill-post px-2 py-1 rounded text-sm font-medium">POST</span>
+                            <code class="doc-inline-code">/api/webhooks</code>
+                        </div>
+                        <p class="text-gray-600 dark:text-gray-300 mb-6">Start sending events to a URL of yours. This is how an automation tool subscribes when a workflow is turned on. On the hosted service, at least one schedule you run has to be on a Pro or Enterprise plan; without one the answer is <code class="doc-inline-code">403</code>.</p>
+                        <div class="doc-table-wrap mb-6">
+                            <table class="doc-table">
+                                <thead><tr><th>Field</th><th>Required</th><th>Description</th></tr></thead>
+                                <tbody>
+                                    <tr><td><code class="doc-inline-code">url</code></td><td>Yes</td><td>A public http or https address, up to 2,048 characters. A private address, or one that does not resolve, is refused.</td></tr>
+                                    <tr><td><code class="doc-inline-code">event_types</code></td><td>No</td><td>A list of <a href="{{ route('marketing.docs.developer.webhooks') }}#event-types" class="doc-link">event types</a>. Leave it out to receive all of them.</td></tr>
+                                    <tr><td><code class="doc-inline-code">description</code></td><td>No</td><td>Up to 255 characters, shown in your settings so you can tell webhooks apart</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-gray-600 dark:text-gray-300 mb-6"><code class="doc-inline-code">secret</code> comes back in this answer and never again. Keep it to <a href="{{ route('marketing.docs.developer.webhooks') }}#verification" class="doc-link">check the signature</a> on each delivery. An account can have 50 webhooks.</p>
+                    </div>
+                    <div class="api-endpoint-code">
+                        <div class="doc-code-block">
+                            <div class="doc-code-header"><span>cURL</span><button class="doc-copy-btn">Copy</button></div>
+                            <pre><code><span class="code-keyword">curl</span> -X POST <span class="code-string">"{{ config('app.url') }}/api/webhooks"</span> \
+     -H <span class="code-string">"X-API-Key: your_api_key_here"</span> \
+     -H <span class="code-string">"Content-Type: application/json"</span> \
+     -d <span class="code-string">'{
+         "url": "https://hooks.example.com/abc",
+         "description": "New sales to my CRM",
+         "event_types": ["sale.paid", "follower.created"]
+     }'</span></code></pre>
+                        </div>
+                        <div class="doc-code-block">
+                            <div class="doc-code-header"><span>Response (201)</span><button class="doc-copy-btn">Copy</button></div>
+                            <pre><code>{
+    <span class="code-string">"data"</span>: {
+        <span class="code-string">"id"</span>: <span class="code-string">"aGs3Mm"</span>,
+        <span class="code-string">"url"</span>: <span class="code-string">"https://hooks.example.com/abc"</span>,
+        <span class="code-string">"description"</span>: <span class="code-string">"New sales to my CRM"</span>,
+        <span class="code-string">"event_types"</span>: [<span class="code-string">"sale.paid"</span>, <span class="code-string">"follower.created"</span>],
+        <span class="code-string">"all_events"</span>: <span class="code-value">false</span>,
+        <span class="code-string">"is_active"</span>: <span class="code-value">true</span>,
+        <span class="code-string">"last_triggered_at"</span>: <span class="code-value">null</span>,
+        <span class="code-string">"created_at"</span>: <span class="code-string">"2026-12-27T09:00:00+00:00"</span>,
+        <span class="code-string">"secret"</span>: <span class="code-string">"9f2c..."</span>
+    }
+}</code></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Webhooks: Delete Webhook -->
+            <section id="delete-webhook" class="doc-section api-endpoint-section">
+                <div class="api-endpoint-row">
+                    <div class="api-endpoint-desc">
+                        <h2 class="doc-heading">
+                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-gray-500 dark:text-gray-400 flex-shrink-0">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 017.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 011.06 0z" />
+                            </svg>
+                            Delete Webhook
+                        </h2>
+                        <div class="flex items-center gap-2 mb-4">
+                            <span class="api-method-pill api-method-pill-delete px-2 py-1 rounded text-sm font-medium">DELETE</span>
+                            <code class="doc-inline-code">/api/webhooks/{id}</code>
+                        </div>
+                        <p class="text-gray-600 dark:text-gray-300 mb-6">Stop the deliveries and remove the webhook with its delivery log. A webhook that is already gone, or is not yours, answers <code class="doc-inline-code">404</code>.</p>
+                    </div>
+                    <div class="api-endpoint-code">
+                        <div class="doc-code-block">
+                            <div class="doc-code-header"><span>cURL</span><button class="doc-copy-btn">Copy</button></div>
+                            <pre><code><span class="code-keyword">curl</span> -X DELETE <span class="code-string">"{{ config('app.url') }}/api/webhooks/aGs3Mm"</span> \
+     -H <span class="code-string">"X-API-Key: your_api_key_here"</span></code></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
             <!-- Boosts: List Boosts -->
             <section id="boosts" class="doc-section api-endpoint-section">

@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Events\PendingRequestNotice;
+use App\Services\Outbound\ScheduleWebhooks;
 use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCustomFields;
@@ -236,10 +237,15 @@ final class SubmitBookingRequest
         if ($venue && $venue->id !== $role->id) {
             $onVenue = $venue->user_id ? (new ScheduleAccess($venue))->autoAcceptsEventFrom($submitter) : (bool) $isAccepted;
             $event->roles()->attach($venue->id, ['is_accepted' => $onVenue ? true : null]);
+
+            if (! $onVenue) {
+                ScheduleWebhooks::requested($venue, $event);
+            }
         }
 
         if ($isAccepted === null) {
             PendingRequestNotice::tell($role);
+            ScheduleWebhooks::requested($role, $event);
         }
 
         return $isAccepted;
