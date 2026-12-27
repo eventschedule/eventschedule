@@ -42,11 +42,14 @@ class AnalyticsService
     /**
      * Record a page view (returns false if bot detected). $source names where the view came from
      * when the request cannot say it: 'embed' for an event opened inside the calendar embedded on
-     * the organizer's own website (see PageView::recordView()).
+     * the organizer's own website (see PageView::recordView()). $page is what a page's own script
+     * said of its address (GuestViewBeacon), where $request is the script's and not the page's.
+     *
+     * @param  array{referrer: ?string, query: array<string, string>}|null  $page
      */
-    public function recordView(Role $role, ?Event $event, Request $request, ?string $source = null): bool
+    public function recordView(Role $role, ?Event $event, Request $request, ?string $source = null, ?array $page = null): bool
     {
-        return PageView::recordView($role, $event, $request, $source);
+        return PageView::recordView($role, $event, $request, $source, $page);
     }
 
     /**
@@ -351,6 +354,11 @@ class AnalyticsService
         $percentageChange = $previousViews > 0
             ? round((($currentViews - $previousViews) / $previousViews) * 100, 1)
             : ($currentViews > 0 ? 100 : 0);
+
+        // Views counted two ways are not a trend (GuestViewBeacon).
+        if (GuestViewBeacon::mixedFrom($previousStart, $roleIds ?? collect(), $eventId)) {
+            $percentageChange = null;
+        }
 
         return [
             'current_period' => $currentViews,

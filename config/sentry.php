@@ -67,6 +67,7 @@ return [
         // poll would otherwise dominate tracing whenever SENTRY_TRACES_SAMPLE_RATE is set.
         '/api/realtime',
         '/api/guest-count',
+        '/api/guest-view',
         '/admin/realtime/data',
     ],
 

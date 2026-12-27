@@ -1917,6 +1917,7 @@ return [
     'from_today' => 'Vanaf vandaag',
     'views_in_period' => 'Weergaven in periode',
     'views_previous_period' => 'Vorige periode',
+    'views_counted_since' => 'Sinds :date telt een paginaweergave alleen als de pagina vijf seconden open blijft in een browser of als iemand er iets op doet. Daarvoor werden veel bots meegeteld, dus nieuwere totalen zijn lager.',
     'vs_previous_7_days' => 'vs vorige 7 dagen',
     'vs_previous_14_days' => 'vs vorige 14 dagen',
     'vs_previous_30_days' => 'vs vorige 30 dagen',

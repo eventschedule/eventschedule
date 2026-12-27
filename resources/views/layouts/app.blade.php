@@ -1017,6 +1017,8 @@
         ])
     @endif
 
+    @include('partials.guest-view')
+
     {{-- Global operator-configured footer code (guest pages only); rendered here,
          after $slot and outside Vue's #app mount, so injected <script> tags run. --}}
     {{ isset($footCode) ? $footCode : '' }}

@@ -13,6 +13,7 @@ use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\Feature\Concerns\CreatesScheduleData;
+use Tests\Feature\Concerns\ReportsGuestViews;
 use Tests\TestCase;
 
 /**
@@ -30,6 +31,7 @@ class EmbedEventViewTest extends TestCase
 {
     use CreatesScheduleData;
     use RefreshDatabase;
+    use ReportsGuestViews;
 
     private Role $role;
 
@@ -167,7 +169,9 @@ class EmbedEventViewTest extends TestCase
     {
         $locked = $this->createEvent($this->role, ['name' => 'Members Night', 'event_password' => 'hunter2', 'creator_role_id' => $this->role->id]);
 
-        $html = $this->get($this->framed($locked), $this->browser())->assertOk()->getContent();
+        $response = $this->get($this->framed($locked), $this->browser())->assertOk();
+        $this->assertNull($this->guestViewContext($response));
+        $html = $response->getContent();
         $this->assertStringContainsString('data-embed-unavailable="password"', $html);
         $this->assertStringNotContainsString('Members Night', $html);
         $this->assertSame(0, AnalyticsEventsDaily::where('event_id', $locked->id)->count(), 'nothing shown, nothing counted');
@@ -213,14 +217,16 @@ class EmbedEventViewTest extends TestCase
      */
     public function test_it_is_counted_as_an_event_view_from_the_website_and_the_calendar_is_not(): void
     {
-        $this->get('/'.$this->role->subdomain.'?embed=true&events=onsite', $this->browser('203.0.113.41'))->assertOk();
+        $calendar = $this->get('/'.$this->role->subdomain.'?embed=true&events=onsite', $this->browser('203.0.113.41'))->assertOk();
+        $this->assertNull($this->guestViewContext($calendar));
         $this->assertSame(0, AnalyticsDaily::where('role_id', $this->role->id)->count(), 'a calendar embed is not a page view');
 
-        $this->actingAs($this->role->user)->get($this->framed(), $this->browser('203.0.113.42'))->assertOk();
+        $own = $this->actingAs($this->role->user)->get($this->framed(), $this->browser('203.0.113.42'))->assertOk();
+        $this->assertNull($this->guestViewContext($own));
         $this->assertSame(0, AnalyticsEventsDaily::where('event_id', $this->event->id)->count(), 'its own team');
         auth()->logout();
 
-        $this->get($this->framed(), $this->browser('203.0.113.43'))->assertOk();
+        $this->reportGuestView($this->get($this->framed(), $this->browser('203.0.113.43'))->assertOk(), '203.0.113.43');
         $this->assertSame(1, AnalyticsEventsDaily::where('event_id', $this->event->id)->count());
         $this->assertSame(1, AnalyticsReferrersDaily::where('role_id', $this->role->id)->where('source', 'embed')->count());
         $this->assertSame(1, (int) MarketingDailyStat::where('date', now()->toDateString())->value('gp_event_visitors'));

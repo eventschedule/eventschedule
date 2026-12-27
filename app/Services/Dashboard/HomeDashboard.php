@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
+use App\Services\Analytics\GuestViewBeacon;
 use App\Services\Media\ImageUtils;
 use App\Services\Ticketing\EventSeats;
 use App\Utils\UrlUtils;
@@ -168,8 +169,9 @@ class HomeDashboard
         return [
             'total' => $total,
             'previous' => $previous,
-            // No earlier views means no percentage: "+100%" of nothing is not a trend.
-            'change' => $previous > 0 ? round(($total - $previous) / $previous * 100, 1) : null,
+            // No earlier views means no percentage: "+100%" of nothing is not a trend. Nor are views
+            // counted one way against views counted another (GuestViewBeacon).
+            'change' => $previous > 0 && ! GuestViewBeacon::mixedFrom($previousStart, $roleIds) ? round(($total - $previous) / $previous * 100, 1) : null,
             'days' => array_values($days),
             'by_schedule' => $bySchedule,
         ];

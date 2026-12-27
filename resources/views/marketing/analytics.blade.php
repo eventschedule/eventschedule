@@ -475,7 +475,7 @@
                         Three gates before the needle <span class="hp-lit">moves.</span>
                     </h2>
                     <p class="es-dash-fmuted mt-5 text-lg" data-reveal style="--reveal-delay: 0.15s;">
-                        A raw hit count is a vanity number. Everything below runs on every request, in this order, before anything is added up.
+                        A raw hit count is a vanity number. Everything below has to be passed before a view is added up.
                     </p>
                 </div>
 
@@ -495,8 +495,8 @@
                             <span class="hp-lit es-dash-num text-xs">02</span>
                             <p class="hp-label">Does it act like one?</p>
                         </div>
-                        <h3 class="es-dash-fink mb-2 text-lg font-bold">Two header checks</h3>
-                        <p class="es-dash-fmuted text-sm">Every real browser sends an Accept-Language header and asks for specific content types. A request with no Accept-Language, or one that will accept any content type rather than a specific one, does not count.</p>
+                        <h3 class="es-dash-fink mb-2 text-lg font-bold">Open for five seconds</h3>
+                        <p class="es-dash-fmuted text-sm">The page itself reports the view, once it has been on screen for five seconds or the visitor has tapped, clicked or scrolled it with a wheel. A scraper that calls itself Chrome and only downloads the page never gets that far.</p>
                     </div>
                     <div class="hp-tile es-dash-rail p-6" data-reveal="panel">
                         <div class="mb-3 flex items-center gap-2">
@@ -1011,7 +1011,7 @@
                 @endforeach
                 <div class="es-dash-well flex flex-col justify-center p-6 md:col-span-2 lg:col-span-1 hp-on-dark" data-reveal="panel">
                     <p class="es-dash-dim mb-2 es-dash-label">The test</p>
-                    <p class="es-dash-fink text-sm leading-relaxed">Open the tagged link in a private window, signed out, then reload Web Analytics and look under Campaigns. A visit is counted at once. If yours is not there, nobody else's will be.</p>
+                    <p class="es-dash-fink text-sm leading-relaxed">Open the tagged link in a private window, signed out, then reload Web Analytics and look under Campaigns. A visit is counted after five seconds on the page. If yours is not there, nobody else's will be.</p>
                 </div>
             </div>
         </div>

@@ -38,7 +38,9 @@
             @endif
         </div>
         <x-slot name="bars">@include('home._bars', ['values' => $views['days'], 'tone' => 'bg-[var(--brand-blue)]', 'barStyle' => $paleBars])</x-slot>
+        @if ($views['change'] !== null)
         <x-slot name="line">{{ __('messages.vs_previous_'.$period.'_days') }}</x-slot>
+        @endif
     </x-dashboard-tile>
     @endif
 

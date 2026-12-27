@@ -1921,6 +1921,7 @@ return [
     'from_today' => 'À partir d\'aujourd\'hui',
     'views_in_period' => 'Vues de la période',
     'views_previous_period' => 'Période précédente',
+    'views_counted_since' => 'Depuis le :date, une page vue n’est comptée que si la page reste ouverte cinq secondes dans un navigateur ou si quelqu’un interagit avec elle. Auparavant, de nombreux robots étaient comptés : les totaux récents sont donc plus bas.',
     'vs_previous_7_days' => 'vs 7 jours précédents',
     'vs_previous_14_days' => 'vs 14 jours précédents',
     'vs_previous_30_days' => 'vs 30 jours précédents',

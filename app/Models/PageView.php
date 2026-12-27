@@ -380,10 +380,16 @@ class PageView
     }
 
     /**
-     * Record a page view (returns false if bot detected)
+     * Record a page view (returns false if bot detected).
+     *
+     * $page is given when the view is reported by the page's own script (GuestViewBeacon): the
+     * request is then the script's, so where the visit came from and the campaign fields are the
+     * ones it sent, and no document's Accept header is expected. Without it they are read off the
+     * request, which is the visitor's own.
      */
-    public static function recordView(Role $role, ?Event $event, Request $request, ?string $source = null): bool
+    public static function recordView(Role $role, ?Event $event, Request $request, ?string $source = null, ?array $page = null): bool
     {
+        $query = $page ? $page['query'] : $request->query();
         $userAgent = $request->userAgent();
 
         // Skip recording for bots/crawlers
@@ -392,7 +398,7 @@ class PageView
         }
 
         // Skip recording for requests with suspicious headers
-        if (self::isSuspiciousRequest($request)) {
+        if (self::isSuspiciousRequest($request, $page === null)) {
             return false;
         }
 
@@ -420,14 +426,14 @@ class PageView
         }
 
         // Track referrer source (UTM overrides referrer categorization)
-        $referrer = $request->header('referer');
-        $utmSource = $request->query('utm_source');
+        $referrer = $page ? $page['referrer'] : $request->header('referer');
+        $utmSource = $query['utm_source'] ?? null;
         $sourceOverride = match ($utmSource) {
             'boost' => 'boost',
             'newsletter' => 'newsletter',
             default => null,
         };
-        if (! $sourceOverride && $request->query('promo')) {
+        if (! $sourceOverride && ! empty($query['promo'])) {
             $sourceOverride = 'promo';
         }
         // Named by the caller, never by the request: 'embed' is an event opened inside the calendar
@@ -442,11 +448,11 @@ class PageView
 
         // Track UTM parameters
         $utmParams = [
-            'source' => $request->query('utm_source'),
-            'medium' => $request->query('utm_medium'),
-            'campaign' => $request->query('utm_campaign'),
-            'content' => $request->query('utm_content'),
-            'term' => $request->query('utm_term'),
+            'source' => $query['utm_source'] ?? null,
+            'medium' => $query['utm_medium'] ?? null,
+            'campaign' => $query['utm_campaign'] ?? null,
+            'content' => $query['utm_content'] ?? null,
+            'term' => $query['utm_term'] ?? null,
         ];
         foreach ($utmParams as $paramType => $paramValue) {
             if (! $scheduleCapped && $paramValue !== null && $paramValue !== '') {

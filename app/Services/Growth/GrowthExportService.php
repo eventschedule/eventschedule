@@ -44,7 +44,7 @@ class GrowthExportService
      * pulls knows whether they compare. Every bump is described in docs/GROWTH_DATA.md's changelog,
      * which GrowthDataDictionaryTest holds to this number.
      */
-    public const SCHEMA_VERSION = 33;
+    public const SCHEMA_VERSION = 34;
 
     /** How far ahead the schedule rows look for events on sale (upcoming_*). */
     public const UPCOMING_DAYS = 60;
@@ -99,6 +99,7 @@ class GrowthExportService
      * What the payload's reader is told about it (meta.notes, build()), in the order they were added.
      */
     private const NOTES = [
+        'Guest-page views (reach.page_views, views_*, event_page_views, schedules.views_90d) count differently from 2026-12-28: when a browser has the page open, not when the page is sent. Never compare a week before with one after; views_90d mixes both for 90 days.',
         'Revenue is reported per currency: sales has no currency column, it comes from events.ticket_currency_code.',
         'There is no users.last_login_at. From schema_version 9 the signup rows carry an activity proxy built '
             .'from audit rows (logins_90d, event_edits_90d): a lower bound, because a remember-me login writes none.',

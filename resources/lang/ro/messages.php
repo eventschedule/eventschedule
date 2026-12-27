@@ -1936,6 +1936,7 @@ return [
     'from_today' => 'De astăzi',
     'views_in_period' => 'Vizualizări în Perioadă',
     'views_previous_period' => 'Perioada Anterioară',
+    'views_counted_since' => 'Din :date, o vizualizare de pagină este numărată doar dacă pagina rămâne deschisă într-un browser timp de cinci secunde sau dacă cineva interacționează cu ea. Înainte erau numărați și mulți boți, așa că totalurile mai noi sunt mai mici.',
     'vs_previous_7_days' => 'vs Ultimele 7 Zile Anterioare',
     'vs_previous_14_days' => 'vs Ultimele 14 Zile Anterioare',
     'vs_previous_30_days' => 'vs Ultimele 30 Zile Anterioare',

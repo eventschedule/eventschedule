@@ -11,6 +11,7 @@ use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
+use Tests\Feature\Concerns\ReportsGuestViews;
 use Tests\TestCase;
 
 /**
@@ -20,6 +21,7 @@ use Tests\TestCase;
 class UnclaimedSchedulePageTest extends TestCase
 {
     use CreatesScheduleData, RefreshDatabase;
+    use ReportsGuestViews;
 
     private function placeholder(array $attrs = []): Role
     {
@@ -202,11 +204,12 @@ class UnclaimedSchedulePageTest extends TestCase
         $this->listedOn($placeholder);
 
         // Real browser headers: recordView() drops bots and anything that does not look like one.
-        $this->withHeaders([
+        $page = $this->withHeaders([
             'User-Agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36',
             'Accept-Language' => 'en-US,en;q=0.9',
             'Accept' => 'text/html,application/xhtml+xml',
         ])->get($this->url($placeholder))->assertOk();
+        $this->reportGuestView($page);
 
         $this->assertDatabaseHas('analytics_daily', ['role_id' => $placeholder->id]);
     }

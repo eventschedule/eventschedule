@@ -86,7 +86,7 @@
         </div>
 
         <p class="text-gray-600 dark:text-gray-300">
-            A page view is counted the moment it happens and stored in that day's total, so today's figures keep climbing until midnight. For the last half hour, minute by minute, use the Realtime tab.
+            A page view is counted within seconds of the page being opened and stored in that day's total, so today's figures keep climbing until midnight. For the last half hour, minute by minute, use the Realtime tab.
         </p>
     </section>
 
@@ -145,6 +145,7 @@
         </p>
         <ul class="doc-list mb-6">
             <li>The visitor is a known bot, crawler, preview generator or automated tool.</li>
+            <li>The page was not really opened. A view counts once the page has been in view in a browser for five seconds, or as soon as the visitor taps, clicks, types or turns the scroll wheel, so a script that only downloads the page never counts. This is the rule the Realtime tab counts by too.</li>
             <li>You or one of your team members is signed in to that schedule, or a site administrator is signed in.</li>
             <li>The page was loaded inside an <a href="{{ route('marketing.docs.sharing') }}#embed" class="doc-link">embedded calendar</a>.</li>
             <li>The same visitor has already been counted 10 times on that schedule that day. Their later visits stop adding to the schedule's totals, traffic sources, locations and UTM figures until midnight, though each event they open still counts for that event.</li>
@@ -169,7 +170,7 @@
                     <tr>
                         <td><span class="font-semibold text-gray-900 dark:text-white">Page views</span></td>
                         <td>Views inside the selected date range, as the large figure. Beside it, the change against the window before (green with an up arrow, red with a down arrow) and that window's own count. The words follow the range: vs Previous 7 Days, vs Previous 30 Days, and so on. This Month and This Year are compared with the same days of the month or year before (vs the same days last month), so a month three days old is not set against a whole one. When the window before had no views it says so instead of showing a change.</td>
-                        <td>Always; the change on every range except All Time</td>
+                        <td>Always; the change on every range except All Time, and not while one of the two periods holds views from before December 2026, when the counting rule below came in</td>
                     </tr>
                     <tr>
                         <td><span class="font-semibold text-gray-900 dark:text-white">Total Views</span></td>

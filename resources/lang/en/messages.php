@@ -2274,6 +2274,7 @@ return [
     'from_today' => 'From today',
     'views_in_period' => 'Views in period',
     'views_previous_period' => 'Previous period',
+    'views_counted_since' => 'Since :date, a page view counts only when the page stays open in a browser for five seconds or someone interacts with it. Many bots were counted before that, so newer totals are lower.',
     'vs_previous_7_days' => 'vs previous 7 days',
     'vs_previous_14_days' => 'vs previous 14 days',
     'vs_previous_30_days' => 'vs previous 30 days',

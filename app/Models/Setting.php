@@ -39,6 +39,18 @@ class Setting extends Model
     }
 
     /**
+     * Store a setting only if it has never been stored: decided by the database, because get()
+     * answers its default when the cache cannot be read, and a value written once (the day
+     * something began) must not be written again on the strength of that.
+     */
+    public static function setOnce(string $key, string $value): void
+    {
+        static::query()->insertOrIgnore([['key' => $key, 'value' => $value, 'created_at' => now(), 'updated_at' => now()]]);
+
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    /**
      * Create or update a setting and invalidate the cached map.
      */
     public static function set(string $key, ?string $value): void

@@ -14,6 +14,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Analytics\AnalyticsService;
 use App\Services\Analytics\GuestFunnel;
+use App\Services\Analytics\GuestViewBeacon;
 use App\Services\Events\EventUrls;
 use App\Services\GuestPages\PageDesign;
 use App\Services\Schedules\BookingForm;
@@ -68,12 +69,12 @@ class RoleGuestController extends Controller
 
         ['events' => $events, 'createdBy' => $createdBy] = (new GuestUnclaimedPage)->load($role);
 
-        // Recorded like both sibling paths in viewGuest(). Without it this feature emits no signal
+        // Counted like both sibling paths in viewGuest(). Without it this feature emits no signal
         // at all - the page is noindex, every inbound link is rel=nofollow, and the only other
         // trace is a schedule.claim audit row, which fires ONLY on success. That leaves "nobody
         // sees these pages" and "people see them and do not claim" indistinguishable, which are
         // opposite problems. The eventual owner inherits the history.
-        app(AnalyticsService::class)->recordView($role, null, $request);
+        $request->attributes->set(GuestViewBeacon::ATTRIBUTE, GuestViewBeacon::context($role, null));
 
         $fonts = array_values(array_filter([$role->font_family]));
 
@@ -180,18 +181,18 @@ class RoleGuestController extends Controller
 
         ['carouselEvents' => $carouselEvents] = $this->guestSchedulePage->carousel($role, $event, $isMemberOrAdmin);
 
-        // Track view for analytics (non-member visits only, skip embeds). An event opened inside an
-        // embedded calendar IS counted, as a view of that event that came from the organizer's
+        // The page's own script counts the view (GuestViewBeacon): non-member visits only, skip embeds.
+        // An event opened inside an embedded calendar IS counted, as a view of that event that came from the organizer's
         // website: it used to be a click from the frame to the event's page in a new tab, which
         // counted, and leaving it out would make their event views fall the day they switch to
         // showing events on their site. The calendar's own loads stay uncounted. Behind the
         // password gate nothing is shown, so nothing is counted.
         if ($embedEventView) {
             if ($event && ! $event->isPasswordProtected() && (! $viewer || (! $viewer->isMember($subdomain) && ! $viewer->isAdmin()))) {
-                app(AnalyticsService::class)->recordView($role, $event, $request, 'embed');
+                $request->attributes->set(GuestViewBeacon::ATTRIBUTE, GuestViewBeacon::context($role, $event, 'embed'));
             }
         } elseif (! request()->embed && (! $user || (! $user->isMember($subdomain) && ! $user->isAdmin()))) {
-            app(AnalyticsService::class)->recordView($role, $event, $request);
+            $request->attributes->set(GuestViewBeacon::ATTRIBUTE, GuestViewBeacon::context($role, $event));
         }
 
         $page = $this->guestView($request, $role, $event, $user, $subdomain, $embedEventView, $requestedOccurrence, $date, $selectedGroup, $moreEvents);

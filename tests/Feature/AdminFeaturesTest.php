@@ -11,15 +11,20 @@ use App\Models\User;
 use App\Services\Support\SupportPresence;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
+use Tests\Feature\Concerns\ReportsGuestViews;
 use Tests\TestCase;
 
 class AdminFeaturesTest extends TestCase
 {
     use CreatesScheduleData;
     use RefreshDatabase;
+    use ReportsGuestViews;
 
     private function adminActing(User $admin)
     {
@@ -153,7 +158,7 @@ class AdminFeaturesTest extends TestCase
 
     public function test_backup_restore_imports_schedule(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('local');
+        Storage::fake('local');
 
         $owner = $this->createOwner();
 
@@ -161,7 +166,7 @@ class AdminFeaturesTest extends TestCase
             'meta' => ['version' => '1.0', 'exported_at' => now()->toIso8601String(), 'includes_images' => false],
             'schedules' => [[
                 'role' => [
-                    'subdomain' => 'imported'.strtolower(\Illuminate\Support\Str::random(6)),
+                    'subdomain' => 'imported'.strtolower(Str::random(6)),
                     'name' => 'Imported Schedule',
                     'type' => 'venue',
                     'email' => 'imported@gmail.com',
@@ -178,7 +183,7 @@ class AdminFeaturesTest extends TestCase
         $zip->close();
 
         $upload = $this->actingAs($owner)->post(route('backup.upload'), [
-            'file' => new \Illuminate\Http\UploadedFile($zipPath, 'backup.zip', 'application/zip', null, true),
+            'file' => new UploadedFile($zipPath, 'backup.zip', 'application/zip', null, true),
         ]);
         $filePath = $upload->json('file_path');
 
@@ -197,11 +202,12 @@ class AdminFeaturesTest extends TestCase
         $event = $this->createEvent($role);
 
         // Browser-like headers bypass PageView bot-detection.
-        $this->withHeaders([
+        $page = $this->withHeaders([
             'User-Agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
             'Accept-Language' => 'en-US,en;q=0.9',
             'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         ])->get($this->guestEventUrl($role, $event))->assertOk();
+        $this->reportGuestView($page);
 
         $this->assertDatabaseHas('analytics_daily', ['role_id' => $role->id]);
 

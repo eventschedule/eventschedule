@@ -12,6 +12,10 @@
     $viewsInRange = $periodComparison ? $periodComparison['current_period'] : (int) array_sum($viewsChart['views']);
     $previousViews = $periodComparison['previous_period'] ?? 0;
     $change = $periodComparison && $previousViews > 0 ? $periodComparison['percentage_change'] : null;
+    // The two windows hold views counted two ways, so there is no percentage and the page says
+    // since when (GuestViewBeacon::mixedFrom()).
+    $countedSince = $periodComparison && $periodComparison['percentage_change'] === null
+        ? \App\Services\Analytics\GuestViewBeacon::countedSince() : null;
     // The window the figure counts, as the date picker names it ("last 30 days").
     $rangeLabel = \Illuminate\Support\Facades\Lang::has('messages.'.$range) ? __('messages.'.$range) : null;
 
@@ -135,6 +139,10 @@
     // read as the event's.
     // (analytics/_scope)
 @endphp
+
+@if ($countedSince)
+<x-page-notice tone="info" class="mb-4" data-views-counted-since>{{ __('messages.views_counted_since', ['date' => \Carbon\Carbon::parse($countedSince)->locale($locale)->isoFormat('ll')]) }}</x-page-notice>
+@endif
 
 {{-- The figures and the chart are one card: the number, what it is against, and the shape of it. --}}
 <section class="ap-card rounded-xl ap-hero an-hero" aria-labelledby="an-views-title">

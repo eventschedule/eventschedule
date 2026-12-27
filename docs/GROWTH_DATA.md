@@ -353,6 +353,10 @@ credits, legacy `plan_expires` rows and trials, which is most paid-tier schedule
   - `page_views`, plus `views_direct`, `views_search`, `views_social`, `views_email`, `views_other`;
   - `followers_added`, `subscribers_added`, `interests_added`;
   - `event_page_views`, `event_page_sales`.
+  - **`page_views`, the `views_*` channels and `event_page_views` changed meaning on 2026-12-28.**
+    From that day a guest page's view counts when a browser has had the page open for five seconds
+    or somebody touched it (`GuestViewBeacon`); before it, when the page was sent, scrapers posing
+    as browsers included. Never read a week before against a week after. `gp_event_visitors` is still counted as the page is sent.
 - `usage`: `{operation: {month: {count, schedules}}}` from `usage_daily`. For example,
   `gemini_parse_event` is AI import and `gcal_sync` is Google Calendar sync. `schedules` counts
   distinct schedules; install-level operations count toward `count` only.
@@ -572,7 +576,7 @@ Both are columnar: read `columns[]`, then `rows[][]`. They are newest first and 
 | `first_paid_sale_month` | Month of its first paid sale; null = never sold |
 | `gmv_currency`, `gmv_recent` | Its single sale currency and money taken per recent month; null if none or several currencies |
 | `gmv_recent_by_currency` | `{currency: [per recent month]}`, for any number of currencies |
-| `views_90d` | Guest-page views, last 90 days (embeds are not counted) |
+| `views_90d` | Guest-page views, last 90 days (embeds are not counted). Both counting rules mixed until 2027-03-28: see `page_views` under `reach`, and do not read `interests_90d` against it before then |
 | `followers`, `subscribers` | Followers with an account; confirmed email subscribers without one |
 | `interests_90d`, `interests_total` | Confirmed "notify me" addresses on its events, last 90 days and all time |
 | `appointment_types`, `photos` | Non-deleted appointment types; event photos |
@@ -710,6 +714,12 @@ created over the API or WhatsApp cannot carry a price.
   changelog below first.
 
 ## Changelog (`meta.schema_version`)
+
+- **34** (2026-12-28)
+  - **Guest-page views changed meaning:** `reach` (`page_views`, `views_*`, `event_page_views`) and
+    a schedule row's `views_90d` count a view when a browser has had the page open for five seconds
+    or somebody touched it, instead of when the page was sent. Not comparable with earlier weeks,
+    and `views_90d` mixes both rules for 90 days.
 
 - **33** (2026-12-02)
   - **`signups` gains `tried_first_event`, and `daily` gains `first_event_tried`:** whether a

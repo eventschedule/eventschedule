@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\ApiWebhookController;
 use App\Http\Controllers\Api\SelfhostSupportController;
 use App\Http\Controllers\GrowthDataController;
 use App\Http\Controllers\GuestFunnelBeaconController;
+use App\Http\Controllers\GuestViewBeaconController;
 use App\Http\Controllers\MarketingPageStatController;
 use App\Http\Controllers\RealtimeBeaconController;
 use App\Http\Controllers\SiteAddressController;
@@ -43,6 +44,13 @@ Route::post('/realtime', [RealtimeBeaconController::class, 'store'])
 Route::post('/guest-count', [GuestFunnelBeaconController::class, 'store'])
     ->name('guest_funnel.beacon')
     ->middleware('throttle:guest_count');
+
+// A guest page's own view (App\Services\Analytics\GuestViewBeacon), sent by partials/guest-view
+// once somebody has the page open. Here, and with a limiter of its own, for the same reasons. Not
+// part of the public API.
+Route::post('/guest-view', [GuestViewBeaconController::class, 'store'])
+    ->name('guest_view.beacon')
+    ->middleware('throttle:guest_view');
 
 // The marketing site's per-page counters (App\Models\MarketingPageDaily), sent by
 // partials/marketing-page-stats: a view, reaching the end, a sign-up click. Here for the reasons

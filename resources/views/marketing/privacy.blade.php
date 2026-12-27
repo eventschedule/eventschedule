@@ -564,7 +564,7 @@
 
         // The date of the last change to what this policy says. A fact about the document: move it
         // only in a commit that changes a clause.
-        $lastUpdated = 'December 11, 2026';
+        $lastUpdated = 'December 28, 2026';
 
         // The AI providers this install actually calls (GeminiClient, OpenAIUtils).
         $aiProviders = array_values(array_filter([
@@ -1011,7 +1011,7 @@
                                                     "Allow all" turns on both, "Decline" neither, and "Choose" lets you pick. Your choice is kept for twelve months and then asked again. Without marketing consent, a map or a video shows a button instead, and pressing it loads that one item and nothing else.@if (\App\Services\Promotions\Stay22Service::isEnabled()) Stay22, which pays a commission on bookings made through its map, is never loaded if your browser sends Global Privacy Control.@endif
                                                 </p>
                                                 <p>
-                                                    {{ google_analytics_enabled() ? 'Separately from Google, we' : 'Separately, we' }} keep our own visit statistics, and those are deliberately built so that no individual can be picked out of them. We store only daily totals: views per device type, per referring source, per country, per campaign tag. These daily totals contain no per-visitor record. To avoid counting the same person twice in a day, and to filter out bots, your IP address and browser user-agent are combined into a one-way hash using a secret key and a salt that changes every day; that hash exists only as the key of a short-lived cache entry that expires by midnight, and is never stored in a record of your visit. Because none of this reads or writes anything on your device, it needs no cookie and no consent.
+                                                    {{ google_analytics_enabled() ? 'Separately from Google, we' : 'Separately, we' }} keep our own visit statistics, and those are deliberately built so that no individual can be picked out of them. We store only daily totals: views per device type, per referring source, per country, per campaign tag. These daily totals contain no per-visitor record. To avoid counting the same person twice in a day, and to filter out bots, your IP address and browser user-agent are combined into a one-way hash using a secret key and a salt that changes every day; that hash exists only as the key of a short-lived cache entry that expires by midnight, and is never stored in a record of your visit. A schedule's page reports a view once it has been open in your browser for a few seconds or you have used it, together with the site you came from and any campaign tag. Nothing is stored on your device and no individual is identified, so these totals use no cookie and we do not ask for consent for them.
                                                 </p>
 
                                                 {{-- /admin/realtime (RealtimeTracker, RealtimeBeaconController). The two modes are
