@@ -2652,6 +2652,8 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'graphic_unsaved_help_link_off' => 'Ao guardar, a imagem é retirada de vez do seu endereço público.',
     'embed_events_new_tab' => 'Abrir a página do evento num novo separador',
     'embed_events_help' => 'Os bilhetes e as inscrições abrem num novo separador, numa página segura.',
+    'embed_filters_help' => 'Uma fila de botões acima dos eventos: as suas sub-agendas, ou as suas categorias se não tiver sub-agendas.',
+    'embed_background_help' => 'Desativado, o seu site aparece à volta do calendário.',
     'opens_in_new_tab' => 'abre num novo separador',
     'embed_event_unavailable_body' => 'Pode ter sido movido ou removido. Volte ao calendário para ver a programação.',
     'embed_event_password_body' => 'Este evento tem palavra-passe. Abra a página do evento para a introduzir.',

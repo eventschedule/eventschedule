@@ -372,7 +372,7 @@ class GuestListRowsTest extends TestCase
         // A name is the owner's text and this is inside the list's Vue mount: drawn from data.
         $this->assertStringContainsString('<span v-text="chip.name"></span>', $row);
         $this->assertStringNotContainsString('{{ chip.name }}', $row);
-        $this->assertStringContainsString("if (this.groups && this.groups.length > 1) return 'group';", $script);
+        $this->assertStringContainsString("if (this.groups && this.groups.length > 1 && !(this.embed && ScheduleCalendarConfig.selectedGroup)) return 'group';", $script);
 
         // The next event steps aside by WHAT is chosen: one sub-schedule to another keeps the
         // number of filters at one.
@@ -434,14 +434,18 @@ class GuestListRowsTest extends TestCase
         // Back to another month inside the page leaves no folded day from the month that was left.
         $this->assertSame(1, preg_match('/this\.pageYear = year;\s*this\.phoneDay = \'\';\s*this\.phoneShowPast = false;/', $script));
 
-        // An embed in a narrow frame is not a phone: every upcoming day, as it always was
-        // there, with its way on and no month to page through.
+        // An embed in a narrow frame has the same month (2026-12): a site that asked for the
+        // calendar got a list there.
         $embed = $this->get('/'.$this->role->subdomain.'?embed=true&layout=calendar')->assertOk()->getContent();
-        $this->assertStringContainsString('phoneMonth: false,', $embed);
-        $this->assertStringNotContainsString('class="gk-month-title"', $embed);
-        $start = strpos($embed, 'data-phone-month');
-        $this->assertNotFalse($start);
-        $this->assertStringContainsString('data-list-more', substr($embed, $start, 12000));
+        $this->assertStringContainsString('phoneMonth: true,', $embed);
+        $this->assertStringContainsString('class="gk-month-title"', $embed);
+        // A picked day stands alone there, and nothing scrolls the page around the frame to it.
+        $this->assertSame(1, preg_match('/phoneGroups\(\) \{\s*if \(!this\.embed\) \{ return this\.phoneMonthGroups; \}/', $script));
+        $this->assertStringContainsString('const events = this.phoneMonthByDay[this.phoneDay];', $script);
+        // The frame is as tall as its list, so a busy month is cut there, with a way to the rest.
+        $this->assertStringContainsString('v-if="embedMonthHasMore"', $embed);
+        $this->assertStringContainsString('const EMBED_MONTH_ROWS = 12;', $script);
+        $this->assertSame(1, preg_match('/if \(this\.embed\) \{ return; \}\s*const panel/', $script));
     }
 
     public function test_the_list_is_put_back_as_it_was_left_when_a_visitor_comes_back(): void

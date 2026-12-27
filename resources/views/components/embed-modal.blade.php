@@ -199,6 +199,19 @@
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ __('messages.embed_layout_help') }}</p>
                             </div>
 
+                            {{-- What the calendar carries beyond its events. Both off, as every code
+                                 copied before them is. --}}
+                            <div class="mb-4 space-y-4" data-embed-for="calendar">
+                                <div>
+                                    <x-toggle name="embed_filters" id="embed-filters" :label="__('messages.embed_filters')" :help="__('messages.embed_filters_help')" />
+                                </div>
+                                @if ((new \App\View\Schedules\ScheduleLook($role))->hasConfiguredBackground())
+                                <div>
+                                    <x-toggle name="embed_background" id="embed-background" :label="__('messages.embed_background')" :help="__('messages.embed_background_help')" />
+                                </div>
+                                @endif
+                            </div>
+
                             <!-- Embed URL -->
                             <div class="mb-4">
                                 <label for="embed-url" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">

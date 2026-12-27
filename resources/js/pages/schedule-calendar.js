@@ -17,6 +17,9 @@
 
 const ScheduleCalendarConfig = window.ScheduleCalendarConfig;
 
+// What an embed lists under its narrow month before "Show more" (phoneGroups()).
+const EMBED_MONTH_ROWS = 12;
+
 // The template picker in the Schedule tab's header ("Use a template"): opened and closed by
 // delegated handlers, because its buttons are drawn inside the calendar's Vue app.
 if (ScheduleCalendarConfig.templatePicker) {
@@ -1586,6 +1589,8 @@ const calendarApp = createApp({
             phoneShowPast: false,
             // A guest page's month on a phone (not the embed, which keeps the agenda there).
             phoneMonth: ScheduleCalendarConfig.phoneMonth,
+            // How many of the month's events an embed lists under its narrow month (phoneGroups()).
+            embedMonthRows: EMBED_MONTH_ROWS,
             // What the list was left as, when this page is come back to (see the watcher).
             listToRestore: null,
             showFiltersDrawer: false,
@@ -1817,7 +1822,7 @@ const calendarApp = createApp({
         },
         // Whether the filters look at the one month being shown (true), or at every loaded
         // upcoming event: the list layout, and wherever the calendar layout below md is the
-        // flat agenda reaching six months ahead (the admin, the dashboard, a narrow embed).
+        // flat agenda reaching six months ahead (the admin, the dashboard).
         // Offering that agenda only this month's rooms would hide a room that is in use next
         // month from the very list it filters.
         filterScopeIsMonth() {
@@ -1928,19 +1933,33 @@ const calendarApp = createApp({
                 .filter(date => all || date >= today)
                 .map(date => ({ date, events: this.phoneMonthByDay[date], past: date < today }));
         },
-        // What stands under the phone's month: the month's days. In an embed too narrow for a
-        // grid there is no month, and it is every upcoming day, as it always was there.
+        // What stands under the phone's month: the month's days. In an embed a picked day stands
+        // alone: a frame fitted to its calendar cannot scroll down to it (pickPhoneDay()). And
+        // the month is cut there, with a button for the rest: that frame is as tall as its list,
+        // and a month of 240 events was 47,000px in the middle of somebody's page.
         phoneGroups() {
-            if (this.phoneMonth) { return this.phoneMonthGroups; }
-            return this.eventsGroupedByDate
-                .map(group => ({ date: group.date, past: false, events: group.events.filter(event => this.isEventVisible(event)) }))
-                .filter(group => group.events.length);
+            if (!this.embed) { return this.phoneMonthGroups; }
+            if (!this.phoneDay) {
+                let room = this.embedMonthRows;
+                return this.phoneMonthGroups.map(group => {
+                    const events = group.events.slice(0, room);
+                    room -= events.length;
+                    return { ...group, events };
+                }).filter(group => group.events.length);
+            }
+            const events = this.phoneMonthByDay[this.phoneDay];
+            return events ? [{ date: this.phoneDay, events, past: this.phoneDay < this.scheduleDay(0) }] : [];
+        },
+        embedMonthHasMore() {
+            return this.embed && !this.phoneDay && this.phoneMonthGroups.reduce((sum, group) => sum + group.events.length, 0) > this.embedMonthRows;
         },
         // The chips above the guest list: sub-schedules where the schedule has them, its
         // categories otherwise (the same two lists the Filters window offers).
+        // An embed whose address names a sub-schedule or a category is about that one, so its
+        // visitors are not offered the others.
         quickChipKind() {
-            if (this.groups && this.groups.length > 1) return 'group';
-            return this.availableCategories.length > 1 ? 'category' : '';
+            if (this.groups && this.groups.length > 1 && !(this.embed && ScheduleCalendarConfig.selectedGroup)) return 'group';
+            return this.availableCategories.length > 1 && !(this.embed && ScheduleCalendarConfig.selectedCategory) ? 'category' : '';
         },
         quickChips() {
             if (this.quickChipKind === 'group') {
@@ -3655,12 +3674,15 @@ const calendarApp = createApp({
         },
         // A day of the phone's month: fold the month to a line and bring that day's rows up.
         pickPhoneDay(date) {
-            if (date < this.scheduleDay(0)) { this.phoneShowPast = true; }
+            if (!this.embed && date < this.scheduleDay(0)) { this.phoneShowPast = true; }
             this.phoneDay = date;
             // The pressed day is gone with the month it was in: focus goes to the line the
             // month folded to, which is what brings the month back.
             this.$nextTick(() => {
                 if (this.$refs.phoneFold) { this.$refs.phoneFold.focus({ preventScroll: true }); }
+                // In an embed the day is already right under the line (phoneGroups()), and
+                // scrolling to it would move the page around the frame.
+                if (this.embed) { return; }
                 const panel = document.getElementById('gk-day-' + date);
                 if (panel) { panel.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
             });
@@ -3680,6 +3702,9 @@ const calendarApp = createApp({
             } else {
                 this.selectedCategory = value;
             }
+            // An embed shows a picked day alone: the month comes back, or a chip with nothing on
+            // that day left an empty frame.
+            if (this.embed) { this.phoneDay = ''; this.embedMonthRows = EMBED_MONTH_ROWS; }
             // The chosen chip is brought into view: in a row that scrolls sideways, one picked
             // at its edge was half off the screen.
             const chip = clickEvent && clickEvent.currentTarget;
@@ -4401,6 +4426,7 @@ const calendarApp = createApp({
             this.pageYear = newYear;
             this.phoneDay = '';
             this.phoneShowPast = false;
+            this.embedMonthRows = EMBED_MONTH_ROWS;
             this.listDataLoaded = false;
             this.isLoadingEvents = true;
 

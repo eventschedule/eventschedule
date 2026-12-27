@@ -307,9 +307,13 @@
     // row that then turns out empty moves up once, which is rarer than one that appears).
     // A list that opens on events on more than one day has its Dates pill there too
     // (role/partials/quick-pills), told by the upcoming rows the page already has.
-    $expectChips = $guestRows && ! $guestEmbed && isset($role) && $role->exists && (
+    //
+    // An embed has the row where its address asks for it (?filters=true, the Embed dialog's
+    // switch): a site's own calendar gained nothing it was not given.
+    $guestPills = $guestRows && (! $guestEmbed || request()->boolean('filters'));
+    $expectChips = $guestPills && isset($role) && $role->exists && (
         count($groupsForVue) > 1
-        || ($initialView === 'list' && isset($upcoming) && count($upcoming) > 1)
+        || (! $guestEmbed && $initialView === 'list' && isset($upcoming) && count($upcoming) > 1)
         || $role->events()->whereNotNull('events.category_id')->distinct()->limit(2)->pluck('events.category_id')->count() > 1
     );
 
@@ -457,7 +461,9 @@
 <div style="--es-accent: {{ $accentColor }}; --es-contrast: {{ $contrastColor }}; --es-date-month: {{ $dateMonthColorLight }}; --es-date-month-dark: {{ $dateMonthColorDark }}">
 
 @if (! request()->graphic)
-<header class="{{ rtl_class($role ?? null, 'rtl', '', $ownPage) }}"
+{{-- An embed's header holds the month's name and buttons, which a narrow frame puts away: with
+     nothing in it, it was a gap above the first event. --}}
+<header class="{{ rtl_class($role ?? null, 'rtl', '', $ownPage) }}{{ $guestEmbed ? ' hidden md:block' : '' }}"
     @if ($route == 'guest')
         :class="currentView === 'list' ? 'pt-0 pb-0' : 'pt-2 pb-4'"
     @else
@@ -465,7 +471,7 @@
     @endif
 >
     {{-- Main container: Stacks content on mobile, aligns in a row on desktop. --}}
-    <div class="flex flex-col md:flex-row md:flex-wrap {{ $guestRows && ! $guestEmbed ? 'md:items-start' : 'md:items-center' }} md:justify-between gap-4">
+    <div class="flex flex-col md:flex-row md:flex-wrap {{ $guestPills ? 'md:items-start' : 'md:items-center' }} md:justify-between gap-4">
 
         {{-- Month and Year Title: Always visible and positioned first (hidden in list view).
 
@@ -479,7 +485,7 @@
              The #month-year-title id is unchanged; it is a documented custom-CSS hook
              (marketing/custom-css.blade.php) and show-guest.blade.php targets it by id. --}}
         @php $calendarHeadingTag = ($calendarHeadingTag ?? 'h2') === 'h1' ? 'h1' : 'h2'; @endphp
-        <{{ $calendarHeadingTag }} id="month-year-title" v-show="currentView === 'calendar'" class="{{ $route === 'guest' ? 'text-2xl font-semibold' : 'text-[1.375rem] font-bold tracking-[-0.02em]' }} leading-6 flex-shrink-0 {{ $guestRows && ! $guestEmbed ? 'gk-month-name' : '' }} {{ ($tab ?? '') == 'availability' ? '' : 'hidden md:block' }} text-gray-900 dark:text-gray-100" {!! ($eventLayout ?? 'calendar') === 'list' ? 'style="display:none"' : '' !!}>
+        <{{ $calendarHeadingTag }} id="month-year-title" v-show="currentView === 'calendar'" class="{{ $route === 'guest' ? 'text-2xl font-semibold' : 'text-[1.375rem] font-bold tracking-[-0.02em]' }} leading-6 flex-shrink-0 {{ $guestPills ? 'gk-month-name' : '' }} {{ ($tab ?? '') == 'availability' ? '' : 'hidden md:block' }} text-gray-900 dark:text-gray-100" {!! ($eventLayout ?? 'calendar') === 'list' ? 'style="display:none"' : '' !!}>
             @if ($route === 'guest' && !request()->graphic)
             <time :datetime="monthYearDatetime" v-text="monthYearLabel"></time>
             @else
@@ -487,7 +493,7 @@
             @endif
         </{{ $calendarHeadingTag }}>
 
-        @if ($guestRows && ! $guestEmbed)
+        @if ($guestPills)
         {{-- The quick filters beside the month's name, from a tablet up and in the month only.
              Above the active-filter row below the header, so what can be picked comes before
              what is picked. --}}
@@ -658,7 +664,7 @@
 </header>
 @endif
 
-@if ($guestRows && ! $guestEmbed)
+@if ($guestPills)
 {{-- The quick filters for a phone and for the list, above the active-filter row: what can be
      picked comes before what is picked. The month on a wider screen has its own copy in the
      header, beside the month's name (gk-pills-desk-off hides this one there). --}}
@@ -766,7 +772,7 @@
         {{-- The month grid has nothing for the active filters. Offers the two ways out that keep
              them: the list (every upcoming event, not just this month) and the next month. --}}
         <div v-cloak v-if="!isLoadingEvents && !loadFailed && narrowingFilterCount > 0 && monthMatchCount === 0"
-             class="{{ ($guestRows && ! $guestEmbed) ? 'flex' : 'hidden md:flex' }} mb-4 flex-wrap items-center justify-between gap-3 rounded-xl bg-white/95 dark:bg-gray-900/95 border border-gray-200 dark:border-gray-700 px-4 py-3">
+             class="{{ $guestRows ? 'flex' : 'hidden md:flex' }} mb-4 flex-wrap items-center justify-between gap-3 rounded-xl bg-white/95 dark:bg-gray-900/95 border border-gray-200 dark:border-gray-700 px-4 py-3">
             <span v-pre class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ $label('no_events_found') }}</span>
             @if ($route === 'guest' && ! (isset($embed) && $embed))
             <div class="flex items-center gap-2">
@@ -888,12 +894,13 @@
              this one, and a series as far ahead as the grid shows it; and the filters count
              the same month it draws (filterScopeIsMonth).
 
-             An embed in a narrow frame is not a phone: it keeps what it always had there, every
-             upcoming event day by day with no month to page through, now as rows.
+             An embed in a narrow frame has it too: it was every upcoming event day by day there,
+             so a site that asked for the calendar got a list (until 2026-12). In an embed a
+             picked day is shown alone, right under the line (phoneGroups()): a frame fitted to
+             its calendar has nothing to scroll.
 
              v-if, so a laptop and the list view do not carry these rows as well. --}}
         <div v-if="isNarrow && currentView === 'calendar' && !isLoadingEvents" v-cloak class="gk-list" data-phone-month>
-            @if (! $guestEmbed)
             <div class="gk-panel gk-month bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm">
                 <button v-if="phoneDay" type="button" class="gk-month-fold" ref="phoneFold" @click="unfoldPhoneMonth" aria-expanded="false">
                     <span v-text="formatDateHeader(phoneDay)"></span><span>{{ __('messages.calendar') }}</span>
@@ -925,8 +932,7 @@
                     </div>
                 </template>
             </div>
-            <button v-if="phoneHasEarlierDays && !phoneShowPast" type="button" class="gk-month-earlier" @click="phoneShowPast = true">{{ $label('show_past_events') }}</button>
-            @endif
+            <button v-if="phoneHasEarlierDays && !phoneShowPast && !(embed && phoneDay)" type="button" class="gk-month-earlier" @click="phoneShowPast = true">{{ $label('show_past_events') }}</button>
             <div v-if="phoneGroups.length" class="gk-days{{ $listImageClass ? ' '.$listImageClass : '' }}" :data-list-anim="activeListAnimation !== 'none' ? activeListAnimation : null" :data-list-rtl="isRtl ? '' : null" style="--es-accent: {{ $accentColor }}">
                 <section v-for="group in phoneGroups" :key="'pm-' + group.date" :id="'gk-day-' + group.date" class="gk-day" :class="{ 'gk-day-past': group.past }">
                     <div class="gk-panel gk-dayhead">
@@ -942,18 +948,11 @@
             </div>
             {{-- Nothing on in THIS month is not an empty schedule: say which, and offer the next.
                  (With a filter on, the notice above the month says so and offers the ways out.) --}}
-            <div v-else-if="!isLoadingEvents && !loadFailed && (!phoneMonth || narrowingFilterCount === 0)" class="gk-panel gk-pad gk-month-none bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm">
-                @if ($guestEmbed)
-                <span v-pre>{{ $label('no_scheduled_events') }}</span>
-                @else
+            <div v-else-if="!isLoadingEvents && !loadFailed && narrowingFilterCount === 0" class="gk-panel gk-pad gk-month-none bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm">
                 <span>{{ __('messages.no_events') }}</span>
                 <button type="button" class="gk-pill" @click="navigateMonth(1)">{{ __('messages.next_month') }}</button>
-                @endif
             </div>
-            @if ($guestEmbed)
-            {{-- The embed's agenda is a cut of every upcoming day, so it has a way on. --}}
-            @include('role/partials/list-more')
-            @endif
+            <button v-if="embedMonthHasMore" type="button" class="gk-month-earlier" data-embed-month-more @click="embedMonthRows += 24"><span v-pre>{{ $label('show_more') }}</span></button>
         </div>
         @else
         <div v-show="currentView === 'calendar' && !isLoadingEvents" v-cloak class="md:hidden">
@@ -2505,7 +2504,7 @@ window.ScheduleCalendarConfig = {
     carryLang: @json(! $ownPage && isset($role) && (new \App\Services\Schedules\ScheduleUrls($role))->langQuerySuffix($role->displayLanguageCode()) !== '' ? $role->displayLanguageCode() : ''),
     userTimezone: '{{ $calendarTimezone }}',
     dayEventCounts: @json(collect(range(1, 60))->mapWithKeys(fn ($n) => [$n => trans_choice('messages.day_event_count', $n, ['count' => $n])])),
-    phoneMonth: @json($guestRows && ! $guestEmbed),
+    phoneMonth: @json($guestRows),
     currentView: '{{ $eventLayout ?? "calendar" }}',
     pastEvents: @json($pastEventsForVue ?? []),
     hasMorePastEvents: {{ isset($hasMorePastEvents) && $hasMorePastEvents ? 'true' : 'false' }},

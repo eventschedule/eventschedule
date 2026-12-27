@@ -69,6 +69,14 @@ class EmbedEventView
             $params['layout'] = $layout;
         }
 
+        // The two switches of the Embed dialog: the chips above the events, and the schedule's
+        // background around them.
+        foreach (['filters', 'background'] as $switch) {
+            if ($request->boolean($switch)) {
+                $params[$switch] = 'true';
+            }
+        }
+
         foreach (['category', 'schedule'] as $key) {
             $value = $request->query($key);
             if (is_string($value) && $value !== '' && preg_match('/^[A-Za-z0-9_-]{1,100}$/', $value)) {

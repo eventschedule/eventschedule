@@ -263,7 +263,8 @@
             ['?events=', 'onsite', 'Opens a clicked event on your site: over your page with the script beside the frame, inside the frame without it. Left off, an event opens its own page in a new tab.'],
             ['width', '100%', 'The frame takes the width of whatever column you drop it into.'],
             ['height', '800', 'The starting height. With the script beside the frame it is fitted to the calendar; without it, this is the height it keeps.'],
-            ['?layout=', 'list', 'A list or a month calendar for this frame, whatever the schedule is set to. Under about 768px wide the calendar shows a day-by-day agenda.'],
+            ['?layout=', 'list', 'A list or a month calendar for this frame, whatever the schedule is set to. Under about 768px wide the calendar is a small month with its events listed below.'],
+            ['?filters=', 'true', 'Buttons above the events for your sub-schedules, or your categories if you have none, so visitors can narrow them.'],
             ['?lang=', 'de', 'One of 14 languages. Arabic and Hebrew lay the frame out right to left.'],
             ['?schedule=', 'jazz-nights', 'Shows a single sub-schedule instead of the whole calendar.'],
             ['?dark=true', 'optional', 'Forces dark mode (?dark=false forces light). Left off, the frame follows the visitor\'s system setting.'],
@@ -278,7 +279,7 @@
         // ?layout= overrides it for that frame.
         $travels = [
             ['Every event you publish', 'The frame loads live, so a date you move this afternoon is already right on your site.'],
-            ['Your schedule\'s look', 'Background, colours, font and layout come from your Appearance settings. Custom CSS, on Pro, applies inside the frame too.'],
+            ['Your schedule\'s look', 'Colours, font and layout come from your Appearance settings, and its background too if you turn it on. Custom CSS, on Pro, applies inside the frame too.'],
             ['Sub-schedules', 'Colour-coded on the calendar, and filterable down to one with ?schedule=.'],
             ['Your events, on your page', 'A click shows the event over your page, with its details, prices and Add to Calendar. Tickets and registration open in a new tab, on a secure page.'],
         ];
@@ -307,7 +308,7 @@
             ],
             [
                 'q' => 'Can I change how the embedded calendar looks?',
-                'a' => 'The frame uses your schedule\'s own background, colours, font and layout. The URL also takes ?layout=calendar or ?layout=list, ?dark=true, ?schedule= for one sub-schedule and ?lang= for one of 14 languages. Custom CSS, on the Pro plan, applies inside the frame as well.',
+                'a' => 'The frame uses your schedule\'s own colours, font and layout, and your website shows around it, or your schedule\'s background with ?background=true. The URL also takes ?layout=calendar or ?layout=list, ?filters=true for sub-schedule or category buttons, ?dark=true, ?schedule= for one sub-schedule and ?lang= for one of 14 languages. Custom CSS, on the Pro plan, applies inside the frame as well.',
             ],
             [
                 'q' => 'Does it work on mobile, and will it slow my site down?',

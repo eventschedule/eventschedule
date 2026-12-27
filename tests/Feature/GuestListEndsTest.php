@@ -81,12 +81,12 @@ class GuestListEndsTest extends TestCase
         $this->assertSame(2, substr_count($html, 'data-list-truncated'), 'where the server cut what it sent, each end of the list says so');
         $this->assertStringContainsString('@click.stop="showMoreListRows"', $html);
 
-        // An embed too narrow for a month grid lists every upcoming day instead, which IS a
-        // cut list, so it has the way on and the note as well.
+        // An embed too narrow for the month grid has the phone's month too (2026-12), so its
+        // list ends in the same two places.
         $role = $this->createRole($this->createOwner());
         $embed = $this->get('/'.$role->subdomain.'?embed=true')->assertOk()->getContent();
-        $this->assertSame(3, substr_count($embed, 'data-list-more'));
-        $this->assertSame(3, substr_count($embed, 'data-list-truncated'));
+        $this->assertSame(2, substr_count($embed, 'data-list-more'));
+        $this->assertSame(2, substr_count($embed, 'data-list-truncated'));
 
         $this->assertStringContainsString(__('messages.later_events_not_listed'), $html);
         $this->assertStringContainsString('this.listTruncated = !!data.truncated', $module);

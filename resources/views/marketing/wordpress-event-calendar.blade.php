@@ -22,7 +22,8 @@
            by default; without it they open their page in a new tab (role/partials/
            calendar.blade.php, target="_blank" when $embed). WordPress keeps a script in the Custom
            HTML block for the same users it keeps an iframe for.
-         - The month grid needs about 768px of frame width; below it the embed shows the agenda
+         - The month grid needs about 768px of frame width; below it a small month with
+           its events listed under it
            (docs/sharing #embed).
          WordPress facts: iframes survive the Custom HTML block only for users with the
          unfiltered_html capability (Administrators and Editors on a single site, Super Admins on
@@ -208,7 +209,7 @@
             $wpPlaces = [
                 ['Block editor', 'Use the Custom HTML block, not the Embed block. The Embed block only accepts addresses from services WordPress knows, such as YouTube, or that advertise oEmbed, which a schedule page does not, so a schedule address pasted there comes back as an error or a bare link. The Custom HTML block takes the iframe code as written, and its Preview tab shows the calendar before you publish.'],
                 ['Classic editor', 'Paste on the Text tab, never the Visual tab: the Visual tab treats code as words to display, so the page ends up showing the code itself. If somebody later edits the page on the Visual tab, check that the calendar is still there afterwards.'],
-                ['Sidebars and footers', 'Since WordPress 5.8, widget areas are edited with blocks, so the Custom HTML block works there too; a site still on classic widgets has the Custom HTML widget. Add layout=list and a height of about 500 to 600, because a sidebar is far narrower than the 768 pixels the month grid needs.'],
+                ['Sidebars and footers', 'Since WordPress 5.8, widget areas are edited with blocks, so the Custom HTML block works there too; a site still on classic widgets has the Custom HTML widget. Add layout=list and a height of about 500 to 600, because a sidebar is far narrower than the 768 pixels the full month grid needs.'],
                 ['Block themes', 'On a block theme you can place the calendar in a template rather than a page, from Appearance, Editor, so it appears under every page of one kind. Most sites are better served by one Events page and a menu link to it, which is easier for the next person to find and change.'],
                 ['Page builders', 'Elementor\'s HTML widget, Divi\'s Code module and Beaver Builder\'s HTML module all take the code as it is. Set the element to the full width of its column, because a builder\'s default box is often narrower than it looks in the editor.'],
                 ['A menu link or a button', 'Not every page needs a frame. A menu item called Events, or a Buttons block on the homepage, pointing at your schedule\'s own page opens the full calendar with its search, filters and a page for each event. It suits a narrow theme, and it works on every WordPress plan.'],
@@ -269,7 +270,7 @@
 
                 @php
                     $wpParams = [
-                        ['layout=calendar or layout=list', 'Pin the month grid or the list, whatever your schedule\'s default is. The grid needs about 768 pixels of width, so in a narrow sidebar or on a phone the frame shows a day-by-day agenda instead.'],
+                        ['layout=calendar or layout=list', 'Pin the month grid or the list, whatever your schedule\'s default is. The full grid needs about 768 pixels of width, so in a narrow sidebar or on a phone the frame shows a small month with its events listed below.'],
                         ['schedule=slug', 'Show one sub-schedule, such as only the workshops, so each page of your site can carry just the events it is about.'],
                         ['dark=true', 'Force dark mode for a dark theme, or dark=false for a light one. Leave it off and the frame follows the theme the visitor chose, or their system setting.'],
                         ['lang=xx', 'Show the frame in your schedule\'s second language, for a bilingual site with a page in each language.'],
@@ -473,7 +474,7 @@
                     <div class="es-wp-panel flex flex-col p-6" data-reveal="panel">
                         <h3 class="hp-ink text-base font-bold">How Event Schedule answers them</h3>
                         <p class="hp-muted mt-2 text-sm leading-relaxed">
-                            Events repeat daily, weekly on chosen days, every 2 to 52 weeks, monthly by date or by weekday such as the second Tuesday, and yearly, with single dates skipped or added. Below about 768 pixels the embed shows a day-by-day agenda. Every event has Add to Calendar, and the schedule a live iCal feed. Submissions come in through a request form with an approval queue, free. Registration is free; priced tickets are Pro, with no platform fee on top of your payment provider's. Each event has its own page with structured event data, and you can export a backup of the schedule whenever you like.
+                            Events repeat daily, weekly on chosen days, every 2 to 52 weeks, monthly by date or by weekday such as the second Tuesday, and yearly, with single dates skipped or added. Below about 768 pixels the embed shows a small month with its events listed below. Every event has Add to Calendar, and the schedule a live iCal feed. Submissions come in through a request form with an approval queue, free. Registration is free; priced tickets are Pro, with no platform fee on top of your payment provider's. Each event has its own page with structured event data, and you can export a backup of the schedule whenever you like.
                         </p>
                     </div>
                     <div class="es-wp-panel flex flex-col p-6" data-reveal="panel">

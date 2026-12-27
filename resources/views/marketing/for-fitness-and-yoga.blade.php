@@ -1285,7 +1285,7 @@
                             <span class="fy-tag">Free</span>
                         </div>
                         <p>Students look for your timetable on your own site first, so put the live one there rather than a picture of it that goes out of date the first time a class moves. The frame loads from your schedule on every visit, so you paste it once.</p>
-                        <p>Most of those visits come from a phone, where a list of the coming days reads better than a month grid. The grid needs a frame about 768 pixels wide; narrower than that, it falls back to a day-by-day list anyway. On the Free plan a small "Powered by Event Schedule" line sits under the frame, and Pro removes it.</p>
+                        <p>Most of those visits come from a phone, where a list of the coming days reads better than a month grid. The full grid needs a frame about 768 pixels wide; narrower than that, it becomes a small month with the events listed below it. On the Free plan a small "Powered by Event Schedule" line sits under the frame, and Pro removes it.</p>
                         <p>
                             Every option is in the
                             <x-link href="{{ marketing_url('/docs/sharing') }}#embed">embedding guide</x-link>.

@@ -63,8 +63,10 @@
             <li>Pick a <strong class="text-gray-900 dark:text-white">Theme</strong>. <strong class="text-gray-900 dark:text-white">Match the visitor's device</strong> follows each visitor's light or dark setting; choose Light or Dark to match your website instead</li>
             <li>Choose what happens <strong class="text-gray-900 dark:text-white">When someone opens an event</strong>: <strong class="text-gray-900 dark:text-white">Show it on your website</strong> (the default), or <strong class="text-gray-900 dark:text-white">Open the event's page in a new tab</strong>. See <a href="#embed-events" class="doc-link">When someone opens an event</a></li>
             <li>Pick a <strong class="text-gray-900 dark:text-white">Layout</strong>. Leave it on <strong class="text-gray-900 dark:text-white">Schedule default</strong> to follow your schedule's own Default Layout, or choose Calendar or List to pin this one frame</li>
+            <li>Turn on <strong class="text-gray-900 dark:text-white">Let visitors filter the events</strong> to put a row of buttons above the events, one for each sub-schedule, or for each category if you have no sub-schedules</li>
+            <li>If your schedule has a background, turn on <strong class="text-gray-900 dark:text-white">Show your schedule's background</strong> to draw it around the calendar. Left off, your website shows there</li>
             <li>If your schedule <a href="{{ route('marketing.docs.creating_schedules') }}#details-localization" class="doc-link">offers a second language</a>, pick the <strong class="text-gray-900 dark:text-white">Language</strong> the frame shows: your own, or the translation, which adds <code class="doc-inline-code">lang=</code> to the code. See <a href="#embed-multilingual" class="doc-link">a calendar for each language</a></li>
-            <li>Check the <strong class="text-gray-900 dark:text-white">Preview</strong>, which reloads each time you change the widget, theme or layout</li>
+            <li>Check the <strong class="text-gray-900 dark:text-white">Preview</strong>, which reloads each time you change one of these</li>
             <li>Copy the <strong class="text-gray-900 dark:text-white">Iframe Code</strong> with the button beside the field, or copy the <strong class="text-gray-900 dark:text-white">Embed URL</strong> if you would rather write the tag yourself</li>
             <li>Paste it into your website where you want the schedule to appear</li>
         </ol>
@@ -138,6 +140,14 @@
                         <td>Show an event on your website when it is clicked, over your page with the script beside the frame, or inside the frame without it. Left off, an event opens its page in a new tab. See <a href="#embed-events" class="doc-link">When someone opens an event</a></td>
                     </tr>
                     <tr>
+                        <td><code class="doc-inline-code">filters=true</code></td>
+                        <td>Put a row of buttons above the events, so visitors can narrow them: your sub-schedules, or your categories if you have no sub-schedules. A frame that already shows a single sub-schedule offers its categories instead, and one that shows a single category offers your sub-schedules, if you have them</td>
+                    </tr>
+                    <tr>
+                        <td><code class="doc-inline-code">background=true</code></td>
+                        <td>Draw your schedule's background around the calendar. Left off, the frame is see-through there and your website shows. A schedule whose custom CSS styles the page background keeps that background</td>
+                    </tr>
+                    <tr>
                         <td><code class="doc-inline-code">form=subscribe</code></td>
                         <td>Show the email signup form instead of the calendar. See <a href="#embed-subscribe-form" class="doc-link">Embedding a Signup Form</a></td>
                     </tr>
@@ -177,7 +187,7 @@
         width="100%" height="800" frameborder="0" style="border: none;"&gt;&lt;/iframe&gt;</code></pre>
         </div>
 
-        <p class="text-gray-600 dark:text-gray-300 mb-6">Give the calendar room. The month calendar needs about 768px of frame width to render as a grid. Below that it falls back to a day-by-day agenda, which looks much like the list. If you are putting two frames side by side in narrow columns, expect both to show the agenda.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Give the calendar room. The month needs about 768px of frame width to show events inside its days. Below that it becomes a small month with the number of events under each day, and that month's events are listed below it, the first twelve and then a <strong class="text-gray-900 dark:text-white">Show more</strong> button. Pressing a day shows that day's events.</p>
 
         <div class="doc-callout doc-callout-info">
             <div class="doc-callout-title">Which Layout Wins</div>
@@ -477,7 +487,7 @@
             </div>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Embed shows the wrong layout</h4>
-                <p class="text-sm text-gray-500 dark:text-gray-400">Add <code class="doc-inline-code">&amp;layout=calendar</code> or <code class="doc-inline-code">&amp;layout=list</code> to the embed URL to pin it, instead of relying on your schedule's Default Layout. Remember that a frame narrower than about 768px shows the agenda even when the calendar is pinned.</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Add <code class="doc-inline-code">&amp;layout=calendar</code> or <code class="doc-inline-code">&amp;layout=list</code> to the embed URL to pin it, instead of relying on your schedule's Default Layout. In a frame narrower than about 768px the calendar is a small month with its events listed below it.</p>
             </div>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Embed shows the wrong theme</h4>

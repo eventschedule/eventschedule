@@ -149,7 +149,7 @@
             ],
             [
                 'q' => 'How do I put our church calendar on the church website?',
-                'a' => 'In the admin panel, open the schedule\'s Actions menu and choose Embed Schedule. Pick a theme to suit the site and a layout (calendar or list), copy the Iframe Code and paste it into the page; in WordPress that is a Custom HTML block. The frame loads live, so you never paste it again when a date moves. To show one ministry only, embed that sub-schedule\'s own address with ?embed=true on the end. Give the month calendar a column of about 768 pixels or more, or it falls back to a day-by-day list. Embedding is free; on the Free plan a small Powered by Event Schedule line sits under the frame, and Pro removes it.',
+                'a' => 'In the admin panel, open the schedule\'s Actions menu and choose Embed Schedule. Pick a theme to suit the site and a layout (calendar or list), copy the Iframe Code and paste it into the page; in WordPress that is a Custom HTML block. The frame loads live, so you never paste it again when a date moves. To show one ministry only, embed that sub-schedule\'s own address with ?embed=true on the end. Give the month calendar a column of about 768 pixels or more, or it becomes a small month with the events listed below it. Embedding is free; on the Free plan a small Powered by Event Schedule line sits under the frame, and Pro removes it.',
             ],
         ];
 

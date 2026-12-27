@@ -329,7 +329,7 @@ class EmbedEventViewTest extends TestCase
         $this->assertStringContainsString("selectedEmbedValue('embed-events') === 'onsite'", $script);
         $this->assertStringContainsString("params.push('events=onsite');", $script);
         $this->assertStringContainsString("(onsite ? '\\n<script src=\"' + embedScriptUrl + '\" async><' + '/script>' : '')", $script);
-        $this->assertStringContainsString("'embed-events'].includes(event.target.id)", $script);
+        $this->assertStringContainsString("'embed-events', 'embed-filters', 'embed-background'].includes(event.target.id)", $script);
 
         // The preview has the same script beside it, so a click in it does what the code will do.
         $this->assertStringContainsString('<script src="'.app_url('/embed.js').'" async', $html);

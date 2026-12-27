@@ -1527,7 +1527,7 @@
                     </div>
                     <ul class="cm-list">
                         @foreach ([
-                            ['On the website, choose the list.', 'Paste the embed once, on the page people already visit. In a narrow column pick the List layout: the month grid needs about 768 pixels of width and turns into a day-by-day agenda below that.'],
+                            ['On the website, choose the list.', 'Paste the embed once, on the page people already visit. In a narrow column pick the List layout: the full month grid needs about 768 pixels of width and becomes a small month above its events below that.'],
                             ['One strand per page.', 'The youth page of your website can show only the youth programs, by adding schedule= and the strand\'s slug to the embed address.'],
                             ['The QR code is on the Followers tab.', 'It opens your calendar with the email sign-up ready, so a scan in the corridor can turn into someone who hears about the next term (on a selfhosted install the tab appears with your first subscriber).'],
                             ['Print it big enough.', 'The download is about 300 pixels square: print it at least 3 cm (just over an inch) wide on a handout, and much larger on a poster read from across the corridor. A common rule of thumb is a code a tenth as wide as the distance it is scanned from.'],

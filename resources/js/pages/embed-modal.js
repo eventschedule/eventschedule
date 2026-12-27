@@ -56,6 +56,14 @@ function buildEmbedUrl(base) {
         if (selectedEmbedValue('embed-events') === 'onsite') {
             params.push('events=onsite');
         }
+        // Two switches, off as the code always was: the chips above the events, and the
+        // schedule's own background around them (only offered to a schedule that has one).
+        ['filters', 'background'].forEach(function (name) {
+            const box = document.getElementById('embed-' + name);
+            if (box && box.checked) {
+                params.push(name + '=true');
+            }
+        });
     }
 
     const theme = selectedEmbedValue('embed-theme');
@@ -274,7 +282,7 @@ document.addEventListener('click', function(event) {
 });
 
 document.addEventListener('change', function(event) {
-    if (['embed-layout', 'embed-widget', 'embed-theme', 'embed-lang', 'embed-events'].includes(event.target.id)) {
+    if (['embed-layout', 'embed-widget', 'embed-theme', 'embed-lang', 'embed-events', 'embed-filters', 'embed-background'].includes(event.target.id)) {
         updateEmbedSnippets();
     }
 });
