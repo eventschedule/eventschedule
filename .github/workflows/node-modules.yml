@@ -1,0 +1,35 @@
+name: Node Modules
+
+# Installs the npm packages of package-lock.json on a GitHub machine and hands them over as an
+# artifact, so nobody runs an install on their own computer. A build then runs on that copy in a
+# container with no network:
+#   gh workflow run node-modules.yml && gh run download <id> -n node_modules
+#   tar -xzf node_modules.tgz
+#   docker run --rm --network none -v "$PWD":/app -v <folder>/node_modules:/app/node_modules:ro -w /app node:22 npm run build
+# Started by hand only. Linux on ARM, which is what Docker runs on a Mac with Apple silicon.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: tar -czf node_modules.tgz node_modules
+      - uses: actions/upload-artifact@v4
+        with:
+          name: node_modules
+          path: node_modules.tgz
+          retention-days: 3
