@@ -90,11 +90,18 @@ class GuestBackgroundLayerTest extends TestCase
         $this->assertStringContainsString('html, html body { background: transparent !important;', $html);
     }
 
-    public function test_an_embed_draws_the_layer_inside_its_frame(): void
+    /** The website around an embed shows through it, unless the embed's address asks for the schedule's background. */
+    public function test_an_embed_draws_the_layer_inside_its_frame_only_when_asked(): void
     {
         $role = $this->schedule(['background' => 'gradient', 'background_colors' => '#112233, #445566']);
 
-        $this->assertStringContainsString(self::LAYER, $this->page('/'.$role->subdomain.'?embed=true'));
+        $plain = $this->page('/'.$role->subdomain.'?embed=true');
+        $this->assertStringNotContainsString(self::LAYER, $plain);
+        $this->assertStringContainsString('html, html body { background: transparent !important;', $plain);
+
+        $asked = $this->page('/'.$role->subdomain.'?embed=true&background=true');
+        $this->assertStringContainsString(self::LAYER, $asked);
+        $this->assertStringNotContainsString('html, html body { background: transparent !important;', $asked);
     }
 
     /** A graphic is captured whole, so the layer runs the page's length instead of repeating per screen. */

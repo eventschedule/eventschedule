@@ -80,7 +80,7 @@ class AuroraBackgroundTest extends TestCase
         $this->assertMatchesRegularExpression('/@media screen \{\s*:where\(html\.dark\) body \{ color: #ffffff !important; \}/', $html, 'white ink on screen only');
         // While the lights move the panels over them are not blurred again every frame.
         $this->assertStringContainsString('.gp-bg ~ * :is(.gk-panel,', $html);
-        $this->assertStringNotContainsString('.gp-bg ~ * :is(.gk-panel,', $this->page('/'.$role->subdomain.'?embed=true'), 'a still layer keeps the blur');
+        $this->assertStringNotContainsString('.gp-bg ~ * :is(.gk-panel,', $this->page('/'.$role->subdomain.'?embed=true&background=true'), 'a still layer keeps the blur');
         // Nothing to fetch: no picture, so no preload.
         $this->assertStringNotContainsString('rel="preload" as="image"', $html);
     }
@@ -95,7 +95,8 @@ class AuroraBackgroundTest extends TestCase
 
         Aurora::saveSettings($role, 'ember', null, 5, true);
         $this->assertStringContainsString('data-aurora-motion="on"', $this->page('/'.$role->subdomain));
-        $this->assertStringContainsString('data-aurora-motion="off"', $this->page('/'.$role->subdomain.'?embed=true'), 'an embed sits in somebody else\'s site');
+        $this->assertStringContainsString('data-aurora-motion="off"', $this->page('/'.$role->subdomain.'?embed=true&background=true'), 'an embed sits in somebody else\'s site');
+        $this->assertStringNotContainsString('data-aurora-motion=', $this->page('/'.$role->subdomain.'?embed=true'), 'and draws no lights unless its address asks');
         $this->assertStringContainsString('data-aurora-motion="off"', $this->page('/'.$role->subdomain.'?graphic=1'), 'a graphic is a picture');
 
         $html = $this->page('/'.$role->subdomain);
