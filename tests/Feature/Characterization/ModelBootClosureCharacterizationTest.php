@@ -3,8 +3,12 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\BoostCampaign;
+use App\Models\Role;
+use App\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -143,7 +147,7 @@ class ModelBootClosureCharacterizationTest extends TestCase
         $role->save();
 
         $this->assertNull($role->fresh()->email_verified_at);
-        Notification::assertSentTo($role, \App\Notifications\VerifyEmail::class);
+        Notification::assertSentTo($role, VerifyEmail::class);
     }
 
     public function test_role_name_change_resets_name_en_and_translation_attempts(): void
@@ -194,9 +198,9 @@ class ModelBootClosureCharacterizationTest extends TestCase
         $event = $this->createEvent($role);
 
         // An unclaimed auto-created venue whose ONLY event this is.
-        $autoVenue = new \App\Models\Role;
+        $autoVenue = new Role;
         $autoVenue->name = 'Auto Venue';
-        $autoVenue->subdomain = 'autovenue'.strtolower(\Illuminate\Support\Str::random(6));
+        $autoVenue->subdomain = 'autovenue'.strtolower(Str::random(6));
         $autoVenue->type = 'venue';
         $autoVenue->save();
         $event->roles()->attach($autoVenue->id, ['is_accepted' => true]);
@@ -207,5 +211,41 @@ class ModelBootClosureCharacterizationTest extends TestCase
         // (delete(), not the is_deleted flag); the claimed schedule survives.
         $this->assertDatabaseMissing('roles', ['id' => $autoVenue->id]);
         $this->assertDatabaseHas('roles', ['id' => $role->id, 'is_deleted' => 0]);
+    }
+
+    /**
+     * No email and no phone is not nobody: a schedule made through the API on a selfhost install
+     * has neither, and deleting its only event used to delete the schedule under its owner.
+     */
+    public function test_event_deletion_keeps_a_schedule_somebody_owns_without_contact_details(): void
+    {
+        $owner = $this->createOwner();
+
+        foreach (['venue', 'talent'] as $type) {
+            $role = $this->createRole($owner, $type);
+            DB::table('roles')->where('id', $role->id)->update(['email' => null, 'phone' => null]);
+            $event = $this->createEvent($role->fresh());
+
+            $event->fresh()->delete();
+
+            $this->assertDatabaseMissing('events', ['id' => $event->id]);
+            $this->assertDatabaseHas('roles', ['id' => $role->id, 'is_deleted' => 0]);
+        }
+    }
+
+    /** A curator's id on a venue it invented, and only follows, does not make it owned. */
+    public function test_event_deletion_removes_a_placeholder_that_carries_a_followers_id(): void
+    {
+        $owner = $this->createOwner();
+        $event = $this->createEvent($this->createRole($owner, 'venue'));
+
+        $placeholder = $this->createRole($owner, 'talent');
+        DB::table('roles')->where('id', $placeholder->id)->update(['email' => null, 'phone' => null]);
+        DB::table('role_user')->where('role_id', $placeholder->id)->update(['level' => 'follower']);
+        $event->roles()->attach($placeholder->id, ['is_accepted' => true]);
+
+        $event->fresh()->delete();
+
+        $this->assertDatabaseMissing('roles', ['id' => $placeholder->id]);
     }
 }

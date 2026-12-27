@@ -433,7 +433,10 @@ class EventObserver
 
         foreach ($event->roles as $role) {
             if (($role->isTalent() || $role->isVenue()) && ! (new ScheduleAccess($role))->isRegistered()) {
-                if ($role->events_count == 1) {
+                // A placeholder goes with its only event; a schedule with anybody on its team
+                // stays. No email and no phone does not say which it is: until 2026-12-28 that
+                // was the whole test, and an owned schedule was deleted with its last event.
+                if ($role->events_count == 1 && ! $role->members()->exists()) {
                     $role->delete();
                 }
             }
