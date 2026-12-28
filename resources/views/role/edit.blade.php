@@ -811,7 +811,7 @@
                             <x-input-error class="mt-2" :messages="$errors->get('phone')" />
 
                             @if (config('app.hosted') && $role->exists && $role->phone && !$role->phone_verified_at)
-                            <div id="role-phone-verify-section">
+                            <div id="role-phone-verify-section" data-no-dirty>
                                 <p class="text-sm mt-2 text-gray-800 dark:text-gray-200">
                                     {{ __('messages.your_phone_is_unverified') }}
                                 </p>

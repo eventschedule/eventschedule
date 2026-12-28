@@ -64,7 +64,10 @@ class SchedulePhoneCheckEditorTest extends TestCase
         $page = fn (): string => $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $role->subdomain]))->assertOk()->getContent();
         $drawn = fn (string $html): array => array_values(array_filter($ids, fn ($id) => substr_count($html, ' id="'.$id.'"') === 1));
 
-        $this->assertSame($ids, $drawn($page()));
+        $html = $page();
+        $this->assertSame($ids, $drawn($html));
+        // What the form's watch for unsaved changes leaves alone (role-edit/summaries.js): the code is not part of a save.
+        $this->assertStringContainsString('<div id="role-phone-verify-section" data-no-dirty>', $html);
 
         // A verified number has nothing to check, and the module finds nothing to wire.
         $role->forceFill(['phone_verified_at' => now()])->save();

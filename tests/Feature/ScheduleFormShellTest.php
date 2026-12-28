@@ -282,8 +282,8 @@ class ScheduleFormShellTest extends TestCase
         $this->assertMatchesRegularExpression('/groups\['.$role->groups()->first()->id.'\]\[color\]&quot;.*?&quot;label&quot;:&quot;'.preg_quote(__('messages.color'), '/').'&quot;,&quot;align&quot;:&quot;end&quot;/', $html);
         // The Add Link dialog is above the bar, not under it.
         $this->assertMatchesRegularExpression('/id="add_link_modal" class="hidden relative z-50"/', $html);
-        // A control of another form inside this one's markup is not a change to the schedule.
-        $this->assertStringContainsString("kit.track(form, { ignore: '[form]:not([form=\"edit-form\"])' });", $html);
+        // A control of another form inside this one's markup is not a change to the schedule, nor is one that acts at once.
+        $this->assertStringContainsString("kit.track(form, { ignore: '[form]:not([form=\"edit-form\"]), [data-no-dirty], [data-no-dirty] *' });", $html);
         // A new row's key starts past the ones a refused save drew the page with.
         $this->assertStringContainsString('input[name^="groups[new_"]', $html);
     }

@@ -606,8 +606,9 @@ export function init(config) {
         }, 5000);
     });
     // Not the controls that belong to another form and only sit inside this one's markup (the
-    // merge target): choosing one is not a change to the schedule.
-    kit.track(form, { ignore: '[form]:not([form="edit-form"])' });
+    // merge target): choosing one is not a change to the schedule. Nor what is marked data-no-dirty,
+    // which acts at once and is not part of a save (the code texted to the schedule's phone).
+    kit.track(form, { ignore: '[form]:not([form="edit-form"]), [data-no-dirty], [data-no-dirty] *' });
 
     // The lists whose rows are added, removed and dragged by buttons, which fire no input event.
     // Each is watched: a change marks its tab, and a row that was there when the page loaded and

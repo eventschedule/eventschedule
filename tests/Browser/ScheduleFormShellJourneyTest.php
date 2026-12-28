@@ -434,7 +434,7 @@ class ScheduleFormShellJourneyTest extends DuskTestCase
     public function test_a_phone_number_is_verified_by_its_code(): void
     {
         $this->schedule('talent', ['phone' => '+12125550123']);
-        $markup = Blade::render('<div id="role-phone-verify-section"><p>Not verified</p><x-secondary-button type="button" id="role-phone-send-code-btn">{{ __("messages.verify") }}</x-secondary-button>
+        $markup = Blade::render('<div id="role-phone-verify-section" data-no-dirty><p>Not verified</p><x-secondary-button type="button" id="role-phone-send-code-btn">{{ __("messages.verify") }}</x-secondary-button>
             <div id="role-phone-code-input" style="display: none;"><input type="text" id="role-phone-verification-code" maxlength="6"><x-secondary-button type="button" id="role-phone-verify-code-btn">{{ __("messages.verify") }}</x-secondary-button></div>
             <p id="role-phone-verify-message" style="display: none;"></p></div>');
         $this->browse(function (Browser $browser) use ($markup) {
@@ -466,7 +466,9 @@ class ScheduleFormShellJourneyTest extends DuskTestCase
             $press('role-phone-send-code-btn', ['success' => true, 'message' => 'On its way']);
             $this->assertSame(['', 'On its way', 'green', true, '...', 'none', '', false], $this->js($browser, $state));
 
-            $browser->script('document.getElementById("role-phone-verification-code").value = "123456";');
+            // The code is asked about at once and is no part of a save: typing it leaves nothing unsaved.
+            $this->field($browser, '#role-phone-verification-code', '123456');
+            $this->assertSame([], $this->js($browser, 'window.FormKit.dirtySections()'));
             $this->assertSame([true, $verify], $press('role-phone-verify-code-btn', null));
             $this->assertFalse($this->js($browser, $state)[7]);
             $press('role-phone-verify-code-btn', ['success' => false, 'message' => 'Not it']);
