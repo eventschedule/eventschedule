@@ -254,7 +254,7 @@ class EventFormStructureTest extends TestCase
 
     /**
      * The Help button reads the raw fragment, so each alias needs its own entry in the map the
-     * layout inlines for this page (HelpUtils::getAnchorMap() answers for the current request).
+     * layout inlines for this page (HelpLink::anchorMap() answers for the current request).
      */
     public function test_each_alias_has_a_help_page(): void
     {

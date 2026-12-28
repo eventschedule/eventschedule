@@ -31,7 +31,6 @@ return [
     'app/Services/Calendars/GoogleCalendarService.php' => 1,
     'app/Services/Calendars/MicrosoftCalendarService.php' => 1,
     'app/Services/Dashboard/SetupGuide.php' => 18,
-    'app/Services/Docs/HelpUtils.php' => 6,
     'app/Services/Events/EventTranslationEdits.php' => 1,
     'app/Services/Events/FlyerHandoff.php' => 2,
     'app/Services/Events/Occurrences.php' => 1,

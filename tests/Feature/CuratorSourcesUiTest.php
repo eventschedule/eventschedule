@@ -70,7 +70,7 @@ class CuratorSourcesUiTest extends TestCase
             ->assertSee('name="source_schedules_submitted"', false)
             ->assertSee(__('messages.event_sources'));
 
-        // Not 'section-sources' on its own: HelpUtils::getAnchorMap() is inlined on every
+        // Not 'section-sources' on its own: HelpLink::anchorMap() is inlined on every
         // AP page, so that string is present regardless.
         $this->actingAs($owner)
             ->get(route('role.edit', ['subdomain' => $venue->subdomain]))

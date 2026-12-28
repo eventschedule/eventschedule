@@ -364,8 +364,8 @@
 @once
 <script {!! nonce_attr() !!}>
     (function() {
-        var anchorMap = @json(\App\Services\Docs\HelpUtils::getAnchorMap());
-        var baseUrl = @json(\App\Services\Docs\HelpUtils::getDocUrl());
+        var anchorMap = @json(\App\Support\HelpLink::anchorMap());
+        var baseUrl = @json(\App\Support\HelpLink::url());
 
         function updateHelpLinks(url) {
             document.querySelectorAll('.js-help-link').forEach(function(link) {

@@ -2,6 +2,8 @@
 
 namespace App\Services\Docs;
 
+use Illuminate\Support\Str;
+
 class HelpUtils
 {
     private static array $mappings = [
@@ -381,23 +383,14 @@ class HelpUtils
      */
     public const BOOST_PARTNER_REQUESTS = '/docs/boost#partners-requests';
 
-    /**
-     * A page that knows better than its address which part of the guide it is: it names it here,
-     * while it renders, and the layout's Help link (drawn after the page's body) follows it.
-     */
-    public static function useDoc(string $docPath): void
+    public static function docUrl(HelpPage $page): string
     {
-        request()->attributes->set('helpDocPath', $docPath);
-    }
-
-    public static function getDocUrl(): string
-    {
-        if ($chosen = request()->attributes->get('helpDocPath')) {
-            return marketing_url($chosen);
+        if ($page->chosen) {
+            return marketing_url($page->chosen);
         }
 
         foreach (self::$mappings as $pattern => $value) {
-            if (self::isPage($pattern)) {
+            if (self::isPage($pattern, $page)) {
                 $docPath = is_array($value) ? $value['doc'] : $value;
 
                 return marketing_url($docPath);
@@ -407,14 +400,15 @@ class HelpUtils
         return marketing_url('/docs');
     }
 
-    public static function getAnchorMap(): array
+    /** @return array<string, string> each section and row of the page that has a guide of its own */
+    public static function anchorMap(HelpPage $page): array
     {
-        if (request()->attributes->get('helpDocPath')) {
+        if ($page->chosen) {
             return [];
         }
 
         foreach (self::$mappings as $pattern => $value) {
-            if (self::isPage($pattern)) {
+            if (self::isPage($pattern, $page)) {
                 if (is_array($value) && ! empty($value['anchors'])) {
                     $map = [];
                     foreach ($value['anchors'] as $sectionId => $docPath) {
@@ -436,14 +430,12 @@ class HelpUtils
      * Whether the page is the one a pattern names. {subdomain} is the schedule the page's address
      * is under; a page under none is no schedule's page, however its address ends (/edit, /import).
      */
-    private static function isPage(string $pattern): bool
+    private static function isPage(string $pattern, HelpPage $page): bool
     {
         if (str_contains($pattern, '{subdomain}')) {
-            $subdomain = request()->route('subdomain');
-
-            return $subdomain !== null && request()->is(str_replace('{subdomain}', $subdomain, $pattern));
+            return $page->subdomain !== null && Str::is(str_replace('{subdomain}', $page->subdomain, $pattern), $page->path);
         }
 
-        return request()->is($pattern);
+        return Str::is($pattern, $page->path);
     }
 }

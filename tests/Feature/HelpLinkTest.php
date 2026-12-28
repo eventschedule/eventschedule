@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\Docs\HelpUtils;
+use App\Support\HelpLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -25,13 +26,13 @@ class HelpLinkTest extends TestCase
 
     private function url(): string
     {
-        return HelpUtils::getDocUrl();
+        return HelpLink::url();
     }
 
     /** @return array<string, string> */
     private function anchors(): array
     {
-        return HelpUtils::getAnchorMap();
+        return HelpLink::anchorMap();
     }
 
     public static function pages(): array
@@ -100,7 +101,7 @@ class HelpLinkTest extends TestCase
         $this->open('settings');
         $this->assertNotSame([], $this->anchors());
 
-        HelpUtils::useDoc(HelpUtils::BOOST_PARTNER_REQUESTS);
+        HelpLink::useDoc(HelpUtils::BOOST_PARTNER_REQUESTS);
 
         $this->assertSame(marketing_url('/docs/boost#partners-requests'), $this->url());
         $this->assertSame([], $this->anchors());
