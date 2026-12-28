@@ -132,6 +132,12 @@ final class RegisterUser
                 }],
             ]);
         }
+
+        // Shut out by an operator before it ever had a password: it is given none here, nor what
+        // waits for its address. The emailed code was right, so only its owner is told.
+        if ($existingUser->isBlocked()) {
+            throw ValidationException::withMessages(['email' => [__('messages.account_blocked')]]);
+        }
     }
 
     /** What the form and the visit say about an account, new or taken over. */

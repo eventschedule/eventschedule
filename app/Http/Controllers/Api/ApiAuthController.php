@@ -8,10 +8,12 @@ use App\Notifications\SignupVerificationCode;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
 use App\Services\Accounts\Blocklist;
+use App\Services\Accounts\StubAccountUtils;
 use App\Services\Admin\AuditService;
 use App\Utils\HoneypotUtils;
 use App\Utils\TimezoneUtils;
 use App\Utils\UrlUtils;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -144,22 +146,8 @@ class ApiAuthController extends Controller
         $existingUser = User::where('email', $email)->first();
 
         if ($existingUser) {
-            if (! $existingUser->isStub()) {
-                return response()->json([
-                    'error' => 'Validation failed',
-                    'errors' => ['email' => ['Email is already registered']],
-                ], 422);
-            }
-
-            // As on the sign-up page: off hosted nothing has shown that the caller reads this
-            // address, so a waiting account is mailed its set-password link and not handed over.
-            if (! config('app.hosted')) {
-                \App\Services\Accounts\StubAccountUtils::send($existingUser);
-
-                return response()->json([
-                    'error' => 'Validation failed',
-                    'errors' => ['email' => ['This address already has an account waiting. A link to set its password has been emailed to it.']],
-                ], 422);
+            if ($refused = $this->refuseTaken($existingUser)) {
+                return $refused;
             }
 
             // Upgrade stub user (keep its original acquisition context if set)
@@ -211,6 +199,35 @@ class ApiAuthController extends Controller
                 ],
             ],
         ], 201, [], JSON_PRETTY_PRINT);
+    }
+
+    /** Why an address that already has an account is not given to whoever registers it, or null when it waits for them. */
+    private function refuseTaken(User $existingUser): ?JsonResponse
+    {
+        if (! $existingUser->isStub()) {
+            return response()->json([
+                'error' => 'Validation failed',
+                'errors' => ['email' => ['Email is already registered']],
+            ], 422);
+        }
+
+        // As on the sign-up page: off hosted nothing has shown that the caller reads this
+        // address, so a waiting account is mailed its set-password link and not handed over.
+        if (! config('app.hosted')) {
+            StubAccountUtils::send($existingUser);
+
+            return response()->json([
+                'error' => 'Validation failed',
+                'errors' => ['email' => ['This address already has an account waiting. A link to set its password has been emailed to it.']],
+            ], 422);
+        }
+
+        // As login() below answers it, and after the code for the same reason.
+        if ($existingUser->isBlocked()) {
+            return response()->json(['error' => 'Account blocked'], 403);
+        }
+
+        return null;
     }
 
     public function login(Request $request)

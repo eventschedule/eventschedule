@@ -140,7 +140,7 @@
                             <li>Keys are stored hashed, so a lost key cannot be recovered. To rotate one, switch <strong class="text-gray-900 dark:text-white">Enable API Access</strong> off and press <strong class="text-gray-900 dark:text-white">Save</strong>, then switch it on and save again. The first save deletes the old key at once, after asking you to confirm, and the second issues a new one.</li>
                             <li>Ten consecutive requests with the same invalid key block that key for 15 minutes with <code class="doc-inline-code">423 API key temporarily blocked</code>.</li>
                             <li>A request with no <code class="doc-inline-code">X-API-Key</code> header returns <code class="doc-inline-code">401 API key is required</code>, and an unknown key <code class="doc-inline-code">401 Invalid API key</code>.</li>
-                            <li>A key whose account the operator has blocked returns <code class="doc-inline-code">403 Account blocked</code> on every request, and Login gives such an account no key.</li>
+                            <li>A key whose account the operator has blocked returns <code class="doc-inline-code">403 Account blocked</code> on every request, and Login and Register give such an account no key.</li>
                         </ul>
                         <div class="doc-callout doc-callout-warning">
                             <div class="doc-callout-title">Keep the key server-side</div>

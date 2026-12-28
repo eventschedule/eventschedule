@@ -178,6 +178,13 @@ class GuestAccountService
             }
         }
 
+        // Said here, before the event is made, as loginWithPassword() says it: EnsureAccountNotBlocked
+        // would only sign the person out afterwards. After the code, so only whoever reads the
+        // address is told.
+        if ($isStub && $existingUser->isBlocked()) {
+            throw ValidationException::withMessages(['account_email' => [__('messages.account_blocked')]]);
+        }
+
         $attributes = [
             'name' => $request->input('account_name'),
             'password' => Hash::make($request->input('account_password')),

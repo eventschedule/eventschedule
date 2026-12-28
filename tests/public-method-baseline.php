@@ -28,7 +28,7 @@ return [
     'App\\Http\\Controllers\\AnalyticsController::index' => 126,
     'App\\Http\\Controllers\\Api\\ApiAppointmentController::book' => 65,
     'App\\Http\\Controllers\\Api\\ApiAuthController::login' => 73,
-    'App\\Http\\Controllers\\Api\\ApiAuthController::register' => 132,
+    'App\\Http\\Controllers\\Api\\ApiAuthController::register' => 118,
     'App\\Http\\Controllers\\Api\\ApiEventController::store' => 84,
     'App\\Http\\Controllers\\Api\\ApiFederationController::reconcile' => 75,
     'App\\Http\\Controllers\\Api\\ApiFederationController::register' => 95,
