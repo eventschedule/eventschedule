@@ -138,6 +138,9 @@ return [
     // IS_NEXUS counts only on eventschedule.com itself (or a development host): a selfhosted SaaS
     // that sets it does not get the marketing site. See App\Support\Nexus.
     'is_nexus' => Nexus::claimed(env('IS_NEXUS', false), env('APP_URL')),
+    // Schedule, event and blog pages one address may open in a minute (App\Http\Middleware\LimitGuestPages).
+    // 0 is no limit. It counts only behind DigitalOcean App Platform, which says who the visitor is.
+    'guest_pages_per_minute' => (int) env('GUEST_PAGES_PER_MINUTE', Nexus::claimed(env('IS_NEXUS', false), env('APP_URL')) ? 120 : 0),
     // The git commit this deploy was built from. The hosted app spec sets APP_COMMIT to
     // ${_self.COMMIT_HASH}; unset elsewhere. Read only through ReleaseHistory::commit(), which
     // accepts a hex hash and nothing else, so the growth payload can date a deploy to its commit.

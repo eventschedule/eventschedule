@@ -10,6 +10,7 @@ use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureSelfhostSetup;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleBotTraffic;
+use App\Http\Middleware\LimitGuestPages;
 use App\Http\Middleware\MarkSignedIn;
 use App\Http\Middleware\NormalizeLanguageQuery;
 use App\Http\Middleware\PlainProxyPrefix;
@@ -157,6 +158,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // Runs before route-model binding so a selfhost install with no migrated DB
             // is redirected to the setup wizard before anything touches the database.
             EnsureSelfhostSetup::class,
+            // Ahead of the session, so a page that is refused costs next to nothing.
+            LimitGuestPages::class,
             // Must wrap StartSession (hence prepend, not append): it swaps the session
             // driver to `array` for an anonymous marketing GET so the response can be
             // cookie-free and cacheable at the edge. See docs/CACHING.md.
