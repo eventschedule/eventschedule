@@ -46,7 +46,7 @@ final class UpdateProfile
         // a guide that went live in the meantime as already celebrated. Here, before the photo
         // upload below, which can return early.
         if ($input->showSuggestions !== null) {
-            SetupGuide::suggest($user, $input->showSuggestions);
+            SetupGuide::suggest($user, $input->showSuggestions, $input->visit);
         }
 
         if ($input->profileImage) {

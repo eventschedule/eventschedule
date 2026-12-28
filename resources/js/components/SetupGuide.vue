@@ -677,7 +677,7 @@ const rows = computed(() => {
   }
 
   // The first stretch, banked: one checked row rather than three. Then the steps in the order
-  // the server put them (App\Services\Dashboard\SetupGuide::resolve()).
+  // the server put them (App\Services\Dashboard\SetupGuide::state()).
   const build = { events: eventsRow, share: shareRow, social: socialRow, tickets: ticketsRow };
 
   return [{ key: 'live', state: 'done', title: fmt(t.live_at) }]
@@ -917,7 +917,7 @@ const hide = (event) => {
     return;
   }
 
-  // Hidden, the guide holds everything about its schedule (SetupGuide::withoutCoveredSteps()),
+  // Hidden, the guide holds everything about its schedule (SetupGuideOnPage::withoutCoveredSteps()),
   // so its own line leaves with it. The other schedules' rows stay.
   sug.holdOwn(true);
   undo.value = true;

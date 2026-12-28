@@ -4,6 +4,7 @@ namespace App\View\ScheduleAdmin;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Dashboard\SetupGuideOnPage;
 use App\Services\Federation\FederationService;
 
 /**
@@ -12,13 +13,13 @@ use App\Services\Federation\FederationService;
  */
 final class FederationPrompts
 {
-    public function load(Role $role, $tab, ?User $user): array
+    public function load(Role $role, $tab, ?User $user, SetupGuideOnPage $guide): array
     {
         // Federation nudge, on the schedule tab only - this is the page you land on
         // after creating an event, which is where the prompt is meant to appear. On the
         // invitation's clock (shouldInvite()): its Not now counts as one of the three asks.
         $showFederationPrompt = $tab === 'schedule'
-            && app(FederationService::class)->shouldInvite($user);
+            && app(FederationService::class)->shouldInvite($user, $guide);
 
         // And once the install has joined, the same moment is when to ask about THIS schedule.
         // Defined on every tab: compact() below throws on a name that was never set.

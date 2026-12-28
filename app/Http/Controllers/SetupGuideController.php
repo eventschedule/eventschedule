@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Dashboard\SetupGuide;
+use App\Support\CurrentSetupGuide;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,7 +43,7 @@ class SetupGuideController extends Controller
                 // and no line in the sidebar to bring it back with. Forgetting the session key is
                 // what ends it (SetupGuide::pinned()), and dismissed_at stays "hid a guide they
                 // had not finished", which is what the growth export reports it as.
-                if (! empty($guide['completed_at']) || (SetupGuide::state($user)['finished'] ?? false)) {
+                if (! empty($guide['completed_at']) || (CurrentSetupGuide::of($request)->state()['finished'] ?? false)) {
                     SetupGuide::stamp($user, 'completed_at');
                     session()->forget('setup_guide_finished');
                     break;
@@ -71,7 +72,7 @@ class SetupGuideController extends Controller
             case 'celebrated':
                 // Only once it is true. The page asks for this when it has shown the moment, and
                 // a stray request must not spend the one celebration before the schedule is live.
-                if (SetupGuide::state($user)['celebrate'] ?? false) {
+                if (CurrentSetupGuide::of($request)->state()['celebrate'] ?? false) {
                     SetupGuide::stamp($user, 'celebrated_at');
                 }
                 break;
@@ -84,7 +85,7 @@ class SetupGuideController extends Controller
         // also sends "complete" when it shows the finish, but as a second request: sent beside
         // the answer it could be judged before the answer was stored, and sent after it, it is
         // lost if the page is left first. Either way the next page would celebrate again.
-        if (in_array($action, ['skip', 'share', 'embed', 'complete'], true) && (SetupGuide::state($user)['finished'] ?? false)) {
+        if (in_array($action, ['skip', 'share', 'embed', 'complete'], true) && (CurrentSetupGuide::of($request)->state()['finished'] ?? false)) {
             SetupGuide::stamp($user, 'completed_at');
             // The finished guide stays a while in this session (SetupGuide::pinned()).
             session(['setup_guide_finished' => (int) $guide['role_id']]);

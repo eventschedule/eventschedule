@@ -18,7 +18,6 @@ use App\Queue\Worker;
 use App\Services\Admin\AdminAlertService;
 use App\Services\Analytics\GeoIpService;
 use App\Services\AppUpdateService;
-use App\Services\Dashboard\SetupGuide;
 use App\Services\Growth\ReleaseHistory;
 use App\Services\Marketing\GitHubUtils;
 use App\Services\Payments\PaymentGatewayManager;
@@ -29,6 +28,7 @@ use App\Services\Scheduler\ScheduledTaskRecorder;
 use App\Services\Schedules\SchedulePlan;
 use App\Services\Updates\PageVersionCheck;
 use App\Support\BladeJson;
+use App\Support\CurrentSetupGuide;
 use App\Support\LocalDate;
 use App\Support\PluralSelector;
 use App\Support\RetryingRateLimiter;
@@ -303,7 +303,7 @@ class AppServiceProvider extends ServiceProvider
             // toast would say it a second time, in the opposite corner. The flash is dropped
             // here, after the controller and the page body have run and before the shell that
             // renders toasts does, so anything asserting on the redirect still sees it.
-            if (session()->has('message') && SetupGuide::speaksForToast()) {
+            if (session()->has('message') && CurrentSetupGuide::of(request())->speaksForToast()) {
                 session()->forget('message');
             }
         });

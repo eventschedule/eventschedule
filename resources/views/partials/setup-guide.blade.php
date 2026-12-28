@@ -6,7 +6,7 @@
     gets at most one shape, so at most one of those includes prints anything.
 
     THE DASHBOARD'S CARD IS ALSO WHERE THE SUGGESTIONS LIVE. $rows is the dashboard's next steps
-    (Dashboard\NextSteps::items(), through SetupGuide::withoutCoveredSteps()). With a guide
+    (Dashboard\NextSteps::items(), through SetupGuideOnPage::withoutCoveredSteps()). With a guide
     they join its card; with none they ARE the card ('steps'), in the guide's look. There is no
     longer a separate "Next steps" panel beside it.
 
@@ -26,8 +26,9 @@
 --}}
 @php
     // The shape first: on most pages it is "none" by route alone, and the guide is never resolved.
-    $sgSurface = \App\Services\Dashboard\SetupGuide::surface();
-    $sgState = $sgSurface === 'none' ? null : \App\Services\Dashboard\SetupGuide::state();
+    $sgGuide = \App\Support\CurrentSetupGuide::of(request());
+    $sgSurface = $sgGuide->surface();
+    $sgState = $sgSurface === 'none' ? null : $sgGuide->state();
     $sgPlaces = [
         'layout' => ['dock', 'pill', 'ring'],
         'section' => ['section'],
@@ -44,7 +45,7 @@
     $sgSuggest = null;
 
     if ($sgShow) {
-        $sgPayload = \App\Services\Dashboard\SetupGuide::payload($sgState, $sgSurface);
+        $sgPayload = $sgGuide->payload($sgState, $sgSurface);
         $sgWords = $sgPayload['t'];
         $sgLive = $sgState['live'];
         $sgRemaining = ['', 'one_to_go', 'two_to_go', 'three_to_go', 'four_to_go'][$sgState['remaining']] ?? 'four_to_go';

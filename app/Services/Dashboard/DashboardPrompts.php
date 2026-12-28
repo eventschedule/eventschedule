@@ -14,7 +14,7 @@ use App\Support\HomeSchedule;
  */
 final class DashboardPrompts
 {
-    public function take(User $user, $pendingActionItems, $nextStepItems): array
+    public function take(User $user, $pendingActionItems, $nextStepItems, SetupGuideOnPage $guide): array
     {
         // The invitation to put this install's events on eventschedule.com: a modal, now and then
         // (FederationService::shouldInvite()), and never over owed work. The dashboard no longer
@@ -23,7 +23,7 @@ final class DashboardPrompts
         $federation = app(FederationService::class);
         $federationInvite = null;
         if ($pendingActionItems->isEmpty()
-            && $federation->shouldInvite($user)
+            && $federation->shouldInvite($user, $guide)
             && $federation->recordInvite($user)) {
             // The picture is a nicety: an event that cannot be drawn costs the picture, never the
             // dashboard (the ask is already counted, and the invitation still shows).

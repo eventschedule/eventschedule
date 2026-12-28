@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Services\Calendars\CalendarArrival;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\UrlUtils;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -24,12 +23,8 @@ use Illuminate\Support\Facades\DB;
  * schedule": that reaches accounts the guest-submit flow minted, people matched to an
  * auto-created venue, claims, the API and restores, none of whom chose to set anything up.
  *
- * TWO QUESTIONS, ASKED SEPARATELY. state() is "what does this person's guide say", independent of
- * the page; surface() is "which shape, if any, belongs on this page". They are split because
- * the layout's view composer runs after the page body has rendered, so anything that needs the
- * guide outside the layout (the dashboard, "Dismiss all", the publish redirect) must be able to
- * ask for it directly. "Dismiss all" is the one that matters: a guide it could not see would
- * have permanently dismissed the Next steps rows the guide was hiding, and silenced their mail.
+ * WHERE IT SHOWS. SetupGuideOnPage: the shape for the page being drawn, and what each part of
+ * that page is told. Here is what is stored and what it says.
  *
  * NO FRACTIONS. The ring is the count; the words say how close ("One step from live", "Two more
  * to go"). Nothing built here prints "N of M", and SetupGuideTest holds that.
@@ -53,15 +48,6 @@ class SetupGuide
      * opens the app every morning would keep "is set up" on their dashboard for a month.
      */
     public const FINISHED_HOURS = 12;
-
-    /**
-     * The only pages that can carry a shape. surface() reads this before it asks what the guide
-     * says, so every other admin page costs the guide one ownership check (line()) and not the
-     * half-dozen queries state() runs.
-     */
-    private const ROUTES = ['home', 'event.create', 'event.edit', 'event.clone', 'role.edit', 'role.audit_log', 'role.view_admin'];
-
-    private const MEMO = 'setup_guide.state';
 
     /**
      * Begin a guide for $role. Called once, by the wizard's save of a first owned schedule.
@@ -156,7 +142,7 @@ class SetupGuide
      * celebrated. Nothing could stamp that while every shape was gone, and the confetti for a
      * page that has been live for weeks is not a reward, it is a glitch.
      */
-    public static function suggest(User $user, bool $on): void
+    public static function suggest(User $user, bool $on, SetupGuideVisit $visit = new SetupGuideVisit): void
     {
         if ($on === $user->wantsSuggestions()) {
             return;
@@ -166,13 +152,12 @@ class SetupGuide
 
         DB::table($user->getTable())->where('id', $user->id)->update(['suggestions_off_at' => $at]);
 
-        // On the model in hand and out of the memo BEFORE asking what the guide says: asked
-        // first, pinned() would still answer for a switch that is off.
+        // On the model in hand BEFORE asking what the guide says: asked first, pinned() would
+        // still answer for a switch that is off.
         $user->setAttribute('suggestions_off_at', $at);
         $user->syncOriginalAttribute('suggestions_off_at');
-        self::flush();
 
-        if ($on && (self::state($user)['celebrate'] ?? false)) {
+        if ($on && (self::state($user, $visit)['celebrate'] ?? false)) {
             self::stamp($user, 'celebrated_at');
         }
     }
@@ -226,127 +211,14 @@ class SetupGuide
     }
 
     /**
-     * What this person's guide says right now, or null when they have none to show.
-     *
-     * Memoized on the REQUEST, not in a static or the container: a feature test makes several
-     * requests against one application instance, and a guide remembered from the first would
-     * answer for the rest.
-     */
-    public static function state(?User $user = null): ?array
-    {
-        $request = request();
-
-        if ($request->attributes->has(self::MEMO)) {
-            return $request->attributes->get(self::MEMO);
-        }
-
-        $state = self::resolve($user ?? $request->user());
-        $request->attributes->set(self::MEMO, $state);
-
-        return $state;
-    }
-
-    /** Forget the memo, after a write that changes the answer within the same request. */
-    public static function flush(): void
-    {
-        request()->attributes->remove(self::MEMO);
-    }
-
-    /**
-     * Which shape belongs on this page: section, panel, strip, dock, pill, ring or none.
-     *
-     * An explicit list that defaults to none. "Every page of the schedule" would float the pill
-     * over the seating designer, the box office and the scanner, and over the import list's own
-     * "Add N events" button, which is exactly where the guide sends people.
-     */
-    public static function surface(?Request $request = null, ?array $state = null): string
-    {
-        $request ??= request();
-        $route = $request->route();
-        $name = $route?->getName();
-
-        // By page first, and only then by what the guide says: most admin pages can never carry
-        // a shape, and none of them should pay for resolving one. The installation's own admin
-        // pages are refused by path as well as by name: the blog editor lives under /admin but
-        // is named blog.*.
-        if (! in_array($name, self::ROUTES, true) || $request->is('admin', 'admin/*')) {
-            return 'none';
-        }
-
-        $state ??= self::state();
-
-        if (! $state || ! empty($state['hidden'])) {
-            return 'none';
-        }
-
-        if ($name === 'home') {
-            return 'section';
-        }
-
-        // Everything else is a page of ONE schedule, and the guide keeps to its own.
-        if ($route->parameter('subdomain') !== $state['subdomain']) {
-            return 'none';
-        }
-
-        if ($name === 'event.create') {
-            return $state['live'] ? 'ring' : 'dock';
-        }
-
-        if (in_array($name, ['role.edit', 'event.edit', 'event.clone'], true)) {
-            return 'ring';
-        }
-
-        if ($name === 'role.audit_log') {
-            return 'pill';
-        }
-
-        if ($name !== 'role.view_admin') { // @phpstan-ignore notIdentical.alwaysFalse (kept for a route added to ROUTES later)
-            return 'none';
-        }
-
-        $tab = $route->parameter('tab');
-
-        if ($tab === 'availability') {
-            return 'ring';
-        }
-
-        if ($tab !== 'schedule') {
-            return 'pill';
-        }
-
-        // The Schedule tab is where an event save and an import land, and so where the app
-        // already says "that worked". The guide speaks there, in the page, and nowhere else on
-        // that view: one stage rather than a panel, a pill and a toast.
-        //
-        // It speaks when the schedule has just gone live, and after every event that lands
-        // while the page still wants events or has not been shared - which includes the save
-        // that completes "add more events", whose forward button is then "Copy link".
-        if ($state['celebrate'] || (self::landed() && in_array($state['current'], ['events', 'share'], true))) {
-            return is_array(session('events_imported')) ? 'strip' : 'panel';
-        }
-
-        return 'pill';
-    }
-
-    /**
      * The sidebar's question, asked on every admin page: is there a guide to go to, and is it
      * hidden? Answered from the stored column and one ownership check. It never resolves the
      * guide (state() counts events, reads tickets and plans), because nearly every page that asks
      * this shows no shape at all.
      */
-    public static function line(?User $user = null): ?array
+    public static function line(?User $user, SetupGuideVisit $visit): ?array
     {
-        $request = request();
-
-        // The page already asked: say the same thing it was told.
-        if ($request->attributes->has(self::MEMO)) {
-            $state = $request->attributes->get(self::MEMO);
-
-            return $state && empty($state['retired']) ? ['hidden' => ! empty($state['hidden'])] : null;
-        }
-
-        $user ??= $request->user();
-        $guide = self::pinned($user);
+        $guide = self::pinned($user, $visit);
 
         if (! $guide || ! empty($guide['completed_at'])) {
             return null;
@@ -370,47 +242,6 @@ class SetupGuide
     }
 
     /**
-     * What the component is handed: the state, the shape for this page, and every string it can
-     * show. The strings go over raw, placeholders and all, and the component fills in the
-     * schedule's and the event's names itself, each inside a bidi isolate, so a Hebrew name in an
-     * English sentence (or the reverse) cannot reorder the words around it.
-     */
-    public static function payload(array $state, string $surface): array
-    {
-        $route = request()->route()?->getName();
-
-        // On the schedule's own form the social step points into the page, not at a reload of it
-        // (which would ask about unsaved changes): role/edit's own jump opens Page content there.
-        $urls = $state['urls'] ?? [];
-
-        if (isset($urls['social']) && $route === 'role.edit' && request()->route('subdomain') === ($state['subdomain'] ?? null)) {
-            $urls['social'] = '#links-tab-social_links';
-        }
-
-        return array_merge($state, [
-            'urls' => $urls,
-            'surface' => $surface,
-            't' => self::strings(),
-            // The page that IS the current step shows "You are here" rather than a button back to
-            // itself.
-            'here' => $state['current'] === 'event' && $route === 'event.create',
-            // Arriving from the wizard's save: the moment the schedule step is acknowledged.
-            'arrived' => $surface === 'dock' && (bool) session('onboarding_event_redirect'),
-            // An event (or an import) has just landed on the page.
-            'saved' => in_array($surface, ['panel', 'strip'], true),
-            // Its name, for "... is on your page". Asked for separately because the strip shows
-            // the NEXT three events, and the one just added may be a fourth, months away.
-            'landed' => $surface === 'panel' ? self::latestName((int) $state['role_id']) : null,
-            // Below 1280px the pill has no room, and only the Schedule tab keeps a chip.
-            'chip' => $surface === 'pill' && $route === 'role.view_admin'
-                && request()->route('tab') === 'schedule' && ! $state['quiet'],
-            'locale' => app()->getLocale(),
-            // This install's own copy: never a CDN.
-            'confetti' => asset('vendor/canvas-confetti/confetti.browser.min.js'),
-        ]);
-    }
-
-    /**
      * The dashboard's card for somebody with suggestions and no guide to show: the same rows,
      * the same strings, no guide state. `surface` is `steps`, which the boot script reads to
      * mount the list rather than the guide.
@@ -427,8 +258,8 @@ class SetupGuide
 
     /**
      * The dashboard's suggestions (Dashboard\NextSteps::items(), already through
-     * withoutCoveredSteps()) as the card wants them: each a row, split into the ones about the
-     * showing guide's own schedule and the rest, with the urls the card posts to.
+     * SetupGuideOnPage::withoutCoveredSteps()) as the card wants them: each a row, split into the
+     * ones about the showing guide's own schedule and the rest, with the urls the card posts to.
      *
      * The guide's own schedule is not repeated in a list under it with a second circle and a
      * second name: its suggestion is one plain line inside the guide. Everybody else's is a row.
@@ -478,7 +309,7 @@ class SetupGuide
     /**
      * Every string the component can show. They go over raw, placeholders and all.
      */
-    private static function strings(): array
+    public static function strings(): array
     {
         $strings = [];
 
@@ -512,34 +343,6 @@ class SetupGuide
     }
 
     /**
-     * Whether the page's success toast should stay quiet because the guide is about to say the
-     * same thing: arriving at the first-event form from the wizard, and the going-live view.
-     * The session flash itself is never removed before this point, so a test asserting on the
-     * redirect still sees it.
-     */
-    public static function speaksForToast(?Request $request = null): bool
-    {
-        $surface = self::surface($request);
-
-        if ($surface === 'dock') {
-            return (bool) session('onboarding_event_redirect');
-        }
-
-        // Only for the redirect that brought the event the panel is about. The panel also shows
-        // on any first visit to the Schedule tab after going live, and a toast that arrives with
-        // that visit ("Schedule updated") is somebody else's news: the panel does not say it.
-        return in_array($surface, ['panel', 'strip'], true) && self::landed();
-    }
-
-    /** An event save, a publish or an import redirected here: each flashes its own marker. */
-    private static function landed(): bool
-    {
-        return is_array(session('events_imported'))
-            || (bool) session('setup_guide_saved')
-            || is_array(session('first_event_created'));
-    }
-
-    /**
      * The furthest point a stored guide has reached, for the growth export: null when the person
      * never had one, else started, live, shared, embedded or finished. One of our own words,
      * never anything the person typed.
@@ -570,95 +373,14 @@ class SetupGuide
             && empty($guide['dismissed_at']);
     }
 
-    /** Whether saving or publishing just made this user's guide schedule live for the first time. */
-    public static function shouldCelebrate(User $user, Role $role): bool
-    {
-        self::flush();
-        $state = self::state($user);
-
-        return $state
-            && empty($state['hidden'])
-            && $state['role_id'] === (int) $role->id
-            && $state['celebrate'];
-    }
-
-    /**
-     * The dashboard's suggestions, minus the ones the guide speaks for. The dashboard has ONE
-     * card for "what next", and inside one card a second voice asking the guide's own question
-     * (or one it has just been answered) reads as the app not listening.
-     *
-     *   - "No tickets needed" is an answer, for good: that schedule's tickets row never comes
-     *     back, guide or no guide (declinedTicketsFor()).
-     *   - A HIDDEN guide holds every row about its schedule. Hiding it used to release the rows
-     *     it was holding back, so the thing just dismissed was replaced on the spot. Nothing is
-     *     written as dismissed: when the guide's 30 days are up the schedule is suggested to
-     *     like any other, and no reminder email is silenced by hiding a widget. The stub does
-     *     not re-check ownership, so somebody who handed the schedule on but still edits it
-     *     loses those rows until then; the check would cost a query on every dashboard load.
-     *   - A SHOWING guide holds what it is asking, or has been answered: every "add or publish
-     *     an event" row before the schedule is live; "add your next date" while its "Add more
-     *     events" step is open; and the tickets row whatever state its tickets step is in. The
-     *     guide ticks that step for an event that takes sign-ups, which the suggestion does not
-     *     count, so held only while the step was open it came back under the tick. A row saying
-     *     people are waiting to buy always gets through: the guide does not know to say that.
-     *
-     * "Dismiss all" goes through this too, so it never dismisses a row nobody was shown.
-     */
-    public static function withoutCoveredSteps($items)
-    {
-        if ($declined = self::declinedTicketsFor(request()->user())) {
-            $schedule = UrlUtils::encodeId($declined);
-
-            $items = $items->reject(fn ($item) => $item['type'] === 'next_step_tickets'
-                && ($item['dismiss_schedule'] ?? null) === $schedule)->values();
-        }
-
-        $state = self::state();
-
-        if (! $state) {
-            return $items;
-        }
-
-        $schedule = UrlUtils::encodeId($state['role_id']);
-
-        if (! empty($state['hidden'])) {
-            return $items->reject(fn ($item) => ($item['dismiss_schedule'] ?? null) === $schedule)->values();
-        }
-
-        $events = $state['steps']['events'] ?? null;
-        $covered = match (true) {
-            ! $state['live'] => ['next_step_first_event', 'next_step_publish_event', 'next_step_next_event'],
-            $events && ! $events['done'] && ! $events['skipped'] => ['next_step_next_event'],
-            default => [],
-        };
-
-        return $items->reject(function ($item) use ($schedule, $covered, $state) {
-            if (($item['dismiss_schedule'] ?? null) !== $schedule) {
-                return false;
-            }
-
-            if ($item['type'] === 'next_step_tickets') {
-                return isset($state['steps']['tickets']) && empty($item['waiting']);
-            }
-
-            // The guide asks for the accounts itself, in every state of its step: skipped there is
-            // "not now", and the dashboard asking again the same day would be a nag.
-            if ($item['type'] === 'next_step_social') {
-                return isset($state['steps']['social']);
-            }
-
-            return in_array($item['type'], $covered, true);
-        })->values();
-    }
-
     /**
      * The stored guide, unless the column alone already rules it out. No queries: this is the
-     * half of resolve() that every admin page can afford (line()).
+     * half of state() that every admin page can afford (line()).
      */
-    private static function pinned(?User $user): ?array
+    private static function pinned(?User $user, SetupGuideVisit $visit): ?array
     {
         // The switch first: off, there is no shape anywhere and no line in the sidebar.
-        if (! $user || ! $user->wantsSuggestions() || is_demo_mode() || session('pending_request')) {
+        if (! $user || ! $user->wantsSuggestions() || is_demo_mode() || $visit->hasPendingRequest) {
             return null;
         }
 
@@ -671,7 +393,7 @@ class SetupGuide
         // A finished guide stays a while in the session it finished in, so the last thing it
         // does is offer the next event rather than vanish. Dismissing it forgets the session key.
         if (! empty($guide['completed_at']) && (
-            (int) session('setup_guide_finished') !== (int) $guide['role_id']
+            $visit->finishedRoleId !== (int) $guide['role_id']
             || Carbon::parse($guide['completed_at'])->lt(now()->subHours(self::FINISHED_HOURS))
         )) {
             return null;
@@ -700,9 +422,10 @@ class SetupGuide
         return $role && $role->isClaimed() ? $role : null;
     }
 
-    private static function resolve(?User $user): ?array
+    /** What this person's guide says right now, or null when they have none to show. */
+    public static function state(?User $user, SetupGuideVisit $visit): ?array
     {
-        $guide = self::pinned($user);
+        $guide = self::pinned($user, $visit);
 
         if (! $guide) {
             return null;
@@ -930,24 +653,6 @@ class SetupGuide
         ];
     }
 
-    /** The name of the event most recently added to the schedule's public page. */
-    private static function latestName(int $roleId): ?string
-    {
-        $name = Event::query()
-            ->join('event_role', 'event_role.event_id', '=', 'events.id')
-            ->where('event_role.role_id', $roleId)
-            ->where(fn ($q) => $q->whereColumn('event_role.role_id', 'events.creator_role_id')
-                ->orWhere('event_role.is_accepted', true))
-            ->where('events.is_draft', false)
-            ->where('events.is_private', false)
-            ->where('events.is_internal', false)
-            ->whereNull('events.appointment_type_id')
-            ->orderByDesc('events.id')
-            ->value('events.name');
-
-        return $name === null ? null : (string) $name;
-    }
-
     /**
      * The draft a not-yet-live schedule could publish, soonest first. Not one a calendar sync is
      * holding back (CalendarArrival): the soonest of those can be somebody's email thread or a
@@ -1036,6 +741,5 @@ class SetupGuide
     {
         $user->setAttribute('setup_guide', $guide ?: null);
         $user->syncOriginalAttribute('setup_guide');
-        self::flush();
     }
 }

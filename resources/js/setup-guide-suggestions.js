@@ -285,7 +285,7 @@ export function useSuggestions(source, csrf) {
 
   /* ---- What the guide does to its own schedule's rows ---- */
 
-  // Hidden, the guide holds everything about its schedule (SetupGuide::withoutCoveredSteps()).
+  // Hidden, the guide holds everything about its schedule (SetupGuideOnPage::withoutCoveredSteps()).
   const holdOwn = (held) => {
     rows.forEach((row) => {
       if (row.own) {

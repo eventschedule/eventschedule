@@ -11,7 +11,7 @@ use App\Services\AppUpdateService;
 use App\Services\Dashboard\HomeDashboard;
 use App\Services\Dashboard\NextSteps;
 use App\Services\Dashboard\PendingActions;
-use App\Services\Dashboard\SetupGuide;
+use App\Services\Dashboard\SetupGuideOnPage;
 use App\Services\Realtime\ScheduleRealtime;
 use App\Utils\DateUtils;
 use App\Utils\MoneyUtils;
@@ -28,7 +28,7 @@ final class DashboardPage
      * @param  mixed  $month  the address's `month`, normalized here
      * @param  mixed  $year  the address's `year`, normalized here
      */
-    public function load(User $user, $month, $year): array
+    public function load(User $user, $month, $year, SetupGuideOnPage $guide): array
     {
         $month = DateUtils::normalizeMonth($month);
         $year = DateUtils::normalizeYear($year);
@@ -87,8 +87,8 @@ final class DashboardPage
         // different heading, the way AdminAlertService reuses it.
         //
         // Minus the rows a new organizer's setup guide is already asking for itself, so the
-        // dashboard does not say "add your first event" twice (SetupGuide::withoutCoveredSteps()).
-        $nextStepItems = SetupGuide::withoutCoveredSteps(($nextSteps = new NextSteps)->items($roleIds));
+        // dashboard does not say "add your first event" twice (SetupGuideOnPage::withoutCoveredSteps()).
+        $nextStepItems = $guide->withoutCoveredSteps(($nextSteps = new NextSteps)->items($roleIds));
         $nextStepsDismissedBefore = $nextSteps->nextStepsDismissedBefore;
 
         $appUpdate = $this->appUpdate($user);

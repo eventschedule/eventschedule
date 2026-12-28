@@ -9,6 +9,8 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Dashboard\SetupGuide;
+use App\Services\Dashboard\SetupGuideOnPage;
+use App\Services\Dashboard\SetupGuideVisit;
 use App\Services\Federation\FederationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -69,6 +71,11 @@ class FederationInviteTest extends TestCase
         return [$admin, $role, $event];
     }
 
+    private function shouldInvite(User $user): bool
+    {
+        return $this->service()->shouldInvite($user, new SetupGuideOnPage(new SetupGuideVisit, $user));
+    }
+
     private function dashboard(User $user)
     {
         return $this->actingAs($user)->get(route('home'))->assertOk();
@@ -120,7 +127,7 @@ class FederationInviteTest extends TestCase
         Setting::set('federation_enabled', null);
 
         $this->dashboard($admin)->assertDontSee(self::MODAL, false);
-        $this->assertFalse($this->service()->shouldInvite($admin));
+        $this->assertFalse($this->shouldInvite($admin));
     }
 
     public function test_the_nexus_never_invites(): void
@@ -147,7 +154,6 @@ class FederationInviteTest extends TestCase
         DB::table('users')->where('id', $admin->id)->update([
             'setup_guide' => json_encode(['role_id' => $role->id, 'started_at' => now()->toIso8601String(), 'dismissed_at' => now()->toIso8601String()]),
         ]);
-        SetupGuide::flush();
 
         $this->dashboard($admin->fresh())->assertSee(self::MODAL, false);
     }
@@ -259,7 +265,7 @@ class FederationInviteTest extends TestCase
 
         $this->travel(31)->days();
         $this->dashboard($admin->fresh())->assertDontSee(self::MODAL, false);
-        $this->assertFalse($this->service()->shouldInvite($admin->fresh()));
+        $this->assertFalse($this->shouldInvite($admin->fresh()));
     }
 
     // One ask per visit

@@ -18,7 +18,7 @@
   // The setup guide (App\Services\Dashboard\SetupGuide) is docked beside this form for someone on their way to
   // a first live event. For them the line under the save button says what saving does, in place
   // of the general note that events are public.
-  $setupGuidePromise = $isFirstEventRun && \App\Services\Dashboard\SetupGuide::surface() === 'dock';
+  $setupGuidePromise = $isFirstEventRun && \App\Support\CurrentSetupGuide::of(request())->surface() === 'dock';
 
   // Every tab after Tickets folds behind "More options" on a first event: seven tabs is a lot to
   // face before anything is saved, and none of those is needed to publish. Vue shows them again on

@@ -3,6 +3,7 @@
 namespace App\Actions\Accounts;
 
 use App\Models\User;
+use App\Services\Dashboard\SetupGuideVisit;
 use Illuminate\Http\UploadedFile;
 
 /**
@@ -19,5 +20,7 @@ final readonly class UpdateProfileInput
         public ?bool $showSuggestions,
         /** the uploaded picture, or null */
         public ?UploadedFile $profileImage,
+        /** where the switch was turned: turning it back on asks what the setup guide says */
+        public SetupGuideVisit $visit = new SetupGuideVisit,
     ) {}
 }

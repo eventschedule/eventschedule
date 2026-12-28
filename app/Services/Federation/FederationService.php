@@ -8,7 +8,7 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Admin\AuditService;
-use App\Services\Dashboard\SetupGuide;
+use App\Services\Dashboard\SetupGuideOnPage;
 use App\Services\Demo\DemoService;
 use App\Services\Events\ScheduleForEvent;
 use App\Support\SiteAddress;
@@ -149,13 +149,13 @@ class FederationService
      *
      * The cheap checks first: the clock and the account's age are columns already loaded.
      */
-    public function shouldInvite(?object $user): bool
+    public function shouldInvite(?object $user, SetupGuideOnPage $guide): bool
     {
         if (! $user || ! $this->inviteDue($user) || ! $this->shouldPromptAdoption($user)) {
             return false;
         }
 
-        return ! $this->inSetupGuide($user);
+        return ! $this->inSetupGuide($guide);
     }
 
     /**
@@ -177,9 +177,9 @@ class FederationService
     }
 
     /** Somewhere between the setup guide's first step and its last, and not hidden. */
-    public function inSetupGuide(object $user): bool
+    public function inSetupGuide(SetupGuideOnPage $guide): bool
     {
-        $state = SetupGuide::state($user instanceof User ? $user : null);
+        $state = $guide->state();
 
         return $state !== null && empty($state['hidden']) && empty($state['finished']);
     }

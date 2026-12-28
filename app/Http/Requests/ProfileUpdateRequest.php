@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
 use App\Rules\UsableTimezone;
+use App\Support\CurrentSetupGuide;
 use App\Utils\TimezoneUtils;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -73,6 +74,7 @@ class ProfileUpdateRequest extends FormRequest
             $validated,
             $this->has('show_suggestions') ? $this->boolean('show_suggestions') : null,
             $this->hasFile('profile_image') ? $this->file('profile_image') : null,
+            CurrentSetupGuide::visit($this),
         );
     }
 }

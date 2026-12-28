@@ -16,6 +16,7 @@ use App\Services\Events\ToolHandoff;
 use App\Services\Federation\FederationService;
 use App\Services\Marketing\LegacyRedirects;
 use App\Services\VendorMaps\VendorMapKinds;
+use App\Support\CurrentSetupGuide;
 use App\Support\HomeSchedule;
 use App\Utils\DateUtils;
 use App\Utils\UrlUtils;
@@ -126,8 +127,8 @@ class HomeController extends Controller
         // and the dashboard has no schedule to draw.
         $request->query->remove('graphic');
 
-        $page = (new DashboardPage)->load($user, $request->month, $request->year);
-        $asks = app(DashboardPrompts::class)->take($user, $page['pendingActionItems'], $page['nextStepItems']);
+        $page = (new DashboardPage)->load($user, $request->month, $request->year, CurrentSetupGuide::of($request));
+        $asks = app(DashboardPrompts::class)->take($user, $page['pendingActionItems'], $page['nextStepItems'], CurrentSetupGuide::of($request));
 
         return view('home', array_merge($page, $asks));
     }
@@ -341,7 +342,7 @@ class HomeController extends Controller
      */
     public function laterFederationPrompt(Request $request, FederationService $federation): RedirectResponse
     {
-        if (! is_demo_mode() && $federation->shouldInvite($request->user())) {
+        if (! is_demo_mode() && $federation->shouldInvite($request->user(), CurrentSetupGuide::of($request))) {
             $federation->recordInvite($request->user());
         }
 
@@ -589,7 +590,7 @@ class HomeController extends Controller
         $validated = $request->validate($this->nextStepRowRules(false));
         $user = $request->user();
 
-        $offer = SetupGuide::withoutCoveredSteps((new NextSteps)->items($user->editor()->pluck('roles.id')))
+        $offer = CurrentSetupGuide::of($request)->withoutCoveredSteps((new NextSteps)->items($user->editor()->pluck('roles.id')))
             // Every branch sets dismiss_schedule today. This is so that one added later without
             // it skips the row, rather than writing a null into a NOT NULL role_id - which is an
             // unhandled 500 on this action, not a missing dismissal.
@@ -601,7 +602,7 @@ class HomeController extends Controller
                 ->flip();
 
             $offer = $offer->filter(fn ($item) => isset($listed[$item['dismiss_schedule'].':'.$item['type']]));
-        } elseif (($state = SetupGuide::state()) && empty($state['hidden'])) {
+        } elseif (($state = CurrentSetupGuide::of($request)->state()) && empty($state['hidden'])) {
             $own = UrlUtils::encodeId($state['role_id']);
 
             $offer = $offer->reject(fn ($item) => $item['dismiss_schedule'] === $own);
@@ -682,7 +683,7 @@ class HomeController extends Controller
         $validated = $request->validate(['on' => ['required', 'boolean']]);
 
         if (! is_demo_mode()) {
-            SetupGuide::suggest($request->user(), (bool) $validated['on']);
+            SetupGuide::suggest($request->user(), (bool) $validated['on'], CurrentSetupGuide::visit($request));
         }
 
         return $this->nextStepsAnswer($request);

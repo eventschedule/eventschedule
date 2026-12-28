@@ -7,8 +7,10 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Dashboard\SetupGuide;
+use App\Services\Dashboard\SetupGuideOnPage;
 use App\Services\Demo\DemoService;
 use App\Services\Links\SocialPlatforms;
+use App\Support\CurrentSetupGuide;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,9 +70,8 @@ class SetupGuideTest extends TestCase
 
     private function state(User $user): ?array
     {
-        SetupGuide::flush();
 
-        return SetupGuide::state($user);
+        return SetupGuide::state($user, CurrentSetupGuide::visit(request()));
     }
 
     private function publishedEvent(Role $role, array $attrs = []): Event
@@ -529,6 +530,11 @@ class SetupGuideTest extends TestCase
         $this->assertSame('ring', $this->surfaceOf($this->get(route('event.create', $slug))->getContent()), 'once live, the event form gets the ring');
     }
 
+    private function guide(): SetupGuideOnPage
+    {
+        return CurrentSetupGuide::of(request());
+    }
+
     /** The guide on a page, asked as the layout asks it: the route it is drawn for, and the session. */
     private function open(User $user, string $path, array $session = []): void
     {
@@ -546,7 +552,7 @@ class SetupGuideTest extends TestCase
         $at = function (string $path, array $session = []) use ($user, $role): string {
             $this->open($user, str_replace('~', $role->subdomain, $path), $session);
 
-            return SetupGuide::surface();
+            return $this->guide()->surface();
         };
 
         foreach (['dashboard' => 'section', '~/add-event' => 'dock', '~/edit' => 'ring', '~/edit-event/abc' => 'ring',
@@ -579,7 +585,7 @@ class SetupGuideTest extends TestCase
     public function test_the_sidebars_line_says_the_same_on_a_page_that_draws_the_guide(): void
     {
         [$user, $role] = $this->startGuide();
-        $line = fn (string $path, bool $drawn) => [$this->open($user, $path), $drawn ? SetupGuide::state() : null, SetupGuide::line()][2];
+        $line = fn (string $path, bool $drawn) => [$this->open($user, $path), $drawn ? $this->guide()->state() : null, $this->guide()->line()][2];
 
         $this->assertSame([['hidden' => false], ['hidden' => false]], [$line('sales', false), $line('dashboard', true)]);
 
@@ -601,7 +607,7 @@ class SetupGuideTest extends TestCase
         $payload = function (string $path, string $surface, array $session = []) use ($user, $role): array {
             $this->open($user, str_replace('~', $role->subdomain, $path), $session);
 
-            return SetupGuide::payload(SetupGuide::state(), $surface);
+            return $this->guide()->payload($this->guide()->state(), $surface);
         };
 
         $this->assertTrue($payload('~/add-event', 'dock')['here']);
@@ -650,7 +656,7 @@ class SetupGuideTest extends TestCase
         $speaks = function (string $path, array $session = []) use ($user, $role): bool {
             $this->open($user, str_replace('~', $role->subdomain, $path), $session);
 
-            return SetupGuide::speaksForToast();
+            return $this->guide()->speaksForToast();
         };
 
         $this->assertTrue($speaks('~/add-event', ['onboarding_event_redirect' => true]));
@@ -669,19 +675,19 @@ class SetupGuideTest extends TestCase
         $other = $this->createRole($user, 'talent');
         $this->open($user, 'sales');
 
-        $this->assertFalse(SetupGuide::state()['live']);
+        $this->assertFalse($this->guide()->state()['live']);
         $this->publishedEvent($role);
-        $this->assertFalse(SetupGuide::shouldCelebrate($user, $other), 'another schedule of theirs');
-        $this->assertTrue(SetupGuide::shouldCelebrate($user, $role));
+        $this->assertFalse($this->guide()->shouldCelebrate($other), 'another schedule of theirs');
+        $this->assertTrue($this->guide()->shouldCelebrate($role));
 
         SetupGuide::skip($user, 'social');
-        $this->assertTrue(SetupGuide::state()['steps']['social']['skipped']);
+        $this->assertTrue($this->guide()->state()['steps']['social']['skipped']);
 
         SetupGuide::suggest($user, false);
-        $this->assertNull(SetupGuide::state());
+        $this->assertNull($this->guide()->state());
         SetupGuide::suggest($user, true);
         $this->assertNotEmpty($this->stored($user)['celebrated_at'], 'live meanwhile, and marked as told');
-        $this->assertFalse(SetupGuide::state()['celebrate']);
+        $this->assertFalse($this->guide()->state()['celebrate']);
     }
 
     /** "No tickets needed", asked of the rows themselves: the answer outlives a guide that is over. */
@@ -691,13 +697,13 @@ class SetupGuideTest extends TestCase
         SetupGuide::skip($user, 'tickets');
         $this->travel(SetupGuide::LIFETIME_DAYS + 1)->days();
         $this->open($user, 'dashboard');
-        $this->assertNull(SetupGuide::state());
+        $this->assertNull($this->guide()->state());
 
         $row = fn (Role $of, string $type) => ['type' => $type, 'dismiss_schedule' => UrlUtils::encodeId($of->id)];
         $other = $this->createRole($user, 'talent');
         $rows = collect([$row($role, 'next_step_tickets'), $row($role, 'next_step_embed'), $row($other, 'next_step_tickets')]);
 
-        $this->assertSame([$rows[1], $rows[2]], SetupGuide::withoutCoveredSteps($rows)->all());
+        $this->assertSame([$rows[1], $rows[2]], $this->guide()->withoutCoveredSteps($rows)->all());
     }
 
     /** The still panel posts no rows. With the guide hidden, nothing of its schedule is dismissed either. */
@@ -1550,17 +1556,17 @@ class SetupGuideTest extends TestCase
 
         // The promise to tag is eventschedule.com's own.
         config(['app.is_nexus' => true]);
-        $this->assertSame(__('messages.social_links_ask_tag'), SetupGuide::payload($state, 'section')['t']['social_body']);
+        $this->assertSame(__('messages.social_links_ask_tag'), $this->guide()->payload($state, 'section')['t']['social_body']);
         config(['app.is_nexus' => false]);
-        $this->assertSame(__('messages.social_links_ask_follow'), SetupGuide::payload($state, 'section')['t']['social_body']);
+        $this->assertSame(__('messages.social_links_ask_follow'), $this->guide()->payload($state, 'section')['t']['social_body']);
 
         // From anywhere else it is the form's address...
         $this->get(route('home'));
-        $this->assertSame($state['urls']['social'], SetupGuide::payload($state, 'section')['urls']['social']);
+        $this->assertSame($state['urls']['social'], $this->guide()->payload($state, 'section')['urls']['social']);
 
         // ...and on the schedule's own form it points into the page instead of reloading it.
         $this->get(route('role.edit', ['subdomain' => $role->subdomain]));
-        $this->assertSame('#links-tab-social_links', SetupGuide::payload($state, 'ring')['urls']['social']);
+        $this->assertSame('#links-tab-social_links', $this->guide()->payload($state, 'ring')['urls']['social']);
 
         $vue = file_get_contents(resource_path('js/components/SetupGuide.vue'));
         $this->assertStringContainsString('social: socialRow', $vue);

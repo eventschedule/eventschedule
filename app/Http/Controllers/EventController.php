@@ -644,7 +644,7 @@ class EventController extends Controller
         }
 
         // An event landing on the schedule a setup guide belongs to: the Schedule tab answers it
-        // with the guide's "Your page" panel (SetupGuide::surface()). Only an event that is ON
+        // with the guide's "Your page" panel (SetupGuideOnPage::surface()). Only an event that is ON
         // the page: answering a draft with "is on your page" would name the last public event
         // instead, and take the toast that says the draft was saved.
         if (SetupGuide::belongsTo($request->user(), $role) && SetupGuide::onPage($event)) {

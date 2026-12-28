@@ -148,7 +148,7 @@ final class NextSteps
                     // partial. PendingActions::items() and AdminAlertService never set it,
                     // so their rows render no control.
                     'dismiss_schedule' => UrlUtils::encodeId($role->id),
-                    // Read by SetupGuide::withoutCoveredSteps(): a row saying people are
+                    // Read by SetupGuideOnPage::withoutCoveredSteps(): a row saying people are
                     // waiting to buy is never hidden behind the guide's own tickets step.
                     'waiting' => $waiting,
                     // The social accounts row would take this row's slot once it is

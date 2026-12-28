@@ -8,8 +8,8 @@ use App\Actions\Events\DeleteEventOutcome;
 use App\Actions\Events\DeleteEventRefused;
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\Dashboard\SetupGuide;
 use App\Services\Events\EventLifecycleService;
+use App\Support\CurrentSetupGuide;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -131,7 +131,7 @@ class EventLifecycleController extends Controller
         // event's month, where the "Your page" panel answers it. This action is reached from the
         // guest page, the guide and the draft panel; sent back to any of those, the one moment
         // the guide celebrates would be spent on a page that cannot show it.
-        if (SetupGuide::shouldCelebrate($user, $role)) {
+        if (CurrentSetupGuide::of($request)->shouldCelebrate($role)) {
             $date = $event->starts_at ? Carbon::parse($event->saleEventDateFromStartsAt()) : Carbon::now();
 
             return redirect(route('role.view_admin', [
@@ -140,7 +140,7 @@ class EventLifecycleController extends Controller
                 'month' => $date->month,
                 'year' => $date->year,
             ]))->with('message', __('messages.event_published'))
-                // The panel says it; SetupGuide::speaksForToast() reads this to know the toast is its own.
+                // The panel says it; SetupGuideOnPage::speaksForToast() reads this to know the toast is its own.
                 ->with('setup_guide_saved', true);
         }
 

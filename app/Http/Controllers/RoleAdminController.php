@@ -15,6 +15,7 @@ use App\Services\Appointments\AppointmentHostService;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\Occurrences;
 use App\Services\Schedules\ScheduleAdminTabs;
+use App\Support\CurrentSetupGuide;
 use App\Utils\DateUtils;
 use App\Utils\UrlUtils;
 use App\View\ScheduleAdmin\AudienceSummary;
@@ -355,7 +356,7 @@ class RoleAdminController extends Controller
 
         ['venueDuplicateGroupCount' => $venueDuplicateGroupCount, 'timezoneMismatchEvents' => $timezoneMismatchEvents] = $this->loadCuratorNotices($role, $tab, $subdomain);
 
-        ['showFederationPrompt' => $showFederationPrompt, 'federationListingSchedules' => $federationListingSchedules] = (new FederationPrompts)->load($role, $tab, auth()->user());
+        ['showFederationPrompt' => $showFederationPrompt, 'federationListingSchedules' => $federationListingSchedules] = (new FederationPrompts)->load($role, $tab, auth()->user(), CurrentSetupGuide::of(request()));
 
         if (! ScheduleAdminTabs::mayOpen(auth()->user(), $subdomain, $tab)) {
             return redirect()->route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'schedule'])
