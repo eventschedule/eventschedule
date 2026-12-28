@@ -153,9 +153,10 @@ class ImportSourceTest extends TestCase
     public function test_a_reload_keeps_the_batch_and_a_visit_an_hour_later_starts_another(): void
     {
         $first = $this->openImportPage();
+        $this->travel(ImportRun::OPEN_MINUTES - 1)->minutes();
         $this->assertSame($first, $this->openImportPage());
 
-        $this->travel(ImportRun::OPEN_MINUTES + 1)->minutes();
+        $this->travel(2)->minutes();
         $later = $this->openImportPage();
 
         $this->assertNotSame($first, $later);

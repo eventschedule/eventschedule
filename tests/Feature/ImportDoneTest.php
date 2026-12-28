@@ -198,7 +198,9 @@ class ImportDoneTest extends TestCase
         $event = $this->import('Yesterday');
         $this->done();
 
-        $this->travel(ImportRun::UNDO_HOURS + 1)->hours();
+        $this->travel(ImportRun::UNDO_HOURS - 1)->hours();
+        $this->openImportPage()->assertSee('Undo this import');
+        $this->travel(2)->hours();
 
         $this->openImportPage()->assertDontSee('Undo this import');
         $this->undo()->assertRedirect($this->schedule())->assertSessionMissing('import_undone');
@@ -261,7 +263,8 @@ class ImportDoneTest extends TestCase
 
         // Back on the import page, nothing added, and out through "done".
         $this->openImportPage();
-        $this->done()->assertRedirect($this->schedule())->assertSessionMissing('events_imported');
+        $this->done()->assertRedirect($this->schedule())->assertSessionMissing('events_imported')
+            ->assertSessionMissing('import_run.'.$this->role->id);
 
         // The earlier import is neither announced again nor out of reach.
         $this->undo()->assertSessionHas('import_undone', ['removed' => 1, 'kept' => 0]);
@@ -284,5 +287,33 @@ class ImportDoneTest extends TestCase
         $this->undo()->assertSessionHas('import_undone', ['removed' => 1, 'kept' => 0]);
         $this->assertNull($later->fresh());
         $this->assertNotNull($first->fresh());
+    }
+
+    /** A long sitting: an hour closes a run to the next VISIT, not to the page that is open. */
+    public function test_a_page_open_for_more_than_an_hour_goes_on_adding_to_its_own_sitting(): void
+    {
+        $this->openImportPage();
+        $first = $this->import('First');
+        $this->travel(ImportRun::OPEN_MINUTES + 1)->minutes();
+
+        $this->assertSame($first->import_batch, $this->import('Much later')->import_batch);
+        $this->done()->assertSessionHas('events_imported', ['count' => 2, 'names' => ['First', 'Much later']]);
+    }
+
+    public function test_a_session_that_holds_something_else_is_no_run(): void
+    {
+        $now = now()->getTimestamp();
+        $closed = ['batch' => 'closed', 'started_at' => $now, 'finished_at' => $now];
+        $this->withSession(['import_run.'.$this->role->id => $closed]);
+
+        $this->assertNotSame('closed', $this->import('In a run of its own')->import_batch);
+        $this->withSession(['import_run.'.$this->role->id => $closed]);
+        $this->openImportPage();
+        $this->assertNotSame('closed', session('import_run.'.$this->role->id)['batch']);
+
+        foreach (['text', ['finished_at' => $now], ['batch' => 'undated']] as $last) {
+            $this->withSession(['import_last.'.$this->role->id => $last]);
+            $this->undo()->assertRedirect($this->schedule())->assertSessionMissing('import_undone');
+        }
     }
 }
