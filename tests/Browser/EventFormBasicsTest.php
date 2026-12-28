@@ -319,6 +319,74 @@ class EventFormBasicsTest extends DuskTestCase
         });
     }
 
+    /** What the country picker shows (none while it is folded away), and the country the form posts: PHP reads the last of the name. */
+    private function venueCountry(Browser $browser): array
+    {
+        return $browser->script('
+            var tel = document.getElementById("venue_country_code_tel"), box = tel && tel.closest(".iti--country-only");
+            return [box && box.offsetParent !== null ? window.getCountryInput("venue_country_code").getSelectedCountryData().iso2 : null,
+                new FormData(document.getElementById("edit-form")).getAll("venue_country_code").pop()];
+        ')[0];
+    }
+
+    /**
+     * The picker cannot show "no country": it said United States for a new venue, and none was saved. What is shown
+     * is what is posted, once it is shown; until then nobody has said a country, and none is made up.
+     */
+    public function test_a_new_venues_country_is_the_one_the_picker_shows(): void
+    {
+        $this->browse(function (Browser $browser) {
+            foreach (['de', ''] as $own) {
+                // With a saved venue to choose from, and with none: the form opens on "a new one" by itself.
+                foreach ([false, true] as $alone) {
+                    Role::where('subdomain', 'basicstalent')->update(['country_code' => $own ?: null]);
+                    Role::where('subdomain', 'basicsvenue')->update(['is_deleted' => $alone]);
+                    $browser->script('window._skipUnsavedWarning = true;');
+                    $this->openForm($browser);
+                    $this->chooseNewVenue($browser);
+                    $browser->pause(300);
+                    $case = ($own ?: 'none').($alone ? ', no saved venue' : '');
+                    $this->assertSame([null, $own], $this->venueCountry($browser), $case.': folded away');
+
+                    $browser->script('window._skipUnsavedWarning = true; window.vueApp.openVenueMore();');
+                    $browser->pause(300);
+                    $shown = $own ?: 'us';
+                    $this->assertSame([$shown, $shown], $this->venueCountry($browser), $case.': shown');
+
+                    // Another one picked is kept, and folding the place away and back brings no other.
+                    $browser->script('window.getCountryInput("venue_country_code").setCountry("fr");');
+                    $browser->pause(100);
+                    $this->assertSame(['fr', 'fr'], $this->venueCountry($browser), $case.': picked');
+                    $browser->script('window.vueApp.isInPerson = false;');
+                    $browser->pause(200)->script('window.vueApp.isInPerson = true;');
+                    $browser->pause(300);
+                    $this->assertSame(['fr', 'fr'], $this->venueCountry($browser), $case.': back in person');
+                }
+            }
+        });
+    }
+
+    /** A saved venue shows its own country, or the schedule's, which is posted for it; with neither it is not given one by looking at its details. */
+    public function test_a_saved_venues_country_is_its_own_or_the_schedules(): void
+    {
+        $this->browse(function (Browser $browser) {
+            foreach ([['', null, ['us', '']], ['', 'gb', ['gb', 'gb']], ['de', null, ['de', 'de']], ['de', 'gb', ['gb', 'gb']]] as [$own, $its, $expected]) {
+                Role::where('subdomain', 'basicstalent')->update(['country_code' => $own ?: null]);
+                Role::where('subdomain', 'basicsvenue')->update(['country_code' => $its, 'user_id' => null]);
+                $browser->script('window._skipUnsavedWarning = true;');
+                $this->openForm($browser);
+                $browser->script('window._skipUnsavedWarning = true; window.vueApp.isInPerson = true; window.vueApp.selectedVenue = Object.values(window.vueApp.venues)[0];');
+                $browser->pause(300)->script('window.vueApp.editSelectedVenue();');
+                $browser->pause(300);
+                $this->assertSame($expected, $this->venueCountry($browser), $own.' '.$its);
+                $browser->script('window.vueApp.isInPerson = false;');
+                $browser->pause(200)->script('window.vueApp.isInPerson = true;');
+                $browser->pause(300);
+                $this->assertSame($expected, $this->venueCountry($browser), $own.' '.$its.': back in person');
+            }
+        });
+    }
+
     /** With no country picker and nothing typed there is nothing to open, which is said where Validate answers. */
     public function test_view_map_with_nothing_to_open_says_so_in_the_page(): void
     {

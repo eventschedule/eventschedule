@@ -1691,15 +1691,28 @@ if (EventEditConfig.saveAsTemplate) {
       },
       openVenueMore() {
         this.showVenueMore = true;
-        this.$nextTick(() => {
-          if (document.getElementById('venue_country_code_tel')) {
-            if (typeof window.destroyCountryInput === 'function') {
-              window.destroyCountryInput('venue_country_code');
-            }
-            window.initCountryInput('venue_country_code', this.venueCountryCode);
-            this.bindVenueCountryChange();
-          }
-        });
+        this.$nextTick(() => this.startVenueCountry());
+      },
+      // The country picker, on the element that is there now. It starts from the venue's country, or from
+      // the schedule's. The picker cannot show "no country": with neither it says United States, and once that is
+      // on the page it is what a new venue is given (a saved one is not changed by looking at it). While it is
+      // folded away nobody has said a country, and none is posted: the save looks for a venue of that name in the
+      // country it is told.
+      startVenueCountry() {
+        const hidden = document.getElementById('venue_country_code');
+        if (! hidden || ! document.getElementById('venue_country_code_tel')) return;
+        if (typeof window.destroyCountryInput === 'function') {
+          window.destroyCountryInput('venue_country_code');
+        }
+        const country = this.venueCountryCode || EventEditConfig.defaultCountry;
+        const picker = window.initCountryInput('venue_country_code', country);
+        this.bindVenueCountryChange();
+        if (! picker) return;
+        if (country) {
+          if (hidden.value.toLowerCase() !== country.toLowerCase()) picker.setCountry(country);
+        } else if (! this.selectedVenue && this.showVenueMore) {
+          picker.setCountry(picker.getSelectedCountryData().iso2);
+        }
       },
       clearSelectedVenue() {
         this.selectedVenue = "";
@@ -1711,14 +1724,7 @@ if (EventEditConfig.saveAsTemplate) {
         this.showVenueContact = true;
         this.showVenueMore = true;
 
-        this.$nextTick(() => {
-            if (typeof window.destroyCountryInput === 'function') {
-                window.destroyCountryInput('venue_country_code');
-            }
-            var ci = window.initCountryInput('venue_country_code', this.venueCountryCode);
-            if (ci) ci.setCountry(this.venueCountryCode);
-            this.bindVenueCountryChange();
-        });
+        this.$nextTick(() => this.startVenueCountry());
       },
       updateSelectedVenue() {
         this.showVenueAddressFields = false;
@@ -3170,15 +3176,7 @@ if (EventEditConfig.saveAsTemplate) {
         this.destroyPhoneInput('venue_phone_input');
 
         this.$nextTick(() => {
-            var defaultCountry = EventEditConfig.defaultCountry;
-            if (document.getElementById('venue_country_code_tel')) {
-                if (typeof window.destroyCountryInput === 'function') {
-                    window.destroyCountryInput('venue_country_code');
-                }
-                var ci = window.initCountryInput('venue_country_code', defaultCountry);
-                if (ci) ci.setCountry(defaultCountry);
-            }
-            this.bindVenueCountryChange();
+            this.startVenueCountry();
             this.initPhoneInput('venue_phone_input', (number) => { this.venuePhone = number; });
         });
       },
@@ -3205,27 +3203,14 @@ if (EventEditConfig.saveAsTemplate) {
         this.destroyPhoneInput('venue_phone_input');
         this.$nextTick(() => {
           this.initPhoneInput('venue_phone_input', (number) => { this.venuePhone = number; }, this.venuePhone);
-          if (document.getElementById('venue_country_code_tel')) {
-            if (typeof window.destroyCountryInput === 'function') {
-              window.destroyCountryInput('venue_country_code');
-            }
-            var ci = window.initCountryInput('venue_country_code', this.venueCountryCode);
-            if (ci) ci.setCountry(this.venueCountryCode);
-            this.bindVenueCountryChange();
-          }
+          this.startVenueCountry();
         });
       },
       isInPerson(newValue) {
         this.savePreferences();
         if (newValue) {
           this.$nextTick(() => {
-            if (document.getElementById('venue_country_code_tel')) {
-              if (typeof window.destroyCountryInput === 'function') {
-                window.destroyCountryInput('venue_country_code');
-              }
-              window.initCountryInput('venue_country_code', this.venueCountryCode);
-              this.bindVenueCountryChange();
-            }
+            this.startVenueCountry();
             this.initPhoneInput('venue_phone_input', (number) => { this.venuePhone = number; }, this.venuePhone);
           });
         } else {
@@ -3370,10 +3355,7 @@ if (EventEditConfig.saveAsTemplate) {
       if (this.isInPerson) {
         this.$nextTick(() => {
           this.initPhoneInput('venue_phone_input', (number) => { this.venuePhone = number; }, this.venuePhone);
-          if (document.getElementById('venue_country_code_tel')) {
-            window.initCountryInput('venue_country_code', this.venueCountryCode);
-          }
-          this.bindVenueCountryChange();
+          this.startVenueCountry();
         });
       }
 
