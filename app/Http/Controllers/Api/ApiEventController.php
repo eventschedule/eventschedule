@@ -11,10 +11,12 @@ use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\EventUpdateWrite;
+use App\Http\Requests\Api\ExternalIdAnswers;
 use App\Http\Requests\Api\NewEventWrite;
 use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\ApiEventList;
+use App\Services\Events\Api\ExternalIdRefused;
 use App\Services\Events\Api\ExternalIds;
 use App\Services\Events\Api\FlyerByAddress;
 use App\Services\Events\Api\KeptPassEvents;
@@ -135,9 +137,9 @@ class ApiEventController extends Controller
         // known to be allowed on this schedule (or the answer below would tell a stranger which
         // ids exist) and before anything is created: an id this schedule already has an event
         // for is a conflict, with the event that holds it.
-        [$externalId, $refusal] = ExternalIds::externalIdFrom($request);
-        if ($refusal) {
-            return $refusal;
+        $externalId = ExternalIds::externalIdFrom($request->input('external_id'));
+        if ($externalId instanceof ExternalIdRefused) {
+            return ExternalIdAnswers::refused($externalId);
         }
 
         // "upsert": true turns that conflict into an update of the event that holds the id. It is
@@ -146,12 +148,12 @@ class ApiEventController extends Controller
         // on an event that exists they would republish a draft the owner is holding or reset
         // what the request never mentioned. The update runs under the rules of PUT, through the
         // schedule in the address, which owns the event.
-        [$upsert, $refusal] = ExternalIds::upsertAsked($request, $externalId);
-        if ($refusal) {
-            return $refusal;
+        $upsert = ExternalIds::upsertAsked($request->input('upsert'), $externalId);
+        if ($upsert instanceof ExternalIdRefused) {
+            return ExternalIdAnswers::refused($upsert);
         }
         if ($externalId !== null && ($holder = ExternalIds::eventWithExternalId($role->id, $externalId))) {
-            return $upsert ? $this->applyUpdate($request, $holder, $role, false) : ExternalIds::externalIdConflict($holder);
+            return $upsert ? $this->applyUpdate($request, $holder, $role, false) : ExternalIdAnswers::conflict($holder);
         }
 
         // What was sent, before the steps below rewrite it for a new event: a request that
@@ -173,7 +175,7 @@ class ApiEventController extends Controller
         // what was sent rather than from what the steps above turned it into.
         if ($holder) {
             if (! $upsert) {
-                return ExternalIds::externalIdConflict($holder);
+                return ExternalIdAnswers::conflict($holder);
             }
 
             $request->replace($sent);
@@ -224,7 +226,7 @@ class ApiEventController extends Controller
             $holder = ExternalIds::eventWithExternalId($role->id, (string) $externalId);
 
             if (! $holder) {
-                return ExternalIds::externalIdConflict(null);
+                return ExternalIdAnswers::conflict(null);
             }
         } catch (ValidationException $e) {
             return response()->json(['error' => 'Validation failed', 'errors' => $e->errors()], 422);

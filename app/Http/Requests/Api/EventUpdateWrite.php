@@ -40,7 +40,7 @@ final class EventUpdateWrite extends EventWrite
         $refusal = $this->refuseInvalidUpdate($request, $event)
             ?? $this->refuseCurrencyChange($request, $event)
             ?? $this->refuseCancelledInBody($request, (bool) $event->is_cancelled)
-            ?? ExternalIds::takeExternalId($request, $event)
+            ?? $this->takeExternalId($request, $event)
             ?? $this->takeEndsAt($request, $event)
             ?? $this->takeFlyerAddress($request, $event);
 
@@ -119,6 +119,16 @@ final class EventUpdateWrite extends EventWrite
 
         // Last, when nothing above can still refuse the request, and before anything is saved.
         return $this->fetchFlyer();
+    }
+
+    /** The caller's own id for the event, when the request names one. */
+    private function takeExternalId(Request $request, Event $event): ?JsonResponse
+    {
+        $refused = $request->has('external_id')
+            ? ExternalIds::takeExternalId($request->input('external_id'), $event, auth()->user())
+            : null;
+
+        return $refused ? ExternalIdAnswers::refused($refused) : null;
     }
 
     private function refuseInvalidUpdate(Request $request, Event $event): ?JsonResponse
