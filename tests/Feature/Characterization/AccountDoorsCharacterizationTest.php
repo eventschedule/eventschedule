@@ -523,7 +523,7 @@ class AccountDoorsCharacterizationTest extends TestCase
 
         // The right password no longer helps, here or there.
         $refused = $this->signInBeside($member->email, 'their-password')->assertStatus(422);
-        $this->assertMatchesRegularExpression('/\d+ seconds/', $refused->json('errors.account_password.0'));
+        $this->assertMatchesRegularExpression('/[1-9]\d* seconds/', $refused->json('errors.account_password.0'));
         EventFacade::assertDispatched(Lockout::class, fn (Lockout $event) => $event->request->input('account_email') === $member->email);
         $this->post(route('login'), ['email' => $member->email, 'password' => 'their-password'])->assertSessionHasErrors('email');
         $this->assertGuest();
@@ -622,7 +622,7 @@ class AccountDoorsCharacterizationTest extends TestCase
     {
         foreach ([['provider' => 'google'], ['provider' => null], ['id' => ''], ['expires' => now()->subSecond()->timestamp], ['email' => 'other@gmail.com']] as $over) {
             $member = $this->facebookWaits($over);
-            $this->post(route('login'), ['email' => $member->email, 'password' => 'their-password'])->assertSessionMissing('message');
+            $this->post(route('login'), ['email' => $member->email, 'password' => 'their-password'])->assertRedirect()->assertSessionMissing('message');
 
             $this->assertNull($member->fresh()->facebook_id, json_encode($over));
             $this->assertFalse(session()->has('pending_social_link'), 'dropped all the same');

@@ -2,7 +2,6 @@
 
 namespace App\Services\Accounts;
 
-use App\Http\Middleware\CaptureUtmParameters;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\SignupVerificationCode;
@@ -11,8 +10,6 @@ use App\Rules\NotBlocklisted;
 use App\Services\Admin\AuditService;
 use App\Services\Schedules\Subdomains;
 use App\Utils\TimezoneUtils;
-use Illuminate\Auth\Events\Lockout;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -54,61 +51,43 @@ class GuestAccountService
     public const WRONG_CODE_LOCK_SECONDS = 300;
 
     /**
-     * Sign in with a password from a guest form (`account_email`, `account_password`).
+     * Sign in with a password from a guest form.
      *
-     * Mirrors the canonical login form's protections: a shared per-email|ip lockout (same throttle
-     * key as LoginRequest, so guesses here and on /login draw from one 5-try budget) plus
+     * Mirrors the canonical login form's protections: a shared per-email|ip lockout plus
      * failed-login audit logging. The route's per-IP throttle alone never locks the targeted
-     * account. Throws ValidationException (422 JSON) on any failure.
+     * account.
+     *
+     * @param  string  $throttleKey  LoginRequest::throttleKeyFor(), so guesses here and on /login draw from one 5-try budget
      */
-    public function loginWithPassword(Request $request): User
+    public function loginWithPassword(string $email, string $password, string $throttleKey): User|PasswordSignInRefused
     {
-        $request->validate([
-            'account_email' => ['required', 'string', 'email'],
-            'account_password' => ['required', 'string'],
-        ]);
-
-        $email = strtolower((string) $request->input('account_email'));
-        $throttleKey = Str::transliterate(Str::lower((string) $request->input('account_email')).'|'.$request->ip());
+        $email = strtolower($email);
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            event(new Lockout($request));
-            $seconds = RateLimiter::availableIn($throttleKey);
-            throw ValidationException::withMessages([
-                'account_password' => [trans('auth.throttle', [
-                    'seconds' => $seconds,
-                    'minutes' => ceil($seconds / 60),
-                ])],
-            ]);
+            return new PasswordSignInRefused(PasswordSignInRefused::LOCKED, RateLimiter::availableIn($throttleKey));
         }
 
-        if (! Auth::attempt([
-            'email' => $email,
-            'password' => (string) $request->input('account_password'),
-        ])) {
+        if (! Auth::attempt(['email' => $email, 'password' => $password])) {
             RateLimiter::hit($throttleKey);
             AuditService::log(AuditService::AUTH_LOGIN_FAILED, null, null, null, null, null, $email);
-            throw ValidationException::withMessages([
-                'account_password' => [__('messages.incorrect_password')],
-            ]);
+
+            return new PasswordSignInRefused(PasswordSignInRefused::WRONG);
         }
 
         // An account an operator has shut out submits nothing: said here, before the
         // event is made. EnsureAccountNotBlocked would only sign it out afterwards.
         if (auth()->user()->isBlocked()) {
             Auth::guard('web')->logout();
-            throw ValidationException::withMessages([
-                'account_password' => [__('messages.account_blocked')],
-            ]);
+
+            return new PasswordSignInRefused(PasswordSignInRefused::BLOCKED);
         }
 
         // An account with two-factor signs in on the sign-in page, which asks for its code.
         // Signed in here, the password alone was enough for a full session.
         if (auth()->user()->hasTwoFactorEnabled()) {
             Auth::guard('web')->logout();
-            throw ValidationException::withMessages([
-                'account_password' => [__('messages.two_factor_sign_in_first')],
-            ]);
+
+            return new PasswordSignInRefused(PasswordSignInRefused::TWO_FACTOR);
         }
 
         RateLimiter::clear($throttleKey);
@@ -123,7 +102,7 @@ class GuestAccountService
      * Validate the 6-digit code (hosted), then create or update (stub) the submitter and log them
      * in. Throws ValidationException (422 JSON) on any failure.
      */
-    public function createWithCode(Request $request, Role $role, string $intent = 'request'): User
+    public function createWithCode(GuestAccountInput $input, Role $role, string $intent = 'request'): User
     {
         // Turnstile is enforced earlier, at the code-send step (sendVerificationCode), so it is
         // not re-checked here (the emailed code is the proof, and the token is single-use).
@@ -138,11 +117,11 @@ class GuestAccountService
             ]);
         }
 
-        $email = strtolower((string) $request->input('account_email'));
+        $email = strtolower((string) $input->email);
         $existingUser = User::where('email', $email)->first();
         $isStub = $existingUser ? $existingUser->isStub() : false;
 
-        $request->validate([
+        validator($input->fields(), [
             'account_name' => ['required', 'string', 'max:255'],
             'account_email' => array_merge(
                 ['required', 'string', 'email', 'max:255', new NotBlocklisted],
@@ -154,7 +133,7 @@ class GuestAccountService
             // As RegisteredUserController::store() requires it: hosted only, where the box is
             // shown with the privacy policy. The page ticked it and never sent it.
             'terms' => __('messages.terms_of_service'),
-        ]);
+        ])->validate();
 
         // Off hosted there is no code step, so nothing here has shown that this person reads the
         // address. An account that is waiting for its owner (an invited team member, somebody who
@@ -168,9 +147,9 @@ class GuestAccountService
 
         // Verify the emailed 6-digit code (hosted only, matching registration).
         if (config('app.hosted') && ! config('app.is_testing')) {
-            $request->validate(['verification_code' => ['required', 'string', 'size:6']]);
+            validator($input->fields(), ['verification_code' => ['required', 'string', 'size:6']])->validate();
 
-            $originalEmail = Cache::pull('signup_code_email_'.$request->verification_code);
+            $originalEmail = Cache::pull('signup_code_email_'.$input->verificationCode);
             if (! $originalEmail || strtolower($originalEmail) !== $email) {
                 throw ValidationException::withMessages([
                     'verification_code' => [__('messages.code_invalid')],
@@ -186,13 +165,13 @@ class GuestAccountService
         }
 
         $attributes = [
-            'name' => $request->input('account_name'),
-            'password' => Hash::make($request->input('account_password')),
+            'name' => $input->name,
+            'password' => Hash::make($input->password),
             // The browser may report an alias (Asia/Calcutta) the schedule form's select lacks.
-            'timezone' => TimezoneUtils::canonicalize(is_string($request->input('timezone')) ? $request->input('timezone') : null)
+            'timezone' => TimezoneUtils::canonicalize(is_string($input->timezone) ? $input->timezone : null)
                 ?: ($role->timezone ?: 'UTC'),
-            'language_code' => self::guestLanguage(),
-        ] + self::attribution($request);
+            'language_code' => $input->arrival->language ?? 'en',
+        ] + $input->arrival->attribution();
 
         // The guest-submit flow is an event request on someone else's schedule;
         // stubs keep their original acquisition context (team invite, subscriber)
@@ -205,13 +184,11 @@ class GuestAccountService
             $user = User::create(array_merge($attributes, ['email' => $email]));
         }
 
-        session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page', 'guest_language']);
-
         $user->email_verified_at = now();
-        $user->signup_ip = Blocklist::address($request);
+        $user->signup_ip = $input->ip;
         // The form's terms checkbox, recorded as Actions\Accounts\RegisterUser does (hosted only, where
         // the box is shown with the privacy policy).
-        if (config('app.hosted') && $request->boolean('terms')) {
+        if (config('app.hosted') && $input->acceptedTerms()) {
             $user->terms_accepted_at = now();
         }
         $user->save();
@@ -225,16 +202,8 @@ class GuestAccountService
      * Create a new user and log them in, with no code (the optional account on a schedule that does
      * NOT require one). An address that has an account is refused, waiting for its owner or not.
      */
-    public function createAtOnce(Request $request): User
+    public function createAtOnce(GuestAccountInput $input): User
     {
-        // The form posts account fields under account_* to avoid colliding with the event's own
-        // name/email fields in the same payload (older callers may still send name/email/password).
-        $name = $request->input('account_name', $request->input('name'));
-        $email = strtolower((string) $request->input('account_email', $request->input('email')));
-        $password = $request->input('account_password', $request->input('password'));
-
-        $request->merge(['account_name' => $name, 'account_email' => $email, 'account_password' => $password]);
-
         // Selfhost does not allow public self-registration after the first user unless the operator
         // sets ALLOW_REGISTRATION - the same gate as RegisteredUserController::store() and
         // createWithCode(). This one used to test config('app.hosted') alone, so an install
@@ -245,31 +214,29 @@ class GuestAccountService
             ]);
         }
 
-        $request->validate([
+        validator($input->fields(), [
             'account_name' => ['required', 'string', 'max:255'],
             'account_email' => array_merge(
                 ['required', 'string', 'email', 'max:255', 'unique:users,email', new NotBlocklisted],
                 config('app.hosted') ? [new NoFakeEmail] : []
             ),
             'account_password' => ['required', 'string', 'min:8'],
-        ]);
+        ])->validate();
 
         $user = User::create([
-            'name' => $name,
-            'email' => $email,
-            'password' => Hash::make($password),
+            'name' => $input->name,
+            'email' => strtolower((string) $input->email),
+            'password' => Hash::make($input->password),
             'timezone' => 'America/New_York',
-            'language_code' => self::guestLanguage(),
+            'language_code' => $input->arrival->language ?? 'en',
             'signup_intent' => 'request',
-        ] + self::attribution($request));
+        ] + $input->arrival->attribution());
 
-        session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page', 'guest_language']);
-
-        $user->forceFill(['signup_ip' => Blocklist::address($request)])->save();
+        $user->forceFill(['signup_ip' => $input->ip])->save();
 
         // The form's terms checkbox, recorded as Actions\Accounts\RegisterUser does (hosted only, where
         // the box is shown with the privacy policy).
-        if (config('app.hosted') && $request->boolean('terms')) {
+        if (config('app.hosted') && $input->acceptedTerms()) {
             $user->forceFill(['terms_accepted_at' => now()])->save();
         }
 
@@ -371,12 +338,12 @@ class GuestAccountService
      *
      * @throws ValidationException under `email`
      */
-    public function sendSignInCode(Request $request, string $email): void
+    public function sendSignInCode(string $email): void
     {
         $email = strtolower(trim($email));
         $existing = User::where('email', $email)->first();
 
-        $this->refuseForSignIn($existing, $request, $email);
+        $this->refuseForSignIn($existing, $email);
 
         // Counted before the send and atomically, so requests in parallel cannot slip past the
         // hourly cap (each code is a set of guesses at an account's sign-in).
@@ -408,13 +375,13 @@ class GuestAccountService
      *
      * @throws ValidationException under `email` or `code`
      */
-    public function signInWithCode(Request $request, string $email, string $code, string $intent, string $name, Role $context): User
+    public function signInWithCode(EmailedCodeInput $input): EmailedCodeSignIn
     {
-        $email = strtolower(trim($email));
+        $email = strtolower(trim($input->email));
         $existing = User::where('email', $email)->first();
 
         // Asked again: an account can be blocked, or given two-factor, between the two steps.
-        $this->refuseForSignIn($existing, $request, $email);
+        $this->refuseForSignIn($existing, $email);
 
         // Per ACCOUNT when there is one, so a new code or another network does not renew the
         // allowance; per address otherwise.
@@ -427,7 +394,7 @@ class GuestAccountService
 
         $stored = Cache::get('guest_code:'.self::addressKey($email));
 
-        if (! is_string($stored) || ! preg_match('/^\d{6}$/', $code) || ! hash_equals($stored, $code)) {
+        if (! is_string($stored) || ! preg_match('/^\d{6}$/', $input->code) || ! hash_equals($stored, $input->code)) {
             RateLimiter::hit($throttleKey, self::WRONG_CODE_LOCK_SECONDS);
             if ($existing) {
                 AuditService::log(AuditService::AUTH_LOGIN_FAILED, null, null, null, null, null, $email);
@@ -452,31 +419,29 @@ class GuestAccountService
             Auth::login($user, true);
             AuditService::log(AuditService::AUTH_LOGIN, $user->id);
 
-            return $user;
+            return new EmailedCodeSignIn($user, accountMade: false);
         }
 
         $attributes = [
-            'name' => mb_substr(trim($name), 0, 255) ?: Str::before($email, '@'),
-            'timezone' => $context->timezone ?: 'UTC',
-            'language_code' => is_valid_language_code($context->language_code) ? $context->language_code : self::guestLanguage(),
-        ] + self::attribution($request);
+            'name' => mb_substr(trim($input->name), 0, 255) ?: Str::before($email, '@'),
+            'timezone' => $input->timezone ?: 'UTC',
+            'language_code' => is_valid_language_code($input->language) ? $input->language : ($input->arrival->language ?? 'en'),
+        ] + $input->arrival->attribution();
 
         if ($existing) {
             // A stub on hosted (off hosted refuseForSignIn() has already turned it away): the
             // code proves the address, as sign-up's does. It keeps its own acquisition context.
-            $attributes['signup_intent'] = $existing->signup_intent ?? $intent;
+            $attributes['signup_intent'] = $existing->signup_intent ?? $input->intent;
             $attributes['name'] = $existing->name ?: $attributes['name'];
             $existing->update($attributes);
             $user = $existing;
         } else {
-            $attributes['signup_intent'] = $intent;
+            $attributes['signup_intent'] = $input->intent;
             $user = User::create($attributes + ['email' => $email]);
         }
 
-        session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page', 'guest_language']);
-
         $user->email_verified_at = now();
-        $user->signup_ip = Blocklist::address($request);
+        $user->signup_ip = $input->ip;
         // The step says that continuing accepts the terms, beside links to them (hosted only, as
         // on the other guest forms).
         if (config('app.hosted')) {
@@ -487,7 +452,7 @@ class GuestAccountService
         Auth::login($user, true);
         AuditService::log(AuditService::AUTH_REGISTER, $user->id);
 
-        return $user;
+        return new EmailedCodeSignIn($user, accountMade: true);
     }
 
     /**
@@ -495,7 +460,7 @@ class GuestAccountService
      *
      * @throws ValidationException under `email`; `reason` = `login` means the sign-in page
      */
-    private function refuseForSignIn(?User $existing, Request $request, string $email): void
+    private function refuseForSignIn(?User $existing, string $email): void
     {
         if (! filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 255) {
             throw ValidationException::withMessages(['email' => [__('validation.email', ['attribute' => __('messages.email')])]]);
@@ -545,39 +510,5 @@ class GuestAccountService
     private static function addressKey(string $email): string
     {
         return hash('sha256', strtolower(trim($email)));
-    }
-
-    private static function guestLanguage(): string
-    {
-        return (session()->has('guest_language') && is_valid_language_code(session('guest_language')))
-            ? session('guest_language')
-            : 'en';
-    }
-
-    /** Where the visitor came from, as the sign-up form records it. */
-    private static function attribution(Request $request): array
-    {
-        $utmParams = session('utm_params', []);
-        if (empty($utmParams) && $request->cookie('utm_params')) {
-            $utmParams = json_decode($request->cookie('utm_params'), true) ?? [];
-        }
-
-        // Last fallback: the browser-written es_attribution cookie, for a guest who arrived
-        // through an edge-cached marketing page and so never got a server session.
-        $clientAttribution = CaptureUtmParameters::clientAttribution($request);
-
-        if (empty($utmParams)) {
-            $utmParams = $clientAttribution['utm_params'];
-        }
-
-        return [
-            'utm_source' => $utmParams['utm_source'] ?? null,
-            'utm_medium' => $utmParams['utm_medium'] ?? null,
-            'utm_campaign' => $utmParams['utm_campaign'] ?? null,
-            'utm_content' => $utmParams['utm_content'] ?? null,
-            'utm_term' => $utmParams['utm_term'] ?? null,
-            'referrer_url' => session('utm_referrer_url') ?? $request->cookie('utm_referrer_url') ?? $clientAttribution['utm_referrer_url'],
-            'landing_page' => session('utm_landing_page') ?? $request->cookie('utm_landing_page') ?? $clientAttribution['utm_landing_page'],
-        ];
     }
 }

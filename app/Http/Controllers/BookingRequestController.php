@@ -8,12 +8,12 @@ use App\Exceptions\EventCreationLimitException;
 use App\Http\Controllers\Traits\SpeaksRequestLanguage;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\Accounts\GuestAccountService;
 use App\Services\Analytics\RequestFormFunnel;
 use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
+use App\Support\GuestAccountDoor;
 use App\Utils\HoneypotUtils;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Request;
@@ -290,9 +290,9 @@ class BookingRequestController extends Controller
                 'account_email' => $request->input('email'),
                 'account_password' => $request->input('password'),
             ]);
-            app(GuestAccountService::class)->createWithCode($request, $role, 'request');
+            GuestAccountDoor::makeWithCode($request, $role, 'request');
         } else {
-            app(GuestAccountService::class)->createAtOnce($request);
+            GuestAccountDoor::makeAtOnce($request);
         }
     }
 

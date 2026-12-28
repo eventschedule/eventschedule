@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Actions\VendorMaps\ClaimSpot;
 use App\Actions\VendorMaps\ClaimSpotInput;
+use App\Http\Sessions\SignupVisit;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\VendorMap;
 use App\Models\VendorMapOccupant;
+use App\Services\Accounts\Blocklist;
+use App\Services\Accounts\EmailedCodeInput;
 use App\Services\Accounts\GuestAccountService;
 use App\Services\Media\ImageUtils;
 use App\Services\Schedules\ScheduleAccess;
@@ -172,7 +175,7 @@ class VendorSpotController extends Controller
         $request->validate(['email' => ['required', 'string', 'email', 'max:255']]);
         $email = strtolower(trim((string) $request->input('email')));
 
-        app(GuestAccountService::class)->sendSignInCode($request, $email);
+        app(GuestAccountService::class)->sendSignInCode($email);
 
         session()->put(self::CODE_PENDING, $pending + ['email' => $email]);
 
@@ -401,9 +404,21 @@ class VendorSpotController extends Controller
         $request->validate(['code' => ['required', 'string']]);
         $code = preg_replace('/\D/', '', (string) $request->input('code'));
 
-        $user = app(GuestAccountService::class)->signInWithCode(
-            $request, $pending['email'], $code, 'vendor', (string) ($pending['details']['name'] ?? ''), $role
-        );
+        $signedIn = app(GuestAccountService::class)->signInWithCode(new EmailedCodeInput(
+            email: $pending['email'],
+            code: $code,
+            intent: 'vendor',
+            name: (string) ($pending['details']['name'] ?? ''),
+            timezone: $role->timezone,
+            language: $role->language_code,
+            ip: Blocklist::address($request),
+            arrival: SignupVisit::read($request),
+        ));
+        $user = $signedIn->user;
+
+        if ($signedIn->accountMade) {
+            SignupVisit::forgetAttribution();
+        }
 
         session()->forget(self::CODE_PENDING);
 

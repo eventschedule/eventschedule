@@ -13,7 +13,6 @@ use App\Http\Requests\EventParseRequest;
 use App\Models\Group;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\Accounts\GuestAccountService;
 use App\Services\Ai\EventParser;
 use App\Services\Analytics\RequestFormFunnel;
 use App\Services\Imports\ImportOptions;
@@ -23,6 +22,7 @@ use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Ticketing\ElsewherePrice;
+use App\Support\GuestAccountDoor;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
@@ -300,7 +300,7 @@ class EventSubmissionController extends Controller
                 $request->validate(['terms' => ['accepted']], [], ['terms' => __('messages.terms_of_service')]);
             }
 
-            app(GuestAccountService::class)->createAtOnce($request);
+            GuestAccountDoor::makeAtOnce($request);
         }
 
         $filed = app(SubmitEventRequest::class)->handle($this->eventRequestInput($request, $role, $request->user()));
@@ -488,11 +488,11 @@ class EventSubmissionController extends Controller
         $user = auth()->user();
 
         if (! $user) {
-            // The account step lives in GuestAccountService, which the vendor map's link shares.
+            // GuestAccountService makes the account, as it does for the vendor map's link.
             if ($request->input('account_mode') === 'login') {
-                $user = app(GuestAccountService::class)->loginWithPassword($request);
+                $user = GuestAccountDoor::signIn($request);
             } else {
-                $user = app(GuestAccountService::class)->createWithCode($request, $role, 'request');
+                $user = GuestAccountDoor::makeWithCode($request, $role, 'request');
             }
         }
 
