@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\User;
 use App\Services\Demo\DemoService;
 use Closure;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
@@ -14,7 +15,7 @@ class DemoAutoLogin
     /**
      * Handle an incoming request.
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -28,17 +29,10 @@ class DemoAutoLogin
             return $next($request);
         }
 
-        // If already authenticated as demo user, redirect to demo schedule from landing page only
+        // Already signed in: the demo user goes on to the demo schedule, anybody else signs out first
         if (Auth::check()) {
             if (DemoService::isDemoUser(Auth::user())) {
-                // Only redirect from demo landing page, allow other navigation
-                $path = trim($request->path(), '/');
-                if ($path === '' || $path === DemoService::DEMO_SUBDOMAIN) {
-                    return redirect()->route('role.view_admin', [
-                        'subdomain' => DemoService::DEMO_ROLE_SUBDOMAIN,
-                        'tab' => 'schedule',
-                    ]);
-                }
+                return $this->toDemoSchedule();
             }
 
             return redirect(config('app.url'))->with('error', __('messages.demo_logout_required'));
@@ -56,10 +50,22 @@ class DemoAutoLogin
             $this->detectAndStoreDemoLanguage($request);
 
             // Redirect to the schedule page after auto-login on demo subdomain
-            return redirect()->route('role.view_admin', ['subdomain' => DemoService::DEMO_ROLE_SUBDOMAIN, 'tab' => 'schedule']);
+            return $this->toDemoSchedule();
         }
 
         return $next($request);
+    }
+
+    /**
+     * The demo schedule in the admin portal, on the app's own address. route() alone answers with
+     * the host of the request, the demo one, where this middleware would meet them again.
+     */
+    protected function toDemoSchedule(): RedirectResponse
+    {
+        return redirect(app_url(route_path('role.view_admin', [
+            'subdomain' => DemoService::DEMO_ROLE_SUBDOMAIN,
+            'tab' => 'schedule',
+        ])));
     }
 
     /**
