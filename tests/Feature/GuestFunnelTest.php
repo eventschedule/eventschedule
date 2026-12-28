@@ -234,6 +234,19 @@ class GuestFunnelTest extends TestCase
         $this->assertSame(1, $this->stat('gp_list_taps'));
     }
 
+    /** On hosted everybody's request comes through the edge: the beacon counts who is behind it. */
+    public function test_the_beacon_tells_visitors_behind_one_edge_address_apart(): void
+    {
+        config(['app.hosted' => true]);
+        $edge = ['HTTP_CF_CONNECTING_IP' => '198.51.100.7', 'REMOTE_ADDR' => '198.51.100.7'];
+
+        foreach (['203.0.113.1', '203.0.113.2', '203.0.113.2'] as $visitor) {
+            $this->beacon($this->body('list_tap'), ['HTTP_DO_CONNECTING_IP' => $visitor] + $edge);
+        }
+
+        $this->assertSame(2, $this->stat('gp_list_taps'));
+    }
+
     public function test_the_end_of_a_checkout_is_an_order_not_any_return_from_a_payment_page(): void
     {
         $ticket = $this->createTicket($this->event, ['price' => 20, 'quantity' => 50]);
