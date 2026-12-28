@@ -15,6 +15,7 @@ use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
 use App\Rules\ValidTurnstile;
 use App\Services\Accounts\Blocklist;
+use App\Services\Accounts\SignupCodes;
 use App\Services\Events\FlyerPage;
 use App\Services\GuestPages\Aurora;
 use App\Services\GuestPages\PageDesign;
@@ -188,12 +189,7 @@ class RegisteredUserController extends Controller
             ], 429);
         }
 
-        // Generate 6-digit code
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-
-        // Store reverse mapping (code -> email) for validation
-        // Each code has its own independent 10-minute expiration
-        Cache::put('signup_code_email_'.$code, $email, now()->addMinutes(10));
+        $code = app(SignupCodes::class)->make($email);
 
         // Send BEFORE spending an attempt. The counter used to be incremented first, so an SMTP
         // failure charged the visitor one of their five hourly codes for a mail that never left -
@@ -232,9 +228,7 @@ class RegisteredUserController extends Controller
             }
         }
 
-        // A new code starts a new allowance of checks (see checkSignupCode()). Bounded all the
-        // same: this method sends at most five codes an hour per address.
-        Cache::forget('signup_code_checks_'.$email);
+        app(SignupCodes::class)->sent($email);
 
         $this->countCodeRequest();
 
@@ -290,13 +284,10 @@ class RegisteredUserController extends Controller
      *
      * The page used to learn a code was wrong only after the visitor had also typed a name and a
      * password and pressed Create Account. This answers straight away, so the boxes can turn green
-     * or red while the code is still what they are looking at. Cache::get, never pull: store()
-     * still takes the code, so it is spent only by the real sign-up.
-     *
-     * Five wrong checks per address and the code is refused until a new one is sent (sending
-     * clears the count), on top of the route's per-IP throttle - so this is no easier a way to
-     * guess a code than store() already was. Under is_testing it agrees with store(), which skips
-     * the check there, so a local install still accepts any six digits.
+     * or red while the code is still what they are looking at. store() still takes the code, so it
+     * is spent only by the real sign-up, and the five wrong tries are one count over every door
+     * (SignupCodes). Under is_testing it agrees with store(), which skips the check there, so a
+     * local install still accepts any six digits.
      */
     public function checkSignupCode(Request $request): JsonResponse
     {
@@ -310,28 +301,15 @@ class RegisteredUserController extends Controller
         }
 
         $email = strtolower($request->email);
-        $checksKey = 'signup_code_checks_'.$email;
-        $checks = (int) Cache::get($checksKey, 0);
+        $refusal = app(SignupCodes::class)->refusal($email, $request->verification_code);
 
-        if ($checks >= 5) {
-            return response()->json([
-                'valid' => false,
-                'expired' => true,
-                'message' => __('messages.code_invalid_request_new'),
-            ]);
-        }
+        if ($refusal !== null) {
+            $tooMany = $refusal === SignupCodes::TOO_MANY;
+            if (! $tooMany) {
+                $this->recordSignupCodeInvalid();
+            }
 
-        $codeEmail = Cache::get('signup_code_email_'.$request->verification_code);
-
-        if (! $codeEmail || strtolower($codeEmail) !== $email) {
-            // The code's own lifetime: after ten minutes there is nothing left to guess at.
-            Cache::put($checksKey, $checks + 1, now()->addMinutes(10));
-            $this->recordSignupCodeInvalid();
-
-            return response()->json([
-                'valid' => false,
-                'message' => __('messages.code_invalid'),
-            ]);
+            return response()->json(['valid' => false] + ($tooMany ? ['expired' => true] : []) + ['message' => SignupCodes::says($refusal)]);
         }
 
         // The inbox is proven, so the name a stub account (a past buyer or subscriber) already
@@ -658,15 +636,14 @@ class RegisteredUserController extends Controller
     {
         $email = strtolower($request->email);
 
-        // Atomically get and remove the code to prevent race conditions
-        $originalEmail = Cache::pull('signup_code_email_'.$request->verification_code);
-        if (! $originalEmail || strtolower($originalEmail) !== $email) {
+        $refusal = app(SignupCodes::class)->use($email, $request->verification_code);
+        if ($refusal !== null) {
             // The third side of the code wall - see recordSignupCodeInvalid().
-            $this->recordSignupCodeInvalid();
+            if ($refusal === SignupCodes::WRONG) {
+                $this->recordSignupCodeInvalid();
+            }
 
-            throw ValidationException::withMessages([
-                'verification_code' => [__('messages.code_invalid')],
-            ]);
+            throw ValidationException::withMessages(['verification_code' => [SignupCodes::says($refusal)]]);
         }
 
         // Closes the pair with signup_code_requests, and has to be deduped the SAME way or

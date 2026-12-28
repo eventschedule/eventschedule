@@ -537,14 +537,14 @@ class SignUpDoorCharacterizationTest extends TestCase
         $this->assertSame('sam.signup@gmail.com', User::sole()->email);
     }
 
-    public function test_somebody_elses_code_is_refused_used_up_and_counted(): void
+    public function test_somebody_elses_code_is_refused_left_to_them_and_counted(): void
     {
         Cache::put('signup_code_email_654321', 'somebody.else@gmail.com', 600);
 
         $this->postCode('654321')->assertStatus(422)->assertJsonValidationErrors(['verification_code' => __('messages.code_invalid')]);
 
         $this->assertNothingMade();
-        $this->assertFalse(Cache::has('signup_code_email_654321'));
+        $this->assertTrue(Cache::has('signup_code_email_654321'));
         $this->assertSame([0, 1], [$this->stat('signup_code_verified'), $this->stat('signup_code_invalid')]);
     }
 

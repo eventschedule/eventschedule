@@ -907,6 +907,22 @@ class SignupCodeStepTest extends TestCase
             ->assertOk()->assertJson(['valid' => true]);
     }
 
+    /** A code refused at the check counts one person who got it wrong; one refused unread, after five, says nothing about anybody. */
+    public function test_a_code_refused_at_the_check_is_counted_and_one_nobody_compared_is_not(): void
+    {
+        config(['app.hosted' => true, 'app.is_testing' => false]);
+        $email = 'organizer@eventschedule-test.org';
+
+        $this->postJson(app_url('/sign_up/check-code'), ['email' => $email, 'verification_code' => '111111'], $this->browserHeaders())->assertJson(['valid' => false]);
+        $this->assertSame(1, $this->stat('signup_code_invalid'));
+
+        Cache::put('signup_code_checks_'.$email, 5, now()->addMinutes(10));
+        $another = $this->browserHeaders('203.0.113.42');
+        $this->postJson(app_url('/sign_up/check-code'), ['email' => $email, 'verification_code' => '222222'], $another)->assertJson(['expired' => true]);
+        $this->postJson(app_url('/sign_up'), $this->signupPayload('222222'), $another)->assertStatus(422);
+        $this->assertSame(1, $this->stat('signup_code_invalid'));
+    }
+
     /** The page checks the code before any submit, and a network failure falls back to store(). */
     public function test_the_page_checks_the_code_before_submitting(): void
     {

@@ -149,11 +149,9 @@ class GuestAccountService
         if (config('app.hosted') && ! config('app.is_testing')) {
             validator($input->fields(), ['verification_code' => ['required', 'string', 'size:6']])->validate();
 
-            $originalEmail = Cache::pull('signup_code_email_'.$input->verificationCode);
-            if (! $originalEmail || strtolower($originalEmail) !== $email) {
-                throw ValidationException::withMessages([
-                    'verification_code' => [__('messages.code_invalid')],
-                ]);
+            $refusal = app(SignupCodes::class)->use($email, (string) $input->verificationCode);
+            if ($refusal !== null) {
+                throw ValidationException::withMessages(['verification_code' => [SignupCodes::says($refusal)]]);
             }
         }
 
