@@ -543,11 +543,13 @@ class SocialSignInCharacterizationTest extends TestCase
         $this->withSession([
             'utm_params' => ['utm_source' => 'news'], 'utm_referrer_url' => 'https://session.example.org/', 'utm_landing_page' => 'x',
             'guest_language' => 'es', 'referral_code' => 'NOBODY12', HeroExperiment::SESSION_KEY => array_key_first(HeroExperiment::VARIANTS),
+            'signup_arrival_intent' => 'sell',
         ]);
 
         $this->comeBack('google');
 
-        foreach (['utm_params', 'utm_referrer_url', 'guest_language', 'referral_code', HeroExperiment::SESSION_KEY] as $key) {
+        $this->assertSame('sell', $this->account()->arrival_intent);
+        foreach (['utm_params', 'utm_referrer_url', 'guest_language', 'referral_code', HeroExperiment::SESSION_KEY, 'signup_arrival_intent'] as $key) {
             $this->assertFalse(session()->has($key), $key.' was left in the session');
         }
         // This callback's own address is a landing page to CaptureUtmParameters, after the controller.

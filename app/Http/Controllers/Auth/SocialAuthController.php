@@ -213,7 +213,7 @@ class SocialAuthController extends Controller
             (new SignupReferral($user))->link(session('referral_code'));
         }
 
-        session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page', 'guest_language', 'referral_code', HeroExperiment::SESSION_KEY]);
+        session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page', 'guest_language', 'referral_code', 'signup_arrival_intent', HeroExperiment::SESSION_KEY]);
 
         // Half of all accounts are created here rather than by the sign-up form (Actions\Accounts\RegisterUser),
         // and only that one fired this.
