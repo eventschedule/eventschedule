@@ -13,6 +13,7 @@ use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
@@ -57,6 +58,12 @@ class GuestFunnelTest extends TestCase
             'HTTP_CF_CONNECTING_IP' => $ip,
             'REMOTE_ADDR' => $ip,
         ];
+    }
+
+    /** What the doors hand the funnel of a request. */
+    private function visit(Request $request): Request
+    {
+        return $request;
     }
 
     private function stat(string $column): int
@@ -236,7 +243,7 @@ class GuestFunnelTest extends TestCase
             // A different visitor each time, so the once-a-day rule is not what answers.
             $request = Request::create('/payments/x/return/1', 'GET', server: $this->browser('203.0.113.'.(100 + $n)));
             $before = $this->stat('gp_checkouts_done');
-            GuestFunnel::countCheckoutDone($request, $sale, $placed);
+            GuestFunnel::countCheckoutDone($this->visit($request), $sale, $placed);
 
             return $this->stat('gp_checkouts_done') - $before;
         };
@@ -256,7 +263,7 @@ class GuestFunnelTest extends TestCase
         $ticket = $this->createTicket($this->event, ['price' => 20, 'quantity' => 50]);
         $count = function (Sale $stale, string $ip) {
             $before = $this->stat('gp_checkouts_done');
-            GuestFunnel::countCheckoutDone(Request::create('/payments/x/return/1', 'GET', server: $this->browser($ip)), $stale);
+            GuestFunnel::countCheckoutDone($this->visit(Request::create('/payments/x/return/1', 'GET', server: $this->browser($ip))), $stale);
 
             return $this->stat('gp_checkouts_done') - $before;
         };
@@ -416,5 +423,102 @@ class GuestFunnelTest extends TestCase
                 $this->assertStringContainsString('data-funnel="calendar_add"', $tag, $kind);
             }
         }
+    }
+
+    /** @return array<string, mixed> the checkout form's fields for one free or paid ticket */
+    private function order(int $price, string $email, array $attrs = []): array
+    {
+        $this->event->update(['tickets_enabled' => true]);
+        $ticket = $this->createTicket($this->event, ['price' => $price, 'quantity' => 50]);
+
+        return [
+            'event_id' => UrlUtils::encodeId($this->event->id),
+            'event_date' => Carbon::parse($this->event->starts_at)->format('Y-m-d'),
+            'name' => 'Some Buyer', 'email' => $email,
+            'tickets' => [UrlUtils::encodeId($ticket->id) => 1],
+        ] + $attrs;
+    }
+
+    public function test_an_order_made_in_a_form_on_somebody_elses_site_counts_neither_end(): void
+    {
+        $checkout = route('event.checkout', ['subdomain' => $this->role->subdomain]);
+
+        $this->post($checkout, $this->order(0, 'framed@gmail.com', ['embed' => '1']), $this->browser('203.0.113.21'))->assertRedirect();
+        // The framed event view is counted for its event page alone, whatever address a form is sent to.
+        $this->post($checkout.'?embed=true&view=event', $this->order(0, 'framed2@gmail.com'), $this->browser('203.0.113.22'))->assertRedirect();
+
+        $this->assertSame(2, Sale::whereIn('email', ['framed@gmail.com', 'framed2@gmail.com'])->count());
+        $this->assertSame(0, $this->stat('gp_checkout_starts'));
+        $this->assertSame(0, $this->stat('gp_checkouts_done'));
+    }
+
+    public function test_the_framed_view_is_let_through_only_where_it_is_asked_for_and_for_its_own_stage(): void
+    {
+        $visit = fn (string $query, string $ip) => $this->visit(Request::create('/x'.$query, 'GET', server: $this->browser($ip)));
+
+        GuestFunnel::count('event_view', $visit('?embed=true', '203.0.113.23'), $this->role, true);
+        $this->assertSame(0, $this->stat('gp_event_visitors'), 'an embed that is not the framed view');
+        GuestFunnel::count('follow', $visit('?embed=true&view=event', '203.0.113.24'), $this->role, true);
+        $this->assertSame(0, $this->stat('gp_follows'), 'another stage, from the framed view');
+        GuestFunnel::count('event_view', $visit('?embed=true&view=event', '203.0.113.25'), $this->role, true);
+        $this->assertSame(1, $this->stat('gp_event_visitors'));
+    }
+
+    public function test_an_unknown_schedule_or_stage_counts_nothing_and_reports_nothing(): void
+    {
+        Exceptions::fake();
+        $visit = $this->visit(Request::create('/x', 'GET', server: $this->browser()));
+
+        GuestFunnel::count('follow', $visit, 'no-such-schedule');
+        GuestFunnel::count('follow', $visit, null);
+        GuestFunnel::count('no-such-stage', $visit, $this->role);
+        GuestFunnel::countFromBeacon('checkout_done', GuestFunnel::beaconToken(), $visit);
+
+        $this->assertSame(0, array_sum(array_map($this->stat(...), GuestFunnel::STAGES)));
+        Exceptions::assertNothingReported();
+    }
+
+    public function test_a_page_is_asked_for_as_a_document_and_a_form_may_be_sent_by_a_script(): void
+    {
+        $this->get($this->eventUrl(), $this->browser('203.0.113.26', document: false))->assertOk();
+        $this->assertSame(0, $this->stat('gp_event_visitors'), 'a page fetched by a script');
+
+        $this->call('POST', route('role.audience.join', ['subdomain' => $this->role->subdomain]), [
+            'name' => 'Reader', 'email' => 'script-reader@gmail.com',
+        ], [], [], $this->browser('203.0.113.27', document: false));
+        $this->assertSame(1, $this->stat('gp_follows'), 'the mailing list form is sent by one');
+    }
+
+    public function test_a_visitor_is_an_address_and_a_browser_and_on_hosted_the_address_the_platform_gives(): void
+    {
+        $url = $this->eventUrl();
+        $this->get($url, $this->browser())->assertOk();
+        $this->get($url, ['HTTP_USER_AGENT' => 'Mozilla/5.0 (Windows NT 10.0) Gecko/20100101 Firefox/120.0'] + $this->browser())->assertOk();
+        $this->assertSame(2, $this->stat('gp_event_visitors'), 'two browsers at one address');
+
+        config(['app.hosted' => true]);
+        foreach (['203.0.113.28', '203.0.113.29'] as $visitor) {
+            GuestFunnel::count('follow', $this->visit(Request::create('/x', 'GET', server: ['HTTP_DO_CONNECTING_IP' => $visitor] + $this->browser('198.51.100.7'))), $this->role);
+        }
+        $this->assertSame(2, $this->stat('gp_follows'), 'two visitors behind one edge address');
+    }
+
+    public function test_an_order_paid_at_the_door_and_one_paid_on_the_owners_own_page_are_ends(): void
+    {
+        $checkout = route('event.checkout', ['subdomain' => $this->role->subdomain]);
+
+        $this->event->update(['payment_method' => 'cash']);
+        $this->post($checkout, $this->order(20, 'door@gmail.com'), $this->browser('203.0.113.30'))->assertRedirect();
+        $this->assertSame([1, 1], [$this->stat('gp_checkout_starts'), $this->stat('gp_checkouts_done')], 'cash');
+
+        $this->role->user->forceFill(['payment_url' => 'https://pay.example.org/organizer', 'payment_secret' => 'test-payment-secret'])->save();
+        $this->event->update(['payment_method' => 'payment_url']);
+        $this->post($checkout, $this->order(20, 'link@gmail.com'), $this->browser('203.0.113.31'))->assertRedirect();
+        $this->assertSame([2, 1], [$this->stat('gp_checkout_starts'), $this->stat('gp_checkouts_done')], 'sent on to the owner\'s page');
+
+        $sale = Sale::where('email', 'link@gmail.com')->sole();
+        $this->get(route('payment_url.success', ['subdomain' => $this->role->subdomain, 'sale_id' => UrlUtils::encodeId($sale->id)]).'?secret=test-payment-secret', $this->browser('203.0.113.31'))->assertRedirect();
+        $this->assertSame('paid', $sale->fresh()->status);
+        $this->assertSame(2, $this->stat('gp_checkouts_done'), 'back from it, paid');
     }
 }
