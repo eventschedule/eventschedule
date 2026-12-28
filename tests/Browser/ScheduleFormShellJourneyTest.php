@@ -601,7 +601,7 @@ class ScheduleFormShellJourneyTest extends DuskTestCase
         ['DOMContentLoaded', 'load'].forEach(function (n) { (n === 'load' ? window : document).addEventListener(n, function () { window.__trace.push('-- ' + n); }); });
     JS;
 
-    private const LANDMARKS = '/^--|^(window|document|#edit-form) (hears|stops)|^forgets details|^address|^#role-phone-send-code-btn$|^all \.(section-nav-link|mobile-section-header)$/';
+    private const LANDMARKS = '/^--|^(window|document|#edit-form) (hears|stops)|^forgets details|^address|^#(view_map_button|role-phone-send-code-btn)$|^all \.(section-nav-link|mobile-section-header)$/';
 
     private const START = [
         'document hears style:sync',
@@ -664,6 +664,7 @@ class ScheduleFormShellJourneyTest extends DuskTestCase
         'document hears click',
         'document hears change',
         'document hears change',
+        '#view_map_button',
         '#role-phone-send-code-btn',
         '-- load',
         'window stops hearing scroll',
