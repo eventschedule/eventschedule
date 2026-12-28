@@ -662,10 +662,13 @@ class AccountDoorsCharacterizationTest extends TestCase
             $post['tickets'] = [UrlUtils::encodeId($this->createTicket($event, ['quantity' => 20, 'price' => 0])->id) => 1];
         }
 
+        $this->withServerVariables(['REMOTE_ADDR' => '172.70.0.1', 'HTTP_DO_CONNECTING_IP' => '198.51.100.20']);
         $this->withSession(self::VISIT + self::KEPT)->post(route('event.'.$door, ['subdomain' => $role->subdomain]), $post)->assertSessionHasNoErrors();
 
         $this->assertCameFrom('session', $this->account());
         $this->assertSame('ticket', $this->account()->signup_intent);
+        $this->assertSame('198.51.100.20', $this->account()->signup_ip, 'the visitor, never the edge');
+        $this->assertNotNull($this->account()->terms_accepted_at);
         foreach (['utm_params', 'utm_referrer_url', 'utm_landing_page'] as $key) {
             $this->assertFalse(session()->has($key), $key);
         }

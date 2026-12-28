@@ -12,6 +12,7 @@ use App\Models\Sale;
 use App\Models\User;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
+use App\Services\Accounts\Blocklist;
 use App\Services\Admin\AuditService;
 use App\Services\Analytics\GuestFunnel;
 use App\Services\Outbound\WebhookService;
@@ -85,40 +86,7 @@ class TicketCheckoutController extends Controller
         $event = $legs[0]['event'];
 
         if (! $user && $request->create_account && config('app.hosted')) {
-
-            $utmParams = session('utm_params', []);
-
-            // Fall back to cookie if session has no UTM data
-            if (empty($utmParams) && $request->cookie('utm_params')) {
-                $utmParams = json_decode($request->cookie('utm_params'), true) ?? [];
-            }
-
-            $user = User::create([
-                'name' => $request->name,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
-                'timezone' => $event->user->timezone,
-                'language_code' => $event->user->language_code,
-                'utm_source' => $utmParams['utm_source'] ?? null,
-                'utm_medium' => $utmParams['utm_medium'] ?? null,
-                'utm_campaign' => $utmParams['utm_campaign'] ?? null,
-                'utm_content' => $utmParams['utm_content'] ?? null,
-                'utm_term' => $utmParams['utm_term'] ?? null,
-                'referrer_url' => session('utm_referrer_url') ?? $request->cookie('utm_referrer_url'),
-                'landing_page' => session('utm_landing_page') ?? $request->cookie('utm_landing_page'),
-                'signup_intent' => 'ticket',
-            ]);
-
-            session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page']);
-
-            // Record the consent the form just took, as Actions\Accounts\RegisterUser does: the Terms
-            // say creating an account is accepting them, so the account carries when it happened.
-            if ($request->boolean('terms')) {
-                $user->forceFill(['terms_accepted_at' => now()])->save();
-            }
-
-            // No follower link: buying a ticket is not following the schedule, and followers get its
-            // newsletters. The checkout's own unticked "Email me updates" box is the way onto its list.
+            $user = $this->makeBuyersAccount($request, $event);
         }
 
         $outcome = app(CheckOut::class)->handle($request->toInput($legs, $subdomain, $user, $guestLanguage));
@@ -303,37 +271,7 @@ class TicketCheckoutController extends Controller
                 'terms' => ['accepted'],
             ]);
 
-            $utmParams = session('utm_params', []);
-            if (empty($utmParams) && $request->cookie('utm_params')) {
-                $utmParams = json_decode($request->cookie('utm_params'), true) ?? [];
-            }
-
-            $user = User::create([
-                'name' => $request->name,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
-                'timezone' => $event->user->timezone,
-                'language_code' => $event->user->language_code,
-                'utm_source' => $utmParams['utm_source'] ?? null,
-                'utm_medium' => $utmParams['utm_medium'] ?? null,
-                'utm_campaign' => $utmParams['utm_campaign'] ?? null,
-                'utm_content' => $utmParams['utm_content'] ?? null,
-                'utm_term' => $utmParams['utm_term'] ?? null,
-                'referrer_url' => session('utm_referrer_url') ?? $request->cookie('utm_referrer_url'),
-                'landing_page' => session('utm_landing_page') ?? $request->cookie('utm_landing_page'),
-                'signup_intent' => 'ticket',
-            ]);
-
-            session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page']);
-
-            // Record the consent the form just took, as Actions\Accounts\RegisterUser does: the Terms
-            // say creating an account is accepting them, so the account carries when it happened.
-            if ($request->boolean('terms')) {
-                $user->forceFill(['terms_accepted_at' => now()])->save();
-            }
-
-            // No follower link: an RSVP is not following the schedule, and followers get its
-            // newsletters. The form's own unticked "Email me updates" box is the way onto its list.
+            $user = $this->makeBuyersAccount($request, $event);
         }
 
         $sale = app(Rsvp::class)->handle($this->rsvpInput($request, $event, $role, $subdomain, $user));
@@ -345,6 +283,48 @@ class TicketCheckoutController extends Controller
         GuestFunnel::count('checkout_start', GuestVisits::of($request), $subdomain);
 
         return $this->redirectToPurchaseLanding($sale, $event, $request->boolean('embed'));
+    }
+
+    /**
+     * The account a buyer or a registrant asked for with "Create an account" (hosted only). It is
+     * not signed in, and its address is proved by nothing here.
+     *
+     * No follower link: buying a ticket or taking a place is not following the schedule, and
+     * followers get its newsletters. The form's own unticked "Email me updates" box is the way onto
+     * its list.
+     */
+    private function makeBuyersAccount(Request $request, Event $event): User
+    {
+        $utmParams = session('utm_params', []);
+
+        // Fall back to cookie if session has no UTM data
+        if (empty($utmParams) && $request->cookie('utm_params')) {
+            $utmParams = json_decode($request->cookie('utm_params'), true) ?? [];
+        }
+
+        $user = User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => Hash::make($request->password),
+            'timezone' => $event->user->timezone,
+            'language_code' => $event->user->language_code,
+            'utm_source' => $utmParams['utm_source'] ?? null,
+            'utm_medium' => $utmParams['utm_medium'] ?? null,
+            'utm_campaign' => $utmParams['utm_campaign'] ?? null,
+            'utm_content' => $utmParams['utm_content'] ?? null,
+            'utm_term' => $utmParams['utm_term'] ?? null,
+            'referrer_url' => session('utm_referrer_url') ?? $request->cookie('utm_referrer_url'),
+            'landing_page' => session('utm_landing_page') ?? $request->cookie('utm_landing_page'),
+            'signup_intent' => 'ticket',
+        ]);
+
+        session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page']);
+
+        // Where it was made from, as every other door records it, and the consent the form just
+        // took: the Terms say creating an account is accepting them, so it carries when.
+        $user->forceFill(['signup_ip' => Blocklist::address($request)] + ($request->boolean('terms') ? ['terms_accepted_at' => now()] : []))->save();
+
+        return $user;
     }
 
     /**
