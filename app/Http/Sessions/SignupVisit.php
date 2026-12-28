@@ -4,6 +4,7 @@ namespace App\Http\Sessions;
 
 use App\Http\Middleware\CaptureUtmParameters;
 use App\Services\Accounts\SignupArrival;
+use App\Services\Marketing\HeroExperiment;
 use Illuminate\Http\Request;
 
 /**
@@ -17,6 +18,9 @@ final class SignupVisit
 {
     /** What every account a form makes has used up. */
     private const ATTRIBUTION = ['utm_params', 'utm_referrer_url', 'utm_landing_page', 'guest_language'];
+
+    /** What only the sign-up form reads, and so only it uses up. */
+    private const SIGN_UP = ['referral_code', 'signup_arrival_intent', HeroExperiment::SESSION_KEY, 'pending_follow_consent_dismissed', 'sms_token'];
 
     public static function read(Request $request): SignupArrival
     {
@@ -47,6 +51,12 @@ final class SignupVisit
     public static function forgetAttribution(): void
     {
         session()->forget(self::ATTRIBUTION);
+    }
+
+    /** The sign-up form has made an account. What the first schedule asks for stays. */
+    public static function forget(): void
+    {
+        session()->forget([...self::ATTRIBUTION, ...self::SIGN_UP]);
     }
 
     /** The campaign tags of the session, or of the consented 30-day cookie when it has none. */

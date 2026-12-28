@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\Accounts\RegisterUser;
+use App\Actions\Accounts\RegisterUserInput;
 use App\Http\Controllers\Controller;
+use App\Http\Sessions\SignupVisit;
 use App\Http\Sessions\WaitingHandoff;
 use App\Models\MarketingDailyStat;
 use App\Models\PageView;
@@ -487,7 +489,20 @@ class RegisteredUserController extends Controller
             $this->checkEmailedCode($request);
         }
 
-        $user = $registerUser->handle($request);
+        $user = $registerUser->handle(new RegisterUserInput(
+            name: $request->input('name'),
+            email: $request->input('email'),
+            password: $request->input('password'),
+            languageCode: $request->input('language_code'),
+            timezone: $request->input('timezone'),
+            acceptedTerms: $request->boolean('terms'),
+            noProductUpdates: $request->boolean('no_product_updates'),
+            smsToken: $request->input('sms_token'),
+            ip: Blocklist::address($request),
+            arrival: SignupVisit::read($request),
+        ));
+        // Only now: a sign-up that was refused is tried again with it.
+        SignupVisit::forget();
 
         return $this->signupRedirect($request, post_signup_redirect_url($user));
     }

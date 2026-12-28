@@ -2,18 +2,14 @@
 
 namespace App\Actions\Accounts;
 
-use App\Http\Middleware\CaptureUtmParameters;
 use App\Models\User;
 use App\Services\Accounts\AccountClaims;
-use App\Services\Accounts\Blocklist;
 use App\Services\Accounts\FirstAccount;
 use App\Services\Accounts\SignupReferral;
 use App\Services\Accounts\StubAccountUtils;
 use App\Services\Admin\AuditService;
-use App\Services\Marketing\HeroExperiment;
 use App\Utils\TimezoneUtils;
 use Illuminate\Auth\Events\Registered;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -21,12 +17,11 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The account a sign-up makes once RegisteredUserController::store() has validated the request
- * (and, on hosted, checked the emailed code): the language, the UTM chain down to the
- * browser-written es_attribution cookie, the timezone, a new account or the waiting one it
- * takes over, the referral, consent and the objection to product email, the first admin of a
- * selfhost install, what the address and an SMS token claim, and the sign-in. Moved verbatim
- * out of store() (docs/REFACTOR_PLAN.md, S1.5); the validation stays there because its rules
- * are built per install. It reads session() as it did there.
+ * (and, on hosted, checked the emailed code): a new account or the waiting one it takes over, with
+ * the language, the timezone and what the visit carried (SignupArrival); the referral, consent and
+ * the objection to product email, the first admin of a selfhost install, what the address and an
+ * SMS token claim, and the sign-in. The validation stays at the door because its rules are built
+ * per install, and so does forgetting what the visit carried (SignupVisit::forget()).
  */
 final class RegisterUser
 {
@@ -34,38 +29,37 @@ final class RegisterUser
      * @throws ValidationException for an address that already has an account, and off hosted for
      *                             one that is waiting for its owner
      */
-    public function handle(Request $request): User
+    public function handle(RegisterUserInput $input): User
     {
-        // Classify the signup before any session keys are consumed below; the
-        // hidden sms_token input is a fallback for when the session copy is gone
-        $signupIntent = signup_intent_from_session();
-        if ($signupIntent === 'organizer' && $request->filled('sms_token')) {
+        // The hidden sms_token input is a fallback for when the session copy is gone
+        $signupIntent = $input->arrival->intent;
+        if ($signupIntent === 'organizer' && filled($input->smsToken)) {
             $signupIntent = 'claim';
         }
 
-        $email = strtolower($request->email);
+        $email = strtolower($input->email);
         $existingUser = User::where('email', $email)->first();
 
         if ($existingUser) {
             $this->refuseUnlessWaiting($existingUser);
 
             $existingUser->update([
-                ...$this->attributes($request),
+                ...$this->attributes($input),
                 // Keep the stub's original acquisition context (team invite,
                 // newsletter subscriber) rather than re-labeling it organizer
                 'signup_intent' => $existingUser->signup_intent ?? $signupIntent,
-                'arrival_intent' => $existingUser->arrival_intent ?? arrival_intent_from_session(),
+                'arrival_intent' => $existingUser->arrival_intent ?? $input->arrival->arrivalIntent,
             ]);
             $user = $existingUser;
         } else {
             // On any non-nexus install (selfhost or a self-hosted SaaS), the first account is the
             // instance admin, so it can reach the admin portal and the self-updater.
-            $user = FirstAccount::make(! config('app.is_nexus'), function (bool $first) use ($request, $email, $signupIntent) {
+            $user = FirstAccount::make(! config('app.is_nexus'), function (bool $first) use ($input, $email, $signupIntent) {
                 $user = User::create([
-                    ...$this->attributes($request),
+                    ...$this->attributes($input),
                     'email' => $email,
                     'signup_intent' => $signupIntent,
-                    'arrival_intent' => arrival_intent_from_session(),
+                    'arrival_intent' => $input->arrival->arrivalIntent,
                 ]);
 
                 if ($first) {
@@ -78,12 +72,10 @@ final class RegisterUser
 
         // Link referral if referral code exists in session
         if (config('app.hosted')) {
-            (new SignupReferral($user))->link(session('referral_code') ?? CaptureUtmParameters::clientAttribution($request)['referral_code']);
+            (new SignupReferral($user))->link($input->arrival->referralCode);
         }
 
-        session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page', 'guest_language', 'referral_code', 'signup_arrival_intent', HeroExperiment::SESSION_KEY]);
-
-        $this->stampAccount($request, $user);
+        $this->stampAccount($input, $user);
 
         // The email counterpart of the SMS claim below, and the reason the ClaimRole invitation
         // we already mail has never worked: the sign-up verifies the address inline
@@ -93,7 +85,7 @@ final class RegisterUser
         (new AccountClaims($user))->claimRolesByEmail();
         (new AccountClaims($user))->claimSalesByEmail();
 
-        $this->claimByPhone($request, $user);
+        $this->claimByPhone($input, $user);
 
         event(new Registered($user));
 
@@ -141,58 +133,28 @@ final class RegisterUser
     }
 
     /** What the form and the visit say about an account, new or taken over. */
-    private function attributes(Request $request): array
+    private function attributes(RegisterUserInput $input): array
     {
         // Default to English if browser language is not supported
-        $languageCode = $request->language_code;
+        $languageCode = $input->languageCode;
         if (! $languageCode || ! array_key_exists($languageCode, config('app.supported_languages', ['en' => 'english']))) {
             $languageCode = 'en';
         }
 
-        $utmParams = session('utm_params', []);
-
-        // Fall back to cookie if session has no UTM data
-        if (empty($utmParams) && $request->cookie('utm_params')) {
-            $utmParams = json_decode($request->cookie('utm_params'), true) ?? [];
-        }
-
-        // Last fallback: the browser-written es_attribution cookie. Marketing HTML is served
-        // from the CDN for anonymous visitors, so on that path there is no server session and
-        // no consented cookie to read - see CaptureUtmParameters::CLIENT_COOKIE.
-        $clientAttribution = CaptureUtmParameters::clientAttribution($request);
-
-        if (empty($utmParams)) {
-            $utmParams = $clientAttribution['utm_params'];
-        }
-
-        $referrerUrl = session('utm_referrer_url')
-            ?? $request->cookie('utm_referrer_url')
-            ?? $clientAttribution['utm_referrer_url'];
-
-        $landingPage = session('utm_landing_page')
-            ?? $request->cookie('utm_landing_page')
-            ?? $clientAttribution['utm_landing_page'];
-
         // Browsers report backward-compat aliases (Chrome: Asia/Calcutta), which the schedule
         // form's `timezone` rule rejected. Store the listed name, and derive the clock format from
         // it too: detect_24_hour_time() reads the prefix, so US/Eastern would read as unknown.
-        $timezone = TimezoneUtils::canonicalize(is_string($request->timezone) ? $request->timezone : null) ?? 'America/New_York';
+        $timezone = TimezoneUtils::canonicalize(is_string($input->timezone) ? $input->timezone : null) ?? 'America/New_York';
 
         return [
-            'name' => $request->name,
-            'password' => Hash::make($request->password),
+            'name' => $input->name,
+            'password' => Hash::make($input->password),
             'timezone' => $timezone,
             'language_code' => $languageCode,
             'use_24_hour_time' => detect_24_hour_time($timezone, $languageCode),
-            'utm_source' => $utmParams['utm_source'] ?? null,
-            'utm_medium' => $utmParams['utm_medium'] ?? null,
-            'utm_campaign' => $utmParams['utm_campaign'] ?? null,
-            'utm_content' => $utmParams['utm_content'] ?? null,
-            'utm_term' => $utmParams['utm_term'] ?? null,
-            'referrer_url' => $referrerUrl,
-            'landing_page' => $landingPage,
-            'hero_variant' => CaptureUtmParameters::heroVariant($request),
-            ...pending_schedule_from_session(),
+            ...$input->arrival->attribution(),
+            'hero_variant' => $input->arrival->heroVariant,
+            ...$input->arrival->pendingSchedule,
         ];
     }
 
@@ -200,12 +162,12 @@ final class RegisterUser
      * What this sign-up decided about the account: consent, the objection to product email, the first admin,
      * the proved address.
      */
-    private function stampAccount(Request $request, User $user): void
+    private function stampAccount(RegisterUserInput $input, User $user): void
     {
         // Record the consent that was just validated. `terms` is only required on hosted - on
         // selfhost the first account is the operator installing their own software - so a null
         // here keeps meaning "not recorded" rather than "declined".
-        if (config('app.hosted') && $request->boolean('terms')) {
+        if (config('app.hosted') && $input->acceptedTerms) {
             $user->terms_accepted_at = now();
         }
 
@@ -213,9 +175,9 @@ final class RegisterUser
         // email needs the chance of at the moment the address is collected. The box is only shown
         // in step one, so the answer normally arrives from sendVerificationCode(), which kept it
         // against the address; the posted field covers a submit with no code request before it.
-        $objectedAtStepOne = (bool) Cache::pull('signup_no_product_updates_'.strtolower((string) $request->email));
+        $objectedAtStepOne = (bool) Cache::pull('signup_no_product_updates_'.strtolower($input->email));
 
-        if (config('app.hosted') && ($request->boolean('no_product_updates') || $objectedAtStepOne)) {
+        if (config('app.hosted') && ($input->noProductUpdates || $objectedAtStepOne)) {
             $user->is_subscribed = false;
         }
 
@@ -234,27 +196,25 @@ final class RegisterUser
         $user->email_verified_at = now();
         // Where the account was made from, for /admin/blocked. A stub that becomes an account
         // here is made here too.
-        $user->signup_ip = Blocklist::address($request);
+        $user->signup_ip = $input->ip;
         $user->save();
 
-        if (session()->pull('pending_follow_consent_dismissed')) {
+        if ($input->arrival->followConsentDismissed) {
             $user->follow_consent_dismissed = true;
             $user->save();
         }
     }
 
-    private function claimByPhone(Request $request, User $user): void
+    private function claimByPhone(RegisterUserInput $input, User $user): void
     {
         // Process SMS signup token - auto-verify phone and claim matching roles
-        $smsToken = $request->sms_token ?? session('sms_token');
+        $smsToken = $input->smsToken ?? $input->arrival->smsToken;
         if ($smsToken) {
             $smsPhone = Cache::get('sms_signup_'.$smsToken);
             if ($smsPhone) {
                 (new AccountClaims($user))->claimRolesByPhone($smsPhone);
                 Cache::forget('sms_signup_'.$smsToken);
             }
-            // Clean up session token (stored in create() for Google OAuth flow)
-            $request->session()->forget('sms_token');
         }
     }
 }

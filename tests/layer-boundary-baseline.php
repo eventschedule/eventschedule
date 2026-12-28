@@ -14,7 +14,6 @@
  */
 
 return [
-    'app/Actions/Accounts/RegisterUser.php' => 11,
     'app/Actions/Events/Save/EventFields.php' => 1,
     'app/Actions/Events/Save/FaqRows.php' => 2,
     'app/Actions/Events/SaveEventInput.php' => 1,
