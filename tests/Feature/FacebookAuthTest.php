@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Http\Sessions\WaitingSocialLink;
 use App\Models\User;
+use App\Services\Accounts\PendingSocialLink;
 use App\Services\Accounts\SocialLoginUtils;
+use App\Support\LastSignInMethod;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\FacebookProvider;
@@ -153,7 +156,7 @@ class FacebookAuthTest extends TestCase
         $this->fakeFacebookUser('fb-known', 'someone-else@example.com');
 
         $this->get(route('auth.facebook.callback'))
-            ->assertCookie(SocialLoginUtils::LAST_METHOD_COOKIE, 'facebook');
+            ->assertCookie(LastSignInMethod::COOKIE, 'facebook');
 
         $this->assertAuthenticatedAs($existing);
     }
@@ -188,7 +191,7 @@ class FacebookAuthTest extends TestCase
 
         $this->post(route('login'), ['email' => 'owner@example.com', 'password' => 'password'])
             ->assertSessionHas('message', __('messages.facebook_account_connected'))
-            ->assertCookie(SocialLoginUtils::LAST_METHOD_COOKIE, 'password');
+            ->assertCookie(LastSignInMethod::COOKIE, 'password');
 
         $this->assertAuthenticatedAs($owner);
         $this->assertSame('fb-owner', $owner->fresh()->facebook_id);
@@ -241,7 +244,8 @@ class FacebookAuthTest extends TestCase
         $this->assertNull($owner->fresh()->facebook_id, 'must not link before the second factor');
 
         $this->post(route('two-factor.challenge'), ['code' => $google2fa->getCurrentOtp($secret)])
-            ->assertSessionHas('message', __('messages.facebook_account_connected'));
+            ->assertSessionHas('message', __('messages.facebook_account_connected'))
+            ->assertCookie(LastSignInMethod::COOKIE, 'password');
 
         $this->assertAuthenticatedAs($owner);
         $this->assertSame('fb-secure', $owner->fresh()->facebook_id);
@@ -250,32 +254,32 @@ class FacebookAuthTest extends TestCase
     public function test_an_expired_pending_link_is_not_applied(): void
     {
         $owner = User::factory()->create(['email' => 'late@example.com']);
-        SocialLoginUtils::stashPendingLink('facebook', 'fb-late', 'late@example.com');
+        WaitingSocialLink::keep(PendingSocialLink::of('facebook', 'fb-late', 'late@example.com'));
 
-        $this->travel(SocialLoginUtils::PENDING_LINK_TTL_SECONDS + 1)->seconds();
+        $this->travel(PendingSocialLink::TTL_SECONDS + 1)->seconds();
 
-        $this->assertNull(SocialLoginUtils::consumePendingLink($owner));
+        $this->assertNull(SocialLoginUtils::linkPending($owner, WaitingSocialLink::pull()));
         $this->assertNull($owner->fresh()->facebook_id);
     }
 
     public function test_a_pending_link_is_not_applied_to_a_different_account(): void
     {
         $other = User::factory()->create(['email' => 'other@example.com']);
-        SocialLoginUtils::stashPendingLink('facebook', 'fb-x', 'owner@example.com');
+        WaitingSocialLink::keep(PendingSocialLink::of('facebook', 'fb-x', 'owner@example.com'));
 
-        $this->assertNull(SocialLoginUtils::consumePendingLink($other));
+        $this->assertNull(SocialLoginUtils::linkPending($other, WaitingSocialLink::pull()));
         $this->assertNull($other->fresh()->facebook_id);
         // One shot: pulled even though it did not link.
-        $this->assertFalse(session()->has(SocialLoginUtils::PENDING_LINK_KEY));
+        $this->assertFalse(session()->has(WaitingSocialLink::KEY));
     }
 
     public function test_a_pending_link_is_not_applied_when_the_facebook_account_was_taken_meanwhile(): void
     {
         $owner = User::factory()->create(['email' => 'owner@example.com']);
         User::factory()->create(['facebook_id' => 'fb-taken']);
-        SocialLoginUtils::stashPendingLink('facebook', 'fb-taken', 'owner@example.com');
+        WaitingSocialLink::keep(PendingSocialLink::of('facebook', 'fb-taken', 'owner@example.com'));
 
-        $this->assertNull(SocialLoginUtils::consumePendingLink($owner));
+        $this->assertNull(SocialLoginUtils::linkPending($owner, WaitingSocialLink::pull()));
         $this->assertNull($owner->fresh()->facebook_id);
     }
 
@@ -493,13 +497,13 @@ class FacebookAuthTest extends TestCase
         config(['services.google.client_id' => 'google-id']);
         User::factory()->create();
 
-        $html = $this->withCookie(SocialLoginUtils::LAST_METHOD_COOKIE, 'facebook')
+        $html = $this->withCookie(LastSignInMethod::COOKIE, 'facebook')
             ->get(route('login'))->getContent();
 
         $this->assertSame(1, substr_count($html, 'data-last-used'));
         $this->assertMatchesRegularExpression('#href="[^"]*/auth/facebook"[^>]*>(?:(?!</a>).)*data-last-used#s', $html);
 
-        $html = $this->withCookie(SocialLoginUtils::LAST_METHOD_COOKIE, 'password')
+        $html = $this->withCookie(LastSignInMethod::COOKIE, 'password')
             ->get(route('login'))->getContent();
         $this->assertStringNotContainsString('data-last-used', $html);
     }

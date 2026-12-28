@@ -17,11 +17,11 @@
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
     @php
-        $lastLoginMethod = \App\Services\Accounts\SocialLoginUtils::lastMethod();
+        $lastLoginMethod = \App\Support\LastSignInMethod::of(request());
     @endphp
 
     {{-- "Continue with Facebook" matched this account by email. Signing in below links it
-         (SocialLoginUtils::consumePendingLink), so this is guidance, not an error. --}}
+         (SocialLoginUtils::linkPending), so this is guidance, not an error. --}}
     @if (session('social_link_pending') === 'facebook')
     <div class="mb-4 flex gap-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 p-3" role="status">
         <svg class="w-5 h-5 shrink-0 text-[var(--brand-blue)]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" /></svg>

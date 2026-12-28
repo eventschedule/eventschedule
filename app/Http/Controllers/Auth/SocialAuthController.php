@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\CaptureUtmParameters;
+use App\Http\Sessions\WaitingSocialLink;
 use App\Models\MarketingDailyStat;
 use App\Models\PageView;
 use App\Models\User;
@@ -11,10 +12,12 @@ use App\Rules\NotBlocklisted;
 use App\Services\Accounts\AccountClaims;
 use App\Services\Accounts\Blocklist;
 use App\Services\Accounts\FirstAccount;
+use App\Services\Accounts\PendingSocialLink;
 use App\Services\Accounts\SignupReferral;
 use App\Services\Accounts\SocialLoginUtils;
 use App\Services\Admin\AuditService;
 use App\Services\Marketing\HeroExperiment;
+use App\Support\LastSignInMethod;
 use App\Support\SiteAddress;
 use App\Utils\TimezoneUtils;
 use Illuminate\Auth\Events\Registered;
@@ -231,7 +234,7 @@ class SocialAuthController extends Controller
         Auth::login($user, true);
         $this->processPendingClaims($user);
         AuditService::log(self::PROVIDERS[$provider]['audit'], $user->id, 'User', $user->id, null, null, 'new_account');
-        SocialLoginUtils::rememberMethod($provider);
+        LastSignInMethod::remember($provider);
 
         return redirect()->intended(post_signup_redirect_url($user));
     }
@@ -263,9 +266,9 @@ class SocialAuthController extends Controller
         } elseif (! $user->isStub()) {
             // Stricter than Google: only an invited placeholder with no way in of its own
             // is linked on the email alone. Any real account (a password, Google) is linked
-            // only after its owner signs in to it, which SocialLoginUtils::consumePendingLink()
+            // only after its owner signs in to it, which SocialLoginUtils::linkPending()
             // does - so the person proves control of both identities before they are joined.
-            SocialLoginUtils::stashPendingLink($provider, $providerId, $email);
+            WaitingSocialLink::keep(PendingSocialLink::of($provider, $providerId, $email));
 
             return redirect()->route('login', ['email' => $email])
                 ->with('social_link_pending', $provider);
@@ -399,11 +402,11 @@ class SocialAuthController extends Controller
         Auth::login($user, true);
         $this->processPendingClaims($user);
         AuditService::log(self::PROVIDERS[$provider]['audit'], $user->id);
-        SocialLoginUtils::rememberMethod($provider);
+        LastSignInMethod::remember($provider);
 
         // A Facebook identity may be waiting for this account (Google sign-in is one of the ways
         // its owner can prove they hold it).
-        $linked = SocialLoginUtils::consumePendingLink($user);
+        $linked = SocialLoginUtils::linkPending($user, WaitingSocialLink::pull());
 
         $redirect = redirect()->intended(route('home', absolute: false));
 

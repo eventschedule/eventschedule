@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Sessions\WaitingSocialLink;
 use App\Models\User;
 use App\Services\Accounts\AccountClaims;
 use App\Services\Accounts\SocialLoginUtils;
 use App\Services\Admin\AuditService;
+use App\Support\LastSignInMethod;
 use App\Utils\HoneypotUtils;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -92,11 +94,11 @@ class AuthenticatedSessionController extends Controller
             $user->update(['follow_consent_dismissed' => true]);
         }
 
-        SocialLoginUtils::rememberMethod('password');
+        LastSignInMethod::remember('password');
 
         // "Continue with Facebook" found this account by email and sent its owner here to prove
         // they hold it; signing in completes the link.
-        $linked = SocialLoginUtils::consumePendingLink($user);
+        $linked = SocialLoginUtils::linkPending($user, WaitingSocialLink::pull());
         $redirect = redirect()->intended(route('home', absolute: false));
 
         return $linked ? $redirect->with('message', $linked) : $redirect;

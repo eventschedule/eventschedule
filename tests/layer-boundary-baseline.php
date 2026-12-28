@@ -20,7 +20,6 @@ return [
     'app/Models/PageView.php' => 3,
     'app/Models/Sale.php' => 1,
     'app/Models/User.php' => 2,
-    'app/Services/Accounts/SocialLoginUtils.php' => 3,
     'app/Services/Admin/AuditService.php' => 2,
     'app/Services/Analytics/AnalyticsService.php' => 1,
     'app/Services/Analytics/RequestFormFunnel.php' => 1,
