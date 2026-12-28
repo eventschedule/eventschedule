@@ -11,6 +11,7 @@ use App\Services\Demo\DemoService;
 use App\Services\Media\QrCodeUtils;
 use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\ScheduleAccess;
+use App\Support\GuestVisits;
 use Illuminate\Http\Request;
 
 /**
@@ -73,7 +74,7 @@ class RoleFollowController extends Controller
             // Not when this is the stop on the way to a booking request (HomeController sends
             // pending_request through here): that visitor asked to book, not to follow.
             if (! session()->has('pending_request')) {
-                GuestFunnel::count('follow', $request, $role);
+                GuestFunnel::count('follow', GuestVisits::of($request), $role);
             }
         }
 

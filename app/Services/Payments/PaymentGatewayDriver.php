@@ -8,6 +8,7 @@ use App\Models\SaleInstallment;
 use App\Models\User;
 use App\Services\Admin\AuditService;
 use App\Services\Analytics\GuestFunnel;
+use App\Support\GuestVisits;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -898,7 +899,7 @@ abstract class PaymentGatewayDriver
             return redirect($this->appointmentManageUrl($sale).'?new=1');
         }
 
-        GuestFunnel::countCheckoutDone(request(), $sale);
+        GuestFunnel::countCheckoutDone(GuestVisits::of(request()), $sale);
         self::markLanded($sale);
 
         session()->flash('cart_purchased', $sale->orderLegs()->map(fn (Sale $leg) => [

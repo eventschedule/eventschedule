@@ -12,6 +12,7 @@ use App\Services\Analytics\GuestFunnel;
 use App\Services\Payments\CheckoutContext;
 use App\Services\Payments\InvoiceNinja;
 use App\Services\Payments\PaymentGatewayDriver;
+use App\Support\GuestVisits;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Symfony\Component\HttpFoundation\Response;
@@ -225,7 +226,7 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
 
             // An invoice has been issued: the order is placed, whichever page the buyer sees next.
             // This rail leaves by its own redirects, so it says so itself.
-            GuestFunnel::countCheckoutDone(request(), $sale, placed: true);
+            GuestFunnel::countCheckoutDone(GuestVisits::of(request()), $sale, placed: true);
 
             if ($sendEmail) {
                 $url = route('ticket.view', ['event_id' => UrlUtils::encodeId($event->id), 'secret' => $sale->secret]);

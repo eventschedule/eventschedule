@@ -7,8 +7,10 @@ use App\Models\MarketingDailyStat;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Analytics\GuestFunnel;
+use App\Services\Analytics\GuestVisit;
 use App\Services\Demo\DemoService;
 use App\Services\Schedules\ScheduleAccess;
+use App\Support\GuestVisits;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -61,9 +63,9 @@ class GuestFunnelTest extends TestCase
     }
 
     /** What the doors hand the funnel of a request. */
-    private function visit(Request $request): Request
+    private function visit(Request $request): GuestVisit
     {
-        return $request;
+        return GuestVisits::of($request);
     }
 
     private function stat(string $column): int

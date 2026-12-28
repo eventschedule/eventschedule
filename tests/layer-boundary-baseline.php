@@ -25,7 +25,6 @@ return [
     'app/Services/Accounts/SocialLoginUtils.php' => 3,
     'app/Services/Admin/AuditService.php' => 2,
     'app/Services/Analytics/AnalyticsService.php' => 1,
-    'app/Services/Analytics/GuestFunnel.php' => 5,
     'app/Services/Analytics/RequestFormFunnel.php' => 1,
     'app/Services/AppUpdateService.php' => 2,
     'app/Services/Appointments/AppointmentBookingFlow.php' => 4,

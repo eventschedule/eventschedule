@@ -25,6 +25,7 @@ use App\Services\Ticketing\EventSelling;
 use App\Services\Ticketing\InstallmentService;
 use App\Services\Ticketing\PromoterLinks;
 use App\Services\Ticketing\SaleSettlementService;
+use App\Support\GuestVisits;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\TurnstileUtils;
@@ -126,7 +127,7 @@ class TicketCheckoutController extends Controller
             return $this->refused($outcome);
         }
 
-        GuestFunnel::count('checkout_start', $request, $subdomain);
+        GuestFunnel::count('checkout_start', GuestVisits::of($request), $subdomain);
 
         $sale = $outcome->sale;
         $total = $outcome->total;
@@ -341,7 +342,7 @@ class TicketCheckoutController extends Controller
             return $this->refused($sale);
         }
 
-        GuestFunnel::count('checkout_start', $request, $subdomain);
+        GuestFunnel::count('checkout_start', GuestVisits::of($request), $subdomain);
 
         return $this->redirectToPurchaseLanding($sale, $event, $request->boolean('embed'));
     }
@@ -408,7 +409,7 @@ class TicketCheckoutController extends Controller
      */
     private function redirectToPurchaseLanding($sale, $event, bool $isEmbed = false)
     {
-        GuestFunnel::countCheckoutDone(request(), $sale);
+        GuestFunnel::countCheckoutDone(GuestVisits::of(request()), $sale);
         PaymentGatewayDriver::markLanded($sale);
 
         session()->flash('cart_purchased', $sale->orderLegs()->map(fn ($leg) => [
@@ -577,7 +578,7 @@ class TicketCheckoutController extends Controller
         );
 
         // This rail builds its own way to the ticket, so it says for itself that an order got there.
-        GuestFunnel::countCheckoutDone(request(), $sale->fresh() ?? $sale);
+        GuestFunnel::countCheckoutDone(GuestVisits::of(request()), $sale->fresh() ?? $sale);
 
         $url = route('ticket.view', ['event_id' => UrlUtils::encodeId($event->id), 'secret' => $sale->secret]);
         if (request()->boolean('embed')) {

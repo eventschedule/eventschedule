@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Analytics\GuestFunnel;
+use App\Support\GuestVisits;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -42,7 +43,7 @@ class GuestFunnelBeaconController extends Controller
 
         if ($fetchSite === null || $fetchSite === 'same-origin') {
             $token = $data['k'] ?? null;
-            GuestFunnel::countFromBeacon($stage, is_string($token) ? $token : null, $request);
+            GuestFunnel::countFromBeacon($stage, is_string($token) ? $token : null, GuestVisits::ofBeacon($request));
         }
 
         return response()->noContent();

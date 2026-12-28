@@ -6,10 +6,7 @@ use App\Models\MarketingDailyStat;
 use App\Models\PageView;
 use App\Models\Role;
 use App\Models\Sale;
-use App\Services\Realtime\RealtimeTracker;
 use App\Services\Schedules\ScheduleAccess;
-use App\Support\EmbedEventView;
-use Illuminate\Http\Request;
 
 /**
  * Seven daily counts of what visitors do on guest pages, across every schedule.
@@ -75,15 +72,14 @@ class GuestFunnel
      * $role may be a subdomain, for the handlers that have no Role in hand. It is only looked up
      * once the cheaper tests have passed.
      */
-    public static function counts(Request $request, Role|string|null $role, bool $embeddedEvent = false): bool
+    public static function counts(GuestVisit $visit, Role|string|null $role, bool $embeddedEvent = false): bool
     {
-        // Truthiness, as the pages themselves decide whether they are an embed.
-        if (! $role || ($request->input('embed') && ! ($embeddedEvent && EmbedEventView::requested($request)))) {
+        if (! $role || ($visit->embed && ! ($embeddedEvent && $visit->framedEvent))) {
             return false;
         }
 
         $subdomain = $role instanceof Role ? $role->subdomain : $role;
-        $user = $request->user();
+        $user = $visit->viewer;
 
         if ($user && ($user->isAdmin() || $user->isMember($subdomain))) {
             return false;
@@ -98,13 +94,11 @@ class GuestFunnel
      * Count one stage for this visitor, once today. Never throws: a counter must not cost a page
      * view, a follow or an order that has already been stored.
      */
-    public static function count(string $stage, Request $request, Role|string|null $role, bool $embeddedEvent = false): void
+    public static function count(string $stage, GuestVisit $visit, Role|string|null $role, bool $embeddedEvent = false): void
     {
         try {
-            if (isset(self::STAGES[$stage]) && self::counts($request, $role, $embeddedEvent && $stage === 'event_view')) {
-                // A page is asked for with a document's Accept header; a fetch() is not, and the
-                // mailing list form is sent by one.
-                self::record($stage, $request, in_array($request->method(), ['GET', 'HEAD'], true));
+            if (isset(self::STAGES[$stage]) && self::counts($visit, $role, $embeddedEvent && $stage === 'event_view')) {
+                self::record($stage, $visit);
             }
         } catch (\Throwable $e) {
             report($e);
@@ -121,7 +115,7 @@ class GuestFunnel
      * instructions, where placing the order IS the end ($placed: an invoice that was just sent
      * says so itself).
      */
-    public static function countCheckoutDone(Request $request, Sale $sale, bool $placed = false): void
+    public static function countCheckoutDone(GuestVisit $visit, Sale $sale, bool $placed = false): void
     {
         try {
             // As it stands in the database, not as the caller last saw it. A gateway that gives
@@ -139,7 +133,7 @@ class GuestFunnel
                 ));
 
             if ($done) {
-                self::count('checkout_done', $request, $sale->subdomain);
+                self::count('checkout_done', $visit, $sale->subdomain);
             }
         } catch (\Throwable $e) {
             report($e);
@@ -151,30 +145,24 @@ class GuestFunnel
      * note), which is also what hands out the token: a post without today's or yesterday's is
      * something that never loaded a page that counts.
      */
-    public static function countFromBeacon(string $stage, ?string $token, Request $request): void
+    public static function countFromBeacon(string $stage, ?string $token, GuestVisit $visit): void
     {
         try {
             if (in_array($stage, self::BEACON_STAGES, true) && self::tokenIsCurrent($token)) {
-                self::record($stage, $request, false);
+                self::record($stage, $visit);
             }
         } catch (\Throwable $e) {
             report($e);
         }
     }
 
-    private static function record(string $stage, Request $request, bool $expectDocumentAccept): void
+    private static function record(string $stage, GuestVisit $visit): void
     {
-        $userAgent = $request->userAgent();
-
-        if (PageView::isBot($userAgent) || PageView::isSuspiciousRequest($request, $expectDocumentAccept)) {
+        if (PageView::isBot($visit->userAgent) || $visit->suspicious) {
             return;
         }
 
-        // A header only on hosted (RealtimeTracker::clientIp()): anywhere else the header is
-        // whatever the caller typed, and a fresh one would be a fresh visitor every time.
-        $ip = RealtimeTracker::clientIp($request);
-
-        if (PageView::isFirstDailyVisit('gp_'.$stage, $ip, $userAgent)) {
+        if (PageView::isFirstDailyVisit('gp_'.$stage, $visit->address, $visit->userAgent)) {
             MarketingDailyStat::record(self::STAGES[$stage]);
         }
     }

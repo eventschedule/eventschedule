@@ -13,7 +13,7 @@
      which can be bought, opens the same panel and is not a step towards one.
      $formOpen: the server already knows the form opens with the page (?tickets=true, ?rsvp=true).
      A Blade comment, not a script one: this text must not reach the browser. --}}
-@if (\App\Services\Analytics\GuestFunnel::counts(request(), $role))
+@if (\App\Services\Analytics\GuestFunnel::counts(\App\Support\GuestVisits::of(request()), $role))
 <script {!! nonce_attr() !!}>
 (function () {
     var url = @json(\App\Services\Analytics\GuestFunnel::beaconPath());

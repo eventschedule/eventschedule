@@ -20,6 +20,7 @@ use App\Services\Audience\ManageLink;
 use App\Services\Audience\SubscriberAccount;
 use App\Services\Audience\SubscriberConfirmation;
 use App\Services\Schedules\ScheduleAccess;
+use App\Support\GuestVisits;
 use App\Utils\HoneypotUtils;
 use App\Utils\TurnstileUtils;
 use Illuminate\Http\Request;
@@ -179,7 +180,7 @@ class RoleSubscriberController extends Controller
 
         // A new name on the list, from the schedule's own pages (the embedded form is not counted).
         if ($outcome === JoinAudience::ADDED && ! $request->attributes->get('subscribe_embed')) {
-            GuestFunnel::count('follow', $request, $role);
+            GuestFunnel::count('follow', GuestVisits::of($request), $role);
         }
 
         return $this->respond($request, $subdomain, $okMessage, true);

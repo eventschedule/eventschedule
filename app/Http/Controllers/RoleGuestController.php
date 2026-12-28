@@ -22,6 +22,7 @@ use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Ticketing\PromoterLinks;
 use App\Support\EmbedEventView;
+use App\Support\GuestVisits;
 use App\Utils\HoneypotUtils;
 use App\Utils\UrlUtils;
 use App\View\GuestSchedulePage;
@@ -311,7 +312,7 @@ class RoleGuestController extends Controller
 
             // The guest funnel's first stage, as the event's own page counts it: a click in the
             // frame used to open that page, so this keeps the funnel measuring the same thing.
-            GuestFunnel::count('event_view', $request, $role, embeddedEvent: true);
+            GuestFunnel::count('event_view', GuestVisits::of($request), $role, embeddedEvent: true);
 
             $event->loadMissing(['approvedVideos.user', 'approvedComments.user', 'approvedPhotos.user', 'polls' => fn ($q) => $q->withCount('votes')]);
             $photoLimitReached = ! (new ScheduleLimits($role))->canUploadPhoto();
@@ -350,7 +351,7 @@ class RoleGuestController extends Controller
             // the page-view analytics above: this is past the password prompt and the direct
             // registration redirect, so it counts somebody who was shown the event. It leaves out
             // a schedule's own team, embeds and demo schedules (GuestFunnel::counts()).
-            GuestFunnel::count('event_view', $request, $role);
+            GuestFunnel::count('event_view', GuestVisits::of($request), $role);
 
             ['moreEvents' => $moreEvents, 'photoLimitReached' => $photoLimitReached, 'myPendingVideos' => $myPendingVideos, 'myPendingComments' => $myPendingComments, 'myPendingPhotos' => $myPendingPhotos, 'userSales' => $userSales, 'userSale' => $userSale, 'publicFeedbacks' => $publicFeedbacks, 'feedbackCount' => $feedbackCount, 'avgRating' => $avgRating] = $this->guestSchedulePage->eventPage($role, $event, $selectedGroup, $date, $myPendingVideos, $myPendingComments, $myPendingPhotos, $userSale, $userSales, $publicFeedbacks, $feedbackCount, $avgRating, self::creatorPlanRelations(), request('category'), auth()->user(), is_demo_mode());
         }
