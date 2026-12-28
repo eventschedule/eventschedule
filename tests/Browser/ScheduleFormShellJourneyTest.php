@@ -216,11 +216,12 @@ class ScheduleFormShellJourneyTest extends DuskTestCase
 
             // A field to land on, once it may scroll; only the two that links ask for. (In a low window, where it is out of view.)
             $browser->resize(1400, 520);
-            foreach (['links-tab-social_links' => true, 'name' => false] as $id => $moves) {
-                $this->open($browser, '#page-tab-gallery', '&focus='.$id);
+            foreach (['links-tab-social_links' => ['#page-tab-gallery', true], 'name' => ['', false]] as $id => [$fragment, $moves]) {
+                $this->open($browser, $fragment, '&focus='.$id);
                 $browser->waitUntil('window.__at.length === 2', 5);
                 $this->assertSame($moves, $this->js($browser, 'window.__before > 0'), $id);
             }
+            $this->assertNotSame('name', $this->js($browser, 'document.activeElement.id'), 'an address cannot name any field it likes');
 
             $browser->resize(1920, 1080);
         });
@@ -239,12 +240,17 @@ class ScheduleFormShellJourneyTest extends DuskTestCase
                 // Not fields of the form, each of them wrong: no name, disabled, outside every tab.
                 document.getElementById("section-style").insertAdjacentHTML("beforeend", "<input id=probe-noname type=email value=x><input id=probe-off name=probe_off type=email value=x disabled>");
                 document.getElementById("edit-form").insertAdjacentHTML("afterbegin", "<input id=probe-out name=probe_out type=email value=x hidden>");
-                window.__save = function () { window.__said = []; window.__sent = []; document.getElementById("edit-form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); };
+                window.__save = function () { window.__said = []; window.__sent = []; window.__goes = document.getElementById("edit-form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); };
+                // What is done to the field that is shown: the keyboard first, or the message closes again.
+                window.__done = [];
+                ["focus", "scrollIntoView", "reportValidity"].forEach(function (n) { var own = website[n]; website[n] = function () { window.__done.push(n); return own.apply(this, arguments); }; });
                 window.__save();
             ');
             $browser->pause(250);
             $this->assertSame(['section-details', 'section-details'], $this->marked($browser));
             $this->assertSame([[['errors', '{"sections":["section-details"]}']], []], [$this->js($browser, 'window.__said'), $this->js($browser, 'window.__sent')], 'said once, and nobody else hears the save');
+            $this->assertFalse($this->js($browser, 'window.__goes'), 'the browser is told not to send it');
+            $this->assertSame(['focus', 'scrollIntoView', 'reportValidity'], $this->js($browser, 'window.__done'));
             $this->assertSame(['section-details', 'website'], [$this->shown($browser)[0], $this->js($browser, 'document.activeElement.id')], 'shown, and the keyboard is in it');
 
             // Two tabs: both are named, in the page's order, and the first field is the one shown.
@@ -320,9 +326,12 @@ class ScheduleFormShellJourneyTest extends DuskTestCase
                 document.addEventListener("DOMContentLoaded", function () { if (! /plant=1/.test(location.search)) { return; }
                     document.getElementById("new_subdomain").insertAdjacentHTML("afterend", "<ul class=text-red-600><li>Taken</li></ul>");
                     document.getElementById("integration-tab-auto-import").insertAdjacentHTML("beforeend", "<ul class=text-red-400><li>No</li></ul>");
-                });');
+                });
+                // What the page writes in its own fields as it starts is no change made by the reader.
+                window.addEventListener("load", function () { if (/plant=1/.test(location.search)) { window.__early = ! window.FormKit.isArmed(); document.getElementById("new_subdomain").dispatchEvent(new Event("input", { bubbles: true })); } });');
             $this->open($browser, '#section-style', '&plant=1');
             $this->assertSame('section-settings', $this->shown($browser)[0], 'the message wins over the address');
+            $this->assertTrue($this->js($browser, 'window.__early'), 'the field was written before the page had started');
             $this->assertSame(['section-settings,section-integrations', 'section-settings,section-integrations'], $this->marked($browser));
             $this->assertSame([['section-settings', 'section-integrations']], $this->js($browser, 'window.__said'));
             $this->assertFalse($this->js($browser, 'document.getElementById("subdomain-edit").classList.contains("hidden")'), 'the address editor is open, its message can be read');
