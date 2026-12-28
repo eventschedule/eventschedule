@@ -312,7 +312,7 @@ class HomeFlyerTest extends TestCase
     {
         $this->actingAs($user)->withSession(['signup_schedule_design' => 'lights', 'signup_schedule_name' => 'harbor-nights', ToolHandoff::SESSION_KEY => $token]);
         $role = $this->submitNewScheduleForm($type);
-        $this->scheduleStoreResponse->assertSessionHasNoErrors()->assertRedirect($role->getGuestUrl());
+        $this->scheduleStoreResponse->assertSessionHasNoErrors()->assertRedirect($role->getGuestUrl())->assertSessionMissing(ToolHandoff::SESSION_KEY);
 
         return $role->fresh();
     }
