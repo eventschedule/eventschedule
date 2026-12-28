@@ -62,6 +62,7 @@ final class RevenuePage
         // Recent sales for detailed table
         $recentSales = Sale::with('event:id,name')
             ->whereNotIn('event_id', DemoService::demoEventIdsQuery())
+            ->where('is_deleted', false)
             ->orderByDesc('created_at')
             ->limit(50)
             ->get();
@@ -123,6 +124,7 @@ final class RevenuePage
             ->whereNotIn('sales.event_id', DemoService::demoEventIdsQuery())
             ->leftJoin('events', 'events.id', '=', 'sales.event_id')
             ->where('sales.status', $status)
+            ->where('sales.is_deleted', false)
             ->when($between, fn ($query) => $query->whereBetween('sales.created_at', $between))
             ->selectRaw("UPPER(COALESCE(NULLIF(events.ticket_currency_code, ''), 'USD')) as currency, sales.payment_amount");
 
@@ -136,7 +138,9 @@ final class RevenuePage
         // Revenue & Sales Metrics. The demo's sales are re-seeded every hour as paid Stripe
         // sales, so without this they dominate every figure below. $recentSales uses the same
         // exclusion, so the table and the totals agree about every sale.
-        $sales = fn () => Sale::query()->whereNotIn('event_id', DemoService::demoEventIdsQuery());
+        // Never a deleted sale, as on the Sales page and its export: until v1.0.102 deleting a paid
+        // sale left its status at "paid", and an older install still holds such rows.
+        $sales = fn () => Sale::query()->whereNotIn('event_id', DemoService::demoEventIdsQuery())->where('is_deleted', false);
 
         // A sale has no currency of its own: it is in its event's ticket currency (USD where the
         // event sets none, as MoneyUtils::format() reads it). Summed across every event, dollars,

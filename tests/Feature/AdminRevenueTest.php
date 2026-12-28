@@ -65,6 +65,35 @@ class AdminRevenueTest extends TestCase
     }
 
     /**
+     * Until v1.0.102 deleting a paid sale left its status at "paid", so an older install holds rows
+     * that are gone from the Sales page and its export and were still in every figure here.
+     */
+    public function test_a_deleted_sale_is_in_no_figure_and_not_in_the_list(): void
+    {
+        $role = $this->createRole($this->createOwner());
+        $event = $this->createEvent($role);
+        $kept = $this->createSale($event, $role, ['status' => 'paid', 'payment_amount' => 30]);
+
+        foreach (['paid' => 500, 'unpaid' => 70, 'refunded' => 60, 'amount_mismatch' => 50] as $status => $amount) {
+            $this->createSale($event, $role, ['status' => $status, 'payment_amount' => $amount, 'is_deleted' => true]);
+        }
+
+        $response = $this->withSession(['admin_password_confirmed_at' => now()->timestamp])
+            ->actingAs($this->createOwner(true))
+            ->get('/admin/revenue')
+            ->assertOk();
+
+        $this->assertEquals(30, $response->viewData('totalRevenue'));
+        $this->assertEquals(30, $response->viewData('revenueInPeriod'));
+        $this->assertSame(1, $response->viewData('totalSales'));
+        $this->assertSame(1, $response->viewData('salesInPeriod'));
+        $this->assertEquals(0, $response->viewData('refundRate'));
+        $this->assertSame(0, $response->viewData('pendingSales'));
+        $this->assertEquals(0, $response->viewData('pendingRevenue'));
+        $this->assertSame([$kept->id], $response->viewData('recentSales')->pluck('id')->all());
+    }
+
+    /**
      * A sale has no currency of its own: it is in its event's ticket currency. The headline
      * figures summed every paid sale's amount and printed the total with the platform's symbol,
      * so 30 dollars, 40 euros and 100 shekels were "$170". Each figure is one currency now: the
