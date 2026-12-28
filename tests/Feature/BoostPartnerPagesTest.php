@@ -140,6 +140,14 @@ class BoostPartnerPagesTest extends TestCase
         $this->assertStringNotContainsString(__('messages.cancel_campaign'), $text, "$page: no Cancel campaign");
     }
 
+    /** @return string[] the addresses the page's Help opens, each once */
+    private function helpOf(string $html): array
+    {
+        preg_match_all('/<a href="([^"]+)" target="_blank" rel="noopener noreferrer"\s+class="theme-btn js-help-link/', $html, $links);
+
+        return array_values(array_unique(array_map('html_entity_decode', $links[1])));
+    }
+
     public function test_the_business_sends_a_request_with_no_fee_and_no_card(): void
     {
         $url = route('boost.create', ['event_id' => UrlUtils::encodeId($this->event->id), 'role_id' => UrlUtils::encodeId($this->role->id)]);
@@ -154,6 +162,7 @@ class BoostPartnerPagesTest extends TestCase
         $this->assertStringNotContainsString(__('messages.daily_budget'), $html, 'lifetime budget only');
         $this->assertStringNotContainsString('type="date"', $html, 'the dates use the portal\'s picker');
         $this->assertSame(1, substr_count($html, 'name="scheduled_start"'));
+        $this->assertSame([marketing_url('/docs/boost#partners-requests')], $this->helpOf($html), 'Help opens the guide on requests');
         $this->assertBusinessWording($html, 'the request form');
 
         // What the form posts is what the controller reads.
@@ -192,6 +201,7 @@ class BoostPartnerPagesTest extends TestCase
         $this->assertStringContainsString('Live trio from 7 PM', $html, 'the full text beside the preview');
         $this->assertStringContainsString(__('messages.boost_partner_history_sent'), $html);
         $this->assertStringNotContainsString('id="bp-dialog-approve"', $html, 'the partner\'s answers are not the Business\'s');
+        $this->assertSame([marketing_url('/docs/boost#partners-requests')], $this->helpOf($html), 'Help opens the guide on requests');
         $this->assertBusinessWording($html, 'a waiting request');
 
         // Sent back with a note: amber, the note, and the way to edit it.
