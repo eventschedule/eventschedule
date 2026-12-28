@@ -152,6 +152,18 @@ class FederationInviteTest extends TestCase
         $this->dashboard($admin->fresh())->assertSee(self::MODAL, false);
     }
 
+    /** The day it finishes, while it still offers the next event: there is nothing left to walk through. */
+    public function test_a_finished_setup_guide_does_not_hold_it_back(): void
+    {
+        [$admin, $role] = $this->invitedAdmin();
+        SetupGuide::start($admin, $role);
+        SetupGuide::stamp($admin, 'completed_at');
+
+        $this->actingAs($admin->fresh())->withSession(['setup_guide_finished' => $role->id])
+            ->get(route('home'))->assertOk()
+            ->assertSee(self::MODAL, false);
+    }
+
     public function test_nobody_is_invited_while_something_needs_attention(): void
     {
         [$admin, $role] = $this->invitedAdmin();

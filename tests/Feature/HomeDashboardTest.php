@@ -9,6 +9,7 @@ use App\Models\SaleTicket;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Dashboard\HomeDashboard;
+use App\Services\Dashboard\SetupGuide;
 use App\Services\Realtime\RealtimeTracker;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -307,10 +308,17 @@ class HomeDashboardTest extends TestCase
         $role = $this->createRole($owner);
         $this->createEvent($role);
 
-        $page = $this->actingAs($owner)->get(route('home'))->assertOk();
-        $guide = str_contains($page->getContent(), 'data-setup-guide="section"');
+        $this->actingAs($owner)->get(route('home'))->assertOk()
+            ->assertSee('data-first-visitor-waiting', false)
+            ->assertDontSee('data-setup-guide="section"', false)
+            ->assertSee('data-copy-link=', false);
 
-        $this->assertSame(! $guide, str_contains($page->getContent(), 'data-copy-link='));
+        SetupGuide::start($owner, $role);
+
+        $this->actingAs($owner->fresh())->get(route('home'))->assertOk()
+            ->assertSee('data-first-visitor-waiting', false)
+            ->assertSee('data-setup-guide="section"', false)
+            ->assertDontSee('data-copy-link=', false);
     }
 
     /**
