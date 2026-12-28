@@ -5,7 +5,6 @@ namespace App\Services\Events;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -19,7 +18,7 @@ use Illuminate\Support\Str;
  * The tool posts its work (ToolHandoffController::publish*()), it is kept in the cache for
  * TTL_MINUTES under a random token with its kind, and only the token travels: in the address of
  * the app's start page (/agenda-maker/start/{token}, /flyer-maker/start/{token}), through sign-up
- * and the first schedule in the session (SESSION_KEY), and to the event form as `?agenda=` or
+ * and the first schedule in the session (App\Http\Sessions\WaitingHandoff), and to the event form as `?agenda=` or
  * `?flyer=`. The form reads it and fills a NEW event's fields; nothing is saved until the person
  * presses Save, so a stale, foreign or made-up token is a form that opens blank, never a write.
  */
@@ -32,11 +31,6 @@ final class ToolHandoff
         'agenda' => ['param' => 'agenda', 'tool' => '/event-agenda-maker'],
         'flyer' => ['param' => 'flyer', 'tool' => '/event-flyer-maker'],
     ];
-
-    public const SESSION_KEY = 'pending_handoff';
-
-    /** Where an agenda's token waited before the flyer maker shared the hand-off, read for a session from then. */
-    private const LEGACY_SESSION_KEY = 'pending_agenda';
 
     private const CACHE_PREFIX = 'tool_handoff:';
 
@@ -87,12 +81,24 @@ final class ToolHandoff
         }
     }
 
-    /** The hand-off a new event's form was opened with (`?agenda=` or `?flyer=`), or null. */
-    public static function forForm(Request $request): ?array
+    /** The hand-off a new event's form was opened with (`?agenda=` or `?flyer=` in its address), or null. */
+    public static function forForm(array $query): ?array
     {
         foreach (self::KINDS as $kind => $meta) {
-            if ($found = self::find($request->query($meta['param']), $kind)) {
+            if ($found = self::find($query[$meta['param']] ?? null, $kind)) {
                 return $found;
+            }
+        }
+
+        return null;
+    }
+
+    /** The token an address carries under any kind's name, whatever it holds, or null. */
+    public static function tokenIn(array $query): ?string
+    {
+        foreach (self::KINDS as $meta) {
+            if (self::isToken($query[$meta['param']] ?? null)) {
+                return $query[$meta['param']];
             }
         }
 
@@ -105,48 +111,6 @@ final class ToolHandoff
         $found = self::find($token);
 
         return $found ? [self::KINDS[$found['kind']]['param'] => $found['token']] : [];
-    }
-
-    /** Keeps a token from the sign-up page's address (`?agenda=` or `?flyer=`) for the first schedule. */
-    public static function keepFromSignUp(Request $request): void
-    {
-        foreach (self::KINDS as $meta) {
-            if (self::isToken($request->query($meta['param']))) {
-                session([self::SESSION_KEY => $request->query($meta['param'])]);
-
-                return;
-            }
-        }
-    }
-
-    public static function remember(string $token): void
-    {
-        session([self::SESSION_KEY => $token]);
-    }
-
-    public static function waiting(): bool
-    {
-        return self::isToken(session(self::SESSION_KEY)) || self::isToken(session(self::LEGACY_SESSION_KEY));
-    }
-
-    /** The hand-off waiting in the session, or null; it stays there. */
-    public static function waitingHandoff(): ?array
-    {
-        return self::find(session(self::SESSION_KEY) ?? session(self::LEGACY_SESSION_KEY));
-    }
-
-    /** The kind of hand-off waiting in the session, for the sign-up page's note, or null. */
-    public static function waitingKind(): ?string
-    {
-        return self::waitingHandoff()['kind'] ?? null;
-    }
-
-    /** Takes the waiting token out of the session: a token-shaped one, or null. */
-    public static function pull(): ?string
-    {
-        $token = session()->pull(self::SESSION_KEY) ?? session()->pull(self::LEGACY_SESSION_KEY);
-
-        return self::isToken($token) ? $token : null;
     }
 
     /**

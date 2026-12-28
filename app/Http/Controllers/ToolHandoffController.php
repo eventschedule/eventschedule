@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Sessions\WaitingHandoff;
 use App\Models\PageView;
 use App\Services\Events\AgendaHandoff;
 use App\Services\Events\FlyerHandoff;
@@ -109,7 +110,7 @@ class ToolHandoffController extends Controller
 
         // Signed in and running no schedule yet: the event needs one, so it is made first, and
         // RoleController::store() brings the work to the event form after it.
-        ToolHandoff::remember($token);
+        WaitingHandoff::keep($token);
 
         return redirect()->route('new', ['type' => FlyerPage::scheduleType($page)]);
     }

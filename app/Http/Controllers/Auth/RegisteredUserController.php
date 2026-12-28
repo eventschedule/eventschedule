@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Accounts\RegisterUser;
 use App\Http\Controllers\Controller;
+use App\Http\Sessions\WaitingHandoff;
 use App\Models\MarketingDailyStat;
 use App\Models\PageView;
 use App\Models\User;
@@ -13,7 +14,6 @@ use App\Rules\NotBlocklisted;
 use App\Rules\ValidTurnstile;
 use App\Services\Accounts\Blocklist;
 use App\Services\Events\FlyerPage;
-use App\Services\Events\ToolHandoff;
 use App\Services\GuestPages\Aurora;
 use App\Services\GuestPages\PageDesign;
 use App\Services\VendorMaps\VendorMapKinds;
@@ -675,7 +675,7 @@ class RegisteredUserController extends Controller
     private function keptPage(): ?array
     {
         return session('signup_schedule_design')
-            ? KeptPage::of(session('signup_schedule_name'), session('signup_schedule_look'), FlyerPage::find(session(ToolHandoff::SESSION_KEY)))
+            ? KeptPage::of(session('signup_schedule_name'), session('signup_schedule_look'), FlyerPage::find(session(WaitingHandoff::KEY)))
             : null;
     }
 
@@ -747,7 +747,7 @@ class RegisteredUserController extends Controller
         // An agenda or a flyer handed over by a free tool's "Publish as a live event"
         // (App\Services\Events\ToolHandoff): its token, read when the first schedule is made,
         // which sends it on to the event form.
-        ToolHandoff::keepFromSignUp(request());
+        WaitingHandoff::keepFromSignUp(request()->query());
     }
 
     private function signupRedirect(Request $request, string $url): RedirectResponse|JsonResponse

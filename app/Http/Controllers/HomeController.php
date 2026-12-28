@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Events\FilePendingFanContent;
 use App\Actions\Schedules\FollowSchedule;
+use App\Http\Sessions\WaitingHandoff;
 use App\Models\DismissedNextStep;
 use App\Models\Event;
 use App\Models\Role;
@@ -178,8 +179,8 @@ class HomeController extends Controller
         // somebody who signed in on the way rather than signing up: on to the event form of one of
         // their schedules. Somebody who runs none keeps it for the schedule they make first
         // (RoleController::nextPage()).
-        if (ToolHandoff::waiting() && ($handoffSchedule = ToolHandoff::scheduleFor($request->user()))) {
-            return redirect()->route('event.create', ['subdomain' => $handoffSchedule->subdomain] + ToolHandoff::formParams(ToolHandoff::pull()));
+        if (WaitingHandoff::exists() && ($handoffSchedule = ToolHandoff::scheduleFor($request->user()))) {
+            return redirect()->route('event.create', ['subdomain' => $handoffSchedule->subdomain] + ToolHandoff::formParams(WaitingHandoff::pull()));
         }
 
         $subdomain = session('pending_follow');

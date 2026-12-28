@@ -13,6 +13,7 @@ use App\Actions\Schedules\UpdateScheduleRefused;
 use App\Actions\Schedules\ValidateAddress;
 use App\Http\Requests\RoleCreateRequest;
 use App\Http\Requests\RoleUpdateRequest;
+use App\Http\Sessions\WaitingHandoff;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\Events\FlyerPage;
@@ -126,7 +127,7 @@ class RoleController extends Controller
         // interchangeable if this is ever reverted.
         return view('role/create', $page->load(
             auth()->user(), $type, $firstSchedule, session('signup_schedule_name'), session('signup_schedule_look'),
-            session('signup_schedule_design'), FlyerPage::find(ToolHandoff::waitingHandoff()['token'] ?? null),
+            session('signup_schedule_design'), FlyerPage::find(WaitingHandoff::find()['token'] ?? null),
         ));
     }
 
@@ -205,11 +206,11 @@ class RoleController extends Controller
             if (! $event = $role->ownEvents()->first()) {
                 return null;
             }
-            ToolHandoff::pull();
+            WaitingHandoff::pull();
 
             return redirect()->route('event.edit', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)])->with('message', __('messages.created_schedule'));
         }
-        ToolHandoff::pull();
+        WaitingHandoff::pull();
 
         return redirect($role->getGuestUrl())->with('message', __('messages.flyer_page_live'));
     }
@@ -237,7 +238,7 @@ class RoleController extends Controller
 
         // An agenda or a flyer handed over by a free tool (ToolHandoff), kept while the schedule it
         // needed was made: the event form opens with it, on a first schedule or not.
-        $handoff = ToolHandoff::formParams(ToolHandoff::pull());
+        $handoff = ToolHandoff::formParams(WaitingHandoff::pull());
 
         if (session('pending_request') || $isFirstSchedule || $handoff) {
             // Somebody who came to sell lands on the form's Tickets tab, where create() has

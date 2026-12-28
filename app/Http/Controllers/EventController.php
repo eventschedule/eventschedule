@@ -132,7 +132,7 @@ class EventController extends Controller
         $clonedData = session('cloned_event');
         // An agenda or a flyer from a free tool's "Publish as a live event" (ToolHandoff): read, never
         // stored, so a refresh or a refused save opens it again. A copy in progress comes first.
-        $handoff = $clonedData ? null : ToolHandoff::forForm($request);
+        $handoff = $clonedData ? null : ToolHandoff::forForm($request->query());
         $page = (new EventFormPage)->forNew($user, $role, $subdomain, $clonedData, session('pending_request'), $request->date, $handoff);
 
         if ($clonedData) {

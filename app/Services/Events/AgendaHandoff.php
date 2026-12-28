@@ -30,8 +30,6 @@ final class AgendaHandoff
     /** Publishes a visitor may make in an hour, per address (PageView::clientIp()). */
     public const PER_HOUR = 20;
 
-    public const SESSION_KEY = ToolHandoff::SESSION_KEY;
-
     public static function rules(): array
     {
         return [

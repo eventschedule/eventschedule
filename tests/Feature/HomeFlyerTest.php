@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\CacheableMarketingResponse;
 use App\Http\Middleware\TrackMarketingVisit;
+use App\Http\Sessions\WaitingHandoff;
 use App\Models\BlocklistEntry;
 use App\Models\Event;
 use App\Models\Role;
@@ -217,7 +218,7 @@ class HomeFlyerTest extends TestCase
         $to = $this->get('/flyer-maker/start/'.$token)->assertRedirect()->headers->get('Location');
         $this->assertStringContainsString('schedule=harbor-nights', $to);
         $this->assertStringContainsString('design=classic', $to);
-        $this->actingAs($this->createOwner())->withSession([ToolHandoff::SESSION_KEY => $token])->get(route('new', ['type' => 'talent']))
+        $this->actingAs($this->createOwner())->withSession([WaitingHandoff::KEY => $token])->get(route('new', ['type' => 'talent']))
             ->assertOk()->assertSee('name="page_design" value="classic"', false);
     }
 
@@ -291,7 +292,7 @@ class HomeFlyerTest extends TestCase
 
         $token = $this->token(['page_name' => 'The Harbor Society for Contemporary Sound']);
         $this->assertStringContainsString('schedule=the-harbor-society-for&', $this->get('/flyer-maker/start/'.$token)->headers->get('Location'));
-        $this->actingAs(User::factory()->create())->withSession(['signup_schedule_design' => 'lights', 'signup_schedule_name' => 'the-harbor-society-for', ToolHandoff::SESSION_KEY => $token]);
+        $this->actingAs(User::factory()->create())->withSession(['signup_schedule_design' => 'lights', 'signup_schedule_name' => 'the-harbor-society-for', WaitingHandoff::KEY => $token]);
         $role = $this->submitNewScheduleForm('talent');
 
         $this->assertSame(['The Harbor Society for Contemporary Sound', 'the-harbor-society-for'], [$role->name, $role->subdomain]);
@@ -310,9 +311,9 @@ class HomeFlyerTest extends TestCase
 
     private function makeItReal(User $user, string $type, string $token): Role
     {
-        $this->actingAs($user)->withSession(['signup_schedule_design' => 'lights', 'signup_schedule_name' => 'harbor-nights', ToolHandoff::SESSION_KEY => $token]);
+        $this->actingAs($user)->withSession(['signup_schedule_design' => 'lights', 'signup_schedule_name' => 'harbor-nights', WaitingHandoff::KEY => $token]);
         $role = $this->submitNewScheduleForm($type);
-        $this->scheduleStoreResponse->assertSessionHasNoErrors()->assertRedirect($role->getGuestUrl())->assertSessionMissing(ToolHandoff::SESSION_KEY);
+        $this->scheduleStoreResponse->assertSessionHasNoErrors()->assertRedirect($role->getGuestUrl())->assertSessionMissing(WaitingHandoff::KEY);
 
         return $role->fresh();
     }
@@ -327,7 +328,7 @@ class HomeFlyerTest extends TestCase
         $user = User::factory()->create();
         $token = $this->token(['price' => '£10 (18+)', 'link' => 'tickets.example/harbor']);
 
-        $form = $this->actingAs($user)->withSession([ToolHandoff::SESSION_KEY => $token])->get(route('new', ['type' => 'talent']))->assertOk();
+        $form = $this->actingAs($user)->withSession([WaitingHandoff::KEY => $token])->get(route('new', ['type' => 'talent']))->assertOk();
         foreach (['Saturday, January 16, 2027, 9:00 PM - 1:00 AM', 'The Boathouse, 14 Pier Road', '£10 (18+)', 'tickets.example/harbor'] as $fact) {
             $form->assertSee('<bdi>'.$fact.'</bdi>', false);
         }
@@ -348,7 +349,7 @@ class HomeFlyerTest extends TestCase
         $user = User::factory()->create();
         $first = $this->token();
         $second = $this->token(['title' => 'Another Night']);
-        $this->actingAs($user)->withSession([ToolHandoff::SESSION_KEY => $second]);
+        $this->actingAs($user)->withSession([WaitingHandoff::KEY => $second]);
         $role = $this->submitNewScheduleForm('venue', ['publish_flyer' => $first]);
 
         $this->assertSame('Harbor Soul Night', $role->events()->sole()->name);
@@ -361,13 +362,13 @@ class HomeFlyerTest extends TestCase
         $user = User::factory()->create();
         $token = $this->token();
         Event::updated(fn (Event $event) => $event->wasChanged('flyer_image_url') ? throw new \RuntimeException('the picture') : null);
-        $this->actingAs($user)->withSession([ToolHandoff::SESSION_KEY => $token]);
+        $this->actingAs($user)->withSession([WaitingHandoff::KEY => $token]);
         $role = $this->submitNewScheduleForm('venue', ['publish_flyer' => $token]);
 
         $event = $role->events()->sole();
         $this->scheduleStoreResponse->assertRedirect(route('event.edit', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)]));
         $this->get($this->scheduleStoreResponse->headers->get('Location'))->assertOk();
-        $this->assertFalse(ToolHandoff::waiting());
+        $this->assertFalse(WaitingHandoff::exists());
     }
 
     /** The homepage's measure rides the address the button leads to, and is there when they sign up. */
@@ -402,10 +403,10 @@ class HomeFlyerTest extends TestCase
     {
         $user = User::factory()->create();
         $token = $this->token(['date' => '']);
-        $this->actingAs($user)->withSession([ToolHandoff::SESSION_KEY => $token])->get(route('new', ['type' => 'venue']))
+        $this->actingAs($user)->withSession([WaitingHandoff::KEY => $token])->get(route('new', ['type' => 'venue']))
             ->assertOk()->assertSee(__('messages.flyer_page_next'))->assertDontSee('name="publish_flyer"', false);
 
-        $this->actingAs($user)->withSession([ToolHandoff::SESSION_KEY => $token])
+        $this->actingAs($user)->withSession([WaitingHandoff::KEY => $token])
             ->post(route('role.store'), ['name' => 'Harbor Nights', 'type' => 'venue', 'email' => $user->email, 'timezone' => 'UTC', 'language_code' => 'en', 'publish_flyer' => $token]);
         $this->assertSame(0, Event::count(), 'an event with no date was published');
     }

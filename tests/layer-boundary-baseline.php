@@ -35,7 +35,6 @@ return [
     'app/Services/Events/EventTranslationEdits.php' => 1,
     'app/Services/Events/FlyerHandoff.php' => 2,
     'app/Services/Events/Occurrences.php' => 1,
-    'app/Services/Events/ToolHandoff.php' => 10,
     'app/Services/Feeds/FeedEventWriter.php' => 1,
     'app/Services/Growth/ActiveDays.php' => 1,
     'app/Services/GuestPages/Aurora.php' => 1,

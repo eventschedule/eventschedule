@@ -1741,7 +1741,7 @@
         </p>
         {{-- Sent here by a free tool's "Publish as a live event" (App\Services\Events\ToolHandoff):
              what happens to the agenda or the flyer they just made. --}}
-        @if ($handoffKind = \App\Services\Events\ToolHandoff::waitingKind())
+        @if ($handoffKind = \App\Http\Sessions\WaitingHandoff::kind())
         <p class="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm leading-normal text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-100" data-handoff-signup-note="{{ $handoffKind }}">
             {{ __($keptPage['flyer'] ?? false ? 'messages.signup_page_flyer_note' : "messages.{$handoffKind}_signup_note") }}
         </p>
