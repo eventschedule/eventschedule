@@ -63,9 +63,6 @@ class ScheduleGalleryEditorTest extends TestCase
         $this->assertSame('edit', $editor->mode());
         $this->assertTrue($editor->on());
         $this->assertSame(GalleryUtils::maxImages(), $editor->setup()['max']);
-
-        // A schedule that is not saved starts no editor.
-        $this->assertSame(['galleryOn' => false], (new GalleryEditor(new Role, $owner))->setup());
     }
 
     public function test_a_free_plan_with_no_photos_starts_no_editor(): void

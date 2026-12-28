@@ -96,8 +96,6 @@ function testImport() {
     button.textContent = setup.t.testing_u + '...';
     button.disabled = true;
     
-    // Only test import if we have a subdomain (existing role)
-    if (setup.roleExists) {
     // Make AJAX request to run console command
     fetch(setup.testImportUrl, {
         method: 'POST',
@@ -130,12 +128,6 @@ function testImport() {
         button.textContent = originalText;
         button.disabled = false;
     });
-    } else {
-    // For new roles, just show a message
-    alert(setup.t.save_role_first_to_test_import_u);
-    button.textContent = originalText;
-    button.disabled = false;
-    }
 }
 
 function showImportOutput(output, message, isSuccess = true) {

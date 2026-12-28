@@ -16,7 +16,7 @@ export function initTestEmail(setup) {
     
     const testEmailUrl = setup.testEmailUrl;
     
-    if (sendTestEmailBtn && testEmailResult && testEmailUrl) {
+    if (sendTestEmailBtn && testEmailResult) {
         sendTestEmailBtn.addEventListener('click', function() {
             const fromAddressInput = document.getElementById('email_settings_from_address');
             const email = fromAddressInput ? fromAddressInput.value.trim() : '';
@@ -108,7 +108,7 @@ export function initTestFeedback(setup) {
 
     const testFeedbackUrl = setup.testFeedbackUrl;
 
-    if (sendTestFeedbackBtn && testFeedbackResult && testFeedbackUrl) {
+    if (sendTestFeedbackBtn && testFeedbackResult) {
         sendTestFeedbackBtn.addEventListener('click', function() {
             if (!confirm(setup.feedbackTestConfirm)) {
                 return;

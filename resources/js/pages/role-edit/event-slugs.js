@@ -6,7 +6,6 @@
 // init() where its code stood, in the handler that wires the form's buttons; nothing runs when the module is loaded.
 
 export function init(setup) {
-    if (setup.roleHasSubdomain) {
     // Slug pattern: show/hide "Update all slugs" button
     (function() {
         var input = document.getElementById('slug_pattern');
@@ -62,5 +61,4 @@ export function init(setup) {
             });
         });
     })();
-    }
 }

@@ -151,7 +151,7 @@ final class SummariesEditor
             'google_connected' => (bool) $this->role->sync_direction,
             'microsoft_connected' => (bool) $this->role->microsoft_sync_direction,
             'caldav_connected' => (new ScheduleCalendars($this->role))->hasCalDAVSettings(),
-            'has_feeds' => $this->role->exists && $this->role->subdomain && EventFeed::namesFor($this->role) !== [],
+            'has_feeds' => EventFeed::namesFor($this->role) !== [],
         ];
     }
 

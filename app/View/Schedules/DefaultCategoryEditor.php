@@ -9,7 +9,7 @@ use App\Services\Schedules\ScheduleCategories;
  * What the schedule form's default category starts from (Settings > New events in role/edit.blade.php,
  * resources/js/pages/role-edit/default-category.js): the categories to choose from, the one chosen (as posted
  * after a refused save), what a default is called whose category was taken off the list, and where "Update all
- * events" posts, which a schedule not saved yet has not.
+ * events" posts.
  */
 final class DefaultCategoryEditor
 {
@@ -47,11 +47,8 @@ final class DefaultCategoryEditor
     /** @return array<string, mixed> */
     public function setup(): array
     {
-        $saved = $this->role->exists && $this->role->subdomain;
-
         return [
-            'roleHasSubdomain' => $saved,
-            'updateAllCategoriesUrl' => $saved ? route('role.update_all_categories', ['subdomain' => $this->role->subdomain]) : null,
+            'updateAllCategoriesUrl' => route('role.update_all_categories', ['subdomain' => $this->role->subdomain]),
             'csrfToken' => csrf_token(),
         ];
     }

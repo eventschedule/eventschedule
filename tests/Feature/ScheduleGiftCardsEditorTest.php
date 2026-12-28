@@ -41,23 +41,17 @@ class ScheduleGiftCardsEditorTest extends TestCase
         $html = $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $role->subdomain]))->assertOk()->getContent();
 
         $setup = $this->setupOn($html);
-        $this->assertSame(['giftCardsOn' => true, 't' => ['copied' => __('messages.copied')]], $setup);
-        $this->assertSame($setup, (new GiftCardsEditor($role))->setup());
+        $this->assertSame(['t' => ['copied' => __('messages.copied')]], $setup);
+        $this->assertSame($setup, (new GiftCardsEditor)->setup());
 
         // The module reads what the island gives, and all of it.
         $source = file_get_contents(resource_path('js/pages/role-edit/gift-cards.js'));
         preg_match_all('/\bsetup\.(?:t\.)?([A-Za-z_]+)/', $source, $read);
-        $this->assertEqualsCanonicalizing(['giftCardsOn', 'copied'], array_values(array_unique(array_diff($read[1], ['t']))));
+        $this->assertEqualsCanonicalizing(['copied'], array_values(array_unique(array_diff($read[1], ['t']))));
 
         // The entry no longer reads them off the island, and the island no longer prints them on their own.
         $entry = file_get_contents(resource_path('js/pages/role-edit.js'));
         $this->assertDoesNotMatchRegularExpression('/RoleEditConfig\.(roleExists|t\.copied)\b/', $entry);
         $this->assertDoesNotMatchRegularExpression('/^\s*(roleExists|copied):/m', $this->island($html));
-    }
-
-    public function test_a_new_schedule_leaves_it_off(): void
-    {
-        // The form is drawn for a saved schedule only (a new one is role/create), so this is the class alone.
-        $this->assertFalse((new GiftCardsEditor(new Role))->setup()['giftCardsOn']);
     }
 }

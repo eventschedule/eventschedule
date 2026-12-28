@@ -79,14 +79,4 @@ class ScheduleCalendarsEditorTest extends TestCase
         $this->assertSame('<option value="">'.e(__('messages.no_sync')).'</option>', $setup['noSyncOption']);
         $this->assertSame('<option value="">'.e(__('messages.error_loading_calendars')).'</option>', $setup['errorLoadingCalendarsOption']);
     }
-
-    public function test_a_schedule_not_saved_yet_has_no_address_of_its_own(): void
-    {
-        $setup = (new CalendarsEditor(new Role, User::factory()->make(), null, null))->setup();
-
-        $this->assertSame('', $setup['forceSyncToGoogleUrl']);
-        $this->assertNull($setup['caldavSubdomain']);
-        $this->assertSame('', $setup['userCalendarId']);
-        $this->assertSame('', $setup['userMicrosoftCalendarId']);
-    }
 }

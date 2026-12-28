@@ -8,10 +8,9 @@ use App\Models\User;
 /**
  * What the schedule form's calendar rows start from (Integrations > Google Calendar, Outlook and CalDAV;
  * resources/js/pages/role-edit/calendars.js): the calendars the person signed in has chosen for this
- * schedule, the addresses the rows ask and post to, and their words. A schedule not saved yet has no
- * address of its own, so the resend address is empty and CalDAV's schedule is null there (its Connect
- * then asks for a save first). A team member who is not the owner and has a Google account syncs a
- * calendar of their own: the four keys of that part are there only for them.
+ * schedule, the addresses the rows ask and post to, and their words. A team member who is not the
+ * owner and has a Google account syncs a calendar of their own: the four keys of that part are there
+ * only for them.
  */
 final class CalendarsEditor
 {
@@ -25,7 +24,6 @@ final class CalendarsEditor
     /** @return array<string, mixed> */
     public function setup(): array
     {
-        $saved = $this->role->exists && $this->role->subdomain;
         $memberSync = $this->viewer->id != $this->role->user_id && (bool) $this->viewer->google_token;
 
         $setup = [
@@ -33,9 +31,9 @@ final class CalendarsEditor
             'userMicrosoftCalendarId' => $this->microsoftCalendarId ?? '',
             'googleCalendarsUrl' => url('/google-calendar/calendars'),
             'microsoftCalendarsUrl' => url('/microsoft-calendar/calendars'),
-            'forceSyncToGoogleUrl' => $saved ? route('google.calendar.force_sync_to_google', ['subdomain' => $this->role->subdomain]) : '',
+            'forceSyncToGoogleUrl' => route('google.calendar.force_sync_to_google', ['subdomain' => $this->role->subdomain]),
             'googleSyncUrl' => url('/google-calendar/sync/'.$this->role->subdomain),
-            'caldavSubdomain' => $saved ? $this->role->subdomain : null,
+            'caldavSubdomain' => $this->role->subdomain,
             'caldavTestConnectionUrl' => url('/caldav/test-connection'),
             'caldavDiscoverCalendarsUrl' => url('/caldav/discover-calendars'),
             // The schedule's subdomain is added to these three.
@@ -65,7 +63,6 @@ final class CalendarsEditor
                 'connection_failed_u' => __('messages.connection_failed'),
                 'no_calendars_found_u' => __('messages.no_calendars_found'),
                 'error_discovering_calendars_u' => __('messages.error_discovering_calendars'),
-                'save_schedule_first_u' => __('messages.save_schedule_first'),
                 'connecting_u' => __('messages.connecting'),
                 'connect_u' => __('messages.connect'),
                 'caldav_settings_saved_u' => __('messages.caldav_settings_saved'),

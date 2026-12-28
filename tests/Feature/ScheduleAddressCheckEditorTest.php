@@ -29,7 +29,7 @@ class ScheduleAddressCheckEditorTest extends TestCase
     {
         return [
             'address check' => ['addressCheckSetup', 'address', ['validateAddressUrl', 'csrfToken', 't']],
-            'event URLs' => ['eventSlugsSetup', 'event-slugs', ['roleHasSubdomain', 'updateAllSlugsUrl', 'csrfToken']],
+            'event URLs' => ['eventSlugsSetup', 'event-slugs', ['updateAllSlugsUrl', 'csrfToken']],
         ];
     }
 
@@ -47,7 +47,6 @@ class ScheduleAddressCheckEditorTest extends TestCase
         $this->assertSame($reads, array_keys($setup));
         $this->assertNotEmpty($setup['csrfToken']);
         if ($key === 'eventSlugsSetup') {
-            $this->assertTrue($setup['roleHasSubdomain']);
             $this->assertSame(route('role.update_all_slugs', ['subdomain' => $role->subdomain]), $setup['updateAllSlugsUrl']);
         } else {
             $this->assertSame(route('validate_address'), $setup['validateAddressUrl']);
@@ -62,13 +61,5 @@ class ScheduleAddressCheckEditorTest extends TestCase
         $loose = '(validateAddressUrl|updateAllSlugsUrl|roleHasSubdomain|(t\.)?(searching|address_not_found|an_error_occurred|please_enter_address)_u)';
         $this->assertDoesNotMatchRegularExpression('/RoleEditConfig\.'.$loose.'\b/', $this->source('role-edit'));
         $this->assertDoesNotMatchRegularExpression('/^\s*(get )?'.$loose.'\b/m', $island);
-    }
-
-    public function test_a_schedule_not_saved_yet_has_no_events_to_give_a_pattern(): void
-    {
-        $setup = (new EventSlugsEditor(new Role(['type' => 'venue'])))->setup();
-
-        $this->assertFalse($setup['roleHasSubdomain']);
-        $this->assertNull($setup['updateAllSlugsUrl']);
     }
 }

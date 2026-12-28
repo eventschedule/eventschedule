@@ -5622,7 +5622,7 @@ window.RoleEditConfig = {
     phoneCheckSetup: @json((new \App\View\Schedules\PhoneCheckEditor($role))->setup()),
     linksSetup: @json((new \App\View\Schedules\LinksEditor($role, $schedulePathBase))->setup()),
     // The scripts that stood in the form's body: gift cards, push.
-    giftCardsSetup: @json((new \App\View\Schedules\GiftCardsEditor($role))->setup()),
+    giftCardsSetup: @json((new \App\View\Schedules\GiftCardsEditor)->setup()),
     pushSetup: @json((new \App\View\Schedules\PushEditor)->setup()),
     // The head slot's script: the shared helpers and the style fields' seeding.
     stylePicturesSetup: @json((new \App\View\Schedules\StylePicturesEditor)->setup()),

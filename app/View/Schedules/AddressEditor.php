@@ -32,7 +32,7 @@ final class AddressEditor
     {
         return [
             'appHostname' => (string) config('services.digitalocean.app_hostname'),
-            'scheduleUrl' => $this->role->exists ? $this->role->getGuestUrl(true) : '',
+            'scheduleUrl' => $this->role->getGuestUrl(true),
         ];
     }
 }

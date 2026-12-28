@@ -34,10 +34,10 @@ final class GalleryEditor
         return $this->mode ??= is_demo_mode() ? 'readonly' : ($this->role->isPro() ? 'edit' : (count($this->state()['images']) ? 'downgraded' : 'locked'));
     }
 
-    /** Whether the editor is started: a saved schedule (the form is drawn for no other) whose plan has a gallery. */
+    /** Whether the editor is started: the schedule's plan has a gallery, or had one and it holds photos. */
     public function on(): bool
     {
-        return $this->role->exists && $this->mode() !== 'locked';
+        return $this->mode() !== 'locked';
     }
 
     /** @return array<string, mixed> */

@@ -32,7 +32,7 @@ class ScheduleRequestsEditorTest extends TestCase
     {
         return [
             'feedback' => ['feedbackSetup', 'feedback', ['feedbackDisabled', 'feedbackDelayHint']],
-            'default category' => ['defaultCategorySetup', 'default-category', ['roleHasSubdomain', 'updateAllCategoriesUrl', 'csrfToken']],
+            'default category' => ['defaultCategorySetup', 'default-category', ['updateAllCategoriesUrl', 'csrfToken']],
         ];
     }
 
@@ -49,7 +49,6 @@ class ScheduleRequestsEditorTest extends TestCase
         $setup = json_decode($m[1], true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame($reads, array_keys($setup));
         if ($key === 'defaultCategorySetup') {
-            $this->assertTrue($setup['roleHasSubdomain']);
             $this->assertSame(route('role.update_all_categories', ['subdomain' => $role->subdomain]), $setup['updateAllCategoriesUrl']);
             $this->assertNotEmpty($setup['csrfToken']);
         } else {
@@ -70,14 +69,6 @@ class ScheduleRequestsEditorTest extends TestCase
             $this->assertStringNotContainsString('RoleEditConfig', $this->source('role-edit/'.$module));
             $this->assertSame(1, substr_count($this->source('role-edit'), $call));
         }
-    }
-
-    public function test_a_schedule_not_saved_yet_has_no_events_to_give_a_category(): void
-    {
-        $setup = (new DefaultCategoryEditor(new Role(['type' => 'venue'])))->setup();
-
-        $this->assertFalse($setup['roleHasSubdomain']);
-        $this->assertNull($setup['updateAllCategoriesUrl']);
     }
 
     public function test_a_default_category_taken_off_the_list_is_named(): void

@@ -8,7 +8,6 @@
 
 export function init(setup) {
     // Default category: show/hide "Update all events" button
-    if (setup.roleHasSubdomain) {
     (function() {
         var select = document.getElementById('default_category_id');
         var btn = document.getElementById('update-all-categories-btn');
@@ -64,5 +63,4 @@ export function init(setup) {
             });
         });
     })();
-    }
 }

@@ -8,8 +8,7 @@ use App\Models\User;
 /**
  * What the schedule form's two test mail buttons start from (resources/js/pages/role-edit/test-mail.js):
  * "Send test email" under Integrations > Email settings and "Send test feedback email" under
- * Engagement > Feedback. Each posts to the schedule's own address, which a schedule not saved yet does
- * not have, so both addresses are null there and neither button does anything.
+ * Engagement > Feedback. Each posts to the schedule's own address.
  */
 final class TestMailButtons
 {
@@ -18,11 +17,9 @@ final class TestMailButtons
     /** @return array<string, mixed> */
     public function setup(): array
     {
-        $saved = $this->role->exists && $this->role->subdomain;
-
         return [
-            'testEmailUrl' => $saved ? route('role.test_email', ['subdomain' => $this->role->subdomain]) : null,
-            'testFeedbackUrl' => $saved ? route('role.test_feedback_email', ['subdomain' => $this->role->subdomain]) : null,
+            'testEmailUrl' => route('role.test_email', ['subdomain' => $this->role->subdomain]),
+            'testFeedbackUrl' => route('role.test_feedback_email', ['subdomain' => $this->role->subdomain]),
             'csrfToken' => csrf_token(),
             // The feedback mail goes to the person signed in, and the question names them.
             'feedbackTestConfirm' => __('messages.feedback_test_confirm', ['email' => $this->viewer->email]),

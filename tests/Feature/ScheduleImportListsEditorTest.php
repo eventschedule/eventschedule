@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
-use App\View\Schedules\ImportListsEditor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -27,7 +26,6 @@ class ScheduleImportListsEditorTest extends TestCase
 
         $this->assertSame(1, preg_match('/^\s*importSetup: (\{.*\}),$/m', $html, $m), 'one island key for the lists');
         $setup = json_decode($m[1], true, 512, JSON_THROW_ON_ERROR);
-        $this->assertTrue($setup['roleExists']);
         $this->assertSame(route('role.test_import', ['subdomain' => $role->subdomain]), $setup['testImportUrl']);
         $this->assertSame(route('role.search-subdomains'), $setup['searchSubdomainsUrl']);
         $this->assertSame($role->subdomain, $setup['currentSubdomain']);
@@ -47,14 +45,5 @@ class ScheduleImportListsEditorTest extends TestCase
             $this->assertStringNotContainsString($key, $entry);
             $this->assertSame(1, substr_count($html, $key), $key.' is printed once, inside importSetup');
         }
-    }
-
-    public function test_a_schedule_not_saved_yet_has_no_test_address(): void
-    {
-        $setup = (new ImportListsEditor(new Role))->setup();
-
-        $this->assertFalse($setup['roleExists']);
-        $this->assertNull($setup['testImportUrl']);
-        $this->assertSame('', $setup['currentSubdomain']);
     }
 }

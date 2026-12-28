@@ -569,11 +569,6 @@ export function initCaldav(config) {
         // Connect
         if (caldavConnectBtn) {
             caldavConnectBtn.addEventListener('click', function() {
-                if (!caldavSubdomain) {
-                    showCaldavResult(setup.t.save_schedule_first_u, 'error');
-                    return;
-                }
-
                 const serverUrl = document.getElementById('caldav_server_url').value.trim();
                 const username = document.getElementById('caldav_username').value.trim();
                 const password = document.getElementById('caldav_password').value.trim();
@@ -628,7 +623,7 @@ export function initCaldav(config) {
 
         // Handle sync direction changes when already connected
         const caldavSyncDirectionRadios = document.querySelectorAll('input[name="caldav_sync_direction"]');
-        if (caldavSyncDirectionRadios.length > 0 && caldavSubdomain) {
+        if (caldavSyncDirectionRadios.length > 0) {
             caldavSyncDirectionRadios.forEach(function(radio) {
                 radio.addEventListener('change', function() {
                     const syncDirection = this.value;
@@ -670,8 +665,6 @@ export function initCaldav(config) {
         // Disconnect
         if (caldavDisconnectBtn) {
             caldavDisconnectBtn.addEventListener('click', function() {
-                if (!caldavSubdomain) return;
-
                 if (!confirm(setup.t.confirm_disconnect_caldav_u)) {
                     return;
                 }

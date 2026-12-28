@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
-use App\View\Schedules\TestMailButtons;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\Feature\Concerns\ForcesEnvironment;
@@ -141,14 +140,5 @@ class ScheduleTestMailButtonsTest extends TestCase
             ."// Test feedback email functionality\ndocument.addEventListener('DOMContentLoaded', function() {\n    initTestFeedback(RoleEditConfig.testMailSetup);\n});",
             $entry
         );
-    }
-
-    public function test_a_schedule_not_saved_yet_gives_neither_button_an_address(): void
-    {
-        $owner = $this->createOwner();
-        $setup = (new TestMailButtons(new Role, $owner))->setup();
-
-        $this->assertNull($setup['testEmailUrl']);
-        $this->assertNull($setup['testFeedbackUrl']);
     }
 }

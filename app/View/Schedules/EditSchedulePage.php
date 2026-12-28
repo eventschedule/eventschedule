@@ -89,7 +89,7 @@ final class EditSchedulePage
         $sourceSchedules = collect();
         $suggestedSources = collect();
         $sourceEventCounts = [];
-        if ($role->exists && $role->isCurator()) {
+        if ($role->isCurator()) {
             $sourceSchedules = $role->sources()
                 ->with('sourceRole')
                 ->get()

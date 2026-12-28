@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Role;
 use App\Models\User;
 use App\View\Schedules\AddressEditor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -79,7 +78,6 @@ class ScheduleAddressEditorTest extends TestCase
         $module = file_get_contents(resource_path('js/pages/role-edit/schedule-url.js'));
         preg_match_all('/\bsetup\.([A-Za-z_]+)/', $module, $read);
         $this->assertSame(['appHostname', 'scheduleUrl'], array_values(array_unique($read[1])), 'the module reads what the island gives, and both');
-        $this->assertSame('', (new AddressEditor(new Role))->setup()['scheduleUrl'], 'a schedule not saved yet has no address to copy');
         config(['services.digitalocean.app_hostname' => null]);
         $this->assertSame('', (new AddressEditor($role))->setup()['appHostname'], 'no app, no hostname: an empty string, as the page printed it');
     }
