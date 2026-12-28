@@ -4107,7 +4107,6 @@ return [
     'ical_feed_description' => 'Subscreva na sua aplicação de calendário (Google Calendar, Apple Calendar, Outlook) para receber atualizações de eventos automaticamente.',
     'rss_feed' => 'Feed RSS',
     'rss_feed_description' => 'Subscreva no seu leitor RSS para receber atualizações de eventos.',
-    'save_schedule_first_for_feeds' => 'Guarde o calendário primeiro para ver os URLs dos feeds.',
     'copy_ical_feed' => 'Copiar feed iCal',
     'copy_rss_feed' => 'Copiar feed RSS',
 

@@ -4169,7 +4169,6 @@ return [
     'ical_feed_description' => 'اشترك في تطبيق التقويم (تقويم Google، تقويم Apple، Outlook) لتلقي تحديثات الفعاليات تلقائيًا.',
     'rss_feed' => 'خلاصة RSS',
     'rss_feed_description' => 'اشترك في قارئ RSS لتلقي تحديثات الفعاليات.',
-    'save_schedule_first_for_feeds' => 'احفظ الجدول أولاً لرؤية روابط الخلاصات.',
     'copy_ical_feed' => 'نسخ خلاصة iCal',
     'copy_rss_feed' => 'نسخ خلاصة RSS',
 

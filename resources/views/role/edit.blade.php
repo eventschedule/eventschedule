@@ -5,14 +5,10 @@
         // and it renders again in the Style > Advanced section further down.
         $logoWallRoles = (new \App\View\Schedules\ScheduleLook($role))->logoWallRoles();
 
-        // The schedule's own photo gallery (partials/gallery-section), on an existing schedule only:
-        // a new one is never on a paid plan, so the section would be nothing but an upsell during
-        // sign-up. Modes as on the event form.
+        // The schedule's own photo gallery (partials/gallery-section). Modes as on the event form.
         $galleryEditor = new \App\View\Schedules\GalleryEditor($role, auth()->user());
-        if ($role->exists) {
-            $galleryState = $galleryEditor->state();
-            $galleryMode = $galleryEditor->mode();
-        }
+        $galleryState = $galleryEditor->state();
+        $galleryMode = $galleryEditor->mode();
 
         // The form's script is a Vite module that must run ahead of resources/js/app.js; layouts/app
         // lists it before that entry (resources/js/pages/role-edit.js).
@@ -307,7 +303,7 @@
         // What its short links and sub-schedules hang off. The same address, except for a selfhost
         // install's home schedule (App\Support\HomeSchedule): its page is at the site's root,
         // and everything under it stays under its path.
-        $schedulePathBase = $role->exists ? (new \App\Services\Schedules\ScheduleUrls($role))->guestPathBase(true) : '';
+        $schedulePathBase = (new \App\Services\Schedules\ScheduleUrls($role))->guestPathBase(true);
         // Split by hand: parse_url() mangles a non-ASCII host on macOS.
         $scheduleLinkText = $scheduleUrl ? \App\Services\Links\WebAddresses::clean($scheduleUrl) : '';
         $scheduleLinkSlash = strpos($scheduleLinkText, '/');
@@ -363,7 +359,7 @@
     </form>
     @endif
 
-    @if ($role->exists && $role->notification_email && ! $role->notification_email_verified_at)
+    @if ($role->notification_email && ! $role->notification_email_verified_at)
     {{-- The shared notification address's resend button, outside #edit-form because forms cannot
          nest; the button in the Notifications tab points here with form="". --}}
     <form id="notification-email-resend-form" action="{{ route('role.notification_email.resend', ['subdomain' => $role->subdomain]) }}" method="POST">
@@ -372,15 +368,13 @@
     @endif
 
     <form method="post"
-        action="{{ $role->exists ? route('role.update', ['subdomain' => $role->subdomain]) : route('role.store') }}"
+        action="{{ route('role.update', ['subdomain' => $role->subdomain]) }}"
         enctype="multipart/form-data"
         novalidate
         id="edit-form">
 
         @csrf
-        @if($role->exists)
         @method('put')
-        @endif
 
         <div class="py-5">
             <div class="mx-auto lg:grid lg:grid-cols-12 lg:gap-6">
@@ -400,7 +394,7 @@
                             </a>
                             {{-- Second for a curator: pulling events in from other schedules is the curator's main
                                  job, and this sat ninth. --}}
-                            @if ($role->exists && $role->isCurator())
+                            @if ($role->isCurator())
                             <a href="#section-sources" class="section-nav-link" data-section="section-sources">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 3.75H6.912a2.25 2.25 0 0 0-2.15 1.588L2.35 13.177a2.25 2.25 0 0 0-.1.661V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 0 0-2.15-1.588H15M2.25 13.5h3.86a2.25 2.25 0 0 1 2.012 1.244l.256.512a2.25 2.25 0 0 0 2.013 1.244h3.218a2.25 2.25 0 0 0 2.013-1.244l.256-.512a2.25 2.25 0 0 1 2.013-1.244h3.859M12 3v8.25m0 0-3-3m3 3 3-3" />
@@ -449,7 +443,6 @@
                                 </span>
                                 <span class="section-nav-dot" data-dirty-dot="section-style" hidden></span>
                             </a>
-                            @if ($role->exists)
                             <a href="#section-page" class="section-nav-link" data-section="section-page">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 7.125C2.25 6.504 2.754 6 3.375 6h6c.621 0 1.125.504 1.125 1.125v3.75c0 .621-.504 1.125-1.125 1.125h-6a1.125 1.125 0 01-1.125-1.125v-3.75zM14.25 8.625c0-.621.504-1.125 1.125-1.125h5.25c.621 0 1.125.504 1.125 1.125v8.25c0 .621-.504 1.125-1.125 1.125h-5.25a1.125 1.125 0 01-1.125-1.125v-8.25zM3.75 16.125c0-.621.504-1.125 1.125-1.125h5.25c.621 0 1.125.504 1.125 1.125v2.25c0 .621-.504 1.125-1.125 1.125h-5.25a1.125 1.125 0 01-1.125-1.125v-2.25z" />
@@ -460,7 +453,6 @@
                                 </span>
                                 <span class="section-nav-dot" data-dirty-dot="section-page" hidden></span>
                             </a>
-                            @endif
                             <a href="#section-subschedules" class="section-nav-link" data-section="section-subschedules">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" />
@@ -481,7 +473,6 @@
                                 </span>
                                 <span class="section-nav-dot" data-dirty-dot="section-engagement" hidden></span>
                             </a>
-                            @if ($role->exists)
                             <a href="#section-tickets" class="section-nav-link" data-section="section-tickets">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z" />
@@ -492,7 +483,6 @@
                                 </span>
                                 <span class="section-nav-dot" data-dirty-dot="section-tickets" hidden></span>
                             </a>
-                            @endif
                             <a href="#section-settings" class="section-nav-link" data-section="section-settings">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
@@ -562,10 +552,6 @@
                                 @endif
                             @endif
                         </h2>
-
-                        @if(! $role->exists)
-                        <input type="hidden" name="type" value="{{ $role->type }}"/>
-                        @endif
 
 
                         <!-- Tab Content: General -->
@@ -795,7 +781,7 @@
                         <div class="mb-6">
                             <x-input-label for="email" :value="__('messages.email')" />
                             <x-text-input id="email" name="email" type="email" class="mt-1 block w-full"
-                                :value="old('email', $role->exists ? $role->email : $user->email)" required />
+                                :value="old('email', $role->email)" required />
                             <x-input-error class="mt-2" :messages="$errors->get('email')" />
                         </div>
 
@@ -810,7 +796,7 @@
                             <x-phone-input name="phone" id="role_phone" :value="old('phone', $role->phone)" :country="$role->country_code ?? 'us'" />
                             <x-input-error class="mt-2" :messages="$errors->get('phone')" />
 
-                            @if (config('app.hosted') && $role->exists && $role->phone && !$role->phone_verified_at)
+                            @if (config('app.hosted') && $role->phone && !$role->phone_verified_at)
                             <div id="role-phone-verify-section" data-no-dirty>
                                 <p class="text-sm mt-2 text-gray-800 dark:text-gray-200">
                                     {{ __('messages.your_phone_is_unverified') }}
@@ -852,10 +838,8 @@
                             {{-- Website and the social links are one strip of icons on the page, and Website is
                                  where an owner looks for them first. The link ends the sentence: x-link ends
                                  with a line break, which put a space before a period after it. --}}
-                            @if ($role->exists)
                             @php [$linksHintBefore, $linksHintAfter] = array_pad(explode('__TAB__', __('messages.contact_links_hint', ['tab' => '__TAB__']), 2), 2, ''); @endphp
                             <p class="event-hint mt-2">{{ $linksHintBefore }}<x-link href="#section-page" data-form-jump="section-page">{{ __('messages.page_content') }}</x-link>{{ $linksHintAfter }}</p>
-                            @endif
                         </div>
 
                         @if ($role->isCurator())
@@ -936,7 +920,7 @@
                     </div>
                 </div>
 
-                @if ($role->exists && $role->isCurator())
+                @if ($role->isCurator())
                 @php
                     $sourceRows = old('source_schedules_submitted')
                         ? collect(old('source_schedules', []))->map(fn ($subdomain, $i) => [
@@ -1294,7 +1278,7 @@
                         'compositions' => \App\Services\GuestPages\Aurora::COMPOSITIONS,
                         // The header picture's colours as the server reads them (the CDN will not
                         // let the page's canvas read an upload), so Match header previews true.
-                        'headerColors' => $role->exists ? (\App\Services\GuestPages\Aurora::cachedHeaderColors($role) ?? []) : [],
+                        'headerColors' => \App\Services\GuestPages\Aurora::cachedHeaderColors($role) ?? [],
                     ]);
                 @endphp
                 {{-- The pickers of this tab (the font list, the gradients, the two walls of pictures,
@@ -1346,7 +1330,7 @@
                             'events' => $listAnimationPreviewEvents ?? [],
                             'followWords' => $styleFollowWords,
                             'pageWords' => $stylePageWords,
-                            'guestUrl' => $role->exists ? $role->getGuestUrl() : '',
+                            'guestUrl' => $role->getGuestUrl(),
                             'labels' => $styleLabels,
                         ]) }}"></div>
                     </div>
@@ -1664,7 +1648,7 @@
                                         help="{{ __('messages.aurora_slow_drift_help') }}" />
                                 </div>
                                 <p class="st-note mt-4">{{ __('messages.aurora_follows_mode') }}</p>
-                                @if ($role->exists && (new \App\View\Schedules\ScheduleLook($role))->customCssStylesPageBackground())
+                                @if ((new \App\View\Schedules\ScheduleLook($role))->customCssStylesPageBackground())
                                 <p class="st-note mt-2">{{ __('messages.aurora_custom_css_note') }}</p>
                                 @endif
                             </div>
@@ -1892,7 +1876,7 @@
                                     'name' => __('messages.list_animation_'.$v),
                                     'desc' => __('messages.list_animation_'.$v.'_desc'),
                                 ]])->all();
-                            $listAnimationGuestUrl = $role->exists ? $role->getGuestUrl() : '';
+                            $listAnimationGuestUrl = $role->getGuestUrl();
                         @endphp
                         <fieldset class="mb-6">
                             <legend class="flex items-center gap-2 font-medium text-sm text-gray-700 dark:text-gray-300">
@@ -1968,7 +1952,7 @@
                                 // a visitor reading the other one keeps the usual cards.
                                 $listWordingTwoLanguages = ($role->language_code ?: 'en') !== ($role->translation_language_code ?: 'en');
                             @endphp
-                            <div class="mt-6 mb-6" id="list-wording" data-preview="{{ $role->exists ? route('event.graphic_list_preview', ['subdomain' => $role->subdomain]) : '' }}" data-caption="{{ (($role->graphic_settings ?? [])['text_template'] ?? '') ?: \App\Services\Graphics\EventTextGenerator::getDefaultTemplate() }}">
+                            <div class="mt-6 mb-6" id="list-wording" data-preview="{{ route('event.graphic_list_preview', ['subdomain' => $role->subdomain]) }}" data-caption="{{ (($role->graphic_settings ?? [])['text_template'] ?? '') ?: \App\Services\Graphics\EventTextGenerator::getDefaultTemplate() }}">
                                 <input type="hidden" name="list_wording_submitted" value="1">
                                 <x-input-label for="list_wording" :value="__('messages.list_wording_label')" />
                                 <select name="list_wording" id="list_wording"
@@ -1980,9 +1964,7 @@
                                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.list_wording_help') }}</p>
                                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400" data-list-wording-when="caption" @if ($listWordingMode !== 'caption') hidden @endif>
                                     {{ __('messages.list_wording_caption_help') }}
-                                    @if ($role->exists)
                                     <x-link href="{{ route('event.generate_graphic', ['subdomain' => $role->subdomain]) }}#graphic-pane-caption">{{ __('messages.list_wording_edit_caption') }}</x-link>
-                                    @endif
                                 </p>
                                 <div class="mt-3" data-list-wording-when="custom" @if ($listWordingMode !== 'custom') hidden @endif>
                                     <x-input-label for="list_template" :value="__('messages.list_wording_template')" />
@@ -2169,7 +2151,6 @@
                 </div>
 
 
-                @if ($role->exists)
                 <button type="button" class="mobile-section-header" data-section="section-page">
                     <span class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
@@ -2642,10 +2623,10 @@
                         <!-- Tab Content: Venue map -->
                         {{-- A map of the schedule's venues on its guest page (App\Services\Venues\VenueMap). Not for
                              a venue schedule, which is one place, nor on an install with no address search
-                             (services.map.geocoder_url), nor before the schedule exists. Free on every plan.
+                             (services.map.geocoder_url). Free on every plan.
                              The two switches are not columns of the schedule: RoleController::update()
                              hands them to VenueMap::saveSettings(). --}}
-                        @if ($role->exists && \App\Services\Venues\VenueMap::offeredTo($role))
+                        @if (\App\Services\Venues\VenueMap::offeredTo($role))
                         @php
                             $venueMapStored = \App\Services\Venues\VenueMap::enabledFor($role);
                             $venueMapOn = (bool) old('show_venues_map', $venueMapStored);
@@ -2889,7 +2870,6 @@
                         </div>
                     </div>
                 </div>
-                @endif
 
                 <button type="button" class="mobile-section-header" data-section="section-subschedules">
                     <span class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -3420,7 +3400,7 @@
                             <x-input-error class="mt-2" :messages="$errors->get('accept_requests')" />
                             {{-- What a visitor gets, as last saved: the router skips its editor redirect
                                  for ?preview=1 (RoleGuestController::request()). --}}
-                            @if ($role->exists && $role->accept_requests)
+                            @if ($role->accept_requests)
                             <p class="mt-2 text-sm">
                                 <x-link href="{{ route('role.request', ['subdomain' => $role->subdomain, 'preview' => 1]) }}" target="_blank">{{ __('messages.preview_request_form') }}</x-link>
                             </p>
@@ -3430,7 +3410,7 @@
                         <div class="mb-6" id="require_account_section">
                             <x-toggle name="require_account"
                                 label="{{ __('messages.require_account') }}"
-                                checked="{{ old('require_account', $role->exists ? $role->require_account : ($role->require_account ?? $role->isCurator())) }}"
+                                checked="{{ old('require_account', $role->require_account) }}"
                                 help="{{ __('messages.require_account_help') }}" />
                             <x-input-error class="mt-2" :messages="$errors->get('require_account')" />
                         </div>
@@ -3515,7 +3495,7 @@
                         <div class="mb-6" id="require_approval_section">
                             <x-toggle name="require_approval"
                                 label="{{ __('messages.require_approval') }}"
-                                checked="{{ old('require_approval', $role->exists ? $role->require_approval : true) }}"
+                                checked="{{ old('require_approval', $role->require_approval) }}"
                                 help="{{ __('messages.require_approval_help') }}" />
                             <x-input-error class="mt-2" :messages="$errors->get('require_approval')" />
                         </div>
@@ -3738,7 +3718,6 @@
                 </div>
 
 
-                @if ($role->exists)
                 <button type="button" class="mobile-section-header" data-section="section-tickets">
                     <span class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
@@ -3767,7 +3746,6 @@
                         <p class="form-kit-lead mb-6">{{ __('messages.tickets_tab_lead') }}</p>
 
                         <div class="event-subrows">
-                        @if ($role->exists)
                         {{-- Ticket presets (issue #130): the ticket setups an event's Tickets tab starts from,
                              one the default for new events, and the owner's switch that has the rest of
                              the team pick one instead of typing prices. The list is a Vue island mounted
@@ -3815,7 +3793,6 @@
                             @endif
                         </div>
                         <!-- End Tab Content: Ticket presets -->
-                        @endif
 
                         <!-- Tab Content: Gift cards -->
                         <x-form-row group="tickets" tab="gift-cards" :title="__('messages.tickets_row_gift_cards')" class="tickets-tab" :locked="$role->isPro() ? null : 'pro'" />
@@ -4033,7 +4010,6 @@
                         </div>
                     </div>
                 </div>
-                @endif
 
                 <button type="button" class="mobile-section-header" data-section="section-settings">
                     <span class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -4074,7 +4050,6 @@
                         <!-- Tab Content: General -->
                         <div id="settings-tab-general" class="settings-tab-content">
 
-                        @if ($role->exists)
                         <div class="mb-6" id="url-display">
                             <x-input-label :value="__('messages.schedule_url')" />
                             <p class="text-sm text-gray-500 flex items-center gap-2 mt-1">
@@ -4291,7 +4266,6 @@
                             </x-secondary-button>
                         </div>
                         @endif
-                        @endif
 
 
                         </div>
@@ -4368,7 +4342,6 @@
                                 </div>
                                 @endif
                                 <div class="mt-4 flex items-start justify-end">
-                                    @if ($role->exists && $role->subdomain)
                                     <div class="flex items-center gap-2">
                                         <span id="update-all-categories-result" style="display: none;" class="text-sm text-green-600 dark:text-green-400"></span>
                                         <button type="button" id="update-all-categories-btn" style="display: none;"
@@ -4376,7 +4349,6 @@
                                             {{ __('messages.update_all_events_category') }}
                                         </button>
                                     </div>
-                                    @endif
                                 </div>
                                 <x-input-error class="mt-2" :messages="$errors->get('default_category_id')" />
                             </div>
@@ -4574,7 +4546,7 @@
                         {{-- Defaults ON. What a feed needs somebody for (FeedNotifier): drafts
                              waiting, a decision, a feed that stopped being read. Shown where the
                              schedule can have feeds. --}}
-                        @if ($role->exists && \App\Models\EventFeed::allowedFor($role))
+                        @if (\App\Models\EventFeed::allowedFor($role))
                         <div class="mb-6">
                             <x-toggle name="notification_feed"
                                 label="{{ __('messages.notify_feed') }}"
@@ -4587,7 +4559,7 @@
                              week with something to report (app:send-owner-digests). The owner is
                              the only one who receives it. Not on the create form: store() reads no
                              notification settings, so unticking it there would be ignored. --}}
-                        @if ($role->exists && $role->user_id === auth()->id())
+                        @if ($role->user_id === auth()->id())
                         <div class="mb-6">
                             <x-toggle name="notification_weekly_digest"
                                 label="{{ __('messages.notify_weekly_digest') }}"
@@ -4612,7 +4584,6 @@
                             </p>
                         </div>
 
-                        @if ($role->exists)
                         {{-- The shared notification address (issue #124): one for the whole schedule,
                              unlike every toggle above, which is the signed-in person's own. A copy,
                              never a redirect, and nothing reaches it until it is confirmed from the
@@ -4725,7 +4696,6 @@
                                 </div>
                             </div>
                         </div>
-                        @endif
 
                         </div>
                         <!-- End Tab Content: Notifications -->
@@ -4929,14 +4899,12 @@
                                 </div>
                             </div>
 
-                            @if ($role->exists && $role->subdomain)
                             <div class="mb-6">
                                 <x-secondary-button type="button" id="send-test-email-btn">
                                     {{ __('messages.send_test_email') }}
                                 </x-secondary-button>
                                 <div id="test-email-result" class="mt-2 hidden"></div>
                             </div>
-                            @endif
 
                             </div>
                         </div>
@@ -5500,13 +5468,11 @@
                             <x-input-error class="mt-2" :messages="$errors->get('import_cities')" />
                         </div>
 
-                        @if ($role->exists)
                         <div class="mb-6">
                             <x-secondary-button id="test-import-btn" type="button">
                                 {{ __('messages.test_import') }}
                             </x-secondary-button>
                         </div>
-                        @endif
                         </div>
                         <!-- End Tab Content: Auto import -->
                         @endif
@@ -5515,7 +5481,6 @@
                              only shows once it has a feed. Nothing here is saved with the form,
                              so the row holds links and no fields, and its line is written here
                              (the page reloads on save). The names are somebody's own text. --}}
-                        @if ($role->exists && $role->subdomain)
                         @php
                             $feedNames = \App\Models\EventFeed::namesFor($role);
                             $feedsAllowed = \App\Models\EventFeed::allowedFor($role);
@@ -5538,7 +5503,6 @@
                                 @endif
                             </div>
                         </div>
-                        @endif
 
                         <!-- Tab Content: Advanced -->
                         <x-form-row group="integration" tab="advanced" :title="__('messages.integration_row_feeds')" class="integration-tab" />
@@ -5562,7 +5526,6 @@
                                 {{ __('messages.feeds_description') }}
                             </p>
 
-                            @if ($role->exists && $role->subdomain)
                             <div class="space-y-6">
                                 <!-- iCal Feed -->
                                 <div>
@@ -5594,9 +5557,6 @@
                                     </div>
                                 </div>
                             </div>
-                            @else
-                            <p class="text-sm text-gray-500 dark:text-gray-400 italic">{{ __('messages.save_schedule_first_for_feeds') }}</p>
-                            @endif
                         </div>
                         </div>
 
@@ -5685,10 +5645,10 @@ window.RoleEditConfig = {
         ['key' => 'font', 'label' => __('messages.font'), 'has_value' => $role->font_family !== 'Roboto'],
         ['key' => 'background_image', 'label' => __('messages.background_image'), 'has_value' => (bool)$role->background_image_url],
     ]"
-    endpoint="{{ $role->exists ? url('/'.$role->subdomain.'/generate-style') : url('/generate-style') }}"
-    imageEndpoint="{{ $role->exists ? url('/'.$role->subdomain.'/generate-style-image') : url('/generate-style-image') }}"
+    endpoint="{{ url('/'.$role->subdomain.'/generate-style') }}"
+    imageEndpoint="{{ url('/'.$role->subdomain.'/generate-style-image') }}"
     :imageElements="['profile_image', 'header_image', 'background_image']"
-    :promptEndpoint="$role->exists ? url('/'.$role->subdomain.'/get-style-prompt') : url('/get-style-prompt')"
+    :promptEndpoint="url('/'.$role->subdomain.'/get-style-prompt')"
     successCallback="handleAiStyleResults"
     extraDataCallback="getStyleExtraData"
     checkValuesCallback="getStyleCurrentValues"
@@ -5720,8 +5680,8 @@ window.RoleEditConfig = {
         ['key' => 'short_description', 'label' => __('messages.short_description'), 'has_value' => (bool)$role->short_description],
         ['key' => 'description', 'label' => __('messages.description'), 'has_value' => (bool)$role->description],
     ]"
-    endpoint="{{ $role->exists ? url('/'.$role->subdomain.'/generate-schedule-details') : url('/generate-schedule-details') }}"
-    :promptEndpoint="$role->exists ? url('/'.$role->subdomain.'/get-schedule-details-prompt') : url('/get-schedule-details-prompt')"
+    endpoint="{{ url('/'.$role->subdomain.'/generate-schedule-details') }}"
+    :promptEndpoint="url('/'.$role->subdomain.'/get-schedule-details-prompt')"
     successCallback="handleAiScheduleDetailsResults"
     extraDataCallback="getScheduleDetailsExtraData"
     checkValuesCallback="getScheduleDetailsCurrentValues"

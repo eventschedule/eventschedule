@@ -4626,7 +4626,6 @@ return [
     'ical_feed_description' => 'Subscribe in your calendar app (Google Calendar, Apple Calendar, Outlook) to automatically receive event updates.',
     'rss_feed' => 'RSS feed',
     'rss_feed_description' => 'Subscribe in your RSS reader to receive event updates.',
-    'save_schedule_first_for_feeds' => 'Save the schedule first to see feed URLs.',
     'copy_ical_feed' => 'Copy iCal Feed',
     'copy_rss_feed' => 'Copy RSS feed',
 

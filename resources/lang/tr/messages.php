@@ -4626,7 +4626,6 @@ return [
     'ical_feed_description' => 'Etkinlik güncellemelerini otomatik olarak almak için takvim uygulamanızda (Google Calendar, Apple Calendar, Outlook) abone olun.',
     'rss_feed' => 'RSS beslemesi',
     'rss_feed_description' => 'Etkinlik güncellemelerini almak için RSS okuyucunuzda abone olun.',
-    'save_schedule_first_for_feeds' => 'Besleme URL\'lerini görmek için önce programı kaydedin.',
     'copy_ical_feed' => 'iCal beslemesini kopyala',
     'copy_rss_feed' => 'RSS beslemesini kopyala',
 

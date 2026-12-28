@@ -4127,7 +4127,6 @@ return [
     'ical_feed_description' => 'Abonează-te în aplicația ta de calendar (Google Calendar, Apple Calendar, Outlook) pentru a primi automat actualizări ale evenimentelor.',
     'rss_feed' => 'Flux RSS',
     'rss_feed_description' => 'Abonează-te în cititorul tău RSS pentru a primi actualizări ale evenimentelor.',
-    'save_schedule_first_for_feeds' => 'Salvează programul mai întâi pentru a vedea URL-urile fluxurilor.',
     'copy_ical_feed' => 'Copiază fluxul iCal',
     'copy_rss_feed' => 'Copiază fluxul RSS',
 
