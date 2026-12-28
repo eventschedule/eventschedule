@@ -1,7 +1,7 @@
 // The schedule form's Custom labels row (Customize > Custom labels in role/edit.blade.php): a word
 // picked from the list wakes Add; Add puts the word's row in its place in the alphabet and takes it
 // off the list; a row removed puts its word back on the list in its place. The form's one click
-// handler (role-edit.js) calls addCustomLabel() and removeCustomLabel() by the buttons' data-action.
+// handler (actions.js) calls addCustomLabel() and removeCustomLabel() by the buttons' data-action.
 //
 // What it starts from is App\View\Schedules\CustomLabelsEditor's (`customLabelsSetup` in the
 // island, printed on a plan with custom labels only). Nothing here runs when the module is loaded.

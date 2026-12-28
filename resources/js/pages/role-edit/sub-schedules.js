@@ -1,6 +1,6 @@
 // The schedule form's Sub-schedules row (Customize > Sub-schedules in role/edit.blade.php): a row
 // added by "+ Add sub-schedule", a stored row's address copied, and its slug edited in place. The
-// form's one click handler (role-edit.js) calls these by the row's data-action; the browser tests
+// form's one click handler (actions.js) calls these by the row's data-action; the browser tests
 // call addGroupField() through window, which the entry keeps.
 //
 // What a new row is drawn with is App\View\Schedules\SubSchedulesEditor's (`subSchedulesSetup` in

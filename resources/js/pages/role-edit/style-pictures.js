@@ -5,7 +5,7 @@
 //
 // The owner presses the picture walls above these blocks (StylePictureWall.vue), which call clearRoleFileInput() and
 // clearHeaderFileInput() by name on window: the entry puts them there. The form's one click, input and change
-// handler (role-edit.js) calls the rest. What it starts from is App\View\Schedules\StylePicturesEditor's
+// handler (actions.js) calls the rest. What it starts from is App\View\Schedules\StylePicturesEditor's
 // (`stylePicturesSetup` in the island). init() is called at the top of the entry, and initLogoWallOrder() where its
 // code stood, in the handler that wires the form; nothing runs when the module is loaded.
 

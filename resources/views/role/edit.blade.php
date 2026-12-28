@@ -5638,9 +5638,6 @@ window.RoleEditConfig = {
     // The AI style and AI details modals' callbacks: the page prints both modals under this test.
     ai: @json((config('services.google.gemini_key') || config('services.openai.api_key')) && !is_demo_mode() && $role->isEnterprise()),
     // The tail: the moved-address map, the gallery editor's island and the main script.
-    t: {
-        verify_u: @json(__('messages.verify'), JSON_UNESCAPED_UNICODE),
-    },
     gallerySetup: @json($galleryEditor->setup()),
     testMailSetup: @json((new \App\View\Schedules\TestMailButtons($role, auth()->user()))->setup()),
     customLabelsOn: @json($role->isPro()),
@@ -5648,7 +5645,6 @@ window.RoleEditConfig = {
     subSchedulesSetup: @json($subSchedules->setup()),
     addressSetup: @json((new \App\View\Schedules\AddressEditor($role))->setup()),
     addressCheckSetup: @json((new \App\View\Schedules\AddressCheckEditor)->setup()),
-    get csrfToken() { return '{{ csrf_token() }}'; },
     importSetup: @json((new \App\View\Schedules\ImportListsEditor($role))->setup()),
     calendarsSetup: @json((new \App\View\Schedules\CalendarsEditor($role, auth()->user(), $userCalendarId ?? null, $userMicrosoftCalendarId ?? null))->setup()),
     get emailFailing() { return @json((new \App\Services\Schedules\ScheduleMailServer($role))->isEmailSettingsFailureActive()); },
@@ -5663,8 +5659,7 @@ window.RoleEditConfig = {
     categoriesSetup: @json($categories->setup()),
     defaultCategorySetup: @json($defaultCategoryEditor->setup()),
     eventSlugsSetup: @json((new \App\View\Schedules\EventSlugsEditor($role))->setup()),
-    get phoneSendCodeUrl() { return '{{ $role->exists ? route("role.phone.send_code", ["subdomain" => $role->subdomain]) : "" }}'; },
-    get phoneVerifyCodeUrl() { return '{{ $role->exists ? route("role.phone.verify_code", ["subdomain" => $role->subdomain]) : "" }}'; },
+    phoneCheckSetup: @json((new \App\View\Schedules\PhoneCheckEditor($role))->setup()),
     linksSetup: @json((new \App\View\Schedules\LinksEditor($role, $schedulePathBase))->setup()),
     // The scripts that stood in the form's body: gift cards, push.
     giftCardsSetup: @json((new \App\View\Schedules\GiftCardsEditor($role))->setup()),

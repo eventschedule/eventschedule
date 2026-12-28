@@ -9,7 +9,7 @@ use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 /**
- * The schedule form's one click handler (resources/js/pages/role-edit.js), for the buttons the browser
+ * The schedule form's one click handler (resources/js/pages/role-edit/actions.js), for the buttons the browser
  * tests cannot reach on a selfhost install that is always Pro: the upgrade links below Pro open their
  * dialog by its name (`data-action="open-modal"`), heard on window, where components/modal listens.
  */

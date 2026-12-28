@@ -4,7 +4,7 @@
 // (new_sponsor_logos/names/urls/tiers[N]); a stored sponsor is edited in the same form, and a new logo
 // makes it a new upload; the stored list (existing_sponsors) follows every edit, removal and drag; the
 // strip's background follows its select; the list stops at the limit and warns before too many uploads
-// wait for one save. The form's one click, input and change handler (role-edit.js) calls the exported
+// wait for one save. The form's one click, input and change handler (actions.js) calls the exported
 // functions by the controls' data-action.
 //
 // What it starts from is App\View\Schedules\SponsorsEditor's (`sponsorsSetup` in the island). init() is

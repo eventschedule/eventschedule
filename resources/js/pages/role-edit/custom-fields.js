@@ -4,7 +4,7 @@
 // the pattern and the filter box; the notes under a field follow its switches; a pattern is picked from
 // the presets and tried on a sample; "More options" folds a field's rarely used parts; a field dragged
 // into a new place is numbered; and Engagement > Requests points here. The form's one click, input and
-// change handler (role-edit.js) calls these by the controls' data-action.
+// change handler (actions.js) calls these by the controls' data-action.
 //
 // What it starts from is App\View\Schedules\CustomFieldsEditor's (`customFieldsSetup` in the island).
 // init() is called where this code stood in the entry, at the top level while the module runs (before
