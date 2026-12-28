@@ -51,12 +51,5 @@ return [
     'app/Services/Seating/SeatHoldService.php' => 1,
     'app/Services/Ticketing/EventSelling.php' => 1,
     'app/Services/Ticketing/PromoterLinks.php' => 4,
-    'app/Services/Ticketing/TicketPresets.php' => 5,
     'app/Services/Wallet/GoogleWalletService.php' => 1,
-    'app/View/Events/AgendaEditor.php' => 1,
-    'app/View/Events/FaqEditor.php' => 1,
-    'app/View/Events/SponsorsEditor.php' => 1,
-    'app/View/Schedules/CategoriesEditor.php' => 1,
-    'app/View/Schedules/CustomFieldsEditor.php' => 1,
-    'app/View/Schedules/CustomLabelsEditor.php' => 1,
 ];

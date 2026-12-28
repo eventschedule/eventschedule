@@ -4,6 +4,7 @@ namespace App\View\Schedules;
 
 use App\Models\Role;
 use App\Services\CustomFields\CustomFieldUtils;
+use App\View\RefusedPost;
 
 /**
  * What the schedule form's Custom fields row starts from (Customize > Custom fields, drawn on a plan with
@@ -13,7 +14,7 @@ use App\Services\CustomFields\CustomFieldUtils;
  */
 final class CustomFieldsEditor
 {
-    public function __construct(private Role $role, private string $secondNameLabel) {}
+    public function __construct(private Role $role, private string $secondNameLabel, private RefusedPost $refused) {}
 
     /**
      * The fields, in the owner's order: as posted, after a save the server refused (the row drew
@@ -25,11 +26,11 @@ final class CustomFieldsEditor
      */
     public function fields(): array
     {
-        if (! session()->hasOldInput('event_custom_fields_submitted')) {
+        if (! $this->refused->has('event_custom_fields_submitted')) {
             return $this->role->event_custom_fields ?? [];
         }
 
-        return collect((array) old('event_custom_fields', []))
+        return collect((array) $this->refused->input('event_custom_fields', []))
             ->filter(fn ($field) => is_array($field))
             ->map(fn (array $field) => array_filter($field, 'is_scalar'))
             ->all();

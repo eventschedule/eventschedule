@@ -4,6 +4,7 @@ namespace App\View\Schedules;
 
 use App\Models\Role;
 use App\Services\Schedules\ScheduleTypeLabel;
+use App\View\RefusedPost;
 use Illuminate\Support\Collection;
 
 /**
@@ -13,7 +14,7 @@ use Illuminate\Support\Collection;
  */
 final class CustomLabelsEditor
 {
-    public function __construct(private Role $role, private string $secondNameLabel) {}
+    public function __construct(private Role $role, private string $secondNameLabel, private RefusedPost $refused) {}
 
     /**
      * A word's name as the row and the list show it: "lineup" is ScheduleTypeLabel's, so an
@@ -70,13 +71,13 @@ final class CustomLabelsEditor
      */
     private function labels(): array
     {
-        if (! session()->hasOldInput('custom_labels_submitted')) {
+        if (! $this->refused->has('custom_labels_submitted')) {
             return $this->role->custom_labels ?? [];
         }
 
         $words = ScheduleLook::getCustomizableLabels();
 
-        return collect((array) old('custom_labels', []))
+        return collect((array) $this->refused->input('custom_labels', []))
             // A word whose text is not text (a hand-made post, which the save refused) is left out.
             ->filter(fn ($label, $key) => is_string($key) && isset($words[$key]) && is_array($label) && is_scalar($label['value'] ?? '') && is_scalar($label['value_en'] ?? ''))
             ->map(fn ($label) => ['value' => (string) ($label['value'] ?? ''), 'value_en' => (string) ($label['value_en'] ?? '')])

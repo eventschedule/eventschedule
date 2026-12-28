@@ -5,6 +5,7 @@ namespace App\View\Events;
 use App\Models\Event;
 use App\Models\Role;
 use App\Utils\UrlUtils;
+use App\View\RefusedPost;
 
 /**
  * What the Agenda tab of the event form starts from (resources/js/pages/event-edit/EventAgenda.vue):
@@ -24,11 +25,12 @@ final class AgendaEditor
         private Event $event,
         private Role $role,
         private string $subdomain,
+        private RefusedPost $refused,
         array $clonedParts = [],
     ) {
         $this->parts = $event->exists ? $event->parts : $clonedParts;
-        if (session()->hasOldInput('agenda_show_times')) {
-            $this->parts = collect((array) old('event_parts', []))->map(fn ($postedPart) => [
+        if ($refused->has('agenda_show_times')) {
+            $this->parts = collect((array) $refused->input('event_parts', []))->map(fn ($postedPart) => [
                 'id' => $postedPart['id'] ?? '',
                 'name' => (string) ($postedPart['name'] ?? ''),
                 'description' => (string) ($postedPart['description'] ?? ''),
@@ -52,7 +54,7 @@ final class AgendaEditor
     {
         $agendaHasTimes = collect($this->parts)->contains(fn ($part) => filled(data_get($part, 'start_time')) || filled(data_get($part, 'end_time')));
 
-        return (bool) old('agenda_show_times', $agendaHasTimes ?: ($this->role->agenda_show_times ?? true)); // @phpstan-ignore argument.type (old() hands back any default it is given)
+        return (bool) $this->refused->input('agenda_show_times', $agendaHasTimes ?: ($this->role->agenda_show_times ?? true));
     }
 
     public function setup(): array

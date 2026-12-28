@@ -95,4 +95,16 @@ class ScheduleCustomLabelsMessageTest extends TestCase
         $this->assertStringContainsString('name="custom_labels[venue][value]"', $row);
         $this->assertStringContainsString(e($message), $row);
     }
+
+    public function test_an_ordinary_load_draws_the_words_that_are_stored(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent', ['custom_labels' => ['venue' => ['value' => 'The hall']]]);
+
+        $html = $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $role->subdomain]))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-label-key="venue"', $html);
+        $this->assertStringContainsString('value="The hall"', $html);
+        $this->assertStringNotContainsString('data-label-key="tickets"', $html);
+    }
 }

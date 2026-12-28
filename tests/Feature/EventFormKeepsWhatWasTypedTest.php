@@ -197,16 +197,29 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
         $part = EventPart::create(['event_id' => $event->id, 'name' => 'Stored part', 'start_time' => '19:00', 'sort_order' => 0]);
 
         $html = $this->refused($event, ['agenda_show_times' => '1', 'event_parts' => [
-            ['id' => $part->id, 'name' => 'Renamed part', 'start_time' => '19:30', 'end_time' => '', 'description' => ''],
+            ['id' => $part->id, 'name' => 'Renamed part', 'start_time' => '19:30', 'end_time' => '20:15', 'description' => ''],
             ['id' => '', 'name' => 'Typed and not saved', 'start_time' => '', 'end_time' => '', 'description' => 'Its description'],
         ]]);
 
         $parts = $this->pageData($html, 'eventParts');
         $this->assertSame(['Renamed part', 'Typed and not saved'], array_column($parts, 'name'));
+        $this->assertSame([(string) $part->id, ''], array_map(fn ($row) => (string) $row['id'], $parts), 'still the stored part');
         $this->assertSame('19:30', $parts[0]['start_time']);
+        $this->assertSame('20:15', $parts[0]['end_time']);
         $this->assertSame('Its description', $parts[1]['description']);
         // A part added next takes the key after them (App\View\Events\AgendaEditor::setup()).
         $this->assertSame(2, $this->pageData($html, 'agendaSetup')['uidStart']);
+    }
+
+    /** "Show times" switched off is what comes back, whatever times the parts still hold. */
+    public function test_an_agenda_with_its_times_switched_off_comes_back_switched_off(): void
+    {
+        $event = $this->createEvent($this->role);
+
+        $html = $this->refused($event, ['agenda_show_times' => '0', 'event_parts' => [['id' => '', 'name' => 'Doors', 'start_time' => '19:00', 'end_time' => '', 'description' => '']]]);
+
+        $this->assertStringContainsString('agendaShowTimes: false,', $html);
+        $this->assertSame(['Doors'], array_column($this->pageData($html, 'eventParts'), 'name'));
     }
 
     public function test_polls_come_back_as_they_were_being_edited(): void
@@ -357,6 +370,18 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
         $this->assertStringContainsString('sponsorFormOpen: true,', $html);
         $this->assertSame(['name' => 'Krusty Burger', 'url' => 'https://krusty.example.org', 'tier' => 'gold'], $this->seeded($html, '/^\s*sponsorForm: (\{.*\}),$/m'));
         $this->assertSame(__('messages.sponsor_needs_logo'), $this->seeded($html, '/^\s*sponsorsSetup: (\{.*\}),$/m')['problem']);
+    }
+
+    public function test_an_ordinary_load_shows_the_sponsors_that_are_stored(): void
+    {
+        $event = $this->createEvent($this->role, ['sponsor_mode' => 'custom', 'sponsor_logos' => json_encode([
+            ['name' => 'Duff', 'logo' => 'sponsor_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png', 'url' => null, 'tier' => 'gold'],
+        ])]);
+
+        $html = $this->actingAs($this->owner)->get($this->editUrl($event))->assertOk()->getContent();
+
+        $this->assertSame(['Duff'], array_column($this->seeded($html, '/^\s*eventSponsors: (\[.*\]),$/m'), 'name'));
+        $this->assertStringContainsString('sponsorFormOpen: false,', $html);
     }
 
     /** A page that came back from a refusal holds edits that are not saved, and says so. */

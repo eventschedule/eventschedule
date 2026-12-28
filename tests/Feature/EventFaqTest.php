@@ -351,6 +351,65 @@ class EventFaqTest extends TestCase
         $this->assertSame(__('messages.faq_question_needed'), $faq['items'][1]['err']);
     }
 
+    public function test_a_new_event_that_is_refused_keeps_its_questions(): void
+    {
+        [$owner, $role] = $this->ownEvent();
+        $form = route('event.create', ['subdomain' => $role->subdomain]);
+
+        $this->actingAs($owner)->from($form)->post(route('event.store', ['subdomain' => $role->subdomain]), [
+            'name' => '', 'faqs_submitted' => '1', 'faqs' => [['question' => 'Parking?', 'answer' => 'Lot B']],
+        ])->assertRedirect($form)->assertSessionHasErrors('name');
+
+        $faq = $this->faqIsland($this->actingAs($owner)->get($form)->assertOk()->getContent());
+        $this->assertSame([['Parking?', 'Lot B']], array_map(fn ($item) => [$item['q'], $item['a']], $faq['items']));
+    }
+
+    /** A page whose script never started posts no marker, and its row has nothing to open on. */
+    public function test_a_post_without_the_lists_marker_leaves_the_row_as_stored(): void
+    {
+        [$owner, $role, $event] = $this->ownEvent();
+        EventFaq::forceCreate(['event_id' => $event->id, 'question' => 'Refunds?', 'answer' => 'No.', 'anchor' => 'refunds', 'sort_order' => 0]);
+        $form = route('event.edit', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)]);
+
+        $this->from($form)->putUpdateEvent($owner, $role, $event, ['faqs' => [['question' => '', 'answer' => 'An answer to nothing']]])
+            ->assertSessionHasErrors('faqs.0.question');
+
+        $faq = $this->faqIsland($this->editPage($owner, $role, $event));
+        $this->assertSame(['Refunds?'], array_column($faq['items'], 'q'));
+        $this->assertFalse($faq['open']);
+    }
+
+    public function test_a_refusal_about_something_else_leaves_the_row_closed_and_keeps_the_tick(): void
+    {
+        [$owner, $role, $event] = $this->ownEvent();
+
+        $this->from(route('event.edit', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)]))
+            ->save($owner, $role, $event, [['question' => 'Parking?', 'answer' => 'Lot B', 'also' => '1'], ['question' => 'Refunds?', 'answer' => 'No', 'also' => '0']], ['name' => ''])
+            ->assertSessionHasErrors('name');
+
+        $faq = $this->faqIsland($this->editPage($owner, $role, $event));
+
+        $this->assertSame(['Parking?', 'Refunds?'], array_column($faq['items'], 'q'));
+        $this->assertSame([true, false], array_column($faq['items'], 'also'));
+        $this->assertFalse($faq['open'], 'nothing in the row is wrong');
+    }
+
+    public function test_an_answer_that_is_refused_says_so_beside_its_question(): void
+    {
+        [$owner, $role, $event] = $this->ownEvent();
+
+        $this->from(route('event.edit', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)]))
+            ->save($owner, $role, $event, [['question' => 'Parking?', 'answer' => str_repeat('a', EventFaq::ANSWER_MAX + 1)]])
+            ->assertSessionHasErrors('faqs.0.answer');
+        $said = session('errors')->getBag('default')->first('faqs.0.answer');
+
+        $faq = $this->faqIsland($this->editPage($owner, $role, $event));
+
+        $this->assertNotSame('', $said);
+        $this->assertSame($said, $faq['items'][0]['err']);
+        $this->assertTrue($faq['open']);
+    }
+
     public function test_a_duplicate_starts_with_the_questions_of_its_source(): void
     {
         [$owner, $role, $event] = $this->ownEvent();

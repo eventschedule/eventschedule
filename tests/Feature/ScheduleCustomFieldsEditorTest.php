@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Services\CustomFields\CustomFieldUtils;
+use App\View\RefusedPost;
 use App\View\Schedules\CustomFieldsEditor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -71,9 +72,33 @@ class ScheduleCustomFieldsEditorTest extends TestCase
         }
     }
 
+    public function test_a_refused_save_brings_the_fields_back_as_they_were_posted(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue', [
+            'plan_type' => 'enterprise', 'plan_expires' => now()->addYear()->format('Y-m-d'),
+            'event_custom_fields' => ['gear' => ['name' => 'Gear', 'type' => 'string', 'index' => 3], 'room' => ['name' => 'Room', 'type' => 'string', 'index' => 1]],
+        ]);
+        $edit = route('role.edit', ['subdomain' => $role->subdomain]);
+
+        $this->actingAs($owner)->from($edit)->put(route('role.update', ['subdomain' => $role->subdomain]), [
+            'name' => '', 'email' => $role->email, 'timezone' => $role->timezone, 'new_subdomain' => $role->subdomain,
+            'event_custom_fields_submitted' => '1',
+            'event_custom_fields' => ['gear' => ['name' => 'Typed over gear', 'type' => 'string', 'index' => 3], 'new_4' => ['name' => 'Typed and not saved', 'type' => 'string', 'index' => 5]],
+        ])->assertRedirect($edit)->assertSessionHasErrors('name');
+        $html = $this->actingAs($owner)->get($edit)->assertOk()->getContent();
+
+        $this->assertStringContainsString('Typed over gear', $html);
+        $this->assertStringContainsString('Typed and not saved', $html);
+        $this->assertStringNotContainsString('name="event_custom_fields[room][name]"', $html, 'the one removed on the page stays removed');
+        $setup = $this->setupOf($html);
+        $this->assertSame(5, $setup['eventCustomFieldCounter'], 'past the key the refused page had given out');
+        $this->assertSame([3, 5], $setup['usedEventFieldIndices']);
+    }
+
     public function test_a_schedule_with_no_fields_numbers_from_the_start(): void
     {
-        $setup = (new CustomFieldsEditor(new Role(['language_code' => 'es']), 'Name (English)'))->setup();
+        $setup = (new CustomFieldsEditor(new Role(['language_code' => 'es']), 'Name (English)', new RefusedPost))->setup();
 
         $this->assertSame(0, $setup['eventCustomFieldCounter']);
         $this->assertSame([], $setup['usedEventFieldIndices']);

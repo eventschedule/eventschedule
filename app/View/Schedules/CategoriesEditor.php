@@ -4,6 +4,7 @@ namespace App\View\Schedules;
 
 use App\Models\Role;
 use App\Services\Schedules\ScheduleCategories;
+use App\View\RefusedPost;
 
 /**
  * What the schedule form's Categories row starts from (resources/js/pages/role-edit/categories.js):
@@ -17,7 +18,7 @@ final class CategoriesEditor
     /**
      * @param  array<int|string, int>  $eventCounts  events per category id (EditSchedulePage)
      */
-    public function __construct(private Role $role, private array $eventCounts, private bool $secondName) {}
+    public function __construct(private Role $role, private array $eventCounts, private bool $secondName, private RefusedPost $refused) {}
 
     /**
      * The rows, by name in the alphabet.
@@ -94,11 +95,11 @@ final class CategoriesEditor
      */
     private function posted(): ?array
     {
-        if (! session()->hasOldInput('event_categories_submitted')) {
+        if (! $this->refused->has('event_categories_submitted')) {
             return null;
         }
 
-        return collect((array) old('event_categories', []))
+        return collect((array) $this->refused->input('event_categories', []))
             // A row whose name is not text (a hand-made post, which the save refused) is left out.
             ->filter(fn ($row) => is_array($row) && is_numeric($row['id'] ?? null) && is_scalar($row['name'] ?? '') && is_scalar($row['name_en'] ?? ''))
             ->map(fn ($row) => [

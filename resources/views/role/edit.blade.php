@@ -2992,7 +2992,7 @@
                         <input type="hidden" name="event_custom_fields_submitted" value="1">
                         <div id="event-custom-fields-container">
                             @php
-                                $customFields = new \App\View\Schedules\CustomFieldsEditor($role, $secondNameLabel);
+                                $customFields = new \App\View\Schedules\CustomFieldsEditor($role, $secondNameLabel, $refusedPost);
                                 $eventCustomFields = $customFields->fields();
                                 $customFieldRegexPresets = $customFields->regexPresets();
                             @endphp
@@ -3210,7 +3210,7 @@
 
                             @php
                                 // The rows, the twelve for Reset and their events: CategoriesEditor's.
-                                $categories = new \App\View\Schedules\CategoriesEditor($role, $event_category_counts ?? [], $subscheduleSecondName);
+                                $categories = new \App\View\Schedules\CategoriesEditor($role, $event_category_counts ?? [], $subscheduleSecondName, $refusedPost);
                             @endphp
 
                             {{-- One line for each, as the sub-schedules are: its name, the name in the second
@@ -3286,7 +3286,7 @@
                         <div id="customize-tab-custom-labels" class="event-subrow-body customize-tab-content" hidden>
                         @if ($role->isPro())
                         <input type="hidden" name="custom_labels_submitted" value="1">
-                        @php $customLabels = new \App\View\Schedules\CustomLabelsEditor($role, $secondNameLabel); @endphp
+                        @php $customLabels = new \App\View\Schedules\CustomLabelsEditor($role, $secondNameLabel, $refusedPost); @endphp
                         <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
                             {{ __('messages.custom_labels_help') }}
                             {{ __('messages.custom_labels_example', ['label' => __('messages.buy_tickets')]) }}
@@ -3754,7 +3754,7 @@
                              every value reaches it through the JSON blob, never as markup. A schedule not
                              yet saved has no events to start, so the row waits for one. --}}
                         @php
-                            $presetEditor = \App\Services\Ticketing\TicketPresets::scheduleEditorState($role, auth()->user());
+                            $presetEditor = (new \App\View\Schedules\TicketPresetsEditor($role, auth()->user(), $refusedPost))->state();
                             $presetEditorJson = json_encode($presetEditor, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                             $presetTeamOn = \App\Services\Ticketing\TicketPresets::teamUsesPresets($role);
                             $presetSummary = collect($presetEditor['presets'])->map(fn ($p) => ($p['name'] !== '' ? $p['name'] : ($p['label'] ?? '')).(! empty($p['is_default']) ? ' ('.__('messages.ticket_preset_default').')' : ''))->implode(', ');
@@ -5609,12 +5609,12 @@ window.RoleEditConfig = {
     calendarsSetup: @json((new \App\View\Schedules\CalendarsEditor($role, auth()->user(), $userCalendarId ?? null, $userMicrosoftCalendarId ?? null))->setup()),
     get emailFailing() { return @json((new \App\Services\Schedules\ScheduleMailServer($role))->isEmailSettingsFailureActive()); },
     summariesSetup: @json((new \App\View\Schedules\SummariesEditor($role, auth()->user(), $galleryEditor))->setup()),
-    customFieldsSetup: @json((new \App\View\Schedules\CustomFieldsEditor($role, $secondNameLabel))->setup()),
+    customFieldsSetup: @json((new \App\View\Schedules\CustomFieldsEditor($role, $secondNameLabel, $refusedPost))->setup()),
     sponsorsSetup: @json((new \App\View\Schedules\SponsorsEditor($role))->setup()),
     translationSetup: @json((new \App\View\Schedules\TranslationEditor($role))->setup()),
     mergeVenueSetup: @json((new \App\View\Schedules\MergeVenueEditor($role, $mergeCandidates ?? null))->setup()),
 @if ($role->isPro())
-    customLabelsSetup: @json((new \App\View\Schedules\CustomLabelsEditor($role, $secondNameLabel))->setup()),
+    customLabelsSetup: @json((new \App\View\Schedules\CustomLabelsEditor($role, $secondNameLabel, $refusedPost))->setup()),
 @endif
     categoriesSetup: @json($categories->setup()),
     defaultCategorySetup: @json($defaultCategoryEditor->setup()),

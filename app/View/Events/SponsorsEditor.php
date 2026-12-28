@@ -4,6 +4,7 @@ namespace App\View\Events;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\View\RefusedPost;
 use App\View\Schedules\ScheduleLook;
 
 /**
@@ -23,10 +24,11 @@ final class SponsorsEditor
     public function __construct(
         private Event $event,
         private Role $role,
+        RefusedPost $refused,
     ) {
         $this->rows = $this->stored();
-        if (session()->hasOldInput('existing_event_sponsors')) {
-            $this->takeWhatWasTyped();
+        if ($refused->has('existing_event_sponsors')) {
+            $this->takeWhatWasTyped($refused);
         }
     }
 
@@ -108,10 +110,10 @@ final class SponsorsEditor
         })->values()->toArray();
     }
 
-    private function takeWhatWasTyped(): void
+    private function takeWhatWasTyped(RefusedPost $refused): void
     {
         $storedSponsors = collect($this->rows)->keyBy('logo');
-        $this->rows = collect(json_decode(old('existing_event_sponsors') ?: '[]', true) ?: [])
+        $this->rows = collect(json_decode($refused->input('existing_event_sponsors') ?: '[]', true) ?: [])
             ->map(fn ($s) => isset($s['logo']) && $storedSponsors->has($s['logo']) // @phpstan-ignore argument.unresolvableType (PHPStan cannot resolve the callback's row type)
                 ? array_merge($storedSponsors->get($s['logo']), ['name' => (string) ($s['name'] ?? ''), 'url' => $s['url'] ?? null, 'tier' => (string) ($s['tier'] ?? '')])
                 : null)
@@ -119,7 +121,7 @@ final class SponsorsEditor
 
         // What was posted as an upload. One that is stored comes back under the logo it has, with
         // what was typed; a new one cannot come back without its file, so its form opens on it.
-        foreach ((array) (json_decode(old('pending_event_sponsors') ?: '[]', true) ?: []) as $pending) {
+        foreach ((array) (json_decode($refused->input('pending_event_sponsors') ?: '[]', true) ?: []) as $pending) {
             $pending = (array) $pending;
             $typedSponsor = ['name' => (string) ($pending['name'] ?? ''), 'url' => ($pending['url'] ?? '') ?: null, 'tier' => (string) ($pending['tier'] ?? '')];
             if (! empty($pending['logo']) && $storedSponsors->has($pending['logo'])) {

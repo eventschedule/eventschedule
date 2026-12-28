@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Events\Faq\FaqPropagation;
 use App\Utils\UrlUtils;
+use App\View\RefusedPost;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -33,6 +34,7 @@ final class FaqEditor
         private User $user,
         private Role $role,
         private Event $event,
+        private RefusedPost $refused,
         private bool $isFirstEventRun = false,
     ) {}
 
@@ -43,15 +45,16 @@ final class FaqEditor
     {
         $stored = $this->event->exists ? $this->event->faqs()->get() : collect();
         $byId = $stored->keyBy('id');
-        $errors = session('errors')?->getBag('default');
+        $errors = $this->refused->errors();
+        $refused = (bool) $this->refused->input('faqs_submitted');
 
-        if (old('faqs_submitted')) {
-            $items = collect((array) old('faqs', []))->filter(fn ($row) => is_array($row))->values()->map(fn ($row, $i) => $this->item(
+        if ($refused) {
+            $items = collect((array) $this->refused->input('faqs', []))->filter(fn ($row) => is_array($row))->values()->map(fn ($row, $i) => $this->item(
                 $byId->get((int) ($row['id'] ?? 0)),
                 is_scalar($row['question'] ?? null) ? (string) $row['question'] : '',
                 is_scalar($row['answer'] ?? null) ? (string) $row['answer'] : '',
                 (bool) ($row['also'] ?? false),
-                $errors?->first("faqs.{$i}.question") ?: $errors?->first("faqs.{$i}.answer") ?: '',
+                $errors->first("faqs.{$i}.question") ?: $errors->first("faqs.{$i}.answer") ?: '',
             ));
         } elseif ($stored->isNotEmpty()) {
             $items = $stored->map(fn (EventFaq $faq) => $this->item($faq, $faq->question, (string) $faq->answer));
@@ -66,7 +69,7 @@ final class FaqEditor
             'savedIds' => $stored->pluck('id')->all(),
             'hasSaved' => $stored->isNotEmpty(),
             'hasAnswered' => $stored->contains(fn (EventFaq $faq) => $faq->isAnswered()),
-            'open' => (bool) old('faqs_submitted') && $errors && collect($errors->keys())->contains(fn ($key) => str_starts_with($key, 'faqs')),
+            'open' => $refused && collect($errors->keys())->contains(fn ($key) => str_starts_with($key, 'faqs')),
             'alsoOn' => collect($shared)->map(fn (Collection $events) => $this->names($events))->all(),
             'source' => $this->latestSource(),
             'starters' => $this->starters(),

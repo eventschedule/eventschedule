@@ -596,7 +596,7 @@
   $ownMemberKey = \App\Utils\UrlUtils::encodeId($role->id);
   $performersOffered = ! $addingPerformersOff
       || collect($lineupEditor->rows())->contains(fn ($member) => (string) ($member['id'] ?? '') !== $ownMemberKey);
-  $agendaEditor = new \App\View\Events\AgendaEditor($event, $role, $subdomain, $clonedParts ?? []);
+  $agendaEditor = new \App\View\Events\AgendaEditor($event, $role, $subdomain, $refusedPost, $clonedParts ?? []);
   $ticketExtrasEditor = new \App\View\Events\TicketExtrasEditor($event->exists ? $event->getGuestUrl($subdomain) : '');
   $ticketRulesEditor = new \App\View\Events\TicketRulesEditor($role, $errors);
   // The venue's seating plans, read only where the Tickets tab draws its own rows (someone shown the
@@ -4655,7 +4655,7 @@
      what the inline code read. A module is deferred, so this runs before it wherever it sits. --}}
 @php
     $pollsEditor = new \App\View\Events\PollsEditor($event, $subdomain);
-    $sponsorsEditor = new \App\View\Events\SponsorsEditor($event, $role);
+    $sponsorsEditor = new \App\View\Events\SponsorsEditor($event, $role, $refusedPost);
 @endphp
 <script {!! nonce_attr() !!}>
   window.EventEditConfig = {

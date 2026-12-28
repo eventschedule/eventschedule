@@ -28,6 +28,7 @@ use App\Services\Schedules\ScheduleAddress;
 use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\VendorMaps\VendorMapKinds;
+use App\Support\RefusedPosts;
 use App\Utils\UrlUtils;
 use App\View\Schedules\EditSchedulePage;
 use App\View\Schedules\NewSchedulePage;
@@ -277,7 +278,8 @@ class RoleController extends Controller
 
         $role = Role::with('groups')->subdomain($subdomain)->firstOrFail();
 
-        return view('role/edit', $page->load(auth()->user(), $role));
+        // What a refused save had posted: the page's rows are drawn from it again.
+        return view('role/edit', $page->load(auth()->user(), $role) + ['refusedPost' => RefusedPosts::read()]);
     }
 
     public function update(RoleUpdateRequest $request, $subdomain, UpdateSchedule $updateSchedule): RedirectResponse

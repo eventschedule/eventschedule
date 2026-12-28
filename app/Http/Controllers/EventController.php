@@ -24,6 +24,7 @@ use App\Services\Media\WaitingImage;
 use App\Services\Schedules\SchedulePlan;
 use App\Services\Ticketing\EventSelling;
 use App\Services\Ticketing\TicketPresets;
+use App\Support\RefusedPosts;
 use App\Utils\UrlUtils;
 use App\View\Events\ChangeNoticePreview;
 use App\View\Events\EventFormPage;
@@ -133,7 +134,7 @@ class EventController extends Controller
         // An agenda or a flyer from a free tool's "Publish as a live event" (ToolHandoff): read, never
         // stored, so a refresh or a refused save opens it again. A copy in progress comes first.
         $handoff = $clonedData ? null : ToolHandoff::forForm($request->query());
-        $page = (new EventFormPage)->forNew($user, $role, $subdomain, $clonedData, session('pending_request'), $request->date, $handoff);
+        $page = (new EventFormPage)->forNew($user, $role, $subdomain, $clonedData, session('pending_request'), $request->date, RefusedPosts::read(), $handoff);
 
         if ($clonedData) {
             // Clear cloned data from session
@@ -312,7 +313,7 @@ class EventController extends Controller
             return redirect()->back()->with('error', __('messages.email_not_verified'));
         }
 
-        return view('event/edit', (new EventFormPage)->forOpen($user, $role, $effectiveRole, $event, $subdomain, $this->monthOnScreen($request)));
+        return view('event/edit', (new EventFormPage)->forOpen($user, $role, $effectiveRole, $event, $subdomain, $this->monthOnScreen($request), RefusedPosts::read()));
     }
 
     public function update(EventUpdateRequest $request, SaveEvent $saveEvent, SaveEventFormExtras $saveExtras, $subdomain, $hash)

@@ -167,6 +167,12 @@ class TicketPresetScheduleTest extends TestCase
         $this->assertSame([$a->encodeId(), $b->encodeId()], $props['seen']);
         $this->assertSame($a->encodeId(), $props['defaultSeenId']);
 
+        // B is still the stored B under what was typed, and only the row with the problem opens.
+        $this->assertSame(['B', 'C'], array_column($props['presets'], 'name'));
+        $this->assertSame([false, true], array_column($props['presets'], 'failed'));
+        $this->assertSame(0, $props['presets'][0]['uses']);
+        $this->assertArrayNotHasKey('uses', $props['presets'][1]);
+
         // C's price typed, and saved as the page would post it.
         $this->save($owner, $venue, ['ticket_presets_submitted' => 1, 'ticket_presets_seen' => $props['seen'], 'ticket_presets_default_seen' => $props['defaultSeenId'], 'ticket_presets' => [
             $this->row(['id' => $b->encodeId(), 'name' => 'B', 'is_default' => 1, 'tickets' => [['src' => '0', 'type' => 'Entry', 'price' => '9']]]),
@@ -175,6 +181,43 @@ class TicketPresetScheduleTest extends TestCase
 
         $this->assertNull($a->fresh(), 'removed on the page, so removed by the save');
         $this->assertTrue($b->fresh()->is_default, 'and the default is the one the page chose');
+    }
+
+    /** An owner who already sells does not type it again: the first preset starts from the newest event. */
+    public function test_a_first_preset_starts_from_the_newest_events_tickets(): void
+    {
+        $owner = $this->createOwner();
+        $venue = $this->createRole($owner, 'venue', ['country_code' => 'us']);
+        $this->assertSame('USD', $this->editorProps($owner, $venue)['defaults']['currency_code'], "the country's, with nothing sold yet");
+        $this->assertNull($this->editorProps($owner, $venue)['copyFrom']);
+
+        $sold = $this->createEvent($venue, ['name' => 'Gala', 'creator_role_id' => $venue->id, 'tickets_enabled' => true, 'ticket_currency_code' => 'EUR', 'payment_method' => 'cash', 'payment_instructions' => 'At the door']);
+        $this->createTicket($sold, ['type' => 'Entry', 'price' => 12, 'quantity' => 40]);
+        $props = $this->editorProps($owner, $venue);
+        $this->assertSame('EUR', $props['defaults']['currency_code']);
+        $this->assertSame(['tickets', 'EUR', 'cash', 'At the door', UrlUtils::encodeId($sold->id)], [$props['copyFrom']['kind'], $props['copyFrom']['currency_code'], $props['copyFrom']['payment_method'], $props['copyFrom']['payment_instructions'], $props['copyFrom']['copy_event']]);
+        $this->assertEquals([['type' => 'Entry', 'price' => 12, 'quantity' => 40]], $props['copyFrom']['tickets']);
+        $this->assertStringContainsString('Gala', $props['copyFrom']['copied_note']);
+
+        // A newer event that neither sells nor registers is nothing to start from.
+        $this->createEvent($venue, ['creator_role_id' => $venue->id, 'tickets_enabled' => false, 'rsvp_enabled' => false]);
+        $this->assertNull($this->editorProps($owner, $venue)['copyFrom']);
+    }
+
+    public function test_a_preset_says_how_many_coming_events_use_it(): void
+    {
+        $owner = $this->createOwner();
+        $venue = $this->createRole($owner, 'venue');
+        $preset = TicketPreset::create(['role_id' => $venue->id, 'name' => 'Regular', 'kind' => 'tickets', 'is_default' => true, 'settings' => ['tickets' => [['price' => 5]]]]);
+        foreach ([now()->addDays(3), now()->addDays(4), now()->subDays(4)] as $at) {
+            $event = $this->createEvent($venue, ['creator_role_id' => $venue->id, 'tickets_enabled' => true, 'starts_at' => $at->format('Y-m-d H:i:s')]);
+            $event->forceFill(['ticket_preset_id' => $preset->id])->saveQuietly();
+        }
+
+        $props = $this->editorProps($owner, $venue);
+        $this->assertSame(2, $props['presets'][0]['uses']);
+        $this->assertSame(trans_choice('messages.ticket_preset_uses', 2, ['count' => 2, 'preset' => 'Regular']), $props['presets'][0]['uses_text']);
+        $this->assertNull($props['copyFrom'], 'the first one only');
     }
 
     public function test_a_page_that_showed_no_presets_removes_none(): void

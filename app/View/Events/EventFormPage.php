@@ -22,6 +22,7 @@ use App\Services\Ticketing\TicketPresets;
 use App\Services\Venues\VenueUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
+use App\View\RefusedPost;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -40,7 +41,7 @@ final class EventFormPage
      * @param  mixed  $date  the day pressed on the calendar (the address's `date`)
      * @param  array|null  $handoff  an agenda or a flyer from a free tool (ToolHandoff::forForm()), never with a copy
      */
-    public function forNew(User $user, Role $role, $subdomain, ?array $clonedData, $pendingRequest, $date, ?array $handoff = null): array
+    public function forNew(User $user, Role $role, $subdomain, ?array $clonedData, $pendingRequest, $date, RefusedPost $refused, ?array $handoff = null): array
     {
         $venue = $role->isVenue() ? $role : null;
 
@@ -133,7 +134,8 @@ final class EventFormPage
             'addingPerformersOff' => $addingPerformersOff,
             'clonedParts' => $clonedParts,
             // The FAQ row (event/partials/faq-editor): a copy's questions, or none.
-            'faqEditor' => (new FaqEditor($user, $role, $event, $isFirstEventRun))->state($clonedData['faqs'] ?? null),
+            'refusedPost' => $refused,
+            'faqEditor' => (new FaqEditor($user, $role, $event, $refused, $isFirstEventRun))->state($clonedData['faqs'] ?? null),
             'clonedFlyerImage' => $clonedFlyerImage,
             'clonedFlyerImageUrl' => $clonedFlyerImageUrl,
             'polls' => collect(),
@@ -347,7 +349,7 @@ final class EventFormPage
      *
      * @param  array  $onScreen  the calendar month the Edit link was pressed on (monthOnScreen())
      */
-    public function forOpen(User $user, Role $role, Role $effectiveRole, Event $event, $subdomain, array $onScreen): array
+    public function forOpen(User $user, Role $role, Role $effectiveRole, Event $event, $subdomain, array $onScreen, RefusedPost $refused): array
     {
         if ($event->tickets->count() == 0) {
             $event->tickets = collect([new Ticket]); // @phpstan-ignore assign.propertyReadOnly (an attribute laid over the relation for the form, never saved)
@@ -420,7 +422,8 @@ final class EventFormPage
             'scheduleHasEmailSettings' => EventChangeNotifier::canMailBuyers($event),
             'attendeesNotifiedAt' => optional($event->attendees_notified_at)->toIso8601String(),
             // The FAQ row (event/partials/faq-editor); a booking has none.
-            'faqEditor' => $event->isAppointment() ? null : (new FaqEditor($user, $role, $event))->state(),
+            'refusedPost' => $refused,
+            'faqEditor' => $event->isAppointment() ? null : (new FaqEditor($user, $role, $event, $refused))->state(),
         ];
     }
 
