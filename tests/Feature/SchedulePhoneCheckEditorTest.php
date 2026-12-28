@@ -3,13 +3,15 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
  * What the schedule form's check of its phone number starts from: `phoneCheckSetup` (App\View\Schedules\PhoneCheckEditor)
  * in the island, read by resources/js/pages/role-edit/phone-check.js and by nothing else. A code is asked for and
- * typed back in a browser by ScheduleFormShellJourneyTest.
+ * typed back in a browser by ScheduleFormShellJourneyTest, on markup that test puts in the page itself, because only a
+ * hosted install draws the check: what a hosted page draws is held here.
  */
 class SchedulePhoneCheckEditorTest extends TestCase
 {
@@ -38,5 +40,34 @@ class SchedulePhoneCheckEditorTest extends TestCase
         $loose = '(phoneSendCodeUrl|phoneVerifyCodeUrl|csrfToken|t)';
         $this->assertDoesNotMatchRegularExpression('/RoleEditConfig\.'.$loose.'\b/', file_get_contents(resource_path('js/pages/role-edit.js')));
         $this->assertDoesNotMatchRegularExpression('/^\s*(get )?'.$loose.'\b/m', $island);
+    }
+
+    /** The module looks its parts up by id, and a part that is not found is a button that does nothing or throws. */
+    public function test_a_hosted_page_draws_every_part_the_module_looks_up(): void
+    {
+        config([
+            'app.hosted' => true,
+            'services.twilio.sid' => 'AC-test',
+            'services.twilio.token' => 'test',
+            'services.twilio.from' => '+15005550006',
+        ]);
+        Http::preventStrayRequests();
+
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue', ['phone' => '+14155552671']);
+        $this->assertNull($role->phone_verified_at);
+
+        preg_match_all("/getElementById\('([^']+)'\)/", file_get_contents(resource_path('js/pages/role-edit/phone-check.js')), $looked);
+        $ids = array_values(array_unique($looked[1]));
+        $this->assertCount(6, $ids, 'the module looks up: '.implode(', ', $ids));
+
+        $page = fn (): string => $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $role->subdomain]))->assertOk()->getContent();
+        $drawn = fn (string $html): array => array_values(array_filter($ids, fn ($id) => substr_count($html, ' id="'.$id.'"') === 1));
+
+        $this->assertSame($ids, $drawn($page()));
+
+        // A verified number has nothing to check, and the module finds nothing to wire.
+        $role->forceFill(['phone_verified_at' => now()])->save();
+        $this->assertSame([], $drawn($page()));
     }
 }
