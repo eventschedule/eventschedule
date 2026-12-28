@@ -68,6 +68,32 @@ class HelpLinkTest extends TestCase
         }
     }
 
+    public static function flatPages(): array
+    {
+        return [
+            'importing attendees' => ['sales/import', '/docs/tickets#importing-attendees'],
+            'the audit log' => ['admin/audit-log', '/docs/selfhost/admin#system-audit-log'],
+            'a schedule\'s plan' => ['admin/schedules/1/edit', '/docs/selfhost/admin#manage-plans'],
+            'the platform\'s newsletter' => ['admin/newsletters/abc/edit', '/docs/selfhost/admin#manage-newsletters'],
+            'its segment' => ['admin/newsletter-segments/abc/edit', '/docs/selfhost/admin#manage-newsletters'],
+            'its template' => ['admin/newsletter-templates/abc/edit', '/docs/selfhost/admin#manage-newsletters'],
+            'a blog post' => ['admin/blog/1/edit', '/docs/selfhost/admin#manage-blog'],
+        ];
+    }
+
+    /**
+     * Their addresses end as a schedule's pages do (/edit, /import, /audit-log), and until 2026-12
+     * Help opened the guide of the schedule's page on each.
+     */
+    #[DataProvider('flatPages')]
+    public function test_a_page_under_no_schedule_is_not_taken_for_a_schedules(string $path, string $doc): void
+    {
+        $this->open($path);
+
+        $this->assertSame(marketing_url($doc), $this->url());
+        $this->assertSame([], $this->anchors());
+    }
+
     /** A page that names its own part of the guide: that, and nothing the address would add. */
     public function test_a_page_that_names_its_guide_is_followed(): void
     {

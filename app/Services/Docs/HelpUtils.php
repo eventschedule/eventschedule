@@ -5,8 +5,6 @@ namespace App\Services\Docs;
 class HelpUtils
 {
     private static array $mappings = [
-        // Newsletter routes (flat, must be checked before {subdomain}/* patterns
-        // because {subdomain} resolves to * on flat routes and */edit would match newsletters/{hash}/edit)
         // The builder and a sent newsletter's statistics, ahead of the list they hang from.
         'newsletters/create' => '/docs/newsletters#newsletter-builder',
         'newsletters/*/edit' => '/docs/newsletters#newsletter-builder',
@@ -14,11 +12,8 @@ class HelpUtils
         'newsletters*' => '/docs/newsletters',
         'newsletter-segments*' => '/docs/newsletters#managing-segments',
         'newsletter-import*' => '/docs/newsletters#importing-emails',
-        // Without this the template editor (newsletter-templates/{hash}/edit) fell through to
-        // {subdomain}/edit below and Help opened the Creating Schedules guide.
         'newsletter-templates*' => '/docs/newsletters#saved-templates',
-        // A boost partner's pages, ahead of {subdomain}/requests and {subdomain}/edit below: on a
-        // flat route {subdomain} is *, which matched boost/requests and boost/{hash}/edit.
+        // A boost partner's pages, ahead of boost* below.
         'boost/requests*' => '/docs/boost#partners-requests',
         'boost/campaigns*' => '/docs/boost#partners-campaigns',
         'boost/statements*' => '/docs/boost#partners-campaigns',
@@ -255,9 +250,7 @@ class HelpUtils
         '{subdomain}/seating/box-office/*' => '/docs/allocated-seating#box-office',
         '{subdomain}/requests' => '/docs/managing-schedules#requests',
         '{subdomain}/calendar-review' => '/docs/creating-schedules#calendar-review',
-        // The platform admin's list of every feed. Before the schedule's own feed pages: on a
-        // page with no schedule in its address `{subdomain}/feeds` reads as `*/feeds`, which
-        // is this page too, and the first match wins.
+        // The platform admin's list of every feed.
         'admin/feeds*' => '/docs/selfhost/admin#manage-feeds',
         '{subdomain}/feeds' => '/docs/managing-schedules#feeds',
         '{subdomain}/feeds/add' => '/docs/managing-schedules#feeds-add',
@@ -294,12 +287,7 @@ class HelpUtils
                 'graphic-pane-link' => '/docs/event-graphics#public-link',
             ],
         ],
-        // Explicit rather than load-bearing: '{subdomain}/merge-venues*' above already matches
-        // this page, because resolvePattern() substitutes '*' for {subdomain} when there is no
-        // route parameter. Kept so the mapping survives if that fallback ever tightens, and so
-        // the page is not silently relying on it.
         'following/merge-venues*' => '/docs/creating-schedules#merge',
-        // Load-bearing, unlike the line above: no {subdomain} pattern reaches this path.
         'following/merge-participants*' => '/docs/creating-schedules#merge-participants',
         'following' => '/docs/sharing#followers',
         // The tickets the signed-in person HOLDS (TicketHolderController::tickets), not the organizer's
@@ -321,7 +309,7 @@ class HelpUtils
                 'tab-gift-cards' => '/docs/gift-cards#managing',
             ],
         ],
-        'sales.import' => '/docs/tickets#importing-attendees',
+        'sales/import' => '/docs/tickets#importing-attendees',
         // The signed-in dashboard.
         'dashboard' => '/docs/getting-started#dashboard',
         // Realtime is the second tab here: a schedule owner's own live view (not the live part of
@@ -409,8 +397,7 @@ class HelpUtils
         }
 
         foreach (self::$mappings as $pattern => $value) {
-            $requestPattern = self::resolvePattern($pattern);
-            if (request()->is($requestPattern)) {
+            if (self::isPage($pattern)) {
                 $docPath = is_array($value) ? $value['doc'] : $value;
 
                 return marketing_url($docPath);
@@ -427,8 +414,7 @@ class HelpUtils
         }
 
         foreach (self::$mappings as $pattern => $value) {
-            $requestPattern = self::resolvePattern($pattern);
-            if (request()->is($requestPattern)) {
+            if (self::isPage($pattern)) {
                 if (is_array($value) && ! empty($value['anchors'])) {
                     $map = [];
                     foreach ($value['anchors'] as $sectionId => $docPath) {
@@ -446,14 +432,18 @@ class HelpUtils
         return [];
     }
 
-    private static function resolvePattern(string $pattern): string
+    /**
+     * Whether the page is the one a pattern names. {subdomain} is the schedule the page's address
+     * is under; a page under none is no schedule's page, however its address ends (/edit, /import).
+     */
+    private static function isPage(string $pattern): bool
     {
         if (str_contains($pattern, '{subdomain}')) {
-            $subdomain = request()->route('subdomain') ?? request()->subdomain ?? '*';
+            $subdomain = request()->route('subdomain');
 
-            return str_replace('{subdomain}', $subdomain, $pattern);
+            return $subdomain !== null && request()->is(str_replace('{subdomain}', $subdomain, $pattern));
         }
 
-        return $pattern;
+        return request()->is($pattern);
     }
 }
