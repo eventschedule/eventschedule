@@ -125,6 +125,17 @@ class ApiEventExternalIdTest extends TestCase
         $this->create($role, $key, ['name' => 'Fits', 'external_id' => str_repeat('x', 255)])->assertCreated();
 
         $this->assertSame(1, Event::count());
+
+        // Letters, not bytes; and a number with a fraction is its digits too.
+        $this->create($role, $key, ['name' => 'Accents', 'external_id' => str_repeat('é', 255)])->assertCreated();
+        $this->create($role, $key, ['name' => 'Fraction', 'external_id' => 12.5])->assertCreated()->assertJsonPath('data.external_id', '12.5');
+
+        // An update refuses the same, and keeps the id the event has.
+        $event = Event::where('external_id', '12.5')->sole();
+        $this->putJson('/api/events/'.UrlUtils::encodeId($event->id), ['external_id' => ['a']], $key)
+            ->assertStatus(422)
+            ->assertExactJson(['error' => 'Validation failed', 'errors' => ['external_id' => ['The external_id must be text of at most 255 characters.']]]);
+        $this->assertSame('12.5', $event->fresh()->external_id);
     }
 
     public function test_the_same_id_again_is_a_conflict_that_names_the_event_and_makes_nothing(): void
@@ -206,6 +217,35 @@ class ApiEventExternalIdTest extends TestCase
 
         $this->assertTrue($taken, 'the insert never ran');
         $response->assertStatus(409)->assertJsonPath('error', 'An event with this external_id already exists on this schedule.');
+        $this->assertSame(1, Event::count());
+    }
+
+    /** Taken past the lock, and let go of again before the request can look at who took it. */
+    public function test_an_id_that_was_taken_and_is_free_again_is_a_conflict_that_names_no_event(): void
+    {
+        [, $role, $key] = $this->schedule();
+        $other = $this->createEvent($role, ['creator_role_id' => $role->id]);
+        $hold = fn (?string $id) => DB::table('events')->where('id', $other->id)->update(['external_id' => $id]);
+
+        $step = 'before';
+        Event::creating(function (Event $event) use (&$step, $hold) {
+            if ($step === 'before' && $event->external_id === 'brief') {
+                $step = 'taken';
+                $hold('brief');
+            }
+        });
+        DB::connection()->beforeExecuting(function (string $query) use (&$step, $hold) {
+            if ($step === 'taken' && str_starts_with($query, 'select') && str_contains($query, '`external_id` = ?')) {
+                $step = 'let go';
+                $hold(null);
+            }
+        });
+
+        $this->create($role, $key, ['external_id' => 'brief'])
+            ->assertStatus(409)
+            ->assertExactJson(['error' => 'An event with this external_id already exists on this schedule.']);
+
+        $this->assertSame('let go', $step);
         $this->assertSame(1, Event::count());
     }
 
