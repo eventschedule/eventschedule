@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
 use App\Actions\Schedules\AutoCurateEvent;
+use App\Http\Sessions\ImportRunSession;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\Imports\EventbriteService;
-use App\Services\Imports\ImportRun;
 use App\Services\Schedules\ScheduleCategories;
 use App\Utils\MarkdownUtils;
 use App\Utils\UrlUtils;
@@ -31,7 +31,7 @@ class EventbriteController extends Controller
             abort(403, __('messages.not_authorized'));
         }
 
-        ImportRun::begin($role);
+        ImportRunSession::begin($role);
 
         return view('event.import-eventbrite', [
             'role' => $role,
@@ -203,7 +203,7 @@ class EventbriteController extends Controller
             $event = $this->saveEvent->handle(SaveEventInput::fromRequest(
                 $role, $eventRequest, null, false,
                 importSource: Event::IMPORT_EVENTBRITE,
-                importBatch: ImportRun::batch($role),
+                importBatch: ImportRunSession::batch($role),
             ))->event;
 
             // Store downloaded image

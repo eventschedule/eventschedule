@@ -13,6 +13,7 @@ use App\Exceptions\LinkImportException;
 use App\Http\Requests\Concerns\ValidatesCouponDiscount;
 use App\Http\Requests\EventParseRequest;
 use App\Http\Requests\EventPartsSaveRequest;
+use App\Http\Sessions\ImportRunSession;
 use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\Role;
@@ -21,7 +22,6 @@ use App\Services\Ai\AiImageIssuance;
 use App\Services\Ai\EventParser;
 use App\Services\Events\EventUrls;
 use App\Services\Events\PerformerAdding;
-use App\Services\Imports\ImportRun;
 use App\Services\Imports\LinkImportService;
 use App\Services\Media\ImageUtils;
 use App\Services\Schedules\ScheduleAccess;
@@ -139,14 +139,14 @@ class EventImportController extends Controller
 
         // A run left with events in it (the page was left without going through "done") is
         // closed here, so it can be undone, and this visit starts a batch of its own.
-        $open = ImportRun::batch($role);
+        $open = ImportRunSession::batch($role);
         if ($open && $this->importedEvents($role, $request->user(), $open)->exists()) {
-            ImportRun::finish($role);
+            ImportRunSession::finish($role);
         }
-        $last = ImportRun::last($role);
+        $last = ImportRunSession::last($role);
 
         // The events saved from this visit share a batch (events.import_batch).
-        ImportRun::begin($role);
+        ImportRunSession::begin($role);
 
         return view('event.admin-import', [
             'lastImportCount' => $last ? $this->importedEvents($role, $request->user(), $last)->count() : 0,
@@ -181,14 +181,14 @@ class EventImportController extends Controller
         // Only a sitting that added something is an import to announce. With nothing added the
         // one before it stays exactly as it was, its Undo included: this used to fall back to
         // that earlier import and show its count again as though it had just happened.
-        $open = ImportRun::batch($role);
+        $open = ImportRunSession::batch($role);
         if ($open === null || ! $this->importedEvents($role, $request->user(), $open)->exists()) {
-            ImportRun::abandon($role);
+            ImportRunSession::abandon($role);
 
             return $redirect;
         }
 
-        $batch = ImportRun::finish($role);
+        $batch = ImportRunSession::finish($role);
         $events = $this->importedEvents($role, $request->user(), $batch);
         $count = $events->count();
 
@@ -211,7 +211,7 @@ class EventImportController extends Controller
         $role = Role::subdomain($subdomain)->firstOrFail();
         $redirect = redirect(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule']));
 
-        $batch = ImportRun::last($role);
+        $batch = ImportRunSession::last($role);
         if ($batch === null) {
             return $redirect;
         }
@@ -243,7 +243,7 @@ class EventImportController extends Controller
             $removed++;
         }
 
-        ImportRun::forgetLast($role);
+        ImportRunSession::forgetLast($role);
 
         return $redirect->with('import_undone', ['removed' => $removed, 'kept' => $kept]);
     }
@@ -458,7 +458,7 @@ class EventImportController extends Controller
             // A page can outlive its run: a second tab, or one the browser restored after the
             // run was closed. What it saves then starts a run of its own instead of belonging
             // to none, which left it uncounted and beyond Undo.
-            importBatch: ImportRun::batch($role) ?? ImportRun::begin($role),
+            importBatch: ImportRunSession::batch($role) ?? ImportRunSession::begin($role),
         ))->event;
 
         if ($request->social_image) {

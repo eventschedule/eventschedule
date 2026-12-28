@@ -39,7 +39,6 @@ return [
     'app/Services/Feeds/FeedEventWriter.php' => 1,
     'app/Services/Growth/ActiveDays.php' => 1,
     'app/Services/GuestPages/Aurora.php' => 1,
-    'app/Services/Imports/ImportRun.php' => 8,
     'app/Services/Marketing/SeoUtils.php' => 2,
     'app/Services/Messaging/WhatsAppService.php' => 1,
     'app/Services/Payments/Gateways/InvoiceNinjaGateway.php' => 5,
