@@ -292,6 +292,7 @@ class SocialSignInCharacterizationTest extends TestCase
         $this->assertNull($user->fresh()->facebook_id);
         $stashed = session(SocialLoginUtils::PENDING_LINK_KEY);
         $this->assertSame(['facebook', 'their-id', 'sam.social@gmail.com'], [$stashed['provider'], $stashed['id'], $stashed['email']]);
+        $this->assertEqualsWithDelta(now()->addMinutes(10)->timestamp, $stashed['expires'], 5);
     }
 
     // Whether a new account may be made
