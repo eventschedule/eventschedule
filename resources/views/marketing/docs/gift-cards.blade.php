@@ -251,7 +251,7 @@
                     </tr>
                     <tr>
                         <td><span class="font-semibold text-gray-900 dark:text-white">Payment Review</span></td>
-                        <td>A payment arrived but its amount or currency did not match the card, so it was not activated. Check the charge with your provider, then <strong class="text-gray-900 dark:text-white">Mark Paid</strong> if it was correct, or <strong class="text-gray-900 dark:text-white">Cancel</strong> if it was not.</td>
+                        <td>A payment arrived but its amount or currency did not match the card, or the card had already been cancelled as unpaid, so it was not activated. Check the charge with your provider, then <strong class="text-gray-900 dark:text-white">Mark Paid</strong> if it was correct, or <strong class="text-gray-900 dark:text-white">Cancel</strong> if it was not.</td>
                     </tr>
                     <tr>
                         <td><span class="font-semibold text-gray-900 dark:text-white">Used Up</span></td>

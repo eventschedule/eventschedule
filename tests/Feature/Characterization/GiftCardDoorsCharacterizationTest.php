@@ -302,6 +302,39 @@ class GiftCardDoorsCharacterizationTest extends TestCase
         }
     }
 
+    /**
+     * Backed out of and then paid after all, or paid after the sweep: the money is with the provider, so the
+     * owner is shown the card to look at, whoever says it is paid. Nothing is issued by itself.
+     */
+    #[DataProvider('payingDoors')]
+    public function test_a_payment_for_a_card_given_up_unpaid_is_put_up_for_review(string $door): void
+    {
+        $card = $this->card();
+        $this->door('stripe cancel', $card);
+        $this->audit($card);
+        $this->locks = [];
+        $row = $card->fresh()->getAttributes();
+
+        $this->assertAnswers($door, $this->door($door, $card), $card, done: false);
+        if ($door === 'mark paid') {
+            // The owner has no such button on a cancelled card, and this is not a payment's own word.
+            $this->assertUntouched($card, $row);
+
+            return;
+        }
+
+        [$how, $reference] = $this->paidHow($door);
+        $now = $card->fresh();
+        $this->assertSame(['amount_mismatch', $reference, null], [$now->status, $now->transaction_reference, $now->activated_at]);
+        $this->assertSame(['gift_card.paid nobody cancelled>amount_mismatch '.str_replace(':R', '_after_cancel:R', $how)], $this->audit($card));
+        $this->assertSame([], $this->mails());
+        $this->assertSame(0, $this->usage());
+        $this->assertSame([1], $this->locks);
+
+        $this->door('mark paid', $card)->assertOk();
+        $this->assertSame(['active', self::ISSUED], [$card->fresh()->status, $this->mails()]);
+    }
+
     /** @return array<string, array{0: string, 1: float, 2: string, 3: string}> */
     public static function wrongPayments(): array
     {

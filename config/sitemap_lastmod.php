@@ -47,7 +47,7 @@ return [
     '/docs/developer/webhooks' => '2026-12-27',
     '/docs/event-graphics' => '2026-12-13',
     '/docs/getting-started' => '2026-12-25',
-    '/docs/gift-cards' => '2026-10-23',
+    '/docs/gift-cards' => '2026-12-29',
     '/docs/managing-schedules' => '2026-12-25',
     '/docs/newsletters' => '2026-12-29',
     '/docs/referral-program' => '2026-11-28',

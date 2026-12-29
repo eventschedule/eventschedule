@@ -16,7 +16,9 @@ use Illuminate\Support\Facades\Log;
  *
  * The card is read again under its lock, so it is issued and mailed once however many doors say so and
  * in whatever order. A payment that is not the card's amount or currency puts it up for review, which
- * only the owner ends. As in SaleSettlementService, what cannot be undone (the mail) and what could
+ * only the owner ends. So does one for a card that was given up before it was ever issued (the buyer
+ * backed out of Stripe and then paid after all, or paid an invoice after the 48-hour sweep): the money
+ * is with the provider, and a card that stayed cancelled would say so to nobody. As in SaleSettlementService, what cannot be undone (the mail) and what could
  * break the transaction (the usage counter) come after the commit, and the audit row inside it: a
  * deadlock there fails out loud, and the provider asks again (PaymentDeadlockTest).
  */
@@ -33,12 +35,22 @@ final class SettleGiftCard
         $issued = DB::transaction(function () use ($input): bool {
             $giftCard = GiftCard::lockForUpdate()->find($input->giftCard->id);
 
-            if (! $giftCard || ! in_array($giftCard->status, $input->afterReview ? ['unpaid', 'amount_mismatch'] : ['unpaid'], true)) {
+            if (! $giftCard) {
+                return false;
+            }
+
+            if (! $input->afterReview && $giftCard->status === 'cancelled' && $giftCard->activated_at === null) {
+                $this->putUpForReview($giftCard, $input, '_after_cancel');
+
+                return false;
+            }
+
+            if (! in_array($giftCard->status, $input->afterReview ? ['unpaid', 'amount_mismatch'] : ['unpaid'], true)) {
                 return false;
             }
 
             if (! $this->matches($giftCard, $input)) {
-                $this->putUpForReview($giftCard, $input);
+                $this->putUpForReview($giftCard, $input, '_amount_mismatch');
 
                 return false;
             }
@@ -68,9 +80,10 @@ final class SettleGiftCard
             && ($input->received === null || abs($input->received - (float) $giftCard->amount) <= self::AMOUNT_TOLERANCE);
     }
 
-    private function putUpForReview(GiftCard $giftCard, SettleGiftCardInput $input): void
+    private function putUpForReview(GiftCard $giftCard, SettleGiftCardInput $input, string $why): void
     {
-        Log::error('Gift card payment mismatch - card NOT activated', [
+        Log::error('Gift card payment to be looked at - card NOT activated', [
+            'why' => ltrim($why, '_'),
             'gift_card_id' => $giftCard->id,
             'gateway' => $input->context,
             'expected_amount' => (float) $giftCard->amount,
@@ -87,7 +100,7 @@ final class SettleGiftCard
         }
         $giftCard->save();
 
-        $this->audit($giftCard, $previous, $input->context.'_amount_mismatch', $input->userId);
+        $this->audit($giftCard, $previous, $input->context.$why, $input->userId);
     }
 
     private function audit(GiftCard $giftCard, string $previous, string $how, ?int $userId): void
