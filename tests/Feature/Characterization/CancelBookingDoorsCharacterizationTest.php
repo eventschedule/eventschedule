@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -181,6 +182,35 @@ class CancelBookingDoorsCharacterizationTest extends TestCase
         $this->assertSame('cancelled', $sale->fresh()->status);
         $this->assertSame([3, 100.0], $this->takings($event), 'a payment under review is not in the figures');
         $this->assertSame([$this->guestMail($door), 'owner:cancelled:refund'], $this->mails());
+    }
+
+    /** An event can be cancelled or deleted after it was held: its guest was there. */
+    #[TestWith(['the event cancelled'])]
+    #[TestWith(['the event deleted'])]
+    public function test_the_guest_of_a_booking_that_is_over_is_not_mailed(string $door): void
+    {
+        [$event, $sale] = $this->booking([], ['starts_at' => now()->subDays(3)->format('Y-m-d H:i:s'), 'duration' => 1]);
+
+        $this->cancel($door, $event, $sale)->assertRedirect()->assertSessionMissing('error');
+
+        $this->assertSame('cancelled', $sale->fresh()->status);
+        $this->assertSame([2, 60.0], $this->takings($event));
+        $this->assertSame(['owner:cancelled:refund'], $this->mails(), 'the owner is still told of the money');
+
+        // One that is under way is not over.
+        [$now, $theirs] = $this->booking([], ['starts_at' => now()->subMinutes(20)->format('Y-m-d H:i:s'), 'duration' => 1]);
+        $this->cancel($door, $now, $theirs)->assertRedirect();
+        $this->assertContains($this->guestMail($door), $this->mails());
+    }
+
+    /** The guest asked, and Decline is the answer, however late it comes. */
+    public function test_a_request_whose_time_has_passed_is_still_answered(): void
+    {
+        [$event, $sale] = $this->booking(['status' => 'unpaid'], ['starts_at' => now()->subDays(3)->format('Y-m-d H:i:s')]);
+
+        $this->cancel('the request declined', $event, $sale)->assertRedirect();
+
+        $this->assertSame([$this->guestMail('the request declined')], $this->mails());
     }
 
     #[DataProvider('ownerDoors')]

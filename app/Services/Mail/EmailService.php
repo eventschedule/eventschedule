@@ -504,9 +504,17 @@ class EmailService
         $this->sendAppointmentGuestMail($sale, AppointmentDeclined::class);
     }
 
-    /** Guest cancellation notice (owner cancelled the booking). */
+    /**
+     * Guest cancellation notice (owner cancelled the booking). Not of one that is over: its event can be
+     * cancelled or deleted, or its sale refunded, long after it was held, and the guest who was there is
+     * not to hear that their appointment is off.
+     */
     public function sendAppointmentGuestCancellation(Sale $sale): void
     {
+        if ($sale->event?->getEndDateTime()->isPast()) {
+            return;
+        }
+
         $this->sendAppointmentGuestMail($sale, AppointmentCancelled::class);
     }
 
