@@ -57,7 +57,7 @@ return [
     'app/Http/Controllers/EventImportController.php' => 6,
     'app/Http/Controllers/EventInterestController.php' => 3,
     'app/Http/Controllers/EventListingController.php' => 3,
-    'app/Http/Controllers/EventPollController.php' => 11,
+    'app/Http/Controllers/EventPollController.php' => 2,
     'app/Http/Controllers/EventTemplateController.php' => 3,
     'app/Http/Controllers/FeedbackController.php' => 1,
     'app/Http/Controllers/GalleryController.php' => 1,

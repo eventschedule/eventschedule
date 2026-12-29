@@ -2,74 +2,47 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Polls\AddPolls;
+use App\Actions\Polls\AnswerPollSuggestion;
+use App\Actions\Polls\EditPoll;
+use App\Actions\Polls\PollInput;
+use App\Actions\Polls\PollRefused;
+use App\Actions\Polls\SuggestPollOption;
+use App\Actions\Polls\VoteOnPoll;
 use App\Http\Requests\EventPollStoreRequest;
 use App\Http\Requests\EventPollVoteRequest;
 use App\Models\Event;
 use App\Models\EventPoll;
-use App\Models\EventPollVote;
 use App\Models\Role;
+use App\Services\Events\PollVotes;
 use App\Services\Schedules\ScheduleAccess;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Event polls: the organizer creates, edits, closes and deletes them and moderates suggested
- * choices; a visitor votes and suggests.
- *
- * Moved verbatim out of EventController (docs/REFACTOR_PLAN.md, S2.8).
+ * Event polls: the organizer creates, edits, closes and deletes them and answers suggested choices;
+ * a visitor votes and suggests. What each does is in App\Actions\Polls; the event form adds and edits
+ * polls through the same two (SaveEventFormExtras).
  */
 class EventPollController extends Controller
 {
-    public function storePoll(EventPollStoreRequest $request, $subdomain, $eventHash)
+    public function storePoll(EventPollStoreRequest $request, $subdomain, $eventHash, AddPolls $addPolls)
     {
-        $role = Role::subdomain($subdomain)->firstOrFail();
-        if (is_demo_role($role)) {
-            if ($request->ajax()) {
-                return response()->json(['error' => __('messages.not_authorized')], 403);
-            }
-
-            return redirect()->back()->with('error', __('messages.not_authorized'));
-        }
-        if (! $role->isPro()) {
-            if ($request->ajax()) {
-                return response()->json(['error' => __('messages.not_authorized')], 403);
-            }
-
-            return redirect()->back()->with('error', __('messages.not_authorized'));
+        $event = $this->editableEvent($request, $subdomain, $eventHash, $request->ajax());
+        if (! $event instanceof Event) {
+            return $event;
         }
 
-        $event = Event::with('roles')->findOrFail(UrlUtils::decodeId($eventHash));
-        if (! $request->user()->canEditEvent($event)) {
-            if ($request->ajax()) {
-                return response()->json(['error' => __('messages.not_authorized')], 403);
-            }
+        $poll = $addPolls->handle($event, [$this->typed($request)])[0] ?? null;
 
-            return redirect()->back()->with('error', __('messages.not_authorized'));
+        if (! $poll) {
+            return $request->ajax()
+                ? response()->json(['error' => __('messages.max_polls_reached')], 422)
+                : redirect()->to(url()->previous().'#section-polls')->with('error', __('messages.max_polls_reached'));
         }
-
-        $pollCount = $event->polls()->count();
-        if ($pollCount >= 5) {
-            if ($request->ajax()) {
-                return response()->json(['error' => __('messages.max_polls_reached')], 422);
-            }
-
-            return redirect()->to(url()->previous().'#section-polls')->with('error', __('messages.max_polls_reached'));
-        }
-
-        $maxSort = $event->polls()->max('sort_order') ?? 0;
-
-        $poll = EventPoll::create([
-            'event_id' => $event->id,
-            'question' => $request->input('question'),
-            'options' => $request->input('options'),
-            'sort_order' => $maxSort + 1,
-            'allow_user_options' => $request->boolean('allow_user_options'),
-            'require_option_approval' => $request->boolean('require_option_approval'),
-        ]);
 
         if ($request->ajax()) {
             return response()->json([
@@ -82,78 +55,30 @@ class EventPollController extends Controller
                 'pending_options' => $poll->pending_options ?? [],
                 'votes_count' => 0,
                 'results' => [],
-                'poll_count' => $pollCount + 1,
+                'poll_count' => $event->polls()->count(),
             ]);
         }
 
         return redirect()->to(url()->previous().'#section-polls')->with('message', __('messages.poll_created'));
     }
 
-    public function updatePoll(EventPollStoreRequest $request, $subdomain, $eventHash, $pollHash)
+    public function updatePoll(EventPollStoreRequest $request, $subdomain, $eventHash, $pollHash, EditPoll $editPoll)
     {
-        $role = Role::subdomain($subdomain)->firstOrFail();
-        if (is_demo_role($role)) {
-            return redirect()->back()->with('error', __('messages.not_authorized'));
-        }
-        if (! $role->isPro()) {
-            return redirect()->back()->with('error', __('messages.not_authorized'));
+        $event = $this->editableEvent($request, $subdomain, $eventHash, false);
+        if (! $event instanceof Event) {
+            return $event;
         }
 
-        $event = Event::with('roles')->findOrFail(UrlUtils::decodeId($eventHash));
-        if (! $request->user()->canEditEvent($event)) {
-            return redirect()->back()->with('error', __('messages.not_authorized'));
-        }
-
-        $poll = EventPoll::where('event_id', $event->id)->findOrFail(UrlUtils::decodeId($pollHash));
-
-        DB::transaction(function () use ($poll, $request) {
-            $poll = EventPoll::lockForUpdate()->find($poll->id);
-
-            if (! $poll) {
-                return;
-            }
-
-            $data = [
-                'question' => $request->input('question'),
-                'allow_user_options' => $request->boolean('allow_user_options'),
-                'require_option_approval' => $request->boolean('require_option_approval'),
-            ];
-
-            if (! $poll->votes()->exists()) {
-                $data['options'] = $request->input('options');
-            }
-
-            $poll->update($data);
-        });
+        abort_unless($editPoll->handle($event, UrlUtils::decodeId($pollHash), $this->typed($request)), 404);
 
         return redirect()->to(url()->previous().'#section-polls')->with('message', __('messages.poll_updated'));
     }
 
     public function deletePoll(Request $request, $subdomain, $eventHash, $pollHash)
     {
-        $role = Role::subdomain($subdomain)->firstOrFail();
-        if (is_demo_role($role)) {
-            if ($request->ajax()) {
-                return response()->json(['error' => __('messages.not_authorized')], 403);
-            }
-
-            return redirect()->back()->with('error', __('messages.not_authorized'));
-        }
-        if (! $role->isPro()) {
-            if ($request->ajax()) {
-                return response()->json(['error' => __('messages.not_authorized')], 403);
-            }
-
-            return redirect()->back()->with('error', __('messages.not_authorized'));
-        }
-
-        $event = Event::with('roles')->findOrFail(UrlUtils::decodeId($eventHash));
-        if (! $request->user()->canEditEvent($event)) {
-            if ($request->ajax()) {
-                return response()->json(['error' => __('messages.not_authorized')], 403);
-            }
-
-            return redirect()->back()->with('error', __('messages.not_authorized'));
+        $event = $this->editableEvent($request, $subdomain, $eventHash, $request->ajax());
+        if (! $event instanceof Event) {
+            return $event;
         }
 
         $poll = EventPoll::where('event_id', $event->id)->findOrFail(UrlUtils::decodeId($pollHash));
@@ -171,29 +96,9 @@ class EventPollController extends Controller
 
     public function togglePoll(Request $request, $subdomain, $eventHash, $pollHash)
     {
-        $role = Role::subdomain($subdomain)->firstOrFail();
-        if (is_demo_role($role)) {
-            if ($request->ajax()) {
-                return response()->json(['error' => __('messages.not_authorized')], 403);
-            }
-
-            return redirect()->back()->with('error', __('messages.not_authorized'));
-        }
-        if (! $role->isPro()) {
-            if ($request->ajax()) {
-                return response()->json(['error' => __('messages.not_authorized')], 403);
-            }
-
-            return redirect()->back()->with('error', __('messages.not_authorized'));
-        }
-
-        $event = Event::with('roles')->findOrFail(UrlUtils::decodeId($eventHash));
-        if (! $request->user()->canEditEvent($event)) {
-            if ($request->ajax()) {
-                return response()->json(['error' => __('messages.not_authorized')], 403);
-            }
-
-            return redirect()->back()->with('error', __('messages.not_authorized'));
+        $event = $this->editableEvent($request, $subdomain, $eventHash, $request->ajax());
+        if (! $event instanceof Event) {
+            return $event;
         }
 
         $poll = EventPoll::where('event_id', $event->id)->findOrFail(UrlUtils::decodeId($pollHash));
@@ -209,6 +114,163 @@ class EventPollController extends Controller
         }
 
         return redirect()->to(url()->previous().'#section-polls')->with('message', $message);
+    }
+
+    public function votePoll(EventPollVoteRequest $request, $subdomain, $eventHash, $pollHash, VoteOnPoll $voteOnPoll)
+    {
+        $event = $this->guestEvent($subdomain, $eventHash);
+        if (! $event instanceof Event) {
+            return $event;
+        }
+
+        $poll = EventPoll::where('event_id', $event->id)
+            ->where('is_active', true)
+            ->findOrFail(UrlUtils::decodeId($pollHash));
+
+        $date = PollVotes::dateOf($event, $request->input('event_date'));
+        $refused = $date === null ? PollRefused::NotItsDate
+            : $voteOnPoll->handle($poll, $request->user(), (int) $request->input('option_index'), $date);
+
+        if ($refused) {
+            return $this->refusal($refused);
+        }
+
+        return response()->json([
+            'success' => true,
+            'options' => $poll->options,
+            'results' => $poll->getResults($date),
+            'total_votes' => $poll->votes()->when($date !== '', fn ($votes) => $votes->where('event_date', $date))->count(),
+        ]);
+    }
+
+    public function suggestPollOption(Request $request, $subdomain, $eventHash, $pollHash, SuggestPollOption $suggestPollOption)
+    {
+        // The same gate as votePoll(), run before the label is validated so an anonymous caller
+        // hears "sign in", or nothing at all about a hidden event, whatever it posted.
+        $event = $this->guestEvent($subdomain, $eventHash);
+        if (! $event instanceof Event) {
+            return $event;
+        }
+
+        $request->validate([
+            'label' => ['required', 'string', 'max:200'],
+        ]);
+
+        $poll = EventPoll::where('event_id', $event->id)
+            ->where('is_active', true)
+            ->where('allow_user_options', true)
+            ->findOrFail(UrlUtils::decodeId($pollHash));
+
+        $date = PollVotes::dateOf($event, $request->input('event_date'));
+        $poll = $date === null ? PollRefused::NotItsDate
+            : $suggestPollOption->handle($poll, $request->user(), trim($request->input('label')), $date);
+
+        if ($poll instanceof PollRefused) {
+            return $this->refusal($poll);
+        }
+
+        return response()->json($poll->require_option_approval
+            ? ['success' => true, 'message' => __('messages.option_suggested_approval')]
+            : ['success' => true, 'options' => $poll->options, 'message' => __('messages.option_suggested')]);
+    }
+
+    public function approvePollOption(Request $request, $subdomain, $eventHash, $pollHash, AnswerPollSuggestion $answerPollSuggestion)
+    {
+        $poll = $this->answered($request, $subdomain, $eventHash, $pollHash, $answerPollSuggestion, true);
+
+        return $poll instanceof EventPoll ? response()->json([
+            'success' => true,
+            'message' => __('messages.option_approved'),
+            'options' => $poll->options,
+            'pending_options' => $poll->pending_options ?? [],
+        ]) : $poll;
+    }
+
+    public function rejectPollOption(Request $request, $subdomain, $eventHash, $pollHash, AnswerPollSuggestion $answerPollSuggestion)
+    {
+        $poll = $this->answered($request, $subdomain, $eventHash, $pollHash, $answerPollSuggestion, false);
+
+        return $poll instanceof EventPoll ? response()->json([
+            'success' => true,
+            'message' => __('messages.option_rejected'),
+            'pending_options' => $poll->pending_options ?? [],
+        ]) : $poll;
+    }
+
+    /** The poll once the suggestion is answered, or the refusal to return. */
+    private function answered(Request $request, string $subdomain, string $eventHash, string $pollHash, AnswerPollSuggestion $action, bool $approve): EventPoll|JsonResponse|RedirectResponse
+    {
+        $event = $this->editableEvent($request, $subdomain, $eventHash, true);
+        if (! $event instanceof Event) {
+            return $event;
+        }
+
+        $request->validate([
+            'option_index' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $poll = EventPoll::where('event_id', $event->id)->findOrFail(UrlUtils::decodeId($pollHash));
+        $poll = $action->handle($poll, (int) $request->input('option_index'), $approve);
+
+        return $poll instanceof PollRefused ? $this->refusal($poll) : $poll;
+    }
+
+    private function typed(EventPollStoreRequest $request): PollInput
+    {
+        return new PollInput(
+            question: $request->input('question'),
+            options: array_values($request->input('options')),
+            allowUserOptions: $request->boolean('allow_user_options'),
+            requireOptionApproval: $request->boolean('require_option_approval'),
+        );
+    }
+
+    private function refusal(PollRefused $refused): JsonResponse
+    {
+        [$message, $status] = match ($refused) {
+            PollRefused::Closed => ['messages.poll_closed', 422],
+            PollRefused::NotTaken => ['messages.not_authorized', 403],
+            PollRefused::NoSuchOption => ['messages.invalid_option', 422],
+            PollRefused::TooManyOptions => ['messages.max_options_reached', 422],
+            PollRefused::SameOption => ['messages.duplicate_option', 422],
+            PollRefused::NotItsDate => ['messages.invalid_request', 422],
+        };
+
+        return response()->json(['error' => __($message)], $status);
+    }
+
+    /** The event an organizer edits the polls of, on a schedule whose plan has them, or the refusal to return. */
+    private function editableEvent(Request $request, string $subdomain, string $eventHash, bool $json): Event|JsonResponse|RedirectResponse
+    {
+        $role = Role::subdomain($subdomain)->firstOrFail();
+
+        if (! is_demo_role($role) && $role->isPro()) {
+            $event = Event::with('roles')->findOrFail(UrlUtils::decodeId($eventHash));
+
+            if ($request->user()->canEditEvent($event)) {
+                return $event;
+            }
+        }
+
+        return $json
+            ? response()->json(['error' => __('messages.not_authorized')], 403)
+            : redirect()->back()->with('error', __('messages.not_authorized'));
+    }
+
+    /** The event a guest may vote on the polls of, or the refusal to return. */
+    private function guestEvent(string $subdomain, string $eventHash): Event|JsonResponse
+    {
+        // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
+        // subdomain does.
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
+
+        if (is_demo_role($role) || ! $role->isPro()) {
+            return response()->json(['error' => __('messages.not_authorized')], 403);
+        }
+
+        $event = Event::findOrFail(UrlUtils::decodeId($eventHash));
+
+        return $this->pollParticipationRefusal($role, $event, $subdomain) ?? $event;
     }
 
     /**
@@ -254,313 +316,5 @@ class EventPollController extends Controller
         }
 
         return null;
-    }
-
-    public function votePoll(EventPollVoteRequest $request, $subdomain, $eventHash, $pollHash)
-    {
-        // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
-        // subdomain does.
-        $role = ScheduleAccess::findForGuestOrFail($subdomain);
-        if (is_demo_role($role)) {
-            return response()->json(['error' => __('messages.not_authorized')], 403);
-        }
-
-        if (! $role->isPro()) {
-            return response()->json(['error' => __('messages.not_authorized')], 403);
-        }
-
-        $event = Event::findOrFail(UrlUtils::decodeId($eventHash));
-
-        if ($refusal = $this->pollParticipationRefusal($role, $event, $subdomain)) {
-            return $refusal;
-        }
-
-        $poll = EventPoll::where('event_id', $event->id)
-            ->where('is_active', true)
-            ->findOrFail(UrlUtils::decodeId($pollHash));
-
-        $optionIndex = $request->input('option_index');
-        $eventDate = $event->days_of_week ? ($request->input('event_date') ?: '') : '';
-
-        $result = DB::transaction(function () use ($poll, $optionIndex, $eventDate) {
-            $poll = EventPoll::lockForUpdate()->find($poll->id);
-
-            if (! $poll || ! $poll->is_active) {
-                return ['error' => __('messages.poll_closed'), 'status' => 422];
-            }
-
-            if ($optionIndex >= count($poll->options)) {
-                return ['error' => __('messages.invalid_option'), 'status' => 422];
-            }
-
-            try {
-                EventPollVote::create([
-                    'event_poll_id' => $poll->id,
-                    'user_id' => auth()->id(),
-                    'option_index' => $optionIndex,
-                    'event_date' => $eventDate,
-                ]);
-            } catch (QueryException $e) {
-                if ($e->errorInfo[1] !== 1062) {
-                    throw $e;
-                }
-                // Duplicate vote - return current results
-            }
-
-            return null;
-        });
-
-        if ($result) {
-            return response()->json(['error' => $result['error']], $result['status']);
-        }
-
-        $results = $poll->getResults($eventDate);
-        $totalVotes = $eventDate !== ''
-            ? $poll->votes()->where('event_date', $eventDate)->count()
-            : $poll->votes()->count();
-
-        return response()->json([
-            'success' => true,
-            'options' => $poll->options,
-            'results' => $results,
-            'total_votes' => $totalVotes,
-        ]);
-    }
-
-    public function suggestPollOption(Request $request, $subdomain, $eventHash, $pollHash)
-    {
-        // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
-        // subdomain does.
-        $role = ScheduleAccess::findForGuestOrFail($subdomain);
-        if (is_demo_role($role)) {
-            return response()->json(['error' => __('messages.not_authorized')], 403);
-        }
-
-        if (! $role->isPro()) {
-            return response()->json(['error' => __('messages.not_authorized')], 403);
-        }
-
-        $event = Event::findOrFail(UrlUtils::decodeId($eventHash));
-
-        // The same gate as votePoll(), run before the label is validated so an anonymous caller
-        // hears "sign in", or nothing at all about a hidden event, whatever it posted.
-        if ($refusal = $this->pollParticipationRefusal($role, $event, $subdomain)) {
-            return $refusal;
-        }
-
-        $request->validate([
-            'label' => ['required', 'string', 'max:200'],
-        ]);
-
-        $poll = EventPoll::where('event_id', $event->id)
-            ->where('is_active', true)
-            ->where('allow_user_options', true)
-            ->findOrFail(UrlUtils::decodeId($pollHash));
-
-        $label = trim($request->input('label'));
-        $eventDate = $event->days_of_week ? ($request->input('event_date') ?: '') : '';
-
-        $result = DB::transaction(function () use ($poll, $label, $eventDate) {
-            $poll = EventPoll::lockForUpdate()->find($poll->id);
-
-            if (! $poll || ! $poll->is_active || ! $poll->allow_user_options) {
-                return ['error' => __('messages.not_authorized'), 'status' => 403];
-            }
-
-            $options = $poll->options ?? [];
-            $pendingOptions = $poll->pending_options ?? [];
-
-            // Check total options limit (existing + pending)
-            if (count($options) + count($pendingOptions) >= 10) {
-                return ['error' => __('messages.max_options_reached'), 'status' => 422];
-            }
-
-            // Check for duplicate in existing options
-            $existingLabels = array_map('strtolower', $options);
-            if (in_array(strtolower($label), $existingLabels)) {
-                return ['error' => __('messages.duplicate_option'), 'status' => 422];
-            }
-
-            // Check for duplicate in pending options
-            $pendingLabels = array_map(function ($p) {
-                return strtolower($p['label']);
-            }, $pendingOptions);
-            if (in_array(strtolower($label), $pendingLabels)) {
-                return ['error' => __('messages.duplicate_option'), 'status' => 422];
-            }
-
-            if (! $poll->require_option_approval) {
-                // Add directly to options
-                $options[] = $label;
-                $poll->update(['options' => $options]);
-
-                // Auto-vote for the suggested option
-                $optionIndex = count($options) - 1;
-                try {
-                    EventPollVote::create([
-                        'event_poll_id' => $poll->id,
-                        'user_id' => auth()->id(),
-                        'option_index' => $optionIndex,
-                        'event_date' => $eventDate,
-                    ]);
-                } catch (QueryException $e) {
-                    if ($e->errorInfo[1] !== 1062) {
-                        throw $e;
-                    }
-                }
-
-                return ['success' => true, 'options' => $options, 'message' => __('messages.option_suggested')];
-            }
-
-            // Add to pending
-            $pendingOptions[] = [
-                'label' => $label,
-                'user_id' => auth()->id(),
-                'event_date' => $eventDate,
-                'created_at' => now()->toIso8601String(),
-            ];
-            $poll->update(['pending_options' => $pendingOptions]);
-
-            return ['success' => true, 'message' => __('messages.option_suggested_approval')];
-        });
-
-        if (isset($result['error'])) {
-            return response()->json(['error' => $result['error']], $result['status']);
-        }
-
-        return response()->json($result);
-    }
-
-    public function approvePollOption(Request $request, $subdomain, $eventHash, $pollHash)
-    {
-        $role = Role::subdomain($subdomain)->firstOrFail();
-        if (is_demo_role($role)) {
-            return response()->json(['error' => __('messages.not_authorized')], 403);
-        }
-        if (! $role->isPro()) {
-            return response()->json(['error' => __('messages.not_authorized')], 403);
-        }
-
-        $event = Event::with('roles')->findOrFail(UrlUtils::decodeId($eventHash));
-        if (! $request->user()->canEditEvent($event)) {
-            return response()->json(['error' => __('messages.not_authorized')], 403);
-        }
-
-        $request->validate([
-            'option_index' => ['required', 'integer', 'min:0'],
-        ]);
-
-        $poll = EventPoll::where('event_id', $event->id)->findOrFail(UrlUtils::decodeId($pollHash));
-        $optionIndex = $request->input('option_index');
-
-        $result = DB::transaction(function () use ($poll, $optionIndex) {
-            $poll = EventPoll::lockForUpdate()->find($poll->id);
-            if (! $poll) {
-                return ['error' => __('messages.not_authorized'), 'status' => 403];
-            }
-
-            $pendingOptions = $poll->pending_options ?? [];
-            if (! isset($pendingOptions[$optionIndex])) {
-                return ['error' => __('messages.invalid_option'), 'status' => 422];
-            }
-
-            $options = $poll->options ?? [];
-            if (count($options) >= 10) {
-                return ['error' => __('messages.max_options_reached'), 'status' => 422];
-            }
-
-            $approved = $pendingOptions[$optionIndex];
-            $options[] = $approved['label'];
-            array_splice($pendingOptions, $optionIndex, 1);
-
-            $poll->update([
-                'options' => $options,
-                'pending_options' => empty($pendingOptions) ? null : array_values($pendingOptions),
-            ]);
-
-            // Auto-vote for the user who suggested this option
-            if (! empty($approved['user_id'])) {
-                $newOptionIndex = count($options) - 1;
-                $approvedEventDate = $approved['event_date'] ?? '';
-                try {
-                    EventPollVote::create([
-                        'event_poll_id' => $poll->id,
-                        'user_id' => $approved['user_id'],
-                        'option_index' => $newOptionIndex,
-                        'event_date' => $approvedEventDate,
-                    ]);
-                } catch (QueryException $e) {
-                    if ($e->errorInfo[1] !== 1062) {
-                        throw $e;
-                    }
-                }
-            }
-
-            return [
-                'success' => true,
-                'message' => __('messages.option_approved'),
-                'options' => $options,
-                'pending_options' => array_values($pendingOptions),
-            ];
-        });
-
-        if (isset($result['error'])) {
-            return response()->json(['error' => $result['error']], $result['status']);
-        }
-
-        return response()->json($result);
-    }
-
-    public function rejectPollOption(Request $request, $subdomain, $eventHash, $pollHash)
-    {
-        $role = Role::subdomain($subdomain)->firstOrFail();
-        if (is_demo_role($role)) {
-            return response()->json(['error' => __('messages.not_authorized')], 403);
-        }
-        if (! $role->isPro()) {
-            return response()->json(['error' => __('messages.not_authorized')], 403);
-        }
-
-        $event = Event::with('roles')->findOrFail(UrlUtils::decodeId($eventHash));
-        if (! $request->user()->canEditEvent($event)) {
-            return response()->json(['error' => __('messages.not_authorized')], 403);
-        }
-
-        $request->validate([
-            'option_index' => ['required', 'integer', 'min:0'],
-        ]);
-
-        $poll = EventPoll::where('event_id', $event->id)->findOrFail(UrlUtils::decodeId($pollHash));
-        $optionIndex = $request->input('option_index');
-
-        $result = DB::transaction(function () use ($poll, $optionIndex) {
-            $poll = EventPoll::lockForUpdate()->find($poll->id);
-            if (! $poll) {
-                return ['error' => __('messages.not_authorized'), 'status' => 403];
-            }
-
-            $pendingOptions = $poll->pending_options ?? [];
-            if (! isset($pendingOptions[$optionIndex])) {
-                return ['error' => __('messages.invalid_option'), 'status' => 422];
-            }
-
-            array_splice($pendingOptions, $optionIndex, 1);
-
-            $poll->update([
-                'pending_options' => empty($pendingOptions) ? null : array_values($pendingOptions),
-            ]);
-
-            return [
-                'success' => true,
-                'message' => __('messages.option_rejected'),
-                'pending_options' => array_values($pendingOptions),
-            ];
-        });
-
-        if (isset($result['error'])) {
-            return response()->json(['error' => $result['error']], $result['status']);
-        }
-
-        return response()->json($result);
     }
 }

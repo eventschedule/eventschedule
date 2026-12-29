@@ -3,9 +3,12 @@
 namespace App\Actions\Events;
 
 use App\Actions\Events\Save\EventFields;
+use App\Actions\Polls\AddPolls;
+use App\Actions\Polls\EditPoll;
+use App\Actions\Polls\PollInput;
+use App\Actions\Polls\SuggestPollOption;
 use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\Event;
-use App\Models\EventPoll;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Ai\AiImageIssuance;
@@ -31,11 +34,16 @@ use App\Utils\UrlUtils;
  */
 final class SaveEventFormExtras
 {
-    /** An event's polls, in all: what the page's own poll button allows (EventPollController::storePoll()). */
-    private const MAX_POLLS = 5;
-
     /** event_polls.question. */
     private const QUESTION_LENGTH = 500;
+
+    /** One of a poll's choices, as its own address takes it (EventPollStoreRequest). */
+    private const OPTION_LENGTH = 200;
+
+    public function __construct(
+        private readonly AddPolls $addPolls,
+        private readonly EditPoll $editPoll,
+    ) {}
 
     public function handle(SaveEventFormExtrasInput $input): SaveEventFormExtrasOutcome
     {
@@ -48,11 +56,7 @@ final class SaveEventFormExtras
 
         $gallery = $this->syncGallery($fields, $role, $event, $actor);
 
-        if ($input->isNew) {
-            $this->createPolls($fields, $role, $event);
-        } else {
-            $this->updatePolls($fields, $role, $event);
-        }
+        $this->savePolls($fields, $role, $event, $input->isNew);
 
         $this->saveTicketPreset($input, $event, $role->subdomain, $actor);
 
@@ -126,83 +130,49 @@ final class SaveEventFormExtras
     }
 
     /**
-     * A new event's polls: the first five the form sent, each kept when it has a question and
-     * two options, numbered from 0 among those kept. On Pro.
+     * The polls the form sent, five looked at, on Pro. On an update one sent with the hash of one of
+     * this event's own is edited, and a hash that is not this event's is dropped; the rest are added
+     * while there is room (AddPolls). A new event has none of its own, so a hash there says nothing.
      */
-    private function createPolls(EventFields $fields, Role $role, Event $event): void
+    private function savePolls(EventFields $fields, Role $role, Event $event, bool $isNew): void
     {
-        // Create polls from form data
-        if ($role->isPro() && $fields->has('polls')) {
-            $sortOrder = 0;
-            foreach (array_slice($fields->input('polls', []), 0, self::MAX_POLLS) as $pollData) {
-                $question = trim($pollData['question'] ?? '');
-                $options = json_decode($pollData['options'] ?? '[]', true);
-                $options = array_values(array_filter(array_map('trim', $options ?: [])));
-                if ($question && count($options) >= 2) {
-                    EventPoll::create([
-                        'event_id' => $event->id,
-                        'question' => mb_substr($question, 0, self::QUESTION_LENGTH),
-                        'options' => array_slice($options, 0, 10),
-                        'sort_order' => $sortOrder++,
-                        'allow_user_options' => ! empty($pollData['allow_user_options']),
-                        'require_option_approval' => ! empty($pollData['require_option_approval']),
-                    ]);
-                }
+        if (! $role->isPro() || ! $fields->has('polls')) {
+            return;
+        }
+
+        $new = [];
+        foreach (array_slice((array) $fields->input('polls', []), 0, AddPolls::MAX_POLLS) as $posted) {
+            $poll = $this->typedPoll($posted);
+
+            if ($poll && ! $isNew && ! empty($posted['hash'])) {
+                $this->editPoll->handle($event, UrlUtils::decodeId($posted['hash']), $poll);
+            } elseif ($poll) {
+                $new[] = $poll;
             }
         }
+
+        $this->addPolls->handle($event, $new);
     }
 
-    /**
-     * An update's polls: a poll the form sent with the hash of one of this event's own
-     * is edited (its options only while nobody has voted), one without a hash is added after
-     * the highest while the event has fewer than five, and a hash that is not this event's is
-     * dropped. Five looked at, on Pro.
-     */
-    private function updatePolls(EventFields $fields, Role $role, Event $event): void
+    /** One of the form's polls, cut to what is kept, or null: not finished (no question, one choice), or no poll at all. */
+    private function typedPoll(mixed $posted): ?PollInput
     {
-        // Sync polls from form data
-        if ($role->isPro() && $fields->has('polls')) {
-            $maxSort = $event->polls()->max('sort_order') ?? 0;
-            $room = self::MAX_POLLS - $event->polls()->count();
-            foreach (array_slice($fields->input('polls', []), 0, self::MAX_POLLS) as $pollData) {
-                $question = trim($pollData['question'] ?? '');
-                $options = json_decode($pollData['options'] ?? '[]', true);
-                $options = array_values(array_filter(array_map('trim', $options ?: [])));
-                $hash = $pollData['hash'] ?? '';
+        $typed = fn (mixed $text) => is_scalar($text) ? trim((string) $text) : '';
+        $question = $typed($posted['question'] ?? '');
+        $options = json_decode($typed($posted['options'] ?? ''), true);
+        // A choice of "0" is a choice.
+        $options = is_array($options) ? array_values(array_filter(array_map($typed, $options), fn ($option) => $option !== '')) : [];
 
-                if (! $question || count($options) < 2) {
-                    continue;
-                }
-
-                $allowUserOptions = ! empty($pollData['allow_user_options']);
-                $requireOptionApproval = ! empty($pollData['require_option_approval']);
-
-                if ($hash) {
-                    $poll = EventPoll::where('event_id', $event->id)
-                        ->find(UrlUtils::decodeId($hash));
-                    if ($poll) {
-                        $data = [
-                            'question' => mb_substr($question, 0, self::QUESTION_LENGTH),
-                            'allow_user_options' => $allowUserOptions,
-                            'require_option_approval' => $requireOptionApproval,
-                        ];
-                        if (! $poll->votes()->exists()) {
-                            $data['options'] = array_slice($options, 0, 10);
-                        }
-                        $poll->update($data);
-                    }
-                } elseif ($room-- > 0) {
-                    EventPoll::create([
-                        'event_id' => $event->id,
-                        'question' => mb_substr($question, 0, self::QUESTION_LENGTH),
-                        'options' => array_slice($options, 0, 10),
-                        'sort_order' => ++$maxSort,
-                        'allow_user_options' => $allowUserOptions,
-                        'require_option_approval' => $requireOptionApproval,
-                    ]);
-                }
-            }
+        if ($question === '' || count($options) < 2) {
+            return null;
         }
+
+        return new PollInput(
+            question: mb_substr($question, 0, self::QUESTION_LENGTH),
+            options: array_map(fn ($option) => mb_substr($option, 0, self::OPTION_LENGTH), array_slice($options, 0, SuggestPollOption::MAX_OPTIONS)),
+            allowUserOptions: ! empty($posted['allow_user_options']),
+            requireOptionApproval: ! empty($posted['require_option_approval']),
+        );
     }
 
     private function saveTicketPreset(SaveEventFormExtrasInput $input, Event $event, string $subdomain, ?User $actor): void

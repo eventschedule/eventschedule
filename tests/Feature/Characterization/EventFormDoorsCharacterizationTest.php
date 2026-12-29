@@ -27,15 +27,9 @@ use Tests\TestCase;
  * (docs/REFACTOR_PLAN.md, lane 14i), against the code as it was.
  *
  * The two doors are not copies of each other, and the differences are pinned as they are: a new
- * event's polls are numbered from 0 and never looked up by hash; an update's are matched by hash
- * (a hash that is not this event's poll is dropped, not created) and new ones are numbered after
- * the highest; a new event keeps an agenda prompt only when it is filled, an update writes
+ * event's polls are never looked up by hash; an update's are matched by hash (a hash that is not
+ * this event's poll is dropped, not created); a new event keeps an agenda prompt only when it is filled, an update writes
  * whatever was sent, an empty one included.
- *
- * A question is trimmed and then cut to 500 characters with Str::limit(), which appends "..." and
- * so makes 503, one more than the column holds: a hand-built post of a longer question fails the
- * save with a 500 after the event is stored (the form's field has maxlength="500", so the form
- * itself cannot send one). Left for the owner; pinned here only up to 500.
  */
 class EventFormDoorsCharacterizationTest extends TestCase
 {
@@ -79,10 +73,10 @@ class EventFormDoorsCharacterizationTest extends TestCase
         $polls = $this->pollsOf($this->latestEvent());
 
         $this->assertSame([
-            ['First?', ['a', 'b'], 0, true, false],
-            [str_repeat('q', 500), array_map('strval', range(1, 10)), 1, false, true],
-            ['Fifth', ['x', 'y'], 2, false, false],
-        ], $polls, 'five looked at, the unusable ones skipped, numbered from 0 among those kept');
+            ['First?', ['a', 'b'], 1, true, false],
+            [str_repeat('q', 500), array_map('strval', range(1, 10)), 2, false, true],
+            ['Fifth', ['x', 'y'], 3, false, false],
+        ], $polls, 'five looked at, the unusable ones skipped, numbered from 1 among those kept');
     }
 
     public function test_a_new_event_on_a_free_schedule_keeps_no_poll(): void
@@ -107,7 +101,7 @@ class EventFormDoorsCharacterizationTest extends TestCase
             $this->poll('Mine', ['a', 'b'], ['hash' => UrlUtils::encodeId($theirs->id)]),
         ]])->assertRedirect();
 
-        $this->assertSame([['Mine', ['a', 'b'], 0, false, false]], $this->pollsOf($this->latestEvent()));
+        $this->assertSame([['Mine', ['a', 'b'], 1, false, false]], $this->pollsOf($this->latestEvent()));
         $this->assertSame('Theirs', $theirs->fresh()->question);
     }
 
