@@ -268,6 +268,8 @@ class CityFilterTest extends TestCase
 
     public function test_the_picture_of_a_schedule_carries_the_same_city_fields(): void
     {
+        // The picture is of the month that is on: in its last days the gig would fall into the next.
+        $this->travelTo(now()->startOfMonth()->addDays(9)->setTime(12, 0));
         $this->listedAt($this->manchester, ['name' => 'Gig']);
 
         $page = $this->get('/'.$this->curator->subdomain.'?graphic=1')->assertOk()->getContent();

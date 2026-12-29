@@ -2,13 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Models\AnalyticsDaily;
 use App\Models\AnalyticsEventsDaily;
 use App\Models\Event;
+use App\Models\PageView;
 use App\Models\Role;
 use App\Services\Analytics\AnalyticsService;
+use App\Support\GuestVisits;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -451,7 +456,7 @@ class AnalyticsEventPickerTest extends TestCase
         // A browser-shaped request: recordView() drops anything without a real user agent,
         // Accept-Language and a document Accept header, so a bare request() records nothing at all
         // and the test would pass against the bug.
-        $request = \Illuminate\Http\Request::create('/', 'GET', [], [], [], [
+        $request = Request::create('/', 'GET', [], [], [], [
             'HTTP_USER_AGENT' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36',
             'HTTP_ACCEPT_LANGUAGE' => 'en-US,en;q=0.9',
             'HTTP_ACCEPT' => 'text/html,application/xhtml+xml',
@@ -461,7 +466,7 @@ class AnalyticsEventPickerTest extends TestCase
         $role = $venue->fresh();
 
         foreach ($events as $event) {
-            \App\Models\PageView::recordView($role, $event, $request);
+            PageView::recordView($role, $event, GuestVisits::of($request));
         }
 
         $counted = AnalyticsEventsDaily::whereIn('event_id', $events->pluck('id'))->count();
@@ -471,8 +476,8 @@ class AnalyticsEventPickerTest extends TestCase
         // The schedule-level aggregate keeps its own, unchanged, cap of 10 per visitor per day.
         $this->assertSame(
             10,
-            (int) \App\Models\AnalyticsDaily::where('role_id', $venue->id)->sum(
-                \Illuminate\Support\Facades\DB::raw('desktop_views + mobile_views + tablet_views + unknown_views')
+            (int) AnalyticsDaily::where('role_id', $venue->id)->sum(
+                DB::raw('desktop_views + mobile_views + tablet_views + unknown_views')
             )
         );
     }
