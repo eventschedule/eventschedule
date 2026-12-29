@@ -2,17 +2,17 @@
 
 namespace App\Services\Events;
 
+use App\Actions\Appointments\BookingCancelledBy;
+use App\Actions\Appointments\CancelBooking;
 use App\Actions\Promotions\StopBoosts;
 use App\Actions\Promotions\StopBoostsInput;
 use App\Jobs\NotifyEventCancelled;
-use App\Models\AnalyticsEventsDaily;
 use App\Models\BoostCampaign;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Admin\AuditService;
 use App\Services\Calendars\CalendarArrival;
-use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
 use App\Services\Schedules\ScheduleCalendars;
 use App\Services\Ticketing\InstallmentService;
@@ -270,29 +270,19 @@ class EventLifecycleService
     }
 
     /**
-     * Cancel an appointment booking on the owner's side. The live sale is cancelled, and its hook
-     * (AppointmentService::cancelFromSale) soft-cancels the event and frees the slot; the guest is
-     * emailed, and the owner is reminded to refund a booking that was paid for. With no live sale
-     * left, the event is cancelled directly.
+     * Cancel an appointment booking on the owner's side: its sale (CancelBooking), whose hook
+     * soft-cancels the event and frees the slot. With no live sale left, one the organizer deleted
+     * included, the event is cancelled directly and nobody is mailed.
      */
     public function cancelBooking(Event $event): void
     {
         $sale = Sale::where('event_id', $event->id)
+            ->where('is_deleted', false)
             ->whereNotIn('status', ['cancelled', 'refunded', 'expired'])
             ->first();
 
         if ($sale) {
-            $wasPaid = $sale->status === 'paid';
-            $wasPaidMoney = $wasPaid && (float) $sale->payment_amount > 0;
-            $sale->status = 'cancelled';
-            $sale->save();
-            if ($wasPaid) {
-                AnalyticsEventsDaily::decrementSale($event->id, (float) $sale->payment_amount, $sale->created_at->toDateString());
-            }
-            app(EmailService::class)->sendAppointmentGuestCancellation($sale);
-            if ($wasPaidMoney) {
-                app(EmailService::class)->sendAppointmentOwnerCancellation($sale, true);
-            }
+            app(CancelBooking::class)->handle($sale, BookingCancelledBy::Owner);
 
             return;
         }

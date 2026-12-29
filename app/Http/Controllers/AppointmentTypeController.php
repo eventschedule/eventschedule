@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AnalyticsEventsDaily;
+use App\Actions\Appointments\BookingCancelledBy;
+use App\Actions\Appointments\CancelBooking;
 use App\Models\AppointmentType;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Appointments\AppointmentHostService;
 use App\Services\Appointments\AppointmentService;
-use App\Services\Mail\EmailService;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Services\Schedules\ScheduleLimits;
 use App\Traits\ReschedulesAppointments;
@@ -289,7 +289,7 @@ class AppointmentTypeController extends Controller
     }
 
     /** Owner cancels a booking from the Bookings sub-view. */
-    public function bookingCancel(Request $request, $subdomain, $saleHash)
+    public function bookingCancel(Request $request, $subdomain, $saleHash, CancelBooking $cancelBooking)
     {
         $role = $this->gate($request, $subdomain);
         // Same ownership scoping as the reschedule path - sales.subdomain drifts on rename.
@@ -302,20 +302,7 @@ class AppointmentTypeController extends Controller
                 ->with('error', __('messages.appointments_cannot_cancel_past'));
         }
 
-        if (! in_array($sale->status, ['cancelled', 'refunded', 'expired'])) {
-            $wasPaid = $sale->status === 'paid';
-            $wasPaidMoney = $wasPaid && (float) $sale->payment_amount > 0;
-            $sale->status = 'cancelled'; // SaleObserver hook cancels the event + frees the slot
-            $sale->save();
-            if ($wasPaid) {
-                AnalyticsEventsDaily::decrementSale($sale->event_id, (float) $sale->payment_amount, $sale->created_at->toDateString());
-            }
-            app(EmailService::class)->sendAppointmentGuestCancellation($sale);
-            if ($wasPaidMoney) {
-                // Refund reminder: only for real money, with the paid state captured pre-cancel.
-                app(EmailService::class)->sendAppointmentOwnerCancellation($sale, true);
-            }
-        }
+        $cancelBooking->handle($sale, BookingCancelledBy::Owner);
 
         return redirect(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'appointments']).'?view=bookings')
             ->with('message', __('messages.appointments_cancelled_message'));

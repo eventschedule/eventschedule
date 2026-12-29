@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Appointments\BookingCancelledBy;
+use App\Actions\Appointments\CancelBooking;
 use App\Exceptions\BusinessException;
 use App\Exceptions\EventCreationLimitException;
 use App\Http\Controllers\Traits\SpeaksRequestLanguage;
 use App\Http\Sessions\PaymentReturns;
-use App\Models\AnalyticsEventsDaily;
 use App\Models\AppointmentType;
 use App\Models\Event;
 use App\Models\Role;
@@ -16,7 +17,6 @@ use App\Services\Appointments\AppointmentBookingFlow;
 use App\Services\Appointments\AppointmentService;
 use App\Services\Appointments\BookingNextStep;
 use App\Services\Calendars\IcsUtils;
-use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
 use App\Services\Payments\CheckoutContext;
 use App\Services\Payments\PaymentGatewayManager;
@@ -32,7 +32,6 @@ use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Stripe\StripeClient;
 
 /**
@@ -392,7 +391,7 @@ class AppointmentController extends Controller
     }
 
     /** POST /appointment/cancel/{event_id}/{secret} - guest cancels their booking. */
-    public function cancelBooking(Request $request, $eventId, $secret)
+    public function cancelBooking(Request $request, $eventId, $secret, CancelBooking $cancelBooking)
     {
         [$event, $sale] = $this->resolveBookingBySecret($eventId, $secret);
 
@@ -414,23 +413,7 @@ class AppointmentController extends Controller
             return redirect()->route('appointments.manage', $manageParams);
         }
 
-        $wasPaid = $sale->status === 'paid';
-
-        DB::transaction(function () use ($sale) {
-            $locked = Sale::whereKey($sale->id)->lockForUpdate()->first();
-            if ($locked && ! in_array($locked->status, ['cancelled', 'refunded', 'expired'])) {
-                // The SaleObserver hook soft-cancels the event and frees the slot.
-                $locked->status = 'cancelled';
-                $locked->save();
-            }
-        });
-
-        if ($wasPaid) {
-            AnalyticsEventsDaily::decrementSale($event->id, (float) $sale->payment_amount, $sale->created_at->toDateString());
-        }
-
-        // Guest cancelled - let the owner know (paid state captured pre-cancel for the refund note).
-        app(EmailService::class)->sendAppointmentOwnerCancellation($sale, $wasPaid && (float) $sale->payment_amount > 0);
+        $cancelBooking->handle($sale, BookingCancelledBy::Guest);
 
         return redirect()->route('appointments.manage', $manageParams)
             ->with('message', __('messages.appointments_cancelled_message'));

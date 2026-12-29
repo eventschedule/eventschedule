@@ -2,11 +2,11 @@
 
 namespace App\Actions\Events;
 
-use App\Models\AnalyticsEventsDaily;
+use App\Actions\Appointments\BookingCancelledBy;
+use App\Actions\Appointments\CancelBooking;
 use App\Models\Sale;
 use App\Services\Admin\AuditService;
 use App\Services\Events\RequestDecisionNotice;
-use App\Services\Mail\EmailService;
 
 /**
  * A schedule turns down a request to list an event (Decline on its Requests tab,
@@ -17,7 +17,7 @@ use App\Services\Mail\EmailService;
  */
 final class DeclineEventRequest
 {
-    public function __construct(private RequestDecisionNotice $notice) {}
+    public function __construct(private RequestDecisionNotice $notice, private CancelBooking $cancelBooking) {}
 
     public function handle(DeclineEventRequestInput $input): void
     {
@@ -35,18 +35,7 @@ final class DeclineEventRequest
                 ->whereNotIn('status', ['cancelled', 'refunded', 'expired'])
                 ->first();
             if ($sale) {
-                $wasPaid = $sale->status === 'paid';
-                $wasPaidMoney = $wasPaid && (float) $sale->payment_amount > 0;
-                $sale->status = 'cancelled';
-                $sale->save();
-                if ($wasPaid) {
-                    AnalyticsEventsDaily::decrementSale($event->id, (float) $sale->payment_amount, $sale->created_at->toDateString());
-                }
-                app(EmailService::class)->sendAppointmentDeclinedEmail($sale);
-                if ($wasPaidMoney) {
-                    // Remind the owner to refund the paid booking (manual refund via Sales/Stripe).
-                    app(EmailService::class)->sendAppointmentOwnerCancellation($sale, true);
-                }
+                $this->cancelBooking->handle($sale, BookingCancelledBy::OwnerDeclining);
             }
         }
 
