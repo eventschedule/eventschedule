@@ -299,7 +299,7 @@ trait CreatesScheduleData
     {
         $group = $role->groups()->create([
             'name' => $attrs['name'] ?? 'Test Group',
-            'slug' => $attrs['slug'] ?? 'test-group-'.strtolower(Str::random(4)),
+            'slug' => $attrs['slug'] ?? 'test-group-'.strtolower(Str::random(12)),
         ] + $attrs);
 
         return $group->fresh();
