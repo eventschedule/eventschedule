@@ -299,6 +299,13 @@ class VendorMapClaims
             throw ValidationException::withMessages(['spot' => __('messages.vm_spot_taken')]);
         }
 
+        // A request not yet answered simply asks for another stall now.
+        if ($season->status === 'pending') {
+            $season->forceFill(['spot_id' => $to->id])->save();
+
+            return;
+        }
+
         // A vendor here for one date only is simply moved, to a spot nobody holds that date.
         if ($season->event_date !== VendorMapOccupant::SEASON) {
             if ((VendorMapOccupancy::on($map, $season->event_date)[$to->id]['state'] ?? 'free') === 'present') {
