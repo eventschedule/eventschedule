@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Calendars\ConnectOutlook;
+use App\Actions\Calendars\CopyEventToOutlook;
+use App\Actions\Calendars\DisconnectOutlook;
+use App\Actions\Calendars\RemoveEventFromOutlook;
+use App\Actions\Calendars\SetOutlookSyncDirection;
+use App\Actions\Calendars\SyncScheduleWithOutlook;
 use App\Http\Sessions\CalendarOAuthState;
 use App\Models\Event;
-use App\Models\MicrosoftCalendarSync;
 use App\Models\Role;
 use App\Services\Admin\AuditService;
 use App\Services\Calendars\MicrosoftCalendarService;
 use App\Services\Events\EventCalendarSync;
-use App\Services\Schedules\ScheduleCalendars;
 use App\Utils\UrlUtils;
-use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -74,16 +77,7 @@ class MicrosoftCalendarController extends Controller
                     ->with('error', 'Outlook authorization failed: '.($token['error_description'] ?? 'Unknown error'));
             }
 
-            // Store tokens in user record
-            $user = Auth::user();
-            $user->update([
-                'microsoft_id' => ! empty($token['id_token']) ? $this->extractMicrosoftId($token['id_token']) : null,
-                'microsoft_token' => $token['access_token'],
-                'microsoft_refresh_token' => $token['refresh_token'] ?? null,
-                'microsoft_token_expires_at' => now()->addSeconds($token['expires_in'] ?? 3600),
-            ]);
-
-            AuditService::log(AuditService::MICROSOFT_CALENDAR_CONNECT, $user->id, 'User', $user->id);
+            (new ConnectOutlook)->handle(Auth::user(), $token);
 
             return redirect()->to(route('profile.edit').'#section-microsoft-calendar')
                 ->with('message', 'Outlook Calendar connected successfully!');
@@ -121,27 +115,7 @@ class MicrosoftCalendarController extends Controller
      */
     public function disconnect(): RedirectResponse
     {
-        $user = Auth::user();
-
-        // Deletes the Graph subscriptions and forgets every token, cursor and sync record
-        // (MicrosoftCalendarService::forgetAuthorization).
-        try {
-            $this->microsoftCalendarService->forgetAuthorization($user, true);
-        } catch (\Exception $e) {
-            Log::warning('Failed to clean up subscriptions during Outlook Calendar disconnect', [
-                'user_id' => $user->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
-
-        $user->update([
-            'microsoft_id' => null,
-            'microsoft_token' => null,
-            'microsoft_refresh_token' => null,
-            'microsoft_token_expires_at' => null,
-        ]);
-
-        AuditService::log(AuditService::MICROSOFT_CALENDAR_DISCONNECT, $user->id, 'User', $user->id);
+        (new DisconnectOutlook($this->microsoftCalendarService))->handle(Auth::user());
 
         return redirect()->to(route('profile.edit').'#section-microsoft-calendar')
             ->with('message', 'Outlook Calendar disconnected successfully.');
@@ -217,26 +191,9 @@ class MicrosoftCalendarController extends Controller
                 return response()->json(['error' => 'Role not found'], 404);
             }
 
-            $sync = MicrosoftCalendarSync::where('user_id', $user->id)
-                ->where('event_id', $event->id)
-                ->where('role_id', $role->id)
-                ->first();
+            $microsoftEvent = (new CopyEventToOutlook($this->microsoftCalendarService))->handle($user, $event, $role);
 
-            if ($sync?->microsoft_event_id) {
-                $calendarId = $sync->microsoft_calendar_id ?: (new ScheduleCalendars($role))->getMicrosoftCalendarId();
-                $microsoftEvent = $this->microsoftCalendarService->updateEvent($event, $sync->microsoft_event_id, $role, $calendarId);
-            } else {
-                $calendarId = (new ScheduleCalendars($role))->getMicrosoftCalendarId();
-                $microsoftEvent = $this->microsoftCalendarService->createEvent($event, $role, $calendarId);
-                if ($microsoftEvent && ! empty($microsoftEvent['id'])) {
-                    MicrosoftCalendarSync::updateOrCreate(
-                        ['user_id' => $user->id, 'event_id' => $event->id, 'role_id' => $role->id],
-                        ['microsoft_event_id' => $microsoftEvent['id'], 'microsoft_calendar_id' => $calendarId]
-                    );
-                }
-            }
-
-            if ($microsoftEvent && ! empty($microsoftEvent['id'])) {
+            if ($microsoftEvent) {
                 return response()->json([
                     'message' => 'Event synced successfully',
                     'microsoft_event_id' => $microsoftEvent['id'],
@@ -286,19 +243,8 @@ class MicrosoftCalendarController extends Controller
                 return response()->json(['error' => 'Role not found'], 404);
             }
 
-            $sync = MicrosoftCalendarSync::where('user_id', $user->id)
-                ->where('event_id', $event->id)
-                ->where('role_id', $role->id)
-                ->first();
-
-            if ($sync?->microsoft_event_id) {
-                if (! $this->microsoftCalendarService->ensureValidToken($user)) {
-                    return response()->json(['error' => 'Outlook Calendar token invalid and refresh failed'], 401);
-                }
-
-                $calendarId = $sync->microsoft_calendar_id ?: (new ScheduleCalendars($role))->getMicrosoftCalendarId();
-                $this->microsoftCalendarService->deleteEvent($sync->microsoft_event_id, $calendarId, $role->id);
-                $sync->delete();
+            if (! (new RemoveEventFromOutlook($this->microsoftCalendarService))->handle($user, $event, $role)) {
+                return response()->json(['error' => 'Outlook Calendar token invalid and refresh failed'], 401);
             }
 
             return response()->json(['message' => 'Event removed from Outlook Calendar']);
@@ -344,29 +290,14 @@ class MicrosoftCalendarController extends Controller
             }
 
             if ($request->has('sync_direction')) {
-                $this->updateRoleSyncDirection($user, $syncDirection, $role);
+                (new SetOutlookSyncDirection($this->microsoftCalendarService))->handle($user, $syncDirection, $role);
             }
 
             if (! $this->microsoftCalendarService->ensureValidToken($user)) {
                 return response()->json(['error' => 'Outlook Calendar token invalid and refresh failed'], 401);
             }
 
-            $results = [];
-
-            switch ($syncDirection) {
-                case 'to':
-                    $results['to'] = $this->microsoftCalendarService->syncUserEvents($user, $role);
-                    break;
-
-                case 'from':
-                    $results['from'] = $this->microsoftCalendarService->syncFromMicrosoftCalendar($user, $role, (new ScheduleCalendars($role))->getMicrosoftCalendarId());
-                    break;
-
-                case 'both':
-                    $results['to'] = $this->microsoftCalendarService->syncUserEvents($user, $role);
-                    $results['from'] = $this->microsoftCalendarService->syncFromMicrosoftCalendar($user, $role, (new ScheduleCalendars($role))->getMicrosoftCalendarId());
-                    break;
-            }
+            $results = (new SyncScheduleWithOutlook($this->microsoftCalendarService))->handle($user, $role, $syncDirection);
 
             AuditService::log(AuditService::MICROSOFT_CALENDAR_SYNC, $user->id, 'Role', $role->id, null, null, $syncDirection);
 
@@ -385,88 +316,6 @@ class MicrosoftCalendarController extends Controller
             ]);
 
             return response()->json(['error' => 'Failed to sync events'], 500);
-        }
-    }
-
-    /**
-     * Update the role's sync direction and manage the Graph subscription
-     */
-    private function updateRoleSyncDirection($user, $syncDirection, $role = null)
-    {
-        try {
-            if (! $role) {
-                $role = $user->roles()->first();
-                if (! $role) {
-                    return;
-                }
-            }
-
-            $role->update(['microsoft_sync_direction' => $syncDirection]);
-
-            if ($syncDirection === 'from' || $syncDirection === 'both') {
-                // Need a subscription for near-real-time inbound sync
-                if (! (new ScheduleCalendars($role))->hasActiveMicrosoftWebhook()) {
-                    if (! $this->microsoftCalendarService->ensureValidToken($user)) {
-                        Log::warning('Outlook Calendar token invalid and refresh failed during sync direction update', [
-                            'user_id' => $user->id,
-                            'role_id' => $role->id,
-                        ]);
-
-                        return;
-                    }
-
-                    $webhook = $this->microsoftCalendarService->createSubscription(
-                        $user,
-                        (new ScheduleCalendars($role))->getMicrosoftCalendarId(),
-                        route('microsoft.calendar.webhook.handle')
-                    );
-
-                    $role->forceFill([
-                        'microsoft_webhook_id' => $webhook['id'],
-                        'microsoft_webhook_expires_at' => $webhook['expiration'] ? Carbon::parse($webhook['expiration']) : null,
-                    ])->save();
-                }
-            } else {
-                // No subscription needed for 'to' or no sync
-                if ($role->microsoft_webhook_id) {
-                    if ($this->microsoftCalendarService->ensureValidToken($user)) {
-                        $this->microsoftCalendarService->deleteSubscription($user, $role->microsoft_webhook_id);
-                    }
-                }
-
-                $role->forceFill([
-                    'microsoft_webhook_id' => null,
-                    'microsoft_webhook_expires_at' => null,
-                ])->save();
-            }
-
-        } catch (\Exception $e) {
-            Log::error('Failed to update role Outlook sync direction', [
-                'user_id' => $user->id,
-                'role_id' => $role ? $role->id : null,
-                'sync_direction' => $syncDirection,
-                'error' => $e->getMessage(),
-            ]);
-        }
-    }
-
-    /**
-     * Extract the Microsoft user id (oid/sub) from the id_token.
-     * Microsoft id_tokens are base64url-encoded, so decode accordingly.
-     */
-    private function extractMicrosoftId(string $idToken): ?string
-    {
-        try {
-            $parts = explode('.', $idToken);
-            if (count($parts) !== 3) {
-                return null;
-            }
-
-            $payload = json_decode(base64_decode(strtr($parts[1], '-_', '+/')), true);
-
-            return $payload['sub'] ?? null;
-        } catch (\Exception $e) {
-            return null;
         }
     }
 }
