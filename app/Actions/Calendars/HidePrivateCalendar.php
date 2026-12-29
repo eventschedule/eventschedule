@@ -34,12 +34,12 @@ final class HidePrivateCalendar
             }
         }
 
-        CalendarExposureReview::updateOrCreate(['role_id' => $role->id], [
+        // Added to what earlier presses hid, until it is put back: the owner's mail says how many.
+        $review = CalendarExposureReview::firstOrCreate(['role_id' => $role->id]);
+        CalendarExposureReview::whereKey($review->id)->incrementEach(['hidden_count' => $done['hidden'], 'venue_count' => $done['venues']], [
             'hidden_at' => now(),
             'hidden_by' => $byUserId,
-            'hidden_count' => $done['hidden'],
             'kept_count' => $done['kept'],
-            'venue_count' => $done['venues'],
         ]);
         CalendarExposureWatch::flushCount();
 

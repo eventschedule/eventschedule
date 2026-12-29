@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Admin\AdminAlertService;
 use App\Services\Admin\AuditService;
 use App\Services\Calendars\CalendarExposureWatch;
+use App\Services\Calendars\CalendarPrivacyNotice;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Calendars\MicrosoftCalendarService;
 use App\Services\Demo\DemoService;
@@ -267,6 +268,23 @@ class AdminPrivateCalendarsTest extends TestCase
         $this->press('reviewed', $role)->assertSessionHas('message', __('messages.private_calendars_reviewed_done', ['name' => $role->name]));
         $this->assertSame([$this->admin->id, $role->id, null, "Marked {$role->subdomain} reviewed"], $this->audited(AuditService::ADMIN_CALENDAR_PRIVACY_REVIEWED));
         $this->assertNotNull($review()->reviewed_at);
+    }
+
+    /** Pressed again (twice, or for one that turned up since), Hide adds to what it hid: the owner is told the number. */
+    public function test_hide_pressed_again_still_knows_what_it_hid_before(): void
+    {
+        $c = $this->leakedCalendar();
+        $counts = fn () => array_values(CalendarExposureReview::where('role_id', $c['role']->id)->sole()->only(['hidden_count', 'venue_count']));
+
+        $this->press('hide', $c['role']);
+        $this->press('hide', $c['role'])->assertSessionHas('success', __('messages.private_calendars_hidden_done', ['events' => 0, 'venues' => 0]));
+        $this->assertSame([3, 1], $counts());
+        $this->assertSame(3, CalendarPrivacyNotice::mail($c['role']->fresh())->hidden);
+
+        // Put back, it starts again from nothing.
+        $this->press('put_back', $c['role']);
+        $this->press('hide', $c['role']);
+        $this->assertSame([3, 1], $counts());
     }
 
     /** A paused schedule stops hearing of changes: the channels are closed, or forgotten when they cannot be. */
