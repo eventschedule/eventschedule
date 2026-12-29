@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\GiftCards\SettleGiftCard;
+use App\Actions\GiftCards\SettleGiftCardInput;
 use App\Models\BoostStatement;
 use App\Models\GiftCard;
 use App\Models\Sale;
@@ -9,7 +11,6 @@ use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
 use App\Services\Admin\AuditService;
 use App\Services\Admin\UsageTrackingService;
-use App\Services\Mail\EmailService;
 use App\Services\Promotions\BoostStatementService;
 use App\Services\Ticketing\InstallmentService;
 use App\Services\Ticketing\SaleSettlementService;
@@ -386,7 +387,7 @@ class StripeController extends Controller
     }
 
     /**
-     * Activate a gift card once its Stripe payment settles. Locked and idempotent.
+     * Pay for a gift card once its Stripe payment settles (SettleGiftCard).
      *
      * Verifying WHICH connected account paid is load-bearing: the Connect webhook
      * secret only proves the event came from SOME connected account, so without the
@@ -417,51 +418,14 @@ class StripeController extends Controller
             return;
         }
 
-        $didActivate = false;
-
-        \DB::transaction(function () use ($giftCard, $rawAmount, $payloadCurrency, $reference, &$didActivate) {
-            $giftCard = GiftCard::lockForUpdate()->find($giftCard->id);
-            if ($giftCard->status !== 'unpaid') {
-                return;
-            }
-
-            $webhookAmount = $rawAmount / MoneyUtils::getSmallestUnitMultiplier($giftCard->currency_code);
-            $currencyMatches = ! $payloadCurrency || strcasecmp($payloadCurrency, $giftCard->currency_code) === 0;
-
-            if (! $currencyMatches || abs($webhookAmount - (float) $giftCard->amount) > 0.01) {
-                \Log::error('Payment mismatch in Stripe gift card webhook - card NOT activated', [
-                    'gift_card_id' => $giftCard->id,
-                    'expected_amount' => (float) $giftCard->amount,
-                    'webhook_amount' => $webhookAmount,
-                    'expected_currency' => $giftCard->currency_code,
-                    'webhook_currency' => $payloadCurrency,
-                    'reference' => $reference,
-                ]);
-
-                $giftCard->status = 'amount_mismatch';
-                $giftCard->transaction_reference = $reference;
-                $giftCard->save();
-
-                AuditService::log(AuditService::GIFT_CARD_PAID, null, 'GiftCard', $giftCard->id,
-                    ['status' => 'unpaid'], ['status' => 'amount_mismatch'], 'stripe_amount_mismatch:role_id:'.$giftCard->role_id);
-
-                return;
-            }
-
-            $giftCard->activate($reference);
-            $didActivate = true;
-
-            AuditService::log(AuditService::GIFT_CARD_PAID, null, 'GiftCard', $giftCard->id,
-                ['status' => 'unpaid'], ['status' => 'active'], 'stripe:role_id:'.$giftCard->role_id);
-        });
-
-        if ($didActivate) {
-            // After the commit, never inside: a deadlock on the counter's row would take the
-            // activation with it. PaymentDeadlockTest holds it.
-            UsageTrackingService::track(UsageTrackingService::STRIPE_PAYMENT);
-
-            (new EmailService)->sendGiftCardEmails($giftCard->refresh());
-        }
+        app(SettleGiftCard::class)->handle(new SettleGiftCardInput(
+            $giftCard,
+            'stripe',
+            reference: $reference,
+            received: $rawAmount / MoneyUtils::getSmallestUnitMultiplier($giftCard->currency_code),
+            currency: $payloadCurrency,
+            usageMetric: UsageTrackingService::STRIPE_PAYMENT,
+        ));
     }
 
     /**

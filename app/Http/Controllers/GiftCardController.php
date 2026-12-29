@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\GiftCards\CancelGiftCard;
+use App\Actions\GiftCards\RefundGiftCard;
+use App\Actions\GiftCards\SettleGiftCard;
+use App\Actions\GiftCards\SettleGiftCardInput;
 use App\Exceptions\BusinessException;
 use App\Http\Requests\GiftCardPurchaseRequest;
 use App\Models\Event;
@@ -17,7 +21,6 @@ use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Stripe\StripeClient;
 
@@ -257,7 +260,7 @@ class GiftCardController extends Controller
             : '/');
     }
 
-    public function cancel($subdomain, $gift_card_id)
+    public function cancel($subdomain, $gift_card_id, CancelGiftCard $cancelGiftCard)
     {
         $giftCard = GiftCard::findOrFail(UrlUtils::decodeId($gift_card_id));
 
@@ -266,27 +269,13 @@ class GiftCardController extends Controller
             abort(403);
         }
 
-        $cancelled = DB::transaction(function () use ($giftCard) {
-            $giftCard = GiftCard::lockForUpdate()->find($giftCard->id);
-            if ($giftCard->status !== 'unpaid') {
-                return false;
-            }
-            $giftCard->status = 'cancelled';
-            $giftCard->save();
-
-            return true;
-        });
-
-        if ($cancelled) {
-            AuditService::log(AuditService::GIFT_CARD_CANCELLED, auth()->user()?->id, 'GiftCard', $giftCard->id,
-                ['status' => 'unpaid'], ['status' => 'cancelled'], 'guest_abandon:role_id:'.$giftCard->role_id);
-        }
+        $cancelGiftCard->handle($giftCard, 'guest_abandon', auth()->user()?->id);
 
         return redirect(route('gift_card.purchase', ['subdomain' => $subdomain]))
             ->with('error', __('messages.gift_card_payment_cancelled'));
     }
 
-    public function paymentUrlSuccess($subdomain, $gift_card_id)
+    public function paymentUrlSuccess($subdomain, $gift_card_id, SettleGiftCard $settleGiftCard)
     {
         $giftCard = GiftCard::findOrFail(UrlUtils::decodeId($gift_card_id));
         $user = $giftCard->role->user;
@@ -296,29 +285,12 @@ class GiftCardController extends Controller
             abort(403, 'Invalid secret');
         }
 
-        $didActivate = false;
-
-        DB::transaction(function () use ($giftCard, &$didActivate) {
-            $giftCard = GiftCard::lockForUpdate()->find($giftCard->id);
-            if ($giftCard->status !== 'unpaid') {
-                return;
-            }
-
-            $giftCard->activate(__('messages.manual_payment'));
-            $didActivate = true;
-
-            AuditService::log(AuditService::GIFT_CARD_PAID, null, 'GiftCard', $giftCard->id,
-                ['status' => 'unpaid'], ['status' => 'active'], 'payment_url:role_id:'.$giftCard->role_id);
-        });
-
-        if ($didActivate) {
-            (new EmailService)->sendGiftCardEmails($giftCard->refresh());
-        }
+        $settleGiftCard->handle(new SettleGiftCardInput($giftCard, 'payment_url', reference: __('messages.manual_payment')));
 
         return redirect($giftCard->getViewUrl());
     }
 
-    public function paymentUrlCancel($subdomain, $gift_card_id)
+    public function paymentUrlCancel($subdomain, $gift_card_id, CancelGiftCard $cancelGiftCard)
     {
         $giftCard = GiftCard::findOrFail(UrlUtils::decodeId($gift_card_id));
         $user = $giftCard->role->user;
@@ -328,21 +300,7 @@ class GiftCardController extends Controller
             abort(403, 'Invalid secret');
         }
 
-        $cancelled = DB::transaction(function () use ($giftCard) {
-            $giftCard = GiftCard::lockForUpdate()->find($giftCard->id);
-            if ($giftCard->status !== 'unpaid') {
-                return false;
-            }
-            $giftCard->status = 'cancelled';
-            $giftCard->save();
-
-            return true;
-        });
-
-        if ($cancelled) {
-            AuditService::log(AuditService::GIFT_CARD_CANCELLED, null, 'GiftCard', $giftCard->id,
-                ['status' => 'unpaid'], ['status' => 'cancelled'], 'payment_url_abandon:role_id:'.$giftCard->role_id);
-        }
+        $cancelGiftCard->handle($giftCard, 'payment_url_abandon');
 
         return redirect(route('gift_card.purchase', ['subdomain' => $subdomain]));
     }
@@ -449,71 +407,21 @@ class GiftCardController extends Controller
             return response()->json(['error' => __('messages.unauthorized')], 403);
         }
 
-        $previousStatus = $giftCard->status;
-        $actionPerformed = false;
-        $didActivate = false;
+        $done = match ($request->action) {
+            // Once the owner has looked at the charge, a card under review is theirs to issue.
+            'mark_paid' => app(SettleGiftCard::class)->handle(new SettleGiftCardInput(
+                $giftCard, 'sales_tab', referenceIfNone: __('messages.manual_payment'), userId: $user->id, afterReview: true,
+            )),
+            'cancel' => app(CancelGiftCard::class)->handle($giftCard, 'sales_tab', $user->id, evenIfPaid: true),
+            'refund' => app(RefundGiftCard::class)->handle($giftCard, $user->id),
+            default => false,
+        };
 
-        switch ($request->action) {
-            case 'mark_paid':
-                DB::transaction(function () use ($giftCard, &$actionPerformed, &$didActivate) {
-                    $giftCard = GiftCard::lockForUpdate()->find($giftCard->id);
-                    // amount_mismatch is resolvable here after the owner verifies the charge
-                    if (! in_array($giftCard->status, ['unpaid', 'amount_mismatch'])) {
-                        return;
-                    }
-                    $giftCard->activate($giftCard->transaction_reference ?: __('messages.manual_payment'));
-                    $actionPerformed = true;
-                    $didActivate = true;
-                });
-                break;
-
-            case 'cancel':
-                DB::transaction(function () use ($giftCard, &$actionPerformed) {
-                    $giftCard = GiftCard::lockForUpdate()->find($giftCard->id);
-                    if (! in_array($giftCard->status, ['unpaid', 'active', 'amount_mismatch'])) {
-                        return;
-                    }
-                    $giftCard->status = 'cancelled';
-                    $giftCard->save();
-                    $actionPerformed = true;
-                });
-                break;
-
-            case 'refund':
-                DB::transaction(function () use ($giftCard, &$actionPerformed) {
-                    $giftCard = GiftCard::lockForUpdate()->find($giftCard->id);
-                    if ($giftCard->status !== 'active') {
-                        return;
-                    }
-                    $giftCard->status = 'refunded';
-                    $giftCard->save();
-                    $actionPerformed = true;
-                });
-                break;
-
-            default:
-                return response()->json(['error' => __('messages.error')], 400);
-        }
-
-        if (! $actionPerformed) {
+        if (! $done) {
             return response()->json(['error' => __('messages.error')], 400);
         }
 
-        $giftCard->refresh();
-
-        $auditAction = match ($request->action) { // @phpstan-ignore match.unhandled (the switch above returned for any other action)
-            'mark_paid' => AuditService::GIFT_CARD_PAID,
-            'cancel' => AuditService::GIFT_CARD_CANCELLED,
-            'refund' => AuditService::GIFT_CARD_REFUNDED,
-        };
-        AuditService::log($auditAction, $user->id, 'GiftCard', $giftCard->id,
-            ['status' => $previousStatus], ['status' => $giftCard->status], 'sales_tab:role_id:'.$giftCard->role_id);
-
-        if ($didActivate) {
-            (new EmailService)->sendGiftCardEmails($giftCard);
-        }
-
-        return response()->json(['success' => true, 'status' => $giftCard->displayStatus()]);
+        return response()->json(['success' => true, 'status' => $giftCard->refresh()->displayStatus()]);
     }
 
     public function resendEmail(Request $request, $gift_card_id)

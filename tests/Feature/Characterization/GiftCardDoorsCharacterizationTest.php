@@ -416,6 +416,19 @@ class GiftCardDoorsCharacterizationTest extends TestCase
         $this->assertSame($door === 'owner cancel' ? 'cancelled' : 'active', $card->fresh()->status);
     }
 
+    /** A payment that lands while the owner presses: the line says what the card was, not what the page showed. */
+    public function test_the_owners_line_says_what_the_card_really_was(): void
+    {
+        foreach (['mark paid' => ['amount_mismatch', 'gift_card.paid owner amount_mismatch>active sales_tab:R'], 'owner cancel' => ['active', 'gift_card.cancelled owner active>cancelled sales_tab:R']] as $door => [$status, $line]) {
+            $card = $this->card();
+            $raced = $this->meanwhile($card, ['status' => $status]);
+            $this->door($door, $card)->assertOk();
+            $raced();
+
+            $this->assertSame([$line], $this->audit($card));
+        }
+    }
+
     public function test_a_cash_card_is_never_swept(): void
     {
         $card = $this->card(['payment_method' => 'cash']);

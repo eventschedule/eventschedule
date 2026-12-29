@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\GiftCards\CancelGiftCard;
 use App\Models\GiftCard;
 use App\Models\Sale;
 use App\Services\Admin\AuditService;
+use App\Services\Seating\SeatHoldService;
 use Illuminate\Console\Command;
 
 class ReleaseTickets extends Command
@@ -31,7 +33,7 @@ class ReleaseTickets extends Command
         // Lapsed cart holds on seat maps. Pure housekeeping: SeatingSeat::scopeAvailable() already
         // treats a lapsed hold as free at read time, so nothing waits on this - but leaving the
         // rows held makes the box-office view and every export read as though seats are still out.
-        $sweptSeats = app(\App\Services\Seating\SeatHoldService::class)->sweepExpiredHolds();
+        $sweptSeats = app(SeatHoldService::class)->sweepExpiredHolds();
         if ($sweptSeats) {
             \Illuminate\Support\Facades\Log::info("Released {$sweptSeats} expired seat holds");
         }
@@ -129,21 +131,7 @@ class ReleaseTickets extends Command
             ->get();
 
         foreach ($staleCards as $card) {
-            $cancelled = \DB::transaction(function () use ($card) {
-                $locked = GiftCard::lockForUpdate()->find($card->id);
-                if (! $locked || $locked->status !== 'unpaid') {
-                    return false;
-                }
-                $locked->status = 'cancelled';
-                $locked->save();
-
-                return true;
-            });
-
-            if ($cancelled) {
-                AuditService::log(AuditService::GIFT_CARD_CANCELLED, null, 'GiftCard', $card->id,
-                    ['status' => 'unpaid'], ['status' => 'cancelled'], 'auto_expire:role_id:'.$card->role_id);
-            }
+            app(CancelGiftCard::class)->handle($card, 'auto_expire');
         }
 
         // Select the primary/ungrouped sale of any group that redeemed a gift card. The gift

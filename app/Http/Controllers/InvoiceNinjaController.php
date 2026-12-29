@@ -2,17 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\GiftCards\SettleGiftCard;
+use App\Actions\GiftCards\SettleGiftCardInput;
 use App\Models\Event;
 use App\Models\GiftCard;
 use App\Models\Sale;
 use App\Models\User;
-use App\Services\Admin\AuditService;
-use App\Services\Mail\EmailService;
 use App\Services\Payments\Gateways\InvoiceNinjaGateway;
 use App\Services\Payments\InvoiceNinja;
 use App\Services\Ticketing\SaleSettlementService;
 use App\Support\SiteAddress;
 use App\Utils\UrlUtils;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class InvoiceNinjaController extends Controller
@@ -53,6 +54,69 @@ class InvoiceNinjaController extends Controller
 
     public function webhook(Request $request, $secret = null)
     {
+        $user = $this->ownerCalling($request, $secret);
+
+        if ($user instanceof JsonResponse) {
+            return $user;
+        }
+
+        $payload = json_decode($request->getContent(), true);
+
+        if (empty($payload['paymentables']) || count($payload['paymentables']) == 0) {
+            return response()->json(['status' => 'error', 'message' => 'No paymentables found'], 400);
+        }
+
+        $invoiceId = $payload['paymentables'][0]['invoice_id'];
+
+        if (! $invoiceId) {
+            return response()->json(['status' => 'error', 'message' => 'No invoice_id found'], 400);
+        }
+
+        $sale = Sale::where('payment_method', 'invoiceninja')
+            ->where('transaction_reference', $invoiceId)
+            ->whereHas('event', function ($query) use ($user) {
+                $query->where('user_id', $user->id);
+            })
+            ->first();
+
+        if (! $sale) {
+            // Not a ticket sale - the invoice may belong to a gift card purchase
+            $giftCard = $this->giftCardOfInvoice($invoiceId, $user);
+
+            if ($giftCard) {
+                app(SettleGiftCard::class)->handle(new SettleGiftCardInput(
+                    $giftCard,
+                    'invoiceninja',
+                    received: (float) $payload['paymentables'][0]['amount'],
+                ));
+
+                return response()->json(['status' => 'success']);
+            }
+
+            // Or to a sale whose invoice was made without our hearing of it.
+            $sale = app(InvoiceNinjaGateway::class)->saleOfUnheardInvoice($payload, (string) $invoiceId, $user);
+        }
+
+        if (! $sale) {
+            return response()->json(['status' => 'error', 'message' => 'Sale not found'], 400);
+        }
+
+        // onlyWhenUnpaid keeps this rail's long-standing gate: a sale parked in amount_mismatch was
+        // flagged for someone to look at, and a retry has never been able to clear it.
+        app(SaleSettlementService::class)->settle(
+            $sale,
+            $invoiceId,
+            (float) $payload['paymentables'][0]['amount'],
+            'invoiceninja',
+            onlyWhenUnpaid: true,
+        );
+
+        return response()->json(['status' => 'success']);
+    }
+
+    /** The owner whose Invoice Ninja is calling, by the secret it carries, or the refusal. */
+    private function ownerCalling(Request $request, ?string $secret): User|JsonResponse
+    {
         $secretFromUrl = $secret !== null;
 
         // Prefer Authorization header over URL parameter for security
@@ -78,57 +142,17 @@ class InvoiceNinjaController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Invalid webhook secret'], 400);
         }
 
-        $payload = json_decode($request->getContent(), true);
+        return $user;
+    }
 
-        if (empty($payload['paymentables']) || count($payload['paymentables']) == 0) {
-            return response()->json(['status' => 'error', 'message' => 'No paymentables found'], 400);
-        }
-
-        $invoiceId = $payload['paymentables'][0]['invoice_id'];
-
-        if (! $invoiceId) {
-            return response()->json(['status' => 'error', 'message' => 'No invoice_id found'], 400);
-        }
-
-        $sale = Sale::where('payment_method', 'invoiceninja')
+    private function giftCardOfInvoice(string $invoiceId, User $owner): ?GiftCard
+    {
+        return GiftCard::where('payment_method', 'invoiceninja')
             ->where('transaction_reference', $invoiceId)
-            ->whereHas('event', function ($query) use ($user) {
-                $query->where('user_id', $user->id);
+            ->whereHas('role', function ($query) use ($owner) {
+                $query->where('user_id', $owner->id);
             })
             ->first();
-
-        if (! $sale) {
-            // Not a ticket sale - the invoice may belong to a gift card purchase
-            $giftCard = GiftCard::where('payment_method', 'invoiceninja')
-                ->where('transaction_reference', $invoiceId)
-                ->whereHas('role', function ($query) use ($user) {
-                    $query->where('user_id', $user->id);
-                })
-                ->first();
-
-            if ($giftCard) {
-                return $this->handleGiftCardPayment($giftCard, $payload, $invoiceId);
-            }
-
-            // Or to a sale whose invoice was made without our hearing of it.
-            $sale = app(InvoiceNinjaGateway::class)->saleOfUnheardInvoice($payload, (string) $invoiceId, $user);
-        }
-
-        if (! $sale) {
-            return response()->json(['status' => 'error', 'message' => 'Sale not found'], 400);
-        }
-
-        // onlyWhenUnpaid keeps this rail's long-standing gate: a sale parked in amount_mismatch was
-        // flagged for someone to look at, and a retry has never been able to clear it.
-        app(SaleSettlementService::class)->settle(
-            $sale,
-            $invoiceId,
-            (float) $payload['paymentables'][0]['amount'],
-            'invoiceninja',
-            onlyWhenUnpaid: true,
-        );
-
-        return response()->json(['status' => 'success']);
     }
 
     /**
@@ -145,54 +169,6 @@ class InvoiceNinjaController extends Controller
         }
 
         return null;
-    }
-
-    /**
-     * Activate a gift card once its Invoice Ninja invoice is paid.
-     * Locked, idempotent, and amount-verified (mirrors the sale path above).
-     */
-    private function handleGiftCardPayment(GiftCard $giftCard, array $payload, $invoiceId)
-    {
-        $didActivate = false;
-
-        \DB::transaction(function () use ($giftCard, $payload, $invoiceId, &$didActivate) {
-            $giftCard = GiftCard::lockForUpdate()->find($giftCard->id);
-            if ($giftCard->status !== 'unpaid') {
-                return;
-            }
-
-            $webhookAmount = $payload['paymentables'][0]['amount'];
-            $amountDifference = abs($webhookAmount - (float) $giftCard->amount);
-
-            if ($amountDifference > 0.01) {
-                \Log::warning('Payment amount mismatch in Invoice Ninja gift card webhook', [
-                    'gift_card_id' => $giftCard->id,
-                    'expected_amount' => (float) $giftCard->amount,
-                    'webhook_amount' => $webhookAmount,
-                    'invoice_id' => $invoiceId,
-                ]);
-
-                $giftCard->status = 'amount_mismatch';
-                $giftCard->save();
-
-                AuditService::log(AuditService::GIFT_CARD_PAID, null, 'GiftCard', $giftCard->id,
-                    ['status' => 'unpaid'], ['status' => 'amount_mismatch'], 'invoiceninja_amount_mismatch:role_id:'.$giftCard->role_id);
-
-                return;
-            }
-
-            $giftCard->activate();
-            $didActivate = true;
-
-            AuditService::log(AuditService::GIFT_CARD_PAID, null, 'GiftCard', $giftCard->id,
-                ['status' => 'unpaid'], ['status' => 'active'], 'invoiceninja:role_id:'.$giftCard->role_id);
-        });
-
-        if ($didActivate) {
-            (new EmailService)->sendGiftCardEmails($giftCard->refresh());
-        }
-
-        return response()->json(['status' => 'success']);
     }
 
     public function purchaseWebhook(Request $request, $sale)
