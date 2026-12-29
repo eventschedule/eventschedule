@@ -80,4 +80,19 @@ class TwoFactorDoorsTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
     }
+
+    /** "Don't ask again", ticked on a Follow button before signing in, is kept once the code is in, and not before. */
+    public function test_a_follow_not_to_be_asked_about_again_waits_for_the_code(): void
+    {
+        $user = $this->withTwoFactor($this->createOwner());
+        $this->withSession(['pending_follow_consent_dismissed' => true])->post(route('login'), ['email' => $user->email, 'password' => 'password123'])
+            ->assertRedirect(route('two-factor.challenge'));
+        $this->assertFalse((bool) $user->fresh()->follow_consent_dismissed);
+
+        $this->post('/two-factor-challenge', ['code' => (new Google2FA)->getCurrentOtp($user->two_factor_secret)]);
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertTrue((bool) $user->fresh()->follow_consent_dismissed);
+        $this->assertFalse(session()->has('pending_follow_consent_dismissed'));
+    }
 }

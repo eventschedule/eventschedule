@@ -506,6 +506,19 @@ class SocialSignInCharacterizationTest extends TestCase
         $this->assertFalse(session()->has('pending_no_product_updates'));
     }
 
+    #[DataProvider('providers')]
+    public function test_a_follow_ticked_before_the_provider_is_kept_with_an_account_that_exists(string $provider): void
+    {
+        $member = User::factory()->create([self::column($provider) => 'their-id', 'email' => 'sam.social@gmail.com']);
+        $this->withSession(['pending_follow_consent_dismissed' => true]);
+
+        $this->comeBack($provider);
+
+        $this->assertAuthenticatedAs($member);
+        $this->assertTrue((bool) $member->fresh()->follow_consent_dismissed);
+        $this->assertFalse(session()->has('pending_follow_consent_dismissed'));
+    }
+
     public function test_selfhost_asks_for_no_consent_and_no_referral(): void
     {
         config(['app.hosted' => false, 'app.is_nexus' => false, 'app.allow_registration' => true]);

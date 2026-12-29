@@ -606,6 +606,21 @@ class AccountDoorsCharacterizationTest extends TestCase
         return $member;
     }
 
+    /** "Don't ask again", ticked on a Follow button before signing in, is kept with the account once signed in. */
+    public function test_a_follow_not_to_be_asked_about_again_is_kept_when_they_sign_in(): void
+    {
+        $member = $this->createOwner();
+        $member->forceFill(['email' => 'member.person@gmail.com', 'password' => Hash::make('their-password')])->save();
+
+        $this->post(route('login'), ['email' => $member->email, 'password' => 'their-password']);
+        $this->assertFalse((bool) $member->fresh()->follow_consent_dismissed, 'nothing was ticked');
+        auth()->logout();
+
+        $this->withSession(['pending_follow_consent_dismissed' => true])->post(route('login'), ['email' => $member->email, 'password' => 'their-password']);
+        $this->assertTrue((bool) $member->fresh()->follow_consent_dismissed);
+        $this->assertFalse(session()->has('pending_follow_consent_dismissed'), 'asked once');
+    }
+
     public function test_a_facebook_account_waiting_for_its_owner_is_linked_when_they_sign_in(): void
     {
         $member = $this->facebookWaits();
