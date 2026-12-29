@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Support\ReceiveSupportMessage;
+use App\Actions\Support\SupportMessageInput;
 use App\Http\Controllers\Controller;
 use App\Models\SupportConversation;
 use App\Models\SupportInstall;
 use App\Models\SupportMessage;
-use App\Services\Messaging\OneSignalService;
 use App\Services\Realtime\RealtimeTracker;
-use App\Services\Support\SupportAdminMail;
-use App\Services\Support\SupportPresence;
 use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -216,7 +215,7 @@ class SelfhostSupportController extends Controller
         ]);
     }
 
-    public function send(Request $request): JsonResponse
+    public function send(Request $request, ReceiveSupportMessage $receiveSupportMessage): JsonResponse
     {
         abort_unless(self::accepting(), 404);
 
@@ -225,8 +224,7 @@ class SelfhostSupportController extends Controller
             'body' => ['required', 'string', 'max:'.self::MAX_BODY],
             'logs' => ['nullable', 'string', 'max:'.self::MAX_LOGS],
             'name' => ['nullable', 'string', 'max:191'],
-            // A real address with a dot in its domain: it is a mailto link in the inbox and where
-            // the answer is mailed.
+            // With a dot in its domain: it is a mailto link in the inbox, and where the answer goes.
             'email' => ['nullable', 'email:rfc', 'max:191', 'regex:/^[^@\s"]+@[^@\s]+\.[^@\s]+$/'],
         ]);
         if ($install instanceof JsonResponse) {
@@ -246,94 +244,64 @@ class SelfhostSupportController extends Controller
             return response()->json(['message' => self::present($existing)]);
         }
 
-        if ($conversation && $this->overMessageLimit($conversation)) {
+        if (($conversation && $this->overMessageLimit($conversation)) || $this->installsAreOverTheirLimit()) {
             return $this->refuse('busy', 429);
         }
 
-        if (SupportMessage::where('is_from_admin', false)
-            ->whereHas('conversation', fn ($q) => $q->whereNotNull('support_install_id'))
-            ->where('created_at', '>=', now()->subDay())
-            ->count() >= self::MAX_INSTALL_MESSAGES_PER_DAY) {
-            return $this->refuse('busy', 429);
+        $conversation ??= $this->openConversation($request, $install);
+        if ($conversation instanceof JsonResponse) {
+            return $conversation;
         }
-
-        if (! $conversation) {
-            $addressKey = 'selfhost-support-new|'.self::senderKey($request);
-
-            if (RateLimiter::tooManyAttempts($addressKey, self::MAX_NEW_CONVERSATIONS_PER_ADDRESS)
-                || SupportConversation::whereNotNull('support_install_id')->where('created_at', '>=', now()->subDay())->count() >= self::MAX_NEW_CONVERSATIONS_PER_DAY) {
-                return $this->refuse('busy', 429);
-            }
-
-            RateLimiter::hit($addressKey, 86400);
-
-            try {
-                $conversation = SupportConversation::create([
-                    'support_install_id' => $install->id,
-                    'status' => 'open',
-                    'last_message_at' => now(),
-                ]);
-            } catch (QueryException $e) {
-                // Two first sends at once: the unique support_install_id let one of them in.
-                $conversation = $install->conversation()->first();
-                if (! $conversation) {
-                    report($e);
-
-                    return $this->refuse('not_saved', 500);
-                }
-            }
-        }
-
-        $conversation->fill(array_filter([
-            'guest_name' => self::clean($request->json('name'), 191),
-            'guest_email' => self::clean($request->json('email'), 191),
-        ]));
-        $conversation->status = 'open';
-        $conversation->last_message_at = now();
-        $conversation->save();
-
-        $logs = $request->json('logs');
-        $logs = is_string($logs) ? self::stripControl($logs) : null;
 
         try {
-            $message = SupportMessage::create([
-                'support_conversation_id' => $conversation->id,
-                'body' => $body,
-                'is_from_admin' => false,
-                'logs' => $logs !== null && trim($logs) !== '' ? $logs : null,
-                'client_id' => $clientId,
-            ]);
+            $message = $receiveSupportMessage->handle(new SupportMessageInput(
+                $conversation->setRelation('install', $install),
+                $body,
+                name: self::clean($request->json('name'), 191),
+                email: self::clean($request->json('email'), 191),
+                logs: self::logs($request->json('logs')),
+                clientId: $clientId,
+            ));
         } catch (QueryException $e) {
             // Two copies of one send racing: the unique (conversation, client_id) let one in.
             $message = $conversation->messages()->where('client_id', $clientId)->first();
             if (! $message) {
                 report($e);
-
-                return $this->refuse('not_saved', 500);
             }
 
-            return response()->json(['message' => self::present($message)]);
-        }
-
-        // As for a signed-in customer's message (SupportChatController::sendMessage()): the
-        // primary admin is emailed once per burst, and the agent pushed.
-        try {
-            $conversation->setRelation('install', $install);
-            SupportAdminMail::send($conversation, $body);
-
-            $agent = SupportPresence::agentUser();
-            if ($agent) {
-                OneSignalService::pushToUser($agent, [
-                    'title_key' => 'messages.push_support_message_title',
-                    'body_key' => 'messages.push_support_message_body',
-                    'url' => app_url('/admin/support?c='.UrlUtils::encodeId($conversation->id)),
-                ], null);
-            }
-        } catch (\Exception $e) {
-            report($e);
+            return $message ? response()->json(['message' => self::present($message)]) : $this->refuse('not_saved', 500);
         }
 
         return response()->json(['message' => self::present($message)], 201);
+    }
+
+    /** An install's first message opens its one conversation, or the refusal. */
+    private function openConversation(Request $request, SupportInstall $install): SupportConversation|JsonResponse
+    {
+        $addressKey = 'selfhost-support-new|'.self::senderKey($request);
+
+        if (RateLimiter::tooManyAttempts($addressKey, self::MAX_NEW_CONVERSATIONS_PER_ADDRESS)
+            || SupportConversation::whereNotNull('support_install_id')->where('created_at', '>=', now()->subDay())->count() >= self::MAX_NEW_CONVERSATIONS_PER_DAY) {
+            return $this->refuse('busy', 429);
+        }
+
+        RateLimiter::hit($addressKey, 86400);
+
+        try {
+            return SupportConversation::create([
+                'support_install_id' => $install->id,
+                'status' => 'open',
+                'last_message_at' => now(),
+            ]);
+        } catch (QueryException $e) {
+            // Two first sends at once: the unique support_install_id let one of them in.
+            if ($conversation = $install->conversation()->first()) {
+                return $conversation;
+            }
+            report($e);
+
+            return $this->refuse('not_saved', 500);
+        }
     }
 
     /**
@@ -464,6 +432,14 @@ class SelfhostSupportController extends Controller
         return response()->json(['error' => self::ERROR_CLOCK, 'now' => time()], 401);
     }
 
+    private function installsAreOverTheirLimit(): bool
+    {
+        return SupportMessage::where('is_from_admin', false)
+            ->whereHas('conversation', fn ($q) => $q->whereNotNull('support_install_id'))
+            ->where('created_at', '>=', now()->subDay())
+            ->count() >= self::MAX_INSTALL_MESSAGES_PER_DAY;
+    }
+
     private function overMessageLimit(SupportConversation $conversation): bool
     {
         $sent = fn ($since) => SupportMessage::where('support_conversation_id', $conversation->id)
@@ -485,6 +461,14 @@ class SelfhostSupportController extends Controller
             'has_logs' => ! $message->is_from_admin && $message->logs !== null,
             'at' => $message->created_at?->toIso8601String(),
         ];
+    }
+
+    /** The excerpt an admin attached, as it came but for its control characters. */
+    private static function logs(mixed $value): ?string
+    {
+        $logs = is_string($value) ? self::stripControl($value) : '';
+
+        return trim($logs) === '' ? null : $logs;
     }
 
     private static function clean(mixed $value, int $max): ?string

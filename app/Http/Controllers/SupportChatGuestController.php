@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Support\ReceiveSupportMessage;
+use App\Actions\Support\SupportMessageInput;
 use App\Jobs\SendSupportReplyEmail;
 use App\Models\PageView;
 use App\Models\SupportConversation;
 use App\Models\SupportMessage;
-use App\Services\Messaging\OneSignalService;
-use App\Services\Support\SupportAdminMail;
 use App\Services\Support\SupportPresence;
 use App\Utils\HoneypotUtils;
-use App\Utils\UrlUtils;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -102,7 +101,7 @@ class SupportChatGuestController extends Controller
         return $this->json($this->conversationPayload($conversation));
     }
 
-    public function send(Request $request)
+    public function send(Request $request, ReceiveSupportMessage $receiveSupportMessage)
     {
         abort_unless(config('app.is_nexus'), 404);
 
@@ -136,59 +135,55 @@ class SupportChatGuestController extends Controller
 
         $isNew = ! $conversation;
 
-        if ($isNew) {
-            // The Cloudflare-aware IP: behind the proxy a bare ip() can resolve to an edge
-            // address, and every visitor arriving through it would share one cap.
-            $limiterKey = 'support-guest-new:'.PageView::clientIp($request);
-
-            if (RateLimiter::tooManyAttempts($limiterKey, self::NEW_CONVERSATIONS_PER_HOUR)) {
-                return $this->json([
-                    'error' => 'too_many_conversations',
-                    'message' => 'Too many new chats from here. Please try again later.',
-                ], 429);
-            }
-
-            RateLimiter::hit($limiterKey, 3600);
-
-            $conversation = SupportConversation::create([
-                'user_id' => null,
-                'guest_token' => Str::random(48),
-                'guest_email' => $email,
-                'guest_name' => $request->input('name') ?: null,
-                'guest_page' => $this->normalizePage($request->input('page')),
-                'guest_country' => $this->country($request),
-                'status' => 'open',
-                'last_message_at' => now(),
-            ]);
-        } else {
-            $conversation->fill(array_filter([
-                'guest_email' => $request->input('email') ?: null,
-                'guest_name' => $request->input('name') ?: null,
-            ]));
-            if ($conversation->status === 'closed') {
-                $conversation->status = 'open';
-            }
-            $conversation->last_message_at = now();
-            $conversation->save();
+        if ($isNew && ! ($conversation = $this->openConversation($request, $email))) {
+            return $this->json([
+                'error' => 'too_many_conversations',
+                'message' => 'Too many new chats from here. Please try again later.',
+            ], 429);
         }
-
-        $message = SupportMessage::create([
-            'support_conversation_id' => $conversation->id,
-            'user_id' => null,
-            'body' => $body,
-            'is_from_admin' => false,
-        ]);
 
         Cache::put($conversation->presenceKey(), [
             'page' => $this->normalizePage($request->input('page')),
         ], now()->addMinutes(self::PRESENCE_MINUTES));
 
-        $this->notifyAdmin($conversation, $body);
+        // One push per burst: a visitor typing line by line would buzz the admin's phone for every line.
+        $message = $receiveSupportMessage->handle(new SupportMessageInput(
+            $conversation,
+            $body,
+            name: $request->input('name') ?: null,
+            email: $request->input('email') ?: null,
+            pushBurstMinutes: self::PUSH_DEBOUNCE_MINUTES,
+        ));
 
         return $this->json([
             'token' => $isNew ? $conversation->guest_token : null,
             'message' => $this->messagePayload($message),
             'has_email' => (bool) $conversation->guest_email,
+        ]);
+    }
+
+    /** A visitor's first message opens their conversation; null when too many were opened from their address. */
+    private function openConversation(Request $request, ?string $email): ?SupportConversation
+    {
+        // The Cloudflare-aware IP: behind the proxy a bare ip() can resolve to an edge
+        // address, and every visitor arriving through it would share one cap.
+        $limiterKey = 'support-guest-new:'.PageView::clientIp($request);
+
+        if (RateLimiter::tooManyAttempts($limiterKey, self::NEW_CONVERSATIONS_PER_HOUR)) {
+            return null;
+        }
+
+        RateLimiter::hit($limiterKey, 3600);
+
+        return SupportConversation::create([
+            'user_id' => null,
+            'guest_token' => Str::random(48),
+            'guest_email' => $email,
+            'guest_name' => $request->input('name') ?: null,
+            'guest_page' => $this->normalizePage($request->input('page')),
+            'guest_country' => $this->country($request),
+            'status' => 'open',
+            'last_message_at' => now(),
         ]);
     }
 
@@ -283,30 +278,6 @@ class SupportChatGuestController extends Controller
             'read' => ! $message->is_from_admin && $message->read_at !== null,
             'created_at' => $message->created_at->toIso8601String(),
         ];
-    }
-
-    private function notifyAdmin(SupportConversation $conversation, string $body): void
-    {
-        try {
-            // Online or not: while available the AP alert (toast, chime, tab title) fires too.
-            SupportAdminMail::send($conversation, $body);
-
-            $admin = SupportPresence::agentUser();
-
-            // One push per burst of messages, available or not: a visitor typing line by line
-            // would otherwise buzz the admin's phone for every line.
-            if (! $admin || ! Cache::add("support_guest_push_{$conversation->id}", true, now()->addMinutes(self::PUSH_DEBOUNCE_MINUTES))) {
-                return;
-            }
-
-            OneSignalService::pushToUser($admin, [
-                'title_key' => 'messages.push_support_message_title',
-                'body_key' => 'messages.push_support_message_body',
-                'url' => app_url('/admin/support?c='.UrlUtils::encodeId($conversation->id)),
-            ], null);
-        } catch (\Exception $e) {
-            report($e);
-        }
     }
 
     /**

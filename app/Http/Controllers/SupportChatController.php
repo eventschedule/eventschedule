@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Support\ReceiveSupportMessage;
+use App\Actions\Support\SupportMessageInput;
 use App\Models\SupportConversation;
 use App\Models\SupportMessage;
 use App\Models\User;
 use App\Services\Admin\AdminReauthUtils;
-use App\Services\Messaging\OneSignalService;
-use App\Services\Support\SupportAdminMail;
 use App\Services\Support\SupportPresence;
 use App\Services\Support\SupportReplies;
 use App\Utils\UrlUtils;
@@ -79,7 +79,7 @@ class SupportChatController extends Controller
         ]);
     }
 
-    public function sendMessage(Request $request)
+    public function sendMessage(Request $request, ReceiveSupportMessage $receiveSupportMessage)
     {
         $request->validate([
             'body' => 'required|string|max:2000',
@@ -97,35 +97,7 @@ class SupportChatController extends Controller
             ['status' => 'open', 'last_message_at' => now()]
         );
 
-        if ($conversation->status === 'closed') {
-            $conversation->update(['status' => 'open']);
-        }
-
-        $message = SupportMessage::create([
-            'support_conversation_id' => $conversation->id,
-            'user_id' => $user->id,
-            'body' => $body,
-            'is_from_admin' => false,
-        ]);
-
-        $conversation->update(['last_message_at' => now()]);
-
-        // The primary admin is emailed online or not (once per burst); while available the
-        // support-presence alert (toast, chime, tab title) fires in the AP too.
-        try {
-            SupportAdminMail::send($conversation, $body);
-
-            $admin = SupportPresence::agentUser();
-            if ($admin) {
-                OneSignalService::pushToUser($admin, [
-                    'title_key' => 'messages.push_support_message_title',
-                    'body_key' => 'messages.push_support_message_body',
-                    'url' => app_url('/admin/support?c='.UrlUtils::encodeId($conversation->id)),
-                ], null);
-            }
-        } catch (\Exception $e) {
-            report($e);
-        }
+        $message = $receiveSupportMessage->handle(new SupportMessageInput($conversation, $body, from: $user));
 
         return response()->json([
             'message' => [
