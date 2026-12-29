@@ -47,7 +47,7 @@ return [
     'app/Http/Controllers/BackupController.php' => 3,
     'app/Http/Controllers/BlogController.php' => 7,
     'app/Http/Controllers/BoostPartnerAdminController.php' => 3,
-    'app/Http/Controllers/BoostPartnerSettingsController.php' => 12,
+    'app/Http/Controllers/BoostPartnerSettingsController.php' => 1,
     'app/Http/Controllers/CalDAVController.php' => 3,
     'app/Http/Controllers/CarpoolController.php' => 4,
     'app/Http/Controllers/DiscoveryController.php' => 3,

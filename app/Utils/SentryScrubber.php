@@ -62,7 +62,7 @@ class SentryScrubber
      *
      * The OAuth names too (client_secret, access_token, refresh_token, code): an HTTP client's
      * transfer error ends with the address it asked, and a token exchange carries the app secret
-     * and the user's code or token in that address (BoostPartnerSettingsController::callback()).
+     * and the user's code or token in that address (FacebookPartnerLogin::exchange()).
      * Named one by one, so a parameter that merely ends in "secret" stays readable.
      */
     private const SECRET_QUERY = '#((?:^|[?&])(?:secret|token|api_key|email|sig|client_secret|access_token|refresh_token|code)=)[^&\s"\']+#i';

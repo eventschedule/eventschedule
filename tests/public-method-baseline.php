@@ -53,7 +53,6 @@ return [
     'App\\Http\\Controllers\\BoostController::create' => 102,
     'App\\Http\\Controllers\\BoostController::index' => 69,
     'App\\Http\\Controllers\\BoostController::store' => 125,
-    'App\\Http\\Controllers\\BoostPartnerSettingsController::callback' => 90,
     'App\\Http\\Controllers\\CalendarReviewController::decide' => 62,
     'App\\Http\\Controllers\\CarpoolController::storeReview' => 62,
     'App\\Http\\Controllers\\CheckInController::search' => 112,
