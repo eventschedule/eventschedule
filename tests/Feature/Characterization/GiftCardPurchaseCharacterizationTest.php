@@ -191,5 +191,9 @@ class GiftCardPurchaseCharacterizationTest extends TestCase
         $this->buy()->assertRedirect($this->page())->assertSessionHas('error', __('messages.error'))->assertSessionHasInput('recipient_name', "Bob\nRecipient");
 
         $this->assertCount(1, Exceptions::reported());
+        // The buyer never saw a page to pay on, so nothing waits for them.
+        $this->assertSame('cancelled', $this->bought()->status);
+        $log = AuditLog::where('action', 'gift_card.cancelled')->sole();
+        $this->assertSame([null, ['status' => 'unpaid'], ['status' => 'cancelled'], 'checkout_failed:role_id:'.$this->role->id], [$log->user_id, $log->old_values, $log->new_values, $log->metadata]);
     }
 }

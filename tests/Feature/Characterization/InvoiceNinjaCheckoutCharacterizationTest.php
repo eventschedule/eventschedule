@@ -381,8 +381,8 @@ class InvoiceNinjaCheckoutCharacterizationTest extends TestCase
         $sold = __('messages.gift_card').' - '.$this->role->name;
         $invoice = $this->heard()[2][1];
         $this->assertSame(
-            ['client1', $sold, [['product_key' => __('messages.gift_card'), 'notes' => $sold, 'quantity' => 1, 'cost' => 50]]],
-            [$invoice['client_id'], $invoice['public_notes'], $invoice['line_items']],
+            ['client1', $sold, 'gift_card_id: '.UrlUtils::encodeId($card->id), [['product_key' => __('messages.gift_card'), 'notes' => $sold, 'quantity' => 1, 'cost' => 50]]],
+            [$invoice['client_id'], $invoice['public_notes'], $invoice['private_notes'], $invoice['line_items']],
         );
 
         // A client they have already is billed as they are, and shown the invoice at once.
@@ -392,13 +392,68 @@ class InvoiceNinjaCheckoutCharacterizationTest extends TestCase
         $this->assertSame('client7', $this->heard()[1][1]['client_id']);
     }
 
-    public function test_a_gift_card_whose_invoice_was_not_made_goes_back_with_what_was_typed(): void
+    /** The buyer goes back to the form with what they typed, and the card is given up when nothing can be paid for it. */
+    public function test_a_gift_card_whose_purchase_did_not_start_is_given_up_unless_it_may_be_paid(): void
     {
-        foreach ([['GET clients' => null], ['POST clients' => null], ['POST invoices' => ['fails' => 422]], ['POST invoices' => ['fails' => 500]]] as $says) {
+        $noPage = ['POST invoices' => ['id' => 'inv9', 'amount' => 50, 'invitations' => []]];
+        foreach ([
+            'their clients cannot be read' => [['GET clients' => null], 'cancelled', null],
+            'the client is refused' => [['POST clients' => null], 'cancelled', null],
+            'the invoice is refused' => [['POST invoices' => ['fails' => 422]], 'cancelled', null],
+            'an error of its own' => [['POST invoices' => ['fails' => 500]], 'unpaid', null],
+            'an answer cut off' => [['POST invoices' => ['fails' => 200, 'says' => '{"data": {"id": "in']], 'unpaid', null],
+            'an invoice with no page' => [$noPage, 'unpaid', 'inv9'],
+        ] as $what => [$says, $status, $reference]) {
             $this->says($says);
             $this->buyCard()->assertRedirect(route('gift_card.purchase', ['subdomain' => $this->role->subdomain]))
                 ->assertSessionHas('error', __('messages.error'))->assertSessionHasInput('purchaser_email', 'door-buyer@gmail.com');
-            $this->assertNull(GiftCard::latest('id')->first()->transaction_reference);
+
+            $card = GiftCard::latest('id')->first();
+            $this->assertSame([$status, $reference], [$card->status, $card->transaction_reference], $what);
         }
+    }
+
+    /** What Invoice Ninja says of a paid invoice, sending the invoice along. */
+    private function invoicePaid(string $invoiceId, ?string $notes, float $amount = 50): TestResponse
+    {
+        return $this->withHeaders(['X-Webhook-Secret' => 'ninja-webhook-secret'])->postJson(route('invoiceninja.webhook'), [
+            'paymentables' => [['invoice_id' => $invoiceId, 'amount' => $amount]],
+            'invoices' => [['id' => $invoiceId, 'public_notes' => 'Gift card', 'private_notes' => $notes]],
+        ]);
+    }
+
+    public function test_a_gift_card_is_issued_by_an_invoice_we_never_heard_was_made(): void
+    {
+        $this->says(['POST invoices' => ['fails' => 500]]);
+        $this->buyCard();
+        $card = GiftCard::sole();
+        $notes = $this->heard()[2][1]['private_notes'];
+
+        // Not somebody else's word, nor a card nobody named, nor one sold another way.
+        $this->invoicePaid('inv5', null)->assertStatus(400);
+        $this->invoicePaid('inv5', 'gift_card_id: '.UrlUtils::encodeId($card->id + 100))->assertStatus(400);
+        $card->update(['payment_method' => 'cash']);
+        $this->invoicePaid('inv5', $notes)->assertStatus(400);
+        $card->update(['payment_method' => 'invoiceninja']);
+        $this->role->forceFill(['user_id' => User::factory()->create()->id])->save();
+        $this->invoicePaid('inv5', $notes)->assertStatus(400);
+        $this->role->forceFill(['user_id' => $this->owner->id])->save();
+        $this->assertSame(['unpaid', null], [$card->fresh()->status, $card->fresh()->transaction_reference]);
+
+        $this->invoicePaid('inv5', $notes)->assertOk();
+        $this->assertSame(['active', 'inv5'], [$card->fresh()->status, $card->fresh()->transaction_reference]);
+
+        // A copy of that invoice, made and paid later, is no second payment for the card.
+        $this->invoicePaid('inv6', $notes)->assertStatus(400);
+        $this->assertSame('inv5', $card->fresh()->transaction_reference);
+    }
+
+    public function test_an_unheard_invoice_that_does_not_match_its_gift_card_waits_for_the_owner(): void
+    {
+        $this->says(['POST invoices' => ['fails' => 500]]);
+        $this->buyCard();
+        $this->invoicePaid('inv5', $this->heard()[2][1]['private_notes'], 40)->assertOk();
+
+        $this->assertSame(['amount_mismatch', 'inv5'], [GiftCard::sole()->status, GiftCard::sole()->transaction_reference]);
     }
 }

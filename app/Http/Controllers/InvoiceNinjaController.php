@@ -9,6 +9,7 @@ use App\Models\GiftCard;
 use App\Models\Sale;
 use App\Models\User;
 use App\Services\Payments\Gateways\InvoiceNinjaGateway;
+use App\Services\Payments\GiftCardPayment;
 use App\Services\Payments\InvoiceNinja;
 use App\Services\Ticketing\SaleSettlementService;
 use App\Support\SiteAddress;
@@ -81,13 +82,11 @@ class InvoiceNinjaController extends Controller
 
         if (! $sale) {
             // Not a ticket sale - the invoice may belong to a gift card purchase
-            $giftCard = $this->giftCardOfInvoice($invoiceId, $user);
+            $giftCard = $this->giftCardOfInvoice($invoiceId, $user, $payload);
 
             if ($giftCard) {
                 app(SettleGiftCard::class)->handle(new SettleGiftCardInput(
-                    $giftCard,
-                    'invoiceninja',
-                    received: (float) $payload['paymentables'][0]['amount'],
+                    $giftCard, 'invoiceninja', (string) $invoiceId, received: (float) $payload['paymentables'][0]['amount'],
                 ));
 
                 return response()->json(['status' => 'success']);
@@ -145,14 +144,16 @@ class InvoiceNinjaController extends Controller
         return $user;
     }
 
-    private function giftCardOfInvoice(string $invoiceId, User $owner): ?GiftCard
+    private function giftCardOfInvoice(string $invoiceId, User $owner, array $payload): ?GiftCard
     {
-        return GiftCard::where('payment_method', 'invoiceninja')
+        $giftCard = GiftCard::where('payment_method', 'invoiceninja')
             ->where('transaction_reference', $invoiceId)
             ->whereHas('role', function ($query) use ($owner) {
                 $query->where('user_id', $owner->id);
             })
             ->first();
+
+        return $giftCard ?? app(GiftCardPayment::class)->cardOfUnheardInvoice($payload, $invoiceId, $owner);
     }
 
     /**

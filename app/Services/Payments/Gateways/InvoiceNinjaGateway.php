@@ -285,9 +285,7 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
      */
     public function saleOfUnheardInvoice(array $payload, string $invoiceId, User $owner): ?Sale
     {
-        $invoice = collect(is_array($payload['invoices'] ?? null) ? $payload['invoices'] : [])
-            ->first(fn ($invoice) => is_array($invoice) && ($invoice['id'] ?? null) === $invoiceId);
-        $notes = $invoice['public_notes'] ?? null;
+        $notes = InvoiceNinja::invoiceIn($payload, $invoiceId)['public_notes'] ?? null;
 
         if (! is_string($notes) || ! preg_match('#/ticket/qr_code/([\w=-]+)/([A-Za-z0-9]+)#', $notes, $found)) {
             return null;

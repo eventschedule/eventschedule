@@ -87,7 +87,6 @@ return [
     'App\\Http\\Controllers\\GrowthDataController::show' => 75,
     'App\\Http\\Controllers\\InstallmentController::pay' => 134,
     'App\\Http\\Controllers\\InvoiceNinjaController::eventPurchaseWebhook' => 64,
-    'App\\Http\\Controllers\\InvoiceNinjaController::webhook' => 61,
     'App\\Http\\Controllers\\MicrosoftCalendarController::sync' => 70,
     'App\\Http\\Controllers\\MicrosoftCalendarController::syncEvent' => 75,
     'App\\Http\\Controllers\\MicrosoftCalendarWebhookController::handle' => 93,

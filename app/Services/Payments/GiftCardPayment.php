@@ -2,8 +2,11 @@
 
 namespace App\Services\Payments;
 
+use App\Exceptions\InvoiceMayExistException;
+use App\Exceptions\InvoiceNinjaException;
 use App\Models\GiftCard;
 use App\Models\Role;
+use App\Models\User;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Stripe\StripeClient;
@@ -14,6 +17,8 @@ use Stripe\StripeClient;
  */
 final class GiftCardPayment
 {
+    private const NOTE = 'gift_card_id: ';
+
     /**
      * Stripe's page: on the owner's own account where they have connected one (hosted), on the install's
      * otherwise.
@@ -74,7 +79,12 @@ final class GiftCardPayment
         return $session->url;
     }
 
-    /** The page of an invoice made for the card. Its id is how the paid notice finds the card. */
+    /**
+     * The page of an invoice made for the card. Its id is how the paid notice finds the card, or, when we
+     * never heard that id, the card's in the notes only the owner reads (cardOfUnheardInvoice()).
+     *
+     * @throws InvoiceMayExistException when something failed and there may be an invoice all the same
+     */
     public function invoicePage(Role $role, GiftCard $giftCard): string
     {
         $user = $role->user;
@@ -91,11 +101,38 @@ final class GiftCardPayment
             'cost' => (float) $giftCard->amount,
         ]];
 
-        $invoice = $invoiceNinja->createInvoice($client['id'], $lineItems, null, false, $sold);
+        try {
+            $invoice = $invoiceNinja->createInvoice($client['id'], $lineItems, null, false, $sold, self::NOTE.UrlUtils::encodeId($giftCard->id));
 
-        $giftCard->transaction_reference = $invoice['id'];
-        $giftCard->save();
+            $giftCard->transaction_reference = $invoice['id'];
+            $giftCard->save();
 
-        return $invoice['invitations'][0]['link'];
+            return $invoice['invitations'][0]['link'];
+        } catch (\Throwable $e) {
+            throw $e instanceof InvoiceNinjaException && $e->nothingWasMade() ? $e : new InvoiceMayExistException($e);
+        }
+    }
+
+    /**
+     * The card a paid invoice was made for, when we never heard that the invoice was made (as
+     * InvoiceNinjaGateway::saleOfUnheardInvoice() does for a sale). Nobody but the owner writes those notes,
+     * so the id is enough; the card's secret, which shows its code, is told to nobody. Only a card of this
+     * owner's schedules that has no invoice yet: a copy of an invoice carries the same notes.
+     *
+     * @param  array  $payload  the webhook's body, already shown to be this owner's Invoice Ninja's
+     */
+    public function cardOfUnheardInvoice(array $payload, string $invoiceId, User $owner): ?GiftCard
+    {
+        $notes = InvoiceNinja::invoiceIn($payload, $invoiceId)['private_notes'] ?? null;
+
+        if (! is_string($notes) || ! preg_match('/'.self::NOTE.'([\w=-]+)/', $notes, $found)) {
+            return null;
+        }
+
+        return GiftCard::where('id', UrlUtils::decodeId($found[1]))
+            ->where('payment_method', 'invoiceninja')
+            ->whereNull('transaction_reference')
+            ->whereHas('role', fn ($query) => $query->where('user_id', $owner->id))
+            ->first();
     }
 }

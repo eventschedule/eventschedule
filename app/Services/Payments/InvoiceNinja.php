@@ -141,7 +141,8 @@ class InvoiceNinja
         ]);
     }
 
-    public function createInvoice($clientId, $lineItems, $qrCodeUrl, $sendEmail = false, $publicNotes = null)
+    /** @param  string|null  $privateNotes  what only the owner reads on the invoice */
+    public function createInvoice($clientId, $lineItems, $qrCodeUrl, $sendEmail = false, $publicNotes = null, ?string $privateNotes = null)
     {
         $url = 'invoices';
 
@@ -159,11 +160,18 @@ class InvoiceNinja
             'client_id' => $clientId,
             'public_notes' => $publicNotes,
             'line_items' => $lineItems,
-        ]);
+        ] + ($privateNotes === null ? [] : ['private_notes' => $privateNotes]));
 
         UsageTrackingService::track(UsageTrackingService::INVOICENINJA_INVOICE);
 
         return $invoice;
+    }
+
+    /** The invoice a payment notice is about, as Invoice Ninja sends it along with the payment, or null. */
+    public static function invoiceIn(array $payload, string $invoiceId): ?array
+    {
+        return collect(is_array($payload['invoices'] ?? null) ? $payload['invoices'] : [])
+            ->first(fn ($invoice) => is_array($invoice) && ($invoice['id'] ?? null) === $invoiceId);
     }
 
     /**
