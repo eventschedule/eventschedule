@@ -4,14 +4,12 @@ namespace App\Http\Controllers\Traits;
 
 use App\Models\Newsletter;
 use App\Models\Role;
-use App\Services\Audience\AudienceMailGuard;
 use App\Services\Newsletters\NewsletterSendGates;
-use App\Services\Newsletters\NewsletterService;
 use App\Services\Schedules\ScheduleLimits;
 
 /**
  * The checks a schedule's newsletter is put to before it is sent, scheduled or saved as a repeat
- * (AudienceMailGuard, verification, imported addresses, the plan's monthly limit, an A/B variant)
+ * (verification, the plan's monthly limit, an A/B variant)
  * and the clock a scheduled time is typed in. Shared by the owner's newsletter controllers, which
  * were one NewsletterController until docs/REFACTOR_PLAN.md's newsletter split. Moved verbatim.
  */
@@ -27,26 +25,6 @@ trait ChecksNewsletterSends
     protected function requiresNewsletterVerification($role, int $recipients = 0): bool
     {
         return ! (new ScheduleLimits($role))->canSendAudienceMail($recipients, auth()->user());
-    }
-
-    /**
-     * Email sending paused on the owner's account or this person's (AudienceMailGuard, rule C).
-     * Asked before anything else on every send, because it holds whatever the audience is.
-     */
-    protected function mailPaused($role): bool
-    {
-        return AudienceMailGuard::mailPaused($role, auth()->user());
-    }
-
-    /**
-     * Why a send to these segments has nobody left to go to under rule A (everyone came from an
-     * import or was typed in by hand, and the owner has not paid), or null.
-     */
-    protected function onlyUnsolicited($role, array $segmentIds, int $count, NewsletterService $service): ?string
-    {
-        return $service->onlyUnsolicited($role, $segmentIds)
-            ? __('messages.newsletter_imported_unpaid')
-            : null;
     }
 
     /**

@@ -49,7 +49,7 @@ return [
     '/docs/getting-started' => '2026-12-25',
     '/docs/gift-cards' => '2026-10-23',
     '/docs/managing-schedules' => '2026-12-25',
-    '/docs/newsletters' => '2026-12-10',
+    '/docs/newsletters' => '2026-12-29',
     '/docs/referral-program' => '2026-11-28',
     '/docs/saas' => '2026-12-08',
     '/docs/saas/custom-domains' => '2026-11-11',

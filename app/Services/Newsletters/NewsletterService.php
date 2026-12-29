@@ -186,7 +186,7 @@ class NewsletterService
     }
 
     /**
-     * An A/B test's first send (NewsletterAbTestController::sendAbTest(), once every refusal has
+     * An A/B test's first send (Actions\Newsletters\SendAbTest, once every refusal has
      * passed): a sample of sample_percentage of the audience, split in two halves, each half queued
      * for its variant in one transaction (a variant already claimed by another send is passed by),
      * its batches dispatched 15 seconds apart, and the winner evaluated winner_wait_hours later. On

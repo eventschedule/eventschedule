@@ -24,6 +24,15 @@ trait WordsNewsletterRefusals
             NewsletterRefused::TOO_MANY_TESTS => __('messages.please_wait').'...',
             NewsletterRefused::TEST_FAILED => __('messages.test_email_failed'),
             NewsletterRefused::NOT_SCHEDULED => __('messages.newsletter_not_scheduled'),
+            NewsletterRefused::AB_TEST_EXISTS => __('messages.ab_test_already_exists'),
+            NewsletterRefused::NO_AB_TEST => __('messages.no_ab_test'),
+            NewsletterRefused::AB_TEST_NEEDS_QUEUE => __('messages.ab_test_needs_queue'),
+            NewsletterRefused::AB_TEST_SENT => __('messages.ab_test_already_sent'),
+            NewsletterRefused::AB_TEST_NEEDS_VARIANTS => __('messages.ab_test_needs_variants'),
+            NewsletterRefused::AB_TEST_NEEDS_REVIEW => __('messages.ab_test_needs_review'),
+            NewsletterRefused::NO_RECIPIENTS => __('messages.newsletter_no_recipients'),
+            NewsletterRefused::OVER_LIMIT => __('messages.newsletter_email_limit_exceeded', $refused->params),
+            NewsletterRefused::SEND_FAILED => __('messages.newsletter_send_failed'),
         };
     }
 

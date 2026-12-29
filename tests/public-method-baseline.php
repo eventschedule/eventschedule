@@ -94,7 +94,6 @@ return [
     'App\\Http\\Controllers\\MicrosoftCalendarController::sync' => 70,
     'App\\Http\\Controllers\\MicrosoftCalendarController::syncEvent' => 75,
     'App\\Http\\Controllers\\MicrosoftCalendarWebhookController::handle' => 93,
-    'App\\Http\\Controllers\\NewsletterAbTestController::sendAbTest' => 121,
     'App\\Http\\Controllers\\NewsletterController::index' => 105,
     'App\\Http\\Controllers\\NewsletterController::update' => 66,
     'App\\Http\\Controllers\\NewsletterSendController::audience' => 123,

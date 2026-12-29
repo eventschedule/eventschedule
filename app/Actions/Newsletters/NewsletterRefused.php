@@ -51,6 +51,33 @@ final readonly class NewsletterRefused
     /** The test send did not leave. */
     public const TEST_FAILED = 'test_failed';
 
+    /** The newsletter is one half of a test already. */
+    public const AB_TEST_EXISTS = 'ab_test_exists';
+
+    /** The newsletter is in no test. */
+    public const NO_AB_TEST = 'no_ab_test';
+
+    /** The sync queue cannot wait the hours a winner takes. */
+    public const AB_TEST_NEEDS_QUEUE = 'ab_test_needs_queue';
+
+    /** The test has gone out, or is on its way. */
+    public const AB_TEST_SENT = 'ab_test_sent';
+
+    /** One of the two variants was deleted. */
+    public const AB_TEST_NEEDS_VARIANTS = 'ab_test_needs_variants';
+
+    /** A variant would be held for an operator's review (AudienceMailGuard, rule B). */
+    public const AB_TEST_NEEDS_REVIEW = 'ab_test_needs_review';
+
+    /** Nobody is on the lists it is for. */
+    public const NO_RECIPIENTS = 'no_recipients';
+
+    /** More people than the month's allowance has left. $params: count, remaining. */
+    public const OVER_LIMIT = 'over_limit';
+
+    /** It could not be queued. */
+    public const SEND_FAILED = 'send_failed';
+
     /** @param  self::*  $code */
     public function __construct(public string $code, public array $params = []) {}
 }

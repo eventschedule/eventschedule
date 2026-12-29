@@ -68,7 +68,6 @@ return [
     'app/Http/Controllers/InvoiceNinjaController.php' => 2,
     'app/Http/Controllers/MetaAdsWebhookController.php' => 4,
     'app/Http/Controllers/MicrosoftCalendarController.php' => 7,
-    'app/Http/Controllers/NewsletterAbTestController.php' => 10,
     'app/Http/Controllers/NewsletterController.php' => 1,
     'app/Http/Controllers/NewsletterSegmentController.php' => 3,
     'app/Http/Controllers/NewsletterTemplateController.php' => 3,
