@@ -2,6 +2,7 @@
 
 namespace App\Services\Payments\Gateways;
 
+use App\Exceptions\InvoiceNinjaException;
 use App\Models\Event;
 use App\Models\Sale;
 use App\Models\SaleTicket;
@@ -105,6 +106,7 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
     private function invoiceninjaInvoiceCheckout($subdomain, $sale, $event, $isEmbed = false, ?User $visitor = null): NextPage
     {
         $placed = false;
+        $invoiceAskedFor = false;
 
         try {
             $user = $event->user;
@@ -215,6 +217,7 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
             }
 
             $qrCodeUrl = route('ticket.qr_code', ['event_id' => UrlUtils::encodeId($event->id), 'secret' => $sale->secret]);
+            $invoiceAskedFor = true;
             $invoice = $invoiceNinja->createInvoice($client['id'], $lineItems, $qrCodeUrl, $sendEmail);
 
             $sale->transaction_reference = $invoice['id'];
@@ -239,16 +242,34 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
                 return NextPage::at($invoice['invitations'][0]['link'])->withOrderPlaced($sale);
             }
         } catch (\Exception $e) {
-            \Log::error('Invoice Ninja invoice checkout failed', [
-                'sale_id' => $sale->id,
-                'event_id' => $event->id,
-                'error' => $e->getMessage(),
-            ]);
-
-            $refused = NextPage::refused(__('messages.error'));
-
-            return $placed ? $refused->withOrderPlaced($sale) : $refused;
+            return $this->invoiceFailed($e, $sale, $event, $invoiceAskedFor, $placed);
         }
+    }
+
+    /**
+     * The buyer goes back to the form, told. An invoice is payable the moment it exists, mailed to them
+     * or open in their client portal, and a payment that finds its seats given back buys nothing. So
+     * the seats are given back only when it is certain there is no invoice; otherwise the sale keeps
+     * them, for a person to look at.
+     */
+    private function invoiceFailed(\Exception $e, Sale $sale, Event $event, bool $askedFor, bool $placed): NextPage
+    {
+        $mayExist = $askedFor && ! ($e instanceof InvoiceNinjaException && $e->nothingWasMade());
+
+        \Log::error('Invoice Ninja invoice checkout failed', [
+            'sale_id' => $sale->id,
+            'event_id' => $event->id,
+            'error' => $e->getMessage(),
+            'invoice_may_exist' => $mayExist,
+        ]);
+
+        if (! $mayExist) {
+            return $this->refuseCheckout($sale, 'invoiceninja_invoice_failed', __('messages.error'));
+        }
+
+        $refused = NextPage::refused(__('messages.error'));
+
+        return $placed ? $refused->withOrderPlaced($sale) : $refused;
     }
 
     private function invoiceninjaPaymentLinkCheckout($subdomain, $sale, $event, $isEmbed = false, ?User $visitor = null): NextPage

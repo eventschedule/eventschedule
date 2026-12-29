@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Exceptions\InvoiceNinjaException;
 use App\Models\User;
+use App\Services\Payments\InvoiceNinja;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -48,6 +50,14 @@ class InvoiceNinjaCheckoutCharacterizationTest extends TestCase
             $what = $_SERVER['REQUEST_METHOD'].' '.substr($_SERVER['REQUEST_URI'], strlen('/api/v1/'));
             file_put_contents(__DIR__.'/asked', json_encode([$what, json_decode(file_get_contents('php://input'), true)])."\n", FILE_APPEND);
             $answer = json_decode(file_get_contents(__DIR__.'/answers'), true)[strtok($what, '?')] ?? null;
+            if (isset($answer['fails'])) {
+                http_response_code($answer['fails']);
+                foreach ($answer['headers'] ?? [] as $header) {
+                    header($header);
+                }
+                echo $answer['says'] ?? '{"message": "No"}';
+                exit;
+            }
             http_response_code($answer === null ? 500 : 200);
             header('Content-Type: application/json');
             echo json_encode($answer === null ? ['message' => 'Ninja is down'] : ['data' => $answer]);
@@ -103,7 +113,7 @@ class InvoiceNinjaCheckoutCharacterizationTest extends TestCase
         ])->save();
     }
 
-    /** What Invoice Ninja answers from here on; null for a call that fails. */
+    /** What Invoice Ninja answers from here on; null for a call that fails, ['fails' => status] for one that fails so. */
     private function says(array $over = []): void
     {
         file_put_contents(self::$dir.'/answers', json_encode($over + [
@@ -205,14 +215,96 @@ class InvoiceNinjaCheckoutCharacterizationTest extends TestCase
         $this->assertSame($shown ? [self::FOUND, 'POST invoices?mark_sent=true'] : [self::FOUND, self::COMPANY, 'POST invoices?send_email=true'], array_column($this->heard(), 0));
     }
 
-    public function test_an_invoice_that_cannot_be_made_goes_back_with_what_was_typed(): void
+    /** @return array<string, array{0: array}> what Invoice Ninja says when no invoice was made */
+    public static function madeNothing(): array
     {
-        $this->says(['POST invoices' => null]);
+        return [
+            'the client cannot be looked up' => [['GET clients' => null]],
+            'the client cannot be made' => [['POST clients' => null]],
+            'the invoice is refused' => [['POST invoices' => ['fails' => 422]]],
+            'the key is refused' => [['POST invoices' => ['fails' => 403]]],
+            'something in front of it says no' => [['POST invoices' => ['fails' => 403, 'says' => '<html>Blocked</html>']]],
+            'the address has moved' => [['POST invoices' => ['fails' => 301, 'headers' => ['Location: https://elsewhere.example.org/api/v1/invoices']]]],
+        ];
+    }
 
-        // The seats stay held, as they always have on this rail.
-        $refused = fn () => $this->sent(['to' => $this->formPage(), 'flash' => ['error' => __('messages.error')], 'typed' => 'door-buyer@gmail.com', 'sale' => ['unpaid', null, 150.0], 'done' => null]);
+    #[DataProvider('madeNothing')]
+    public function test_an_invoice_that_was_not_made_goes_back_with_what_was_typed_and_frees_the_seats(array $says): void
+    {
+        $this->says($says);
         $response = $this->buy('invoiceninja');
-        $this->assertSame($refused(), $this->left($response));
+
+        $this->assertSame($this->sent([
+            'to' => $this->formPage(), 'flash' => ['error' => __('messages.error')], 'typed' => 'door-buyer@gmail.com',
+            'sale' => ['expired', null, 150.0], 'sold' => null, 'audit' => ['sale.expired unpaid>expired invoiceninja_invoice_failed:E'], 'done' => null,
+        ]), $this->left($response));
+    }
+
+    /** @return array<string, array{0: array}> what Invoice Ninja says when it may have made one, and mailed it */
+    public static function mayHaveMadeOne(): array
+    {
+        return [
+            'it broke' => [['fails' => 500]],
+            'something in front of it gave up waiting' => [['fails' => 504, 'says' => '<html>Gateway Time-out</html>']],
+            'it gave up waiting itself' => [['fails' => 408]],
+            'the answer was cut off' => [['fails' => 200, 'says' => '{"data": {', 'headers' => ['Content-Length: 5000']]],
+            'the answer cannot be read' => [['fails' => 200, 'says' => 'made it']],
+            'the answer names no invoice' => [['amount' => 150]],
+        ];
+    }
+
+    /** The buyer may be looking at that invoice in their mail, so its seats are not anybody else's. */
+    #[DataProvider('mayHaveMadeOne')]
+    public function test_an_invoice_that_may_have_been_made_keeps_its_seats(array $says): void
+    {
+        $this->says(['POST invoices' => $says] + $this->client());
+        $response = $this->buy('invoiceninja');
+
+        $this->assertSame($this->sent([
+            'to' => $this->formPage(), 'flash' => ['error' => __('messages.error')], 'typed' => 'door-buyer@gmail.com',
+            'sale' => ['unpaid', null, 150.0], 'done' => null,
+        ]), $this->left($response));
+
+        // Its payment names an invoice no sale has, so a person marks this one paid; until they do, or
+        // the owner's own limit on unpaid orders runs out, the seats wait.
+        $this->postJson(route('invoiceninja.webhook', ['secret' => 'ninja-webhook-secret']), ['paymentables' => [['invoice_id' => 'inv-lost', 'amount' => 150]]])->assertStatus(400);
+        $this->assertSame('unpaid', $this->sale->fresh()->status);
+    }
+
+    /** An invoice paid after its sale was let go, however it came to be: the seats given back are not sold again. */
+    public function test_an_invoice_paid_after_its_sale_was_let_go_does_not_take_the_seats_back(): void
+    {
+        $this->buy('invoiceninja');
+        $this->sale->fresh()->update(['status' => 'expired']);
+        $this->postJson(route('invoiceninja.webhook', ['secret' => 'ninja-webhook-secret']), ['paymentables' => [['invoice_id' => 'inv1', 'amount' => 150]]])->assertOk();
+
+        $this->assertSame(['expired', 0], [$this->sale->fresh()->status, $this->sale->saleTickets()->first()->ticket->soldCountFor((string) $this->sale->event_date)]);
+    }
+
+    public function test_a_call_that_never_got_there_made_nothing(): void
+    {
+        $socket = stream_socket_server('tcp://127.0.0.1:0');
+        $closed = substr(strrchr(stream_socket_get_name($socket, false), ':'), 1);
+        fclose($socket);
+
+        foreach ([[false, 'http://127.0.0.1:'.$closed], [false, 'ftp://ninja.example.org'], [true, 'http://127.0.0.1:'.self::$port]] as [$hosted, $url]) {
+            config(['app.hosted' => $hosted]);
+            try {
+                (new InvoiceNinja('ninja-key', $url))->createInvoice('client1', [], 'qr');
+                $this->fail('Nothing was thrown for '.$url);
+            } catch (InvoiceNinjaException $e) {
+                $this->assertTrue($e->nothingWasMade(), $url.': '.$e->getMessage());
+            }
+        }
+        $this->assertSame([], $this->heard());
+
+        // Read off curl's own codes, because waiting for a real timeout takes half a minute: one code
+        // stands for a connection that never opened and for an answer that never came.
+        $neverSent = fn (int $code) => (new \ReflectionMethod(InvoiceNinja::class, 'neverSent'))->invoke(null, $code);
+        $this->assertSame(
+            [6 => true, 7 => true, 60 => true, 18 => false, 28 => false, 52 => false, 56 => false],
+            array_combine($codes = [6, 7, 60, 18, 28, 52, 56], array_map($neverSent, $codes)),
+        );
     }
 
     public function test_an_order_whose_invoice_was_made_is_counted_even_when_the_page_after_it_fails(): void

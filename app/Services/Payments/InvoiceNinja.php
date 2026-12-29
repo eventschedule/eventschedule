@@ -194,13 +194,13 @@ class InvoiceNinja
         $parts = parse_url($url);
 
         if (! $parts || empty($parts['scheme']) || empty($parts['host'])) {
-            throw new InvoiceNinjaException(__('messages.invalid_url'));
+            throw new InvoiceNinjaException(__('messages.invalid_url'), nothingWasMade: true);
         }
 
         $scheme = strtolower($parts['scheme']);
 
         if (! in_array($scheme, ['http', 'https'], true)) {
-            throw new InvoiceNinjaException(__('messages.invalid_url'));
+            throw new InvoiceNinjaException(__('messages.invalid_url'), nothingWasMade: true);
         }
 
         $base = $scheme.'://'.strtolower($parts['host']);
@@ -267,7 +267,8 @@ class InvoiceNinja
             if ($pinned === null) {
                 throw new InvoiceNinjaException(
                     __('messages.invoiceninja_url_not_allowed'),
-                    'invoiceninja_url_not_allowed'
+                    'invoiceninja_url_not_allowed',
+                    nothingWasMade: true,
                 );
             }
 
@@ -292,7 +293,7 @@ class InvoiceNinja
                 'url' => $url,
                 'route' => $route,
             ]);
-            throw new InvoiceNinjaException($message, self::curlReasonKey($curlErrno));
+            throw new InvoiceNinjaException($message, self::curlReasonKey($curlErrno), self::neverSent($curlErrno));
         }
 
         if (in_array($httpCode, [301, 302, 303, 307, 308])) {
@@ -308,7 +309,7 @@ class InvoiceNinja
                 'url' => $url,
                 'redirect_url' => $redirectUrl,
             ]);
-            throw new InvoiceNinjaException($message, 'invoiceninja_error_redirect');
+            throw new InvoiceNinjaException($message, 'invoiceninja_error_redirect', nothingWasMade: true);
         }
 
         $result = json_decode($rawResult, true);
@@ -323,7 +324,9 @@ class InvoiceNinja
                 'route' => $route,
                 'response' => mb_substr((string) $rawResult, 0, 2000),
             ]);
-            throw new InvoiceNinjaException($message, self::responseReasonKey($httpCode, $result));
+            // A 4xx is a request turned away at the door. Not a 408: something gave up waiting for an
+            // answer, and what it was waiting for may have been done.
+            throw new InvoiceNinjaException($message, self::responseReasonKey($httpCode, $result), $httpCode >= 400 && $httpCode < 500 && $httpCode !== 408);
         }
 
         return $result['data'];
@@ -343,6 +346,17 @@ class InvoiceNinja
         }
 
         return 'invoiceninja_error_generic';
+    }
+
+    /**
+     * Whether the request cannot have left: the host was not found, refused the connection or failed
+     * the handshake. A timeout is not one of these, because curl gives the same code for a connection
+     * that never opened and for an answer that never came.
+     */
+    private static function neverSent(int $curlErrno): bool
+    {
+        return $curlErrno !== CURLE_OPERATION_TIMEDOUT
+            && in_array($curlErrno, [...self::CURL_UNREACHABLE_ERRORS, ...self::CURL_TLS_ERRORS], true);
     }
 
     /**

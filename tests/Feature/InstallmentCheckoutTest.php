@@ -6,8 +6,11 @@ use App\Models\GiftCard;
 use App\Models\Sale;
 use App\Models\SaleInstallmentPlan;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
+use Tests\Feature\Concerns\FakesStripeCheckout;
 use Tests\TestCase;
 
 /**
@@ -20,7 +23,15 @@ use Tests\TestCase;
 class InstallmentCheckoutTest extends TestCase
 {
     use CreatesScheduleData;
+    use FakesStripeCheckout;
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->fakeStripeCheckout();
+    }
 
     private function scaffold(array $eventAttrs = [], array $ticketAttrs = []): array
     {
@@ -49,7 +60,7 @@ class InstallmentCheckoutTest extends TestCase
     {
         return $this->post(route('event.checkout', ['subdomain' => $role->subdomain]), array_merge([
             'event_id' => UrlUtils::encodeId($event->id),
-            'event_date' => \Carbon\Carbon::parse($event->starts_at)->format('Y-m-d'),
+            'event_date' => Carbon::parse($event->starts_at)->format('Y-m-d'),
             'subdomain' => $role->subdomain,
             'name' => 'Wine Buyer',
             'email' => 'buyer@gmail.com',
@@ -82,6 +93,20 @@ class InstallmentCheckoutTest extends TestCase
         // The mandate is recorded, which is the only dispute artefact we hold.
         $this->assertNotNull($plan->mandate_accepted_at);
         $this->assertSame('acct_merchant', $plan->stripe_account_id);
+    }
+
+    /** Stripe could not start: the sale is let go, and its plan with it, so no card is ever charged for it. */
+    public function test_a_plan_ends_with_the_sale_when_stripe_cannot_start(): void
+    {
+        $this->fakeStripeCheckout([['error' => ['type' => 'api_error', 'message' => 'Stripe is down']], 500]);
+        [$role, $event, $ticket] = $this->scaffold();
+
+        $this->checkout($role, $event, $ticket, ['installments' => '1', 'installments_consent' => '1']);
+
+        $plan = $this->latestPlan();
+        $this->assertSame(['expired', 'cancelled'], [$plan->sale->status, $plan->status]);
+        $this->assertSame(['cancelled'], $plan->installments->pluck('status')->unique()->values()->all());
+        $this->assertSame(0, $ticket->fresh()->soldCountFor($plan->sale->event_date));
     }
 
     /**
@@ -185,7 +210,7 @@ class InstallmentCheckoutTest extends TestCase
         $card = GiftCard::create([
             'role_id' => $role->id,
             'code' => GiftCard::generateCode(),
-            'secret' => \Illuminate\Support\Str::random(32),
+            'secret' => Str::random(32),
             'amount' => 1000,
             'remaining_amount' => 1000,
             'currency_code' => 'USD',

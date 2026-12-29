@@ -335,10 +335,15 @@ class StripeGateway extends PaymentGatewayDriver
         } catch (\Exception $e) {
             // The sale rows, the seat holds and any promo times_used are already committed by
             // now, so an uncaught throw here answered a paid checkout with a 500 and left the
-            // inventory decremented. Report it and hand the buyer their cart back instead.
+            // inventory decremented. Report it, give the seats back and hand the buyer their cart
+            // back instead.
+            //
+            // Given back whatever the failure, a timeout included. Stripe may have opened a session
+            // we never heard of, but nobody can pay it: its address is only in the answer that did
+            // not come, Stripe mails it to nobody, and it closes by itself within a day.
             report($e);
 
-            return NextPage::refused(__('messages.error'));
+            return $this->refuseCheckout($sale, 'stripe_session_failed', __('messages.error'));
         }
 
         // What the plan's first part is asked about if its webhook never comes and the buyer never

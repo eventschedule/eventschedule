@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Stripe\Exception\ApiConnectionException;
 use Tests\Feature\Characterization\Concerns\SeesPaymentDoors;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -211,16 +212,65 @@ class PaymentDoorsCharacterizationTest extends TestCase
         $this->assertSame([], $this->asked);
     }
 
-    public function test_stripe_failing_goes_back_with_what_was_typed(): void
+    /** @return array<string, array{0: array|\Throwable, 1: string}> */
+    public static function stripeFailures(): array
     {
-        $this->stripe = [['error' => ['type' => 'api_error', 'message' => 'Stripe is down']], 500];
+        return [
+            'refused' => [[['error' => ['type' => 'invalid_request_error', 'message' => 'No such account']], 400], 'No such account'],
+            'broken' => [[['error' => ['type' => 'api_error', 'message' => 'Stripe is down']], 500], 'Stripe is down'],
+            'no answer' => [new ApiConnectionException('Could not connect to Stripe'), 'Could not connect to Stripe'],
+        ];
+    }
+
+    /**
+     * The seats go back whatever went wrong. A session Stripe opened and never told us about cannot be
+     * paid: its address is only in the answer that did not come, and Stripe sends it to nobody.
+     */
+    #[DataProvider('stripeFailures')]
+    public function test_stripe_failing_goes_back_with_what_was_typed_and_frees_the_seats(array|\Throwable $answer, string $reported): void
+    {
+        $this->stripe = $answer;
         $response = $this->buy('stripe');
 
-        // The seats stay held, as they always have on this rail.
         $this->assertSeen(self::REDIRECT + [
             'to' => $this->formPage(), 'flash' => ['error' => __('messages.error')], 'typed' => 'door-buyer@gmail.com',
-            'sale' => ['unpaid', null, 150.0], 'sold' => 2, 'reported' => ['Stripe is down'],
+            'sale' => ['expired', null, 150.0], 'reported' => [$reported], 'audit' => ['sale.expired unpaid>expired stripe_session_failed:E'],
         ], $this->seen($response));
+    }
+
+    /** Were it paid all the same, by either of Stripe's two notices: the seats given back are not sold again. */
+    public function test_a_card_payment_for_a_sale_that_was_let_go_does_not_take_its_seats_back(): void
+    {
+        config(['services.stripe_platform.webhook_secret' => 'whsec_doors']);
+        Mail::fake();
+        $this->stripe = new ApiConnectionException('Operation timed out');
+        $this->bought('stripe');
+        $sale = ['sale_id' => UrlUtils::encodeId($this->sale->id)];
+
+        foreach ([
+            'payment_intent.succeeded' => ['id' => 'pi_late', 'object' => 'payment_intent', 'amount' => 15000, 'currency' => 'usd', 'metadata' => $sale],
+            'checkout.session.completed' => ['id' => 'cs_late', 'object' => 'checkout.session', 'payment_status' => 'paid', 'payment_intent' => 'pi_late', 'amount_total' => 15000, 'currency' => 'usd', 'metadata' => $sale],
+        ] as $type => $object) {
+            $body = json_encode(['id' => 'evt_1', 'object' => 'event', 'type' => $type, 'data' => ['object' => $object]]);
+            $this->call('POST', route('stripe.webhook'), [], [], [], [
+                'HTTP_STRIPE_SIGNATURE' => 't='.time().',v1='.hash_hmac('sha256', time().'.'.$body, 'whsec_doors'),
+                'CONTENT_TYPE' => 'application/json',
+            ], $body)->assertOk();
+
+            $this->assertSame(['expired', 0], [$this->sale->fresh()->status, $this->sale->saleTickets()->first()->ticket->soldCountFor((string) $this->sale->event_date)], $type);
+        }
+        Mail::assertNothingOutgoing();
+    }
+
+    /** A booking keeps its hold and goes to its own page, whichever gateway could not start. */
+    public function test_a_booking_stripe_cannot_start_keeps_its_hold(): void
+    {
+        $this->booked('stripe');
+        $this->stripe = [['error' => ['type' => 'api_error', 'message' => 'Stripe is down']], 500];
+        $sale = $this->sale->fresh();
+        $next = payment_gateways()->get('stripe')->startCheckout(new CheckoutContext($sale, $sale->event, $sale->subdomain));
+
+        $this->assertSame([$this->bookingPage(), 'unpaid'], [$next->url, $sale->fresh()->status]);
     }
 
     /** The owner took their link away and an event still names it: nobody can be sent anywhere, so nothing is written. */

@@ -58,8 +58,8 @@ trait SeesPaymentDoors
 
     private int $browsers = 0;
 
-    /** Stripe's answer: [body, status]. */
-    public array $stripe = [[], 200];
+    /** Stripe's answer: [body, status], or what is thrown when none comes. */
+    public array|\Throwable $stripe = [[], 200];
 
     protected function connectEverything(): void
     {
@@ -89,6 +89,10 @@ trait SeesPaymentDoors
 
             public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1')
             {
+                if ($this->test->stripe instanceof \Throwable) {
+                    throw $this->test->stripe;
+                }
+
                 return [json_encode($this->test->stripe[0]), $this->test->stripe[1], []];
             }
         });

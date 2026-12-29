@@ -11,11 +11,13 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
+use Tests\Feature\Concerns\FakesStripeCheckout;
 use Tests\TestCase;
 
 class GiftCardRedemptionTest extends TestCase
 {
     use CreatesScheduleData;
+    use FakesStripeCheckout;
     use RefreshDatabase;
 
     private function giftCard(Role $role, array $attrs = []): GiftCard
@@ -442,6 +444,7 @@ class GiftCardRedemptionTest extends TestCase
         // marked paid must NOT be flipped to expired (which would double-credit the card).
         $owner = $this->createOwner();
         $role = $this->createRole($owner);
+        $this->fakeStripeCheckout();
         $event = $this->ticketedEvent($role, ['payment_method' => 'stripe']);
         $ticket = $this->createTicket($event, ['price' => 30, 'quantity' => 50]);
         $card = $this->giftCard($role, ['amount' => 20, 'remaining_amount' => 20]);
