@@ -33,21 +33,13 @@ final class PaymentDoor
         );
     }
 
-    public static function answer(WebhookAnswer|Response $answer): Response
+    public static function answer(WebhookAnswer $answer): Response
     {
-        if ($answer instanceof Response) {
-            return $answer;
-        }
-
         return $answer->status === 204 ? response()->noContent() : response($answer->body, $answer->status);
     }
 
-    public static function show(NextPage|Response $next): Response
+    public static function show(NextPage $next): Response
     {
-        if ($next instanceof Response) {
-            return $next;
-        }
-
         if ($next->reached) {
             GuestFunnel::countCheckoutDone(GuestVisits::of(request()), $next->reached, $next->placed);
         }

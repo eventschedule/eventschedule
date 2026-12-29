@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Services\Admin\AuditService;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Facades\DB;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
  * One payment gateway, as far as the rest of the app is concerned.
@@ -596,7 +595,7 @@ abstract class PaymentGatewayDriver
      * sale unpaid for the owner to settle in person. That is cash's real behaviour, so CashGateway
      * needs no override; any gateway that actually takes money must provide one.
      */
-    public function startCheckout(CheckoutContext $context): NextPage|Response
+    public function startCheckout(CheckoutContext $context): NextPage
     {
         return $this->purchaseLanding($context->sale, $context->event, $context->isEmbed);
     }
@@ -609,7 +608,7 @@ abstract class PaymentGatewayDriver
      * never reach. Drivers that also learn something authoritative here (Stripe reads the session to
      * stamp the reference) override it.
      */
-    public function handleReturn(BuyerReturn $return, Sale $sale): NextPage|Response
+    public function handleReturn(BuyerReturn $return, Sale $sale): NextPage
     {
         return $this->purchaseLanding($sale, $sale->event, $return->isEmbed);
     }
@@ -617,7 +616,7 @@ abstract class PaymentGatewayDriver
     /**
      * Buyer abandoned the payment: release the seats and put them back on the tickets page.
      */
-    public function handleCancel(BuyerReturn $return, Sale $sale): NextPage|Response
+    public function handleCancel(BuyerReturn $return, Sale $sale): NextPage
     {
         // A booking keeps its hold. The guest goes back to the booking's own page, which says the
         // payment was cancelled and nothing was charged, how long the time is held, and offers to
@@ -675,7 +674,7 @@ abstract class PaymentGatewayDriver
      * Default is a 204 so an unimplemented gateway acknowledges rather than making the provider
      * retry forever.
      */
-    public function handleWebhook(WebhookNotice $notice, ?Sale $sale): WebhookAnswer|Response
+    public function handleWebhook(WebhookNotice $notice, ?Sale $sale): WebhookAnswer
     {
         return WebhookAnswer::received();
     }

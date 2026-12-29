@@ -12,6 +12,7 @@ use App\Services\Payments\NextPage;
 use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\Payments\PayPal\PayPalClient;
 use App\Services\Payments\PayPal\PayPalMoney;
+use App\Services\Payments\WebhookAnswer;
 use App\Services\Payments\WebhookNotice;
 use App\Services\Ticketing\SaleSettlementService;
 use App\Utils\UrlUtils;
@@ -20,7 +21,6 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
  * PayPal, via the Orders v2 REST API with intent CAPTURE.
@@ -534,7 +534,7 @@ class PayPalGateway extends PaymentGatewayDriver
      * nothing to POST. ResolveCustomDomain only rewrites a Location by str_replace of our own
      * subdomain URL, so a paypal.com Location passes through it untouched.
      */
-    public function startCheckout(CheckoutContext $context): NextPage|Response
+    public function startCheckout(CheckoutContext $context): NextPage
     {
         $sale = $context->sale;
         $event = $context->event;
@@ -621,7 +621,7 @@ class PayPalGateway extends PaymentGatewayDriver
 
         $sale->forceFill(['paypal_order_id' => (string) $order['id']])->saveQuietly();
 
-        return redirect($approveUrl);
+        return NextPage::at($approveUrl);
     }
 
     // -------------------------------------------------------------- settlement
@@ -633,7 +633,7 @@ class PayPalGateway extends PaymentGatewayDriver
      * treat the return as untrustworthy - see the class docblock. Everything the buyer could have
      * tampered with is cross-checked against PayPal's own answer before a cent is recognised.
      */
-    public function handleReturn(BuyerReturn $return, Sale $sale): NextPage|Response
+    public function handleReturn(BuyerReturn $return, Sale $sale): NextPage
     {
         $orderId = (string) ($return->query('token') ?: $sale->paypal_order_id);
         $landing = fn () => $this->purchaseLanding($sale, $sale->event, $return->isEmbed);
@@ -694,7 +694,13 @@ class PayPalGateway extends PaymentGatewayDriver
                 continue;
             }
 
-            return $this->settleCapture($sale, $capture, $landing, isReturn: true);
+            $underReview = $this->settleCapture($sale, $capture);
+
+            // Not for a booking: the line promises a ticket, and the booking's own page says the
+            // payment is being checked in its in-review state (AppointmentController::bookingState()).
+            return $underReview && ! $sale->event?->appointment_type_id
+                ? $landing()->saying('message', __('messages.paypal_payment_pending'))
+                : $landing();
         }
 
         Log::warning('PayPal capture did not complete', ['sale_id' => $sale->id]);
@@ -708,14 +714,14 @@ class PayPalGateway extends PaymentGatewayDriver
      * $sale arrives null: the listener is registered once per PayPal app, so its URL carries no sale
      * segment and PaymentWebhookController has nothing to look up.
      */
-    public function handleWebhook(WebhookNotice $notice, ?Sale $sale): Response
+    public function handleWebhook(WebhookNotice $notice, ?Sale $sale): WebhookAnswer
     {
         $payload = $notice->payload;
 
         if (! in_array((string) ($payload['event_type'] ?? ''), self::WEBHOOK_EVENTS, true)) {
             // Not something we subscribed to. 204 rather than an error: PayPal retries a non-2xx for
             // three days and disables a listener that keeps failing.
-            return response()->noContent();
+            return WebhookAnswer::received();
         }
 
         // Cheap gates first. Verification here is an outbound API call on an unauthenticated route,
@@ -724,7 +730,7 @@ class PayPalGateway extends PaymentGatewayDriver
         $certHost = parse_url($certUrl, PHP_URL_HOST);
 
         if (! in_array($certHost, ['api.paypal.com', 'api.sandbox.paypal.com'], true)) {
-            return response('bad cert url', 400);
+            return WebhookAnswer::refused(400, 'bad cert url');
         }
 
         $sale ??= $this->saleFromWebhook($notice);
@@ -740,7 +746,7 @@ class PayPalGateway extends PaymentGatewayDriver
                 'event_id' => $payload['id'] ?? null,
             ]);
 
-            return response()->noContent();
+            return WebhookAnswer::received();
         }
 
         // PaymentWebhookController enforces this only when a sale id is in the URL, and ours has
@@ -752,7 +758,7 @@ class PayPalGateway extends PaymentGatewayDriver
                 'payment_method' => $sale->payment_method,
             ]);
 
-            return response()->noContent();
+            return WebhookAnswer::received();
         }
 
         $owner = $this->resolveOwnerFromWebhook($notice, $sale);
@@ -765,13 +771,13 @@ class PayPalGateway extends PaymentGatewayDriver
             // chasing a missing payment can tell this apart from a forgery.
             Log::warning('PayPal webhook for a sale whose owner has no credentials', ['sale_id' => $sale->id]);
 
-            return response()->noContent();
+            return WebhookAnswer::received();
         }
 
         $captureId = (string) ($payload['resource']['id'] ?? '');
 
         if ($captureId === '') {
-            return response('no capture', 400);
+            return WebhookAnswer::refused(400, 'no capture');
         }
 
         foreach ($candidates as $credentials) {
@@ -802,7 +808,9 @@ class PayPalGateway extends PaymentGatewayDriver
                 continue;
             }
 
-            return $this->settleCapture($sale, $capture, fn () => response()->noContent());
+            $this->settleCapture($sale, $capture);
+
+            return WebhookAnswer::received();
         }
 
         // 503, not 400. Either PayPal would not confirm the capture - in which case this did not
@@ -811,7 +819,7 @@ class PayPalGateway extends PaymentGatewayDriver
         // but it says "your request was malformed", which is the one thing it was not.
         Log::warning('PayPal webhook could not be confirmed with PayPal', ['sale_id' => $sale->id]);
 
-        return response('unconfirmed', 503);
+        return WebhookAnswer::refused(503, 'unconfirmed');
     }
 
     /**
@@ -878,13 +886,9 @@ class PayPalGateway extends PaymentGatewayDriver
      * Cross-check a capture against the sale it claims to pay for, then settle.
      *
      * @param  array<string, mixed>  $capture
-     *
-     * @template T of NextPage|Response
-     *
-     * @param  callable(): T  $respond
-     * @return T
+     * @return bool whether PayPal has it under review, which the buyer coming back is told and a call is not
      */
-    private function settleCapture(Sale $sale, array $capture, callable $respond, bool $isReturn = false): NextPage|Response
+    private function settleCapture(Sale $sale, array $capture): bool
     {
         $expectedCurrency = strtoupper((string) ($sale->event?->ticket_currency_code ?: 'USD'));
         $captureCurrency = strtoupper((string) ($capture['amount']['currency_code'] ?? ''));
@@ -894,7 +898,7 @@ class PayPalGateway extends PaymentGatewayDriver
         if (! hash_equals(UrlUtils::encodeId($sale->id), (string) ($capture['custom_id'] ?? ''))) {
             Log::warning('PayPal capture named a different sale', ['sale_id' => $sale->id]);
 
-            return $respond();
+            return false;
         }
 
         // Otherwise a yen capture would reconcile against a dollar sale on face value.
@@ -905,7 +909,7 @@ class PayPalGateway extends PaymentGatewayDriver
                 'received' => $captureCurrency,
             ]);
 
-            return $respond();
+            return false;
         }
 
         $status = strtoupper((string) ($capture['status'] ?? ''));
@@ -929,16 +933,7 @@ class PayPalGateway extends PaymentGatewayDriver
             // matches nothing extra.
             $this->markOrderPending($sale, $status === 'PENDING' ? now() : null);
 
-            // Not for a booking: the line promises a ticket, and the booking's own page says the
-            // payment is being checked in its in-review state (AppointmentController::bookingState()).
-            if ($status === 'PENDING' && $isReturn && ! $sale->event?->appointment_type_id) {
-                // Only on the buyer's own request. handleWebhook() shares this method and has no
-                // reader for a flash - the webhook route is in the web group so this does not throw,
-                // it just writes a message nobody will ever see.
-                session()->flash('message', __('messages.paypal_payment_pending'));
-            }
-
-            return $respond();
+            return $status === 'PENDING';
         }
 
         // Settled, so nothing is in review any more. Belt and braces: an unpaid sale is the only one
@@ -957,7 +952,7 @@ class PayPalGateway extends PaymentGatewayDriver
 
         $this->recordOutcome($sale, $outcome);
 
-        return $respond();
+        return false;
     }
 
     /**

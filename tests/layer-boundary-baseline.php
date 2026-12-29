@@ -26,5 +26,4 @@ return [
     'app/Services/Events/Occurrences.php' => 1,
     // Stays: the canonical address and the hosts of the page being rendered, asked by the layout and the views only.
     'app/Services/Marketing/SeoUtils.php' => 2,
-    'app/Services/Payments/Gateways/PayPalGateway.php' => 10,
 ];
