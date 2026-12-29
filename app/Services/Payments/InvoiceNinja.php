@@ -183,7 +183,7 @@ class InvoiceNinja
      * failed. Strip the suffix explicitly instead, and preserve any sub-path the install
      * is mounted under. See GitHub issue #110.
      *
-     * @throws \App\Exceptions\InvoiceNinjaException when the URL is unusable
+     * @throws InvoiceNinjaException when the URL is unusable
      */
     public static function normalizeApiUrl($apiUrl): string
     {
