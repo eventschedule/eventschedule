@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Group;
 use App\Services\Ai\Translator;
+use App\Services\Translation\TranslationGlossary;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -71,7 +72,7 @@ class ApiGroupController extends Controller
         try {
             $request->validate([
                 'name' => 'required|string|max:255',
-                'color' => 'nullable|string|max:50',
+                'color' => 'nullable|string|max:7',
             ]);
         } catch (ValidationException $e) {
             return response()->json([
@@ -88,7 +89,7 @@ class ApiGroupController extends Controller
         // Auto-translate name into the schedule's target language when it differs from the authored language
         if ($role->language_code && $role->language_code !== $role->translation_language_code) {
             try {
-                $translations = Translator::translateGroupNames([$request->name], $role->language_code, $role->translation_language_code, \App\Services\Translation\TranslationGlossary::relevant(\App\Services\Translation\TranslationGlossary::forRole($role), (string) $request->name));
+                $translations = Translator::translateGroupNames([$request->name], $role->language_code, $role->translation_language_code, TranslationGlossary::relevant(TranslationGlossary::forRole($role), (string) $request->name));
                 if (isset($translations[$request->name])) {
                     $groupData['name_en'] = $translations[$request->name];
                 }
@@ -137,8 +138,8 @@ class ApiGroupController extends Controller
 
         try {
             $request->validate([
-                'name' => 'nullable|string|max:255',
-                'color' => 'nullable|string|max:50',
+                'name' => 'sometimes|required|string|max:255',
+                'color' => 'nullable|string|max:7',
             ]);
         } catch (ValidationException $e) {
             return response()->json([
@@ -153,7 +154,7 @@ class ApiGroupController extends Controller
             // Auto-translate into the schedule's target language when it differs from the authored language
             if ($role->language_code && $role->language_code !== $role->translation_language_code) {
                 try {
-                    $translations = Translator::translateGroupNames([$request->name], $role->language_code, $role->translation_language_code, \App\Services\Translation\TranslationGlossary::relevant(\App\Services\Translation\TranslationGlossary::forRole($role), (string) $request->name));
+                    $translations = Translator::translateGroupNames([$request->name], $role->language_code, $role->translation_language_code, TranslationGlossary::relevant(TranslationGlossary::forRole($role), (string) $request->name));
                     if (isset($translations[$request->name])) {
                         $group->name_en = $translations[$request->name];
                     }

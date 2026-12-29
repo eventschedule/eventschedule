@@ -2973,7 +2973,7 @@
                                     + {{ __('messages.add_subschedule') }}
                                 </button>
                             </div>
-                            <x-input-error class="mt-2" :messages="$errors->get('groups')" />
+                            <x-input-error class="mt-2" :messages="array_merge($errors->get('groups'), $errors->get('groups.*'))" />
                         </div>
 
                         </div>

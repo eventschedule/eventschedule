@@ -777,7 +777,7 @@
                                 <thead><tr><th>Parameter</th><th>Required</th><th>Description</th></tr></thead>
                                 <tbody>
                                     <tr><td><code class="doc-inline-code">name</code></td><td>Yes</td><td>Sub-schedule name (max 255 characters)</td></tr>
-                                    <tr><td><code class="doc-inline-code">color</code></td><td>No</td><td>Display colour as a hex value, for example #FF5733 (max 50 characters)</td></tr>
+                                    <tr><td><code class="doc-inline-code">color</code></td><td>No</td><td>Display colour as a hex value, for example #FF5733 (max 7 characters)</td></tr>
                                 </tbody>
                             </table>
                         </div>

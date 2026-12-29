@@ -211,6 +211,7 @@ class RoleUpdateRequest extends FormRequest
             ...$this->translationRules(),
             ...$this->optionRules(),
             ...$this->categoryRules($role),
+            ...$this->subScheduleRules(),
             ...$this->listRules(),
             ...$this->engagementRules(),
             ...$this->glossaryRules(),
@@ -513,6 +514,18 @@ class RoleUpdateRequest extends FormRequest
         ];
     }
 
+    /** Customize > Sub-schedules: a name or a colour longer than its column was a 500 on the whole form. */
+    private function subScheduleRules(): array
+    {
+        return [
+            'groups' => ['nullable', 'array'],
+            'groups.*.name' => ['nullable', 'string', 'max:255'],
+            'groups.*.name_en' => ['nullable', 'string', 'max:255'],
+            'groups.*.slug' => ['nullable', 'string', 'max:255'],
+            'groups.*.color' => ['nullable', 'string', 'max:7'],
+        ];
+    }
+
     /** The calendar: the first day of the week, the list wording and announcing new events. */
     private function listRules(): array
     {
@@ -633,6 +646,10 @@ class RoleUpdateRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'groups.*.name' => __('messages.name'),
+            'groups.*.name_en' => __('messages.name'),
+            'groups.*.slug' => __('messages.slug'),
+            'groups.*.color' => __('messages.color'),
             'ticket_presets.*.name' => __('messages.name'),
             'ticket_presets.*.kind' => __('messages.ticket_preset_how'),
             'ticket_presets.*.currency_code' => __('messages.currency'),
