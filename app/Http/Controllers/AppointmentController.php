@@ -13,6 +13,7 @@ use App\Models\Sale;
 use App\Services\Admin\AuditService;
 use App\Services\Appointments\AppointmentBookingFlow;
 use App\Services\Appointments\AppointmentService;
+use App\Services\Appointments\BookingNextStep;
 use App\Services\Calendars\IcsUtils;
 use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
@@ -27,6 +28,7 @@ use App\Utils\TurnstileUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Stripe\StripeClient;
@@ -196,7 +198,14 @@ class AppointmentController extends Controller
         AuditService::log(AuditService::SALE_CHECKOUT, $sale->user_id, 'Sale', $sale->id, null, null, 'appointment:event_id:'.$sale->event_id);
         WebhookService::dispatch('sale.created', $sale);
 
-        return $this->flow()->webResponse($type, $role, $sale);
+        return $this->answerNextStep($this->flow()->next($type, $role, $sale));
+    }
+
+    /** As JSON: the booking form posts over fetch (resources/js/pages/appointment-booking.js). */
+    private function answerNextStep(BookingNextStep $step): JsonResponse
+    {
+        return response()->json(($step->payUrl !== null ? ['pay_url' => $step->payUrl] : ['redirect_url' => $step->redirectUrl])
+            + ['manage_url' => $step->manageUrl]);
     }
 
     /** GET /appointment/view/{event_id}/{secret} - the guest manage/confirmation page. */

@@ -10,7 +10,6 @@ use App\Models\Sale;
 use App\Services\Mail\EmailService;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
-use Illuminate\Http\JsonResponse;
 use Stripe\StripeClient;
 
 /**
@@ -34,21 +33,18 @@ class AppointmentBookingFlow
     }
 
     /**
-     * The booking form's answer, as JSON (the form posts over fetch). Free and cash confirm, or
-     * wait for approval, and land on the manage page; a priced type paid online heads to checkout.
+     * Where the booking form goes next. Free and cash confirm, or wait for approval, and land on
+     * the manage page; a priced type paid online heads to checkout.
      */
-    public function webResponse(AppointmentType $type, Role $role, Sale $sale): JsonResponse
+    public function next(AppointmentType $type, Role $role, Sale $sale): BookingNextStep
     {
         if ($this->paysOnline($type)) {
-            return $this->initiatePayment($type, $role, $sale);
+            return $this->startPayment($type, $role, $sale);
         }
 
         $this->settle($type, $sale);
 
-        return response()->json([
-            'redirect_url' => $this->manageUrl($sale).'?new=1',
-            'manage_url' => $this->managePath($sale),
-        ]);
+        return BookingNextStep::open($this->manageUrl($sale).'?new=1', $this->managePath($sale));
     }
 
     /**
@@ -70,25 +66,17 @@ class AppointmentBookingFlow
     }
 
     /**
-     * Paid checkout, answered as JSON because the booking form posts over fetch: a Stripe session,
-     * the merchant payment URL, or - for any other gateway - the pay step, which the form submits as
-     * an ordinary navigation so the driver can answer with a redirect or a page of its own (Payfast
-     * hands the buyer on with an auto-submitting form, which a fetch cannot follow).
-     *
-     * Every answer also carries the booking's own page. The guest is about to leave for a payment
-     * page, and a browser that brings the booking form back from its cache (the Back button) shows
-     * it as it was left: the button still busy, and the slot already held by this booking. The form
-     * sends them to manage_url instead (appointments/book-type).
+     * Paid checkout: a Stripe session, the merchant payment URL, or - for any other gateway - the
+     * pay step, which the form submits as an ordinary navigation so the driver can answer with a
+     * redirect or a page of its own (Payfast hands the buyer on with an auto-submitting form, which
+     * the form's own fetch cannot follow).
      */
-    public function initiatePayment(AppointmentType $type, Role $role, Sale $sale): JsonResponse
+    private function startPayment(AppointmentType $type, Role $role, Sale $sale): BookingNextStep
     {
         $managePath = $this->managePath($sale);
 
         if ($type->payment_method === 'stripe') {
-            return response()->json([
-                'redirect_url' => $this->stripeCheckoutUrl($sale, $sale->event, $role),
-                'manage_url' => $managePath,
-            ]);
+            return BookingNextStep::open($this->stripeCheckoutUrl($sale, $sale->event, $role), $managePath);
         }
 
         if ($type->payment_method === 'payment_url') {
@@ -97,15 +85,12 @@ class AppointmentBookingFlow
             // until the owner marks the sale paid (which then sends the confirmation).
             app(EmailService::class)->sendAppointmentPaymentDueEmail($sale);
 
-            return response()->json(['redirect_url' => $role->user->payment_url, 'manage_url' => $managePath]);
+            return BookingNextStep::open($role->user->payment_url, $managePath);
         }
 
         // Path-relative, like the form's own bookUrl: the form posts it from whichever host the
         // booking page was served on, a schedule's custom domain included.
-        return response()->json([
-            'pay_url' => route_path('appointments.pay', $this->manageParams($sale)),
-            'manage_url' => $managePath,
-        ]);
+        return BookingNextStep::pay(route_path('appointments.pay', $this->manageParams($sale)), $managePath);
     }
 
     /**

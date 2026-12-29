@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Jobs\SendQueuedEmail;
+use App\Mail\AppointmentPaymentDue;
 use App\Mail\AppointmentPending;
 use App\Models\AppointmentType;
 use App\Models\Event;
@@ -240,6 +241,20 @@ class AppointmentGatewayPaymentTest extends TestCase
         $this->assertSame(route('appointments.manage', $params, false), $response->json('manage_url'));
         $this->assertStringStartsWith('/', $response->json('pay_url'));
         $this->assertNull($response->json('redirect_url'));
+    }
+
+    /** The merchant's own page calls nothing back, so the guest is mailed the way back at once. */
+    public function test_a_payment_link_type_leads_to_the_link_and_mails_the_way_back(): void
+    {
+        config(['app.hosted' => false, 'mail.default' => 'smtp']);
+        Queue::fake([SendQueuedEmail::class]);
+        $type = $this->paidType(['payment_method' => 'payment_url']);
+        $this->owner->forceFill(['payment_url' => 'https://pay.example.com/me', 'payment_secret' => 'secret'])->save();
+
+        $response = $this->book($type)->assertOk();
+
+        $this->assertSame(['redirect_url' => 'https://pay.example.com/me', 'manage_url' => route('appointments.manage', $this->bookingParams($this->sale()), false)], $response->json());
+        $this->assertCount(1, $this->queuedMailables(AppointmentPaymentDue::class));
     }
 
     public function test_the_pay_step_redirects_to_a_redirecting_gateway(): void

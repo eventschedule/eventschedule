@@ -22,7 +22,6 @@ return [
     'app/Models/User.php' => 2,
     'app/Services/Admin/AuditService.php' => 2,
     'app/Services/AppUpdateService.php' => 2,
-    'app/Services/Appointments/AppointmentBookingFlow.php' => 4,
     'app/Services/Calendars/GoogleCalendarService.php' => 1,
     'app/Services/Calendars/MicrosoftCalendarService.php' => 1,
     'app/Services/Events/EventTranslationEdits.php' => 1,

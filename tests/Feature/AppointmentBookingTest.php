@@ -123,6 +123,10 @@ class AppointmentBookingTest extends TestCase
         $this->assertStringContainsString('/appointment/view/', $response->json('redirect_url'));
 
         $event = Event::where('appointment_type_id', $type->id)->firstOrFail();
+        $this->assertSame(['redirect_url', 'manage_url'], array_keys($response->json()));
+        $this->assertStringEndsWith('?new=1', $response->json('redirect_url'));
+        $this->assertStringStartsWith('/', $response->json('manage_url'), 'a path: the form is on whichever host served it');
+        $this->assertStringEndsWith($response->json('manage_url').'?new=1', $response->json('redirect_url'));
         $this->assertTrue((bool) $event->is_private);
         $this->assertFalse((bool) $event->feedback_enabled);
         $this->assertFalse((bool) $event->tickets_enabled);
