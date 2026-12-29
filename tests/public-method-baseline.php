@@ -101,7 +101,6 @@ return [
     'App\\Http\\Controllers\\NewsletterAbTestController::sendAbTest' => 121,
     'App\\Http\\Controllers\\NewsletterController::index' => 105,
     'App\\Http\\Controllers\\NewsletterController::update' => 66,
-    'App\\Http\\Controllers\\NewsletterSegmentController::importStore' => 78,
     'App\\Http\\Controllers\\NewsletterSendController::audience' => 123,
     'App\\Http\\Controllers\\NewsletterSendController::send' => 71,
     'App\\Http\\Controllers\\ParticipantBookingController::addItem' => 134,

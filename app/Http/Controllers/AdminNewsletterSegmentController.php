@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Newsletter;
+use App\Actions\Newsletters\AddSegmentAddresses;
+use App\Actions\Newsletters\DeleteSegment;
 use App\Models\NewsletterSegment;
-use App\Models\NewsletterSegmentUser;
 use App\Models\User;
 use App\Utils\UrlUtils;
 use App\View\Newsletters\SegmentEditPage;
@@ -53,22 +53,15 @@ class AdminNewsletterSegmentController extends Controller
         return back()->with('status', __('messages.segment_created'));
     }
 
-    public function deleteSegment(string $hash)
+    public function deleteSegment(string $hash, DeleteSegment $deleteSegment)
     {
         $segment = NewsletterSegment::whereNull('role_id')
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        $inUse = Newsletter::admin()
-            ->whereIn('status', ['draft', 'scheduled'])
-            ->whereJsonContains('segment_ids', $segment->id)
-            ->exists();
-
-        if ($inUse) {
+        if (! $deleteSegment->handle($segment)) {
             return back()->with('error', __('messages.segment_in_use'));
         }
-
-        $segment->delete();
 
         return back()->with('status', __('messages.segment_deleted'));
     }
@@ -97,7 +90,7 @@ class AdminNewsletterSegmentController extends Controller
         return view('admin.newsletters.segment-edit', (new SegmentEditPage)->forPlatform($segment));
     }
 
-    public function storeSegmentUser(Request $request, string $hash)
+    public function storeSegmentUser(Request $request, string $hash, AddSegmentAddresses $addSegmentAddresses)
     {
         $segment = NewsletterSegment::whereNull('role_id')
             ->where('id', UrlUtils::decodeId($hash))
@@ -110,21 +103,9 @@ class AdminNewsletterSegmentController extends Controller
 
         $user = User::findOrFail($validated['user_id']);
 
-        $exists = $segment->segmentUsers()
-            ->where('email', strtolower($user->email))
-            ->exists();
-
-        if ($exists) {
+        if (! $addSegmentAddresses->handle($segment, [['email' => $user->email, 'name' => $user->name]])) {
             return back()->with('error', __('messages.email_already_in_segment'));
         }
-
-        NewsletterSegmentUser::create([
-            'newsletter_segment_id' => $segment->id,
-            'email' => strtolower($user->email),
-            'name' => $user->name,
-            'user_id' => $user->id,
-            'created_at' => now(),
-        ]);
 
         return back()->with('status', __('messages.subscriber_added'));
     }

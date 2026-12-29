@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Newsletter;
+use App\Actions\Newsletters\AddSegmentAddresses;
+use App\Actions\Newsletters\DeleteSegment;
+use App\Actions\Newsletters\SegmentRefused;
+use App\Actions\Newsletters\UpdateSegment;
+use App\Actions\Newsletters\UpdateSegmentAddress;
+use App\Actions\Newsletters\UpdateSegmentInput;
 use App\Models\NewsletterSegment;
-use App\Models\NewsletterSegmentUser;
 use App\Utils\UrlUtils;
 use App\View\Newsletters\SegmentEditPage;
 use Illuminate\Http\Request;
@@ -54,7 +58,7 @@ class NewsletterSegmentController extends Controller
         return view('newsletter.segments', compact('role', 'segments', 'groups', 'eventsData'));
     }
 
-    public function storeSegment(Request $request)
+    public function storeSegment(Request $request, AddSegmentAddresses $addSegmentAddresses)
     {
         $this->authorizeAccess();
         $role = $this->getRole($request);
@@ -78,35 +82,32 @@ class NewsletterSegmentController extends Controller
             'filter_criteria' => $filterCriteria,
         ]);
 
-        // Add manual users if provided. An address with an account is linked to it, as a single
-        // add and an import link it (NewsletterSegmentUser::accountIdsByEmail()).
         if ($validated['type'] === 'manual' && ! empty($validated['emails'])) {
-            $emails = array_filter(array_map('trim', explode("\n", $validated['emails'])));
-            $rows = [];
-            foreach ($emails as $line) {
-                $parts = array_map('trim', explode(',', $line));
-                $email = strtolower($parts[0] ?? '');
-                $name = $parts[1] ?? null;
-                if (filter_var($email, FILTER_VALIDATE_EMAIL) && ! isset($rows[$email])) {
-                    $rows[$email] = $name;
-                }
-            }
-            $accounts = NewsletterSegmentUser::accountIdsByEmail(array_keys($rows));
-            foreach ($rows as $email => $name) {
-                NewsletterSegmentUser::create([
-                    'newsletter_segment_id' => $segment->id,
-                    'user_id' => $accounts[$email] ?? null,
-                    'email' => $email,
-                    'name' => $name,
-                    'created_at' => now(),
-                ]);
-            }
+            $addSegmentAddresses->handle($segment, $this->pastedAddresses($validated['emails']));
         }
 
         return back()->with('status', __('messages.segment_created'));
     }
 
-    public function updateSegment(Request $request, string $hash)
+    /**
+     * A pasted list: an address a line, a name after a comma. A line with no address is left out.
+     *
+     * @return list<array{email: string, name: ?string}>
+     */
+    private function pastedAddresses(string $pasted): array
+    {
+        $entries = [];
+        foreach (explode("\n", $pasted) as $line) {
+            [$email, $name] = array_map('trim', explode(',', $line)) + [1 => null];
+            if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $entries[] = ['email' => $email, 'name' => $name];
+            }
+        }
+
+        return $entries;
+    }
+
+    public function updateSegment(Request $request, string $hash, UpdateSegment $updateSegment)
     {
         $this->authorizeAccess();
         $role = $this->getRole($request);
@@ -122,42 +123,23 @@ class NewsletterSegmentController extends Controller
             'filter_criteria.group_id' => 'nullable|integer',
         ]);
 
-        $changes = ['name' => $validated['name']];
+        $criteria = $validated['filter_criteria'] ?? [];
+        $refused = $updateSegment->handle(new UpdateSegmentInput(
+            segment: $segment->setRelation('role', $role),
+            name: $validated['name'],
+            filterSent: $request->has('filter_criteria'),
+            eventId: filled($criteria['event_id'] ?? null) ? UrlUtils::decodeId($criteria['event_id']) : null,
+            groupId: (int) ($criteria['group_id'] ?? 0),
+        ));
 
-        // The filter changes only when the page sent one, and only the one this type has. A
-        // rename used to post no filter and so wiped the event a ticket buyers segment was
-        // narrowed to, which then reached the buyers of every event.
-        if ($request->has('filter_criteria')) {
-            $criteria = $validated['filter_criteria'] ?? [];
-            // Whatever else the segment is narrowed by (a date range) stays as it was.
-            $kept = is_array($segment->filter_criteria) ? $segment->filter_criteria : [];
-
-            if (in_array($segment->type, ['ticket_buyers', 'waitlist'], true)) {
-                $eventId = filled($criteria['event_id'] ?? null) ? UrlUtils::decodeId($criteria['event_id']) : null;
-                // One of this schedule's events, or the one the segment already had.
-                if ($eventId && $eventId !== (int) ($kept['event_id'] ?? 0) && ! $role->events()->where('events.id', $eventId)->exists()) {
-                    return back()->withErrors(['filter_criteria.event_id' => __('messages.not_authorized')]);
-                }
-                unset($kept['event_id']);
-                if ($eventId) {
-                    $kept['event_id'] = $eventId;
-                }
-                $changes['filter_criteria'] = $kept ?: null;
-            } elseif ($segment->type === 'group') {
-                $groupId = (int) ($criteria['group_id'] ?? 0);
-                if (! $role->groups()->where('id', $groupId)->exists()) {
-                    return back()->withErrors(['filter_criteria.group_id' => __('messages.not_authorized')]);
-                }
-                $changes['filter_criteria'] = ['group_id' => $groupId] + $kept;
-            }
+        if ($refused) {
+            return back()->withErrors([$refused === SegmentRefused::NotYourEvent ? 'filter_criteria.event_id' : 'filter_criteria.group_id' => __('messages.not_authorized')]);
         }
-
-        $segment->update($changes);
 
         return back()->with('status', __('messages.segment_updated'));
     }
 
-    public function deleteSegment(Request $request, string $hash)
+    public function deleteSegment(Request $request, string $hash, DeleteSegment $deleteSegment)
     {
         $this->authorizeAccess();
         $role = $this->getRole($request);
@@ -166,16 +148,9 @@ class NewsletterSegmentController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        $inUse = Newsletter::where('role_id', $role->id)
-            ->whereIn('status', ['draft', 'scheduled'])
-            ->whereJsonContains('segment_ids', $segment->id)
-            ->exists();
-
-        if ($inUse) {
+        if (! $deleteSegment->handle($segment)) {
             return back()->with('error', __('messages.segment_in_use'));
         }
-
-        $segment->delete();
 
         return back()->with('status', __('messages.segment_deleted'));
     }
@@ -192,7 +167,7 @@ class NewsletterSegmentController extends Controller
         return view('newsletter.segment-edit', (new SegmentEditPage)->forSchedule($role, $segment, $request->get('sort_by', 'created_at'), $request->get('sort_dir', 'desc')));
     }
 
-    public function storeSegmentUser(Request $request, string $hash)
+    public function storeSegmentUser(Request $request, string $hash, AddSegmentAddresses $addSegmentAddresses)
     {
         $this->authorizeAccess();
         $role = $this->getRole($request);
@@ -207,28 +182,14 @@ class NewsletterSegmentController extends Controller
             'name' => 'nullable|string|max:255',
         ]);
 
-        $email = strtolower(trim($validated['email']));
-
-        $exists = $segment->segmentUsers()->where('email', $email)->exists();
-        if ($exists) {
+        if (! $addSegmentAddresses->handle($segment, [['email' => $validated['email'], 'name' => $validated['name'] ?? '']])) {
             return back()->with('error', __('messages.email_already_in_segment'));
         }
-
-        // A manual segment is a list of addresses (NewsletterSegment::resolveManual()), so adding
-        // one creates no account for that person and makes them nobody's follower: they never
-        // signed up for either. An existing account is linked only so its opt-outs apply.
-        NewsletterSegmentUser::create([
-            'newsletter_segment_id' => $segment->id,
-            'user_id' => NewsletterSegmentUser::accountIdsByEmail([$email])[$email] ?? null,
-            'email' => $email,
-            'name' => $validated['name'] ?? '',
-            'created_at' => now(),
-        ]);
 
         return back()->with('status', __('messages.subscriber_added'));
     }
 
-    public function updateSegmentUser(Request $request, string $hash, string $userHash)
+    public function updateSegmentUser(Request $request, string $hash, string $userHash, UpdateSegmentAddress $updateSegmentAddress)
     {
         $this->authorizeAccess();
         $role = $this->getRole($request);
@@ -247,19 +208,9 @@ class NewsletterSegmentController extends Controller
             'name' => 'nullable|string|max:255',
         ]);
 
-        $email = strtolower(trim($validated['email']));
-
-        if ($email !== strtolower($segmentUser->email)) {
-            $exists = $segment->segmentUsers()->where('email', $email)->exists();
-            if ($exists) {
-                return back()->with('error', __('messages.email_already_in_segment'));
-            }
+        if (! $updateSegmentAddress->handle($segmentUser, $validated['email'], $validated['name'] ?? '')) {
+            return back()->with('error', __('messages.email_already_in_segment'));
         }
-
-        $segmentUser->update([
-            'email' => $email,
-            'name' => $validated['name'] ?? '',
-        ]);
 
         return back()->with('status', __('messages.subscriber_updated'));
     }
@@ -294,7 +245,7 @@ class NewsletterSegmentController extends Controller
         return view('newsletter.import', compact('role', 'manualSegments'));
     }
 
-    public function importStore(Request $request)
+    public function importStore(Request $request, AddSegmentAddresses $addSegmentAddresses)
     {
         $this->authorizeAccess();
         $role = $this->getRole($request);
@@ -324,52 +275,16 @@ class NewsletterSegmentController extends Controller
                 ->firstOrFail();
         }
 
-        $result = DB::transaction(function () use ($segment, $validated) {
-            $existingEmails = $segment->segmentUsers()
-                ->pluck('email')
-                ->map(fn ($e) => strtolower($e))
-                ->toArray();
+        $imported = DB::transaction(fn () => $addSegmentAddresses->handle(
+            $segment,
+            array_map(fn (array $entry) => ['email' => $entry['email'], 'name' => $entry['name'] ?? ''], $validated['entries'])
+        ));
 
-            // Addresses only, as in storeSegmentUser(): an import creates no accounts and no
-            // follower links for people who never signed up. Existing accounts are linked so their
-            // opt-outs apply.
-            $allEmails = collect($validated['entries'])->pluck('email')->map(fn ($e) => strtolower(trim($e)))->unique();
-            $accounts = NewsletterSegmentUser::accountIdsByEmail($allEmails);
-
-            $imported = 0;
-            $duplicates = 0;
-            $seen = [];
-            foreach ($validated['entries'] as $entry) {
-                $email = strtolower(trim($entry['email']));
-                if (in_array($email, $seen) || in_array($email, $existingEmails)) {
-                    $duplicates++;
-
-                    continue;
-                }
-                $seen[] = $email;
-
-                NewsletterSegmentUser::create([
-                    'newsletter_segment_id' => $segment->id,
-                    'user_id' => $accounts[$email] ?? null,
-                    'email' => $email,
-                    'name' => $entry['name'] ?? '',
-                    'created_at' => now(),
-                ]);
-                $imported++;
-            }
-
-            return ['imported' => $imported, 'duplicates' => $duplicates];
-        });
-
-        if ($result['imported'] === 0) {
-            $message = $result['duplicates'] > 0
-                ? __('messages.emails_already_in_segment')
-                : __('messages.no_valid_emails');
-
-            return back()->with('error', $message);
+        if (! $imported) {
+            return back()->with('error', __('messages.emails_already_in_segment'));
         }
 
         return redirect()->route('newsletter.segments', $this->roleIdParam($role))
-            ->with('status', __('messages.emails_imported', ['count' => $result['imported']]));
+            ->with('status', __('messages.emails_imported', ['count' => $imported]));
     }
 }
