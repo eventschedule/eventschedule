@@ -27,7 +27,7 @@
         $role,
         $event,
         $date,
-        request(),
+        \App\Support\AdVisits::of(request()),
         $accentColor,
         $passwordGate ?? false
     );

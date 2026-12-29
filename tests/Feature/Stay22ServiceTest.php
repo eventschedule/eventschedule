@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use App\Services\Promotions\Stay22Service;
+use App\Support\AdVisits;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -37,8 +39,8 @@ class Stay22ServiceTest extends TestCase
     /** Nights between the two derived dates. Carbon's diffInDays returns a float. */
     private function nights(array $dates): int
     {
-        return (int) \Carbon\Carbon::parse($dates['checkin'])
-            ->diffInDays(\Carbon\Carbon::parse($dates['checkout']));
+        return (int) Carbon::parse($dates['checkin'])
+            ->diffInDays(Carbon::parse($dates['checkout']));
     }
 
     private function request(array $query = [], array $attributes = []): Request
@@ -132,7 +134,7 @@ class Stay22ServiceTest extends TestCase
         $role = $this->createGeocodedVenue($owner, ['stay22_enabled' => true]);
         $event = $this->createEvent($role, ['creator_role_id' => $role->id]);
 
-        $this->assertNull(Stay22Service::embedFor($role->fresh(), $event->fresh(), null, $this->request()));
+        $this->assertNull(Stay22Service::embedFor($role->fresh(), $event->fresh(), null, AdVisits::of($this->request())));
     }
 
     // ---------------------------------------------------------------- stay dates
@@ -326,7 +328,7 @@ class Stay22ServiceTest extends TestCase
             $schedule->fresh(),
             $event->fresh(),
             null,
-            $this->request($query, $attributes),
+            AdVisits::of($this->request($query, $attributes)),
             $accent
         );
     }

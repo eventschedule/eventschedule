@@ -2,8 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Event;
+use App\Models\Role;
+use App\Services\Demo\DemoService;
 use App\Services\Promotions\Stay22Service;
+use App\Support\AdVisits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -188,7 +193,7 @@ class Stay22RenderTest extends TestCase
         config(['app.hosted' => true]);
 
         [$role, $event] = $this->venueWithEvent([
-            'subdomain' => \App\Services\Demo\DemoService::DEMO_ROLE_SUBDOMAIN,
+            'subdomain' => DemoService::DEMO_ROLE_SUBDOMAIN,
         ]);
 
         $this->assertNull($this->payloadFor($role, $event));
@@ -261,15 +266,25 @@ class Stay22RenderTest extends TestCase
 
     // ---------------------------------------------------------------- helpers
 
-    private function embedOnCustomDomain($role, $event): ?string
+    /** The rule itself: today the embedded page is another view, which has no map to leave out. */
+    public function test_a_request_to_be_embedded_or_drawn_has_no_map(): void
     {
-        $request = \Illuminate\Http\Request::create('https://tickets.example.org/', 'GET');
-        $request->attributes->set('custom_domain_host', 'tickets.example.org');
+        [$role, $event] = $this->venueWithEvent();
 
-        return Stay22Service::embedFor($role->fresh(), $event->fresh(), null, $request);
+        $this->assertNotNull(Stay22Service::embedFor($role, $event, null, AdVisits::of(Request::create('/'))));
+        $this->assertNull(Stay22Service::embedFor($role, $event, null, AdVisits::of(Request::create('/', 'GET', ['embed' => '1']))));
+        $this->assertNull(Stay22Service::embedFor($role, $event, null, AdVisits::of(Request::create('/', 'GET', ['graphic' => '1']))));
     }
 
-    /** @return array{0: \App\Models\Role, 1: \App\Models\Event} */
+    private function embedOnCustomDomain($role, $event): ?string
+    {
+        $request = Request::create('https://tickets.example.org/', 'GET');
+        $request->attributes->set('custom_domain_host', 'tickets.example.org');
+
+        return Stay22Service::embedFor($role->fresh(), $event->fresh(), null, AdVisits::of($request));
+    }
+
+    /** @return array{0: Role, 1: Event} */
     private function venueWithEvent(array $roleAttrs = [], array $eventAttrs = []): array
     {
         $owner = $this->createOwner();

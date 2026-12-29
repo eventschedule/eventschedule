@@ -11,7 +11,6 @@ use App\Models\Role;
 use App\Queries\Events\EventConstraints;
 use App\Services\Analytics\GeoIpService;
 use App\Utils\UrlUtils;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -65,7 +64,7 @@ class PromotionService
      * @return array{campaign_id:int, headline:string, body:?string, image_url:?string,
      *               advertiser:string, click_url:string}|null
      */
-    public function pick(Role $hostRole, ?Event $event, Request $request): ?array
+    public function pick(Role $hostRole, ?Event $event, AdVisit $visit): ?array
     {
         if (! self::isEnabled() || $hostRole->promotions_opt_out) {
             return null;
@@ -77,7 +76,7 @@ class PromotionService
             return null;
         }
 
-        $ip = PageView::clientIp($request);
+        $ip = $visit->address;
 
         // Without a resolvable address there is no key to cap spend on, and every impression
         // below is billed to a real advertiser. recordClick() bails here for the same reason.
@@ -87,7 +86,7 @@ class PromotionService
         }
 
         $ipHash = PageView::ipHash($ip);
-        $visitorHash = PageView::visitorHash($ip, $request->userAgent());
+        $visitorHash = PageView::visitorHash($ip, $visit->userAgent);
         $country = app(GeoIpService::class)->lookup($ip);
         $seen = $visitorHash ? $this->seenToday($visitorHash) : [];
         $frequencyCap = (int) config('ads.native_frequency_cap', 3);
@@ -132,7 +131,7 @@ class PromotionService
         }
 
         // A member previewing their own page must never be billed or counted.
-        if (AdsService::isPreview($request, $hostRole)) {
+        if (AdsService::isPreview($visit, $hostRole)) {
             return $this->creativeFor($chosen, $hostRole);
         }
 

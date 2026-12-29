@@ -8,13 +8,16 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Promotions\AdsService;
 use App\Services\Promotions\PromotionBillingService;
 use App\Services\Promotions\PromotionService;
+use App\Support\AdVisits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -99,7 +102,7 @@ class PromotionServingTest extends TestCase
     {
         app(PromotionService::class)->forgetCandidates();
 
-        return app(PromotionService::class)->pick($this->host, null, $this->visitorRequest());
+        return app(PromotionService::class)->pick($this->host, null, AdVisits::of($this->visitorRequest()));
     }
 
     public function test_an_approved_campaign_serves_and_records_an_impression(): void
@@ -152,7 +155,7 @@ class PromotionServingTest extends TestCase
             $request->headers->set('User-Agent', "Mozilla/5.0 (Macintosh) Chrome/{$i}.0.{$i} Safari/537.36");
 
             app(PromotionService::class)->forgetCandidates();
-            app(PromotionService::class)->pick($this->host, null, $request);
+            app(PromotionService::class)->pick($this->host, null, AdVisits::of($request));
         }
 
         $this->assertSame(
@@ -171,7 +174,7 @@ class PromotionServingTest extends TestCase
         $request = $this->visitorRequest();
         $request->server->remove('REMOTE_ADDR');
 
-        $this->assertNull(app(PromotionService::class)->pick($this->host, null, $request));
+        $this->assertNull(app(PromotionService::class)->pick($this->host, null, AdVisits::of($request)));
         $this->assertSame(0, (int) $campaign->fresh()->spent_micros);
     }
 
@@ -226,7 +229,7 @@ class PromotionServingTest extends TestCase
      * event-visibility predicates the promotion keeps serving - and charging - while
      * pointing at a page the visitor cannot open.
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('hiddenEventProvider')]
+    #[DataProvider('hiddenEventProvider')]
     public function test_a_promotion_stops_when_its_event_stops_being_visible(array $eventAttrs): void
     {
         $campaign = $this->advertiserCampaign([], $eventAttrs);
@@ -263,10 +266,10 @@ class PromotionServingTest extends TestCase
         $service = app(PromotionService::class);
         $request = $this->visitorRequest();
 
-        $this->assertNotNull($service->pick($this->host, null, $request));
-        $this->assertNotNull($service->pick($this->host, null, $request));
+        $this->assertNotNull($service->pick($this->host, null, AdVisits::of($request)));
+        $this->assertNotNull($service->pick($this->host, null, AdVisits::of($request)));
         // Third view of the same campaign by the same visitor on the same day.
-        $this->assertNull($service->pick($this->host, null, $request));
+        $this->assertNull($service->pick($this->host, null, AdVisits::of($request)));
     }
 
     public function test_country_targeting_excludes_a_visitor_whose_country_is_unknown(): void
@@ -303,7 +306,7 @@ class PromotionServingTest extends TestCase
 
         app(PromotionService::class)->forgetCandidates();
 
-        $this->assertNull(app(PromotionService::class)->pick($this->host, $event, $this->visitorRequest()));
+        $this->assertNull(app(PromotionService::class)->pick($this->host, $event, AdVisits::of($this->visitorRequest())));
     }
 
     public function test_a_spoofed_google_ads_crawler_is_never_billed_a_native_impression(): void
@@ -317,7 +320,7 @@ class PromotionServingTest extends TestCase
         $request->headers->set('User-Agent', 'Mozilla/5.0 (compatible; Mediapartners-Google/2.1; +http://www.google.com/bot.html)');
 
         app(PromotionService::class)->forgetCandidates();
-        $slot = app(\App\Services\Promotions\AdsService::class)->resolveSlot($this->host, null, $request);
+        $slot = app(AdsService::class)->resolveSlot($this->host, null, AdVisits::of($request));
 
         $this->assertNotSame('native', $slot['type'] ?? null, 'A crawler must not take the billed native branch.');
         $this->assertSame(0, (int) $campaign->fresh()->spent_micros);
@@ -339,7 +342,7 @@ class PromotionServingTest extends TestCase
 
         $service = app(PromotionService::class);
         for ($i = 0; $i < 3; $i++) {
-            $service->pick($this->host, null, $this->visitorRequest());
+            $service->pick($this->host, null, AdVisits::of($this->visitorRequest()));
         }
 
         $rows = AnalyticsPromotionsDaily::forCampaign($campaign->id)->get();
@@ -396,5 +399,37 @@ class PromotionServingTest extends TestCase
 
         $this->assertSame(1, $picks, 'asked once, and never again after it failed');
         Exceptions::assertReported(fn (\RuntimeException $e) => $e->getMessage() === 'the promotions query was refused');
+    }
+
+    /** ?preview_ads=1 is for the schedule's own people: nobody is billed for what they look at. */
+    public function test_a_preview_is_free_for_the_schedules_own_people_and_nobody_else(): void
+    {
+        $campaign = $this->advertiserCampaign();
+        $spent = fn () => (int) $campaign->fresh()->spent_micros;
+        $request = $this->visitorRequest();
+        $request->query->set('preview_ads', '1');
+        app(PromotionService::class)->forgetCandidates();
+
+        $this->actingAs($this->host->user);
+        $this->assertNotNull(app(PromotionService::class)->pick($this->host, null, AdVisits::of($request)));
+        $this->assertSame(0, $spent());
+
+        $this->actingAs($this->createOwner());
+        $this->assertNotNull(app(PromotionService::class)->pick($this->host, null, AdVisits::of($request)));
+        $this->assertSame($campaign->impressionCostMicros(), $spent(), 'a stranger who adds the word is a visitor');
+    }
+
+    public function test_the_cap_a_browser_has_is_not_another_browsers(): void
+    {
+        config(['ads.native_frequency_cap' => 1]);
+        $this->advertiserCampaign();
+        $request = $this->visitorRequest();
+        $other = $this->visitorRequest();
+        $other->headers->set('User-Agent', 'Mozilla/5.0 (Windows NT 10.0) Chrome/121 Safari/537.36');
+        app(PromotionService::class)->forgetCandidates();
+
+        $this->assertNotNull(app(PromotionService::class)->pick($this->host, null, AdVisits::of($request)));
+        $this->assertNull(app(PromotionService::class)->pick($this->host, null, AdVisits::of($request)));
+        $this->assertNotNull(app(PromotionService::class)->pick($this->host, null, AdVisits::of($other)));
     }
 }

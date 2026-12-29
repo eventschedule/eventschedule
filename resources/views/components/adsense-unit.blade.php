@@ -1,7 +1,7 @@
 @php
     $adsenseClient = \App\Services\Promotions\AdsService::setting('adsense_client_id');
     $adsenseSlot = \App\Services\Promotions\AdsService::setting('adsense_slot_id');
-    $adsenseNpa = \App\Services\Promotions\AdsService::requestNonPersonalizedAds(request());
+    $adsenseNpa = \App\Services\Promotions\AdsService::requestNonPersonalizedAds(\App\Support\AdVisits::of(request()));
 @endphp
 
 {{--

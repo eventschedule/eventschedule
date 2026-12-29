@@ -21,7 +21,7 @@
 --}}
 @php
     $promoSlot = app(\App\Services\Promotions\AdsService::class)
-        ->resolveSlot($role, $event ?? null, request(), $passwordGate ?? false);
+        ->resolveSlot($role, $event ?? null, \App\Support\AdVisits::of(request()), $passwordGate ?? false);
 @endphp
 
 @if ($promoSlot)

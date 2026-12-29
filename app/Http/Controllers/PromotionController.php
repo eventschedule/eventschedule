@@ -20,6 +20,7 @@ use App\Services\Promotions\PromotionInventoryService;
 use App\Services\Promotions\PromotionService;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleLimits;
+use App\Support\AdVisits;
 use App\Utils\CountryUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
@@ -406,7 +407,7 @@ class PromotionController extends Controller
         $user = auth()->user();
         $isInsider = $user && ($user->isMember($subdomain) || $user->isAdmin());
 
-        if (! $isInsider && ! AdsService::isPreview($request, $hostRole)) {
+        if (! $isInsider && ! AdsService::isPreview(AdVisits::of($request), $hostRole)) {
             $this->recordClick($campaign, $hostRole, $request);
         }
 

@@ -8,7 +8,6 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Services\Schedules\SchedulePlan;
 use App\Services\Ticketing\EventSelling;
-use Illuminate\Http\Request;
 
 /**
  * Monetization gate and slot resolver.
@@ -97,9 +96,9 @@ class AdsService
      * when the visitor sends Global Privacy Control - honouring Sec-GPC is two lines and
      * carries real legal weight in several US states.
      */
-    public static function requestNonPersonalizedAds(Request $request): bool
+    public static function requestNonPersonalizedAds(AdVisit $visit): bool
     {
-        if ($request->header('Sec-GPC') === '1') {
+        if ($visit->privacySignal) {
             return true;
         }
 
@@ -114,9 +113,9 @@ class AdsService
      *
      * @return array{type: string, promo?: array}|null
      */
-    public function resolveSlot(Role $role, ?Event $event, Request $request, bool $passwordGate = false): ?array
+    public function resolveSlot(Role $role, ?Event $event, AdVisit $visit, bool $passwordGate = false): ?array
     {
-        if (! $this->isEligible($role, $request, $passwordGate)) {
+        if (! $this->isEligible($role, $visit, $passwordGate)) {
             return null;
         }
 
@@ -137,11 +136,7 @@ class AdsService
         // archive. Keying it on tickets_enabled alone would be worse again: that flag is
         // organizer-controlled and nothing forces it off below Pro, so it would be a free
         // ad-blocker.
-        //
-        // The occurrence date is a ROUTE parameter (/{slug}/{id}/{date}), not a query string.
-        $occurrence = $request->route('date') ?? $request->query('date');
-
-        if ($event && $event->tickets_enabled && (new EventSelling($event))->canOfferTickets() && (new EventSelling($event))->passesSellingWindow($occurrence)) {
+        if ($event && $event->tickets_enabled && (new EventSelling($event))->canOfferTickets() && (new EventSelling($event))->passesSellingWindow($visit->occurrence)) {
             return null;
         }
 
@@ -151,14 +146,14 @@ class AdsService
         // contextual targeting - but they are still robots, so they must never be billed as a
         // native impression. Without this, spoofing `Mediapartners-Google` buys an attacker
         // billable impressions with every invalid-traffic check bypassed.
-        $isAdsCrawler = PageView::isGoogleAdsCrawler($request->userAgent());
+        $isAdsCrawler = PageView::isGoogleAdsCrawler($visit->userAgent);
 
         if (! $isAdsCrawler && self::nativeConfigured()) {
             // An ad never takes its page down: a pick that fails is reported and the page has no
             // promotion (issue #153, where one refused query was a 500 on every event page). Never
             // asked a second time, because pick() may have charged the advertiser before it failed.
             try {
-                $native = app(PromotionService::class)->pick($role, $event, $request);
+                $native = app(PromotionService::class)->pick($role, $event, $visit);
             } catch (\Throwable $e) {
                 report($e);
             }
@@ -188,7 +183,7 @@ class AdsService
      * Each guard is here for a concrete reason, not defensively - see the table in the
      * feature docs. The order is cheapest-first so bots and members never reach a query.
      */
-    public function isEligible(Role $role, Request $request, bool $passwordGate = false): bool
+    public function isEligible(Role $role, AdVisit $visit, bool $passwordGate = false): bool
     {
         if (! (new SchedulePlan($role))->showAds()) {
             return false;
@@ -205,7 +200,7 @@ class AdsService
         // Embeds render inside a third party's iframe, and ?graphic=1 renders a shareable
         // image - an ad baked into a downloaded PNG is not acceptable. The embed guard
         // mirrors the one the "Powered by" footer already uses.
-        if ($request->boolean('embed') || $request->has('graphic')) {
+        if ($visit->elsewhere) {
             return false;
         }
 
@@ -218,7 +213,7 @@ class AdsService
         // CHANGING custom_domain, not holding one after a downgrade. Serving AdSense on a
         // domain the operator does not own would breach AdSense policy, so key off the
         // attribute ResolveCustomDomain sets rather than the schedule's stored columns.
-        if ($request->attributes->has('custom_domain_host')) {
+        if ($visit->customDomain) {
             return false;
         }
 
@@ -228,7 +223,7 @@ class AdsService
         if ($user && ($user->isMember($role->subdomain) || $user->isAdmin())) {
             // ...but let them see what visitors see when they explicitly ask.
             // PromotionService does not count an impression in preview mode.
-            return $request->boolean('preview_ads');
+            return $visit->preview;
         }
 
         // Invalid-traffic hygiene. Google's own ad crawlers are exempt from the bot filter
@@ -238,12 +233,11 @@ class AdsService
         // This exemption is ONLY about rendering. resolveSlot() separately refuses to let a
         // crawler take the native branch, because the User-Agent is attacker-controlled and this
         // gate sits in front of code that bills a real advertiser.
-        $userAgent = $request->userAgent();
-        if (PageView::isGoogleAdsCrawler($userAgent)) {
+        if (PageView::isGoogleAdsCrawler($visit->userAgent)) {
             return true;
         }
 
-        if (PageView::isBot($userAgent) || PageView::isSuspiciousRequest($request)) {
+        if (PageView::isBot($visit->userAgent) || $visit->suspicious) {
             return false;
         }
 
@@ -254,9 +248,9 @@ class AdsService
      * Whether this request is a member/admin previewing the slot rather than a real visitor.
      * Previews render but must never be counted or billed.
      */
-    public static function isPreview(Request $request, ?Role $role = null): bool
+    public static function isPreview(AdVisit $visit, ?Role $role = null): bool
     {
-        if (! $request->boolean('preview_ads')) {
+        if (! $visit->preview) {
             return false;
         }
 

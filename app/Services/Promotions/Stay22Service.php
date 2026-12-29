@@ -7,7 +7,6 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Utils\ColorUtils;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
 
 /**
  * The Stay22 accommodation map: a per-schedule widget on public event pages showing
@@ -91,7 +90,7 @@ class Stay22Service
         Role $role,
         ?Event $event,
         ?string $date,
-        Request $request,
+        AdVisit $visit,
         ?string $accentColor = null,
         bool $passwordGate = false
     ): ?string {
@@ -112,7 +111,7 @@ class Stay22Service
         // Embeds render inside someone else's iframe, and ?graphic=1 renders a shareable
         // PNG. Same reasoning as AdsService: an affiliate widget baked into a downloaded
         // image is nonsense, and the graphic renderer is headless so it can never consent.
-        if ($request->boolean('embed') || $request->has('graphic')) {
+        if ($visit->elsewhere) {
             return null;
         }
 
@@ -144,7 +143,7 @@ class Stay22Service
         // customer pays for reads as a bait-and-switch no matter what the settings page
         // said. Unlike the Google Maps embed a few lines above this in the guest view,
         // there is no API key to protect, so the map itself is fine here.
-        if ($request->attributes->has('custom_domain_host') && ! self::hasOwnAid($role)) {
+        if ($visit->customDomain && ! self::hasOwnAid($role)) {
             return null;
         }
 

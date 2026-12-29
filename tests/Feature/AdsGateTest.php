@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Services\Demo\DemoService;
 use App\Services\Promotions\AdsService;
 use App\Services\Schedules\SchedulePlan;
+use App\Support\AdVisits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -71,19 +72,19 @@ class AdsGateTest extends TestCase
         $role = $this->freeRole();
         $free = $this->createEvent($role, ['tickets_enabled' => true]);
         $this->createTicket($free, ['price' => 0, 'quantity' => 50]);
-        $this->assertNull($service->resolveSlot($role, $free->fresh(), $this->visitorRequest()));
+        $this->assertNull($service->resolveSlot($role, $free->fresh(), AdVisits::of($this->visitorRequest())));
 
         // Grandfathered: still selling, so still no ads.
         $stamped = $this->createEvent($role, ['tickets_enabled' => true]);
         $this->createTicket($stamped, ['price' => 20, 'quantity' => 50]);
         $stamped->forceFill(['tickets_grandfathered_at' => now()])->saveQuietly();
-        $this->assertNull($service->resolveSlot($role, $stamped->fresh(), $this->visitorRequest()));
+        $this->assertNull($service->resolveSlot($role, $stamped->fresh(), AdVisits::of($this->visitorRequest())));
 
         // A free schedule's PRICED row: the gate refuses it, so there is no buy button to sit
         // beside and the page is monetized like any other.
         $gated = $this->createEvent($role, ['tickets_enabled' => true]);
         $this->createTicket($gated, ['price' => 20, 'quantity' => 50]);
-        $this->assertNotNull($service->resolveSlot($role, $gated->fresh(), $this->visitorRequest()));
+        $this->assertNotNull($service->resolveSlot($role, $gated->fresh(), AdVisits::of($this->visitorRequest())));
     }
 
     /**
@@ -104,14 +105,14 @@ class AdsGateTest extends TestCase
 
         $this->assertFalse($past->fresh()->canSellTickets(), 'sanity check: it has finished');
         $this->assertNotNull(
-            app(AdsService::class)->resolveSlot($role, $past->fresh(), $this->visitorRequest())
+            app(AdsService::class)->resolveSlot($role, $past->fresh(), AdVisits::of($this->visitorRequest()))
         );
     }
 
     public function test_a_free_schedule_is_monetized(): void
     {
         $this->assertTrue((new SchedulePlan($this->freeRole()))->showAds());
-        $this->assertTrue(app(AdsService::class)->isEligible($this->freeRole(), $this->visitorRequest()));
+        $this->assertTrue(app(AdsService::class)->isEligible($this->freeRole(), AdVisits::of($this->visitorRequest())));
     }
 
     public function test_paid_tiers_are_never_monetized(): void
@@ -159,14 +160,14 @@ class AdsGateTest extends TestCase
         $service = app(AdsService::class);
 
         // An embed renders inside a third party's iframe; ?graphic=1 renders a share image.
-        $this->assertFalse($service->isEligible($role, $this->visitorRequest(['embed' => 'true'])));
-        $this->assertFalse($service->isEligible($role, $this->visitorRequest(['graphic' => '1'])));
+        $this->assertFalse($service->isEligible($role, AdVisits::of($this->visitorRequest(['embed' => 'true']))));
+        $this->assertFalse($service->isEligible($role, AdVisits::of($this->visitorRequest(['graphic' => '1']))));
     }
 
     public function test_password_gated_pages_are_excluded(): void
     {
         $this->assertFalse(
-            app(AdsService::class)->isEligible($this->freeRole(), $this->visitorRequest(), passwordGate: true)
+            app(AdsService::class)->isEligible($this->freeRole(), AdVisits::of($this->visitorRequest()), passwordGate: true)
         );
     }
 
@@ -180,7 +181,7 @@ class AdsGateTest extends TestCase
         $request = $this->visitorRequest();
         $request->attributes->set('custom_domain_host', 'events.acme.test');
 
-        $this->assertFalse(app(AdsService::class)->isEligible($role, $request));
+        $this->assertFalse(app(AdsService::class)->isEligible($role, AdVisits::of($request)));
     }
 
     public function test_members_do_not_see_their_own_ads(): void
@@ -195,10 +196,11 @@ class AdsGateTest extends TestCase
 
         // AdSense policy prohibits publishers viewing their own ads, and owners reload
         // their own guest page constantly.
-        $this->assertFalse(app(AdsService::class)->isEligible($role, $this->visitorRequest()));
+        $this->assertFalse(app(AdsService::class)->isEligible($role, AdVisits::of($this->visitorRequest())));
 
         // ...but they can deliberately preview what visitors see.
-        $this->assertTrue(app(AdsService::class)->isEligible($role, $this->visitorRequest(['preview_ads' => '1'])));
+        $this->assertFalse(AdsService::isPreview(AdVisits::of($this->visitorRequest()), $role), 'only when they ask to');
+        $this->assertTrue(app(AdsService::class)->isEligible($role, AdVisits::of($this->visitorRequest(['preview_ads' => '1']))));
     }
 
     public function test_bots_are_excluded_but_google_ad_crawlers_are_not(): void
@@ -208,13 +210,13 @@ class AdsGateTest extends TestCase
 
         $bot = $this->visitorRequest();
         $bot->headers->set('User-Agent', 'Mozilla/5.0 (compatible; SemrushBot/7~bl)');
-        $this->assertFalse($service->isEligible($role, $bot));
+        $this->assertFalse($service->isEligible($role, AdVisits::of($bot)));
 
         // Mediapartners-Google is how AdSense reads the page to pick contextually relevant
         // ads. Hiding the unit from it costs real revenue with no visible symptom.
         $adsCrawler = $this->visitorRequest();
         $adsCrawler->headers->set('User-Agent', 'Mozilla/5.0 (compatible; Mediapartners-Google/2.1; +http://www.google.com/bot.html)');
-        $this->assertTrue($service->isEligible($role, $adsCrawler));
+        $this->assertTrue($service->isEligible($role, AdVisits::of($adsCrawler)));
     }
 
     public function test_opting_out_suppresses_adsense_not_just_native_promotions(): void
@@ -224,11 +226,11 @@ class AdsGateTest extends TestCase
         // so an AdSense-only instance offered no way to decline at all.
         $role = $this->freeRole();
 
-        $this->assertTrue(app(AdsService::class)->isEligible($role, $this->visitorRequest()));
+        $this->assertTrue(app(AdsService::class)->isEligible($role, AdVisits::of($this->visitorRequest())));
 
         $role->forceFill(['promotions_opt_out' => true])->save();
 
-        $this->assertFalse(app(AdsService::class)->isEligible($role->fresh(), $this->visitorRequest()));
+        $this->assertFalse(app(AdsService::class)->isEligible($role->fresh(), AdVisits::of($this->visitorRequest())));
     }
 
     public function test_the_demo_schedule_stays_ad_free(): void
@@ -255,14 +257,61 @@ class AdsGateTest extends TestCase
 
     public function test_non_personalized_ads_are_the_default_and_gpc_is_honoured(): void
     {
-        $this->assertTrue(AdsService::requestNonPersonalizedAds($this->visitorRequest()));
+        $this->assertTrue(AdsService::requestNonPersonalizedAds(AdVisits::of($this->visitorRequest())));
 
         Setting::set('ads_personalized', '1');
-        $this->assertFalse(AdsService::requestNonPersonalizedAds($this->visitorRequest()));
+        $this->assertFalse(AdsService::requestNonPersonalizedAds(AdVisits::of($this->visitorRequest())));
 
         // Global Privacy Control overrides the operator's preference.
         $gpc = $this->visitorRequest();
         $gpc->headers->set('Sec-GPC', '1');
-        $this->assertTrue(AdsService::requestNonPersonalizedAds($gpc));
+        $this->assertTrue(AdsService::requestNonPersonalizedAds(AdVisits::of($gpc)));
+    }
+
+    /** A guest page as a browser opens it. */
+    private function page(string $address, array $with = []): string
+    {
+        return $this->call('GET', $address, server: $with + [
+            'HTTP_USER_AGENT' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36',
+            'HTTP_ACCEPT' => 'text/html,application/xhtml+xml', 'HTTP_ACCEPT_LANGUAGE' => 'en-US,en;q=0.9',
+        ])->assertOk()->getContent();
+    }
+
+    /** Each night of a series has a page of its own, and the one that is over sells nothing. */
+    public function test_a_night_of_a_series_is_judged_by_the_date_in_its_address(): void
+    {
+        $role = $this->freeRole();
+        $series = $this->createEvent($role, [
+            'tickets_enabled' => true, 'days_of_week' => '1111111', 'creator_role_id' => $role->id,
+            'starts_at' => now()->subDays(20)->setTime(12, 0)->format('Y-m-d H:i:s'),
+        ]);
+        $this->createTicket($series, ['price' => 0, 'quantity' => 50]);
+        $address = fn (int $days) => $this->guestEventUrl($role, $series, now()->addDays($days)->format('Y-m-d'));
+
+        $this->assertStringContainsString('data-es-ad-slot', $this->page($address(-5)));
+        $this->assertStringNotContainsString('data-es-ad-slot', $this->page($address(5)));
+
+        // The date may ride in the query string as well.
+        $asked = $this->visitorRequest(['date' => now()->subDays(5)->format('Y-m-d')]);
+        $this->assertNotNull(app(AdsService::class)->resolveSlot($role, $series->fresh(), AdVisits::of($asked)));
+        $this->assertNull(app(AdsService::class)->resolveSlot($role, $series->fresh(), AdVisits::of($this->visitorRequest(['date' => now()->addDays(5)->format('Y-m-d')]))));
+    }
+
+    public function test_a_page_asks_google_for_plain_ads_when_the_browser_sends_the_privacy_signal(): void
+    {
+        Setting::set('ads_personalized', '1');
+        $address = route('role.view_guest', ['subdomain' => $this->freeRole()->subdomain]);
+        $plain = 'requestNonPersonalizedAds = 1';
+
+        $this->assertStringNotContainsString($plain, $this->page($address));
+        $this->assertStringContainsString($plain, $this->page($address, ['HTTP_SEC_GPC' => '1']));
+    }
+
+    public function test_a_request_no_browser_makes_is_shown_none(): void
+    {
+        $asked = $this->visitorRequest();
+        $asked->headers->remove('Accept-Language');
+
+        $this->assertFalse(app(AdsService::class)->isEligible($this->freeRole(), AdVisits::of($asked)));
     }
 }
