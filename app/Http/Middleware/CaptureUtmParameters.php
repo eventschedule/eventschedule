@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Sessions\PromoterTrails;
 use App\Services\Marketing\HeroExperiment;
+use App\Services\Promotions\PromotionService;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -12,7 +14,7 @@ class CaptureUtmParameters
     /**
      * The cross-session attribution cookies, and how long they live once consented to.
      */
-    private const ATTRIBUTION_COOKIES = ['utm_params', 'utm_referrer_url', 'utm_landing_page', \App\Services\Ticketing\PromoterLinks::COOKIE];
+    private const ATTRIBUTION_COOKIES = ['utm_params', 'utm_referrer_url', 'utm_landing_page', PromoterTrails::COOKIE];
 
     private const COOKIE_MINUTES = 60 * 24 * 30;
 
@@ -92,7 +94,7 @@ class CaptureUtmParameters
         // attribution at will and claim every subsequent sale in that browser.
         $isPaidPlacement = $request->query('utm_source') === 'boost'
             && $request->query('utm_medium') === 'network'
-            && \App\Services\Promotions\PromotionService::verifyClickToken(
+            && PromotionService::verifyClickToken(
                 self::queryString($request, 'utm_token'),
                 self::queryString($request, 'utm_campaign')
             );

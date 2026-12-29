@@ -6,6 +6,7 @@ use App\Actions\Ticketing\CheckOut;
 use App\Actions\Ticketing\Rsvp;
 use App\Actions\Ticketing\RsvpInput;
 use App\Http\Requests\TicketCheckoutRequest;
+use App\Http\Sessions\PromoterTrails;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
@@ -352,7 +353,7 @@ class TicketCheckoutController extends Controller
             language: Sale::languageFromRequest($request, $role),
             adConsent: consent_granted('marketing', $request),
             utm: $utmParams,
-            promoterLinkId: PromoterLinks::linkFor($request, $event)?->id,
+            promoterLinkId: PromoterLinks::linkFor(PromoterTrails::read($request), $event)?->id,
             audienceOptIn: $request->boolean('audience_opt_in'),
         );
     }

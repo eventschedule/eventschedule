@@ -45,6 +45,5 @@ return [
     'app/Services/Realtime/ScheduleRealtime.php' => 2,
     'app/Services/Seating/SeatHoldService.php' => 1,
     'app/Services/Ticketing/EventSelling.php' => 1,
-    'app/Services/Ticketing/PromoterLinks.php' => 4,
     'app/Services/Wallet/GoogleWalletService.php' => 1,
 ];

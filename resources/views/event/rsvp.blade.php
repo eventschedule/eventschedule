@@ -129,7 +129,7 @@
         <input type="hidden" name="event_id" value="{{ \App\Utils\UrlUtils::encodeId($event->id) }}">
         <input type="hidden" name="event_date" value="{{ $date ?? $event->saleEventDateFromStartsAt() }}">
         <input type="hidden" name="subdomain" value="{{ $subdomain }}">
-        @if ($promoterVia = \App\Services\Ticketing\PromoterLinks::codeForForm(request(), $event))
+        @if ($promoterVia = \App\Services\Ticketing\PromoterLinks::codeForForm(\App\Http\Sessions\PromoterTrails::read(request()), $event))
         <input type="hidden" name="via" value="{{ $promoterVia }}">
         @endif
         <x-honeypot />

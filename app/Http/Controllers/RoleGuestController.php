@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Schedules\Guest\GuestAddressQuery;
 use App\Actions\Schedules\Guest\GuestPageOutcome;
 use App\Actions\Schedules\Guest\ResolveGuestPage;
+use App\Http\Sessions\PromoterTrails;
 use App\Models\AnalyticsReferrersDaily;
 use App\Models\AnalyticsSocialClicksDaily;
 use App\Models\AnalyticsUtmDaily;
@@ -20,7 +21,6 @@ use App\Services\GuestPages\PageDesign;
 use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleLimits;
-use App\Services\Ticketing\PromoterLinks;
 use App\Support\EmbedEventView;
 use App\Support\GuestVisits;
 use App\Utils\HoneypotUtils;
@@ -92,7 +92,7 @@ class RoleGuestController extends Controller
     private function readAddressExtras(Request $request, Role $role): void
     {
         // ?via=CODE: the promoter whose link brought this visitor (the schedule's Promoters tab).
-        PromoterLinks::capture($request, $role);
+        PromoterTrails::capture($request, $role);
 
         // ?design=<key>: the page as it would look, for its owner to see before choosing. An embed and
         // the picture ?graphic=1 renders are the list, whatever the design.

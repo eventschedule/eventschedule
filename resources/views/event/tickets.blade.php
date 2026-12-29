@@ -1581,7 +1581,7 @@
         <input type="hidden" name="event_date" value="{{ $date }}">
         <input type="hidden" name="subdomain" value="{{ $subdomain }}">
         {{-- The promoter link this visit came through (PromoterLinks): an embedded checkout may keep no session. --}}
-        @if ($promoterVia = \App\Services\Ticketing\PromoterLinks::codeForForm(request(), $event))
+        @if ($promoterVia = \App\Services\Ticketing\PromoterLinks::codeForForm(\App\Http\Sessions\PromoterTrails::read(request()), $event))
         <input type="hidden" name="via" value="{{ $promoterVia }}">
         @endif
         {{-- vmodel: the waitlist panel below sits inside this form and posts by fetch,

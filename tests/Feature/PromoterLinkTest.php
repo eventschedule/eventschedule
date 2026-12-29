@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Sessions\PromoterTrails;
 use App\Models\Event;
 use App\Models\PromoterLink;
 use App\Models\Role;
@@ -146,7 +147,10 @@ class PromoterLinkTest extends TestCase
         $role->forceFill(['plan_type' => 'free', 'plan_expires' => now()->subDay()->format('Y-m-d')])->save();
         $this->assertFalse($role->fresh()->isPro());
 
-        $this->assertNull(PromoterLinks::linkFor(request()->merge(['via' => 'sam']), $event->fresh()));
+        $this->assertNull(PromoterLinks::linkFor(PromoterTrails::read(request()->merge(['via' => 'sam'])), $event->fresh()));
+        $page = Request::create('/', 'GET', ['via' => 'sam'], server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 (Macintosh) Safari/605']);
+        $page->setLaravelSession(app('session.store'));
+        PromoterTrails::capture($page, $role->fresh());
         $this->assertSame(0, $link->fresh()->clicks);
     }
 
@@ -154,11 +158,11 @@ class PromoterLinkTest extends TestCase
     {
         [$role, $event] = $this->setUpSchedule();
 
-        $this->get($this->guestEventUrl($role, $event).'?via=sam')->assertCookieMissing(PromoterLinks::COOKIE);
+        $this->get($this->guestEventUrl($role, $event).'?via=sam')->assertCookieMissing(PromoterTrails::COOKIE);
 
         $this->withUnencryptedCookie('cookie_consent', 'analytics.marketing.'.time())
             ->get($this->guestEventUrl($role, $event).'?via=sam')
-            ->assertCookie(PromoterLinks::COOKIE);
+            ->assertCookie(PromoterTrails::COOKIE);
     }
 
     public function test_the_stats_count_paid_tickets_net_of_refunds_and_donations(): void
@@ -293,13 +297,13 @@ class PromoterLinkTest extends TestCase
         $request = Request::create('/checkout', 'POST', ['via' => 'sam', 'event_id' => UrlUtils::encodeId($event->id)]);
         $request->setLaravelSession(app('session.store'));
 
-        $this->assertNotNull(PromoterLinks::linkFor($request, $event));
-        $this->assertNull(PromoterLinks::linkFor($request, $other->fresh()));
+        $this->assertNotNull(PromoterLinks::linkFor(PromoterTrails::read($request), $event));
+        $this->assertNull(PromoterLinks::linkFor(PromoterTrails::read($request), $other->fresh()));
 
         // A hand-made post with an array where the id goes is simply not a match.
         $crafted = Request::create('/checkout', 'POST', ['via' => 'sam', 'event_id' => ['x']]);
         $crafted->setLaravelSession(app('session.store'));
-        $this->assertNull(PromoterLinks::linkFor($crafted, $event));
+        $this->assertNull(PromoterLinks::linkFor(PromoterTrails::read($crafted), $event));
     }
 
     /** The cookie stands for a choice the visitor can take back: without consent it is not read. */
@@ -309,13 +313,13 @@ class PromoterLinkTest extends TestCase
         $ticket = $this->createTicket($event, ['price' => 20, 'quantity' => 100]);
         $map = json_encode([$role->id => $link->id]);
 
-        $this->withCookie(PromoterLinks::COOKIE, $map)->post(route('event.checkout', ['subdomain' => $role->subdomain]), [
+        $this->withCookie(PromoterTrails::COOKIE, $map)->post(route('event.checkout', ['subdomain' => $role->subdomain]), [
             'event_id' => UrlUtils::encodeId($event->id), 'event_date' => Carbon::parse($event->starts_at)->format('Y-m-d'),
             'name' => 'Dana Buyer', 'email' => 'dana@guests.org', 'tickets' => [UrlUtils::encodeId($ticket->id) => 1],
         ]);
         $this->assertNull(Sale::where('email', 'dana@guests.org')->value('promoter_link_id'));
 
-        $this->withCookie(PromoterLinks::COOKIE, $map)->withUnencryptedCookie('cookie_consent', 'analytics.marketing.'.time())
+        $this->withCookie(PromoterTrails::COOKIE, $map)->withUnencryptedCookie('cookie_consent', 'analytics.marketing.'.time())
             ->post(route('event.checkout', ['subdomain' => $role->subdomain]), [
                 'event_id' => UrlUtils::encodeId($event->id), 'event_date' => Carbon::parse($event->starts_at)->format('Y-m-d'),
                 'name' => 'Lee Buyer', 'email' => 'lee@guests.org', 'tickets' => [UrlUtils::encodeId($ticket->id) => 1],
@@ -438,5 +442,108 @@ class PromoterLinkTest extends TestCase
         $p2 = PromoterLink::where('code', 'p2')->firstOrFail();
         $this->post(route('role.promoters.restore', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($p2->id)]))->assertSessionHas('error');
         $this->assertTrue($p2->fresh()->isArchived());
+    }
+
+    /** One visit may follow links of several schedules, and of one schedule the last. */
+    public function test_a_visit_remembers_the_last_link_of_each_schedule(): void
+    {
+        [$first, $event] = $this->setUpSchedule();
+        $lee = PromoterLink::create(['role_id' => $first->id, 'name' => 'Lee', 'code' => 'lee']);
+        [$second, $otherEvent, $otherSam] = $this->setUpSchedule();
+        $ticket = $this->createTicket($event, ['price' => 20, 'quantity' => 100]);
+        $otherTicket = $this->createTicket($otherEvent, ['price' => 20, 'quantity' => 100]);
+
+        $this->get($this->guestEventUrl($first, $event).'?via=sam')->assertOk();
+        $this->get($this->guestEventUrl($second, $otherEvent).'?via=sam')->assertOk();
+        $this->get($this->guestEventUrl($first, $event).'?via=lee')->assertOk();
+        $this->get($this->guestEventUrl($first, $event).'?via=sam')->assertOk();
+        $this->get($this->guestEventUrl($first, $event).'?via=lee')->assertOk();
+        $this->assertSame(1, $lee->fresh()->clicks, 'each link once a visit, whichever came between');
+
+        $this->checkout($first, $event, $ticket);
+        $this->checkout($second, $otherEvent, $otherTicket, ['email' => 'lee@guests.org']);
+        $this->assertSame($lee->id, Sale::where('email', 'dana@guests.org')->value('promoter_link_id'));
+        $this->assertSame($otherSam->id, Sale::where('email', 'lee@guests.org')->value('promoter_link_id'));
+    }
+
+    /** The names the session keeps them under, as they stand in visits that are under way during a deploy. */
+    public function test_a_visit_already_under_way_keeps_its_link_through_to_a_registration(): void
+    {
+        [$role, , $link] = $this->setUpSchedule();
+        $event = $this->createEvent($role, ['rsvp_enabled' => true, 'creator_role_id' => $role->id])->fresh();
+        $this->withSession(['promoter_via' => [$role->id => $link->id], 'promoter_counted' => [$link->id]]);
+
+        $this->post(route('event.rsvp', ['subdomain' => $role->subdomain]), [
+            'event_id' => UrlUtils::encodeId($event->id),
+            'event_date' => Carbon::parse($event->starts_at)->format('Y-m-d'),
+            'name' => 'Dana Guest',
+            'email' => 'dana@guests.org',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame($link->id, Sale::where('email', 'dana@guests.org')->sole()->promoter_link_id);
+
+        $this->get($this->guestEventUrl($role, $event).'?via=sam')->assertOk();
+        $this->assertSame(0, (int) $link->fresh()->clicks, 'counted already, in this visit');
+    }
+
+    public function test_the_cookie_adds_to_what_it_held_and_keeps_the_newest_twenty(): void
+    {
+        [$role, $event, $link] = $this->setUpSchedule();
+        $held = [];
+        for ($i = 1; $i <= 25; $i++) {
+            $held[900000 + $i] = 70 + $i;
+        }
+
+        $kept = json_decode($this->withCookie(PromoterTrails::COOKIE, json_encode($held))->withUnencryptedCookie('cookie_consent', 'analytics.marketing.'.time())
+            ->get($this->guestEventUrl($role, $event).'?via=sam')->getCookie(PromoterTrails::COOKIE)->getValue(), true);
+
+        $this->assertSame([...range(900006, 900025), $role->id], array_keys($kept));
+        $this->assertSame($link->id, $kept[$role->id]);
+        $this->assertSame(95, $kept[900025]);
+    }
+
+    public function test_an_embedded_page_counts_and_a_script_that_names_itself_does_not(): void
+    {
+        [$role, $event, $link] = $this->setUpSchedule();
+
+        $html = $this->withHeaders(['Sec-Fetch-Dest' => 'document', 'Sec-Fetch-Mode' => 'cors'])->get($this->guestEventUrl($role, $event).'?via=sam')->getContent();
+        $this->assertStringContainsString('name="via" value="sam"', $html, 'the page still answers for its own address');
+        $this->assertSame(0, $link->fresh()->clicks);
+
+        // An <object> in a description loads the page by itself, as a navigation.
+        $this->withHeaders(['Sec-Fetch-Dest' => 'object', 'Sec-Fetch-Mode' => 'navigate'])->get($this->guestEventUrl($role, $event).'?via=sam');
+        $this->assertSame(0, $link->fresh()->clicks);
+
+        $this->withHeaders(['Sec-Fetch-Dest' => 'iframe', 'Sec-Fetch-Mode' => 'navigate'])->get($this->guestEventUrl($role, $event).'?via=sam')->assertOk();
+        $this->assertSame(1, $link->fresh()->clicks);
+    }
+
+    public function test_visitors_from_other_addresses_are_other_visitors_and_the_first_click_stays_first(): void
+    {
+        [$role, $event, $link] = $this->setUpSchedule();
+        $url = $this->guestEventUrl($role, $event).'?via=sam';
+        $this->get($url)->assertOk();
+        $first = $link->fresh()->first_click_at;
+
+        $this->travel(5)->minutes();
+        for ($i = 1; $i <= 12; $i++) {
+            $this->flushSession();
+            $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.'.$i])->get($url)->assertOk();
+        }
+
+        $this->assertSame(13, $link->fresh()->clicks);
+        $this->assertEquals($first, $link->fresh()->first_click_at);
+    }
+
+    /** What the form carries is the page's or the visit's, never something else the address posts. */
+    public function test_the_form_field_is_not_filled_from_a_posted_event(): void
+    {
+        [$role, $event, $link] = $this->setUpSchedule();
+        $curator = $this->createRole($this->createOwner(), 'curator');
+        $event->roles()->attach($curator->id, ['is_accepted' => true]);
+
+        $html = $this->get($this->guestEventUrl($curator, $event).'?via=sam&event_id='.UrlUtils::encodeId($event->id))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('name="via"', $html);
+        $this->assertSame(0, $link->fresh()->clicks);
     }
 }

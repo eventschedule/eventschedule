@@ -3,13 +3,8 @@
 namespace App\Services\Ticketing;
 
 use App\Models\Event;
-use App\Models\PageView;
 use App\Models\PromoterLink;
 use App\Models\Role;
-use App\Services\Accounts\Blocklist;
-use App\Utils\UrlUtils;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -17,11 +12,7 @@ use Illuminate\Support\Str;
 /**
  * Promoter links (Pro): `?via=CODE` on a schedule's guest pages, and the sales it leads to.
  *
- * The carrier is the session, keyed by schedule, and the last link followed wins (a promoter's
- * link is a deliberate click, unlike the first-touch utm_* attribution beside it). With marketing
- * consent, the same map also rides in the 30-day `es_via` cookie, which CaptureUtmParameters
- * forgets when consent is withdrawn. The ticket form carries the code in a hidden field as well,
- * because an embedded checkout may not keep a session.
+ * How a visitor carries one from page to page is App\Http\Sessions\PromoterTrails.
  *
  * A sale is stamped only for an event the link's own schedule OWNS (EventSelling::ticketingRole()): a
  * curator that merely lists somebody else's event must not see that event's revenue through a
@@ -29,15 +20,7 @@ use Illuminate\Support\Str;
  */
 class PromoterLinks
 {
-    public const COOKIE = 'es_via';
-
     public const MAX_LINKS = 200;
-
-    private const SESSION_KEY = 'promoter_via';
-
-    private const COUNTED_KEY = 'promoter_counted';
-
-    private const COOKIE_MINUTES = 60 * 24 * 30;
 
     /** Clicks counted per link from one network address an hour: a client that keeps no cookie is a new visit every time. */
     private const CLICKS_PER_ADDRESS_HOUR = 10;
@@ -78,69 +61,37 @@ class PromoterLinks
             ->exists();
     }
 
-    /**
-     * Called by the schedule's guest pages. Remembers the link a visitor arrived through and counts
-     * the click once per visit. A code that is not this schedule's, or is archived, is ignored.
-     */
-    public static function capture(Request $request, Role $role): void
+    /** The link of this schedule that a visitor followed, by the code in the address. */
+    public static function linkFollowed(Role $role, string $code): ?PromoterLink
     {
-        $code = self::cleanCode($request->query('via'));
+        return $role->isPro()
+            ? PromoterLink::where('role_id', $role->id)->where('code', $code)->whereNull('archived_at')->first()
+            : null;
+    }
 
-        if ($code === null || ! $role->isPro() || PageView::isBot($request->userAgent())) {
-            return;
+    /** Counts a click, at most a few times an hour from one address. Whether this one was counted. */
+    public static function countClick(PromoterLink $link, ?string $address): bool
+    {
+        if (! RateLimiter::attempt('promoter-click:'.$link->id.':'.sha1($address ?? 'unknown'), self::CLICKS_PER_ADDRESS_HOUR, fn () => true, 3600)) {
+            return false;
         }
 
-        // Only a page the visitor went to. Any page on the platform shares this session, and a
-        // description may carry an image: <img src="...?via=me"> on a page a promoter can edit
-        // would otherwise set every reader's last link to theirs (and count them all as clicks).
-        // A browser says what a request is for; one that says nothing is let through, as before.
-        $dest = strtolower((string) $request->header('Sec-Fetch-Dest'));
-        $mode = strtolower((string) $request->header('Sec-Fetch-Mode'));
-        if (($dest !== '' && ! in_array($dest, ['document', 'iframe'], true)) || ($mode !== '' && $mode !== 'navigate')) {
-            return;
-        }
+        // In SQL, so two clicks at once both count; the stamp is written once, by whichever
+        // click finds it empty. Not through the model: a click is not an edit, and must not
+        // move updated_at.
+        PromoterLink::whereKey($link->id)->toBase()->increment('clicks');
+        PromoterLink::whereKey($link->id)->whereNull('first_click_at')->toBase()->update(['first_click_at' => now()]);
 
-        $link = PromoterLink::where('role_id', $role->id)->where('code', $code)->whereNull('archived_at')->first();
-
-        if (! $link) {
-            return;
-        }
-
-        $map = (array) $request->session()->get(self::SESSION_KEY, []);
-        $map[$role->id] = $link->id;
-        $request->session()->put(self::SESSION_KEY, $map);
-
-        // Counted once a visit, never for the schedule's own team (an owner checking the link would
-        // lock its code), and at most a few times an hour from one address.
-        $counted = (array) $request->session()->get(self::COUNTED_KEY, []);
-        $isTeam = $request->user()?->isMember($role->subdomain);
-        $address = Blocklist::address($request) ?? 'unknown';
-        if (! in_array($link->id, $counted, true) && ! $isTeam
-            && RateLimiter::attempt('promoter-click:'.$link->id.':'.sha1($address), self::CLICKS_PER_ADDRESS_HOUR, fn () => true, 3600)) {
-            $counted[] = $link->id;
-            $request->session()->put(self::COUNTED_KEY, $counted);
-
-            // In SQL, so two clicks at once both count; the stamp is written once, by whichever
-            // click finds it empty. Not through the model: a click is not an edit, and must not
-            // move updated_at.
-            PromoterLink::whereKey($link->id)->toBase()->increment('clicks');
-            PromoterLink::whereKey($link->id)->whereNull('first_click_at')->toBase()->update(['first_click_at' => now()]);
-        }
-
-        if (consent_granted('marketing', $request)) {
-            $stored = self::cookieMap($request);
-            $stored[$role->id] = $link->id;
-            Cookie::queue(Cookie::make(self::COOKIE, json_encode($stored), self::COOKIE_MINUTES, '/', null, true, true, false, 'Lax'));
-        }
+        return true;
     }
 
     /**
-     * The code the ticket form carries for this event, or null: from this request's own ?via=,
+     * The code the ticket form carries for this event, or null: from this page's own ?via=,
      * or from what this visit followed earlier to the event's own schedule.
      */
-    public static function codeForForm(Request $request, Event $event): ?string
+    public static function codeForForm(PromoterTrail $trail, Event $event): ?string
     {
-        $link = self::linkFor($request, $event, includeInput: false);
+        $link = self::linkFor($trail, $event, includeInput: false);
 
         return $link?->code;
     }
@@ -150,10 +101,10 @@ class PromoterLinks
      *
      * A code is unique on its own schedule only, so a code typed in an address is read only on the
      * owning schedule's own pages (on a curator's page `?via=sam` is the curator's sam, which
-     * capture() already counted), and a posted one only for the event the form was printed for:
+     * PromoterTrails::capture() already counted), and a posted one only for the event the form was printed for:
      * a cart posts one form for several events.
      */
-    public static function linkFor(Request $request, Event $event, bool $includeInput = true): ?PromoterLink
+    public static function linkFor(PromoterTrail $trail, Event $event, bool $includeInput = true): ?PromoterLink
     {
         $owner = (new EventSelling($event))->ticketingRole();
 
@@ -163,23 +114,20 @@ class PromoterLinks
 
         $candidates = [];
 
-        $postedEvent = $request->input('event_id');
-        $postedFor = is_string($postedEvent) ? UrlUtils::decodeId($postedEvent) : null;
-        if ($includeInput && (int) $postedFor === (int) $event->id && ($code = self::cleanCode($request->input('via')))) {
-            $candidates[] = ['code' => $code];
+        if ($includeInput && $trail->postedEventId === (int) $event->id && $trail->postedCode) {
+            $candidates[] = ['code' => $trail->postedCode];
         }
 
-        $pageSchedule = $request->route('subdomain');
-        if (is_string($pageSchedule) && strcasecmp($pageSchedule, (string) $owner->subdomain) === 0 && ($code = self::cleanCode($request->query('via')))) {
-            $candidates[] = ['code' => $code];
+        if ($trail->pageSchedule !== null && strcasecmp($trail->pageSchedule, (string) $owner->subdomain) === 0 && $trail->pageCode) {
+            $candidates[] = ['code' => $trail->pageCode];
         }
 
-        if ($id = ((array) $request->session()->get(self::SESSION_KEY, []))[$owner->id] ?? null) {
+        if ($id = $trail->followed[$owner->id] ?? null) {
             $candidates[] = ['id' => (int) $id];
         }
 
-        if ($id = self::cookieMap($request)[$owner->id] ?? null) {
-            $candidates[] = ['id' => (int) $id];
+        if ($id = $trail->remembered[$owner->id] ?? null) {
+            $candidates[] = ['id' => $id];
         }
 
         foreach ($candidates as $candidate) {
@@ -195,32 +143,6 @@ class PromoterLinks
         }
 
         return null;
-    }
-
-    /** @return array<int, int> schedule id => link id, from the consented cookie. */
-    private static function cookieMap(Request $request): array
-    {
-        // Read only while the visitor still allows it: CaptureUtmParameters expires the cookie on
-        // the response, which is one request too late for a checkout that arrives first.
-        if (! consent_granted('marketing', $request)) {
-            return [];
-        }
-
-        $raw = $request->cookie(self::COOKIE);
-        $decoded = is_string($raw) ? json_decode($raw, true) : null;
-
-        if (! is_array($decoded)) {
-            return [];
-        }
-
-        $map = [];
-        foreach ($decoded as $roleId => $linkId) {
-            if (is_numeric($roleId) && is_numeric($linkId)) {
-                $map[(int) $roleId] = (int) $linkId;
-            }
-        }
-
-        return array_slice($map, -20, null, true);
     }
 
     /**

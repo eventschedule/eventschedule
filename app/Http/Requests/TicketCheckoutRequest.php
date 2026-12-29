@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Actions\Ticketing\CheckOutInput;
+use App\Http\Sessions\PromoterTrails;
 use App\Models\Event;
 use App\Models\User;
 use App\Rules\NoFakeEmail;
@@ -250,9 +251,10 @@ class TicketCheckoutRequest extends FormRequest
             $utm = json_decode($this->cookie('utm_params'), true) ?? [];
         }
 
+        $trail = PromoterTrails::read($this);
         $promoterLinkIds = [];
         foreach ($legs as $leg) {
-            $promoterLinkIds[$leg['event']->id] = PromoterLinks::linkFor($this, $leg['event'])?->id;
+            $promoterLinkIds[$leg['event']->id] = PromoterLinks::linkFor($trail, $leg['event'])?->id;
         }
 
         // Asked only where a leg has seats to claim: tokenFor() gives a visitor without one a
