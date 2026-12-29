@@ -87,7 +87,7 @@ final class CreateSchedule
         // The first-schedule form posts a random palette and arrangement as hidden fields
         // (role/partials/create-form); the full form posts what its Background row shows.
         if ($request->boolean('aurora_submitted')) {
-            Aurora::saveFromRequest($role, $request);
+            Aurora::saveFromForm($role, $request);
         } elseif ($input->auroraStart) {
             Aurora::saveSettings($role, $input->auroraStart['palette'], null, $input->auroraStart['seed'], true);
         }

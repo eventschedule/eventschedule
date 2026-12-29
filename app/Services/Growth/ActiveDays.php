@@ -5,7 +5,6 @@ namespace App\Services\Growth;
 use App\Models\User;
 use App\Services\Demo\DemoService;
 use Carbon\CarbonImmutable;
-use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -42,35 +41,32 @@ class ActiveDays
     private static ?bool $tableExists = null;
 
     /**
-     * Note that this person used the app today. At most one write per session per day, and never an
-     * error: this runs on every page of the app.
+     * What a session that has noted this person's day carries (RecordActiveDay). The account is
+     * part of it: a session that changes hands without being invalidated must not leave the second
+     * person unrecorded.
      */
-    public static function record(User $user, Request $request): void
+    public static function mark(User $user): string
+    {
+        return $user->id.':'.now()->toDateString();
+    }
+
+    /**
+     * Note that this person used the app today. Never an error: it runs on every page of the app,
+     * once a session a day (RecordActiveDay).
+     */
+    public static function record(User $user): void
     {
         try {
             if (DemoService::isDemoUser($user)) {
                 return;
             }
 
-            $today = now()->toDateString();
-            $session = $request->hasSession() ? $request->session() : null;
-            // The account is part of the mark: a session that changes hands without being
-            // invalidated must not leave the second person unrecorded.
-            $mark = $user->id.':'.$today;
-
-            if ($session?->get('active_day') === $mark) {
-                return;
-            }
-
-            // Before the write, so a write that fails is not attempted again on every request.
-            $session?->put('active_day', $mark);
-
             if (! self::tableExists()) {
                 return;
             }
 
             DB::table('user_active_days')->upsert(
-                [['user_id' => $user->id, 'date' => $today, 'counted' => true]],
+                [['user_id' => $user->id, 'date' => now()->toDateString(), 'counted' => true]],
                 ['user_id', 'date'],
                 ['counted'],
             );

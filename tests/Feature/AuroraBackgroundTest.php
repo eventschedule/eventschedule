@@ -160,6 +160,17 @@ class AuroraBackgroundTest extends TestCase
         $this->assertTrue($setting->fresh()->motion);
     }
 
+    public function test_a_new_schedule_keeps_the_aurora_its_form_posted(): void
+    {
+        $this->actingAs($this->createOwner())->post(route('role.store'), [
+            'type' => 'talent', 'name' => 'Dusk Room', 'email' => 'dusk@gmail.com', 'timezone' => 'UTC', 'language_code' => 'en', 'background' => 'aurora',
+            'aurora_submitted' => 1, 'aurora_palette' => 'dusk', 'aurora_seed' => 4321, 'aurora_motion' => 1,
+        ])->assertSessionHasNoErrors();
+
+        $setting = AuroraSetting::where('role_id', Role::where('name', 'Dusk Room')->value('id'))->firstOrFail();
+        $this->assertSame(['dusk', 4321, true], [$setting->palette, $setting->seed, $setting->motion]);
+    }
+
     public function test_the_form_refuses_what_aurora_cannot_hold(): void
     {
         $owner = $this->createOwner();

@@ -70,7 +70,7 @@ class ActiveDaysTest extends TestCase
     /**
      * One row, and one WRITE: the session remembers that today is done, so the hundredth page of
      * the day costs nothing. The row count alone cannot show that, because the primary key keeps
-     * it at one whatever is written. Mutation: drop the session mark in ActiveDays::record().
+     * it at one whatever is written. Mutation: drop the session mark in RecordActiveDay::firstTimeToday().
      */
     public function test_opening_a_page_records_today_once(): void
     {
@@ -106,6 +106,11 @@ class ActiveDaysTest extends TestCase
 
         $this->assertSame(1, $this->days($first));
         $this->assertSame(1, $this->days($second));
+
+        // And the day: a session that lasts into tomorrow is another day's use.
+        $this->travel(1)->days();
+        (new RecordActiveDay)->handle($this->request($second), $this->page());
+        $this->assertSame(2, $this->days($second));
     }
 
     /** Through the real route group, so the middleware is proven to be on it. */

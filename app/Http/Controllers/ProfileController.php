@@ -13,6 +13,7 @@ use App\Jobs\ExportPersonalData;
 use App\Models\BackupJob;
 use App\Models\User;
 use App\Services\Accounts\PersonalDataExportService;
+use App\Services\AppUpdateService;
 use App\Services\Payments\InvoiceNinja;
 use App\Services\Storage\StoredFiles;
 use App\Support\SiteAddress;
@@ -60,7 +61,7 @@ class ProfileController extends Controller
         ];
 
         if (can_self_update($request->user())) {
-            $data += app(AppUpdatePanel::class)->data($request->user());
+            $data += app(AppUpdatePanel::class)->data($request->user(), session(AppUpdateService::BLOCKED_FLASH));
         }
 
         return view('profile.edit', $data);

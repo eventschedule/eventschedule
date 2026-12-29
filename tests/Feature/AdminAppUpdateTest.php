@@ -1352,6 +1352,30 @@ class AdminAppUpdateTest extends TestCase
         $settings->assertDontSee('action="'.route('app.update').'"', false);
     }
 
+    /** What the click itself was refused for is what the page says, and no walk is claimed beside it. */
+    public function test_the_page_says_what_the_last_click_was_refused_for(): void
+    {
+        $this->selfhost();
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        $admin = $this->createOwner(true);
+        $base = $this->installWithReadOnly('artisan');
+        chmod($base.'/artisan', 0644);
+        $refused = ['path' => $base.'/public/index.php', 'user' => 'www-data', 'group' => 'www-data', 'own' => 'own-command', 'root' => $base];
+
+        foreach ([route('admin.app_update'), route('profile.edit')] as $address) {
+            $page = $this->adminActing($admin)->withSession([AppUpdateService::BLOCKED_FLASH => $refused])->get($address)->assertOk();
+            $this->assertSame($refused, $page->viewData('files_blocked'), $address);
+            $this->assertNull($page->viewData('files_check'), $address);
+
+            // Anything that is not what the click leaves is passed over, for the page's own walk.
+            foreach ([null, ['path' => $refused['path']]] as $other) {
+                $page = $this->adminActing($admin)->withSession([AppUpdateService::BLOCKED_FLASH => $other])->get($address)->assertOk();
+                $this->assertNull($page->viewData('files_blocked'), $address);
+                $this->assertSame($other === null, $page->viewData('files_check') !== null, $address);
+            }
+        }
+    }
+
     /**
      * On an old install with no admin account, Settings > App Update is open to every signed-in
      * account, which is not told the server's folder or user (as the refusal never was).

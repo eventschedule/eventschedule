@@ -83,4 +83,21 @@ class DemoSignInTest extends TestCase
         $this->assertSame('https://eventschedule.test', $response->headers->get('Location'));
         $this->assertSame(__('messages.demo_logout_required'), app('session.store')->get('error'));
     }
+
+    /** The demo account is shared, so which way its pages read is the visit's language, and nobody else's is. */
+    public function test_the_apps_direction_follows_the_demo_visits_language(): void
+    {
+        $direction = fn () => rtl_class(null, 'rtl', 'ltr', true);
+        $demo = User::factory()->create(['email' => DemoService::DEMO_EMAIL, 'language_code' => 'en']);
+        $hebrew = User::factory()->create(['language_code' => 'he']);
+
+        $this->actingAs($demo);
+        $this->assertSame('ltr', $direction());
+        session()->put('demo_language', 'ar');
+        $this->assertSame('rtl', $direction());
+        session()->put('demo_language', 'de');
+        $this->assertSame('ltr', $direction());
+        $this->actingAs($hebrew);
+        $this->assertSame('rtl', $direction(), "a person's own language, whatever the visit once showed");
+    }
 }

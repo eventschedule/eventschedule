@@ -2496,7 +2496,7 @@ window.ScheduleCalendarConfig = {
     embedDark: @json(in_array(request()->query('dark'), ['true', 'false'], true) ? request()->query('dark') : null),
     layoutFromUrl: @json(requested_event_layout()),
     directRegistration: {{ isset($role) && $role->direct_registration ? 'true' : 'false' }},
-    isRtl: {{ $ownPage ? (auth()->check() && auth()->user()->isRtl() ? 'true' : 'false') : (isset($role) && $role->isRtl() ? 'true' : 'false') }},
+    isRtl: {{ $ownPage ? (viewer_is_rtl() ? 'true' : 'false') : (isset($role) && $role->isRtl() ? 'true' : 'false') }},
     languageCode: '{{ $ownPage && auth()->check() ? app()->getLocale() : (isset($role) ? $role->displayLanguageCode() : 'en') }}',
     // A curator's guest list sends a visitor to a venue's or a performer's page with ?from=, so
     // that page offers the way back (App\Services\GuestPages\GuestHeader::cameFrom()).

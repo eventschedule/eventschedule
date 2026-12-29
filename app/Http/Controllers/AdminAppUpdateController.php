@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AppUpdateService;
 use App\View\AppUpdatePanel;
 
 /**
@@ -29,6 +30,6 @@ class AdminAppUpdateController extends Controller
             abort(404);
         }
 
-        return view('admin.app-update', $panel->data(auth()->user()));
+        return view('admin.app-update', $panel->data(auth()->user(), session(AppUpdateService::BLOCKED_FLASH)));
     }
 }

@@ -190,7 +190,7 @@ class TicketHolderController extends Controller
             return redirect($ticketUrl);
         }
 
-        $url = app(GoogleWalletService::class)->saveUrl($sale, $event);
+        $url = app(GoogleWalletService::class)->saveUrl($sale, $event, request()->getSchemeAndHttpHost());
 
         if (! $url) {
             return redirect($ticketUrl)->with('error', __('messages.wallet_pass_unavailable'));

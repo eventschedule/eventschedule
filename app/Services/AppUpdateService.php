@@ -967,18 +967,17 @@ class AppUpdateService
     /**
      * What an App Update page says stands in the way of the update it offers, before the click:
      * nothing unless an update is waiting and none is running; then what the last click found
-     * (flashed as BLOCKED_FLASH), or else what the page's own walk of the files found.
+     * (flashed as BLOCKED_FLASH, handed in by the page), or else what the page's own walk of the
+     * files found.
      *
      * @return array{path: string, user: string, group: string, own: string, root: string}|null
      */
-    public function blockedForPage(): ?array
+    public function blockedForPage(mixed $flashed = null): ?array
     {
         // Nor when the scheduler runs the update: that it can write the app is asked of it.
         if (! $this->isUpdateAvailable() || $this->updateRunningSince() !== null || app(BackgroundUpdate::class)->available()) {
             return null;
         }
-
-        $flashed = session(self::BLOCKED_FLASH);
 
         return is_array($flashed) && isset($flashed['path'], $flashed['user'], $flashed['own'], $flashed['root'])
             ? $flashed
@@ -992,9 +991,9 @@ class AppUpdateService
      *
      * @return array{checked_at: Carbon, complete: bool}|null
      */
-    public function filesCheckShown(): ?array
+    public function filesCheckShown(mixed $flashed = null): ?array
     {
-        if (! $this->isUpdateAvailable() || $this->updateRunningSince() !== null || is_array(session(self::BLOCKED_FLASH)) || app(BackgroundUpdate::class)->available()) {
+        if (! $this->isUpdateAvailable() || $this->updateRunningSince() !== null || is_array($flashed) || app(BackgroundUpdate::class)->available()) {
             return null;
         }
 

@@ -28,7 +28,7 @@ final class SaveGuestPageSettings
         // Background row (aurora_submitted), and after the header pictures (UpdateSchedule saves them first), so Match header
         // samples the header this save leaves the schedule with.
         if ($input->auroraSubmitted) {
-            Aurora::saveFromRequest($role, $input->form);
+            Aurora::saveFromForm($role, $input->form);
         }
 
         // What the guest page shows (guest_page_settings), beside the schedule for the reason

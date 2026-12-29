@@ -679,7 +679,7 @@ if (! function_exists('rtl_class')) {
     {
         // In admin context, use ONLY the authenticated user's language preference
         if ($useAdminContext && auth()->check()) {
-            return auth()->user()->isRtl() ? $rtlClass : $ltrClass;
+            return viewer_is_rtl() ? $rtlClass : $ltrClass;
         }
 
         if ($role && method_exists($role, 'isRtl') && $role->isRtl()) {
@@ -687,6 +687,25 @@ if (! function_exists('rtl_class')) {
         }
 
         return $ltrClass;
+    }
+}
+
+if (! function_exists('viewer_is_rtl')) {
+    /**
+     * Whether the person signed in reads the app right to left. The demo account is shared, so its
+     * language is the visit's (DemoAutoLogin, SetUserLanguage) and not the account's.
+     */
+    function viewer_is_rtl(): bool
+    {
+        if (! $user = auth()->user()) {
+            return false;
+        }
+
+        $language = DemoService::isDemoUser($user) && session()->has('demo_language')
+            ? session('demo_language')
+            : $user->language_code;
+
+        return in_array($language, ['ar', 'he']);
     }
 }
 

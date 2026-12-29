@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Services\Growth\ActiveDays;
 use Closure;
 use Illuminate\Http\Request;
@@ -28,14 +29,35 @@ class RecordActiveDay
         $response = $next($request);
 
         try {
-            if ($this->isPageView($request, $response) && ($user = $request->user())) {
-                ActiveDays::record($user, $request);
+            if ($this->isPageView($request, $response) && ($user = $request->user()) && $this->firstTimeToday($request, $user)) {
+                ActiveDays::record($user);
             }
         } catch (Throwable) {
             // Never the reason a page fails.
         }
 
         return $response;
+    }
+
+    /**
+     * At most one write per session per day. Marked before the write, so a write that fails is not
+     * attempted again on every request.
+     */
+    private function firstTimeToday(Request $request, User $user): bool
+    {
+        if (! $request->hasSession()) {
+            return true;
+        }
+
+        $mark = ActiveDays::mark($user);
+
+        if ($request->session()->get('active_day') === $mark) {
+            return false;
+        }
+
+        $request->session()->put('active_day', $mark);
+
+        return true;
     }
 
     private function isPageView(Request $request, Response $response): bool

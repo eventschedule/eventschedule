@@ -275,8 +275,35 @@ class WhatsAppWebhookGateTest extends TestCase
         return $role;
     }
 
+    /** Anyone can post to the address; only what Twilio signed is read. */
+    public function test_a_message_that_twilio_did_not_sign_is_answered_and_dropped(): void
+    {
+        $params = ['Body' => 'Jazz tomorrow 8pm', 'From' => 'whatsapp:'.self::PHONE, 'NumMedia' => '0'];
+        $post = fn (array $headers) => $this->post(route('whatsapp.webhook'), $params, $headers)->assertOk()->assertHeader('Content-Type', 'text/xml; charset=UTF-8');
+
+        $post([]);
+        $post(['X-Twilio-Signature' => 'made-up']);
+        // With no token there is nothing to check against: not even the empty key's own signature.
+        $this->senderSchedule();
+        config(['services.twilio.token' => null, 'services.google.gemini_key' => 'test-key']);
+        $asked = 0;
+        GeminiClient::fakeResponses(function () use (&$asked) {
+            $asked++;
+
+            return [];
+        });
+        try {
+            $post(['X-Twilio-Signature' => base64_encode(hash_hmac('sha1', route('whatsapp.webhook').'Body'.$params['Body'].'From'.$params['From'].'NumMedia0', '', true))]);
+        } finally {
+            GeminiClient::fakeResponses(null);
+        }
+
+        $this->assertSame(0, $asked);
+        Http::assertNothingSent();
+    }
+
     /**
-     * POST the webhook signed the way WhatsAppService::verifySignature() checks it: the full URL,
+     * POST the webhook signed the way WhatsAppWebhookController::isFromTwilio() checks it: the full URL,
      * then every POST parameter sorted by key with key and value appended, HMAC-SHA1 with the
      * auth token, base64. The values are ones TrimStrings and ConvertEmptyStringsToNull leave
      * alone, so the controller verifies the same string that was signed.
@@ -296,7 +323,8 @@ class WhatsAppWebhookGateTest extends TestCase
             $data .= $key.$value;
         }
 
-        return $this->post($url, $params, [
+        // Posted in another order than they are signed in.
+        return $this->post($url, array_reverse($params), [
             'X-Twilio-Signature' => base64_encode(hash_hmac('sha1', $data, self::TWILIO_TOKEN, true)),
         ]);
     }

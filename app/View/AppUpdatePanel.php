@@ -21,8 +21,12 @@ final class AppUpdatePanel
 {
     public function __construct(private readonly AppUpdateService $updates, private readonly UpdateMail $mail, private readonly AutomaticUpdates $automatic) {}
 
-    /** What the panel shows. Asks GitHub when the latest version is not in the cache. */
-    public function data(User $viewer): array
+    /**
+     * What the panel shows. Asks GitHub when the latest version is not in the cache.
+     *
+     * @param  mixed  $blocked  what the last click was refused for (flashed as AppUpdateService::BLOCKED_FLASH)
+     */
+    public function data(User $viewer, mixed $blocked): array
     {
         // The website's PHP, for an update later run from the command line; and what an update left
         // undone, for an install whose cron does not run (finishUpdate()).
@@ -44,8 +48,8 @@ final class AppUpdatePanel
             'update_running' => $since !== null || ($progress['active'] ?? false),
             'obstacle' => $obstacle = $this->updates->obstacleForPage(),
             // The walk of every file is worth making only where the files are what is left to ask.
-            'files_blocked' => $obstacle === null ? $this->updates->blockedForPage() : null,
-            'files_check' => $obstacle === null ? $this->updates->filesCheckShown() : null,
+            'files_blocked' => $obstacle === null ? $this->updates->blockedForPage($blocked) : null,
+            'files_check' => $obstacle === null ? $this->updates->filesCheckShown($blocked) : null,
             'unfinished' => $this->updates->unfinishedUpdate(),
             'last_update' => $last = $this->lastUpdate($installed),
             // The owner's edited files that update left as they were.

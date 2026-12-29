@@ -7,7 +7,6 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\SetPassword;
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\UserObserver;
-use App\Services\Demo\DemoService;
 use App\Services\Events\EventRights;
 use App\Services\Storage\StoredFiles;
 use Google\Service\Calendar;
@@ -795,20 +794,6 @@ class User extends Authenticatable implements MustVerifyEmail
         return $provider === 'google'
             ? facebook_login_enabled() && ! is_null($this->facebook_id)
             : ! is_null($this->google_oauth_id);
-    }
-
-    /**
-     * Check if user's language is RTL (right-to-left)
-     */
-    public function isRtl(): bool
-    {
-        $languageCode = $this->language_code;
-
-        if (DemoService::isDemoUser($this) && session()->has('demo_language')) {
-            $languageCode = session('demo_language');
-        }
-
-        return in_array($languageCode, ['ar', 'he']);
     }
 
     /**

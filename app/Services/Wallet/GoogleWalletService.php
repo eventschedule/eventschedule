@@ -114,7 +114,7 @@ class GoogleWalletService
      * Never throws: a buyer tapping a badge must not meet a stack trace, and an install whose
      * credentials have gone stale should quietly stop offering passes rather than 500.
      */
-    public function saveUrl(Sale $sale, Event $event, ?Role $role = null): ?string
+    public function saveUrl(Sale $sale, Event $event, string $origin, ?Role $role = null): ?string
     {
         if (! self::canOffer($sale, $event)) {
             return null;
@@ -129,7 +129,7 @@ class GoogleWalletService
                 return null;
             }
 
-            $jwt = $this->buildJwt($sale, $event, $classId, $role);
+            $jwt = $this->buildJwt($sale, $event, $classId, $role, $origin);
 
             return $jwt ? self::SAVE_URL.$jwt : null;
         } catch (\Throwable $e) {
@@ -452,7 +452,7 @@ class GoogleWalletService
      * trusting (an allocated party can hold twenty seats), so they go first, and the identity
      * fields the attendee is actually shown at the door go last.
      */
-    protected function buildJwt(Sale $sale, Event $event, string $classId, ?Role $role): ?string
+    protected function buildJwt(Sale $sale, Event $event, string $classId, ?Role $role, string $origin): ?string
     {
         $account = self::serviceAccount();
 
@@ -479,7 +479,7 @@ class GoogleWalletService
                 'aud' => 'google',
                 'typ' => 'savetowallet',
                 'iat' => time(),
-                'origins' => $this->origins(),
+                'origins' => $this->origins($origin),
                 'payload' => ['eventTicketObjects' => [$object]],
             ], $account['private_key']);
 
@@ -682,10 +682,10 @@ class GoogleWalletService
     }
 
     /**
-     * The origins claim. Built from the live request rather than APP_URL, because a buyer can be
-     * on a schedule's custom domain when they tap the badge.
+     * The origins claim: APP_URL's, and the one the buyer is on when they tap the badge ($origin),
+     * which can be a schedule's custom domain.
      */
-    protected function origins(): array
+    protected function origins(string $origin): array
     {
         $origins = [];
 
@@ -695,9 +695,7 @@ class GoogleWalletService
             $origins[] = $matches[0];
         }
 
-        if (! app()->runningInConsole()) {
-            $origins[] = request()->getSchemeAndHttpHost();
-        }
+        $origins[] = $origin;
 
         return array_values(array_unique(array_filter($origins)));
     }

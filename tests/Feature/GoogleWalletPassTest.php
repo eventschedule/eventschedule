@@ -242,6 +242,20 @@ class GoogleWalletPassTest extends TestCase
         $this->assertContains('https://eventschedule.test', $decoded['claims']['origins']);
     }
 
+    /** Google asks the site the badge is on, which can be a schedule's own domain. */
+    public function test_the_pass_names_the_host_the_buyer_is_on(): void
+    {
+        $this->configureWallet();
+        $this->fakeGoogle();
+        [, $event, $sale] = $this->paidTicket();
+        // As in a web request: the claim leaves the live host out of a console one.
+        (new \ReflectionProperty($this->app, 'isRunningInConsole'))->setValue($this->app, false);
+
+        $response = $this->get('https://eventschedule.test:8443'.parse_url($this->walletUrl($event, $sale), PHP_URL_PATH));
+
+        $this->assertSame(['https://eventschedule.test', 'https://eventschedule.test:8443'], $this->decodeJwtFromRedirect($response->headers->get('Location'))['claims']['origins']);
+    }
+
     public function test_the_barcode_matches_the_on_page_qr_exactly(): void
     {
         $this->configureWallet();

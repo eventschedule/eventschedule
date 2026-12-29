@@ -3516,7 +3516,7 @@
                     </svg>
                 </button>
                 <div id="section-agenda" class="section-content lg:mt-0">
-                    <div class="{{ $tabCol }} {{ auth()->check() && auth()->user()->isRtl() ? 'rtl' : '' }}">
+                    <div class="{{ $tabCol }} {{ viewer_is_rtl() ? 'rtl' : '' }}">
                         <div class="event-tab-title">
                             <h2 class="section-heading-name text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">

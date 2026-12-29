@@ -2,7 +2,6 @@
 
 namespace App\Services\Messaging;
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -92,32 +91,5 @@ class WhatsAppService
 
             return null;
         }
-    }
-
-    public static function verifySignature(Request $request): bool
-    {
-        $signature = $request->header('X-Twilio-Signature');
-        if (! $signature) {
-            return false;
-        }
-
-        $token = config('services.twilio.token');
-        if (! $token) {
-            return false;
-        }
-
-        $url = $request->fullUrl();
-
-        // Build data string: URL + sorted POST params concatenated
-        $data = $url;
-        $params = $request->post() ?? [];
-        ksort($params);
-        foreach ($params as $key => $value) {
-            $data .= $key.$value;
-        }
-
-        $expected = base64_encode(hash_hmac('sha1', $data, $token, true));
-
-        return hash_equals($expected, $signature);
     }
 }

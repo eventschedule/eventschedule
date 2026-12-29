@@ -27,7 +27,7 @@ class WhatsAppWebhookController extends Controller
     {
         $twiml = '<Response></Response>';
 
-        if (! WhatsAppService::verifySignature($request)) {
+        if (! $this->isFromTwilio($request)) {
             return response($twiml, 200)->header('Content-Type', 'text/xml');
         }
 
@@ -320,5 +320,33 @@ class WhatsAppWebhookController extends Controller
         $request->setUserResolver(fn () => $user);
 
         return $request;
+    }
+
+    /** Twilio signs the address and the posted fields with the account's token. */
+    private function isFromTwilio(Request $request): bool
+    {
+        $signature = $request->header('X-Twilio-Signature');
+        if (! $signature) {
+            return false;
+        }
+
+        $token = config('services.twilio.token');
+        if (! $token) {
+            return false;
+        }
+
+        $url = $request->fullUrl();
+
+        // Build data string: URL + sorted POST params concatenated
+        $data = $url;
+        $params = $request->post() ?? [];
+        ksort($params);
+        foreach ($params as $key => $value) {
+            $data .= $key.$value;
+        }
+
+        $expected = base64_encode(hash_hmac('sha1', $data, $token, true));
+
+        return hash_equals($expected, $signature);
     }
 }
