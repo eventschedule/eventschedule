@@ -9,4 +9,4 @@
  * saying why.
  */
 
-return 95.3;
+return 95.4;

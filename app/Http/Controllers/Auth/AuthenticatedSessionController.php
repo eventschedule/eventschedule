@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Accounts\DismissFollowConsent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Sessions\WaitingSocialLink;
@@ -90,8 +91,8 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        if ($request->session()->pull('pending_follow_consent_dismissed') && ! $user->follow_consent_dismissed) {
-            $user->update(['follow_consent_dismissed' => true]);
+        if ($request->session()->pull('pending_follow_consent_dismissed')) {
+            app(DismissFollowConsent::class)->handle($user);
         }
 
         LastSignInMethod::remember('password');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Accounts\DismissFollowConsent;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\CaptureUtmParameters;
 use App\Http\Sessions\WaitingSocialLink;
@@ -396,8 +397,8 @@ class SocialAuthController extends Controller
                 ->withErrors(['email' => __('messages.account_blocked')]);
         }
 
-        if (session()->pull('pending_follow_consent_dismissed') && ! $user->follow_consent_dismissed) {
-            $user->update(['follow_consent_dismissed' => true]);
+        if (session()->pull('pending_follow_consent_dismissed')) {
+            app(DismissFollowConsent::class)->handle($user);
         }
         Auth::login($user, true);
         $this->processPendingClaims($user);

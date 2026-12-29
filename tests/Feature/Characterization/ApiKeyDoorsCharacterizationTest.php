@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Accounts\CreateApiKey;
 use App\Http\Middleware\ApiAuthentication;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\Admin\AuditService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -130,5 +132,21 @@ class ApiKeyDoorsCharacterizationTest extends TestCase
 
         $this->switch(false);
         $this->assertNull(Cache::get($proven));
+    }
+
+    /** Two programs signing in at once: the second is told there is a key, and the first's goes on working. */
+    public function test_two_sign_ins_at_once_make_one_key(): void
+    {
+        $first = null;
+        DB::listen(function ($query) use (&$first) {
+            // Right after this request has read the account, another one signs in from start to end.
+            if ($first === null && str_contains($query->sql, 'from `users` where `email`')) {
+                $first = '';
+                $first = app(CreateApiKey::class)->handle($this->user->fresh(), unlessItWorks: true);
+            }
+        });
+
+        $this->login()->assertStatus(409);
+        $this->assertWorks($first, $this->user);
     }
 }

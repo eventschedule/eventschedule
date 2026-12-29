@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Accounts\OpenBuyersAccount;
 use App\Actions\Ticketing\CheckOut;
 use App\Actions\Ticketing\Rsvp;
 use App\Actions\Ticketing\RsvpInput;
@@ -16,6 +17,7 @@ use App\Models\User;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
 use App\Services\Accounts\Blocklist;
+use App\Services\Accounts\SignupArrival;
 use App\Services\Admin\AuditService;
 use App\Services\Analytics\GuestFunnel;
 use App\Services\Outbound\WebhookService;
@@ -38,7 +40,6 @@ use App\Utils\TurnstileUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Stripe\StripeClient;
 
@@ -290,14 +291,7 @@ class TicketCheckoutController extends Controller
         return PaymentDoor::show(NextPage::landing($sale, $event, $request->boolean('embed')));
     }
 
-    /**
-     * The account a buyer or a registrant asked for with "Create an account" (hosted only). It is
-     * not signed in, and its address is proved by nothing here.
-     *
-     * No follower link: buying a ticket or taking a place is not following the schedule, and
-     * followers get its newsletters. The form's own unticked "Email me updates" box is the way onto
-     * its list.
-     */
+    /** The account asked for with "Create an account" (hosted only), with what the visit carried, which is then used up. */
     private function makeBuyersAccount(Request $request, Event $event): User
     {
         $utmParams = session('utm_params', []);
@@ -307,27 +301,21 @@ class TicketCheckoutController extends Controller
             $utmParams = json_decode($request->cookie('utm_params'), true) ?? [];
         }
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'timezone' => $event->user->timezone,
-            'language_code' => $event->user->language_code,
-            'utm_source' => $utmParams['utm_source'] ?? null,
-            'utm_medium' => $utmParams['utm_medium'] ?? null,
-            'utm_campaign' => $utmParams['utm_campaign'] ?? null,
-            'utm_content' => $utmParams['utm_content'] ?? null,
-            'utm_term' => $utmParams['utm_term'] ?? null,
-            'referrer_url' => session('utm_referrer_url') ?? $request->cookie('utm_referrer_url'),
-            'landing_page' => session('utm_landing_page') ?? $request->cookie('utm_landing_page'),
-            'signup_intent' => 'ticket',
-        ]);
+        $user = app(OpenBuyersAccount::class)->handle(
+            $request->name,
+            $request->email,
+            $request->password,
+            $event->user,
+            new SignupArrival(
+                utm: $utmParams,
+                referrerUrl: session('utm_referrer_url') ?? $request->cookie('utm_referrer_url'),
+                landingPage: session('utm_landing_page') ?? $request->cookie('utm_landing_page'),
+            ),
+            Blocklist::address($request),
+            $request->boolean('terms'),
+        );
 
         session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page']);
-
-        // Where it was made from, as every other door records it, and the consent the form just
-        // took: the Terms say creating an account is accepting them, so it carries when.
-        $user->forceFill(['signup_ip' => Blocklist::address($request)] + ($request->boolean('terms') ? ['terms_accepted_at' => now()] : []))->save();
 
         return $user;
     }

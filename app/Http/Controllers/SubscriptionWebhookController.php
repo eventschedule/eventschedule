@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Plans\EndSubscription;
 use App\Mail\SubscriptionPaymentFailed;
 use App\Models\Role;
 use App\Models\SubscriptionCancellation;
+use App\Services\Audience\AudienceMailGuard;
 use App\Services\Messaging\OneSignalService;
 use App\Services\Plans\PlanPriceUtils;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Cashier\Http\Controllers\WebhookController;
+use Laravel\Cashier\Subscription;
 use Symfony\Component\HttpFoundation\Response;
 
 class SubscriptionWebhookController extends WebhookController
@@ -17,32 +20,25 @@ class SubscriptionWebhookController extends WebhookController
     /**
      * Handle customer subscription deleted.
      *
-     * @return \Symfony\Component\HttpFoundation\Response
+     * @return Response
      */
     protected function handleCustomerSubscriptionDeleted(array $payload)
     {
         // Let Cashier handle the base logic
         $response = parent::handleCustomerSubscriptionDeleted($payload);
 
-        // Cashier finds the row through its billable, by CUSTOMER id - so when the schedule has
-        // been hard-deleted (subscriptions.role_id has no foreign key) it finds nothing and the
-        // row stays active forever, holding AdminAlertService's subscriptions_orphaned alert red
-        // after the operator has cancelled it in Stripe. Match on the subscription id instead.
-        // A no-op when Cashier already marked it: ends_at is set by then.
-        \Laravel\Cashier\Subscription::where('stripe_id', $payload['data']['object']['id'])
-            ->whereNull('ends_at')
-            ->update(['stripe_status' => 'canceled', 'ends_at' => now()]);
+        $ended = $payload['data']['object'];
 
         // Find the role by stripe customer ID
-        $role = Role::where('stripe_id', $payload['data']['object']['customer'])->first();
+        $role = Role::where('stripe_id', $ended['customer'])->first();
 
         // Churn record. After an in-app or portal cancel the row already exists and this only
         // fills gaps; what is new here is the subscription that ended with no cancel first - an
         // immediate cancel in the Stripe dashboard or portal, or payments that failed for good.
         // A schedule already deleted has no Role to find by customer, so the local subscription
         // row, which carries role_id, names it instead.
-        $this->recordCancellation($payload['data']['object'], $role,
-            \Laravel\Cashier\Subscription::where('stripe_id', $payload['data']['object']['id'])->value('role_id'));
+        app(EndSubscription::class)->handle($ended['id'], $this->cancellationOf($ended, $role,
+            Subscription::where('stripe_id', $ended['id'])->value('role_id')));
 
         if ($role) {
             // Downgrade to free plan when subscription is deleted
@@ -59,7 +55,7 @@ class SubscriptionWebhookController extends WebhookController
      * Handle customer subscription trial will end.
      * This is sent 3 days before the trial ends.
      *
-     * @return \Symfony\Component\HttpFoundation\Response
+     * @return Response
      */
     protected function handleCustomerSubscriptionTrialWillEnd(array $payload)
     {
@@ -76,7 +72,7 @@ class SubscriptionWebhookController extends WebhookController
     /**
      * Handle invoice payment succeeded.
      *
-     * @return \Symfony\Component\HttpFoundation\Response
+     * @return Response
      */
     protected function handleInvoicePaymentSucceeded(array $payload)
     {
@@ -89,7 +85,7 @@ class SubscriptionWebhookController extends WebhookController
             \DB::table('subscriptions')->where('stripe_id', $subscriptionId)->update(['last_paid_at' => now()]);
             // A shared-card pause was for an unpaid trial: paid, it is a flag for an operator.
             $paidRoleId = \DB::table('subscriptions')->where('stripe_id', $subscriptionId)->value('role_id');
-            \App\Services\Audience\AudienceMailGuard::paymentArrived($paidRoleId ? Role::find($paidRoleId) : null);
+            AudienceMailGuard::paymentArrived($paidRoleId ? Role::find($paidRoleId) : null);
         }
 
         $role = Role::where('stripe_id', $payload['data']['object']['customer'])->first();
@@ -142,7 +138,7 @@ class SubscriptionWebhookController extends WebhookController
     /**
      * Handle invoice payment failed.
      *
-     * @return \Symfony\Component\HttpFoundation\Response
+     * @return Response
      */
     protected function handleInvoicePaymentFailed(array $payload)
     {
@@ -172,7 +168,7 @@ class SubscriptionWebhookController extends WebhookController
     /**
      * Handle customer subscription updated.
      *
-     * @return \Symfony\Component\HttpFoundation\Response
+     * @return Response
      */
     protected function handleCustomerSubscriptionUpdated(array $payload)
     {
@@ -200,7 +196,7 @@ class SubscriptionWebhookController extends WebhookController
         $previous = $payload['data']['previous_attributes'] ?? [];
         if (array_key_exists('cancel_at_period_end', $previous) || array_key_exists('cancel_at', $previous)) {
             if (! empty($data['cancel_at_period_end']) || ! empty($data['cancel_at'])) {
-                $this->recordCancellation($data, $role);
+                SubscriptionCancellation::record(['stripe_subscription_id' => $data['id'] ?? null] + $this->cancellationOf($data, $role));
             } else {
                 SubscriptionCancellation::markResumed($data['id'] ?? null);
             }
@@ -247,11 +243,11 @@ class SubscriptionWebhookController extends WebhookController
     }
 
     /**
-     * One subscription_cancellations row per subscription, from Stripe's own record of it.
+     * What the subscription_cancellations row of a subscription says, from Stripe's own record of it.
      * cancellation_details carries what the portal asked (feedback, comment) and why it ended
      * (reason: cancellation_requested, payment_failed, payment_disputed).
      */
-    private function recordCancellation(array $subscription, ?Role $role, ?int $roleId = null): void
+    private function cancellationOf(array $subscription, ?Role $role, ?int $roleId = null): array
     {
         $details = $subscription['cancellation_details'] ?? [];
         $feedback = $details['feedback'] ?? null;
@@ -264,15 +260,14 @@ class SubscriptionWebhookController extends WebhookController
             default => 'portal',
         };
 
-        SubscriptionCancellation::record([
+        return [
             'role_id' => $role->id ?? $roleId,
             'user_id' => $role?->user_id,
-            'stripe_subscription_id' => $subscription['id'] ?? null,
             'source' => $source,
             'reason' => $feedback ? (SubscriptionCancellation::STRIPE_FEEDBACK[$feedback] ?? 'other') : null,
             'comment' => isset($details['comment']) ? mb_substr((string) $details['comment'], 0, 1000) : null,
             'plan_type' => $role?->plan_type,
             'plan_term' => $role?->plan_term,
-        ]);
+        ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Accounts\CreateApiKey;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\SignupVerificationCode;
@@ -175,13 +176,9 @@ class ApiAuthController extends Controller
         // Mark email verified
         $user->email_verified_at = now();
         $user->signup_ip = Blocklist::address($request);
-
-        // Generate API key
-        $plaintextKey = bin2hex(random_bytes(16));
-        $user->api_key = substr(hash('sha256', $plaintextKey), 0, 8);
-        $user->api_key_hash = Hash::make($plaintextKey);
-        $user->api_key_expires_at = now()->addYear();
         $user->save();
+
+        $plaintextKey = app(CreateApiKey::class)->handle($user);
 
         // Increment registration rate limiter
         Cache::put($registerRateKey, $registerAttempts + 1, now()->addHour());
@@ -270,24 +267,16 @@ class ApiAuthController extends Controller
             return response()->json(['error' => 'This account has two-factor authentication enabled. Please generate an API key from the web UI.'], 403);
         }
 
-        // Check if user already has a valid API key
-        if ($user->api_key_hash && $user->api_key_expires_at && now()->lessThan($user->api_key_expires_at)) {
-            Cache::forget($loginRateKey);
+        $plaintextKey = app(CreateApiKey::class)->handle($user, unlessItWorks: true);
 
+        // Reset login rate limiter on success
+        Cache::forget($loginRateKey);
+
+        if ($plaintextKey === null) {
             return response()->json([
                 'error' => 'An active API key already exists. To generate a new key, disable and re-enable API access in your account settings.',
             ], 409);
         }
-
-        // Generate new API key
-        $plaintextKey = bin2hex(random_bytes(16));
-        $user->api_key = substr(hash('sha256', $plaintextKey), 0, 8);
-        $user->api_key_hash = Hash::make($plaintextKey);
-        $user->api_key_expires_at = now()->addYear();
-        $user->save();
-
-        // Reset login rate limiter on success
-        Cache::forget($loginRateKey);
 
         AuditService::log(AuditService::API_LOGIN, $user->id);
 

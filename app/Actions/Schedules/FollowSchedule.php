@@ -2,6 +2,7 @@
 
 namespace App\Actions\Schedules;
 
+use App\Actions\Accounts\DismissFollowConsent;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Outbound\ScheduleWebhooks;
@@ -20,8 +21,8 @@ final class FollowSchedule
      */
     public function handle(User $user, Role $role, bool $consentDismissed): bool
     {
-        if ($consentDismissed && ! $user->follow_consent_dismissed) {
-            $user->update(['follow_consent_dismissed' => true]);
+        if ($consentDismissed) {
+            app(DismissFollowConsent::class)->handle($user);
         }
 
         if (! $user->isConnected($role->subdomain)) {
