@@ -7,6 +7,7 @@ use App\Actions\Accounts\DeleteAccountInput;
 use App\Actions\Accounts\DeleteAccountRefused;
 use App\Actions\Accounts\UpdateProfile;
 use App\Actions\Accounts\UpdateProfileRefused;
+use App\Actions\Backups\OpenBackupJob;
 use App\Exceptions\InvoiceNinjaException;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Jobs\ExportPersonalData;
@@ -33,17 +34,8 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): View
     {
-        $activeImportJob = BackupJob::where('user_id', $request->user()->id)
-            ->where('type', 'import')
-            ->whereIn('status', ['pending', 'processing'])
-            ->latest()
-            ->first();
-
-        $activeExportJob = BackupJob::where('user_id', $request->user()->id)
-            ->where('type', 'export')
-            ->whereIn('status', ['pending', 'processing'])
-            ->latest()
-            ->first();
+        $activeImportJob = BackupJob::runningFor($request->user()->id, 'import')->latest()->first();
+        $activeExportJob = BackupJob::runningFor($request->user()->id, 'export')->latest()->first();
 
         // Fallback for sync queue: job completes during dispatch, so check session
         if (! $activeExportJob && session('backup_job_id')) {
@@ -87,13 +79,10 @@ class ProfileController extends Controller
     }
 
     /**
-     * Delete the user's account.
-     */
-    /**
      * "Download my data": queue the export and say a link is on its way. One request at a time, so
      * the button cannot be used to queue the same work over and over.
      */
-    public function requestDataExport(Request $request): RedirectResponse
+    public function requestDataExport(Request $request, OpenBackupJob $openBackupJob): RedirectResponse
     {
         $user = $request->user();
 
@@ -101,20 +90,9 @@ class ProfileController extends Controller
             return Redirect::to(route('profile.edit').'#section-data')->with('error', __('messages.data_export_unavailable'));
         }
 
-        $pending = BackupJob::where('user_id', $user->id)
-            ->where('type', 'personal')
-            ->whereIn('status', ['pending', 'processing'])
-            ->where('created_at', '>', now()->subHour())
-            ->exists();
+        $job = $openBackupJob->handle($user, 'personal', ['role_ids' => []], since: now()->subHour());
 
-        if (! $pending) {
-            $job = BackupJob::create([
-                'user_id' => $user->id,
-                'type' => 'personal',
-                'status' => 'pending',
-                'role_ids' => [],
-            ]);
-
+        if ($job) {
             ExportPersonalData::dispatch($job->id);
         }
 

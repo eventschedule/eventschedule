@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Backups\OpenBackupJob;
 use App\Jobs\ProcessBackupExport;
 use App\Jobs\ProcessBackupImport;
 use App\Models\BackupJob;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\URL;
 
 class BackupController extends Controller
 {
-    public function export(Request $request)
+    public function export(Request $request, OpenBackupJob $openBackupJob)
     {
         if (is_demo_mode()) {
             return response()->json(['error' => __('messages.demo_mode_restriction')], 403);
@@ -40,23 +41,14 @@ class BackupController extends Controller
             return response()->json(['error' => __('messages.backup_no_schedules_selected')], 422);
         }
 
-        // Check no export already processing
-        $existing = BackupJob::where('user_id', $user->id)
-            ->where('type', 'export')
-            ->whereIn('status', ['pending', 'processing'])
-            ->exists();
-
-        if ($existing) {
-            return response()->json(['error' => __('messages.backup_already_processing')], 422);
-        }
-
-        $job = BackupJob::create([
-            'user_id' => $user->id,
-            'type' => 'export',
-            'status' => 'pending',
+        $job = $openBackupJob->handle($user, 'export', [
             'role_ids' => $roles->pluck('id')->toArray(),
             'include_images' => (bool) $request->input('include_images', false),
         ]);
+
+        if (! $job) {
+            return response()->json(['error' => __('messages.backup_already_processing')], 422);
+        }
 
         if (config('queue.default') !== 'sync') {
             ProcessBackupExport::dispatch($job->id);
@@ -81,12 +73,7 @@ class BackupController extends Controller
         $user = $request->user();
 
         // Check no import already processing
-        $existing = BackupJob::where('user_id', $user->id)
-            ->where('type', 'import')
-            ->whereIn('status', ['pending', 'processing'])
-            ->exists();
-
-        if ($existing) {
+        if (BackupJob::runningFor($user->id, 'import')->exists()) {
             return response()->json(['error' => __('messages.backup_already_processing')], 422);
         }
 
@@ -184,7 +171,7 @@ class BackupController extends Controller
         ]);
     }
 
-    public function confirm(Request $request)
+    public function confirm(Request $request, OpenBackupJob $openBackupJob)
     {
         if (is_demo_mode()) {
             return response()->json(['error' => __('messages.demo_mode_restriction')], 403);
@@ -209,31 +196,18 @@ class BackupController extends Controller
             return response()->json(['error' => __('messages.backup_invalid_file')], 422);
         }
 
-        // Check no import already processing
-        $existing = BackupJob::where('user_id', $user->id)
-            ->where('type', 'import')
-            ->whereIn('status', ['pending', 'processing'])
-            ->exists();
+        $job = $openBackupJob->handle($user, 'import', ['file_path' => $filePath]);
 
-        if ($existing) {
+        if (! $job) {
             return response()->json(['error' => __('messages.backup_already_processing')], 422);
         }
-
-        $selectedIndices = $request->input('selected_indices');
-
-        $job = BackupJob::create([
-            'user_id' => $user->id,
-            'type' => 'import',
-            'status' => 'pending',
-            'file_path' => $filePath,
-        ]);
 
         // Always inline, whatever the queue driver is. The uploaded ZIP is on this container's
         // local disk and BackupImporter opens it with Storage::path(), which returns a bucket key
         // rather than a filesystem path on any remote driver - so a queued import picked up by a
         // worker on another container would fail to open the archive, or silently import no images.
         set_time_limit(0); // @phpstan-ignore function.resultUnused (set_time_limit() lifts this request's time limit)
-        ProcessBackupImport::dispatchSync($job->id, $selectedIndices);
+        ProcessBackupImport::dispatchSync($job->id, $request->input('selected_indices'));
 
         return response()->json([
             'job_id' => $job->id,

@@ -46,7 +46,7 @@ return [
     'App\\Http\\Controllers\\Auth\\RegisteredUserController::create' => 64,
     'App\\Http\\Controllers\\Auth\\RegisteredUserController::sendVerificationCode' => 114,
     'App\\Http\\Controllers\\Auth\\TwoFactorChallengeController::store' => 119,
-    'App\\Http\\Controllers\\BackupController::upload' => 115,
+    'App\\Http\\Controllers\\BackupController::upload' => 110,
     'App\\Http\\Controllers\\BlogController::generateContent' => 76,
     'App\\Http\\Controllers\\BlogController::index' => 71,
     'App\\Http\\Controllers\\BookingRequestController::bookingRequest' => 76,

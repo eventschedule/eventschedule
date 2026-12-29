@@ -9,6 +9,7 @@ use App\Models\BackupJob;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -114,5 +115,25 @@ class BackupDoorsCharacterizationTest extends TestCase
         $this->start($type);
 
         Queue::assertPushed(self::JOBS[$type], $type === 'personal' ? 1 : 0);
+    }
+
+    /** Two presses at once: the second finds the first's row under the lock, and one job runs. */
+    #[DataProvider('types')]
+    public function test_two_presses_at_once_start_one(string $type): void
+    {
+        $locked = false;
+        DB::listen(function ($query) use (&$locked, $type) {
+            if (! $locked && preg_match('/ from `users` .* for update$/', $query->sql)) {
+                $locked = true;
+                // The other press had the lock first and has let go of it.
+                BackupJob::create(['user_id' => $this->owner->id, 'type' => $type, 'status' => 'pending']);
+            }
+        });
+
+        $this->start($type);
+
+        $this->assertTrue($locked, 'nothing was locked');
+        $this->assertSame(1, BackupJob::count());
+        Queue::assertNothingPushed();
     }
 }
