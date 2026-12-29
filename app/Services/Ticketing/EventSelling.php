@@ -87,12 +87,14 @@ final class EventSelling
 
     /**
      * Whether anybody may come upon this event on $role's schedule, link or no link: what a guest
-     * may open, less an unlisted event. The "Notify me" list asks it, because its mail goes to
-     * people who asked while the event was public and the owner has since taken it out of sight.
+     * may open, less an unlisted event and one behind a password, whether or not this visit has
+     * typed it. The "Notify me" list asks it, because its mail goes to people who asked while the
+     * event was public and the owner has since taken it out of sight.
      */
     public function isListedOn(Role $role): bool
     {
-        return ! $this->event->is_private && $this->guestVisibilityFailure($role, false) === null;
+        return ! $this->event->is_private && ! $this->event->isPasswordProtected()
+            && $this->guestVisibilityFailure($role, false) === null;
     }
 
     /**

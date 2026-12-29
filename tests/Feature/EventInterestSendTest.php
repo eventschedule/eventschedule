@@ -366,6 +366,21 @@ class EventInterestSendTest extends TestCase
         $this->assertSame(1, $this->queuedCount());
     }
 
+    /** The page behind a password is not public, whoever's visit the notice is sent from. */
+    public function test_a_locked_event_mails_nobody_though_the_editors_own_visit_has_unlocked_it(): void
+    {
+        $this->capture();
+        $this->assertSame(1, EventChangeNotifier::interestedNotifiableCount($this->event->fresh()));
+
+        $this->event->fresh()->forceFill(['event_password' => 'secret'])->save();
+        $this->assertSame(0, EventChangeNotifier::interestedNotifiableCount($this->event->fresh()));
+
+        session()->put('event_password_'.$this->event->id, true);
+        $this->assertSame(0, EventChangeNotifier::interestedNotifiableCount($this->event->fresh()), 'the editor typed it, the reader did not');
+        EventChangeNotifier::notifyChange($this->event->fresh(), $this->role->fresh(), ['starts_at' => 'x']);
+        $this->assertSame(0, $this->queuedCount());
+    }
+
     public function test_an_unsubscribed_person_gets_no_change_notice(): void
     {
         $interest = $this->capture();
