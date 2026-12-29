@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Role;
+use App\Actions\Schedules\StopScheduleMail;
 use App\Models\User;
 use App\Services\Mail\UnsubscribeLinks;
 use App\Utils\HoneypotUtils;
@@ -33,14 +33,15 @@ class RoleUnsubscribeController extends Controller
         return view('role/unsubscribe', ['prefill' => $prefill]);
     }
 
-    public function unsubscribe(Request $request)
+    public function unsubscribe(Request $request, StopScheduleMail $stopScheduleMail)
     {
         if ($request->has('sig')) {
             // Link-based unsubscription (from email) - verify HMAC
-            if (! UnsubscribeLinks::verifyEmailSignature($request->email, $request->sig)) {
-                return redirect()->route('role.show_unsubscribe')->with('error', 'Invalid unsubscribe link.');
+            $email = $this->signedUnsubscribeEmail($request);
+
+            if ($email === null) {
+                return $this->invalidUnsubscribeLink();
             }
-            $email = base64_decode($request->email);
         } else {
             // Form-based unsubscription (manual entry, CSRF-protected).
             // Honeypot as a ValidationException, not a flash error: the page uses
@@ -55,12 +56,7 @@ class RoleUnsubscribeController extends Controller
             $email = $request->email;
         }
 
-        $roles = Role::where('email', $email)->get();
-
-        foreach ($roles as $role) {
-            $role->is_subscribed = false;
-            $role->save();
-        }
+        $stopScheduleMail->handle($email);
 
         // A session flag, not ?email=: the view used to treat the mere presence of ?email= as
         // success, so every unsigned footer link that carried one reported an unsubscribe that
@@ -118,15 +114,12 @@ class RoleUnsubscribeController extends Controller
      * anything, which is what makes the CSRF exemption safe. Answers 2xx either way, as the RFC
      * asks, so the response says nothing about which addresses exist.
      */
-    public function unsubscribeOneClick(Request $request)
+    public function unsubscribeOneClick(Request $request, StopScheduleMail $stopScheduleMail)
     {
         $email = $this->signedUnsubscribeEmail($request);
 
         if ($email !== null) {
-            foreach (Role::where('email', $email)->get() as $role) {
-                $role->is_subscribed = false;
-                $role->save();
-            }
+            $stopScheduleMail->handle($email);
         }
 
         return response()->noContent();
@@ -153,8 +146,8 @@ class RoleUnsubscribeController extends Controller
      */
     private function signedUnsubscribeEmail(Request $request): ?string
     {
-        $email = $request->query('email');
-        $sig = $request->query('sig');
+        $email = $request->input('email');
+        $sig = $request->input('sig');
 
         if (! is_string($email) || ! is_string($sig) || ! UnsubscribeLinks::verifyEmailSignature($email, $sig)) {
             return null;

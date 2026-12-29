@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Schedules\FollowSchedule;
+use App\Actions\Schedules\UnfollowSchedule;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
@@ -128,42 +129,25 @@ class RoleFollowController extends Controller
         );
     }
 
-    public function unfollow(Request $request, $subdomain)
+    public function unfollow(Request $request, $subdomain, UnfollowSchedule $unfollowSchedule)
     {
         $role = Role::subdomain($subdomain)->firstOrFail();
-        $user = $request->user();
 
-        // A follower only. An owner or a team member leaves from the Team tab; taken off here,
-        // an owner lost their own schedule and it could be marked deleted behind them.
-        if ($user->isFollowing($role->subdomain)) {
-            $user->roles()->detach($role->id);
-
-            if (! $role->email && $role->users()->count() === 0) {
-                $role->is_deleted = true;
-                $role->save();
-            }
-        }
+        $unfollowSchedule->handle($request->user(), $role);
 
         return redirect(route('following'))
             ->with('message', str_replace(':name', $role->name, __('messages.unfollowed_role')));
     }
 
-    public function bulkUnfollow(Request $request)
+    public function bulkUnfollow(Request $request, UnfollowSchedule $unfollowSchedule)
     {
-        $subdomains = json_decode($request->input('subdomains', '[]'), true);
-        $user = $request->user();
+        $sent = json_decode((string) $request->input('subdomains', '[]'), true);
         $count = 0;
 
-        foreach ($subdomains as $subdomain) {
+        foreach (array_filter((array) $sent, is_string(...)) as $subdomain) {
             $role = Role::subdomain($subdomain)->first();
-            if ($role && $user->isFollowing($role->subdomain)) {
-                $user->roles()->detach($role->id);
 
-                if (! $role->email && $role->users()->count() === 0) {
-                    $role->is_deleted = true;
-                    $role->save();
-                }
-
+            if ($role && $unfollowSchedule->handle($request->user(), $role)) {
                 $count++;
             }
         }
