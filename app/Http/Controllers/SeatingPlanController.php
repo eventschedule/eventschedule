@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Seating\DuplicateSeatingPlan;
+use App\Actions\Seating\SaveSeatingDesign;
+use App\Actions\Seating\SeatingDesignInput;
+use App\Actions\Seating\SeatingDesignRefused;
 use App\Exceptions\BusinessException;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
@@ -16,7 +20,6 @@ use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Owner-side CRUD for seating plan TEMPLATES, plus the designer's read/save endpoints.
@@ -93,24 +96,14 @@ class SeatingPlanController extends Controller
         return $this->back($subdomain, __('messages.seating_plan_deleted'));
     }
 
-    public function duplicate(Request $request, $subdomain, $hash)
+    public function duplicate(Request $request, $subdomain, $hash, DuplicateSeatingPlan $duplicateSeatingPlan)
     {
         $role = $this->gate($request, $subdomain);
         $plan = $this->resolvePlan($role, $hash);
 
-        $copy = DB::transaction(function () use ($role, $plan) {
-            $copy = SeatingPlan::create([
-                'role_id' => $role->id,
-                // Clamped AFTER interpolation: "Copy of " is 8 characters, so duplicating a
-                // plan already at the column limit would otherwise overflow it.
-                'name' => $this->cleanName(__('messages.seating_copy_of', ['name' => $plan->name])),
-                'description' => $plan->description,
-            ]);
-
-            $this->structure->save($copy, $this->structure->toArray($plan));
-
-            return $copy;
-        });
+        // Clamped AFTER interpolation: "Copy of " is 8 characters, so duplicating a plan already at
+        // the column limit would otherwise overflow it.
+        $copy = $duplicateSeatingPlan->handle($plan, $this->cleanName(__('messages.seating_copy_of', ['name' => $plan->name])));
 
         return redirect()->route('seating.design', [
             'subdomain' => $subdomain,
@@ -143,41 +136,8 @@ class SeatingPlanController extends Controller
     public function saveStructure(Request $request, $subdomain, $hash)
     {
         $role = $this->gate($request, $subdomain, json: true);
-        $plan = $this->resolvePlan($role, $hash);
 
-        if ($stale = $this->staleRevision($request, $plan)) {
-            return $stale;
-        }
-
-        $data = ['levels' => $request->input('levels', [])];
-
-        try {
-            $this->structure->assertWithinLimits($data);
-            $this->structure->save($plan, $data);
-        } catch (BusinessException $e) {
-            // Intentional business rules (a sold seat, an oversized plan), so the message IS the
-            // point and is safe to show.
-            return response()->json(['error' => $e->getMessage()], 422);
-        } catch (QueryException $e) {
-            // Never the message: it carries SQL and column names. Sentry gets the detail, the
-            // designer gets something it can actually render.
-            report($e);
-
-            return response()->json(['error' => __('messages.seating_save_failed')], 500);
-        }
-
-        if ($name = $this->cleanName($request->input('name'))) {
-            $plan->name = $name;
-        }
-
-        $plan->forceFill($this->orphanRuleInput($request));
-        $plan->save();
-
-        // Always, even when nothing else on the row changed: without it a second editor's stale
-        // payload still looks current and overwrites this one.
-        $plan->bumpStructureRevision();
-
-        return response()->json($this->structurePayload($plan));
+        return $this->saveDesign($request, $this->resolvePlan($role, $hash));
     }
 
     // ---------------------------------------------------------------- per-occurrence editing
@@ -218,34 +178,39 @@ class SeatingPlanController extends Controller
     {
         [, , $map] = $this->resolveOccurrence($request, $subdomain, $hash);
 
-        if ($stale = $this->staleRevision($request, $map)) {
-            return $stale;
-        }
+        return $this->saveDesign($request, $map);
+    }
+
+    /** The designer's Save, of a plan or of one date's copy: one use case, one answer. */
+    private function saveDesign(Request $request, SeatingPlan|EventSeatingMap $owner): JsonResponse
+    {
+        $levels = $request->input('levels');
+        $revision = $request->input('revision');
 
         try {
-            // The same ceiling the template path enforces. Without it a per-date edit could grow a
-            // room past every cap the designer, the report and the box office are sized for.
-            $data = ['levels' => $request->input('levels', [])];
-            $this->structure->assertWithinLimits($data);
-            $this->structure->save($map, $data);
+            $refused = app(SaveSeatingDesign::class)->handle($owner, new SeatingDesignInput(
+                levels: is_array($levels) ? $levels : null,
+                revision: is_scalar($revision) ? (int) $revision : null,
+                name: $this->cleanName($request->input('name')),
+                rules: $this->orphanRuleInput($request),
+            ));
         } catch (BusinessException $e) {
+            // Intentional business rules (a sold seat, an oversized plan), so the message IS the
+            // point and is safe to show.
             return response()->json(['error' => $e->getMessage()], 422);
         } catch (QueryException $e) {
+            // Never the message: it carries SQL and column names. Sentry gets the detail, the
+            // designer gets something it can actually render.
             report($e);
 
             return response()->json(['error' => __('messages.seating_save_failed')], 500);
         }
 
-        if ($rules = $this->orphanRuleInput($request)) {
-            $map->forceFill($rules)->save();
-        }
-
-        // Doubles as the poll cursor: nothing else bumped a snapshot's version on a structural
-        // edit, so a picker or box office console left open on this date never learned that the
-        // layout under it had changed.
-        $map->bumpStructureRevision();
-
-        return response()->json($this->structurePayload($map));
+        return match ($refused) {
+            null => response()->json($this->structurePayload($owner)),
+            SeatingDesignRefused::Stale => response()->json(['error' => __('messages.seating_stale_revision')], 409),
+            SeatingDesignRefused::NoDrawing => response()->json(['error' => __('messages.seating_save_failed')], 422),
+        };
     }
 
     /**
@@ -267,9 +232,6 @@ class SeatingPlanController extends Controller
                 : __('messages.seating_cannot_revert'));
     }
 
-    /**
-     * @return array{0: Role, 1: Event, 2: EventSeatingMap}
-     */
     /**
      * The single-seat rule's settings, clamped, or [] when the request did not send them.
      *
@@ -293,6 +255,9 @@ class SeatingPlanController extends Controller
         ];
     }
 
+    /**
+     * @return array{0: Role, 1: Event, 2: EventSeatingMap}
+     */
     protected function resolveOccurrence(Request $request, $subdomain, $hash): array
     {
         $role = $this->gate($request, $subdomain);
@@ -336,11 +301,6 @@ class SeatingPlanController extends Controller
     }
 
     /**
-     * Editor rights on the schedule, then the Enterprise gate. Writes are refused outright rather
-     * than silently scrubbed: unlike a checkbox on a bigger form, every one of these endpoints
-     * exists only to edit a seat map, so there is nothing left to save.
-     */
-    /**
      * The structure, plus a revision the designer hands back when it saves.
      *
      * A counter, never updated_at: SeatingStructureService::save() writes only the CHILD rows, so
@@ -362,26 +322,10 @@ class SeatingPlanController extends Controller
     }
 
     /**
-     * Refuse a save built on a structure that somebody else has since replaced.
-     *
-     * The designer posts the WHOLE structure and `removeMissing` deletes anything not in it, so
-     * two admins with the same plan open would otherwise silently erase each other's work: last
-     * writer wins, no warning, and nothing on either screen to notice it happened.
-     *
-     * A payload with no revision at all is allowed through - it is an older client or a caller
-     * that never read one, and refusing those would break them for no gain.
+     * Editor rights on the schedule, then the Enterprise gate. Writes are refused outright rather
+     * than silently scrubbed: unlike a checkbox on a bigger form, every one of these endpoints
+     * exists only to edit a seat map, so there is nothing left to save.
      */
-    private function staleRevision(Request $request, SeatingPlan|EventSeatingMap $owner): ?JsonResponse
-    {
-        $sent = $request->input('revision');
-
-        if ($sent === null || ! is_scalar($sent) || (int) $sent === $owner->structureRevision()) {
-            return null;
-        }
-
-        return response()->json(['error' => __('messages.seating_stale_revision')], 409);
-    }
-
     protected function gate(Request $request, $subdomain, bool $json = false): Role
     {
         $role = Role::subdomain($subdomain)->firstOrFail();
