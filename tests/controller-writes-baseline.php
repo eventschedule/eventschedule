@@ -61,7 +61,7 @@ return [
     'app/Http/Controllers/EventTemplateController.php' => 3,
     'app/Http/Controllers/FeedbackController.php' => 1,
     'app/Http/Controllers/GalleryController.php' => 1,
-    'app/Http/Controllers/GiftCardController.php' => 3,
+    'app/Http/Controllers/GiftCardController.php' => 1,
     'app/Http/Controllers/GoogleCalendarController.php' => 5,
     'app/Http/Controllers/GrowthDataController.php' => 1,
     'app/Http/Controllers/HomeController.php' => 4,

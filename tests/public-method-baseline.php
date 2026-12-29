@@ -73,7 +73,6 @@ return [
     'App\\Http\\Controllers\\FeedController::icalFeed' => 79,
     'App\\Http\\Controllers\\FeedController::rssFeed' => 85,
     'App\\Http\\Controllers\\FeedbackController::store' => 98,
-    'App\\Http\\Controllers\\GiftCardController::purchase' => 68,
     'App\\Http\\Controllers\\GiftCardController::validateCode' => 68,
     'App\\Http\\Controllers\\GoogleCalendarController::callback' => 64,
     'App\\Http\\Controllers\\GoogleCalendarController::forceSyncToGoogle' => 61,
