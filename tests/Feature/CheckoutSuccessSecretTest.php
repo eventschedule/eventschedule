@@ -168,6 +168,24 @@ class CheckoutSuccessSecretTest extends TestCase
         $this->assertSame('pi_test_1', $sale->fresh()->transaction_reference);
     }
 
+    public function test_a_booking_back_from_stripe_is_confirming_only_for_its_own_session(): void
+    {
+        [$role, $sale] = $this->unpaidSale();
+        $type = $this->createAppointmentType($role, ['price' => 150, 'payment_method' => 'stripe']);
+        $sale->event->appointment_type_id = $type->id;
+        $sale->event->save();
+        $url = route('appointments.checkout_success', ['sale_id' => UrlUtils::encodeId($sale->id), 'session_id' => 'cs_test_1']);
+
+        $this->sessionFor(['sale_id' => UrlUtils::encodeId($sale->id + 1000)]);
+        $this->assertStringNotContainsString($sale->secret, (string) $this->get($url)->assertRedirect()->headers->get('Location'));
+        $this->assertNull(session('purchase_landed'));
+
+        $this->sessionFor(['sale_id' => UrlUtils::encodeId($sale->id)]);
+        $this->assertStringContainsString($sale->secret.'?new=1', (string) $this->get($url)->assertRedirect()->headers->get('Location'));
+        $this->assertSame([$sale->id], array_keys(session('purchase_landed')));
+        $this->assertSame('unpaid', $sale->fresh()->status);
+    }
+
     public function test_the_ticket_success_page_still_needs_a_session_id(): void
     {
         [$role, $sale] = $this->unpaidSale();

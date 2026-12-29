@@ -3,15 +3,21 @@
 namespace App\Services\Payments\Gateways;
 
 use App\Models\Sale;
+use App\Models\SaleInstallment;
 use App\Models\User;
+use App\Services\Payments\BuyerReturn;
 use App\Services\Payments\CheckoutContext;
 use App\Services\Payments\CredentialField;
+use App\Services\Payments\NextPage;
 use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\Payments\PayPal\PayPalClient;
 use App\Services\Payments\PayPal\PayPalMoney;
+use App\Services\Payments\WebhookNotice;
 use App\Services\Ticketing\SaleSettlementService;
 use App\Utils\UrlUtils;
-use Illuminate\Http\Request;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
@@ -174,7 +180,7 @@ class PayPalGateway extends PaymentGatewayDriver
         ];
     }
 
-    public function credentialRules(): array
+    public function credentialRules(?User $owner): array
     {
         return [
             // Charset-constrained at the input as well as at the sink. label() does not echo this
@@ -183,7 +189,7 @@ class PayPalGateway extends PaymentGatewayDriver
             'paypal_client_id' => ['required', 'string', 'max:120', 'regex:/^[A-Za-z0-9_-]+$/'],
             // Blank means "keep what is stored", so an owner can correct the client id without
             // retyping a secret they cannot read back - but a FIRST connect cannot leave it empty.
-            'paypal_client_secret' => [$this->requiredUnlessStored('paypal_client_secret'), 'string', 'max:200'],
+            'paypal_client_secret' => [$this->requiredUnlessStored('paypal_client_secret', $owner), 'string', 'max:200'],
             'paypal_sandbox' => ['nullable', 'boolean'],
         ];
     }
@@ -241,7 +247,7 @@ class PayPalGateway extends PaymentGatewayDriver
      * reached at all, in which case store them anyway - refusing to save good credentials because a
      * third party is down is the worse error.
      */
-    public function saveCredentials(User $owner, array $input): void
+    public function saveCredentials(User $owner, array $input): ?string
     {
         $clientId = (string) ($input['paypal_client_id'] ?? $owner->paypal_client_id);
         $secret = (string) ($input['paypal_client_secret'] ?? '') ?: (string) $owner->paypal_client_secret;
@@ -252,6 +258,8 @@ class PayPalGateway extends PaymentGatewayDriver
             'paypal_client_secret' => $secret,
             'paypal_sandbox' => $sandbox,
         ]);
+
+        $caveat = null;
 
         if ($clientId !== '' && $secret !== '') {
             $response = $client->mintToken($clientId, $secret);
@@ -264,7 +272,7 @@ class PayPalGateway extends PaymentGatewayDriver
 
             if (! $response) {
                 // Unknown, not wrong. Saved, with the owner told we could not check.
-                session()->flash('warning', __('messages.paypal_credentials_unverified'));
+                $caveat = __('messages.paypal_credentials_unverified');
             }
         }
 
@@ -283,6 +291,8 @@ class PayPalGateway extends PaymentGatewayDriver
         parent::saveCredentials($owner, $input);
 
         $this->ensureWebhookRegistered($owner->refresh());
+
+        return $caveat;
     }
 
     /**
@@ -357,14 +367,14 @@ class PayPalGateway extends PaymentGatewayDriver
      *
      * $leg is always null here: installments are Stripe-only.
      */
-    public function refundReferenceFor(Sale $sale, ?\App\Models\SaleInstallment $leg = null): ?string
+    public function refundReferenceFor(Sale $sale, ?SaleInstallment $leg = null): ?string
     {
         $reference = trim((string) $sale->transaction_reference);
 
         return preg_match('/^[A-Z0-9]{17}$/', $reference) ? $reference : null;
     }
 
-    public function refund(Sale $sale, ?float $amount, string $idempotencyKey, ?\App\Models\SaleInstallment $leg = null, ?string $currency = null): string
+    public function refund(Sale $sale, ?float $amount, string $idempotencyKey, ?SaleInstallment $leg = null, ?string $currency = null): string
     {
         $reference = $this->refundReferenceFor($sale, $leg);
 
@@ -408,7 +418,7 @@ class PayPalGateway extends PaymentGatewayDriver
         foreach ($candidates as $credentials) {
             try {
                 return (new PayPalClient($credentials))->refundCapture($reference, $body, $idempotencyKey);
-            } catch (\Illuminate\Http\Client\RequestException $e) {
+            } catch (RequestException $e) {
                 if ($e->response->status() !== 404) {
                     throw $e;
                 }
@@ -446,11 +456,11 @@ class PayPalGateway extends PaymentGatewayDriver
     public function classifyRefundFailure(\Throwable $e): ?string
     {
         // No response at all: DNS, TLS, timeout. The request may well have been received.
-        if ($e instanceof \Illuminate\Http\Client\ConnectionException) {
+        if ($e instanceof ConnectionException) {
             return 'park';
         }
 
-        if ($e instanceof \Illuminate\Http\Client\RequestException) {
+        if ($e instanceof RequestException) {
             $status = $e->response->status();
 
             // 5xx means PayPal took the call and we do not know what it did with it. Never fail
@@ -524,7 +534,7 @@ class PayPalGateway extends PaymentGatewayDriver
      * nothing to POST. ResolveCustomDomain only rewrites a Location by str_replace of our own
      * subdomain URL, so a paypal.com Location passes through it untouched.
      */
-    public function startCheckout(CheckoutContext $context): Response
+    public function startCheckout(CheckoutContext $context): NextPage|Response
     {
         $sale = $context->sale;
         $event = $context->event;
@@ -541,7 +551,7 @@ class PayPalGateway extends PaymentGatewayDriver
             Log::warning('PayPal checkout attempted with no credentials', ['sale_id' => $sale->id]);
             $this->releaseAbandonedSale($sale, 'paypal_unconfigured');
 
-            return $this->redirectToPurchaseLanding($sale, $event, $context->isEmbed);
+            return $this->purchaseLanding($sale, $event, $context->isEmbed);
         }
 
         // Checked again here, not just in the dropdown: the stored payment method outlives a
@@ -623,10 +633,10 @@ class PayPalGateway extends PaymentGatewayDriver
      * treat the return as untrustworthy - see the class docblock. Everything the buyer could have
      * tampered with is cross-checked against PayPal's own answer before a cent is recognised.
      */
-    public function handleReturn(Request $request, Sale $sale): Response
+    public function handleReturn(BuyerReturn $return, Sale $sale): NextPage|Response
     {
-        $orderId = (string) ($request->query('token') ?: $sale->paypal_order_id);
-        $landing = fn () => $this->redirectToPurchaseLanding($sale, $sale->event, $request->boolean('embed'));
+        $orderId = (string) ($return->query('token') ?: $sale->paypal_order_id);
+        $landing = fn () => $this->purchaseLanding($sale, $sale->event, $return->isEmbed);
 
         if ($orderId === '') {
             Log::warning('PayPal return carried no order id', ['sale_id' => $sale->id]);
@@ -698,9 +708,9 @@ class PayPalGateway extends PaymentGatewayDriver
      * $sale arrives null: the listener is registered once per PayPal app, so its URL carries no sale
      * segment and PaymentWebhookController has nothing to look up.
      */
-    public function handleWebhook(Request $request, ?Sale $sale): Response
+    public function handleWebhook(WebhookNotice $notice, ?Sale $sale): Response
     {
-        $payload = (array) $request->json()->all();
+        $payload = $notice->payload;
 
         if (! in_array((string) ($payload['event_type'] ?? ''), self::WEBHOOK_EVENTS, true)) {
             // Not something we subscribed to. 204 rather than an error: PayPal retries a non-2xx for
@@ -710,14 +720,14 @@ class PayPalGateway extends PaymentGatewayDriver
 
         // Cheap gates first. Verification here is an outbound API call on an unauthenticated route,
         // so anything that can refuse a forgery without spending one must run ahead of it.
-        $certUrl = (string) $request->header('paypal-cert-url');
+        $certUrl = $notice->header('paypal-cert-url');
         $certHost = parse_url($certUrl, PHP_URL_HOST);
 
         if (! in_array($certHost, ['api.paypal.com', 'api.sandbox.paypal.com'], true)) {
             return response('bad cert url', 400);
         }
 
-        $sale ??= $this->saleFromWebhook($request);
+        $sale ??= $this->saleFromWebhook($notice);
 
         // Not ours, and that is ROUTINE rather than suspicious: the listener is registered against
         // the owner's whole PayPal app, so every capture on that account reaches us - an invoice they
@@ -745,7 +755,7 @@ class PayPalGateway extends PaymentGatewayDriver
             return response()->noContent();
         }
 
-        $owner = $this->resolveOwnerFromWebhook($request, $sale);
+        $owner = $this->resolveOwnerFromWebhook($notice, $sale);
         $candidates = $this->candidateCredentials($owner);
 
         if (! $owner || ! $candidates) {
@@ -778,7 +788,7 @@ class PayPalGateway extends PaymentGatewayDriver
             $webhookId = (string) (($credentials['paypal_webhook_id'] ?? '') ?: ($owner->paypal_webhook_id ?? ''));
 
             if ($webhookId !== '') {
-                $verified = $client->verifyWebhookSignature($request->headers->all(), $request->getContent(), $webhookId);
+                $verified = $client->verifyWebhookSignature($notice->headers, $notice->body, $webhookId);
 
                 if ($verified === false) {
                     continue;
@@ -814,9 +824,9 @@ class PayPalGateway extends PaymentGatewayDriver
      * why: this only chooses WHICH credentials to check against. A forged body naming any owner still
      * has to survive the capture lookup made with that owner's own keys.
      */
-    public function resolveOwnerFromWebhook(Request $request, ?Sale $sale = null): ?User
+    public function resolveOwnerFromWebhook(WebhookNotice $notice, ?Sale $sale = null): ?User
     {
-        return ($sale ?? $this->saleFromWebhook($request))?->event?->user;
+        return ($sale ?? $this->saleFromWebhook($notice))?->event?->user;
     }
 
     // ----------------------------------------------------------------- helpers
@@ -828,16 +838,16 @@ class PayPalGateway extends PaymentGatewayDriver
      * Complete payment button for each one - while it is WRITTEN once, against whichever row the
      * capture named.
      */
-    private function markOrderPending(Sale $sale, ?\Illuminate\Support\Carbon $at): void
+    private function markOrderPending(Sale $sale, ?Carbon $at): void
     {
         Sale::where('id', $sale->id)
             ->orWhere('order_id', $sale->id)
             ->update(['paypal_pending_at' => $at]);
     }
 
-    private function saleFromWebhook(Request $request): ?Sale
+    private function saleFromWebhook(WebhookNotice $notice): ?Sale
     {
-        $customId = (string) $request->json('resource.custom_id', '');
+        $customId = (string) data_get($notice->payload, 'resource.custom_id', '');
 
         if ($customId === '') {
             return null;
@@ -868,8 +878,13 @@ class PayPalGateway extends PaymentGatewayDriver
      * Cross-check a capture against the sale it claims to pay for, then settle.
      *
      * @param  array<string, mixed>  $capture
+     *
+     * @template T of NextPage|Response
+     *
+     * @param  callable(): T  $respond
+     * @return T
      */
-    private function settleCapture(Sale $sale, array $capture, callable $respond, bool $isReturn = false): Response
+    private function settleCapture(Sale $sale, array $capture, callable $respond, bool $isReturn = false): NextPage|Response
     {
         $expectedCurrency = strtoupper((string) ($sale->event?->ticket_currency_code ?: 'USD'));
         $captureCurrency = strtoupper((string) ($capture['amount']['currency_code'] ?? ''));

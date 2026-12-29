@@ -1,4 +1,4 @@
-{{-- Said once, on the page a cancelled payment comes back to (PaymentGatewayDriver::flashCancelled()).
+{{-- Said once, on the page a cancelled payment comes back to (PaymentReturns::flashCancelled()).
 
      A buyer who backed out of the payment provider used to land on an empty form with no word on
      whether they had been charged. Included INSIDE the ticket form's panel where there is one,
@@ -7,7 +7,7 @@
 
      Two sentences, because one of them is a claim about money: a payment on a page we do not run
      (the organizer's own payment link) gets "not completed", never "nothing was charged". --}}
-@php $paymentCancelled = \App\Services\Payments\PaymentGatewayDriver::cancelledFor($event); @endphp
+@php $paymentCancelled = \App\Http\Sessions\PaymentReturns::cancelledFor($event); @endphp
 @if ($paymentCancelled)
 <div data-payment-cancelled role="status" class="gk-o3 mb-6 flex items-center gap-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-3">
     <svg class="w-5 h-5 flex-shrink-0 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">

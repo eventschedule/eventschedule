@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Http\Sessions\PaymentReturns;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Mail\EmailService;
-use App\Services\Payments\PaymentGatewayDriver;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -201,11 +201,11 @@ class MultiEventCartCheckoutTest extends TestCase
         $this->checkout([$this->leg($eventA, $ticketA), $this->leg($eventB, $ticketB)]);
 
         // Back from the card page ahead of the confirmation: both legs still unpaid, and the
-        // landing has just been noted in the session (PaymentGatewayDriver::markLanded()).
+        // landing has just been noted in the session (PaymentReturns::markLanded()).
         $legs = Sale::where('email', 'cart@example.com')->orderBy('id')->get();
         Sale::whereIn('id', $legs->pluck('id'))->update(['status' => 'unpaid', 'payment_method' => 'stripe']);
         $primary = $legs->first()->fresh();
-        PaymentGatewayDriver::markLanded($primary);
+        PaymentReturns::markLanded($primary);
 
         $order = $this->get(route('ticket.order', ['order_id' => UrlUtils::encodeId($primary->id), 'secret' => $primary->secret]))->assertOk()->getContent();
         $this->assertSame(1, preg_match('/data-ticket-state="confirming" role="status"\s+data-confirming="\d+"\s+data-status-url="\/ticket\/status\//', $order), 'the order page used to say nothing about the payment');

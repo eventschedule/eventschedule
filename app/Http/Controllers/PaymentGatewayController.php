@@ -6,7 +6,9 @@ use App\Models\Sale;
 use App\Services\Admin\AuditService;
 use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\Payments\PaymentGatewayManager;
+use App\Support\PaymentDoor;
 use App\Utils\UrlUtils;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,7 +37,7 @@ class PaymentGatewayController extends Controller
     {
         [$driver, $sale] = $this->resolve($request, $gateway, $sale_id);
 
-        return $driver->handleReturn($request, $sale);
+        return PaymentDoor::show($driver->handleReturn(PaymentDoor::buyerReturn($request), $sale));
     }
 
     /**
@@ -45,7 +47,7 @@ class PaymentGatewayController extends Controller
     {
         [$driver, $sale] = $this->resolve($request, $gateway, $sale_id);
 
-        return $driver->handleCancel($request, $sale);
+        return PaymentDoor::show($driver->handleCancel(PaymentDoor::buyerReturn($request), $sale));
     }
 
     /**
@@ -67,11 +69,11 @@ class PaymentGatewayController extends Controller
             return $this->backToSettings(__('messages.demo_mode_restriction'), isError: true);
         }
 
-        $validated = $request->validate($driver->credentialRules());
+        $validated = $request->validate($driver->credentialRules($request->user()));
 
         try {
-            $driver->saveCredentials($request->user(), $validated);
-        } catch (\Illuminate\Database\QueryException $e) {
+            $caveat = $driver->saveCredentials($request->user(), $validated);
+        } catch (QueryException $e) {
             // Never surface a database message to an owner; it says nothing they can act on and can
             // leak schema detail.
             report($e);
@@ -83,10 +85,10 @@ class PaymentGatewayController extends Controller
             null, null, 'payment_gateway_connect:'.$gateway);
 
         // A save that went through with a caveat (the credentials were stored but could not be
-        // checked) has flashed a warning. The layout shows a message ahead of a warning, so
-        // "Settings saved" on top of it would be the only thing the owner ever saw.
-        if (in_array('warning', (array) session('_flash.new', []), true)) {
-            return Redirect::to(route('profile.edit').'#section-payment-methods');
+        // checked) says that alone. The layout shows a message ahead of a warning, so "Settings
+        // saved" on top of it would be the only thing the owner ever saw.
+        if ($caveat !== null) {
+            return Redirect::to(route('profile.edit').'#section-payment-methods')->with('warning', $caveat);
         }
 
         return $this->backToSettings(__('messages.settings_saved'));

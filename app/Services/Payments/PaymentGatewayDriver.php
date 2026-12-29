@@ -7,10 +7,7 @@ use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\User;
 use App\Services\Admin\AuditService;
-use App\Services\Analytics\GuestFunnel;
-use App\Support\GuestVisits;
 use App\Utils\UrlUtils;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -336,11 +333,12 @@ abstract class PaymentGatewayDriver
     }
 
     /**
-     * Validation rules for the credentialFields() payload, keyed by field name.
+     * Validation rules for the credentialFields() payload, keyed by field name. $owner is whose
+     * form it is: a secret they have already stored may be left blank.
      *
      * @return array<string, mixed>
      */
-    public function credentialRules(): array
+    public function credentialRules(?User $owner): array
     {
         return [];
     }
@@ -356,9 +354,9 @@ abstract class PaymentGatewayDriver
      * Lives here rather than on one driver because every credential-form gateway needs it: it was
      * private on PayfastGateway until PayPal became the second caller.
      */
-    protected function requiredUnlessStored(string $field): string
+    protected function requiredUnlessStored(string $field, ?User $owner): string
     {
-        return request()->user()?->{$field} ? 'nullable' : 'required';
+        return $owner?->{$field} ? 'nullable' : 'required';
     }
 
     public function credentialHelp(): ?string
@@ -515,7 +513,7 @@ abstract class PaymentGatewayDriver
      *
      * @param  array<string, mixed>  $input
      */
-    public function saveCredentials(User $owner, array $input): void
+    public function saveCredentials(User $owner, array $input): ?string
     {
         foreach ($this->credentialFields() as $field) {
             if (! array_key_exists($field->name, $input)) {
@@ -547,6 +545,8 @@ abstract class PaymentGatewayDriver
         }
 
         $owner->save();
+
+        return null;
     }
 
     /**
@@ -588,16 +588,17 @@ abstract class PaymentGatewayDriver
     /**
      * Send the buyer to pay.
      *
-     * Returns a Response rather than a RedirectResponse because not every gateway is reachable by a
-     * 302: Payfast needs a signed POST, so its driver returns a rendered self-submitting form.
+     * Says where the buyer goes next (NextPage) and leaves the going to the door. Not simply an
+     * address, because not every gateway is reachable by a 302: Payfast needs a signed POST, so its
+     * driver asks for a self-submitting form.
      *
      * The default collects nothing online and simply lands the buyer on their ticket, leaving the
      * sale unpaid for the owner to settle in person. That is cash's real behaviour, so CashGateway
      * needs no override; any gateway that actually takes money must provide one.
      */
-    public function startCheckout(CheckoutContext $context): Response
+    public function startCheckout(CheckoutContext $context): NextPage|Response
     {
-        return $this->redirectToPurchaseLanding($context->sale, $context->event, $context->isEmbed);
+        return $this->purchaseLanding($context->sale, $context->event, $context->isEmbed);
     }
 
     /**
@@ -608,114 +609,15 @@ abstract class PaymentGatewayDriver
      * never reach. Drivers that also learn something authoritative here (Stripe reads the session to
      * stamp the reference) override it.
      */
-    public function handleReturn(Request $request, Sale $sale): Response
+    public function handleReturn(BuyerReturn $return, Sale $sale): NextPage|Response
     {
-        return $this->redirectToPurchaseLanding($sale, $sale->event, $request->boolean('embed'));
-    }
-
-    /**
-     * Session key of the one-shot "a payment was just cancelled" signal.
-     */
-    public const CANCELLED_FLASH = 'payment_cancelled';
-
-    /**
-     * Tell the page the buyer is about to land on that their payment was cancelled.
-     *
-     * The form saves what was typed just before it hands the buyer to the provider, and used to
-     * put it back only after a refused submit, so backing out of the provider's page landed on an
-     * empty form with no word on whether anything had been charged. Called by every handler a
-     * cancelled payment comes back through (handleCancel() below, TicketCheckoutController::cancel() and
-     * ::paymentUrlCancel()), and ONLY when that handler has just moved the sale from unpaid to
-     * expired: a cancel address is a GET the buyer can open again after paying, and "nothing was
-     * charged" would then be false.
-     *
-     * $chargeUnknown is for a payment that happens on a page we do not run (the organizer's own
-     * payment link): there we know the order was not placed, and cannot vouch for the money.
-     */
-    public static function flashCancelled(Sale $sale, bool $chargeUnknown = false): void
-    {
-        session()->flash(self::CANCELLED_FLASH, [
-            'event_id' => UrlUtils::encodeId($sale->event_id),
-            'charge_unknown' => $chargeUnknown,
-        ]);
-    }
-
-    /**
-     * The buyer has just been sent back from a payment page to these sales' tickets.
-     *
-     * Read from the session for a minute and a half, not flashed for one request: the ticket says
-     * "Confirming your payment" while a confirmation is on its way (awaitsConfirmation()), and a
-     * flash was gone on the first reload and never reached a ticket opened from the order page of
-     * a several-event checkout. Both showed NOT PAID across a code that had just been paid for.
-     */
-    public const LANDED_SESSION = 'purchase_landed';
-
-    public const LANDED_SECONDS = 90;
-
-    /**
-     * How long a landing stays noted, which is longer than it says "Confirming": a booking reads the
-     * note (hasLanded()) for as long as its payment may still arrive, and the longest hold is a day
-     * (Payfast, the payment URL). Tidied at LANDED_SECONDS instead, the next checkout in the same
-     * browser erased the note and offered a second payment for a booking whose EFT was clearing.
-     */
-    public const LANDED_KEEP_SECONDS = 86400;
-
-    public static function markLanded(Sale $sale): void
-    {
-        // now(), not time(): a test moves the clock to see the seconds run out.
-        $now = now()->getTimestamp();
-        $landed = array_filter(
-            (array) session(self::LANDED_SESSION, []),
-            fn ($at) => is_int($at) && $now - $at < self::LANDED_KEEP_SECONDS
-        );
-
-        foreach ($sale->orderLegs() as $leg) {
-            $landed[$leg->id] = $now;
-        }
-
-        session([self::LANDED_SESSION => $landed]);
-    }
-
-    /**
-     * How much longer this sale's ticket may say it is confirming: 0 when it never landed here,
-     * or did longer ago than a confirmation takes.
-     */
-    public static function landedSecondsLeft(Sale $sale): int
-    {
-        $at = ((array) session(self::LANDED_SESSION, []))[$sale->id] ?? null;
-
-        return is_int($at) ? max(0, self::LANDED_SECONDS - (now()->getTimestamp() - $at)) : 0;
-    }
-
-    /**
-     * Whether the buyer was sent back here from the payment page for this sale at all, however long
-     * ago. A booking's manage page reads it once the confirming window has closed: a guest who came
-     * back from paying is not asked to pay again while the confirmation is still on its way.
-     *
-     * As long as the session's note of the landing lasts: a day (LANDED_KEEP_SECONDS), or the
-     * session itself if that ends first.
-     */
-    public static function hasLanded(Sale $sale): bool
-    {
-        return is_int(((array) session(self::LANDED_SESSION, []))[$sale->id] ?? null);
-    }
-
-    /**
-     * The signal, if it is for this event (event/partials/payment-cancelled, event/tickets).
-     *
-     * @return array{event_id: string, charge_unknown: bool}|null
-     */
-    public static function cancelledFor(Event $event): ?array
-    {
-        $flash = session(self::CANCELLED_FLASH);
-
-        return is_array($flash) && ($flash['event_id'] ?? null) === UrlUtils::encodeId($event->id) ? $flash : null;
+        return $this->purchaseLanding($sale, $sale->event, $return->isEmbed);
     }
 
     /**
      * Buyer abandoned the payment: release the seats and put them back on the tickets page.
      */
-    public function handleCancel(Request $request, Sale $sale): Response
+    public function handleCancel(BuyerReturn $return, Sale $sale): NextPage|Response
     {
         // A booking keeps its hold. The guest goes back to the booking's own page, which says the
         // payment was cancelled and nothing was charged, how long the time is held, and offers to
@@ -724,7 +626,7 @@ abstract class PaymentGatewayDriver
         // reports awaitsConfirmation(), and a landing would say "Confirming your payment" to
         // somebody who has just backed out.
         if ($sale->event?->appointment_type_id) {
-            return redirect($this->appointmentManageUrl($sale).'?payment=cancelled');
+            return NextPage::at($this->appointmentManageUrl($sale).'?payment=cancelled');
         }
 
         $expired = DB::transaction(function () use ($sale) {
@@ -743,8 +645,6 @@ abstract class PaymentGatewayDriver
             AuditService::log(AuditService::SALE_EXPIRED, $sale->user_id, 'Sale', $sale->id,
                 ['status' => 'unpaid'], ['status' => 'expired'],
                 $this->key().'_abandon:event_id:'.$sale->event_id);
-
-            self::flashCancelled($sale);
         }
 
         $event = $sale->event;
@@ -757,11 +657,12 @@ abstract class PaymentGatewayDriver
 
         // Same courtesy handleReturn() extends: an embedded buyer who cancels should land back in an
         // embedded page, not the full guest site.
-        if ($request->boolean('embed')) {
+        if ($return->isEmbed) {
             $url .= '&embed=true';
         }
 
-        return redirect($url);
+        // The page is told only by the request that let the sale go (PaymentReturns::flashCancelled()).
+        return $expired ? NextPage::at($url)->afterCancelling($sale) : NextPage::at($url);
     }
 
     // -------------------------------------------------------------- settlement
@@ -769,13 +670,14 @@ abstract class PaymentGatewayDriver
     /**
      * The gateway calling us back to report a payment. $sale is null for account-level callbacks
      * that are not addressed to one sale, in which case the driver resolves it from the payload.
+     * Nobody is on the other end to be shown a page or told anything through a session.
      *
      * Default is a 204 so an unimplemented gateway acknowledges rather than making the provider
      * retry forever.
      */
-    public function handleWebhook(Request $request, ?Sale $sale): Response
+    public function handleWebhook(WebhookNotice $notice, ?Sale $sale): WebhookAnswer|Response
     {
-        return response()->noContent();
+        return WebhookAnswer::received();
     }
 
     /**
@@ -783,7 +685,7 @@ abstract class PaymentGatewayDriver
      * once per merchant account rather than per sale. Compare shared secrets with hash_equals here,
      * never a plain string compare.
      */
-    public function resolveOwnerFromWebhook(Request $request, ?Sale $sale = null): ?User
+    public function resolveOwnerFromWebhook(WebhookNotice $notice, ?Sale $sale = null): ?User
     {
         return null;
     }
@@ -841,32 +743,15 @@ abstract class PaymentGatewayDriver
      * refusal is often a passing one (PayPal's API timing out) that used to cancel a booking the
      * guest had kept by backing out. No landing is marked, or Payfast would say "Confirming".
      */
-    protected function refuseCheckout(Sale $sale, string $reason, string $message): Response
+    protected function refuseCheckout(Sale $sale, string $reason, string $message): NextPage
     {
         if ($sale->event?->appointment_type_id) {
-            return redirect($this->appointmentManageUrl($sale))->with('error', $message);
+            return NextPage::at($this->appointmentManageUrl($sale))->saying('error', $message);
         }
 
         $this->releaseAbandonedSale($sale, $reason);
 
-        return back()->withInput()->with('error', $message);
-    }
-
-    /**
-     * Where a buyer lands after a purchase: the order page when the checkout covered several events,
-     * that leg's own ticket otherwise.
-     *
-     * Every leg keeps its own ticket page and its own scannable QR, so the order page is the only
-     * surface that says the other legs exist at all. Dropping a multi-event buyer on one ticket hides
-     * the rest of what they just paid for.
-     */
-    protected function purchaseLandingUrl(Sale $sale, Event $event, bool $isEmbed = false): string
-    {
-        $url = $sale->isOrderPrimary()
-            ? route('ticket.order', ['order_id' => UrlUtils::encodeId($sale->id), 'secret' => $sale->secret])
-            : route('ticket.view', ['event_id' => UrlUtils::encodeId($event->id), 'secret' => $sale->secret]);
-
-        return $isEmbed ? $url.'?embed=true' : $url;
+        return NextPage::refused($message);
     }
 
     protected function appointmentManageUrl(Sale $sale): string
@@ -877,37 +762,19 @@ abstract class PaymentGatewayDriver
         ]);
     }
 
-    /**
-     * Redirect to the purchase landing page, telling the guest cart what was just bought.
-     *
-     * The cart lives in localStorage and is rendered only by the guest layout; both landing pages go
-     * through x-app-layout, so the widget is not there to empty itself. Left alone, the cart still
-     * holds the completed purchase on the buyer's next visit, with a live CHECKOUT button that would
-     * charge them for it a second time.
-     */
-    protected function redirectToPurchaseLanding(Sale $sale, Event $event, bool $isEmbed = false): Response
+    /** Where the buyer lands when the payment page is behind them: their ticket, or the booking's own page. */
+    protected function purchaseLanding(Sale $sale, Event $event, bool $isEmbed = false): NextPage
     {
         // An appointment booking has no ticket to show. Its page is the secret manage URL, which
         // reads the sale as it now stands: confirming, confirmed, pending approval, or still
         // awaiting payment. The landing is marked for its "Confirming your payment" state; the rest
-        // of this method belongs to ticket checkout. A booking never counts checkout_start, so a
-        // checkout_done here would be an end with no beginning in the guest funnel, and it never
-        // goes through the guest cart.
+        // of what a landing says belongs to ticket checkout. A booking never counts checkout_start,
+        // so a checkout_done here would be an end with no beginning in the guest funnel, and it
+        // never goes through the guest cart.
         if ($event->appointment_type_id) {
-            self::markLanded($sale);
-
-            return redirect($this->appointmentManageUrl($sale).'?new=1');
+            return NextPage::at($this->appointmentManageUrl($sale).'?new=1')->afterPaying($sale);
         }
 
-        GuestFunnel::countCheckoutDone(GuestVisits::of(request()), $sale);
-        self::markLanded($sale);
-
-        session()->flash('cart_purchased', $sale->orderLegs()->map(fn (Sale $leg) => [
-            'subdomain' => $leg->subdomain,
-            'event_id' => UrlUtils::encodeId($leg->event_id),
-            'event_date' => (string) $leg->event_date,
-        ])->values()->all());
-
-        return redirect($this->purchaseLandingUrl($sale, $event, $isEmbed));
+        return NextPage::landing($sale, $event, $isEmbed);
     }
 }

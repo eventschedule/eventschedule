@@ -146,7 +146,7 @@
                     {{-- No pay button while the provider's confirmation is on its way: the guest has
                          just paid. ticket/partials/confirming-script asks ticket.status (any sale, by
                          event and secret) and reloads once the answer changes or the window closes. --}}
-                    <div data-confirming="{{ \App\Services\Payments\PaymentGatewayDriver::landedSecondsLeft($sale) }}"
+                    <div data-confirming="{{ \App\Http\Sessions\PaymentReturns::landedSecondsLeft($sale) }}"
                          data-status-url="{{ route_path('ticket.status', $manageParams) }}" class="gk-p-manage-head">
                         <h1 class="gk-title">{{ __('messages.ticket_confirming_payment') }}</h1>
                         <p class="gk-p-manage-say">{{ __('messages.ticket_confirming_payment_hint') }}</p>

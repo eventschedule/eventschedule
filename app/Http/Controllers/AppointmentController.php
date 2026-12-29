@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\BusinessException;
 use App\Exceptions\EventCreationLimitException;
 use App\Http\Controllers\Traits\SpeaksRequestLanguage;
+use App\Http\Sessions\PaymentReturns;
 use App\Models\AnalyticsEventsDaily;
 use App\Models\AppointmentType;
 use App\Models\Event;
@@ -18,11 +19,11 @@ use App\Services\Calendars\IcsUtils;
 use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
 use App\Services\Payments\CheckoutContext;
-use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleLimits;
 use App\Support\GuestLanguage;
+use App\Support\PaymentDoor;
 use App\Traits\ReschedulesAppointments;
 use App\Utils\HoneypotUtils;
 use App\Utils\TurnstileUtils;
@@ -354,7 +355,7 @@ class AppointmentController extends Controller
                 // Back from the provider before its confirmation reached us (Stripe's webhook,
                 // Payfast's ITN). The guest has just paid, so offering "Complete payment" would
                 // start a second payment. Same rule and same window as the ticket page (ticket/view).
-                if (PaymentGatewayDriver::landedSecondsLeft($sale) > 0) {
+                if (PaymentReturns::landedSecondsLeft($sale) > 0) {
                     return 'confirming';
                 }
 
@@ -362,7 +363,7 @@ class AppointmentController extends Controller
                 // and a second Payfast payment settles as already_paid with nobody told; PayPal says
                 // outright that it is reviewing one. Either way the guest is not asked to pay again.
                 if (! $gateways->canResumePayment($sale->payment_method, $sale)
-                    || PaymentGatewayDriver::hasLanded($sale)) {
+                    || PaymentReturns::hasLanded($sale)) {
                     return 'in_review';
                 }
             }
@@ -476,7 +477,7 @@ class AppointmentController extends Controller
         // unverified hit bounces to the schedule; the guest still gets the manage link by email.
         if ($verified) {
             // Opens the manage page's "Confirming your payment" window until the webhook lands.
-            PaymentGatewayDriver::markLanded($sale);
+            PaymentReturns::markLanded($sale);
 
             return redirect($this->manageUrl($sale).'?new=1');
         }
@@ -524,7 +525,7 @@ class AppointmentController extends Controller
         }
 
         // Any other gateway goes through its driver, whose return lands the guest back on the manage
-        // page (PaymentGatewayDriver::redirectToPurchaseLanding()). Asked first whether it can still
+        // page (PaymentGatewayDriver::purchaseLanding()). Asked first whether it can still
         // take this booking (connected, this currency, this amount: the test the booking page applied),
         // because a driver that cannot start gives a ticket's seats back, and a booking kept by a guest
         // who backed out must not be cancelled because the owner disconnected the gateway since.
@@ -535,8 +536,8 @@ class AppointmentController extends Controller
             return redirect($this->manageUrl($sale))->with('error', __('messages.appointments_payment_unavailable', ['schedule' => $role->name ?? '']));
         }
 
-        return $available[$sale->payment_method]
-            ->startCheckout(new CheckoutContext($sale, $event, $sale->subdomain ?: $role->subdomain));
+        return PaymentDoor::show($available[$sale->payment_method]
+            ->startCheckout(new CheckoutContext($sale, $event, $sale->subdomain ?: $role->subdomain)));
     }
 
     /**

@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Http\Sessions\PaymentReturns;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\GuestPages\GuestTheme;
-use App\Services\Payments\PaymentGatewayDriver;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -73,13 +73,13 @@ class GuestTicketPageTest extends TestCase
         return substr($html, $start, strpos($html, '</main>') - $start);
     }
 
-    /** The redirect from a finished checkout, as redirectToPurchaseLanding() leaves the session. */
+    /** The redirect from a finished checkout, as PaymentDoor::show() leaves the session. */
     private function arriving(Sale $sale): static
     {
         return $this->withSession([
             'cart_purchased' => [['subdomain' => $sale->subdomain, 'event_id' => UrlUtils::encodeId($sale->event_id), 'event_date' => (string) $sale->event_date]],
             '_flash' => ['new' => [], 'old' => ['cart_purchased']],
-            PaymentGatewayDriver::LANDED_SESSION => [$sale->id => now()->getTimestamp()],
+            PaymentReturns::LANDED_SESSION => [$sale->id => now()->getTimestamp()],
         ]);
     }
 

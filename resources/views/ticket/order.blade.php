@@ -5,7 +5,7 @@
     // how long and where to ask; without it the page said nothing and each ticket said NOT PAID.
     $waitingLeg = $sales->first(fn ($sale) => $sale->status === 'unpaid' && ! $sale->event->is_cancelled
         && payment_gateways()->awaitsConfirmation($sale->payment_method, $sale)
-        && \App\Services\Payments\PaymentGatewayDriver::landedSecondsLeft($sale) > 0);
+        && \App\Http\Sessions\PaymentReturns::landedSecondsLeft($sale) > 0);
 @endphp
 <x-app-layout :title="__('messages.your_tickets') . ($themeRole ? ' | ' . $themeRole->translatedName() : '')">
 
@@ -50,7 +50,7 @@
           <div class="gk-tk-body-rows">
             @if ($waitingLeg)
               <div class="gk-note" data-ticket-state="confirming" role="status"
-                data-confirming="{{ \App\Services\Payments\PaymentGatewayDriver::landedSecondsLeft($waitingLeg) }}"
+                data-confirming="{{ \App\Http\Sessions\PaymentReturns::landedSecondsLeft($waitingLeg) }}"
                 data-status-url="{{ route_path('ticket.status', ['event_id' => \App\Utils\UrlUtils::encodeId($waitingLeg->event_id), 'secret' => $waitingLeg->secret]) }}">
                 @include('ticket.partials.icon', ['icon' => 'clock'])
                 <div><strong>{{ __('messages.ticket_confirming_payment') }}</strong><br>{{ __('messages.ticket_confirming_payment_hint') }}</div>

@@ -16,17 +16,17 @@
     // Will this code be accepted at the door.
     $valid = $sale->status === 'paid' && ! $planOnHold && ! $eventCancelled;
 
-    // Arriving from a checkout: redirectToPurchaseLanding() flashes the legs that were bought.
+    // Arriving from a checkout: PaymentReturns::flashBought() flashes the legs that were bought.
     $fresh = collect(session('cart_purchased', []))
         ->contains(fn ($leg) => ($leg['event_id'] ?? null) === \App\Utils\UrlUtils::encodeId($event->id));
     // Back from a payment provider before its confirmation has reached us. Not "unpaid": the
     // buyer has just paid, and a NOT PAID stamp across their code is the last thing to show them.
-    // Read from the session's own note of the landing (PaymentGatewayDriver::markLanded()), so a
+    // Read from the session's own note of the landing (PaymentReturns::markLanded()), so a
     // reload, or this ticket opened from the order page of a several-event checkout, says the
     // same. The page asks where the sale stands until those seconds run out (the script at the
     // foot) and then shows whatever is true.
     $confirmingFor = ($isUnpaid && ! $event->is_cancelled && payment_gateways()->awaitsConfirmation($sale->payment_method, $sale))
-        ? \App\Services\Payments\PaymentGatewayDriver::landedSecondsLeft($sale)
+        ? \App\Http\Sessions\PaymentReturns::landedSecondsLeft($sale)
         : 0;
     $confirming = $confirmingFor > 0;
     // Inside an organizer's frame the event page refuses to be framed without embed=true, so a

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Sessions\PaymentReturns;
 use App\Jobs\SendQueuedEmail;
 use App\Mail\AppointmentPaymentDue;
 use App\Mail\AppointmentPending;
@@ -12,7 +13,6 @@ use App\Models\Sale;
 use App\Models\User;
 use App\Services\Analytics\GuestFunnel;
 use App\Services\Appointments\AppointmentService;
-use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Support\GuestVisits;
 use App\Utils\MoneyUtils;
@@ -320,7 +320,7 @@ class AppointmentGatewayPaymentTest extends TestCase
         // its own clock.
         $this->assertSame('unpaid', $sale->fresh()->status);
         $this->assertFalse((bool) Event::find($sale->event_id)->is_cancelled);
-        $this->assertFalse(PaymentGatewayDriver::hasLanded($sale), 'backing out is not a landing');
+        $this->assertFalse(PaymentReturns::hasLanded($sale), 'backing out is not a landing');
 
         $this->get($manage.'?payment=cancelled')->assertOk()
             ->assertSee(__('messages.payment_cancelled_not_charged'))
@@ -440,7 +440,7 @@ class AppointmentGatewayPaymentTest extends TestCase
         // and a second payment would settle as already_paid with nobody told, so the guest who came
         // back from paying is still not asked to pay - nor offered Cancel, which would leave the
         // money with no booking.
-        $this->travel(PaymentGatewayDriver::LANDED_SECONDS + 1)->seconds();
+        $this->travel(PaymentReturns::LANDED_SECONDS + 1)->seconds();
 
         $this->get($manage)->assertOk()
             ->assertSee(__('messages.ticket_confirming_payment'))
@@ -472,7 +472,7 @@ class AppointmentGatewayPaymentTest extends TestCase
         ]);
 
         $this->get($returnFor($sale))->assertRedirect($manage.'?new=1');
-        $this->travel(PaymentGatewayDriver::LANDED_SECONDS + 1)->seconds();
+        $this->travel(PaymentReturns::LANDED_SECONDS + 1)->seconds();
 
         // A second booking, paid from the same browser.
         $from = Carbon::now('America/New_York')->addDay()->format('Y-m-d');
@@ -563,7 +563,7 @@ class AppointmentGatewayPaymentTest extends TestCase
 
         // Past the confirming window, and on a type that also waits for approval: neither a second
         // payment nor a Cancel that would leave PayPal's money with no booking.
-        $this->travel(PaymentGatewayDriver::LANDED_SECONDS + 1)->seconds();
+        $this->travel(PaymentReturns::LANDED_SECONDS + 1)->seconds();
         $this->get($manage)->assertOk()
             ->assertSee(__('messages.appointments_payment_in_review', ['schedule' => $this->role->name]))
             ->assertDontSee(__('messages.appointments_request_sent'))

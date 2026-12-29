@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Sale;
 use App\Services\Payments\PaymentGatewayManager;
+use App\Support\PaymentDoor;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -59,6 +60,6 @@ class PaymentWebhookController extends Controller
             }
         }
 
-        return $driver->handleWebhook($request, $sale);
+        return PaymentDoor::answer($driver->handleWebhook(PaymentDoor::notice($request), $sale));
     }
 }

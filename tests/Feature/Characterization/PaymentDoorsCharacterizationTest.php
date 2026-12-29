@@ -6,6 +6,8 @@ use App\Models\Sale;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -663,10 +665,30 @@ class PaymentDoorsCharacterizationTest extends TestCase
     public function test_an_itn_from_an_address_payfast_is_not_known_by_settles_all_the_same(): void
     {
         $this->bought('payfast');
+        $noted = [];
+        Event::listen(MessageLogged::class, function (MessageLogged $log) use (&$noted) {
+            $noted[] = $log->context['ip'] ?? null;
+        });
         $seen = $this->seen($this->payfastCalls($this->itn(), server: ['REMOTE_ADDR' => '203.0.113.9']));
+        $this->assertContains('203.0.113.9', $noted);
 
         // The address is written down and decides nothing: behind a proxy it is the proxy's.
         $this->assertSeen($this->acknowledged(['sale' => ['paid', '2579', 150.0], 'audit' => ['sale.paid unpaid>paid payfast:E'], 'asked' => ['POST /eng/query/validate']]), $seen);
+    }
+
+    public function test_an_itn_from_an_address_the_config_names_is_not_noted(): void
+    {
+        config(['payments.payfast.itn_hosts' => ['203.0.113.9']]);
+        $this->bought('payfast');
+        $noted = [];
+        Event::listen(MessageLogged::class, function (MessageLogged $log) use (&$noted) {
+            $noted[] = $log->context['ip'] ?? null;
+        });
+        $this->payfastCalls($this->itn(), server: ['REMOTE_ADDR' => '203.0.113.9'])->assertNoContent();
+        $this->assertSame([], array_filter($noted));
+
+        $this->payfastCalls($this->itn(), server: ['REMOTE_ADDR' => '203.0.113.10'])->assertNoContent();
+        $this->assertSame(['203.0.113.10'], array_values(array_filter($noted)));
     }
 
     /** @return array<string, array{0: \Closure, 1: ?string, 2?: array}> */

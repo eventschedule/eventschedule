@@ -6,12 +6,13 @@ use App\Models\Sale;
 use App\Models\User;
 use App\Services\Payments\CheckoutContext;
 use App\Services\Payments\CredentialField;
+use App\Services\Payments\NextPage;
 use App\Services\Payments\Payfast\PayfastClient;
 use App\Services\Payments\Payfast\PayfastSignature;
 use App\Services\Payments\PaymentGatewayDriver;
+use App\Services\Payments\WebhookNotice;
 use App\Services\Ticketing\SaleSettlementService;
 use App\Utils\UrlUtils;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -237,7 +238,7 @@ class PayfastGateway extends PaymentGatewayDriver
         ];
     }
 
-    public function credentialRules(): array
+    public function credentialRules(?User $owner): array
     {
         return [
             // Digits only: real Payfast merchant ids are numeric, and the id is echoed into the
@@ -253,8 +254,8 @@ class PayfastGateway extends PaymentGatewayDriver
             // The passphrase in particular: Payfast treats it as optional, we do not. Without one the
             // ITN signature is a plain MD5 of the payload that anyone can reproduce, so the check
             // meant to prove a notification came from Payfast would prove nothing.
-            'payfast_merchant_key' => [$this->requiredUnlessStored('payfast_merchant_key'), 'string', 'max:64'],
-            'payfast_passphrase' => [$this->requiredUnlessStored('payfast_passphrase'), 'string', 'max:100'],
+            'payfast_merchant_key' => [$this->requiredUnlessStored('payfast_merchant_key', $owner), 'string', 'max:64'],
+            'payfast_passphrase' => [$this->requiredUnlessStored('payfast_passphrase', $owner), 'string', 'max:100'],
             'payfast_sandbox' => ['nullable', 'boolean'],
             'payfast_payment_types' => ['nullable', 'array'],
             // nullable: the form posts a blank sentinel entry so that unticking every box still
@@ -284,7 +285,7 @@ class PayfastGateway extends PaymentGatewayDriver
      * A rendered page rather than a redirect because Payfast's Custom integration takes a POST. This
      * is why startCheckout() returns a Response.
      */
-    public function startCheckout(CheckoutContext $context): Response
+    public function startCheckout(CheckoutContext $context): NextPage|Response
     {
         $owner = $context->owner();
         $sale = $context->sale;
@@ -307,7 +308,7 @@ class PayfastGateway extends PaymentGatewayDriver
             // ReleaseTickets only sweeps events that opted in, and every retry burns more.
             $this->releaseAbandonedSale($sale, 'payfast_unconfigured');
 
-            return $this->redirectToPurchaseLanding($sale, $event, $context->isEmbed);
+            return $this->purchaseLanding($sale, $event, $context->isEmbed);
         }
 
         // Refuse anything Payfast cannot actually take, BEFORE the buyer is posted anywhere.
@@ -397,7 +398,7 @@ class PayfastGateway extends PaymentGatewayDriver
      * Always answers 200 once the request is judged genuine, including for a duplicate: Payfast
      * retries anything else, and re-delivering a payment we have already booked achieves nothing.
      */
-    public function handleWebhook(Request $request, ?Sale $sale): Response
+    public function handleWebhook(WebhookNotice $notice, ?Sale $sale): Response
     {
         if (! $sale) {
             return response('missing sale', 400);
@@ -417,7 +418,7 @@ class PayfastGateway extends PaymentGatewayDriver
             return response('not configured', 400);
         }
 
-        $rawBody = $request->getContent();
+        $rawBody = $notice->body;
         $payload = PayfastSignature::parseItn($rawBody);
 
         // Guards against a Payfast account other than one of this owner's settling this sale. Cheap,
@@ -475,14 +476,14 @@ class PayfastGateway extends PaymentGatewayDriver
             // an operator anything (the advisory check below runs only on success).
             Log::warning('Payfast did not confirm the ITN payload', [
                 'sale_id' => $sale->id,
-                'ip' => $request->ip(),
+                'ip' => $notice->ip,
             ]);
 
             return response('not confirmed', 400);
         }
 
         // Advisory, NOT a gate - and deliberately AFTER the confirmation, because it costs DNS
-        // lookups and gates nothing. $request->ip() is only the buyer-facing address when Laravel
+        // lookups and gates nothing. $notice->ip is only the caller's own address when Laravel
         // trusts the upstream proxy, and config/trustedproxy.php trusts none unless IS_NEXUS is set -
         // so on a selfhost install behind Cloudflare, a host-level proxy or Docker this is the
         // proxy's address and would never match. Rejecting on it meant every Payfast payment on
@@ -492,10 +493,10 @@ class PayfastGateway extends PaymentGatewayDriver
         // and is entirely subsumed by confirmsPayment() above: nobody can make Payfast confirm a
         // payment that did not happen, from any address. It is also a moving target - Payfast has
         // added sending addresses that broke merchants relying on the published host list.
-        if (! $client->isValidSourceIp($request->ip())) {
+        if (! $client->isValidSourceIp($notice->ip)) {
             Log::warning('Payfast ITN from an unrecognised source address - continuing, see confirmsPayment', [
                 'sale_id' => $sale->id,
-                'ip' => $request->ip(),
+                'ip' => $notice->ip,
             ]);
         }
 

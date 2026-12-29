@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Http\Sessions\PaymentReturns;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
-use App\Services\Payments\PaymentGatewayDriver;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -76,12 +76,12 @@ class CancelledPaymentReturnTest extends TestCase
     {
         foreach (['the card checkout' => 'stripe', 'a payment link' => 'payment_url', 'a gateway driver' => 'cash'] as $name => $method) {
             $sale = $this->unpaidSale($method);
-            session()->forget(PaymentGatewayDriver::CANCELLED_FLASH);
+            session()->forget(PaymentReturns::CANCELLED_FLASH);
 
             $this->get($this->cancelUrls($sale)[$name])->assertRedirect();
 
             $this->assertSame('expired', $sale->fresh()->status, $name);
-            $flash = session(PaymentGatewayDriver::CANCELLED_FLASH);
+            $flash = session(PaymentReturns::CANCELLED_FLASH);
             $this->assertSame(UrlUtils::encodeId($this->event->id), $flash['event_id'] ?? null, $name.' says which event the payment was for');
             // A payment on the organizer's own page: the order was not placed, the money is not ours to vouch for.
             $this->assertSame($name === 'a payment link', $flash['charge_unknown'], $name);
@@ -100,7 +100,7 @@ class CancelledPaymentReturnTest extends TestCase
             $this->get($this->cancelUrls($sale)[$name])->assertRedirect();
 
             $this->assertSame('paid', $sale->fresh()->status, $name);
-            $this->assertNull(session(PaymentGatewayDriver::CANCELLED_FLASH), $name);
+            $this->assertNull(session(PaymentReturns::CANCELLED_FLASH), $name);
         }
     }
 
@@ -187,8 +187,8 @@ class CancelledPaymentReturnTest extends TestCase
     private function flashCancelled(Event $event, bool $chargeUnknown = false): static
     {
         return $this->withSession([
-            PaymentGatewayDriver::CANCELLED_FLASH => ['event_id' => UrlUtils::encodeId($event->id), 'charge_unknown' => $chargeUnknown],
-            '_flash' => ['new' => [], 'old' => [PaymentGatewayDriver::CANCELLED_FLASH]],
+            PaymentReturns::CANCELLED_FLASH => ['event_id' => UrlUtils::encodeId($event->id), 'charge_unknown' => $chargeUnknown],
+            '_flash' => ['new' => [], 'old' => [PaymentReturns::CANCELLED_FLASH]],
         ]);
     }
 }

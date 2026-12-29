@@ -7,6 +7,7 @@ use App\Actions\Ticketing\Rsvp;
 use App\Actions\Ticketing\RsvpInput;
 use App\Http\Requests\TicketCheckoutRequest;
 use App\Http\Sessions\EventPasswords;
+use App\Http\Sessions\PaymentReturns;
 use App\Http\Sessions\PromoterTrails;
 use App\Models\Event;
 use App\Models\Role;
@@ -20,7 +21,7 @@ use App\Services\Analytics\GuestFunnel;
 use App\Services\Outbound\WebhookService;
 use App\Services\Payments\CheckoutContext;
 use App\Services\Payments\Gateways\PaymentUrlGateway;
-use App\Services\Payments\PaymentGatewayDriver;
+use App\Services\Payments\NextPage;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Ticketing\Checkout\LegGate;
 use App\Services\Ticketing\CheckOutRefused;
@@ -30,6 +31,7 @@ use App\Services\Ticketing\PromoterLinks;
 use App\Services\Ticketing\SaleSettlementService;
 use App\Support\GuestLanguage;
 use App\Support\GuestVisits;
+use App\Support\PaymentDoor;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\TurnstileUtils;
@@ -105,7 +107,7 @@ class TicketCheckoutController extends Controller
         $isEmbed = $request->boolean('embed');
 
         if ($outcome->settled) {
-            return $this->redirectToPurchaseLanding($sale, $event, $isEmbed);
+            return PaymentDoor::show(NextPage::landing($sale, $event, $isEmbed));
         } else {
             // Installment plan, created HERE rather than inside the pricing transaction above.
             // A gift card can zero an order, in which case the branch above marks the sale paid
@@ -145,7 +147,7 @@ class TicketCheckoutController extends Controller
             $gateway = payment_gateways()->get($event->payment_method)
                 ?? payment_gateways()->get('cash');
 
-            return $gateway->startCheckout(new CheckoutContext($sale, $event, $subdomain, $isEmbed));
+            return PaymentDoor::show($gateway->startCheckout(new CheckoutContext($sale, $event, $subdomain, $isEmbed)));
         }
     }
 
@@ -285,7 +287,7 @@ class TicketCheckoutController extends Controller
 
         GuestFunnel::count('checkout_start', GuestVisits::of($request), $subdomain);
 
-        return $this->redirectToPurchaseLanding($sale, $event, $request->boolean('embed'));
+        return PaymentDoor::show(NextPage::landing($sale, $event, $request->boolean('embed')));
     }
 
     /**
@@ -360,50 +362,6 @@ class TicketCheckoutController extends Controller
         );
     }
 
-    /**
-     * Where a buyer lands after a purchase: the order page when the checkout covered several
-     * events, that leg's own ticket otherwise.
-     *
-     * Every leg keeps its own ticket page and its own scannable QR, so the order page is the only
-     * surface that says the other legs exist at all. Dropping a multi-event buyer on one ticket
-     * hides the rest of what they just paid for - which is why every post-purchase redirect goes
-     * through here rather than building a ticket.view URL by hand.
-     */
-    private function purchaseLandingUrl($sale, $event, bool $isEmbed = false): string
-    {
-        $url = $sale->isOrderPrimary()
-            ? route('ticket.order', ['order_id' => UrlUtils::encodeId($sale->id), 'secret' => $sale->secret])
-            : route('ticket.view', ['event_id' => UrlUtils::encodeId($event->id), 'secret' => $sale->secret]);
-
-        return $isEmbed ? $url.'?embed=true' : $url;
-    }
-
-    /**
-     * Redirect to the purchase landing page, telling the guest cart what was just bought.
-     *
-     * The cart lives in localStorage and is rendered only by the guest layout; both landing pages
-     * go through x-app-layout, so the widget is not there to empty itself. Left alone, the cart
-     * still holds the completed purchase on the buyer's next visit to the schedule, with a live
-     * CHECKOUT button that would charge them for it a second time.
-     *
-     * Flashed rather than cleared unconditionally on the ticket page: a ticket link is permanent
-     * and gets opened long after the fact, and re-opening an old ticket must not silently empty a
-     * cart the buyer has since refilled.
-     */
-    private function redirectToPurchaseLanding($sale, $event, bool $isEmbed = false)
-    {
-        GuestFunnel::countCheckoutDone(GuestVisits::of(request()), $sale);
-        PaymentGatewayDriver::markLanded($sale);
-
-        session()->flash('cart_purchased', $sale->orderLegs()->map(fn ($leg) => [
-            'subdomain' => $leg->subdomain,
-            'event_id' => UrlUtils::encodeId($leg->event_id),
-            'event_date' => (string) $leg->event_date,
-        ])->values()->all());
-
-        return redirect($this->purchaseLandingUrl($sale, $event, $isEmbed));
-    }
-
     public function success($subdomain, $sale_id)
     {
         $sale = Sale::findOrFail(UrlUtils::decodeId($sale_id));
@@ -476,7 +434,7 @@ class TicketCheckoutController extends Controller
         // $subdomain route parameter, which nothing validates; a real buyer still gets the ticket
         // link by email, and the webhook settles the sale either way. GHSA-fc2p-5626-5rf4.
         if ($verified) {
-            return $this->redirectToPurchaseLanding($sale, $event, request()->boolean('embed'));
+            return PaymentDoor::show(NextPage::landing($sale, $event, request()->boolean('embed')));
         }
 
         return redirect($event ? $sale->getEventUrl() : '/');
@@ -507,7 +465,7 @@ class TicketCheckoutController extends Controller
             AuditService::log(AuditService::SALE_EXPIRED, $sale->user_id, 'Sale', $sale->id,
                 ['status' => 'unpaid'], ['status' => 'expired'], 'guest_abandon:event_id:'.$sale->event_id);
 
-            PaymentGatewayDriver::flashCancelled($sale);
+            PaymentReturns::flashCancelled($sale);
         }
 
         $event = $sale->event;
@@ -518,7 +476,7 @@ class TicketCheckoutController extends Controller
         // and show-guest falls through to Add to Calendar - so the anchor param is inert rather
         // than broken. No session('error'): show-guest reads that only as a data-show-initial
         // flag and never displays it, and on an RSVP-enabled event it force-opens the RSVP form
-        // with no explanation. What the page does read is PaymentGatewayDriver::flashCancelled(),
+        // with no explanation. What the page does read is PaymentReturns::flashCancelled(),
         // set above: it restores the form and says the payment was cancelled.
         return redirect($cancelRedirectUrl);
     }
@@ -602,7 +560,7 @@ class TicketCheckoutController extends Controller
 
             // The payment page is the organizer's own: the order was not placed, and whether
             // money moved there is not ours to say.
-            PaymentGatewayDriver::flashCancelled($sale, chargeUnknown: true);
+            PaymentReturns::flashCancelled($sale, chargeUnknown: true);
         }
 
         $cancelUrl = $event->getGuestUrl($sale->subdomain, $sale->event_date).'?tickets=true';
@@ -612,7 +570,7 @@ class TicketCheckoutController extends Controller
         // and show-guest falls through to Add to Calendar - so the anchor param is inert rather
         // than broken. No session('error'): show-guest reads that only as a data-show-initial
         // flag and never displays it, and on an RSVP-enabled event it force-opens the RSVP form
-        // with no explanation. What the page does read is PaymentGatewayDriver::flashCancelled(),
+        // with no explanation. What the page does read is PaymentReturns::flashCancelled(),
         // set above: it restores the form and says the payment was cancelled.
         return redirect($cancelUrl);
     }
