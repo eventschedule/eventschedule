@@ -585,6 +585,17 @@ abstract class PaymentGatewayDriver
     // ---------------------------------------------------------------- checkout
 
     /**
+     * Whether there is anywhere to send a buyer who owes this owner money. Asked by the CheckOut
+     * Action before the order is committed, so an order nobody could ever pay is never written. Only
+     * for what a driver knows for certain without calling anybody; what it learns from a provider is
+     * refuseCheckout()'s, which gives the seats back.
+     */
+    public function canSendToPay(?User $owner): bool
+    {
+        return true;
+    }
+
+    /**
      * Send the buyer to pay.
      *
      * Says where the buyer goes next (NextPage) and leaves the going to the door. Not simply an

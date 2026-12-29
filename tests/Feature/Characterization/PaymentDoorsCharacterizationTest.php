@@ -2,12 +2,17 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Models\AuditLog;
+use App\Models\Event as EventModel;
 use App\Models\Sale;
+use App\Services\Payments\CheckoutContext;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -218,13 +223,44 @@ class PaymentDoorsCharacterizationTest extends TestCase
         ], $this->seen($response));
     }
 
-    /** As it is, not as it should be: the owner took their link away and an event still names it. */
-    public function test_a_payment_link_taken_away_since_fails_the_checkout(): void
+    /** The owner took their link away and an event still names it: nobody can be sent anywhere, so nothing is written. */
+    public function test_a_payment_link_taken_away_since_refuses_the_order_before_it_is_written(): void
     {
         $this->owner->forceFill(['payment_url' => null])->save();
-        $response = $this->buy('payment_url');
+        $response = $this->sendOrder('payment_url');
+        $event = EventModel::latest('id')->firstOrFail();
 
-        $this->assertSame([500, 'unpaid', 2], [$response->getStatusCode(), $this->sale->status, $this->sale->saleTickets()->first()->ticket->soldCountFor((string) $this->sale->event_date)]);
+        $response->assertRedirect($event->getGuestUrl($this->role->subdomain).'?tickets=true')
+            ->assertSessionHas('error', __('messages.tickets_not_available'))
+            ->assertSessionHasInput('email', 'door-buyer@gmail.com');
+        $this->assertSame([0, 0, 0], [Sale::count(), AuditLog::where('model_type', 'Sale')->count(), $event->tickets()->first()->soldCountFor((string) Carbon::parse($event->starts_at)->format('Y-m-d'))]);
+        $this->assertSame([], Exceptions::reported());
+
+        // Nothing to pay, so nowhere to be sent: a free order needs no link.
+        $this->sendOrder('payment_url', price: 0)->assertRedirect();
+        $this->assertSame(['paid'], Sale::pluck('status')->all());
+    }
+
+    /** Asked again as the payment starts: the link can go between the two, and a booking is never given up for it. */
+    public function test_a_payment_link_gone_as_the_payment_starts_frees_the_seats_and_keeps_a_booking(): void
+    {
+        $start = function () {
+            $this->owner->forceFill(['payment_url' => null])->save();
+            $sale = $this->sale->fresh();
+
+            return payment_gateways()->get('payment_url')->startCheckout(new CheckoutContext($sale, $sale->event, $sale->subdomain));
+        };
+
+        $this->bought('payment_url');
+        $next = $start();
+        $this->assertSame([null, ['error' => __('messages.tickets_not_available')]], [$next->url, $next->flash]);
+        $this->assertSame(['expired', 0], [$this->sale->fresh()->status, $this->sale->saleTickets()->first()->ticket->soldCountFor((string) $this->sale->event_date)]);
+        $this->assertSame('payment_url_unconfigured:event_id:'.$this->sale->event_id, AuditLog::where('model_type', 'Sale')->latest('id')->value('metadata'));
+
+        $this->owner->forceFill(['payment_url' => self::PAYMENT_URL])->save();
+        $this->booked('payment_url');
+        $next = $start();
+        $this->assertSame([$this->bookingPage(), 'unpaid'], [$next->url, $this->sale->fresh()->status]);
     }
 
     // ------------------------------------------------------------------ return

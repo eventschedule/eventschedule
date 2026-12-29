@@ -338,6 +338,7 @@ class GiftCardRedemptionTest extends TestCase
         $role = $this->createRole($owner);
         // Non-cash so the 48h auto-release applies (cash orders are settled manually - see the
         // dedicated cash test below).
+        $owner->forceFill(['payment_url' => 'https://pay.example.org/organizer', 'payment_secret' => 'test-payment-secret'])->save();
         $event = $this->ticketedEvent($role, ['individual_tickets' => true, 'payment_method' => 'payment_url']);
         $free = $this->createTicket($event, ['price' => 0, 'quantity' => 50]);
         $paid = $this->createTicket($event, ['price' => 30, 'quantity' => 50]);
@@ -379,6 +380,7 @@ class GiftCardRedemptionTest extends TestCase
         // second cron run is idempotent (no re-restore).
         $owner = $this->createOwner();
         $role = $this->createRole($owner);
+        $owner->forceFill(['payment_url' => 'https://pay.example.org/organizer', 'payment_secret' => 'test-payment-secret'])->save();
         $event = $this->ticketedEvent($role, ['individual_tickets' => true, 'payment_method' => 'payment_url']);
         $ticket = $this->createTicket($event, ['price' => 30, 'quantity' => 50]);
         $card = $this->giftCard($role, ['amount' => 40, 'remaining_amount' => 40]);

@@ -158,15 +158,24 @@ trait SeesPaymentDoors
     /** Two tickets at 75 through the event's own checkout, so the rows are shaped as production shapes them. */
     private function buy(string $method, array $event = [], array $input = []): TestResponse
     {
+        $response = $this->sendOrder($method, $event, $input);
+        $this->sale = Sale::where('subdomain', $this->role->subdomain)->latest('id')->firstOrFail();
+
+        return $response;
+    }
+
+    /** buy(), for an order that may not have become a sale. */
+    private function sendOrder(string $method, array $event = [], array $input = [], float $price = 75): TestResponse
+    {
         $made = $this->createEvent($this->role, $event + [
             'name' => 'Door Night',
             'tickets_enabled' => true,
             'payment_method' => $method,
             'ticket_currency_code' => self::currencyOf($method),
         ]);
-        $ticket = $this->createTicket($made, ['type' => 'General', 'price' => 75, 'quantity' => 50]);
+        $ticket = $this->createTicket($made, ['type' => 'General', 'price' => $price, 'quantity' => 50]);
 
-        $response = $this
+        return $this
             ->from($made->getGuestUrl($this->role->subdomain).'?tickets=true')
             ->post(route('event.checkout', ['subdomain' => $this->role->subdomain]), $input + [
                 'event_id' => UrlUtils::encodeId($made->id),
@@ -175,10 +184,6 @@ trait SeesPaymentDoors
                 'email' => 'door-buyer@gmail.com',
                 'tickets' => [UrlUtils::encodeId($ticket->id) => 2],
             ]);
-
-        $this->sale = Sale::where('event_id', $made->id)->latest('id')->firstOrFail();
-
-        return $response;
     }
 
     /** A sale waiting for its payment, with the session as a buyer's who has been away at the provider. */
