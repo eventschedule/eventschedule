@@ -187,7 +187,8 @@ class GoogleCalendarDoorsCharacterizationTest extends TestCase
     public function test_a_copy_google_will_not_give_up_is_still_remembered(): void
     {
         $this->mapped();
-        $this->google(fn ($mock) => $mock->shouldReceive('deleteEvent')->once()->andThrow(new \RuntimeException('down')));
+        // How the service says no: it answers false, and throws nothing.
+        $this->google(fn ($mock) => $mock->shouldReceive('deleteEvent')->once()->andReturn(false));
         $this->validToken = false;
         $this->actingAs($this->owner)->deleteJson($this->event('google.calendar.unsync_event'))->assertStatus(401);
 

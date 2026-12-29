@@ -12,6 +12,8 @@ use App\Services\Schedules\ScheduleCalendars;
 /**
  * Taking an event off a person's Outlook calendar, if it was ever put there. False when Outlook no
  * longer takes their token, and the copy is still there.
+ *
+ * @throws \RuntimeException when Outlook would not take it off; it is still remembered, to be tried again
  */
 final class RemoveEventFromOutlook
 {
@@ -31,7 +33,10 @@ final class RemoveEventFromOutlook
             }
 
             $calendarId = $sync->microsoft_calendar_id ?: (new ScheduleCalendars($role))->getMicrosoftCalendarId();
-            $this->microsoftCalendarService->deleteEvent($sync->microsoft_event_id, $calendarId, $role->id);
+            if (! $this->microsoftCalendarService->deleteEvent($sync->microsoft_event_id, $calendarId, $role->id)) {
+                // The service says no by answering false. Forgotten here, the copy could never be taken off.
+                throw new \RuntimeException('Outlook did not take the event off the calendar.');
+            }
             $sync->delete();
         }
 

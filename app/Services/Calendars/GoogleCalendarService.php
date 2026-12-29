@@ -487,6 +487,11 @@ class GoogleCalendarService
             return true;
 
         } catch (\Exception $e) {
+            // Taken off there already (by hand, or by an earlier try): what was asked for is so.
+            if ($e instanceof \Google\Service\Exception && in_array($e->getCode(), [404, 410], true)) {
+                return true;
+            }
+
             Log::error('Failed to delete Google Calendar event', [
                 'google_event_id' => $googleEventId,
                 'error' => $e->getMessage(),

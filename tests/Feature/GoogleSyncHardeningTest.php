@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
 use App\Services\Calendars\GoogleCalendarService;
+use Google\Service\Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -276,5 +277,16 @@ class GoogleSyncHardeningTest extends TestCase
             'X-Goog-Resource-ID' => 'res-1',
             'X-Goog-Resource-State' => 'exists',
         ])->assertOk();
+    }
+
+    /** Deleting what is not there any more is done, not refused: the record of it may go. */
+    public function test_an_event_already_gone_from_google_counts_as_deleted(): void
+    {
+        $service = Mockery::mock(GoogleCalendarService::class, [])->makePartial();
+        $events = Mockery::mock();
+        $events->shouldReceive('delete')->times(4)->andReturnUsing(fn ($calendar, $id) => $id === 'there' ? null : throw new Exception('no', (int) $id));
+        (new \ReflectionProperty(GoogleCalendarService::class, 'calendarService'))->setValue($service, (object) ['events' => $events]);
+
+        $this->assertSame([true, true, true, false], array_map(fn ($id) => $service->deleteEvent($id, 'cal-owner'), ['there', '404', '410', '403']));
     }
 }
