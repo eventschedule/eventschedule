@@ -2,12 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Participants\AddBookingItem;
+use App\Actions\Participants\ClearBookingDetails;
+use App\Actions\Participants\HideParticipant;
+use App\Actions\Participants\RemoveBookingItem;
+use App\Actions\Participants\SaveBookingDetails;
+use App\Actions\Participants\UpdateBookingItem;
 use App\Models\Event;
 use App\Models\ParticipantBooking;
 use App\Models\ParticipantBookingContact;
 use App\Models\ParticipantBookingItem;
 use App\Models\Role;
-use App\Services\Admin\AuditService;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Participants\ParticipantDirectory;
 use App\Services\Participants\ParticipantFiles;
@@ -221,7 +226,7 @@ class ParticipantBookingController extends Controller
     }
 
     /** The text of booking details: contacts, notes, promo text. */
-    public function save(Request $request, string $subdomain, string $by, string $ref)
+    public function save(Request $request, SaveBookingDetails $saveBookingDetails, string $subdomain, string $by, string $ref)
     {
         [$role, $editor, $participant, $booking] = $this->resolve($request, $subdomain, $by, $ref);
         abort_unless($editor, 403);
@@ -250,42 +255,11 @@ class ParticipantBookingController extends Controller
         ]);
 
         try {
-            DB::transaction(function () use ($role, $participant, &$booking, $data, $request) {
-                if (! $booking) {
-                    // A participant on the list with no booking yet: made now, with what was
-                    // posted (the suggested first contact was on the page, and is in the post).
-                    $booking = ParticipantBooking::where('role_id', $role->id)->where('participant_id', $participant->id)->lockForUpdate()->first();
-                    if (! $booking) {
-                        $booking = new ParticipantBooking;
-                        $booking->role_id = $role->id;
-                        $booking->participant_id = $participant->id;
-                    }
-                }
-
-                if ($participant) {
-                    $booking->name = mb_substr((string) $participant->name, 0, 255);
-                }
-                $booking->promo_text = $this->text($data['promo_text'] ?? null);
-                $booking->notes = $this->text($data['notes'] ?? null);
-                $booking->save();
-
-                // The contacts are the list the page showed, as posted: absent is not empty, so
-                // only a post that says it carried them replaces them.
-                if ($request->boolean('contacts_submitted')) {
-                    $booking->contacts()->delete();
-                    $position = 0;
-                    foreach (array_values($data['contacts'] ?? []) as $row) {
-                        $values = array_map(fn ($v) => $this->text($v), array_intersect_key($row, array_flip(['label', 'name', 'organisation', 'email_address', 'phone', 'website'])));
-                        if (! array_filter($values)) {
-                            continue;
-                        }
-                        $contact = new ParticipantBookingContact($values);
-                        $contact->participant_booking_id = $booking->id;
-                        $contact->position = $position++;
-                        $contact->save();
-                    }
-                }
-            });
+            $booking = $saveBookingDetails->handle(
+                $role, $participant, $booking, $data['promo_text'] ?? null, $data['notes'] ?? null,
+                // Absent is not empty: only a post that says it carried the list replaces it.
+                $request->boolean('contacts_submitted') ? ($data['contacts'] ?? []) : null,
+            );
         } catch (QueryException $e) {
             report($e);
 
@@ -296,15 +270,13 @@ class ParticipantBookingController extends Controller
     }
 
     /** DELETE: clear booking details (their rows and their files). */
-    public function clear(Request $request, string $subdomain, string $by, string $ref)
+    public function clear(Request $request, ClearBookingDetails $clearBookingDetails, string $subdomain, string $by, string $ref)
     {
         [$role, $editor, $participant, $booking] = $this->resolve($request, $subdomain, $by, $ref);
         abort_unless($editor, 403);
 
         if ($booking) {
-            $name = $booking->name;
-            ParticipantBookings::forget($booking);
-            AuditService::log(AuditService::PARTICIPANT_BOOKING_CLEAR, $request->user()->id, 'Role', $role->id, null, null, $name);
+            $clearBookingDetails->handle($role, $booking, $request->user()->id);
         }
 
         // One with no participant is gone from the list; one on the schedule's events stays there.
@@ -318,18 +290,13 @@ class ParticipantBookingController extends Controller
     }
 
     /** POST .../hide, unhide, link, unlink. */
-    public function act(Request $request, string $subdomain, string $by, string $ref, string $action)
+    public function act(Request $request, HideParticipant $hideParticipant, string $subdomain, string $by, string $ref, string $action)
     {
         [$role, $editor, $participant, $booking] = $this->resolve($request, $subdomain, $by, $ref);
         abort_unless($editor, 403);
 
         if (in_array($action, ['hide', 'unhide'], true)) {
-            if (! $booking && $participant) {
-                // Hiding someone with no booking details makes the row that remembers it.
-                $booking = ParticipantBookings::forParticipant($role, $participant);
-            }
-            $booking->hidden_at = $action === 'hide' ? now() : null;
-            $booking->save();
+            $booking = $hideParticipant->handle($role, $participant, $booking, $action === 'hide');
 
             return $action === 'hide'
                 ? redirect()->route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'participants'])->with('message', __('messages.participant_booking_hidden'))
@@ -359,7 +326,7 @@ class ParticipantBookingController extends Controller
     }
 
     /** POST .../items: a link (every plan), or a file or a photo (Pro). JSON. */
-    public function addItem(Request $request, string $subdomain, string $by, string $ref): JsonResponse
+    public function addItem(Request $request, AddBookingItem $addBookingItem, string $subdomain, string $by, string $ref): JsonResponse
     {
         [$role, $editor, $participant, $booking] = $this->resolve($request, $subdomain, $by, $ref);
         if (! $editor) {
@@ -393,18 +360,9 @@ class ParticipantBookingController extends Controller
                 return $this->error(__('messages.participant_booking_link_invalid'), 422);
             }
 
-            $booking ??= ParticipantBookings::forParticipant($role, $participant);
-            $item = new ParticipantBookingItem([
-                'kind' => $kind,
-                'label' => $label,
-                'url' => $url,
-                'viewers_can_see' => false,
-                'position' => $count,
-            ]);
-            $item->participant_booking_id = $booking->id;
-            $item->save();
+            $item = $addBookingItem->link($role, $participant, $booking, $label, $url, $count);
 
-            return response()->json(['success' => true, 'item' => $this->itemPayload($role, $booking, $item, true)]);
+            return response()->json(['success' => true, 'item' => $this->itemPayload($role, $item->booking, $item, true)]);
         }
 
         if (is_demo_mode()) {
@@ -445,57 +403,22 @@ class ParticipantBookingController extends Controller
             return $this->error(__('messages.participant_booking_storage_full', ['size' => round($ceiling / 1048576).' MB']), 422);
         }
 
-        $stored = [];
         try {
-            $path = ParticipantFiles::store($file->getRealPath(), $extension);
-            $stored[] = $path;
-            $thumb = null;
-            $dimensions = null;
-            if (in_array($extension, ['jpg', 'png', 'webp'], true)) {
-                $dimensions = ParticipantFiles::dimensions($file->getRealPath());
-                $thumb = ParticipantFiles::thumbnail($file->getRealPath());
-                if ($thumb) {
-                    $stored[] = $thumb;
-                }
-            }
-
-            $booking ??= ParticipantBookings::forParticipant($role, $participant);
-            $item = new ParticipantBookingItem([
-                'kind' => $kind,
-                'label' => $kind === ParticipantBookingItem::KIND_PHOTO ? null : $label,
-                'viewers_can_see' => $kind === ParticipantBookingItem::KIND_PHOTO,
-                'path' => $path,
-                'thumb_path' => $thumb,
-                'original_name' => mb_substr($this->cleanName($file->getClientOriginalName(), $extension), 0, 255),
-                'mime' => ParticipantFiles::mimeFor($extension),
-                'size' => (int) $file->getSize(),
-                'width' => $dimensions[0] ?? null,
-                'height' => $dimensions[1] ?? null,
-                'position' => $count,
-            ]);
-            $item->participant_booking_id = $booking->id;
-            $item->save();
-        } catch (QueryException $e) {
-            report($e);
-            foreach ($stored as $orphan) {
-                ParticipantFiles::delete($orphan);
-            }
-
-            return $this->error(__('messages.participant_booking_upload_failed'), 500);
+            $item = $addBookingItem->file(
+                $role, $participant, $booking, $kind, $label, $file->getRealPath(), $extension,
+                $this->cleanName($file->getClientOriginalName(), $extension), (int) $file->getSize(), $count,
+            );
         } catch (\Throwable $e) {
             report($e);
-            foreach ($stored as $orphan) {
-                ParticipantFiles::delete($orphan);
-            }
 
             return $this->error(__('messages.participant_booking_upload_failed'), 500);
         }
 
-        return response()->json(['success' => true, 'item' => $this->itemPayload($role, $booking, $item, true)]);
+        return response()->json(['success' => true, 'item' => $this->itemPayload($role, $item->booking, $item, true)]);
     }
 
     /** POST .../items/{item}: its label and whether viewers may see it. JSON. */
-    public function updateItem(Request $request, string $subdomain, string $by, string $ref, string $item): JsonResponse
+    public function updateItem(Request $request, UpdateBookingItem $updateBookingItem, string $subdomain, string $by, string $ref, string $item): JsonResponse
     {
         [$role, $editor, , $booking] = $this->resolve($request, $subdomain, $by, $ref);
         if (! $editor) {
@@ -504,37 +427,25 @@ class ParticipantBookingController extends Controller
 
         $row = $this->itemOf($booking, $item);
 
-        if ($request->has('label') && ! $row->isPhoto()) {
-            $label = $this->text($request->input('label'));
-            if ($label === null || mb_strlen($label) > 100) {
-                return $this->error(__('messages.participant_booking_label_required'), 422);
-            }
-            $row->label = $label;
+        $label = $request->has('label') ? $this->text($request->input('label')) : null;
+        if ($request->has('label') && ! $row->isPhoto() && ($label === null || mb_strlen($label) > 100)) {
+            return $this->error(__('messages.participant_booking_label_required'), 422);
         }
-        if ($request->has('viewers_can_see') && ! $row->isPhoto()) {
-            $row->viewers_can_see = $request->boolean('viewers_can_see');
-        }
-        $row->save();
+
+        $updateBookingItem->handle($row, $label, $request->has('viewers_can_see') ? $request->boolean('viewers_can_see') : null);
 
         return response()->json(['success' => true, 'item' => $this->itemPayload($role, $booking, $row, true)]);
     }
 
     /** DELETE .../items/{item}. The bytes go after the row's delete commits. JSON. */
-    public function deleteItem(Request $request, string $subdomain, string $by, string $ref, string $item): JsonResponse
+    public function deleteItem(Request $request, RemoveBookingItem $removeBookingItem, string $subdomain, string $by, string $ref, string $item): JsonResponse
     {
         [$role, $editor, , $booking] = $this->resolve($request, $subdomain, $by, $ref);
         if (! $editor) {
             return $this->error(__('messages.not_authorized'), 403);
         }
 
-        $row = $this->itemOf($booking, $item);
-        $label = $row->label ?: $row->original_name;
-        $row->delete();
-        DB::afterCommit(fn () => ParticipantFiles::deleteItems([$row]));
-
-        if (! $row->isLink()) {
-            AuditService::log(AuditService::PARTICIPANT_FILE_REMOVE, $request->user()->id, 'Role', $role->id, null, null, $booking->name.': '.$label);
-        }
+        $removeBookingItem->handle($role, $this->itemOf($booking, $item), $request->user()->id);
 
         return response()->json(['success' => true]);
     }

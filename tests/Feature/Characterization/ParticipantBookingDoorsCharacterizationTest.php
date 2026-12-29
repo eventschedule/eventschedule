@@ -12,6 +12,7 @@ use App\Services\Participants\ParticipantFiles;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -189,5 +190,22 @@ class ParticipantBookingDoorsCharacterizationTest extends TestCase
 
         $this->assertSame(0, ParticipantBooking::count());
         $this->assertSame(0, ParticipantBookingContact::count());
+    }
+
+    /** Save pressed twice on somebody with no details yet: both are saved, into one booking. */
+    public function test_two_first_saves_at_once_are_both_kept_in_one_booking(): void
+    {
+        $other = false;
+        DB::listen(function ($query) use (&$other) {
+            if (! $other && str_ends_with($query->sql, 'for update')) {
+                $other = true;
+                ParticipantBookings::forParticipant($this->venue, $this->act)->update(['promo_text' => 'The first press']);
+            }
+        });
+
+        $this->post($this->url('save'), ['notes' => 'The second press'])->assertSessionHas('message', __('messages.participant_booking_saved'));
+
+        $this->assertTrue($other, 'nothing was locked');
+        $this->assertSame('The second press', $this->booking()->notes);
     }
 }

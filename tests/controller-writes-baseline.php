@@ -70,7 +70,6 @@ return [
     'app/Http/Controllers/NewsletterTemplateController.php' => 3,
     'app/Http/Controllers/NewsletterTrackingController.php' => 4,
     'app/Http/Controllers/NotificationEmailController.php' => 2,
-    'app/Http/Controllers/ParticipantBookingController.php' => 8,
     'app/Http/Controllers/ProfileController.php' => 5,
     'app/Http/Controllers/PromoterLinkController.php' => 4,
     'app/Http/Controllers/PushController.php' => 2,
