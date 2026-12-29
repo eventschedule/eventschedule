@@ -56,7 +56,8 @@ class GiftCardDoorsCharacterizationTest extends TestCase
 
         config([
             // Past the transport gate, so the card is queued (Queue::fake() keeps it there).
-            'mail.default' => 'smtp', 'app.hosted' => false,
+            // Hosted, where the usage of Stripe is counted; this owner has no account of their own there.
+            'mail.default' => 'smtp', 'app.hosted' => true,
             'services.stripe.webhook_secret' => null, 'services.stripe_platform.webhook_secret' => self::STRIPE_SECRET,
         ]);
         Http::preventStrayRequests();
@@ -69,6 +70,9 @@ class GiftCardDoorsCharacterizationTest extends TestCase
             'payment_url' => 'https://pay.example.org/organizer', 'payment_secret' => 'test-payment-secret',
         ])->save();
         $this->role = $this->createRole($this->owner);
+        // A hosted schedule sells cards only with a mail server of its own (ScheduleSelling).
+        $this->role->email_settings = ['host' => 'smtp.example.com', 'port' => 587, 'username' => 'user', 'password' => 'pass', 'from_address' => 'shows@example.com'];
+        $this->role->save();
         $this->role->users()->updateExistingPivot($this->owner->id, ['notification_settings' => json_encode(['new_sale' => true])]);
 
         DB::listen(function (QueryExecuted $query) {
@@ -84,8 +88,9 @@ class GiftCardDoorsCharacterizationTest extends TestCase
         $card = new GiftCard;
         $card->forceFill($attrs + [
             'role_id' => $this->role->id, 'code' => GiftCard::generateCode(), 'secret' => strtolower(Str::random(32)),
-            'amount' => 50, 'remaining_amount' => 50, 'currency_code' => 'USD', 'status' => 'unpaid', 'payment_method' => 'stripe',
-            // The invoice's id, kept when it was made; only Invoice Ninja looks a card up by it.
+            'amount' => 50, 'remaining_amount' => 50, 'currency_code' => 'USD', 'status' => 'unpaid',
+            // Invoice Ninja looks a card up by how it is paid and by its invoice's id; no other door asks either.
+            'payment_method' => 'invoiceninja',
             'transaction_reference' => 'inv-1', 'valid_days' => 30,
             'purchaser_name' => 'Alice Buyer', 'purchaser_email' => 'alice@cards.test', 'recipient_name' => 'Bob Recipient', 'recipient_email' => 'bob@cards.test',
         ])->save();
