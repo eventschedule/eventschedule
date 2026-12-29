@@ -309,6 +309,18 @@ class SaleStatusDoorsCharacterizationTest extends TestCase
         $this->assertSame([], $this->hooks(), 'a delete announces nothing');
     }
 
+    /** Money that did not match the price is with the provider all the same. */
+    public function test_deleting_a_booking_under_review_reminds_the_owner_of_the_money(): void
+    {
+        $emails = $this->spy(EmailService::class);
+        $sale = $this->sale(['status' => 'amount_mismatch', 'payment_amount' => 30, 'email' => 'a@gmail.com'], $this->appointmentEvent());
+
+        $this->web($sale, ['action' => 'delete'])->assertOk();
+
+        $emails->shouldHaveReceived('sendAppointmentGuestCancellation')->once();
+        $emails->shouldHaveReceived('sendAppointmentOwnerCancellation')->once()->with(Mockery::type(Sale::class), true);
+    }
+
     public function test_the_api_deletes_as_the_sales_page_does(): void
     {
         $sale = $this->sale(['status' => 'paid']);

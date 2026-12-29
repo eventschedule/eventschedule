@@ -170,6 +170,19 @@ class CancelBookingDoorsCharacterizationTest extends TestCase
         $this->assertSame([$this->guestMail($door)], $this->mails());
     }
 
+    /** Money that arrived and did not match the price: it was never counted, and it has to go back. */
+    #[DataProvider('ownerDoors')]
+    public function test_a_booking_whose_payment_is_under_review_is_asked_back(string $door): void
+    {
+        [$event, $sale] = $this->booking(['status' => 'amount_mismatch', 'transaction_reference' => 'pi_short']);
+
+        $this->cancel($door, $event, $sale)->assertRedirect()->assertSessionMissing('error');
+
+        $this->assertSame('cancelled', $sale->fresh()->status);
+        $this->assertSame([3, 100.0], $this->takings($event), 'a payment under review is not in the figures');
+        $this->assertSame([$this->guestMail($door), 'owner:cancelled:refund'], $this->mails());
+    }
+
     #[DataProvider('ownerDoors')]
     public function test_a_free_booking_leaves_the_count_and_asks_for_no_refund(string $door): void
     {

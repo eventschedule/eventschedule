@@ -19,12 +19,21 @@ final class CancelledBookingMail
     {
         if (! in_array($previousStatus, ['cancelled', 'refunded', 'expired'], true)
             && $sale->event?->appointment_type_id) {
-            $wasPaidMoney = $previousStatus === 'paid' && (float) $sale->payment_amount > 0;
             app(EmailService::class)->sendAppointmentGuestCancellation($sale);
-            if ($wasPaidMoney && $remindOwner) {
+            if ($remindOwner && self::moneyToGiveBack($sale, $previousStatus)) {
                 // A refund action means the owner is already handling the money; cancel/delete get the reminder.
                 app(EmailService::class)->sendAppointmentOwnerCancellation($sale, true);
             }
         }
+    }
+
+    /**
+     * Whether a booking released from this status leaves the owner money to give back. A payment that
+     * did not match the price (amount_mismatch) was never counted, but the provider holds it all the
+     * same. Also what App\Actions\Appointments\CancelBooking tells the owner by.
+     */
+    public static function moneyToGiveBack(Sale $sale, string $previousStatus): bool
+    {
+        return in_array($previousStatus, ['paid', 'amount_mismatch'], true) && (float) $sale->payment_amount > 0;
     }
 }

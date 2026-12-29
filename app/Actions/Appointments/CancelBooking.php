@@ -5,6 +5,7 @@ namespace App\Actions\Appointments;
 use App\Models\AnalyticsEventsDaily;
 use App\Models\Sale;
 use App\Services\Mail\EmailService;
+use App\Services\Ticketing\CancelledBookingMail;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -13,8 +14,9 @@ use Illuminate\Support\Facades\DB;
  * (DeclineEventRequest). The door has said who may, and which bookings its page still offers this for.
  *
  * What the sale was is read under its lock, so a payment that arrives while the page is open is seen:
- * it comes off the figures and the owner is told to give it back. A booking already cancelled,
- * refunded or expired is left as it is, and nobody is told twice.
+ * it comes off the figures and the owner is told to give it back, as they are of a payment that is
+ * under review. A booking already cancelled, refunded or expired is left as it is, and nobody is told
+ * twice.
  *
  * SaleObserver frees the time and cancels the event. No webhook goes out, as the developer guide says.
  * A sale cancelled on the Sales page or through the API is App\Actions\Ticketing\CancelSale's, a
@@ -52,7 +54,7 @@ final class CancelBooking
             AnalyticsEventsDaily::decrementSale($sale->event_id, (float) $sale->payment_amount, $sale->created_at->toDateString());
         }
 
-        $this->tell($sale, $by, refund: $previous === 'paid' && (float) $sale->payment_amount > 0);
+        $this->tell($sale, $by, refund: CancelledBookingMail::moneyToGiveBack($sale, $previous));
 
         return true;
     }
