@@ -4,9 +4,9 @@ namespace App\View\Sales;
 
 use App\Models\Event;
 use App\Models\EventFeedback;
-use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
+use App\Services\Ticketing\FeedbackRequests;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -97,33 +97,13 @@ final class FeedbackTab
     /** The requests still to go out, a group for each event and date, with the time of the next one. */
     private function pendingGroups(User $user): array
     {
-        // --- Pending sales (eligible but not yet sent) ---
-        $pendingSales = Sale::where('status', 'paid')
-            ->where('is_deleted', false)
-            ->whereNull('feedback_sent_at')
-            ->whereDoesntHave('feedback')
-            ->where(fn ($q) => $q->whereNull('group_id')->orWhereColumn('group_id', 'id'))
-            ->excludeTestEmails()
-            ->whereHas('event', fn ($q) => $q->managedBy($user))
-            ->with(['event.creatorRole'])
-            ->get();
-
-        // Pre-load these sales' roles by subdomain for eligibility checks (mirrors SendFeedbackRequests command)
-        $rolesBySubdomain = Role::where('is_deleted', false)
-            ->whereIn('subdomain', $pendingSales->pluck('subdomain')->unique())
-            ->with(['subscriptions', 'user'])->get()
-            ->filter(fn ($r) => $r->isPro())->keyBy('subdomain');
-
         $pendingGroups = collect();
         $nextSendAt = null;
 
-        foreach ($pendingSales as $sale) {
-            $estimatedSendAt = $this->estimatedSendAt($sale, $rolesBySubdomain);
-            if (! $estimatedSendAt) {
-                continue;
-            }
-
-            $event = $sale->event;
+        foreach (app(FeedbackRequests::class)->waiting($user) as $request) {
+            $sale = $request->sale;
+            $event = $request->event;
+            $estimatedSendAt = $this->nextRunFrom($request->from);
             $groupKey = $event->id.'-'.($sale->event_date ?? 'default');
 
             if (! $pendingGroups->has($groupKey)) {
@@ -151,61 +131,16 @@ final class FeedbackTab
         return [$pendingGroups, $nextSendAt];
     }
 
-    /** When a sale's request will go out, or null when its buyer will not be asked. */
-    private function estimatedSendAt(Sale $sale, Collection $rolesBySubdomain): ?Carbon
+    /** The run that will send it: they go out on the hour. */
+    private function nextRunFrom(Carbon $from): Carbon
     {
-        $event = $sale->event;
-        if (! $event) {
-            return null;
+        $run = $from->copy();
+
+        if ($run->minute > 0 || $run->second > 0) {
+            $run->startOfHour()->addHour();
         }
 
-        // Resolve role from sale's subdomain (same as command)
-        $saleRole = $rolesBySubdomain->get($sale->subdomain);
-        if (! $saleRole) {
-            return null;
-        }
-
-        if (is_demo_role($saleRole)) {
-            return null;
-        }
-
-        // Check email sending capability (same as command)
-        if (config('app.hosted')) {
-            if (! $saleRole->hasEmailSettings()) {
-                return null;
-            }
-        } else {
-            $mailer = config('mail.default');
-            if (in_array($mailer, ['log', 'array'])) {
-                return null;
-            }
-        }
-
-        // Check feedback enabled using event's own setting or role fallback
-        if (! is_null($event->feedback_enabled)) {
-            if (! $event->feedback_enabled) {
-                return null;
-            }
-        } else {
-            if (! $saleRole->feedback_enabled) {
-                return null;
-            }
-        }
-
-        $endDateTime = $event->getEndDateTime($sale->event_date, true, $event->scheduleTimezone());
-        if ($endDateTime->isFuture() || $endDateTime->copy()->addDays(30)->isPast()) {
-            return null;
-        }
-
-        $delayHours = (int) ($saleRole->feedback_delay_hours ?? 24);
-        $estimatedSendAt = $endDateTime->copy()->addHours($delayHours);
-
-        // Ceil to next hour boundary (cron runs hourly)
-        if ($estimatedSendAt->minute > 0 || $estimatedSendAt->second > 0) {
-            $estimatedSendAt->startOfHour()->addHour();
-        }
-
-        return $estimatedSendAt;
+        return $run;
     }
 
     /** The latest people asked who have not answered, and how many they are in all. */

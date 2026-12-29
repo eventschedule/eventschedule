@@ -90,7 +90,7 @@ return [
     'app/Http/Controllers/RoleUnsubscribeController.php' => 3,
     'app/Http/Controllers/RoleVerificationController.php' => 1,
     'app/Http/Controllers/RoleVideoController.php' => 1,
-    'app/Http/Controllers/SaleAdminController.php' => 4,
+    'app/Http/Controllers/SaleAdminController.php' => 1,
     'app/Http/Controllers/SeatingPlanController.php' => 9,
     'app/Http/Controllers/StripeController.php' => 4,
     'app/Http/Controllers/SubscriptionController.php' => 8,

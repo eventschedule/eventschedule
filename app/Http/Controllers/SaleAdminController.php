@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Ticketing\CancelFeedbackRequests;
 use App\Actions\Ticketing\CancelSale;
 use App\Actions\Ticketing\CancelSaleInput;
 use App\Actions\Ticketing\DeleteSale;
@@ -10,7 +11,7 @@ use App\Actions\Ticketing\MarkSalePaid;
 use App\Actions\Ticketing\MarkSalePaidInput;
 use App\Actions\Ticketing\RefundSale;
 use App\Actions\Ticketing\RefundSaleInput;
-use App\Jobs\SendFeedbackEmail;
+use App\Actions\Ticketing\SendFeedbackRequests;
 use App\Mail\FeedbackRequest;
 use App\Models\Event;
 use App\Models\Role;
@@ -28,7 +29,6 @@ use App\View\Sales\InstallmentsTab;
 use App\View\Sales\SalesExport;
 use App\View\Sales\SalesTable;
 use App\View\Sales\SubscriptionsTab;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -99,162 +99,16 @@ class SaleAdminController extends Controller
         }
     }
 
-    public function sendFeedbackNow()
+    public function sendFeedbackNow(SendFeedbackRequests $sendFeedbackRequests)
     {
-        $user = auth()->user();
-        $count = 0;
-
-        $rolesBySubdomain = Role::where('is_deleted', false)
-            ->get()
-            ->filter(fn ($r) => $r->isPro())
-            ->keyBy('subdomain');
-
-        $pendingSales = Sale::where('status', 'paid')
-            ->where('is_deleted', false)
-            ->whereNull('feedback_sent_at')
-            ->whereDoesntHave('feedback')
-            ->where(fn ($q) => $q->whereNull('group_id')->orWhereColumn('group_id', 'id'))
-            ->excludeTestEmails()
-            ->whereHas('event', fn ($q) => $q->managedBy($user))
-            // event.creatorRole: the end-time check reads the schedule's timezone through it, once
-            // per sale, and without it each sale loaded its event's schedule on its own.
-            ->with(['event.creatorRole'])
-            ->get();
-
-        foreach ($pendingSales as $sale) {
-            try {
-                $event = $sale->event;
-                if (! $event) {
-                    continue;
-                }
-
-                $saleRole = $rolesBySubdomain->get($sale->subdomain);
-                if (! $saleRole) {
-                    continue;
-                }
-
-                if (is_demo_role($saleRole)) {
-                    continue;
-                }
-
-                if (config('app.hosted')) {
-                    if (! $saleRole->hasEmailSettings()) {
-                        continue;
-                    }
-                } else {
-                    $mailer = config('mail.default');
-                    if (in_array($mailer, ['log', 'array'])) {
-                        continue;
-                    }
-                }
-
-                // Check feedback enabled
-                if (! is_null($event->feedback_enabled)) {
-                    if (! $event->feedback_enabled) {
-                        continue;
-                    }
-                } else {
-                    if (! $saleRole->feedback_enabled) {
-                        continue;
-                    }
-                }
-
-                $endDateTime = $event->getEndDateTime($sale->event_date, true, $event->scheduleTimezone());
-                if ($endDateTime->isFuture() || $endDateTime->copy()->addDays(30)->isPast()) {
-                    continue;
-                }
-
-                $delayHours = (int) ($saleRole->feedback_delay_hours ?? 24);
-                if ($endDateTime->copy()->addHours($delayHours)->isFuture()) {
-                    continue;
-                }
-
-                $sale->feedback_sent_at = now();
-                $sale->save();
-
-                SendFeedbackEmail::dispatch(
-                    $sale->id,
-                    $event->id,
-                    $saleRole->id,
-                    $saleRole->language_code ?? app()->getLocale()
-                );
-
-                $count++;
-            } catch (\Exception $e) {
-                $sale->feedback_sent_at = null;
-                $sale->save();
-                report($e);
-            }
-        }
+        $count = $sendFeedbackRequests->handle(auth()->user());
 
         return redirect()->route('sales', ['tab' => 'feedback'])->with('message', __('messages.feedback_sent_count', ['count' => $count]));
     }
 
-    public function cancelFeedback()
+    public function cancelFeedback(CancelFeedbackRequests $cancelFeedbackRequests)
     {
-        $user = auth()->user();
-        $count = 0;
-
-        $rolesBySubdomain = Role::where('is_deleted', false)
-            ->get()
-            ->filter(fn ($r) => $r->isPro())
-            ->keyBy('subdomain');
-
-        $pendingSales = Sale::where('status', 'paid')
-            ->where('is_deleted', false)
-            ->whereNull('feedback_sent_at')
-            ->whereDoesntHave('feedback')
-            ->where(fn ($q) => $q->whereNull('group_id')->orWhereColumn('group_id', 'id'))
-            ->excludeTestEmails()
-            ->whereHas('event', fn ($q) => $q->managedBy($user))
-            // event.creatorRole: the end-time check reads the schedule's timezone through it, once
-            // per sale, and without it each sale loaded its event's schedule on its own.
-            ->with(['event.creatorRole'])
-            ->get();
-
-        // Use a sentinel date to distinguish cancelled from actually sent
-        $cancelledAt = Carbon::create(2000, 1, 1);
-
-        foreach ($pendingSales as $sale) {
-            $event = $sale->event;
-            if (! $event) {
-                continue;
-            }
-
-            $saleRole = $rolesBySubdomain->get($sale->subdomain);
-            if (! $saleRole || is_demo_role($saleRole)) {
-                continue;
-            }
-
-            if (config('app.hosted')) {
-                if (! $saleRole->hasEmailSettings()) {
-                    continue;
-                }
-            } else {
-                $mailer = config('mail.default');
-                if (in_array($mailer, ['log', 'array'])) {
-                    continue;
-                }
-            }
-
-            if (! is_null($event->feedback_enabled)) {
-                if (! $event->feedback_enabled) {
-                    continue;
-                }
-            } elseif (! $saleRole->feedback_enabled) {
-                continue;
-            }
-
-            // Only cancel feedback for events that have already ended
-            $endDateTime = $event->getEndDateTime($sale->event_date, true, $event->scheduleTimezone());
-            if ($endDateTime->isFuture() || $endDateTime->copy()->addDays(30)->isPast()) {
-                continue;
-            }
-
-            $sale->feedback_sent_at = $cancelledAt;
-            $sale->save();
-            $count++;
-        }
+        $count = $cancelFeedbackRequests->handle(auth()->user());
 
         return redirect()->route('sales', ['tab' => 'feedback'])->with('message', __('messages.feedback_cancelled_count', ['count' => $count]));
     }
