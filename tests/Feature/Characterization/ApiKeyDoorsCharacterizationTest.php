@@ -77,7 +77,8 @@ class ApiKeyDoorsCharacterizationTest extends TestCase
         $row = $this->user->fresh()->only(['api_key', 'api_key_hash']);
 
         // Saved again as it stands: the key stays, and is not shown.
-        $this->switch(true)->assertSessionHas('show_new_api_key', false)->assertSessionHas('new_api_key', null);
+        $this->switch(true)->assertSessionHas('show_new_api_key', false);
+        $this->assertNull(session('new_api_key'));
         $this->assertSame($row, $this->user->fresh()->only(['api_key', 'api_key_hash']));
 
         $this->switch(false)->assertSessionHas('show_new_api_key', false);
