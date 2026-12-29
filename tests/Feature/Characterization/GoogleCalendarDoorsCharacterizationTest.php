@@ -165,7 +165,7 @@ class GoogleCalendarDoorsCharacterizationTest extends TestCase
     {
         $this->mapped();
         $other = $this->mapped(['user_id' => $this->createOwner()->id, 'google_event_id' => 'g-2']);
-        $this->google(fn ($mock) => $mock->shouldReceive('deleteEvent')->once()->with('g-1', 'cal-then', $this->role->id));
+        $this->google(fn ($mock) => $mock->shouldReceive('deleteEvent')->once()->with('g-1', 'cal-then', $this->role->id)->andReturn(true));
 
         $ask = fn () => $this->actingAs($this->owner)->deleteJson($this->event('google.calendar.unsync_event'))
             ->assertOk()->assertExactJson(['message' => 'Event removed from Google Calendar']);
@@ -178,7 +178,7 @@ class GoogleCalendarDoorsCharacterizationTest extends TestCase
     public function test_a_copy_whose_calendar_was_not_kept_is_taken_off_the_one_events_go_to_now(): void
     {
         $this->mapped(['google_calendar_id' => null]);
-        $this->google(fn ($mock) => $mock->shouldReceive('deleteEvent')->once()->with('g-1', 'cal-owner', $this->role->id));
+        $this->google(fn ($mock) => $mock->shouldReceive('deleteEvent')->once()->with('g-1', 'cal-owner', $this->role->id)->andReturn(true));
 
         $this->actingAs($this->owner)->deleteJson($this->event('google.calendar.unsync_event'))->assertOk();
         $this->assertSame([], $this->syncs());

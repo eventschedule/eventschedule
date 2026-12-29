@@ -13,6 +13,8 @@ use App\Models\User;
 use App\Services\Admin\AdminAlertService;
 use App\Services\Admin\AuditService;
 use App\Services\Calendars\CalendarExposureWatch;
+use App\Services\Calendars\GoogleCalendarService;
+use App\Services\Calendars\MicrosoftCalendarService;
 use App\Services\Demo\DemoService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -218,6 +220,92 @@ class AdminPrivateCalendarsTest extends TestCase
         $this->assertSame('both', $role->sync_direction);
         $this->assertSame('from', $role->microsoft_sync_direction);
         $this->assertTrue(AuditLog::where('action', AuditService::ADMIN_CALENDAR_PRIVACY_RESUME)->exists());
+    }
+
+    private function press(string $step, Role $role)
+    {
+        return $this->adminActing()->post(route('admin.private_calendars.'.$step, ['hash' => $this->hash($role)]));
+    }
+
+    /** @return array<string, mixed> what the operators' log says of the last press */
+    private function audited(string $action): array
+    {
+        $entry = AuditLog::where('action', $action)->latest('id')->firstOrFail();
+
+        // MySQL gives a JSON object's keys back in an order of its own.
+        $told = $entry->new_values;
+        if ($told !== null) {
+            ksort($told);
+        }
+
+        return [$entry->user_id, $entry->model_id, $told, $entry->metadata];
+    }
+
+    public function test_each_press_is_kept_with_who_made_it(): void
+    {
+        $c = $this->leakedCalendar();
+        $role = $c['role'];
+        $review = fn () => CalendarExposureReview::where('role_id', $role->id)->sole();
+
+        $this->press('hide', $role)->assertSessionHas('success', __('messages.private_calendars_hidden_done', ['events' => 3, 'venues' => 1]));
+        $this->assertSame([$this->admin->id, 3, 0, 1], [(int) $review()->hidden_by, $review()->hidden_count, $review()->kept_count, $review()->venue_count]);
+        $this->assertSame([$this->admin->id, $role->id, ['hidden' => 3, 'kept' => 0, 'venues' => 1], "Hid 3 events of {$role->subdomain}"], $this->audited(AuditService::ADMIN_CALENDAR_PRIVACY_HIDE));
+
+        $this->press('put_back', $role)->assertSessionHas('success', trans_choice('messages.private_calendars_put_back_done', 3, ['count' => 3]));
+        $this->assertSame([null, null, 0, 0], [$review()->hidden_at, $review()->hidden_by, $review()->hidden_count, $review()->kept_count]);
+        $this->assertSame([$this->admin->id, $role->id, ['restored' => 3], "Put back 3 events of {$role->subdomain}"], $this->audited(AuditService::ADMIN_CALENDAR_PRIVACY_PUT_BACK));
+
+        $this->press('pause', $role)->assertSessionHas('success', __('messages.private_calendars_paused_done'));
+        $this->assertSame($this->admin->id, (int) $review()->paused_by);
+        $this->assertSame([$this->admin->id, $role->id, ['providers' => ['google']], "Paused calendar reading for {$role->subdomain}"], $this->audited(AuditService::ADMIN_CALENDAR_PRIVACY_PAUSE));
+        $this->press('pause', $role)->assertSessionHas('warning', __('messages.private_calendars_nothing_to_pause'));
+
+        $this->press('resume', $role)->assertSessionHas('success', __('messages.private_calendars_resumed_done'));
+        $this->assertSame([null, null], [$review()->paused_at, $review()->paused_by]);
+        $this->press('resume', $role)->assertSessionHas('warning', __('messages.private_calendars_not_resumed'));
+
+        $this->press('reviewed', $role)->assertSessionHas('message', __('messages.private_calendars_reviewed_done', ['name' => $role->name]));
+        $this->assertSame([$this->admin->id, $role->id, null, "Marked {$role->subdomain} reviewed"], $this->audited(AuditService::ADMIN_CALENDAR_PRIVACY_REVIEWED));
+        $this->assertNotNull($review()->reviewed_at);
+    }
+
+    /** A paused schedule stops hearing of changes: the channels are closed, or forgotten when they cannot be. */
+    public function test_pause_closes_the_channels_the_calendars_call_by(): void
+    {
+        $c = $this->leakedCalendar(['microsoft_sync_direction' => 'from']);
+        $c['owner']->forceFill(['google_token' => 'g', 'microsoft_token' => 'm'])->save();
+        $open = ['google_webhook_id' => 'g-hook', 'google_webhook_resource_id' => 'g-res', 'google_webhook_expires_at' => now()->addDay(), 'microsoft_webhook_id' => 'm-hook', 'microsoft_webhook_expires_at' => now()->addDay()];
+        $c['role']->writeOperationalColumns($open);
+        $this->mock(GoogleCalendarService::class, function ($mock) {
+            $mock->shouldReceive('ensureValidToken')->andReturn(true);
+            $mock->shouldReceive('deleteWebhook')->once()->with('g-hook', 'g-res')->andThrow(new \RuntimeException('down'));
+        });
+        $this->mock(MicrosoftCalendarService::class, fn ($mock) => $mock->shouldReceive('deleteSubscription')->once()
+            ->withArgs(fn ($user, $id) => $user->is($c['owner']) && $id === 'm-hook'));
+
+        $this->press('pause', $c['role']);
+
+        $this->assertSame(array_fill_keys(array_keys($open), null), $c['role']->fresh()->only(array_keys($open)));
+    }
+
+    public function test_the_mail_is_kept_as_it_was_sent(): void
+    {
+        Queue::fake();
+        $c = $this->leakedCalendar();
+        $this->press('hide', $c['role']);
+        $this->press('pause', $c['role']);
+
+        $this->press('email', $c['role'])->assertSessionHas('success', __('messages.private_calendars_email_done'));
+
+        $review = CalendarExposureReview::where('role_id', $c['role']->id)->sole();
+        $kinds = json_decode($review->getRawOriginal('emailed_kinds'), true);
+        $this->assertNotEmpty($kinds);
+        $this->assertSame($this->admin->id, (int) $review->emailed_by);
+        $this->assertSame([$this->admin->id, $c['role']->id, ['hidden' => 3, 'kinds' => $kinds, 'paused' => true], "Told the owner of {$c['role']->subdomain}"], $this->audited(AuditService::ADMIN_CALENDAR_PRIVACY_EMAIL));
+
+        // Nobody to tell.
+        $c['owner']->forceFill(['email' => ''])->saveQuietly();
+        $this->press('email', $c['role'])->assertSessionHas('error', __('messages.private_calendars_email_unavailable'));
     }
 
     public function test_the_owner_is_told_once_a_week_at_most_and_never_through_the_schedules_own_mail_server(): void
