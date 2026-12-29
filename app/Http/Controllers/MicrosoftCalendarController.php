@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Sessions\CalendarOAuthState;
 use App\Models\Event;
 use App\Models\MicrosoftCalendarSync;
 use App\Models\Role;
@@ -32,11 +33,13 @@ class MicrosoftCalendarController extends Controller
     {
         $user = Auth::user();
 
+        $state = CalendarOAuthState::issue(request(), CalendarOAuthState::MICROSOFT);
+
         // If the user has tokens but no refresh token, force a fresh consent
         if ($user->microsoft_token && ! $user->microsoft_refresh_token) {
-            $authUrl = $this->microsoftCalendarService->getAuthUrlWithForce();
+            $authUrl = $this->microsoftCalendarService->getAuthUrlWithForce($state);
         } else {
-            $authUrl = $this->microsoftCalendarService->getAuthUrl();
+            $authUrl = $this->microsoftCalendarService->getAuthUrl($state);
         }
 
         return redirect($authUrl);
@@ -55,10 +58,7 @@ class MicrosoftCalendarController extends Controller
                     ->with('error', 'Outlook authorization failed. Please try again.');
             }
 
-            $expectedState = session()->pull('microsoft_oauth_state');
-            $providedState = (string) $request->get('state');
-
-            if (! $expectedState || ! hash_equals($expectedState, $providedState)) {
+            if (! CalendarOAuthState::matches($request, CalendarOAuthState::MICROSOFT)) {
                 Log::warning('Microsoft OAuth state mismatch', ['user_id' => Auth::id()]);
 
                 return redirect()->to(route('profile.edit').'#section-microsoft-calendar')
@@ -111,7 +111,7 @@ class MicrosoftCalendarController extends Controller
                 ->with('error', 'Outlook Calendar not connected. Please connect first.');
         }
 
-        $authUrl = $this->microsoftCalendarService->getAuthUrlWithForce();
+        $authUrl = $this->microsoftCalendarService->getAuthUrlWithForce(CalendarOAuthState::issue(request(), CalendarOAuthState::MICROSOFT));
 
         return redirect($authUrl);
     }

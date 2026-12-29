@@ -90,9 +90,10 @@ class GoogleCalendarService
     }
 
     /**
-     * Get the authorization URL for Google OAuth
+     * Get the authorization URL for Google OAuth. $state comes back with the answer, and the door checks it
+     * (App\Http\Sessions\CalendarOAuthState).
      */
-    public function getAuthUrl(bool $readOnly = false, bool $chooseAccount = false, ?string $account = null): string
+    public function getAuthUrl(string $state, bool $readOnly = false, bool $chooseAccount = false, ?string $account = null): string
     {
         // include_granted_scopes is on, so asking for less never takes away what an account
         // already granted: a schedule that sends events to Google keeps doing so.
@@ -104,7 +105,7 @@ class GoogleCalendarService
         // connected keeps a second permission from landing on another account, which would
         // replace the token every synced schedule of this person runs on. Empty leaves it out.
         $this->client->setLoginHint($chooseAccount ? '' : (string) $account);
-        $this->client->setState($this->generateAndStoreState());
+        $this->client->setState($state);
 
         return $this->client->createAuthUrl();
     }
@@ -112,24 +113,13 @@ class GoogleCalendarService
     /**
      * Get the authorization URL for Google OAuth with forced re-authorization
      */
-    public function getAuthUrlWithForce(): string
+    public function getAuthUrlWithForce(string $state): string
     {
         $this->client->setApprovalPrompt('force');
         $this->client->setPrompt('consent');
-        $this->client->setState($this->generateAndStoreState());
+        $this->client->setState($state);
 
         return $this->client->createAuthUrl();
-    }
-
-    /**
-     * Generate a CSRF state token for the OAuth flow and store it in the session.
-     */
-    private function generateAndStoreState(): string
-    {
-        $state = bin2hex(random_bytes(32));
-        session(['google_oauth_state' => $state]);
-
-        return $state;
     }
 
     /**

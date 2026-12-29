@@ -147,6 +147,7 @@ class LayerBoundaryTest extends TestCase
             ['line' => 15, 'what' => 'Illuminate\\Http\\Request'],
         ], $found);
 
-        $this->assertGreaterThan(20, count(self::counted(dirname(__DIR__, 2))), 'the uses in app/ were found');
+        // One that stays by decision (the baseline says why), so this does not fall with the list.
+        $this->assertArrayHasKey('app/Services/Admin/AuditService.php', self::counted(dirname(__DIR__, 2)), 'the uses in app/ were found');
     }
 }

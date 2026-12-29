@@ -5,10 +5,20 @@ namespace Tests\Feature;
 use App\Jobs\SyncEventToGoogleCalendar;
 use App\Models\Event;
 use App\Models\Role;
+use App\Models\RoleUser;
 use App\Models\User;
+use App\Services\Calendars\CalendarArrival;
 use App\Services\Calendars\GoogleCalendarService;
+use App\Utils\UrlUtils;
 use Google\Service\Calendar;
+use Google\Service\Exception;
+use GuzzleHttp\Client;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
+use Psr\Http\Message\RequestInterface;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -139,24 +149,24 @@ class GoogleCalendarConnectTest extends TestCase
     }
 
     /** A refusal as Google's API client raises one. */
-    private function googleError(int $code, string $reason, string $message): \Google\Service\Exception
+    private function googleError(int $code, string $reason, string $message): Exception
     {
         $errors = [['domain' => 'global', 'reason' => $reason, 'message' => $message]];
 
-        return new \Google\Service\Exception(json_encode(['error' => ['code' => $code, 'message' => $message, 'errors' => $errors]]), $code, null, $errors);
+        return new Exception(json_encode(['error' => ['code' => $code, 'message' => $message, 'errors' => $errors]]), $code, null, $errors);
     }
 
     /** The real service, with "Google" answering from a list of pages. Returns what was asked. */
     private function serviceReadingPages(array $pages, array &$asked): GoogleCalendarService
     {
         $service = new GoogleCalendarService;
-        $handler = function (\Psr\Http\Message\RequestInterface $request) use (&$pages, &$asked) {
+        $handler = function (RequestInterface $request) use (&$pages, &$asked) {
             parse_str($request->getUri()->getQuery(), $query);
             $asked[] = $query;
 
-            return \GuzzleHttp\Promise\Create::promiseFor(new \GuzzleHttp\Psr7\Response(200, ['Content-Type' => 'application/json'], json_encode(array_shift($pages) ?? ['items' => []])));
+            return Create::promiseFor(new Response(200, ['Content-Type' => 'application/json'], json_encode(array_shift($pages) ?? ['items' => []])));
         };
-        (fn () => $this->client->setHttpClient(new \GuzzleHttp\Client(['handler' => \GuzzleHttp\HandlerStack::create($handler)])))->call($service);
+        (fn () => $this->client->setHttpClient(new Client(['handler' => HandlerStack::create($handler)])))->call($service);
         $service->setAccessToken(['access_token' => 'token', 'refresh_token' => 'refresh', 'expires_in' => 3000]);
 
         return $service;
@@ -222,17 +232,17 @@ class GoogleCalendarConnectTest extends TestCase
         // The Google client keeps what it was last told, and one service can outlive a request.
         $service = app(GoogleCalendarService::class);
 
-        $this->assertStringContainsString('select_account', $service->getAuthUrl(true, true));
-        $next = $service->getAuthUrl(true, false);
+        $this->assertStringContainsString('select_account', $service->getAuthUrl('state', true, true));
+        $next = $service->getAuthUrl('state', true, false);
         $this->assertStringNotContainsString('select_account', $next);
         $this->assertStringContainsString('prompt=consent', $next);
 
         // Nor does a read-only request leave the next one read-only.
-        $this->assertContains(Calendar::CALENDAR_EVENTS, $this->scopesAskedFor($service->getAuthUrl()));
+        $this->assertContains(Calendar::CALENDAR_EVENTS, $this->scopesAskedFor($service->getAuthUrl('state')));
 
         // Nor does naming an account name it for whoever is next.
-        $this->assertStringContainsString('login_hint='.self::ACCOUNT, $service->getAuthUrl(true, false, self::ACCOUNT));
-        $this->assertStringNotContainsString('login_hint', $service->getAuthUrl(true, false));
+        $this->assertStringContainsString('login_hint='.self::ACCOUNT, $service->getAuthUrl('state', true, false, self::ACCOUNT));
+        $this->assertStringNotContainsString('login_hint', $service->getAuthUrl('state', true, false));
     }
 
     public function test_google_is_told_which_account_is_already_connected(): void
@@ -360,8 +370,8 @@ class GoogleCalendarConnectTest extends TestCase
         // A deploy serves this code for a moment before its migration has run. An UPDATE that
         // names a column not there yet fails as a whole.
         // (Asked first, and remembered: the mock below has no database to ask about tables.)
-        \App\Services\Calendars\CalendarArrival::tablesReady();
-        \Illuminate\Support\Facades\Schema::partialMock()->shouldReceive('hasColumn')->with('users', 'google_token_scopes')->andReturnFalse();
+        CalendarArrival::tablesReady();
+        Schema::partialMock()->shouldReceive('hasColumn')->with('users', 'google_token_scopes')->andReturnFalse();
 
         // A grant withdrawn at Google is forgotten all the same. (The column does exist here,
         // so "not named in the UPDATE" shows as its value being left alone.)
@@ -421,6 +431,35 @@ class GoogleCalendarConnectTest extends TestCase
         $this->withSession($this->returning())
             ->get(route('google.calendar.callback', ['code' => 'c', 'state' => 'other']))
             ->assertSessionHas('google_import_error', __('messages.google_connect_failed'));
+    }
+
+    /** Google's answer is taken once, and only by the session that was sent there with that state. */
+    public function test_an_answer_without_this_sessions_state_connects_nobody(): void
+    {
+        $sent = function (string $address): string {
+            parse_str((string) parse_url((string) $this->get($address)->headers->get('Location'), PHP_URL_QUERY), $query);
+
+            return $query['state'] ?? '';
+        };
+        $first = $sent(route('google.calendar.redirect'));
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $first);
+        $this->assertSame(session('google_oauth_state'), $first);
+        $this->connect($this->owner, null);
+        $second = $sent(route('google.calendar.reauthorize'));
+        $this->assertSame(session('google_oauth_state'), $second);
+        $this->assertNotSame($first, $second);
+
+        User::whereKey($this->owner->id)->update(['google_token' => null, 'google_refresh_token' => null]);
+        $this->actingAs($this->owner->fresh());
+        $this->googleAnswers($this->token(self::READ));
+        $answer = fn (array $query) => $this->get(route('google.calendar.callback', ['code' => 'c'] + $query));
+        foreach ([['state' => $first], [], ['state' => $second]] as $query) {
+            $answer($query);
+            $this->assertNull($this->owner->fresh()->google_token, 'another state, then none, then the right one after it was spent');
+        }
+        $this->withSession(['google_oauth_state' => 'mine']);
+        $answer(['state' => 'mine']);
+        $this->assertSame('fresh-access', $this->owner->fresh()->google_token);
     }
 
     public function test_a_connection_started_in_settings_or_long_ago_lands_in_settings_as_before(): void
@@ -741,13 +780,13 @@ class GoogleCalendarConnectTest extends TestCase
         $this->assertNull($this->role->fresh()->sync_direction);
 
         // Nor is one event sent by hand, or a team member's own calendar pointed at a schedule.
-        $this->postJson(route('google.calendar.sync_event', ['subdomain' => $this->role->subdomain, 'eventId' => \App\Utils\UrlUtils::encodeId($event->id)]))
+        $this->postJson(route('google.calendar.sync_event', ['subdomain' => $this->role->subdomain, 'eventId' => UrlUtils::encodeId($event->id)]))
             ->assertStatus(422)->assertJson(['error' => __('messages.google_needs_edit_access')]);
         $elsewhere = $this->createRole($this->createOwner(), 'venue');
         $this->followRole($this->owner, $elsewhere, 'admin');
         $this->postJson(route('google.calendar.member_sync', ['subdomain' => $elsewhere->subdomain]), ['google_calendar_id' => 'mine@example.com'])
             ->assertStatus(422)->assertJson(['error' => __('messages.google_needs_edit_access')]);
-        $this->assertNull(\App\Models\RoleUser::where('role_id', $elsewhere->id)->where('user_id', $this->owner->id)->first()->google_calendar_id);
+        $this->assertNull(RoleUser::where('role_id', $elsewhere->id)->where('user_id', $this->owner->id)->first()->google_calendar_id);
 
         // A settings save that asks for it anyway keeps the half the connection can carry.
         $this->fakeGoogle(fn ($mock) => $mock->shouldIgnoreMissing());

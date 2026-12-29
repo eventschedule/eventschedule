@@ -60,6 +60,12 @@ class MicrosoftCalendarControllerTest extends TestCase
         $this->assertStringContainsString('Calendars.ReadWrite', urldecode($location));
         $this->assertStringContainsString('offline_access', urldecode($location));
         $this->assertNotEmpty(session('microsoft_oauth_state'));
+        $this->assertStringContainsString('&state='.session('microsoft_oauth_state').'&', $location);
+        $this->assertStringContainsString('prompt=select_account', $location);
+
+        $again = $this->actingAs($this->connectedOwner())->get(route('microsoft.calendar.reauthorize'))->headers->get('Location');
+        $this->assertStringContainsString('&state='.session('microsoft_oauth_state').'&', $again);
+        $this->assertStringContainsString('prompt=consent', $again);
     }
 
     public function test_callback_persists_tokens(): void
@@ -90,6 +96,9 @@ class MicrosoftCalendarControllerTest extends TestCase
     public function test_callback_rejects_state_mismatch(): void
     {
         $user = $this->createOwner();
+        Http::fake(['login.microsoftonline.com/*' => Http::response([
+            'access_token' => 'the-access-token', 'refresh_token' => 'the-refresh-token', 'expires_in' => 3600, 'id_token' => $this->fakeIdToken('ms-oid-42'),
+        ])]);
 
         $response = $this->actingAs($user)
             ->withSession(['microsoft_oauth_state' => 'expected-state'])
@@ -98,6 +107,12 @@ class MicrosoftCalendarControllerTest extends TestCase
         $response->assertRedirect();
         $user->refresh();
         $this->assertNull($user->microsoft_token);
+
+        // Spent by that answer: neither no state nor the right one connects now.
+        foreach (['', '&state=expected-state'] as $state) {
+            $this->get('/microsoft-calendar/callback?code=auth-code'.$state)->assertRedirect();
+            $this->assertNull($user->fresh()->microsoft_token);
+        }
     }
 
     public function test_disconnect_cleans_up_everything(): void

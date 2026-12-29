@@ -107,22 +107,23 @@ class MicrosoftCalendarService
     }
 
     /**
-     * Get the authorization URL for Microsoft OAuth
+     * Get the authorization URL for Microsoft OAuth. $state comes back with the answer, and the door
+     * checks it (App\Http\Sessions\CalendarOAuthState).
      */
-    public function getAuthUrl(): string
+    public function getAuthUrl(string $state): string
     {
-        return $this->buildAuthUrl('select_account');
+        return $this->buildAuthUrl('select_account', $state);
     }
 
     /**
      * Get the authorization URL forcing a fresh consent (to re-obtain a refresh token)
      */
-    public function getAuthUrlWithForce(): string
+    public function getAuthUrlWithForce(string $state): string
     {
-        return $this->buildAuthUrl('consent');
+        return $this->buildAuthUrl('consent', $state);
     }
 
-    protected function buildAuthUrl(string $prompt): string
+    protected function buildAuthUrl(string $prompt, string $state): string
     {
         $params = [
             'client_id' => config('services.microsoft.client_id'),
@@ -130,22 +131,11 @@ class MicrosoftCalendarService
             'redirect_uri' => config('services.microsoft.redirect'),
             'response_mode' => 'query',
             'scope' => self::SCOPES,
-            'state' => $this->generateAndStoreState(),
+            'state' => $state,
             'prompt' => $prompt,
         ];
 
         return $this->authorizeEndpoint().'?'.http_build_query($params);
-    }
-
-    /**
-     * Generate a CSRF state token for the OAuth flow and store it in the session.
-     */
-    private function generateAndStoreState(): string
-    {
-        $state = bin2hex(random_bytes(32));
-        session(['microsoft_oauth_state' => $state]);
-
-        return $state;
     }
 
     /**
