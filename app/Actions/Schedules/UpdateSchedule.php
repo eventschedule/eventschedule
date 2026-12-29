@@ -26,7 +26,6 @@ use App\Actions\Schedules\UpdateSchedule\SaveMailSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveNewEventSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveNotificationSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveSponsors;
-use App\Actions\Schedules\UpdateSchedule\SaveSubSchedules;
 use App\Actions\Schedules\UpdateSchedule\SaveTicketPresets;
 use App\Actions\Schedules\UpdateSchedule\SaveUploadedImages;
 use App\Actions\Schedules\UpdateSchedule\VerifyPhone;
@@ -200,7 +199,7 @@ final class UpdateSchedule
             $this->customDomain->handle($role, $oldCustomDomainHost, $oldCustomDomainMode, $oldCustomDomainStatus);
         }
 
-        $this->subSchedules->handle($input, $role);
+        $this->subSchedules->handle($role, $input->groups, $input->groupsSubmitted);
 
         // After the group sync on purpose: a source can be filed under a sub-schedule created
         // in this same save, and role_sources.group_id is ON DELETE SET NULL, so running before

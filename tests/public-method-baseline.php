@@ -34,7 +34,6 @@ return [
     'App\\Http\\Controllers\\Api\\ApiFederationController::register' => 95,
     'App\\Http\\Controllers\\Api\\ApiFederationController::store' => 95,
     'App\\Http\\Controllers\\Api\\ApiFeedbackController::fanContent' => 63,
-    'App\\Http\\Controllers\\Api\\ApiGroupController::update' => 69,
     'App\\Http\\Controllers\\Api\\ApiSaleController::index' => 70,
     'App\\Http\\Controllers\\Api\\ApiSaleController::store' => 78,
     'App\\Http\\Controllers\\Api\\ApiSaleController::update' => 126,

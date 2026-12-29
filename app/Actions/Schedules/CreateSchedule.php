@@ -2,12 +2,10 @@
 
 namespace App\Actions\Schedules;
 
-use App\Models\Group;
 use App\Models\GuestPageSetting;
 use App\Models\Role;
 use App\Queries\Schedules\ListingTargets;
 use App\Services\Admin\AuditService;
-use App\Services\Ai\Translator;
 use App\Services\Dashboard\SetupGuide;
 use App\Services\Events\FlyerPage;
 use App\Services\GuestPages\Aurora;
@@ -41,6 +39,8 @@ use Illuminate\Support\Str;
  */
 final class CreateSchedule
 {
+    public function __construct(private readonly SaveSubSchedules $subSchedules) {}
+
     public function handle(CreateScheduleInput $input): Role|CreateScheduleRefused
     {
         $request = $input->form;
@@ -71,7 +71,7 @@ final class CreateSchedule
 
         $this->finishOnboarding($input, $role, $firstSchedule);
         $this->connectCalendars($input, $role);
-        $this->saveGroups($request, $role);
+        $this->subSchedules->handle($role, (array) $request->input('groups', []), false);
 
         if (! $user->default_role_id) {
             $user->default_role_id = $role->id;
@@ -259,57 +259,6 @@ final class CreateSchedule
         $microsoftCalendarId = $request->input('microsoft_calendar_id');
         if ($microsoftSyncDirection || $microsoftCalendarId) {
             ScheduleCalendarSync::handleMicrosoftSyncAndCalendarChanges($role, $microsoftSyncDirection, null, $microsoftCalendarId, null);
-        }
-    }
-
-    /** The sub-schedules the page listed, their English names translated where the schedule is not in English. */
-    private function saveGroups(ScheduleForm $request, Role $role): void
-    {
-        // Save groups
-        if ($request->has('groups')) {
-            $groupsData = $request->input('groups', []);
-            $groupNames = [];
-
-            // Collect all group names for translation if needed
-            foreach ($groupsData as $groupData) {
-                if (! empty($groupData['name'])) {
-                    $groupNames[] = $groupData['name'];
-                }
-            }
-
-            // Translate names if role is not in English
-            $translations = [];
-            if (! empty($groupNames) && $role->language_code !== $role->translation_language_code) {
-                try {
-                    $translations = Translator::translateGroupNames($groupNames, $role->language_code, $role->translation_language_code);
-                } catch (\Exception $e) {
-                    \Log::error('Failed to translate group names: '.$e->getMessage());
-                    // Continue without translations if API fails
-                }
-            }
-
-            // Create groups with translations
-            foreach ($groupsData as $groupData) {
-                if (! empty($groupData['name'])) {
-                    $groupCreateData = ['name' => $groupData['name']];
-
-                    // Preserve manually entered English name or add automatic translation
-                    if (isset($groupData['name_en'])) {
-                        $groupCreateData['name_en'] = $groupData['name_en'];
-                    } elseif (isset($translations[$groupData['name']])) {
-                        $groupCreateData['name_en'] = $translations[$groupData['name']];
-                    }
-
-                    // Prefers the English name, then the original, then romanizes - never "".
-                    $groupCreateData['slug'] = Group::cleanSlug(
-                        $role->id,
-                        $groupData['name'],
-                        $groupCreateData['name_en'] ?? null
-                    );
-
-                    $role->groups()->create($groupCreateData);
-                }
-            }
         }
     }
 

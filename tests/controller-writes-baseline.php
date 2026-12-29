@@ -31,7 +31,7 @@ return [
     'app/Http/Controllers/AdminUsageController.php' => 1,
     'app/Http/Controllers/Api/ApiAuthController.php' => 4,
     'app/Http/Controllers/Api/ApiFederationController.php' => 5,
-    'app/Http/Controllers/Api/ApiGroupController.php' => 2,
+    'app/Http/Controllers/Api/ApiGroupController.php' => 1,
     'app/Http/Controllers/Api/ApiSettingsController.php' => 1,
     'app/Http/Controllers/Api/ApiTranslationSuggestionController.php' => 1,
     'app/Http/Controllers/Api/SelfhostSupportController.php' => 7,
