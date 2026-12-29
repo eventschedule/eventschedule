@@ -6,6 +6,7 @@ use App\Models\AnalyticsEventsDaily;
 use App\Models\Sale;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -250,5 +251,87 @@ class InvoiceNinjaSettlementTest extends TestCase
             ->assertStatus(400);
 
         $this->assertSame('unpaid', $sale->fresh()->status);
+    }
+
+    /** A sale whose invoice may have been made: our side was never answered, so it holds no reference. */
+    private function unheard(array $attrs = []): Sale
+    {
+        $ticket = $this->event->tickets()->first() ?? $this->createTicket($this->event, ['type' => 'General', 'price' => 150, 'quantity' => 50]);
+
+        return $this->createSale($this->event, $this->role, $attrs + [
+            'status' => 'unpaid',
+            'payment_method' => 'invoiceninja',
+            'payment_amount' => 300,
+            'email' => 'unheard@gmail.com',
+            'secret' => strtolower(Str::random(32)),
+        ], $ticket, 2);
+    }
+
+    /** What Invoice Ninja posts when an invoice is paid: the payment, with the invoice as we wrote it. */
+    private function paid(Sale $sale, string $invoice = 'inv-900', float $amount = 300, ?string $notes = null): array
+    {
+        $qr = route('ticket.qr_code', ['event_id' => UrlUtils::encodeId($sale->event_id), 'secret' => $sale->secret]);
+
+        return [
+            'paymentables' => [['invoice_id' => $invoice, 'amount' => $amount]],
+            'invoices' => [['id' => $invoice, 'public_notes' => $notes ?? 'Your ticket<br><br><img src="'.$qr.'" />']],
+        ];
+    }
+
+    private function says(array $payload, string $secret = self::SECRET)
+    {
+        return $this->call('POST', route('invoiceninja.webhook'), [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_WEBHOOK_SECRET' => $secret], json_encode($payload));
+    }
+
+    public function test_an_invoice_we_never_heard_of_settles_the_sale_written_on_it(): void
+    {
+        $sale = $this->unheard();
+        $other = $this->unheard();
+
+        $this->says($this->paid($sale))->assertOk();
+        // Said twice: it is found by its reference now, and booked once.
+        $this->says($this->paid($sale))->assertOk();
+
+        $this->assertSame(['paid', 'inv-900'], [$sale->fresh()->status, $sale->fresh()->transaction_reference]);
+        $this->assertSame('unpaid', $other->fresh()->status);
+        $this->assertSame(300.0, (float) AnalyticsEventsDaily::where('event_id', $this->event->id)->sum('revenue'));
+    }
+
+    public function test_an_unheard_invoice_goes_through_every_check_a_known_one_does(): void
+    {
+        $short = $this->unheard();
+        $this->says($this->paid($short, 'inv-901', 1))->assertOk();
+        $this->assertSame(['amount_mismatch', 'inv-901'], [$short->fresh()->status, $short->fresh()->transaction_reference]);
+
+        $released = $this->unheard();
+        $released->update(['status' => 'expired']);
+        $this->says($this->paid($released, 'inv-902'))->assertOk();
+        $this->assertSame('expired', $released->fresh()->status);
+
+        $this->assertSame(0.0, (float) AnalyticsEventsDaily::where('event_id', $this->event->id)->sum('revenue'));
+    }
+
+    public function test_an_invoice_that_names_no_sale_of_ours_finds_none(): void
+    {
+        $sale = $this->unheard();
+
+        // No invoice in the payload, one with nothing of ours on it, and another invoice's notes.
+        $this->says(['paymentables' => [['invoice_id' => 'inv-903', 'amount' => 300]]])->assertStatus(400);
+        $this->says($this->paid($sale, 'inv-903', notes: 'Thank you'))->assertStatus(400);
+        $this->says(['paymentables' => [['invoice_id' => 'inv-904', 'amount' => 300]]] + $this->paid($sale, 'inv-903'))->assertStatus(400);
+        $this->says(['invoices' => 'none'] + $this->paid($sale, 'inv-903'))->assertStatus(400);
+        // A copy of the invoice of a sale that has its own.
+        $billed = $this->unheard(['transaction_reference' => 'inv-905']);
+        $this->says($this->paid($billed, 'inv-906'))->assertStatus(400);
+        // A sale paid for in another way.
+        $cash = $this->unheard(['payment_method' => 'cash']);
+        $this->says($this->paid($cash, 'inv-907'))->assertStatus(400);
+        // Somebody else's Invoice Ninja, with this sale's address on its invoice.
+        $this->createOwner()->forceFill(['invoiceninja_api_key' => 'k', 'invoiceninja_webhook_secret' => 'their-secret'])->save();
+        $this->says($this->paid($sale, 'inv-908'), 'their-secret')->assertStatus(400);
+
+        foreach ([$sale, $billed, $cash] as $untouched) {
+            $this->assertSame('unpaid', $untouched->fresh()->status);
+        }
     }
 }

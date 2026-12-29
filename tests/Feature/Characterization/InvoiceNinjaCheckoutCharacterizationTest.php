@@ -265,10 +265,16 @@ class InvoiceNinjaCheckoutCharacterizationTest extends TestCase
             'sale' => ['unpaid', null, 150.0], 'done' => null,
         ]), $this->left($response));
 
-        // Its payment names an invoice no sale has, so a person marks this one paid; until they do, or
-        // the owner's own limit on unpaid orders runs out, the seats wait.
-        $this->postJson(route('invoiceninja.webhook', ['secret' => 'ninja-webhook-secret']), ['paymentables' => [['invoice_id' => 'inv-lost', 'amount' => 150]]])->assertStatus(400);
-        $this->assertSame('unpaid', $this->sale->fresh()->status);
+        // Its payment names an invoice no sale has. The invoice comes with it, and in the notes we wrote
+        // on it is the address of the ticket it was made for.
+        $asked = collect($this->heard())->last(fn ($call) => str_starts_with($call[0], 'POST invoices'))[1];
+        $paid = ['paymentables' => [['invoice_id' => 'inv-lost', 'amount' => 150]]];
+        $this->postJson(route('invoiceninja.webhook', ['secret' => 'ninja-webhook-secret']), $paid)->assertStatus(400);
+        $this->assertSame(['unpaid', null], [$this->sale->fresh()->status, $this->sale->fresh()->transaction_reference]);
+
+        $paid += ['invoices' => [['id' => 'inv-other', 'public_notes' => ''], ['id' => 'inv-lost', 'public_notes' => $asked['public_notes']]]];
+        $this->postJson(route('invoiceninja.webhook', ['secret' => 'ninja-webhook-secret']), $paid)->assertOk();
+        $this->assertSame(['paid', 'inv-lost'], [$this->sale->fresh()->status, $this->sale->fresh()->transaction_reference]);
     }
 
     /** An invoice paid after its sale was let go, however it came to be: the seats given back are not sold again. */

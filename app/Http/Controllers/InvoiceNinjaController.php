@@ -73,17 +73,7 @@ class InvoiceNinjaController extends Controller
             \Log::warning('Invoice Ninja webhook authenticated via URL path parameter (deprecated). Use X-Webhook-Secret header instead.');
         }
 
-        // Find user with matching webhook secret using constant-time comparison
-        // to prevent timing attacks that could enumerate valid secrets
-        $user = null;
-        $users = User::whereNotNull('invoiceninja_webhook_secret')->get(['id', 'invoiceninja_webhook_secret']);
-        foreach ($users as $candidate) {
-            if (hash_equals($candidate->invoiceninja_webhook_secret, $secret)) {
-                $user = User::find($candidate->id);
-                break;
-            }
-        }
-
+        $user = $this->ownerOfSecret($secret);
         if (! $user) {
             return response()->json(['status' => 'error', 'message' => 'Invalid webhook secret'], 400);
         }
@@ -120,6 +110,11 @@ class InvoiceNinjaController extends Controller
                 return $this->handleGiftCardPayment($giftCard, $payload, $invoiceId);
             }
 
+            // Or to a sale whose invoice was made without our hearing of it.
+            $sale = app(InvoiceNinjaGateway::class)->saleOfUnheardInvoice($payload, (string) $invoiceId, $user);
+        }
+
+        if (! $sale) {
             return response()->json(['status' => 'error', 'message' => 'Sale not found'], 400);
         }
 
@@ -134,6 +129,22 @@ class InvoiceNinjaController extends Controller
         );
 
         return response()->json(['status' => 'success']);
+    }
+
+    /**
+     * The owner whose webhook secret this is, using constant-time comparison to prevent timing attacks
+     * that could enumerate valid secrets.
+     */
+    private function ownerOfSecret(string $secret): ?User
+    {
+        $users = User::whereNotNull('invoiceninja_webhook_secret')->get(['id', 'invoiceninja_webhook_secret']);
+        foreach ($users as $candidate) {
+            if (hash_equals($candidate->invoiceninja_webhook_secret, $secret)) {
+                return User::find($candidate->id);
+            }
+        }
+
+        return null;
     }
 
     /**

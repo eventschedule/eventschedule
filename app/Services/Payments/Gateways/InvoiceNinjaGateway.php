@@ -250,7 +250,7 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
      * The buyer goes back to the form, told. An invoice is payable the moment it exists, mailed to them
      * or open in their client portal, and a payment that finds its seats given back buys nothing. So
      * the seats are given back only when it is certain there is no invoice; otherwise the sale keeps
-     * them, for a person to look at.
+     * them, and is found again by what the invoice says when it is paid (saleOfUnheardInvoice()).
      */
     private function invoiceFailed(\Exception $e, Sale $sale, Event $event, bool $askedFor, bool $placed): NextPage
     {
@@ -270,6 +270,35 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
         $refused = NextPage::refused(__('messages.error'));
 
         return $placed ? $refused->withOrderPlaced($sale) : $refused;
+    }
+
+    /**
+     * The sale a paid invoice was made for, when we never heard that the invoice was made (the answer
+     * was cut off or timed out, invoiceFailed()) and so hold no reference to find it by.
+     *
+     * Each invoice carries the address of its own ticket's QR code in its public notes, put there by
+     * invoiceninjaInvoiceCheckout(), and Invoice Ninja sends the invoice along with the payment. The
+     * address holds the sale's secret, so nothing is guessed from a name or an amount. Only a sale of
+     * this owner that has no invoice yet: a copy of an invoice carries the same notes.
+     *
+     * @param  array  $payload  the webhook's body, already shown to be this owner's Invoice Ninja's
+     */
+    public function saleOfUnheardInvoice(array $payload, string $invoiceId, User $owner): ?Sale
+    {
+        $invoice = collect(is_array($payload['invoices'] ?? null) ? $payload['invoices'] : [])
+            ->first(fn ($invoice) => is_array($invoice) && ($invoice['id'] ?? null) === $invoiceId);
+        $notes = $invoice['public_notes'] ?? null;
+
+        if (! is_string($notes) || ! preg_match('#/ticket/qr_code/([\w=-]+)/([A-Za-z0-9]+)#', $notes, $found)) {
+            return null;
+        }
+
+        return Sale::where('payment_method', $this->key())
+            ->whereNull('transaction_reference')
+            ->where('event_id', UrlUtils::decodeId($found[1]))
+            ->where('secret', $found[2])
+            ->whereHas('event', fn ($query) => $query->where('user_id', $owner->id))
+            ->first();
     }
 
     private function invoiceninjaPaymentLinkCheckout($subdomain, $sale, $event, $isEmbed = false, ?User $visitor = null): NextPage
