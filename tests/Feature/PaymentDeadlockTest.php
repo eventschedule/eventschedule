@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\InvoiceNinjaController;
 use App\Models\GiftCard;
 use App\Models\Sale;
 use App\Models\SaleInstallmentPlan;
@@ -237,18 +236,17 @@ class PaymentDeadlockTest extends TestCase
     public function test_a_lost_gift_card_is_not_said_to_be_paid_by_invoice_ninja(): void
     {
         $card = $this->giftCard();
+        $card->update(['payment_method' => 'invoiceninja', 'transaction_reference' => 'inv_1']);
+        $card->role->user->forceFill(['invoiceninja_webhook_secret' => 'ninja-secret'])->save();
+        $says = fn () => $this->postJson(route('invoiceninja.webhook'), ['paymentables' => [['invoice_id' => 'inv_1', 'amount' => 50]]], ['X-Webhook-Secret' => 'ninja-secret']);
         $this->deadlockOn('audit_logs');
 
-        try {
-            (new \ReflectionMethod(InvoiceNinjaController::class, 'handleGiftCardPayment'))
-                ->invoke(app(InvoiceNinjaController::class), $card, ['paymentables' => [['amount' => 50]]], 'inv_1');
-            $this->fail('the card was lost and Invoice Ninja was answered');
-        } catch (\PDOException $e) {
-            $this->assertStringContainsString('Deadlock found', $e->getMessage());
-        }
-
+        $says()->assertServerError();
         $this->assertSame([1, 'unpaid'], [$this->deadlocks, $card->fresh()->status]);
         $this->assertNothingMailed();
+
+        $says()->assertOk();
+        $this->assertSame('active', $card->fresh()->status);
     }
 
     public function test_a_lost_gift_card_is_not_said_to_be_paid_by_a_payment_link(): void

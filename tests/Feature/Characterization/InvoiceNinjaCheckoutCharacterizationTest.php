@@ -3,11 +3,13 @@
 namespace Tests\Feature\Characterization;
 
 use App\Exceptions\InvoiceNinjaException;
+use App\Models\GiftCard;
 use App\Models\User;
 use App\Services\Payments\InvoiceNinja;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Characterization\Concerns\SeesPaymentDoors;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -355,5 +357,48 @@ class InvoiceNinjaCheckoutCharacterizationTest extends TestCase
 
         $this->assertSame($this->sent(['to' => $this->ticketPage(embed: true), 'sold' => null, 'done' => null]), $this->left($response));
         $this->assertSame(['POST products', 'POST subscriptions', self::FOUND, self::COMPANY, 'POST invoices?send_email=true'], array_column($this->heard(), 0));
+    }
+
+    private function buyCard(): TestResponse
+    {
+        $this->role->forceFill([
+            'gift_cards_enabled' => true, 'gift_card_amounts' => [50], 'gift_card_currency_code' => 'USD', 'gift_card_payment_method' => 'invoiceninja',
+        ])->save();
+        $page = route('gift_card.purchase', ['subdomain' => $this->role->subdomain]);
+
+        return $this->from($page)->post($page, [
+            'amount' => '50', 'purchaser_name' => 'Door Buyer', 'purchaser_email' => 'door-buyer@gmail.com', 'send_to_self' => '1',
+        ]);
+    }
+
+    public function test_a_gift_card_is_sent_to_its_invoice(): void
+    {
+        $this->buyCard()->assertRedirect(self::INVOICE_PAGE);
+
+        $card = GiftCard::sole();
+        $this->assertSame(['unpaid', 'inv1', 'invoiceninja'], [$card->status, $card->transaction_reference, $card->payment_method]);
+        $this->assertSame([self::FOUND, 'POST clients', 'POST invoices?mark_sent=true'], array_column($this->heard(), 0));
+        $sold = __('messages.gift_card').' - '.$this->role->name;
+        $invoice = $this->heard()[2][1];
+        $this->assertSame(
+            ['client1', $sold, [['product_key' => __('messages.gift_card'), 'notes' => $sold, 'quantity' => 1, 'cost' => 50]]],
+            [$invoice['client_id'], $invoice['public_notes'], $invoice['line_items']],
+        );
+
+        // A client they have already is billed as they are, and shown the invoice at once.
+        $this->says($this->client());
+        $this->buyCard()->assertRedirect(self::INVOICE_PAGE);
+        $this->assertSame([self::FOUND, 'POST invoices?mark_sent=true'], array_column($this->heard(), 0));
+        $this->assertSame('client7', $this->heard()[1][1]['client_id']);
+    }
+
+    public function test_a_gift_card_whose_invoice_was_not_made_goes_back_with_what_was_typed(): void
+    {
+        foreach ([['GET clients' => null], ['POST clients' => null], ['POST invoices' => ['fails' => 422]], ['POST invoices' => ['fails' => 500]]] as $says) {
+            $this->says($says);
+            $this->buyCard()->assertRedirect(route('gift_card.purchase', ['subdomain' => $this->role->subdomain]))
+                ->assertSessionHas('error', __('messages.error'))->assertSessionHasInput('purchaser_email', 'door-buyer@gmail.com');
+            $this->assertNull(GiftCard::latest('id')->first()->transaction_reference);
+        }
     }
 }
