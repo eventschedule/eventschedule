@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Analytics\GeoIpService;
+use App\Services\Analytics\GuestVisit;
 use App\Services\Realtime\RealtimeTracker;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -382,15 +383,13 @@ class PageView
     /**
      * Record a page view (returns false if bot detected).
      *
-     * $page is given when the view is reported by the page's own script (GuestViewBeacon): the
-     * request is then the script's, so where the visit came from and the campaign fields are the
-     * ones it sent, and no document's Accept header is expected. Without it they are read off the
-     * request, which is the visitor's own.
+     * A page's own script reports most views (GuestViewBeacon, GuestVisits::ofBeacon()); a visit
+     * with no page to report it is the visitor's own request (GuestVisits::of()).
      */
-    public static function recordView(Role $role, ?Event $event, Request $request, ?string $source = null, ?array $page = null): bool
+    public static function recordView(Role $role, ?Event $event, GuestVisit $visit, ?string $source = null): bool
     {
-        $query = $page ? $page['query'] : $request->query();
-        $userAgent = $request->userAgent();
+        $query = $visit->query;
+        $userAgent = $visit->userAgent;
 
         // Skip recording for bots/crawlers
         if (self::isBot($userAgent)) {
@@ -398,11 +397,11 @@ class PageView
         }
 
         // Skip recording for requests with suspicious headers
-        if (self::isSuspiciousRequest($request, $page === null)) {
+        if ($visit->suspicious) {
             return false;
         }
 
-        $ip = self::clientIp($request);
+        $ip = $visit->address ?: null;
         $ipHash = $ip ? self::getIpHash($ip) : null;
 
         // The role cap now suppresses only the schedule-level aggregates below; the event-level
@@ -426,7 +425,7 @@ class PageView
         }
 
         // Track referrer source (UTM overrides referrer categorization)
-        $referrer = $page ? $page['referrer'] : $request->header('referer');
+        $referrer = $visit->referrer;
         $utmSource = $query['utm_source'] ?? null;
         $sourceOverride = match ($utmSource) {
             'boost' => 'boost',

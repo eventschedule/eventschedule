@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Analytics\AnalyticsService;
 use App\Services\Analytics\GuestViewBeacon;
+use App\Support\GuestVisits;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -39,13 +40,14 @@ class GuestViewBeaconController extends Controller
             $referrer = $data['r'] ?? null;
             $query = is_array($data['q'] ?? null) ? $data['q'] : [];
 
-            $counted = $analytics->recordView($view['role'], $view['event'], $request, $view['source'], [
-                'referrer' => is_string($referrer) && $referrer !== '' ? mb_substr($referrer, 0, 2000) : null,
-                'query' => array_filter(
+            $counted = $analytics->recordView($view['role'], $view['event'], GuestVisits::ofBeacon(
+                $request,
+                is_string($referrer) && $referrer !== '' ? mb_substr($referrer, 0, 2000) : null,
+                array_filter(
                     array_intersect_key($query, array_flip(GuestViewBeacon::QUERY)),
                     fn ($value) => is_string($value) && $value !== ''
                 ),
-            ]);
+            ), $view['source']);
 
             if ($counted) {
                 GuestViewBeacon::markStarted();

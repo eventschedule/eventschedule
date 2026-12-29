@@ -421,7 +421,7 @@ class RoleGuestController extends Controller
 
         if ($outcome->kind === 'registration') {
             if (! auth()->user()?->isAdmin()) {
-                app(AnalyticsService::class)->recordView($role, $outcome->event, $request);
+                app(AnalyticsService::class)->recordView($role, $outcome->event, GuestVisits::of($request));
             }
 
             return redirect()->away($outcome->url);

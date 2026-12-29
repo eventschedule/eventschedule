@@ -4,7 +4,10 @@ namespace App\Services\Analytics;
 
 use App\Models\User;
 
-/** What GuestFunnel needs to know of one visit to a guest page, as App\Support\GuestVisits read it. */
+/**
+ * What the counters (GuestFunnel, PageView::recordView(), RequestFormFunnel) need to know of one visit
+ * to a guest page, as App\Support\GuestVisits read it.
+ */
 final readonly class GuestVisit
 {
     public function __construct(
@@ -19,5 +22,9 @@ final readonly class GuestVisit
         public bool $embed = false,
         /** ...as an event opened within an embedded calendar (EmbedEventView::requested()) */
         public bool $framedEvent = false,
+        /** the page the visitor came from */
+        public ?string $referrer = null,
+        /** @var array<string, mixed> the page's own query string: the campaign fields are read from it */
+        public array $query = [],
     ) {}
 }

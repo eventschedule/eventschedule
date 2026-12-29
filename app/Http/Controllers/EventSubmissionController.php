@@ -23,6 +23,7 @@ use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Ticketing\ElsewherePrice;
 use App\Support\GuestAccountDoor;
+use App\Support\GuestVisits;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
@@ -137,7 +138,7 @@ class EventSubmissionController extends Controller
 
         $currencies = json_decode(file_get_contents(base_path('storage/currencies.json')));
 
-        RequestFormFunnel::count('guest_submit_views', 'guest_submit_view', $request);
+        RequestFormFunnel::count('guest_submit_views', 'guest_submit_view', GuestVisits::of($request));
 
         return view('event.guest-submit', ['role' => $role, 'isGuest' => true, 'requireAccount' => true, 'venues' => [], 'currencies' => $currencies, 'defaultCurrency' => MoneyUtils::getCurrencyForCountry($role->country_code)]);
     }
@@ -508,7 +509,7 @@ class EventSubmissionController extends Controller
 
         session()->forget(['pending_request', 'pending_request_allow_guest', 'pending_request_form']);
 
-        RequestFormFunnel::count('guest_submit_submissions', 'guest_submit_submission', $request);
+        RequestFormFunnel::count('guest_submit_submissions', 'guest_submit_submission', GuestVisits::of($request, document: true));
 
         return response()->json([
             'success' => true,

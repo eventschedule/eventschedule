@@ -477,6 +477,10 @@ class BookingRequestProtectionTest extends TestCase
         $this->postJson($store, $this->body(), $this->browser())->assertOk();
         $this->assertSame(1, $this->stat('booking_request_submissions'));
 
+        // The page's own fetch says it wants JSON; a script that says nothing is no visitor.
+        $this->postJson($store, $this->body(), ['HTTP_ACCEPT' => '*/*'] + $this->browser('203.0.113.51'))->assertOk();
+        $this->assertSame(1, $this->stat('booking_request_submissions'));
+
         // A refused request is not a request sent.
         $this->postJson($store, $this->body(['contact_email' => 'not-an-address']), $this->browser('203.0.113.50'))->assertStatus(422);
         $this->assertSame(1, $this->stat('booking_request_submissions'));

@@ -140,6 +140,10 @@ class GuestSubmitFunnelTest extends TestCase
 
         $this->assertSame(2, Event::count());
         $this->assertSame(1, $this->stat('guest_submit_submissions'), 'two events from one visitor are one visitor who submitted');
+
+        // The page's own fetch says it wants JSON; a script that says nothing is no visitor.
+        $this->postJson($url, $this->body(), ['HTTP_ACCEPT' => '*/*'] + $this->browser('203.0.113.51'))->assertOk()->assertJsonPath('success', true);
+        $this->assertSame(1, $this->stat('guest_submit_submissions'));
     }
 
     public function test_a_refused_submission_is_not_counted(): void

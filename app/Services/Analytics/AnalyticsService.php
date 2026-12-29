@@ -24,7 +24,6 @@ use App\Utils\CountryUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
-use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -42,14 +41,11 @@ class AnalyticsService
     /**
      * Record a page view (returns false if bot detected). $source names where the view came from
      * when the request cannot say it: 'embed' for an event opened inside the calendar embedded on
-     * the organizer's own website (see PageView::recordView()). $page is what a page's own script
-     * said of its address (GuestViewBeacon), where $request is the script's and not the page's.
-     *
-     * @param  array{referrer: ?string, query: array<string, string>}|null  $page
+     * the organizer's own website (see PageView::recordView()).
      */
-    public function recordView(Role $role, ?Event $event, Request $request, ?string $source = null, ?array $page = null): bool
+    public function recordView(Role $role, ?Event $event, GuestVisit $visit, ?string $source = null): bool
     {
-        return PageView::recordView($role, $event, $request, $source, $page);
+        return PageView::recordView($role, $event, $visit, $source);
     }
 
     /**
