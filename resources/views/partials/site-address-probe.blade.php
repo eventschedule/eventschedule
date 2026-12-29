@@ -1,7 +1,10 @@
 {{-- What the admin's browser asks the address without "/public" (App\Support\SiteAddress): the
      signature only this install can make, a static file exactly as it is on disk, and the home page's
      status. Asked from the page's own origin (its CSP allows only that, and the path is what is being
-     proved), with no cookies and no redirect followed. Resolves to the body the check POST expects;
+     proved), with no cookies and no redirect followed. A front page that redirects is asked once
+     more to see where it ends: back at "/public" is no proof, because old links are sent the other
+     way and the two would be a loop. A script cannot read where a redirect points, only where it
+     arrived. Resolves to the body the check POST expects;
      a timeout or a failed fetch resolves to an error the server records, never a rejection. --}}
 <script {!! nonce_attr() !!}>
 window.esSiteAddressProbe = window.esSiteAddressProbe || function (whoami, nonce) {
@@ -23,6 +26,12 @@ window.esSiteAddressProbe = window.esSiteAddressProbe || function (whoami, nonce
         })
         .then(function (r) {
             body.home = r.type === 'opaqueredirect' ? 302 : r.status;
+            if (body.home !== 302) { return null; }
+            // Away from this site, or an answer that cannot be read: a redirect, as it was.
+            return fetch(base + '/', Object.assign({}, opts, { redirect: 'follow' })).catch(function () { return null; });
+        })
+        .then(function (r) {
+            if (r && r.url && r.url.split(/[?#]/)[0].replace(/\/+$/, '') === base + '/public') { body.home = 0; }
             clearTimeout(timer);
             return body;
         })

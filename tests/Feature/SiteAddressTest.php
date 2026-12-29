@@ -527,6 +527,39 @@ class SiteAddressTest extends TestCase
         $this->assertFalse(SiteAddress::proved());
     }
 
+    /**
+     * A site's own rule can send "/events/" to "/events/public". Old links are sent the other way
+     * once the short address is in use, so the two together were a loop no browser got out of.
+     */
+    public function test_a_front_page_that_leads_back_to_public_is_never_used(): void
+    {
+        $to = null;
+        Http::fake([self::SHORT.'/*' => function (ClientRequest $request) use (&$to) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+
+            return $to !== null && $path === '/events/'
+                ? Http::response('', 301, ['Location' => $to])
+                : self::installAnswers($request, '/events');
+        }]);
+
+        foreach (['https://example.test/events/public', 'https://example.test/events/public/', '/events/public', '/events/public/?x=1', 'public', './public/'] as $to) {
+            $this->assertSame(SiteAddress::NO_FILES, SiteAddress::check(), $to);
+        }
+
+        // Sent on to a page of its own, under either address, is an install with no home schedule.
+        foreach (['/events/login', 'https://example.test/events/login', '/events/public/login', 'login'] as $to) {
+            $this->assertSame(SiteAddress::OK, SiteAddress::check(), $to);
+        }
+
+        // An install already caught in the loop is let out by its next check.
+        $to = null;
+        SiteAddress::record(SiteAddress::check(), 'server');
+        $this->assertSame('/events/', $this->redirectFor($this->requestAt('/events/public/')));
+        $to = 'https://example.test/events/public';
+        SiteAddress::record(SiteAddress::check(), 'server');
+        $this->assertNull($this->redirectFor($this->requestAt('/events/public/')));
+    }
+
     public function test_the_admins_browser_must_bring_the_file_back_too(): void
     {
         $this->actingAs($this->createOwner(true));

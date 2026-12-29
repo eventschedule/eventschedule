@@ -4,6 +4,8 @@ namespace App\Support;
 
 use App\Models\Role;
 use App\Models\Setting;
+use GuzzleHttp\Psr7\Uri;
+use GuzzleHttp\Psr7\UriResolver;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
@@ -259,7 +261,29 @@ final class SiteAddress
             return self::NO_ANSWER;
         }
 
+        if ($home->redirect() && self::leadsBack($root.'/', (string) $home->header('Location'))) {
+            return self::NO_FILES;
+        }
+
         return self::servesFiles($file->successful() ? $file->body() : null, $home->status()) ? self::OK : self::NO_FILES;
+    }
+
+    /**
+     * Whether the short front page is sent on to the old one, "/events/" to "/events/public", by a
+     * rule of the site's own. Old links are sent the other way (RedirectPublicPath), so using the
+     * short address there is a loop. Only the front page itself counts: "/events/public/login" is
+     * where an install with no home schedule may send it, and nothing sends that back.
+     */
+    private static function leadsBack(string $home, string $location): bool
+    {
+        try {
+            $to = UriResolver::resolve(new Uri($home), new Uri($location));
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
+
+        return strcasecmp($to->getHost(), (string) parse_url($home, PHP_URL_HOST)) === 0
+            && rtrim(rawurldecode($to->getPath()), '/') === rtrim(rawurldecode((string) parse_url($home, PHP_URL_PATH)), '/').'/public';
     }
 
     /** The static file's content as the short address served it, and the status of its home page. */
