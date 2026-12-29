@@ -2,16 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Exceptions\EventCreationLimitException;
+use App\Actions\VendorMaps\CancelMarketDay;
+use App\Actions\VendorMaps\MarketTimes;
+use App\Actions\VendorMaps\ReopenMarketDay;
+use App\Actions\VendorMaps\SaveVendorMapDesign;
+use App\Actions\VendorMaps\SetUpVendorMap;
+use App\Actions\VendorMaps\UpdateVendorMapSettings;
+use App\Actions\VendorMaps\VendorMapPicture;
+use App\Actions\VendorMaps\VendorMapSettingsInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\VendorMap;
 use App\Models\VendorMapDraft;
 use App\Models\VendorMapOccupant;
 use App\Models\VendorMapSpot;
-use App\Services\Admin\UsageTrackingService;
-use App\Services\Events\SlugPatternUtils;
-use App\Services\Schedules\ScheduleLimits;
 use App\Services\VendorMaps\VendorMapAi;
 use App\Services\VendorMaps\VendorMapClaims;
 use App\Services\VendorMaps\VendorMapImages;
@@ -22,9 +26,7 @@ use App\Services\VendorMaps\VendorMapPng;
 use App\Services\VendorMaps\VendorMapPresenter;
 use App\Services\VendorMaps\VendorMapStructure;
 use App\Utils\UrlUtils;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -38,7 +40,7 @@ use Illuminate\Validation\ValidationException;
 class VendorMapController extends Controller
 {
     /** Create the map (and, from the market path, the market's weekly event). */
-    public function setup(Request $request, string $subdomain)
+    public function setup(Request $request, string $subdomain, SetUpVendorMap $setUpVendorMap)
     {
         $role = $this->roleFor($subdomain);
 
@@ -55,36 +57,16 @@ class VendorMapController extends Controller
             'last_date' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
-        // Everything that can refuse the setup is asked before the map row exists, so a refusal
-        // leaves nothing behind.
-        $event = ! empty($data['event_id']) ? $this->ownEvent($role, $data['event_id']) : null;
-        $makesEvent = ! $event && (! empty($data['days']) || ! empty($data['first_date']));
-
-        // The market's event is made here and not through SaveEvent, so the daily
-        // cap that one asks is asked here too.
-        if ($makesEvent && ! (new ScheduleLimits($role))->canCreateEvent($request->user())) {
-            throw new EventCreationLimitException;
-        }
-
-        // createOrFirst underneath: two setups at once (a double tap) meet on one row instead of
-        // the second ending on the unique role_id.
-        $map = VendorMap::firstOrCreate(['role_id' => $role->id], ['kind' => $data['kind']]);
-
-        DB::transaction(function () use ($map, $role, $data, $event, $makesEvent) {
-            $map = VendorMap::whereKey($map->id)->lockForUpdate()->first();
-
-            // A map that already serves an event keeps it: the setup card is shown only while
-            // there is no map, so this is the second of two taps, or a tab opened before the first.
-            if ($makesEvent && ! $map->event_id) {
-                $event = $this->createMarketEvent($role, $data);
-            }
-
-            $map->fill(['kind' => $data['kind'], 'enabled' => true]);
-            if ($event) {
-                $map->event_id = $event->id;
-            }
-            $map->save();
-        });
+        $setUpVendorMap->handle($role, $request->user(), $data['kind'],
+            ! empty($data['event_id']) ? $this->ownEvent($role, $data['event_id']) : null,
+            new MarketTimes(
+                days: array_values(array_unique(array_map('intval', (array) ($data['days'] ?? [])))),
+                name: $data['name'] ?? null,
+                starts: $data['starts'] ?? null,
+                ends: $data['ends'] ?? null,
+                firstDate: $data['first_date'] ?? null,
+                lastDate: $data['last_date'] ?? null,
+            ));
 
         return $request->wantsJson()
             ? response()->json(['ok' => true, 'props' => VendorMapPresenter::adminProps($role->fresh())])
@@ -92,7 +74,7 @@ class VendorMapController extends Controller
     }
 
     /** The map's kind, its event, on or off. */
-    public function settings(Request $request, string $subdomain)
+    public function settings(Request $request, string $subdomain, UpdateVendorMapSettings $updateVendorMapSettings)
     {
         [$role, $map] = $this->mapFor($subdomain);
 
@@ -105,36 +87,13 @@ class VendorMapController extends Controller
             'clear_vendors' => ['sometimes', 'boolean'],
         ]);
 
-        // The ownership check outside the lock; everything read for the write, inside it.
-        $sendsEvent = array_key_exists('event_id', $data);
-        $event = $sendsEvent && $data['event_id'] ? $this->ownEvent($role, $data['event_id']) : null;
-
-        DB::transaction(function () use ($map, $data, $sendsEvent, $event) {
-            $map = VendorMap::whereKey($map->id)->lockForUpdate()->first();
-
-            if ($sendsEvent) {
-                $moves = $event && (int) $event->id !== (int) $map->event_id;
-
-                if ($moves && ! empty($data['clear_vendors'])) {
-                    VendorMapLayouts::clearVendors($map);
-                }
-                // A day called off stays only where the new event is on that day: the last
-                // event's would open the shoppers' map on a closed day that is not this one's.
-                if ($moves && $map->cancelled_days) {
-                    $tz = $event->scheduleTimezone();
-                    $kept = array_filter((array) $map->cancelled_days, fn ($date) => $event->matchesDate($date, $tz), ARRAY_FILTER_USE_KEY);
-                    $map->cancelled_days = $kept ?: null;
-                }
-                $map->event_id = $event?->id;
-            }
-            if (isset($data['kind'])) {
-                $map->kind = $data['kind'];
-            }
-            if (isset($data['enabled'])) {
-                $map->enabled = (bool) $data['enabled'];
-            }
-            $map->save();
-        });
+        $updateVendorMapSettings->handle($map, new VendorMapSettingsInput(
+            kind: $data['kind'] ?? null,
+            enabled: isset($data['enabled']) ? (bool) $data['enabled'] : null,
+            sendsEvent: array_key_exists('event_id', $data),
+            event: ! empty($data['event_id']) ? $this->ownEvent($role, $data['event_id']) : null,
+            clearVendors: ! empty($data['clear_vendors']),
+        ));
 
         return response()->json(['ok' => true, 'props' => VendorMapPresenter::adminProps($role->fresh())]);
     }
@@ -158,36 +117,15 @@ class VendorMapController extends Controller
         return response()->json(VendorMapStructure::toArray($map));
     }
 
-    public function saveStructure(Request $request, string $subdomain)
+    public function saveStructure(Request $request, string $subdomain, SaveVendorMapDesign $saveVendorMapDesign)
     {
-        [$role, $map] = $this->mapFor($subdomain);
+        [, $map] = $this->mapFor($subdomain);
 
-        $result = VendorMapStructure::save($map, $request->all());
-
-        // The traced photo from an AI draft, kept as the designer's background (privately).
-        if ($request->filled('background_from_draft')) {
-            $this->keepBackground($map, (string) $request->input('background_from_draft'));
-        } elseif ($request->boolean('clear_background')) {
-            if ($map->background_path) {
-                VendorMapImages::deletePublic(VendorMapImages::pictureName($map->background_path));
-            }
-            VendorMapImages::deletePrivate($map->background_path);
-            $map->forceFill(['background_path' => null, 'background_public' => false])->save();
-        }
-
-        // Under the shoppers' map too: the owner's choice, and only for a picture there is. The
-        // public copy is made when it is switched on and taken down when it is switched off.
-        if ($request->has('background_public')) {
-            $map->refresh();
-            $public = $request->boolean('background_public') && $map->background_path !== null
-                && VendorMapImages::publishPicture($map->background_path) !== null;
-            if (! $public && $map->background_path) {
-                VendorMapImages::deletePublic(VendorMapImages::pictureName($map->background_path));
-            }
-            $map->forceFill(['background_public' => $public])->save();
-        }
-
-        VendorMapPng::refreshShareImage($map->fresh());
+        $result = $saveVendorMapDesign->handle($map, $request->all(), new VendorMapPicture(
+            fromDraft: $request->filled('background_from_draft') ? (string) $request->input('background_from_draft') : null,
+            clear: $request->boolean('clear_background'),
+            public: $request->has('background_public') ? $request->boolean('background_public') : null,
+        ));
 
         return response()->json(['ok' => true] + $result + ['structure' => VendorMapStructure::toArray($map->fresh())]);
     }
@@ -352,12 +290,7 @@ class VendorMapController extends Controller
         $row = VendorMapOccupant::where('vendor_map_id', $map->id)->findOrFail(UrlUtils::decodeId($data['occupant']));
         $to = VendorMapSpot::where('vendor_map_id', $map->id)->whereNull('retired_at')->findOrFail($data['spot']);
 
-        if ($row->status === 'pending') {
-            // A request not yet answered simply asks for another stall now.
-            $row->forceFill(['spot_id' => $to->id])->save();
-        } else {
-            VendorMapClaims::move($map, $row, $to, $data['date'] ?? null);
-        }
+        VendorMapClaims::move($map, $row, $to, $data['date'] ?? null);
 
         return response()->json(['ok' => true] + VendorMapPresenter::dayForEditors($map->fresh(), $this->dateFrom($request, $map)));
     }
@@ -380,7 +313,7 @@ class VendorMapController extends Controller
     }
 
     /** "Cancel this market day": the date leaves the season (an excluded date). */
-    public function cancelDay(Request $request, string $subdomain)
+    public function cancelDay(Request $request, string $subdomain, CancelMarketDay $cancelMarketDay)
     {
         [$role, $map] = $this->mapFor($subdomain);
 
@@ -392,32 +325,15 @@ class VendorMapController extends Controller
         $event = $map->event;
         abort_unless($event && $request->user()->runsEvent($event), 403);
 
-        if (! VendorMapOccupancy::isOpenOn($map, $data['date'])) {
+        if (! $cancelMarketDay->handle($map, $data['date'], $data['reason'] ?? 'other')) {
             throw ValidationException::withMessages(['date' => __('messages.vm_not_open_that_day')]);
         }
-
-        if ($event->days_of_week) {
-            $excluded = (array) ($event->recurring_exclude_dates ?? []);
-            $excluded[] = $data['date'];
-            $event->recurring_exclude_dates = array_values(array_unique($excluded));
-            $event->save();
-        }
-        // An event that is not weekly (one day, or an expo over several) is called off on the map
-        // alone (VendorMapOccupancy::isOpenOn reads it): the event's own Cancel, with its mail to
-        // ticket buyers, stays the organizer's, and a day called off here can be opened again.
-
-        // Why, for the visitors' "No market today (rain)". Kept on the map: the event's
-        // excluded dates are a plain list.
-        $cancelled = (array) ($map->cancelled_days ?? []);
-        $cancelled[$data['date']] = $data['reason'] ?? 'other';
-        ksort($cancelled);
-        $map->forceFill(['cancelled_days' => array_slice($cancelled, -60, null, true)])->save();
 
         return response()->json(['ok' => true] + VendorMapPresenter::dayForEditors($map->fresh(), $data['date']));
     }
 
     /** A day called off by mistake, or the rain stopped: the market is on that day again. */
-    public function reopenDay(Request $request, string $subdomain)
+    public function reopenDay(Request $request, string $subdomain, ReopenMarketDay $reopenMarketDay)
     {
         [$role, $map] = $this->mapFor($subdomain);
         $data = $request->validate(['date' => ['required', 'date_format:Y-m-d']]);
@@ -425,14 +341,7 @@ class VendorMapController extends Controller
         $event = $map->event;
         abort_unless($event && $request->user()->runsEvent($event), 403);
 
-        if ($event->days_of_week) {
-            $event->recurring_exclude_dates = array_values(array_diff((array) ($event->recurring_exclude_dates ?? []), [$data['date']]));
-            $event->save();
-        }
-
-        $cancelled = (array) ($map->cancelled_days ?? []);
-        unset($cancelled[$data['date']]);
-        $map->forceFill(['cancelled_days' => $cancelled])->save();
+        $reopenMarketDay->handle($map, $data['date']);
 
         return response()->json(['ok' => true] + VendorMapPresenter::dayForEditors($map->fresh(), $data['date']));
     }
@@ -546,37 +455,6 @@ class VendorMapController extends Controller
         return $out;
     }
 
-    /** Copy a draft's picture to be the designer's background; the draft is pruned in a day. */
-    private function keepBackground(VendorMap $map, string $value): void
-    {
-        [$hash, $index] = array_pad(explode(':', $value, 2), 2, 0);
-        // The map is already saved; a draft pruned while the designer was open just means no
-        // photo to keep, never a failed save.
-        $draft = VendorMapDraft::where('vendor_map_id', $map->id)->find(UrlUtils::decodeId($hash));
-        if (! $draft) {
-            return;
-        }
-        $path = $draft->images[(int) $index] ?? null;
-
-        if (! $path || str_ends_with($path, '.pdf')) {
-            return;
-        }
-
-        $bytes = VendorMapImages::readPrivate($path);
-        if ($bytes === null) {
-            return;
-        }
-
-        $old = $map->background_path;
-        // A new picture is not public until its owner says so for this one.
-        if ($map->background_path) {
-            VendorMapImages::deletePublic(VendorMapImages::pictureName($map->background_path));
-        }
-        $map->background_public = false;
-        $map->forceFill(['background_path' => VendorMapImages::storePrivate($bytes, pathinfo($path, PATHINFO_EXTENSION))])->save();
-        VendorMapImages::deletePrivate($old);
-    }
-
     private function removeOccupant(VendorMapOccupant $row): void
     {
         $row->delete(); // its photos go with it (VendorMapOccupant::booted)
@@ -587,68 +465,5 @@ class VendorMapController extends Controller
         $date = (string) $request->input('view_date', $request->input('date', ''));
 
         return preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? $date : (VendorMapOccupancy::currentDate($map) ?? now()->toDateString());
-    }
-
-    /**
-     * The market's weekly (or one-off) event, from "When is the market?". Made directly, the way
-     * an import makes one, owned by this schedule and on it as accepted.
-     */
-    private function createMarketEvent(Role $role, array $data): Event
-    {
-        $tz = $role->timezone ?: config('app.timezone');
-        $days = array_values(array_unique(array_map('intval', (array) ($data['days'] ?? []))));
-        $starts = $data['starts'] ?? '08:00';
-        $ends = $data['ends'] ?? '14:00';
-
-        $first = isset($data['first_date']) ? Carbon::parse($data['first_date'], $tz) : Carbon::now($tz)->startOfDay();
-        if ($days !== []) {
-            // The first of the chosen weekdays from that day on.
-            while (! in_array($first->dayOfWeek, $days, true)) {
-                $first->addDay();
-            }
-        }
-
-        $startAt = Carbon::parse($first->format('Y-m-d').' '.$starts, $tz);
-        $endAt = Carbon::parse($first->format('Y-m-d').' '.$ends, $tz);
-        if ($endAt->lte($startAt)) {
-            $endAt->addDay();
-        }
-
-        $name = trim((string) ($data['name'] ?? '')) ?: $role->translatedName();
-
-        return DB::transaction(function () use ($role, $days, $startAt, $endAt, $name, $data, $tz) {
-            $event = new Event;
-            $event->user_id = auth()->id();
-            $event->creator_role_id = $role->id;
-            $event->name = mb_substr($name, 0, 200);
-            $event->starts_at = $startAt->copy()->utc()->format('Y-m-d H:i:s');
-            $event->duration = round($startAt->diffInMinutes($endAt) / 60, 2);
-            $event->slug = SlugPatternUtils::generateSlug(null, $event->name, null, null, $role);
-
-            if ($days !== []) {
-                $mask = '0000000';
-                foreach ($days as $d) {
-                    $mask[$d] = '1';
-                }
-                $event->days_of_week = $mask;
-                $event->recurring_frequency = 'weekly';
-                if (! empty($data['last_date'])) {
-                    $event->recurring_end_type = 'on_date';
-                    $event->recurring_end_value = $data['last_date'];
-                }
-            } elseif (! empty($data['last_date'])) {
-                // A one-off event over several days (an expo): its length covers them all.
-                $last = Carbon::parse($data['last_date'].' '.$endAt->format('H:i'), $tz);
-                $event->duration = max($event->duration, round($startAt->diffInMinutes($last) / 60, 2));
-            }
-
-            $event->save();
-            $event->roles()->attach($role->id, ['is_accepted' => true]);
-
-            // Counted toward the daily cap setup() asked, as SaveEvent counts its own.
-            UsageTrackingService::track(UsageTrackingService::EVENT_CREATE, $role->id);
-
-            return $event;
-        });
     }
 }
