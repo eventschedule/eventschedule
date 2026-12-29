@@ -6,12 +6,12 @@ use App\Exceptions\BusinessException;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
 use App\Models\Sale;
+use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Short-lived cart holds on specific seats.
@@ -31,27 +31,6 @@ class SeatHoldService
      * checkout claim happens before Stripe, so this window never has to cover the payment page.
      */
     public const HOLD_SECONDS = 720;
-
-    private const SESSION_KEY = 'seating_hold_token';
-
-    /**
-     * The caller's hold token, kept in the SESSION rather than passed by the client.
-     *
-     * A client-supplied token would let anyone claim somebody else's held seats simply by guessing
-     * or replaying it, and the checkout path trusts this token to decide which seats the buyer is
-     * allowed to convert.
-     */
-    public function tokenFor(Request $request): string
-    {
-        $token = $request->session()->get(self::SESSION_KEY);
-
-        if (! is_string($token) || strlen($token) !== 32) {
-            $token = Str::random(32);
-            $request->session()->put(self::SESSION_KEY, $token);
-        }
-
-        return $token;
-    }
 
     /**
      * Hold EXACTLY these seats for this token, releasing anything else the token was holding.
@@ -423,7 +402,7 @@ class SeatHoldService
      * Every SaleTicket in this sale's group, as a queue that hands out seats up to each line's
      * quantity. Ordered so the primary fills first and guests follow in creation order.
      *
-     * @return \Illuminate\Support\Collection<int,\App\Models\SaleTicket>
+     * @return Collection<int,SaleTicket>
      */
     private function groupLines(Sale $sale)
     {
@@ -431,7 +410,7 @@ class SeatHoldService
             ->orWhere('group_id', $sale->id)
             ->pluck('id');
 
-        $lines = \App\Models\SaleTicket::whereIn('sale_id', $saleIds)
+        $lines = SaleTicket::whereIn('sale_id', $saleIds)
             ->orderByRaw('sale_id = ? desc', [$sale->id])
             ->orderBy('id')
             ->get();

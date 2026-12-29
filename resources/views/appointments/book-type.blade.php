@@ -111,7 +111,7 @@
             'turnstileEnabled' => ! $isReschedule && \App\Utils\TurnstileUtils::isActiveForRequest(),
             'turnstileSiteKey' => ! $isReschedule && \App\Utils\TurnstileUtils::isActiveForRequest() ? \App\Utils\TurnstileUtils::getSiteKey() : null,
             'csrf' => csrf_token(),
-            // The language this page is read in, for the guest's booking mails (Sale::languageFromRequest()).
+            // The language this page is read in, for the guest's booking mails (Sale::guestReads()).
             'pageLang' => $role->displayLanguageCode(),
             'initial' => $initialSlots,
             'scheduleTz' => $initialSlots['schedule_timezone'] ?? config('app.timezone'),

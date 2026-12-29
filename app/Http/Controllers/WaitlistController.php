@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Sessions\EventPasswords;
 use App\Models\Event;
 use App\Models\Role;
-use App\Models\Sale;
 use App\Models\TicketWaitlist;
 use App\Queries\Events\EventStock;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Ticketing\EventSelling;
+use App\Support\GuestLanguage;
 use App\Utils\HoneypotUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
@@ -45,7 +46,7 @@ class WaitlistController extends Controller
         $user = auth()->user();
         $isMemberOrAdmin = $user && ($user->isMember($subdomain) || $user->isAdmin());
 
-        if ($visibility = (new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin)) {
+        if ($visibility = (new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin, EventPasswords::given($request, $event))) {
             abort($visibility === 'not_on_schedule' ? 403 : 404);
         }
 
@@ -114,7 +115,7 @@ class WaitlistController extends Controller
                 'status' => 'waiting',
                 // The language the page was read in (its translation included), which the
                 // "a place is free" mail follows; the request's otherwise, as before.
-                'locale' => Sale::languageFromRequest($request, $role) ?? app()->getLocale(),
+                'locale' => GuestLanguage::of($request, $role) ?? app()->getLocale(),
             ]);
         } catch (QueryException $e) {
             if ($e->errorInfo[1] == 1062) {
@@ -144,7 +145,7 @@ class WaitlistController extends Controller
     private function guestSchedule(Request $request, string $subdomain): Role
     {
         $role = ScheduleAccess::findForGuestOrFail($subdomain);
-        $lang = Sale::languageFromRequest($request, $role) ?? $role->displayLanguageCode();
+        $lang = GuestLanguage::of($request, $role) ?? $role->displayLanguageCode();
 
         if (is_valid_language_code($lang)) {
             app()->setLocale($lang);

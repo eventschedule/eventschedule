@@ -8,6 +8,7 @@ use App\Services\Ticketing\CheckOutRefused;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
+use Closure;
 
 /**
  * Whether each leg of a checkout may be sold to this visitor, before anything is written: the
@@ -25,8 +26,9 @@ final class LegGate
      *
      * @param  list<array>  $legs  TicketCheckoutRequest::legs()
      * @param  bool  $isCart  the request carried legs[]: a cart's refusal names the leg, the single-event form's aborts or says no
+     * @param  Closure(Event): bool  $passwordGiven  whether this visitor has typed the event's password
      */
-    public static function check(array $legs, Role $role, bool $isMemberOrAdmin, bool $isCart): array|CheckOutRefused
+    public static function check(array $legs, Role $role, bool $isMemberOrAdmin, bool $isCart, Closure $passwordGiven): array|CheckOutRefused
     {
         foreach ($legs as $index => $leg) {
             // canSellTickets() and the per-row gate below read these; without this they
@@ -35,7 +37,7 @@ final class LegGate
 
             // Shared with the seat-map endpoints so the two cannot drift - see
             // EventSelling::guestVisibilityFailure().
-            $visibility = $event ? (new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin) : 'hidden';
+            $visibility = $event ? (new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin, $passwordGiven($event)) : 'hidden';
 
             if ($visibility !== null) {
                 // A cart is held in the browser and is built to outlive the visit, so by the time

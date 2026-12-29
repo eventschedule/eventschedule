@@ -6,6 +6,7 @@ use App\Actions\Ticketing\CheckOut;
 use App\Actions\Ticketing\Rsvp;
 use App\Actions\Ticketing\RsvpInput;
 use App\Http\Requests\TicketCheckoutRequest;
+use App\Http\Sessions\EventPasswords;
 use App\Http\Sessions\PromoterTrails;
 use App\Models\Event;
 use App\Models\Role;
@@ -27,6 +28,7 @@ use App\Services\Ticketing\EventSelling;
 use App\Services\Ticketing\InstallmentService;
 use App\Services\Ticketing\PromoterLinks;
 use App\Services\Ticketing\SaleSettlementService;
+use App\Support\GuestLanguage;
 use App\Support\GuestVisits;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
@@ -59,7 +61,7 @@ class TicketCheckoutController extends Controller
 
         // The language the buyer read this schedule's page in, which every mail about the order
         // follows (Sale::guestLanguage()).
-        $guestLanguage = Sale::languageFromRequest($request, $role);
+        $guestLanguage = GuestLanguage::of($request, $role);
 
         // One leg per event in the cart. A request without legs[] is a single leg built from the
         // flat fields, which is every request the single-event form has ever sent.
@@ -78,7 +80,7 @@ class TicketCheckoutController extends Controller
             session()->flash('cart_submitted', true);
         }
 
-        $legs = LegGate::check($legs, $role, $isMemberOrAdmin, $isCart);
+        $legs = LegGate::check($legs, $role, $isMemberOrAdmin, $isCart, fn (Event $event) => EventPasswords::given($request, $event));
 
         if ($legs instanceof CheckOutRefused) {
             return $this->refused($legs);
@@ -257,7 +259,7 @@ class TicketCheckoutController extends Controller
         $user = auth()->user();
         $isMemberOrAdmin = $user && ($user->isMember($subdomain) || $user->isAdmin());
 
-        if ($visibility = (new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin)) {
+        if ($visibility = (new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin, EventPasswords::given($request, $event))) {
             abort($visibility === 'not_on_schedule' ? 403 : 404);
         }
 
@@ -350,7 +352,7 @@ class TicketCheckoutController extends Controller
             phone: $request->input('phone'),
             guests: $request->input('guests', []),
             eventCustomValues: $request->input('event_custom_values', []),
-            language: Sale::languageFromRequest($request, $role),
+            language: GuestLanguage::of($request, $role),
             adConsent: consent_granted('marketing', $request),
             utm: $utmParams,
             promoterLinkId: PromoterLinks::linkFor(PromoterTrails::read($request), $event)?->id,

@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\EventInterest;
 use App\Models\Role;
-use App\Models\Sale;
 use App\Rules\NoFakeEmail;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Ticketing\EventSelling;
+use App\Support\GuestLanguage;
 use App\Utils\HoneypotUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -193,7 +193,7 @@ class EventInterestController extends Controller
                 'email' => $email,
                 // The language the page was read in (its translation included), which the mails
                 // this asks for follow; the request's otherwise, as before.
-                'locale' => Sale::languageFromRequest($request, $role) ?? app()->getLocale(),
+                'locale' => GuestLanguage::of($request, $role) ?? app()->getLocale(),
                 'source' => 'event_page',
                 // Single opt-in: see the class docblock.
                 'confirmed_at' => now(),

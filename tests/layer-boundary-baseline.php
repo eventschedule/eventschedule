@@ -18,7 +18,6 @@ return [
     'app/Actions/Events/Save/FaqRows.php' => 2,
     'app/Actions/Events/SaveEventInput.php' => 1,
     'app/Models/PageView.php' => 2,
-    'app/Models/Sale.php' => 1,
     'app/Models/User.php' => 2,
     'app/Services/Admin/AuditService.php' => 2,
     'app/Services/AppUpdateService.php' => 2,
@@ -39,7 +38,5 @@ return [
     'app/Services/Payments/Gateways/RazorpayGateway.php' => 12,
     'app/Services/Payments/Gateways/StripeGateway.php' => 2,
     'app/Services/Payments/PaymentGatewayDriver.php' => 20,
-    'app/Services/Seating/SeatHoldService.php' => 1,
-    'app/Services/Ticketing/EventSelling.php' => 1,
     'app/Services/Wallet/GoogleWalletService.php' => 1,
 ];

@@ -4,12 +4,12 @@ namespace App\Http\Requests;
 
 use App\Actions\Ticketing\CheckOutInput;
 use App\Http\Sessions\PromoterTrails;
+use App\Http\Sessions\SeatHoldToken;
 use App\Models\Event;
 use App\Models\User;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
 use App\Rules\ValidTurnstile;
-use App\Services\Seating\SeatHoldService;
 use App\Services\Ticketing\PromoterLinks;
 use App\Utils\UrlUtils;
 use Illuminate\Contracts\Validation\Rule;
@@ -257,7 +257,7 @@ class TicketCheckoutRequest extends FormRequest
             $promoterLinkIds[$leg['event']->id] = PromoterLinks::linkFor($trail, $leg['event'])?->id;
         }
 
-        // Asked only where a leg has seats to claim: tokenFor() gives a visitor without one a
+        // Asked only where a leg has seats to claim: SeatHoldToken::of() gives a visitor without one a
         // fresh token, which is what the claim has always been handed.
         $seated = collect($legs)->contains(fn ($leg) => $leg['event']->hasAllocatedSeating());
 
@@ -272,7 +272,7 @@ class TicketCheckoutRequest extends FormRequest
             adConsent: consent_granted('marketing', $this),
             utm: $utm,
             promoterLinkIds: $promoterLinkIds,
-            seatHoldToken: $seated ? app(SeatHoldService::class)->tokenFor($this) : null,
+            seatHoldToken: $seated ? SeatHoldToken::of($this) : null,
             audienceOptIn: $this->boolean('audience_opt_in'),
             giftCardCode: $this->gift_card_code,
         );

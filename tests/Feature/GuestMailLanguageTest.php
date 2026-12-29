@@ -146,6 +146,16 @@ class GuestMailLanguageTest extends TestCase
         $this->assertSame('pt-PT', $this->prop($this->queued(TicketPurchase::class), 'locale'));
     }
 
+    /** A page cached from before the forms posted it: the visit's own translate flag answers. */
+    public function test_a_form_without_a_language_takes_it_from_the_visits_translation(): void
+    {
+        $event = $this->event(['rsvp_enabled' => true]);
+
+        $this->withSession(['translate' => true])->rsvp($event)->assertRedirect();
+
+        $this->assertSame('pt-PT', Sale::where('event_id', $event->id)->value('language_code'));
+    }
+
     public function test_a_paid_sale_is_confirmed_in_the_language_it_was_bought_in(): void
     {
         // What a payment webhook calls once the money lands, in a request with no language at all.

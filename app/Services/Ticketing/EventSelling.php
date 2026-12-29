@@ -62,9 +62,10 @@ final class EventSelling
      * Returns a reason rather than a bool so checkout can keep telling 403 (not on this schedule)
      * apart from 404 (hidden).
      *
+     * @param  bool  $passwordGiven  whether this visitor has typed the event's password (App\Http\Sessions\EventPasswords)
      * @return null|'not_on_schedule'|'hidden'
      */
-    public function guestVisibilityFailure(Role $role, bool $isMemberOrAdmin): ?string
+    public function guestVisibilityFailure(Role $role, bool $isMemberOrAdmin, bool $passwordGiven): ?string
     {
         if (! $this->event->roles()->wherePivot('role_id', $role->id)->exists()) {
             return 'not_on_schedule';
@@ -78,7 +79,7 @@ final class EventSelling
             return 'hidden';
         }
 
-        if ($this->event->isPasswordProtected() && ! session()->has('event_password_'.$this->event->id)) {
+        if ($this->event->isPasswordProtected() && ! $passwordGiven) {
             return 'hidden';
         }
 
@@ -93,8 +94,7 @@ final class EventSelling
      */
     public function isListedOn(Role $role): bool
     {
-        return ! $this->event->is_private && ! $this->event->isPasswordProtected()
-            && $this->guestVisibilityFailure($role, false) === null;
+        return ! $this->event->is_private && $this->guestVisibilityFailure($role, false, passwordGiven: false) === null;
     }
 
     /**

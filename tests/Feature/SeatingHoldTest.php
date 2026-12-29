@@ -714,6 +714,19 @@ class SeatingHoldTest extends TestCase
         $byId = collect(collect($state['levels'][0]['sections'])->firstWhere('name', 'Stalls')['seats'])->keyBy('id');
         $this->assertSame('mine', $byId[$seats[0]->id]['state']);
         $this->assertSame('mine', $byId[$seats[1]->id]['state']);
+
+        // The token is the session's, under a name a visit half way through a deploy already has.
+        $token = session('seating_hold_token');
+        $this->assertSame(32, strlen($token));
+        $this->assertSame($token, $seats[0]->fresh()->hold_token);
+        $state = fn () => $this->getJson(route('seating.state', $args + ['event_id' => $payload['event_id'], 'date' => $payload['date']]))->assertOk();
+        $state();
+        $this->assertSame($token, session('seating_hold_token'));
+        foreach (['short', ['array'], str_repeat('x', 33)] as $bad) {
+            $this->withSession(['seating_hold_token' => $bad]);
+            $state();
+            $this->assertMatchesRegularExpression('/^[A-Za-z0-9]{32}$/', session('seating_hold_token'), 'one that is not a token is replaced');
+        }
     }
 
     /**

@@ -14,6 +14,7 @@ use App\Actions\Carpools\RideRefused;
 use App\Http\Requests\CarpoolOfferRequest;
 use App\Http\Requests\CarpoolReportRequest;
 use App\Http\Requests\CarpoolReviewRequest;
+use App\Http\Sessions\EventPasswords;
 use App\Models\CarpoolOffer;
 use App\Models\CarpoolReport;
 use App\Models\CarpoolRequest;
@@ -52,7 +53,7 @@ class CarpoolController extends Controller
         $user = auth()->user();
         $isMemberOrAdmin = $user && ($user->isMember($subdomain) || $user->isAdmin());
 
-        if ((new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin) !== null) {
+        if ((new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin, EventPasswords::given(request(), $event)) !== null) {
             abort(404);
         }
 

@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use App\Observers\SaleObserver;
+use App\Services\Appointments\AppointmentTimeUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
 
 /**
  * Columns Larastan's migration reader misses: status and payment_method are enums widened by raw
@@ -134,12 +137,12 @@ class Sale extends Model
      */
     public function guestTimezone(): ?string
     {
-        return \App\Services\Appointments\AppointmentTimeUtils::resolveTimezone($this->guest_timezone);
+        return AppointmentTimeUtils::resolveTimezone($this->guest_timezone);
     }
 
     /**
      * The language the guest read the event in when they bought or registered (the schedule's own
-     * or its translation, languageFromRequest()), or null when nobody recorded one: a sale from
+     * or its translation, guestReads()), or null when nobody recorded one: a sale from
      * before the column, an import, the box office. Null means "as it always was": the mail goes
      * out in the language the caller would have used, with the event's stored name.
      *
@@ -203,9 +206,12 @@ class Sale extends Model
      *
      * Without a usable post (a page cached from before the field, a script), the page's own
      * translate flag answers for the translation and nothing is recorded for the authored
-     * language, which leaves the mail as it was.
+     * language, which leaves the mail as it was. A door asks App\Support\GuestLanguage.
+     *
+     * @param  mixed  $posted  the form's `lang`, as it came
+     * @param  bool  $translating  the visit has the page's translation on
      */
-    public static function languageFromRequest(\Illuminate\Http\Request $request, ?Role $role): ?string
+    public static function guestReads(?Role $role, mixed $posted, bool $translating): ?string
     {
         if (! $role) {
             return null;
@@ -216,12 +222,11 @@ class Sale extends Model
             ? $role->translation_language_code
             : null;
 
-        $posted = $request->input('lang');
         if (is_string($posted) && $posted !== '' && in_array($posted, array_filter([$authored, $target]), true)) {
             return $posted;
         }
 
-        return ($target && $request->hasSession() && $request->session()->has('translate')) ? $target : null;
+        return $translating ? $target : null;
     }
 
     /** @return BelongsTo<BoostCampaign, $this> */
@@ -358,7 +363,7 @@ class Sale extends Model
      * $includeDeleted exists for the one caller that runs AFTER the rows are flagged: the
      * sale.deleted webhook. Live-rows-only there would deliver nothing at all.
      */
-    public function orderLegs(bool $includeDeleted = false): \Illuminate\Support\Collection
+    public function orderLegs(bool $includeDeleted = false): Collection
     {
         if (! $this->isOrderPrimary()) {
             return collect([$this]);
@@ -389,9 +394,9 @@ class Sale extends Model
      * With order_id null everywhere - every sale written before this feature - this returns exactly
      * what the old `group_id && isPrimarySale()` condition did.
      *
-     * @return \Illuminate\Database\Eloquent\Builder<Sale>|null
+     * @return Builder<Sale>|null
      */
-    public function statusCascadeQuery(): ?\Illuminate\Database\Eloquent\Builder
+    public function statusCascadeQuery(): ?Builder
     {
         if ($this->isOrderPrimary()) {
             return static::where('order_id', $this->order_id)->where('id', '!=', $this->id);

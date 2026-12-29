@@ -22,6 +22,7 @@ use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleLimits;
+use App\Support\GuestLanguage;
 use App\Traits\ReschedulesAppointments;
 use App\Utils\HoneypotUtils;
 use App\Utils\TurnstileUtils;
@@ -179,7 +180,7 @@ class AppointmentController extends Controller
             'guest_timezone' => $request->input('guest_timezone'),
             'custom_values' => $request->input('custom_values', []),
             // The language the booking page was read in, which the guest's mails follow.
-            'language_code' => Sale::languageFromRequest($request, $role),
+            'language_code' => GuestLanguage::of($request, $role),
         ];
 
         try {

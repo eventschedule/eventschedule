@@ -137,7 +137,7 @@
         <input type="hidden" name="embed" value="true">
         @endif
         {{-- The language the guest is reading this page in, so their ticket mails follow it
-             (Sale::languageFromRequest() takes only this schedule's two languages). --}}
+             (Sale::guestReads() takes only this schedule's two languages). --}}
         @isset($role)
         <input type="hidden" name="lang" value="{{ $role->displayLanguageCode() }}">
         @endisset

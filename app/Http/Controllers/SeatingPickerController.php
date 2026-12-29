@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\BusinessException;
+use App\Http\Sessions\EventPasswords;
+use App\Http\Sessions\SeatHoldToken;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
 use App\Models\SeatingDecoration;
@@ -73,7 +75,7 @@ class SeatingPickerController extends Controller
             return response()->json(['error' => __('messages.seating_no_map')], 404);
         }
 
-        $token = $this->holds->tokenFor($request);
+        $token = SeatHoldToken::of($request);
         $since = (int) $request->input('since', 0);
 
         if ($since > 0) {
@@ -148,7 +150,7 @@ class SeatingPickerController extends Controller
             return response()->json(['error' => __('messages.seating_no_map')], 404);
         }
 
-        $token = $this->holds->tokenFor($request);
+        $token = SeatHoldToken::of($request);
         $seatIds = $this->requestedSeatIds($request, $event, $map);
 
         if ($seatIds === null) {
@@ -480,7 +482,7 @@ class SeatingPickerController extends Controller
         // The SAME rule checkout applies. Guarding only is_draft here left a
         // password-protected event's entire seating plan - every section, every seat reference,
         // and its exact sold/free pattern - readable by anyone with the event id.
-        if ($event->is_cancelled || (new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin) !== null) {
+        if ($event->is_cancelled || (new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin, EventPasswords::given($request, $event)) !== null) {
             abort(404);
         }
 
