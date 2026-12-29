@@ -94,6 +94,18 @@ class ApiEventFaqTest extends TestCase
         $this->assertSame(['Parking?', 'Lot B', 'parking'], [$faq->fresh()->question, $faq->fresh()->answer, $faq->fresh()->anchor]);
     }
 
+    /** "Also change it on ..." is the form's, which shows what it will reach; the API changes one event. */
+    public function test_the_forms_change_it_everywhere_is_not_the_apis(): void
+    {
+        [$event, $key, $faq] = $this->eventWithFaq();
+        $sibling = $this->createEvent($event->creatorRole, ['creator_role_id' => $event->creator_role_id, 'starts_at' => now()->addMonth()->format('Y-m-d H:i:s')]);
+        $same = EventFaq::forceCreate(['event_id' => $sibling->id, 'question' => 'Parking?', 'answer' => 'Lot A', 'anchor' => 'parking', 'sort_order' => 0]);
+
+        $this->update($event, $key, ['faqs' => [['id' => UrlUtils::encodeId($faq->id), 'answer' => 'Lot B', 'also' => true]]])->assertOk();
+
+        $this->assertSame(['Lot B', 'Lot A'], [$faq->fresh()->answer, $same->fresh()->answer]);
+    }
+
     public function test_a_row_sent_again_without_its_id_keeps_its_address(): void
     {
         [$event, $key, $faq] = $this->eventWithFaq();

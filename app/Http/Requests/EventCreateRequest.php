@@ -106,6 +106,9 @@ class EventCreateRequest extends FormRequest
     public function toInput(Role $role): SaveEventInput
     {
         // A flyer handed over by the flyer maker (FlyerHandoff) is saved as an upload would be.
-        return SaveEventInput::fromRequest($role, $this, null, true, $role->captureTimezone(), flyer: FlyerHandoff::fileToSave($this), faqs: FaqRows::fromForm($this));
+        $ownFlyer = $this->hasFile('flyer_image') || $this->filled('ai_flyer_image') || $this->filled('clone_flyer_image');
+        $flyer = FlyerHandoff::fileToSave($this->input('handoff_flyer'), $ownFlyer);
+
+        return SaveEventInput::fromRequest($role, $this, null, true, $role->captureTimezone(), flyer: $flyer, faqs: FaqRows::fromForm($this->boolean('faqs_submitted'), $this->input('faqs')));
     }
 }

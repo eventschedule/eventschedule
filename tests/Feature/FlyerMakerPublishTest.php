@@ -317,6 +317,14 @@ class FlyerMakerPublishTest extends TestCase
         ])->assertRedirect();
         $this->assertStringEndsWith('.png', (string) Event::where('name', 'Replaced')->firstOrFail()->getAttributes()['flyer_image_url']);
         $this->assertNotNull(FlyerHandoff::imagePath(FlyerHandoff::find($replaced)));
+
+        // Or by a flyer the AI drew, or a copy's: neither was issued here, so the event has none.
+        foreach (['ai_flyer_image', 'clone_flyer_image'] as $i => $field) {
+            $kept = $this->publish();
+            $this->post(route('event.store', ['subdomain' => $role->subdomain]), $base + ['name' => 'Other '.$i, 'handoff_flyer' => $kept, $field => 'flyer_other.png'])->assertRedirect();
+            $this->assertNull(Event::where('name', 'Other '.$i)->firstOrFail()->getAttributes()['flyer_image_url'], $field);
+            $this->assertNotNull(FlyerHandoff::imagePath(FlyerHandoff::find($kept)), $field);
+        }
     }
 
     public function test_a_stale_foreign_or_made_up_token_is_harmless(): void

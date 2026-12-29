@@ -4,7 +4,6 @@ namespace App\Actions\Events\Save;
 
 use App\Models\EventFaq;
 use App\Rules\FaqHasQuestion;
-use Illuminate\Http\Request;
 
 /**
  * The FAQ a door hands SaveEvent: the event's questions in order, or null for "leave them as they
@@ -47,23 +46,16 @@ final readonly class FaqRows
         ];
     }
 
-    public static function fromForm(Request $request): ?self
+    /** The form's list, or null when the form did not say it was sending one. */
+    public static function fromForm(bool $submitted, mixed $sent): ?self
     {
-        if (! $request->boolean('faqs_submitted')) {
-            return null;
-        }
-
-        return new self(self::rowsFrom($request->input('faqs'), withAlso: true));
+        return $submitted ? new self(self::rowsFrom($sent, withAlso: true)) : null;
     }
 
     /** The API's list, its ids already decoded by the door. */
-    public static function fromApi(Request $request): ?self
+    public static function fromApi(mixed $sent): ?self
     {
-        if (! is_array($request->input('faqs'))) {
-            return null;
-        }
-
-        return new self(self::rowsFrom($request->input('faqs'), withAlso: false));
+        return is_array($sent) ? new self(self::rowsFrom($sent, withAlso: false)) : null;
     }
 
     private static function rowsFrom(mixed $sent, bool $withAlso): array

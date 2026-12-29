@@ -558,7 +558,7 @@ class EventController extends Controller
         $agendaImageRejected = $extras->agendaImageRejected;
 
         session()->forget(['pending_request', 'pending_request_allow_guest', 'pending_request_form']);
-        FlyerHandoff::afterSave($request, $input->flyer);
+        FlyerHandoff::afterSave($request->input('handoff_flyer'), $input->flyer);
 
         if ($event->starts_at) {
             // Schedule-local date so the redirect opens the calendar month the event appears in.

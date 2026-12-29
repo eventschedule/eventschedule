@@ -10,7 +10,6 @@ use App\Services\Ticketing\TicketPresets;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
 use Illuminate\Contracts\Filesystem\Filesystem;
-use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -172,15 +171,11 @@ final class FlyerHandoff
      * The handed-off flyer a new event's save makes its flyer, as a file of its own (SaveEvent's
      * `$flyer`), or null. Only from the token the form was opened with (`handoff_flyer`), only
      * while it is a flyer's with its picture still waiting, and never over a flyer the person
-     * chose since: an upload, an AI flyer or a copy's.
+     * chose since ($ownFlyer): an upload, an AI flyer or a copy's.
      */
-    public static function fileToSave(Request $request): ?UploadedFile
+    public static function fileToSave(mixed $token, bool $ownFlyer): ?UploadedFile
     {
-        if ($request->hasFile('flyer_image') || $request->filled('ai_flyer_image') || $request->filled('clone_flyer_image')) {
-            return null;
-        }
-
-        return self::localCopy(self::find($request->input('handoff_flyer')));
+        return $ownFlyer ? null : self::localCopy(self::find($token));
     }
 
     /** A flyer's waiting picture as a file of its own, removed when the request ends; null when it is gone. */
@@ -217,7 +212,7 @@ final class FlyerHandoff
      * After a new event's save (EventController::store()): the local copy fileToSave() made goes,
      * and when the save used it, the waiting picture and its hand-off with it.
      */
-    public static function afterSave(Request $request, ?UploadedFile $used): void
+    public static function afterSave(mixed $token, ?UploadedFile $used): void
     {
         if (! $used) {
             return;
@@ -225,7 +220,7 @@ final class FlyerHandoff
         if (is_file($used->getPathname())) {
             @unlink($used->getPathname());
         }
-        self::used($request->input('handoff_flyer'));
+        self::used($token);
     }
 
     /** Deletes a flyer's picture once a save has made it an event's flyer, and the hand-off with it. */

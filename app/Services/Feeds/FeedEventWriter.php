@@ -2,6 +2,7 @@
 
 namespace App\Services\Feeds;
 
+use App\Actions\Events\Save\EventFields;
 use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
 use App\Jobs\NotifyEventChange;
@@ -23,7 +24,6 @@ use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleCategories;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -98,8 +98,7 @@ class FeedEventWriter
     {
         $roleId = UrlUtils::encodeId($role->id);
 
-        $request = new Request;
-        $request->merge(array_filter([
+        $fields = new EventFields(array_filter([
             'name' => $wanted['name'],
             // saveEvent() reads the start as a wall-clock time in the zone it is handed, and
             // records that zone as the one the event's clock is anchored to: the schedule's.
@@ -127,7 +126,6 @@ class FeedEventWriter
             'members' => $role->isTalent() ? [$roleId => ['name' => $role->name]] : [],
             'curators' => $role->isCurator() ? [$roleId] : [],
         ]);
-        $request->setUserResolver(fn () => $owner);
 
         // saveEvent() asks auth() as well as the request. The read runs with nobody signed in
         // (or, from the web rail, as whoever's request happened to trigger it).
@@ -135,8 +133,8 @@ class FeedEventWriter
         Auth::setUser($owner);
 
         try {
-            $event = $this->saveEvent->handle(SaveEventInput::fromRequest(
-                $role, $request, null, true, $role->captureTimezone(),
+            $event = $this->saveEvent->handle(new SaveEventInput(
+                $role, $fields, $owner, null, true, $role->captureTimezone(),
                 importSource: Event::IMPORT_FEED,
                 importBatch: $batch,
             ))->event;

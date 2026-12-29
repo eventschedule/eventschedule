@@ -74,6 +74,18 @@ class EventFaqTest extends TestCase
         $this->assertSame('<p>Yes, behind the hall.</p>', EventFaq::where('anchor', 'is-there-parking')->value('answer_html'));
     }
 
+    public function test_a_new_event_keeps_the_questions_its_form_posted(): void
+    {
+        [$owner, $role] = $this->ownEvent();
+
+        $this->actingAs($owner)->post(route('event.store', ['subdomain' => $role->subdomain]), [
+            'name' => 'Opening night', 'starts_at' => now()->addWeek()->format('Y-m-d').' 19:00:00', 'duration' => 2,
+            'faqs_submitted' => '1', 'faqs' => [['question' => 'Is there parking?', 'answer' => 'Yes']],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame([['Is there parking?', 'Yes', 'is-there-parking']], $this->faqs(Event::where('name', 'Opening night')->sole()));
+    }
+
     public function test_a_save_without_the_marker_leaves_the_faq_alone(): void
     {
         [$owner, $role, $event] = $this->ownEvent();
