@@ -15,7 +15,6 @@ use App\Services\Schedules\SchedulePlan;
 use App\Utils\UrlUtils;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -120,49 +119,51 @@ class RealtimeDashboard
     }
 
     /**
-     * Read and normalize the query string. Invalid values are dropped, never a 422: the URL is
+     * Read and normalize the page's query string. Invalid values are dropped, never a 422: the URL is
      * bookmarkable, and a stale bookmark should still open the page.
+     *
+     * @param  array<string, mixed>  $query
      */
-    public static function fromRequest(Request $request): self
+    public static function fromQuery(array $query): self
     {
         $filters = [];
 
-        $surface = $request->query('surface');
+        $surface = $query['surface'] ?? null;
         if (in_array($surface, ['wp', 'gp', 'ap', 'auth'], true)) {
             $filters['surface'] = $surface;
         }
 
-        $page = $request->query('page');
+        $page = $query['page'] ?? null;
         if (is_string($page) && preg_match('/^(p:(wp|gp|ap|auth):\/.{0,254}|e:[A-Za-z0-9]+(:[A-Za-z0-9]+)?)$/s', $page) === 1) {
             $filters['page'] = $page;
         }
 
-        $source = $request->query('source');
+        $source = $query['source'] ?? null;
         if (is_string($source) && preg_match('/^(c:('.implode('|', self::CHANNELS).')|n:.{1,100})$/s', $source) === 1) {
             $filters['source'] = $source;
         }
 
-        $country = $request->query('country');
+        $country = $query['country'] ?? null;
         if (is_string($country) && preg_match('/^[A-Z]{2}$/', $country) === 1) {
             $filters['country'] = $country;
         }
 
-        $who = $request->query('who');
-        $expand = $request->query('expand');
-        $feed = $request->query('feed');
+        $who = $query['who'] ?? null;
+        $expand = $query['expand'] ?? null;
+        $feed = $query['feed'] ?? null;
 
         return new self(
             filters: $filters,
             who: in_array($who, ['signed_in', 'anonymous'], true) ? $who : 'all',
-            all: $request->query('all') === '1',
-            admins: $request->query('admins') === '1',
+            all: ($query['all'] ?? null) === '1',
+            admins: ($query['admins'] ?? null) === '1',
             expand: is_string($expand) && preg_match('/^(u:[A-Za-z0-9]+|v:[0-9a-f]{16})$/', $expand) === 1 ? $expand : null,
             feed: in_array($feed, RealtimeActivity::FEEDS, true) ? $feed : null,
         );
     }
 
     /**
-     * What the address asked for, checked as fromRequest() checks it and with nothing read: the
+     * What the address asked for, checked as fromQuery() checks it and with nothing read: the
      * dashboard is sent before any visit is, and its first poll must ask for the same view, or a
      * bookmarked filter (or the old /admin/realtime address, which keeps its query) opens
      * unfiltered.

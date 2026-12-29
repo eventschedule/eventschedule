@@ -32,7 +32,7 @@ class AdminRealtimeController extends Controller
 
         RealtimeTracker::pruneIfDue();
 
-        return response()->json(RealtimeDashboard::fromRequest($request)->payload());
+        return response()->json(RealtimeDashboard::fromQuery($request->query())->payload());
     }
 
     /**

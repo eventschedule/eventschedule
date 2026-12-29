@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Sessions\RealtimeSalt;
 use App\Models\Event;
 use App\Models\User;
 use App\Services\Analytics\AnalyticsService;
@@ -71,8 +72,8 @@ class AnalyticsController extends Controller
             $roles = $user->manageableRoles()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
             $selectedRoleId = $realtimeRoleId;
             $realtime = [
-                'payload' => ScheduleActivity::trafficPayload($request, $user, $realtimeRoleId),
-                'activity' => ScheduleActivity::railPayload($request, $user, $realtimeRoleId),
+                'payload' => ScheduleActivity::trafficPayload($user, RealtimeSalt::of($request), $realtimeRoleId),
+                'activity' => ScheduleActivity::railPayload($user, RealtimeSalt::of($request), $realtimeRoleId),
                 'schedules' => ScheduleRealtime::scheduleOptions($user),
                 'selected' => $realtimeRoleId ? UrlUtils::encodeId($realtimeRoleId) : null,
                 // manageableRoles() leaves out a schedule whose plan has no team, so a team

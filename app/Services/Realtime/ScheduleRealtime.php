@@ -7,7 +7,6 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Demo\DemoService;
 use App\Utils\UrlUtils;
-use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -100,31 +99,15 @@ class ScheduleRealtime
         $this->nowTs = RealtimeTracker::now()->getTimestamp();
     }
 
-    private const SALT_KEY = 'realtime_owner_salt';
-
     /**
-     * The view of the person asking: every schedule they manage, and their session's salt. What
+     * The view of the person asking: every schedule they manage, and their session's salt
+     * (App\Http\Sessions\RealtimeSalt). What
      * the Realtime tab of /analytics renders and what its poll answers with are both this, so a
      * row keeps its handle from the first render to every refresh after it.
      */
-    public static function forRequest(Request $request, User $user): self
+    public static function forViewer(User $user, string $salt): self
     {
-        return new self($user, $user->manageableRoles()->pluck('id'), self::salt($request));
-    }
-
-    /**
-     * A row's handle is a hash salted with this, so it means nothing outside the session that is
-     * looking: not to another owner, and not to the same owner tomorrow or on another device.
-     */
-    public static function salt(Request $request): string
-    {
-        $session = $request->session();
-
-        if (! is_string($session->get(self::SALT_KEY)) || $session->get(self::SALT_KEY) === '') {
-            $session->put(self::SALT_KEY, bin2hex(random_bytes(16)));
-        }
-
-        return $session->get(self::SALT_KEY);
+        return new self($user, $user->manageableRoles()->pluck('id'), $salt);
     }
 
     /**

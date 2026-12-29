@@ -13,7 +13,6 @@ use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -141,12 +140,12 @@ class ScheduleActivity
      * $onlyRoleId is one of their schedules (RealtimeController::selectedSchedule()); one that is
      * not simply matches nothing here.
      */
-    public static function forRequest(Request $request, User $user, ?int $onlyRoleId = null): self
+    public static function forViewer(User $user, string $salt, ?int $onlyRoleId = null): self
     {
         $all = $user->manageableRoles();
         $roles = $onlyRoleId === null ? $all : $all->where('id', $onlyRoleId)->values();
 
-        return new self($user, $roles, ScheduleRealtime::salt($request), $onlyRoleId === null && $all->count() > 1);
+        return new self($user, $roles, $salt, $onlyRoleId === null && $all->count() > 1);
     }
 
     /**
@@ -156,12 +155,12 @@ class ScheduleActivity
      * The traffic is the page; what is laid on it is a courtesy. So a failure here is reported and
      * leaves the traffic standing, where a failure in the traffic itself is not swallowed.
      */
-    public static function trafficPayload(Request $request, User $user, ?int $onlyRoleId = null): array
+    public static function trafficPayload(User $user, string $salt, ?int $onlyRoleId = null): array
     {
-        $payload = ScheduleRealtime::forRequest($request, $user)->payload($onlyRoleId);
+        $payload = ScheduleRealtime::forViewer($user, $salt)->payload($onlyRoleId);
 
         try {
-            return $payload + self::forRequest($request, $user, $onlyRoleId)->live((int) $payload['t']);
+            return $payload + self::forViewer($user, $salt, $onlyRoleId)->live((int) $payload['t']);
         } catch (Throwable $e) {
             report($e);
 
@@ -175,12 +174,12 @@ class ScheduleActivity
      * The rail's poll, and what the tab is first rendered with. `schedule` says which schedule
      * the answer is for, so a page can drop one that is no longer the one it is showing.
      */
-    public static function railPayload(Request $request, User $user, ?int $onlyRoleId = null): array
+    public static function railPayload(User $user, string $salt, ?int $onlyRoleId = null): array
     {
         $for = ['schedule' => $onlyRoleId ? UrlUtils::encodeId($onlyRoleId) : ''];
 
         try {
-            return $for + self::forRequest($request, $user, $onlyRoleId)->rail();
+            return $for + self::forViewer($user, $salt, $onlyRoleId)->rail();
         } catch (Throwable $e) {
             report($e);
 

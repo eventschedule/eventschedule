@@ -12,7 +12,6 @@ use App\Services\Realtime\RealtimeTracker;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -57,7 +56,7 @@ class RealtimeExpandedAccountCharacterizationTest extends TestCase
             'engaged_at' => RealtimeTracker::ts(now()),
         ]);
 
-        return RealtimeDashboard::fromRequest(Request::create('/', 'GET', ['expand' => 'u:'.UrlUtils::encodeId($user->id)]))->payload()['expanded'];
+        return RealtimeDashboard::fromQuery(['expand' => 'u:'.UrlUtils::encodeId($user->id)])->payload()['expanded'];
     }
 
     public function test_the_live_schedules_the_person_owns_oldest_first_and_ten_at_most(): void

@@ -12,7 +12,6 @@ use App\Services\Realtime\RealtimeTracker;
 use App\Services\Realtime\RealtimeTrends;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -273,7 +272,7 @@ class RealtimeTrendsTest extends TestCase
         $this->assertSame('user', $board['ap']['pages'][0]['people'][0]['kind']);
 
         // Filtered to one part of the site, the others stay on the board beside it.
-        $filtered = RealtimeDashboard::fromRequest(Request::create('/', 'GET', ['surface' => 'ap']))->payload()['overview']['now_board'];
+        $filtered = RealtimeDashboard::fromQuery(['surface' => 'ap'])->payload()['overview']['now_board'];
         $this->assertSame(array_keys($board), array_keys($filtered));
     }
 

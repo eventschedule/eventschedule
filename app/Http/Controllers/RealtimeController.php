@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Sessions\RealtimeSalt;
 use App\Models\User;
 use App\Services\Realtime\ScheduleActivity;
 use App\Services\Realtime\ScheduleRealtime;
@@ -31,7 +32,7 @@ class RealtimeController extends Controller
         $user = $request->user();
         abort_unless(ScheduleRealtime::available($user), 404);
 
-        return response()->json(ScheduleActivity::trafficPayload($request, $user, $this->selectedSchedule($request, $user)));
+        return response()->json(ScheduleActivity::trafficPayload($user, RealtimeSalt::of($request), $this->selectedSchedule($request, $user)));
     }
 
     /**
@@ -44,13 +45,13 @@ class RealtimeController extends Controller
         $user = $request->user();
         abort_unless(ScheduleRealtime::available($user), 404);
 
-        return response()->json(ScheduleActivity::railPayload($request, $user, $this->selectedSchedule($request, $user)));
+        return response()->json(ScheduleActivity::railPayload($user, RealtimeSalt::of($request), $this->selectedSchedule($request, $user)));
     }
 
     /** The dashboard's Realtime tile. */
     public function summary(Request $request): JsonResponse
     {
-        $summary = ScheduleRealtime::summary($request->user(), ScheduleRealtime::salt($request));
+        $summary = ScheduleRealtime::summary($request->user(), RealtimeSalt::of($request));
         abort_if($summary === null, 404);
 
         // Keyed by encoded id on the way out: a raw schedule id is never printed for a browser.

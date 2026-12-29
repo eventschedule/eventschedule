@@ -17,7 +17,6 @@ use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -352,7 +351,7 @@ class AdminRealtimeTest extends TestCase
         $this->hit(['visitor_key' => '7777777777777777', 'country' => 'DE', 'path' => '/features']);
         $this->hit(['visitor_key' => '8888888888888888', 'country' => 'FR', 'path' => '/pricing']);
 
-        $payload = RealtimeDashboard::fromRequest(Request::create('/', 'GET', ['page' => 'p:wp:/pricing']))->payload();
+        $payload = RealtimeDashboard::fromQuery(['page' => 'p:wp:/pricing'])->payload();
 
         $this->assertSame(2, $payload['counts']['all'], 'both visitors viewed /pricing in the window');
         $this->assertSame(1, $payload['overview']['now'], 'only the French visitor is on /pricing now');
@@ -453,7 +452,7 @@ class AdminRealtimeTest extends TestCase
         $button = collect($activity['stats'])->firstWhere('type', 'deleted');
         $this->assertSame(1, $button['count']);
 
-        $filtered = RealtimeDashboard::fromRequest(Request::create('/', 'GET', ['feed' => 'deleted']))->payload()['activity'];
+        $filtered = RealtimeDashboard::fromQuery(['feed' => 'deleted'])->payload()['activity'];
         $this->assertSame('deleted', $filtered['feed']);
         $this->assertSame(['schedule_deleted'], array_column($filtered['items'], 'type'));
     }
@@ -687,12 +686,12 @@ class AdminRealtimeTest extends TestCase
         $this->assertNotContains('order', array_column($everything['items'], 'type'), 'the order is older than the newest 20');
         $this->assertSame(1, collect($everything['stats'])->firstWhere('type', 'order')['count']);
 
-        $orders = RealtimeDashboard::fromRequest(Request::create('/', 'GET', ['feed' => 'order']))->payload()['activity'];
+        $orders = RealtimeDashboard::fromQuery(['feed' => 'order'])->payload()['activity'];
         $this->assertSame('order', $orders['feed']);
         $this->assertSame(['order'], array_column($orders['items'], 'type'), 'filtered before the cap, so the button lists what it counted');
 
         // An unknown kind is dropped, like every other query value.
-        $this->assertNull(RealtimeDashboard::fromRequest(Request::create('/', 'GET', ['feed' => 'nope']))->payload()['activity']['feed']);
+        $this->assertNull(RealtimeDashboard::fromQuery(['feed' => 'nope'])->payload()['activity']['feed']);
     }
 
     public function test_the_area_buttons_count_the_people_who_are_in_each_part_of_the_site_right_now(): void
@@ -711,14 +710,14 @@ class AdminRealtimeTest extends TestCase
         // Has not accepted cookies: a page view, never a person.
         $this->hit(['consented' => false, 'visitor_key' => null, 'surface' => 'ap', 'path' => '/home']);
 
-        $areas = fn (array $query = []) => collect(RealtimeDashboard::fromRequest(Request::create('/', 'GET', $query))->payload()['overview']['now_by_surface'])
+        $areas = fn (array $query = []) => collect(RealtimeDashboard::fromQuery($query)->payload()['overview']['now_by_surface'])
             ->pluck('count', 'key')->all();
 
         $this->assertSame(['wp' => 2, 'gp' => 1, 'ap' => 1], $areas(), 'fixed order, and no Sign up & log in while nobody is on it');
 
         // Pressing one area must not zero the others: the buttons are how you get to them.
         $this->assertSame(['wp' => 2, 'gp' => 1, 'ap' => 1], $areas(['surface' => 'ap']));
-        $this->assertSame(1, RealtimeDashboard::fromRequest(Request::create('/', 'GET', ['surface' => 'ap']))->payload()['overview']['now']);
+        $this->assertSame(1, RealtimeDashboard::fromQuery(['surface' => 'ap'])->payload()['overview']['now']);
 
         // The other filters still narrow them.
         $this->assertSame(['wp' => 1, 'gp' => 0, 'ap' => 0], $areas(['page' => 'p:wp:/pricing']));
@@ -779,7 +778,7 @@ class AdminRealtimeTest extends TestCase
         $this->hit(['visitor_key' => 'f1f1f1f1f1f1f1f1', 'user_id' => $user->id, 'surface' => 'ap', 'path' => '/dashboard', 'title' => 'Dashboard']);
         $this->hit(['visitor_key' => 'f2f2f2f2f2f2f2f2', 'path' => '/features', 'title' => 'Someone else']);
 
-        $expanded = RealtimeDashboard::fromRequest(Request::create('/', 'GET', ['expand' => $id]))->payload()['expanded'];
+        $expanded = RealtimeDashboard::fromQuery(['expand' => $id])->payload()['expanded'];
 
         $this->assertSame($id, $expanded['person_id']);
         $this->assertSame(['Pricing', 'Signed up', 'Dashboard'], array_column($expanded['timeline'], 'label'),
@@ -831,7 +830,7 @@ class AdminRealtimeTest extends TestCase
         $this->assertSame(1, $people->firstWhere('id', 'v:'.$key)['views'], 'the page after signing out does not');
 
         $labels = fn (string $expand) => array_column(array_filter(
-            RealtimeDashboard::fromRequest(Request::create('/', 'GET', ['expand' => $expand]))->payload()['expanded']['timeline'] ?? [],
+            RealtimeDashboard::fromQuery(['expand' => $expand])->payload()['expanded']['timeline'] ?? [],
             fn ($entry) => $entry['marker'] === null
         ), 'label');
 
@@ -839,7 +838,7 @@ class AdminRealtimeTest extends TestCase
 
         // The user keeps v:{key} as an alias, so the exact id must win, and the anonymous person's
         // timeline must not repeat the account's pre-sign-in page (which would link the two).
-        $anonymous = RealtimeDashboard::fromRequest(Request::create('/', 'GET', ['expand' => 'v:'.$key]))->payload()['expanded'];
+        $anonymous = RealtimeDashboard::fromQuery(['expand' => 'v:'.$key])->payload()['expanded'];
         $this->assertSame('v:'.$key, $anonymous['person_id']);
         $this->assertSame(['After sign-out'], $labels('v:'.$key));
     }
@@ -899,5 +898,22 @@ class AdminRealtimeTest extends TestCase
             'last_seen_at' => RealtimeTracker::ts($now),
             'engaged_at' => RealtimeTracker::ts($now),
         ], $attributes));
+    }
+
+    /** The page's address is a set of filters: what it may name is kept, anything else is dropped. */
+    public function test_the_address_keeps_what_it_may_name_and_drops_the_rest(): void
+    {
+        $state = fn (array $query) => RealtimeDashboard::fromQuery($query)->requestState();
+        $asked = $state(['surface' => 'gp', 'page' => 'p:wp:/pricing', 'source' => 'c:search', 'country' => 'DE', 'who' => 'signed_in', 'all' => '1', 'admins' => '1', 'feed' => 'order']);
+
+        $this->assertSame(['surface' => 'gp', 'page' => 'p:wp:/pricing', 'source' => 'c:search', 'country' => 'DE'], (array) $asked['filters']);
+        $this->assertSame([true, 'signed_in', true, true, 'order'], [$asked['filtered'], $asked['who'], $asked['all'], $asked['admins'], $asked['feed']]);
+
+        foreach ([[], ['surface' => 'x', 'page' => 'x', 'source' => 'c:x', 'country' => 'de', 'who' => 'x', 'all' => 'yes', 'admins' => '2', 'feed' => 'x'],
+            ['surface' => ['gp'], 'page' => ['p:wp:/'], 'source' => ['n:x'], 'country' => ['DE'], 'who' => ['signed_in'], 'all' => ['1'], 'admins' => ['1'], 'feed' => ['order']]] as $query) {
+            $none = $state($query);
+            $this->assertSame([], (array) $none['filters']);
+            $this->assertSame([false, 'all', false, false, null], [$none['filtered'], $none['who'], $none['all'], $none['admins'], $none['feed']]);
+        }
     }
 }

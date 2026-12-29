@@ -293,6 +293,19 @@ class ScheduleRealtimeTest extends TestCase
         $this->assertSame($id($owner, 'one'), $id($owner, 'one'), 'stable within a session, so a row keeps its place');
         $this->assertNotSame($id($owner, 'one'), $id($owner, 'two'));
         $this->assertNotSame($id($owner, 'one'), $id($partner, 'one'));
+
+        // Over HTTP the salt is the session's own: kept from poll to poll, made anew elsewhere.
+        $poll = fn () => $this->actingAs($owner)->getJson('/analytics/realtime/data')->assertOk()->json('visitors.now.0.id');
+        $first = $poll();
+        $kept = session('realtime_owner_salt');
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $kept);
+        $this->assertSame($id($owner, $kept), $first);
+        $this->assertSame($first, $poll());
+        $this->withSession(['realtime_owner_salt' => 'kept-from-before-a-deploy']);
+        $this->assertSame($id($owner, 'kept-from-before-a-deploy'), $poll());
+        $this->flushSession();
+        $this->assertNotSame($first, $poll());
+        $this->assertNotSame('', session('realtime_owner_salt'));
     }
 
     /**

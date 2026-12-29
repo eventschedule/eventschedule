@@ -54,7 +54,7 @@ class AdminDashboardController extends Controller
             // without reading the visits, and the page then says how to turn tracking on. The
             // filters in the address ride along, so the first poll asks for the view they name.
             'payload' => ['state' => RealtimeTracker::enabled() ? 'loading' : 'off']
-                + RealtimeDashboard::fromRequest($request)->requestState(),
+                + RealtimeDashboard::fromQuery($request->query())->requestState(),
             // Everything across /admin that is waiting on an admin, as one to-do list. The nav's
             // badges read the same counts when the page renders, from AdminAlertService's memo.
             'adminAlerts' => AdminAlertService::items(),

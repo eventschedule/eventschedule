@@ -349,8 +349,18 @@ class ScheduleActivityTest extends TestCase
         $this->getJson('/analytics/realtime/activity?schedule='.UrlUtils::encodeId($second->id))
             ->assertOk()
             ->assertJsonPath('schedule', UrlUtils::encodeId($second->id))
-            ->assertJsonPath('total', 1);
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('lists.sale.0.schedule', null);
+        $every = $this->getJson('/analytics/realtime/activity')->assertOk()->json();
+        $this->assertContains('The Second Act', array_column($every['lists']['sale'], 'schedule'), 'with several schedules a row says which');
+        $this->assertSame((new ScheduleActivity($owner->fresh(), $owner->manageableRoles(), session('realtime_owner_salt'), true))->rail()['lists']['sale'][0]['key'], $every['lists']['sale'][0]['key'], "salted with the session's own");
+        $this->assertSame(2, array_sum($this->getJson('/analytics/realtime/data')->assertOk()->json('marks.sales')));
+        $this->assertSame(1, array_sum($this->getJson('/analytics/realtime/data?schedule='.UrlUtils::encodeId($second->id))->assertOk()->json('marks.sales')), 'the marks are narrowed too');
         $this->getJson('/analytics/realtime/activity?schedule='.UrlUtils::encodeId($theirs->id))->assertForbidden();
+
+        // One schedule: nothing to tell apart.
+        $this->actingAs($stranger);
+        $this->assertSame([null], array_values(array_unique(array_column($this->getJson('/analytics/realtime/activity')->assertOk()->json('lists.sale'), 'schedule'))));
         $this->assertNotNull($mine);
     }
 
