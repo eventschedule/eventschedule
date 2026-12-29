@@ -147,7 +147,7 @@ class TicketCheckoutController extends Controller
             $gateway = payment_gateways()->get($event->payment_method)
                 ?? payment_gateways()->get('cash');
 
-            return PaymentDoor::show($gateway->startCheckout(new CheckoutContext($sale, $event, $subdomain, $isEmbed)));
+            return PaymentDoor::show($gateway->startCheckout(new CheckoutContext($sale, $event, $subdomain, $isEmbed, $request->user())));
         }
     }
 

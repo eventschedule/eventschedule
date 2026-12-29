@@ -15,11 +15,16 @@ use App\Models\User;
  */
 class CheckoutContext
 {
+    /**
+     * @param  ?User  $visitor  who is signed in as they buy, if anybody: not the schedule's owner, and
+     *                          not an account this very checkout made for the buyer
+     */
     public function __construct(
         public readonly Sale $sale,
         public readonly Event $event,
         public readonly string $subdomain,
         public readonly bool $isEmbed = false,
+        public readonly ?User $visitor = null,
     ) {}
 
     /**

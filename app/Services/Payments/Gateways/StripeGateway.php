@@ -2,15 +2,17 @@
 
 namespace App\Services\Payments\Gateways;
 
+use App\Models\PromoCode;
 use App\Models\Sale;
 use App\Models\SaleInstallment;
+use App\Models\SaleTicket;
 use App\Models\User;
 use App\Services\Payments\CheckoutContext;
+use App\Services\Payments\NextPage;
 use App\Services\Payments\PaymentGatewayDriver;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Stripe\StripeClient;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Stripe Checkout, on the schedule owner's behalf.
@@ -197,12 +199,12 @@ class StripeGateway extends PaymentGatewayDriver
      * Stripe Checkout. Moved here from TicketController, where it was one arm of a switch on a
      * payment-method string; the body is unchanged.
      */
-    public function startCheckout(CheckoutContext $context): Response
+    public function startCheckout(CheckoutContext $context): NextPage
     {
         return $this->stripeCheckout($context->subdomain, $context->sale, $context->event, $context->isEmbed);
     }
 
-    private function stripeCheckout($subdomain, $sale, $event, $isEmbed = false)
+    private function stripeCheckout($subdomain, $sale, $event, $isEmbed = false): NextPage
     {
         // For a grouped (individual-tickets) primary the line items are aggregated across the
         // whole group, so the discount must be the group total too - using the primary's own
@@ -253,7 +255,7 @@ class StripeGateway extends PaymentGatewayDriver
                 }
             }
             $stripeSaleTickets = collect($aggregatedTickets)->map(function ($item) {
-                $st = new \App\Models\SaleTicket(['ticket_id' => $item['ticket_id'], 'quantity' => $item['quantity']]);
+                $st = new SaleTicket(['ticket_id' => $item['ticket_id'], 'quantity' => $item['quantity']]);
                 $st->setRelation('ticket', $item['ticket']);
 
                 return $st;
@@ -336,14 +338,14 @@ class StripeGateway extends PaymentGatewayDriver
             // inventory decremented. Report it and hand the buyer their cart back instead.
             report($e);
 
-            return back()->withInput()->with('error', __('messages.error'));
+            return NextPage::refused(__('messages.error'));
         }
 
         // What the plan's first part is asked about if its webhook never comes and the buyer never
         // comes back (FirstInstallment). Settling writes the payment itself over it.
         $plan?->installments()->where('sequence', 1)->where('status', 'processing')->update(['transaction_reference' => $session->id]);
 
-        return redirect($session->url);
+        return NextPage::at($session->url);
     }
 
     /**
@@ -600,7 +602,7 @@ class StripeGateway extends PaymentGatewayDriver
      * rather than a pricing one - and a negative unit_amount is rejected by Stripe outright,
      * which used to surface as a 500 with the sale rows already committed.
      *
-     * @param  array<int, array{promo: ?\App\Models\PromoCode, discount: float, event_id: int}>  $promoLegs
+     * @param  array<int, array{promo: ?PromoCode, discount: float, event_id: int}>  $promoLegs
      * @return array<int, float> ticket_id => ratio
      */
     private function promoRatiosByTicket($stripeSaleTickets, array $promoLegs): array
@@ -656,8 +658,8 @@ class StripeGateway extends PaymentGatewayDriver
      * discount_amount, which is what orderTotalPayment() - the figure the session must match -
      * already nets out.
      *
-     * @param  array<int, array{promo: ?\App\Models\PromoCode, discount: float, event_id: int}>  $promoLegs
-     * @return array<int, array{promo: ?\App\Models\PromoCode, discount: float, event_id: int}>
+     * @param  array<int, array{promo: ?PromoCode, discount: float, event_id: int}>  $promoLegs
+     * @return array<int, array{promo: ?PromoCode, discount: float, event_id: int}>
      */
     private function promoLegsByEvent(array $promoLegs): array
     {

@@ -8,14 +8,12 @@ use App\Models\SaleTicket;
 use App\Models\User;
 use App\Queries\Events\EventStock;
 use App\Services\Admin\AuditService;
-use App\Services\Analytics\GuestFunnel;
 use App\Services\Payments\CheckoutContext;
 use App\Services\Payments\InvoiceNinja;
+use App\Services\Payments\NextPage;
 use App\Services\Payments\PaymentGatewayDriver;
-use App\Support\GuestVisits;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Invoice Ninja, in either of its two modes.
@@ -88,24 +86,26 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
      * Invoice Ninja checkout, in whichever mode the owner configured. Moved here from
      * TicketCheckoutController unchanged.
      */
-    public function startCheckout(CheckoutContext $context): Response
+    public function startCheckout(CheckoutContext $context): NextPage
     {
-        return $this->invoiceninjaCheckout($context->subdomain, $context->sale, $context->event, $context->isEmbed);
+        return $this->invoiceninjaCheckout($context->subdomain, $context->sale, $context->event, $context->isEmbed, $context->visitor);
     }
 
-    private function invoiceninjaCheckout($subdomain, $sale, $event, $isEmbed = false)
+    private function invoiceninjaCheckout($subdomain, $sale, $event, $isEmbed = false, ?User $visitor = null): NextPage
     {
         $user = $event->user;
 
         if ($user->invoiceninja_mode === 'payment_link') {
-            return $this->invoiceninjaPaymentLinkCheckout($subdomain, $sale, $event, $isEmbed);
+            return $this->invoiceninjaPaymentLinkCheckout($subdomain, $sale, $event, $isEmbed, $visitor);
         }
 
-        return $this->invoiceninjaInvoiceCheckout($subdomain, $sale, $event, $isEmbed);
+        return $this->invoiceninjaInvoiceCheckout($subdomain, $sale, $event, $isEmbed, $visitor);
     }
 
-    private function invoiceninjaInvoiceCheckout($subdomain, $sale, $event, $isEmbed = false)
+    private function invoiceninjaInvoiceCheckout($subdomain, $sale, $event, $isEmbed = false, ?User $visitor = null): NextPage
     {
+        $placed = false;
+
         try {
             $user = $event->user;
             $invoiceNinja = new InvoiceNinja($user->invoiceninja_api_key, $user->invoiceninja_api_url);
@@ -120,9 +120,9 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
 
             if ($client) {
                 $foundClient = true;
-                if (auth()->user() && auth()->user()->email_verified_at) {
+                if ($visitor && $visitor->email_verified_at) {
                     foreach ($client['contacts'] as $contact) {
-                        if ($contact['email'] == auth()->user()->email) {
+                        if ($contact['email'] == $visitor->email) {
                             $clientMachesEmail = true;
                         }
                     }
@@ -226,7 +226,7 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
 
             // An invoice has been issued: the order is placed, whichever page the buyer sees next.
             // This rail leaves by its own redirects, so it says so itself.
-            GuestFunnel::countCheckoutDone(GuestVisits::of(request()), $sale, placed: true);
+            $placed = true;
 
             if ($sendEmail) {
                 $url = route('ticket.view', ['event_id' => UrlUtils::encodeId($event->id), 'secret' => $sale->secret]);
@@ -234,9 +234,9 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
                     $url .= '?embed=true';
                 }
 
-                return redirect($url);
+                return NextPage::at($url)->withOrderPlaced($sale);
             } else {
-                return redirect($invoice['invitations'][0]['link']);
+                return NextPage::at($invoice['invitations'][0]['link'])->withOrderPlaced($sale);
             }
         } catch (\Exception $e) {
             \Log::error('Invoice Ninja invoice checkout failed', [
@@ -245,13 +245,13 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
                 'error' => $e->getMessage(),
             ]);
 
-            // withInput(): the event page reopens its form for a refusal that comes back with
-            // what was posted, and without it this one relied on the address still saying so.
-            return back()->withInput()->with('error', __('messages.error'));
+            $refused = NextPage::refused(__('messages.error'));
+
+            return $placed ? $refused->withOrderPlaced($sale) : $refused;
         }
     }
 
-    private function invoiceninjaPaymentLinkCheckout($subdomain, $sale, $event, $isEmbed = false)
+    private function invoiceninjaPaymentLinkCheckout($subdomain, $sale, $event, $isEmbed = false, ?User $visitor = null): NextPage
     {
         try {
             $user = $event->user;
@@ -322,7 +322,7 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
 
             $purchaseUrl = $event->invoiceninja_subscription_url.'/v3';
 
-            return redirect($purchaseUrl);
+            return NextPage::at($purchaseUrl);
         } catch (\Exception $e) {
             \Log::warning('Invoice Ninja payment link checkout failed, falling back to invoice mode', [
                 'sale_id' => $sale->id,
@@ -330,7 +330,7 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
                 'error' => $e->getMessage(),
             ]);
 
-            return $this->invoiceninjaInvoiceCheckout($subdomain, $sale, $event, $isEmbed);
+            return $this->invoiceninjaInvoiceCheckout($subdomain, $sale, $event, $isEmbed, $visitor);
         }
     }
 

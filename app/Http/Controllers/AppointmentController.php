@@ -537,7 +537,7 @@ class AppointmentController extends Controller
         }
 
         return PaymentDoor::show($available[$sale->payment_method]
-            ->startCheckout(new CheckoutContext($sale, $event, $sale->subdomain ?: $role->subdomain)));
+            ->startCheckout(new CheckoutContext($sale, $event, $sale->subdomain ?: $role->subdomain, visitor: $request->user())));
     }
 
     /**
