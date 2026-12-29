@@ -10,11 +10,11 @@ use App\Services\Payments\NextPage;
 use App\Services\Payments\Payfast\PayfastClient;
 use App\Services\Payments\Payfast\PayfastSignature;
 use App\Services\Payments\PaymentGatewayDriver;
+use App\Services\Payments\WebhookAnswer;
 use App\Services\Payments\WebhookNotice;
 use App\Services\Ticketing\SaleSettlementService;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Facades\Log;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Payfast, the dominant gateway in South Africa (issue #113).
@@ -25,8 +25,8 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Payfast's on-site (embedded modal) flow is deliberately not implemented. It requires loading
  * engine.js from payfast.co.za on the ticket page, and this app does not call out to third-party
- * hosts from selfhost installs. The seam for it is startCheckout(), which already returns a Response
- * rather than a redirect.
+ * hosts from selfhost installs. The seam for it is startCheckout(), whose NextPage is
+ * already a page of our own and not only an address.
  *
  * Hand-rolled rather than pulling in a package: the protocol is a signed form post and an MD5 check,
  * and Invoice Ninja's own driver hand-writes exactly this too.
@@ -283,9 +283,9 @@ class PayfastGateway extends PaymentGatewayDriver
      * Render the signed self-submitting form that posts the buyer to Payfast.
      *
      * A rendered page rather than a redirect because Payfast's Custom integration takes a POST. This
-     * is why startCheckout() returns a Response.
+     * is why a NextPage can be a form.
      */
-    public function startCheckout(CheckoutContext $context): NextPage|Response
+    public function startCheckout(CheckoutContext $context): NextPage
     {
         $owner = $context->owner();
         $sale = $context->sale;
@@ -340,7 +340,7 @@ class PayfastGateway extends PaymentGatewayDriver
             // keeps its hold, which ReleaseTickets sweeps). The Sale rows are already committed by this point
             // and SaleTicket::created has already incremented `sold`, so simply returning would hold
             // inventory FOREVER: events.expire_unpaid_tickets defaults to 0 and ReleaseTickets only
-            // sweeps events that opted in, so nothing would ever reclaim it. And because back()
+            // sweeps events that opted in, so nothing would ever reclaim it. And because the refusal
             // re-renders the form with the buyer's quantities restored, the obvious retry would burn
             // another seat - a misconfigured event would quietly sell itself out.
             return $this->refuseCheckout($sale, 'payfast_refused', __('messages.payfast_checkout_unavailable'));
@@ -360,13 +360,9 @@ class PayfastGateway extends PaymentGatewayDriver
         // to keep it.
         $signature = PayfastSignature::sign($fields, $credentials['payfast_passphrase']);
 
-        // Every field below is signed, so nothing in this body may be rewritten after the fact.
-        // ResolveCustomDomain would otherwise replace the schedule's subdomain URL anywhere it
-        // appears - including inside a signed item_name or item_description that happens to quote
-        // the schedule's own link - and desync the signature from what the browser posts.
-        request()->attributes->set('skip_body_rewrite', true);
-
-        return response()->view('payments.payfast.redirect', [
+        // Every field below is signed, so nothing in this body may be rewritten after the fact: the
+        // door sends a NextPage::form() exactly as it is drawn (App\Support\PaymentDoor).
+        return NextPage::form('payments.payfast.redirect', [
             'action' => (new PayfastClient((bool) $credentials['payfast_sandbox']))->processUrl(),
             'fields' => $fields,
             'signature' => $signature,
@@ -398,10 +394,10 @@ class PayfastGateway extends PaymentGatewayDriver
      * Always answers 200 once the request is judged genuine, including for a duplicate: Payfast
      * retries anything else, and re-delivering a payment we have already booked achieves nothing.
      */
-    public function handleWebhook(WebhookNotice $notice, ?Sale $sale): Response
+    public function handleWebhook(WebhookNotice $notice, ?Sale $sale): WebhookAnswer
     {
         if (! $sale) {
-            return response('missing sale', 400);
+            return WebhookAnswer::refused(400, 'missing sale');
         }
 
         $owner = $sale->event?->user;
@@ -415,7 +411,7 @@ class PayfastGateway extends PaymentGatewayDriver
         if (! $owner || ! $candidates) {
             Log::warning('Payfast ITN for a sale whose owner has no credentials', ['sale_id' => $sale->id]);
 
-            return response('not configured', 400);
+            return WebhookAnswer::refused(400, 'not configured');
         }
 
         $rawBody = $notice->body;
@@ -451,13 +447,13 @@ class PayfastGateway extends PaymentGatewayDriver
         if (! $matchedMerchant) {
             Log::warning('Payfast ITN merchant id mismatch', ['sale_id' => $sale->id]);
 
-            return response('merchant mismatch', 400);
+            return WebhookAnswer::refused(400, 'merchant mismatch');
         }
 
         if (! $credentials) {
             Log::warning('Payfast ITN signature mismatch', ['sale_id' => $sale->id]);
 
-            return response('invalid signature', 400);
+            return WebhookAnswer::refused(400, 'invalid signature');
         }
 
         // The sale is also identified by the URL, so this catches a valid ITN replayed against a
@@ -465,7 +461,7 @@ class PayfastGateway extends PaymentGatewayDriver
         if (($payload['m_payment_id'] ?? null) !== UrlUtils::encodeId($sale->id)) {
             Log::warning('Payfast ITN payment id does not match the sale in the URL', ['sale_id' => $sale->id]);
 
-            return response('payment id mismatch', 400);
+            return WebhookAnswer::refused(400, 'payment id mismatch');
         }
 
         $client = new PayfastClient((bool) $credentials['payfast_sandbox']);
@@ -479,7 +475,7 @@ class PayfastGateway extends PaymentGatewayDriver
                 'ip' => $notice->ip,
             ]);
 
-            return response('not confirmed', 400);
+            return WebhookAnswer::refused(400, 'not confirmed');
         }
 
         // Advisory, NOT a gate - and deliberately AFTER the confirmation, because it costs DNS
@@ -511,7 +507,7 @@ class PayfastGateway extends PaymentGatewayDriver
                 'payment_status' => $status,
             ]);
 
-            return response()->noContent();
+            return WebhookAnswer::received();
         }
 
         $outcome = $this->settlement->settle(
@@ -523,7 +519,7 @@ class PayfastGateway extends PaymentGatewayDriver
 
         $this->recordOutcome($sale, $outcome);
 
-        return response()->noContent();
+        return WebhookAnswer::received();
     }
 
     // ----------------------------------------------------------------- helpers
