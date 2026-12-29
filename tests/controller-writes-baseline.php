@@ -14,7 +14,6 @@
 return [
     'app/Http/Controllers/AdminBlockController.php' => 1,
     'app/Http/Controllers/AdminBoostController.php' => 6,
-    'app/Http/Controllers/AdminCalendarPrivacyController.php' => 8,
     'app/Http/Controllers/AdminCopyController.php' => 1,
     'app/Http/Controllers/AdminDomainController.php' => 3,
     'app/Http/Controllers/AdminFederationController.php' => 3,

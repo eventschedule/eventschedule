@@ -10,6 +10,7 @@ use App\Services\Calendars\CalendarExposureWatch;
 use App\Services\Calendars\CalendarPrivacy;
 use App\Services\Events\EventProvenance;
 use App\Services\Schedules\ScheduleDeletionService;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -36,6 +37,22 @@ class MeetingLinkVenues
     public const WINDOW = 2000;
 
     private const CURSOR = 'meeting_link_venues.cursor.v1';
+
+    /**
+     * The placeholder venues among these events' venues: the ones a calendar import made out of a
+     * meeting link.
+     *
+     * @param  Collection<int, Event>  $events
+     * @return Collection<int, Role>
+     */
+    public static function among(Collection $events): Collection
+    {
+        return $events
+            ->flatMap(fn (Event $event) => $event->roles()->where('roles.type', 'venue')->get())
+            ->unique('id')
+            ->filter(fn (Role $venue) => self::isMeetingStub($venue))
+            ->values();
+    }
 
     /**
      * Whether this venue is a placeholder a calendar import made out of a meeting, and nothing
