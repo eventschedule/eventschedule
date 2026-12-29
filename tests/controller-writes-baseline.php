@@ -97,7 +97,7 @@ return [
     'app/Http/Controllers/SupportChatController.php' => 5,
     'app/Http/Controllers/SupportChatGuestController.php' => 3,
     'app/Http/Controllers/TicketCheckoutController.php' => 6,
-    'app/Http/Controllers/VendorMapController.php' => 3,
+    'app/Http/Controllers/VendorMapController.php' => 15,
     'app/Http/Controllers/VendorMapLayoutController.php' => 1,
     'app/Http/Controllers/VendorSpotController.php' => 1,
     'app/Http/Controllers/VenueMapController.php' => 2,
