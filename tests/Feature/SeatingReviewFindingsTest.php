@@ -260,16 +260,16 @@ class SeatingReviewFindingsTest extends TestCase
         // map, and book() locks ALL of the event's tickets). The seats/sale_tickets rows are not
         // shared between these paths, so their relative order cannot deadlock.
         $pair = ['event_seating_maps', 'tickets'];
-        $a = array_values(array_intersect($orderA, $pair));
-        $b = array_values(array_intersect($orderB, $pair));
+        // A row is held from the first time it is taken.
+        $a = array_values(array_unique(array_intersect($orderA, $pair)));
+        $b = array_values(array_unique(array_intersect($orderB, $pair)));
 
         $this->assertCount(2, $a, 'fixture: the box office path must touch both rows');
         $this->assertCount(2, $b, 'fixture: the pass path must touch both rows');
 
         $this->assertSame($b, $a,
             'lock-order inversion on {event_seating_maps, tickets}: box office takes ['
-            .implode(' -> ', $a).'] while pass booking takes ['.implode(' -> ', $b).']. '
-            .'DB::transaction is single-attempt here, so the deadlock victim gets a 500.');
+            .implode(' -> ', $a).'] while pass booking takes ['.implode(' -> ', $b).']');
     }
 
     public function test_moving_starts_at_outside_eventrepo_carries_the_seat_map(): void

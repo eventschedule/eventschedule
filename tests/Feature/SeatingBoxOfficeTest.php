@@ -1025,4 +1025,35 @@ class SeatingBoxOfficeTest extends TestCase
 
         return json_decode(html_entity_decode($m[1], ENT_QUOTES), true);
     }
+
+    /**
+     * A checkout locks the event's tickets and then its seats. A counter that took the seats first
+     * and sold them while an order was being seated held what the order waited for, and the database
+     * ended one of the two.
+     */
+    public function test_the_counter_takes_the_tickets_before_the_seats_as_a_checkout_does(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'venue');
+        $event = $this->seatedEvent($role, $this->makePlan($role));
+        $map = $this->maps()->materialize($event);
+        $ids = $this->seats($map)->pluck('id')->all();
+
+        $locks = [];
+        DB::listen(function ($query) use (&$locks) {
+            if (preg_match('/^(?:select .* from|update) `(tickets|seating_seats)`/', $query->sql, $match) && (str_starts_with($query->sql, 'update') || str_ends_with($query->sql, 'for update'))) {
+                $locks[] = $match[1];
+            }
+        });
+
+        foreach ([
+            'a sale' => fn () => $this->svc()->bookSeats($map, array_slice($ids, 0, 4), ['name' => 'Walk Up', 'email' => null, 'phone' => null, 'status' => 'paid', 'amount' => null, 'subdomain' => $role->subdomain]),
+            'one seat released' => fn () => $this->svc()->releaseSeat($map, $ids[0]),
+            'two seats released' => fn () => $this->svc()->releaseSeats($map, [$ids[1], $ids[2]]),
+        ] as $what => $work) {
+            $locks = [];
+            $work();
+            $this->assertSame('tickets', $locks[0] ?? null, $what);
+            $this->assertContains('seating_seats', $locks, $what);
+        }
+    }
 }

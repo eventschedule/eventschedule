@@ -8,6 +8,7 @@ use App\Models\EventSeatingMap;
 use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
+use App\Models\Ticket;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -20,6 +21,18 @@ use Illuminate\Support\Str;
 class BoxOfficeSeatingService
 {
     public const HOLD_KINDS = ['house', 'production', 'accessibility', 'box_office'];
+
+    /** A deadlock with somebody buying or paying at the same moment is tried again. */
+    private const ATTEMPTS = 3;
+
+    /**
+     * Every ticket of the event, before any of its seats: the order a checkout takes them in. Seats
+     * first, and a counter selling while somebody pays each held what the other was waiting for.
+     */
+    private function lockTickets(EventSeatingMap $map): void
+    {
+        Ticket::where('event_id', $map->event_id)->lockForUpdate()->pluck('id');
+    }
 
     /**
      * Take seats off sale with an internal note.
@@ -65,7 +78,7 @@ class BoxOfficeSeatingService
                 'checked_in_at' => null,
                 'state_version' => $version,
             ]);
-        });
+        }, self::ATTEMPTS);
     }
 
     /**
@@ -96,7 +109,7 @@ class BoxOfficeSeatingService
                 'hold_token' => null, 'hold_expires_at' => null, 'checked_in_at' => null,
                 'state_version' => $version,
             ]);
-        });
+        }, self::ATTEMPTS);
 
         if ($freed > 0) {
             $this->notifyWaitlist($map);
@@ -121,11 +134,8 @@ class BoxOfficeSeatingService
      * Release several sold seats at once - a party refunding together.
      *
      * releaseSeat() handles one, and a party of six was six click-confirm cycles at the counter.
-     * This is NOT a loop over that method: it takes the tickets lock BEFORE the map lock exactly
-     * once, for the whole set. Looping would take ticket-1, then the map (bumpVersion is an UPDATE
-     * and holds an X lock to commit), then ticket-2 - which acquires a tickets lock while already
-     * holding the map lock, and that is precisely the {event_seating_maps, tickets} inversion the
-     * single-seat version documents and avoids. Seat ids are sorted, as everywhere that locks them.
+     * This is NOT a loop over that method: it touches each line and the map once for the whole set.
+     * Seat ids are sorted, as everywhere that locks them.
      *
      * All or nothing: a mixed selection is refused naming the offending seat, rather than half
      * released, because "six seats" is what the staff member believes they acted on.
@@ -148,6 +158,8 @@ class BoxOfficeSeatingService
         $released = 0;
 
         DB::transaction(function () use ($map, $ids, &$released) {
+            $this->lockTickets($map);
+
             $seats = SeatingSeat::where('event_seating_map_id', $map->id)
                 ->whereIn('id', $ids)
                 ->orderBy('id')
@@ -186,7 +198,6 @@ class BoxOfficeSeatingService
                     ->lockForUpdate()
                     ->get();
 
-            // Tickets first, for the whole set, then the map. See the docblock.
             foreach ($lines as $line) {
                 $line->ticket?->updateSold($line->sale?->event_date, -$perLine[$line->id]);
             }
@@ -206,7 +217,7 @@ class BoxOfficeSeatingService
                 $line->quantity = max(0, (int) $line->quantity - $perLine[$line->id]);
                 $line->save();
             }
-        });
+        }, self::ATTEMPTS);
 
         // Once for the batch. Six releases used to mean six dispatches for the same map.
         $this->notifyWaitlist($map);
@@ -217,6 +228,8 @@ class BoxOfficeSeatingService
     public function releaseSeat(EventSeatingMap $map, int $seatId): void
     {
         DB::transaction(function () use ($map, $seatId) {
+            $this->lockTickets($map);
+
             $seat = SeatingSeat::where('event_seating_map_id', $map->id)
                 ->lockForUpdate()->find($seatId);
 
@@ -228,16 +241,6 @@ class BoxOfficeSeatingService
                 ? SaleTicket::with(['ticket', 'sale'])->lockForUpdate()->find($seat->sale_ticket_id)
                 : null;
 
-            // The tickets row is taken BEFORE the map row, and the order is load-bearing.
-            //
-            // PassBookingService::book() locks every ticket of the event and only then reaches the
-            // map (via the seat claim's bumpVersion). Doing the reverse here - bumpVersion, which
-            // is an UPDATE on event_seating_maps and so holds an X lock to commit, and only then
-            // Ticket::updateSold()'s lockForUpdate - closed a genuine cycle on
-            // {event_seating_maps, tickets}. Both rows really are shared: the same occurrence, and
-            // book() locks ALL of the event's tickets. DB::transaction here is single-attempt, so
-            // the victim got a hard 500 rather than a retry.
-            //
             // Keep the quantity counter in step. It is not what an allocated ticket sells against -
             // the map is - but SaleObserver's release loop reads it, so letting the two drift would
             // hand back the wrong amount if the rest of the order were later cancelled.
@@ -258,7 +261,7 @@ class BoxOfficeSeatingService
 
             $line->quantity = max(0, (int) $line->quantity - 1);
             $line->save();
-        });
+        }, self::ATTEMPTS);
 
         $this->notifyWaitlist($map);
     }
@@ -329,6 +332,8 @@ class BoxOfficeSeatingService
         }
 
         return DB::transaction(function () use ($map, $seatIds, $buyer, $event) {
+            $this->lockTickets($map);
+
             $seats = SeatingSeat::where('event_seating_map_id', $map->id)
                 ->whereIn('id', $seatIds)
                 ->inLiveSection()
@@ -357,16 +362,7 @@ class BoxOfficeSeatingService
                 throw new BusinessException(__('messages.seating_section_has_no_ticket'));
             }
 
-            // Locked, and locked HERE - before $map->bumpVersion() below. Same rule releaseSeat()
-            // spells out: the tickets rows are taken BEFORE the map row, because
-            // PassBookingService::book() locks every ticket of the event and only then reaches the
-            // map, and guest checkout does the same (assertLegTicketsAvailable locks tickets, then
-            // claimSeatsForLeg bumps the version). Taking them the other way round - bumpVersion(),
-            // an UPDATE on event_seating_maps holding an X lock to commit, and only then
-            // SaleTicket::created -> Ticket::updateSold() -> lockForUpdate - is a live cycle on
-            // {event_seating_maps, tickets} against both of them. DB::transaction here is
-            // single-attempt, so the victim gets a hard 500 rather than a retry.
-            $tickets = $event->tickets()->whereIn('id', $byTicket->keys())->lockForUpdate()->get()->keyBy('id');
+            $tickets = $event->tickets()->whereIn('id', $byTicket->keys())->get()->keyBy('id');
 
             $sale = new Sale;
             $sale->event_id = $event->id;
@@ -422,7 +418,7 @@ class BoxOfficeSeatingService
             $sale->save();
 
             return $sale->fresh();
-        });
+        }, self::ATTEMPTS);
     }
 
     public function exchange(EventSeatingMap $map, int $fromSeatId, int $toSeatId): void
@@ -466,6 +462,6 @@ class BoxOfficeSeatingService
                 'sale_id' => null, 'sale_ticket_id' => null, 'checked_in_at' => null,
                 'state_version' => $version,
             ])->save();
-        });
+        }, self::ATTEMPTS);
     }
 }
