@@ -19,7 +19,7 @@ return [
     'App\\Http\\Controllers\\AdminFederationController::index' => 75,
     'App\\Http\\Controllers\\AdminLogController::auditLog' => 62,
     'App\\Http\\Controllers\\AdminLogController::logs' => 64,
-    'App\\Http\\Controllers\\AdminSaleController::approveSale' => 80,
+    'App\\Http\\Controllers\\AdminSaleController::approveSale' => 76,
     'App\\Http\\Controllers\\AdminScheduleController::updateScheduleDetails' => 86,
     'App\\Http\\Controllers\\AdminSettingsController::updateAdsSettings' => 62,
     'App\\Http\\Controllers\\AdminSettingsController::updateHomeQuotes' => 97,

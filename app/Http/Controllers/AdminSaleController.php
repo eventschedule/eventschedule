@@ -87,17 +87,24 @@ class AdminSaleController extends Controller
         // neither of which happened before, leaving an approved sale invisible to both. Guarded on
         // $approved so a losing double-submit sends nothing.
         $sale->refresh();
-        foreach ($sale->orderLegs() as $leg) {
-            WebhookService::dispatch('sale.paid', $leg);
-            foreach ($leg->guestSales()->get() as $guestSale) {
-                WebhookService::dispatch('sale.paid', $guestSale);
-            }
-        }
+        $this->announcePaid($sale);
+
         (new EmailService)->sendSaleConfirmationEmails($sale);
 
         AuditService::log(AuditService::ADMIN_UPDATE, auth()->id(), 'Sale', $sale->id, null, null, 'Approved amount_mismatch sale');
 
         return redirect()->back()->with('success', __('messages.sale_approved'));
+    }
+
+    /** One webhook a ticket, for the legs that became paid: one the owner had cancelled stays cancelled. */
+    private function announcePaid(Sale $sale): void
+    {
+        foreach ($sale->orderLegs()->where('status', 'paid') as $leg) {
+            WebhookService::dispatch('sale.paid', $leg);
+            foreach ($leg->guestSales()->get() as $guestSale) {
+                WebhookService::dispatch('sale.paid', $guestSale);
+            }
+        }
     }
 
     /**
