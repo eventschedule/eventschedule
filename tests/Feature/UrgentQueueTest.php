@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Concerns\WorksInALongTestRun;
 use Tests\Support\QueueProbe;
 use Tests\TestCase;
 
@@ -26,7 +27,7 @@ use Tests\TestCase;
  */
 class UrgentQueueTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, WorksInALongTestRun;
 
     protected function setUp(): void
     {
