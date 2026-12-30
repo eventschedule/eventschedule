@@ -256,4 +256,47 @@ class BackupRestoreRowsTest extends TestCase
         });
         $this->assertSame([null, null, null], $raw($edited));
     }
+
+    /**
+     * What a restored ticket counts as sold is what its sales hold: a pass in its one place whatever
+     * date it was bought for, and nothing for a deleted sale, whose tickets went back on sale while
+     * its payment, which did not match, was left to be refunded.
+     */
+    public function test_a_restored_ticket_counts_what_its_sales_hold(): void
+    {
+        $role = $this->createRole($this->createOwner());
+        $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'tickets_enabled' => true]);
+        $ticket = $this->createTicket($event, ['quantity' => 10, 'type' => 'Seat']);
+        $pass = $this->createTicket($event, ['quantity' => 10, 'type' => 'Pass', 'is_pass' => true]);
+        $this->createSale($event, $role, ['status' => 'paid', 'event_date' => '2031-04-01'], $ticket, 3);
+        $this->createSale($event, $role, ['status' => 'amount_mismatch', 'event_date' => '2031-04-01'], $ticket, 1);
+        $this->createSale($event, $role, ['status' => 'amount_mismatch', 'event_date' => '2031-04-01', 'is_deleted' => true], $ticket, 2);
+        $this->createSale($event, $role, ['status' => 'cancelled', 'event_date' => '2031-04-01'], $ticket, 1);
+        $this->createSale($event, $role, ['status' => 'amount_mismatch', 'event_date' => '2031-04-01', 'is_deleted' => true], $this->createTicket($event, ['quantity' => 10, 'type' => 'Balcony']), 2);
+        $this->createSale($event, $role, ['status' => 'paid', 'event_date' => '2031-04-01'], $pass);
+        $this->createSale($event, $role, ['status' => 'paid', 'event_date' => '2031-04-08'], $pass);
+
+        $restored = $this->roundTrip($role);
+
+        $sold = Event::where('creator_role_id', $restored->id)->sole()->tickets()->pluck('sold', 'type');
+        $this->assertSame(['2031-04-01' => 4], json_decode($sold['Seat'], true));
+        $this->assertSame(['pass' => 2], json_decode($sold['Pass'], true));
+        $this->assertNull($sold['Balcony']);
+    }
+
+    /** And a full registration event is still full. */
+    public function test_a_restored_event_counts_its_registrations(): void
+    {
+        $role = $this->createRole($this->createOwner());
+        $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'rsvp_enabled' => true, 'rsvp_limit' => 2]);
+        foreach (['paid', 'paid', 'cancelled'] as $status) {
+            $this->createSale($event, $role, ['status' => $status, 'payment_method' => 'rsvp', 'event_date' => '2031-04-01']);
+        }
+
+        $restored = $this->roundTrip($role);
+
+        $copy = Event::where('creator_role_id', $restored->id)->sole();
+        $this->assertSame(['2031-04-01' => 2], json_decode((string) $copy->rsvp_sold, true));
+        $this->assertSame([true, 2], [(bool) $copy->rsvp_enabled, $copy->rsvp_limit]);
+    }
 }

@@ -25,11 +25,11 @@ use App\Models\PromoterLink;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Models\Sale;
-use App\Models\SaleTicket;
 use App\Models\Ticket;
 use App\Models\TicketReminderSetting;
 use App\Models\TicketWaitlist;
 use App\Models\User;
+use App\Queries\Ticketing\SalesBooks;
 use App\Services\Audience\AudienceMailGuard;
 use App\Services\Events\EventTranslations;
 use App\Services\Events\EventUrls;
@@ -224,7 +224,7 @@ final class BackupImporter
 
             $this->importEvents($events, $role, $userId, $includesImages, $zip, $report, $idMap);
 
-            $this->recountTicketsSold($idMap);
+            $this->countWhatTheSalesHold($idMap);
 
             $this->relinkSaleOrders($events, $idMap);
 
@@ -591,27 +591,29 @@ final class BackupImporter
         }
     }
 
-    private function recountTicketsSold(array $idMap): void
+    /** What a restored ticket and event count is what the sales restored with them hold, by the nightly check's own rule. */
+    private function countWhatTheSalesHold(array $idMap): void
     {
-        // Recalculate ticket sold counts from actual imported SaleTickets
-        foreach ($idMap['tickets'] as $newTicketId) {
-            $saleTickets = SaleTicket::where('ticket_id', $newTicketId)
-                ->whereHas('sale', function ($q) {
-                    $q->whereIn('status', ['paid', 'unpaid', 'amount_mismatch']);
-                })
-                ->with('sale:id,event_date')
-                ->get();
-            $sold = [];
-            foreach ($saleTickets as $st) {
-                $date = $st->sale->event_date;
-                if ($date) {
-                    $sold[$date] = ($sold[$date] ?? 0) + $st->quantity;
-                }
-            }
-            Ticket::where('id', $newTicketId)->update([
-                'sold' => ! empty($sold) ? json_encode($sold) : null,
-            ]);
+        $books = app(SalesBooks::class);
+
+        // Every ticket and not only the held ones: each came with the count of the schedule it was saved from.
+        $tickets = Ticket::whereKey(array_values($idMap['tickets']))->get(['id', 'is_pass']);
+        $held = $books->ticketsHeld($tickets);
+        foreach ($tickets as $ticket) {
+            Ticket::where('id', $ticket->id)->update(['sold' => $this->storedCount($held[$ticket->id] ?? [])]);
         }
+
+        foreach ($books->registered(array_values($idMap['events'])) as $eventId => $registered) {
+            Event::where('id', $eventId)->update(['rsvp_sold' => $this->storedCount($registered)]);
+        }
+    }
+
+    /** @param  array<string, int>  $byDate  a sale of no date, which only an old file has, is not counted */
+    private function storedCount(array $byDate): ?string
+    {
+        unset($byDate['']);
+
+        return $byDate ? json_encode($byDate) : null;
     }
 
     private function relinkSaleOrders(array $events, array $idMap): void
