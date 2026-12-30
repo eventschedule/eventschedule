@@ -41,7 +41,7 @@ class NewsletterSegmentController extends Controller
         $groups = $role->groups()->orderBy('name')->get();
 
         $eventsData = $role->events()
-            ->with('creatorRole')
+            ->with(['creatorRole', 'roles'])
             ->where('event_role.is_accepted', true)
             ->where('is_draft', false)
             ->where('name', '!=', '')

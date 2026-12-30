@@ -32,7 +32,7 @@ trait ScopesNewsletterToSchedule
     {
         $user = auth()->user();
 
-        return $user->roles()->wherePivotIn('level', ['owner', 'admin'])->get()
+        return $user->roles()->wherePivotIn('level', ['owner', 'admin'])->with('subscriptions')->get()
             ->filter(fn ($role) => $user->planAllowsTeamAccess($role))
             ->values();
     }

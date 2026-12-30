@@ -88,6 +88,7 @@ class PageQueryScalingTest extends TestCase
         'schedule settings' => 39, // 34 (+1: the Add performers to events switch, new_event_settings)
         'event form' => 73, // 66 (the Participants tab's bookings for the picker and the Lineup row's links; +1 for whether the owning schedule adds performers)
         'sales' => 35, // 31
+        'attendee import' => 35,
         'analytics' => 54, // 49
         'realtime data' => 12, // 9
         'realtime summary' => 9, // 6
@@ -341,7 +342,7 @@ class PageQueryScalingTest extends TestCase
             'guest vendor map', 'guest vendor map band', 'guest vendor map event',
             // The admin portal
             'dashboard', 'following', 'schedule tab', 'requests tab', 'followers tab', 'team tab', 'promoters tab', 'plan tab',
-            'availability tab', 'appointments tab', 'participants tab', 'participant booking', 'schedule settings', 'event form', 'sales', 'analytics',
+            'availability tab', 'appointments tab', 'participants tab', 'participant booking', 'schedule settings', 'event form', 'sales', 'attendee import', 'analytics',
             'realtime data', 'realtime summary', 'realtime activity', 'newsletters', 'boost', 'account settings',
             'check-in stats',
             // The platform admin
@@ -423,6 +424,7 @@ class PageQueryScalingTest extends TestCase
             'schedule settings' => $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $sub])),
             'event form' => $this->actingAs($owner)->get(route('event.edit', ['subdomain' => $sub, 'hash' => UrlUtils::encodeId($event->id)])),
             'sales' => $this->actingAs($owner)->get(route('sales')),
+            'attendee import' => $this->actingAs($owner)->get(route('sales.import')),
             'analytics' => $this->actingAs($owner)->get(route('analytics')),
             'realtime data' => $this->actingAs($owner)->getJson(route('analytics.realtime.data')),
             'realtime summary' => $this->actingAs($owner)->getJson(route('analytics.realtime.summary')),

@@ -56,7 +56,7 @@ class SaleImportController extends Controller
 
         $events = collect();
         if ($selectedRoleId) {
-            $events = Event::with('creatorRole')
+            $events = Event::with(['creatorRole', 'roles'])
                 ->whereHas('roles', fn ($q) => $q->where('roles.id', $selectedRoleId))
                 ->where('is_draft', false)
                 ->orderBy('starts_at', 'desc')
