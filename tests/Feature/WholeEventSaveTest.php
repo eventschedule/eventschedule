@@ -25,14 +25,18 @@ use App\Services\Calendars\CalDAVService;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Seating\SeatingMapService;
 use App\Services\Storage\StoredFiles;
+use App\Support\AfterCommit;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Google\Service\Calendar\Event as GoogleEvent;
+use Illuminate\Cache\Events\KeyForgotten;
+use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Database\QueryException;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Queue\Events\JobQueueing;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -45,6 +49,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Concerns\CreatesScheduleData;
+use Tests\Support\QueryGuard;
 use Tests\TestCase;
 
 /**
@@ -53,8 +58,8 @@ use Tests\TestCase;
  * One request that changes something in every step is broken at one place after another, and what is
  * left behind is compared with what was there.
  *
- * It is NOT whole yet: the save has no transaction. What it leaves is listed here by name (LEFT,
- * BETWEEN, DEADLOCK, BROKEN) and each list is held exactly, so a step that makes the save more whole
+ * The save itself is whole; what the event form writes beside it, and an event sent in, are not yet.
+ * What they leave is listed here by name (LEFT, BETWEEN, BROKEN) and each list is held exactly, so a step that makes the save more whole
  * takes its lines out in the same change, and nothing may add one. Its pictures are whole: whatever
  * fails, a row names a file that is there and no file is left without a row. When every
  * list is empty this is WholeScheduleSaveTest's promise for an event (docs/REFACTOR_PLAN.md, F-Safe 4).
@@ -71,24 +76,11 @@ class WholeEventSaveTest extends TestCase
      * @var array<string, list<string>>
      */
     private const LEFT = [
-        'the form, a new event' => [
-            'delete event_parts', 'delete promo_codes', 'insert event_faqs', 'insert event_parts', 'insert event_polls', 'insert event_role', 'insert events',
-            'insert promo_codes', 'insert role_user', 'insert roles', 'insert ticket_presets', 'insert tickets', 'update event_role', 'update events', 'update gallery_images', 'update roles',
-            'update ticket_presets', 'update tickets',
-        ],
+        'the form, a new event' => ['insert event_polls', 'insert ticket_presets', 'update events', 'update gallery_images', 'update roles', 'update ticket_presets'],
         'the form, an update' => [
-            'delete event_faqs', 'delete event_parts', 'delete event_role', 'delete gallery_images', 'delete promo_codes', 'insert event_faqs', 'insert event_parts',
-            'insert event_polls', 'insert event_role', 'insert promo_codes', 'insert role_user', 'insert roles', 'insert ticket_presets', 'insert tickets', 'update event_faqs', 'update event_parts',
-            'update event_polls', 'update event_role', 'update event_seating_maps', 'update events', 'update gallery_images', 'update promo_codes', 'update roles', 'update sales',
-            'update seating_sections', 'update ticket_presets', 'update tickets',
+            'delete gallery_images', 'insert event_polls', 'insert ticket_presets', 'update event_polls', 'update events', 'update gallery_images', 'update roles', 'update ticket_presets',
         ],
-        'the API, an update' => [
-            'delete event_faqs', 'delete event_parts', 'delete event_role', 'delete promo_codes', 'insert event_faqs', 'insert event_parts', 'insert event_role',
-            'insert tickets', 'update event_faqs', 'update event_parts', 'update event_role', 'update event_seating_maps', 'update events', 'update seating_sections', 'update tickets',
-        ],
-        'sent in by a guest' => [
-            'delete event_parts', 'insert event_role', 'insert events', 'insert roles', 'update event_role', 'update events', 'update tickets',
-        ],
+        'sent in by a guest' => ['update events'],
         'sent in with an account' => [
             'delete event_parts', 'insert event_role', 'insert events', 'insert role_user', 'insert roles', 'update event_role', 'update events', 'update tickets', 'update users',
         ],
@@ -118,7 +110,6 @@ class WholeEventSaveTest extends TestCase
     private const BETWEEN = [
         'the form, a new event' => ['google calendar createEvent'],
         'the form, an update' => ['google calendar createEvent'],
-        'the API, an update' => ['google calendar createEvent'],
         'sent in by a guest' => ['mail'],
         'sent in with an account' => ['google maps', 'mail', 'noembed'],
     ];
@@ -137,20 +128,11 @@ class WholeEventSaveTest extends TestCase
     ];
 
     /**
-     * The doors where a deadlock with somebody else's save is the end of it: not tried again, and a
-     * part of the save left. One that is taken out of here needs WholeScheduleSaveTest's test of a
-     * deadlock, which commits for real: inside a test's own transaction nothing is tried again.
-     *
-     * @var list<string>
-     */
-    private const DEADLOCK = ['the form, a new event', 'the form, an update', 'the API, an update', 'sent in by a guest', 'sent in with an account'];
-
-    /**
      * The requests the save cannot use and finds out about after its first row.
      *
      * @var list<string>
      */
-    private const BROKEN = ['a start that is no date', 'a length that is no number', 'a performer that does not exist'];
+    private const BROKEN = [];
 
     private User $owner;
 
@@ -163,13 +145,27 @@ class WholeEventSaveTest extends TestCase
     /** @var list<array{0: string, 1: int}> what was asked or told outside, and how many rows had been written by then */
     private array $outside = [];
 
+    /** @var list<string> the same, for what was asked or told while the save held its rows */
+    private array $whileLocked = [];
+
+    /** @var list<string> the rows written, in order */
+    private array $written = [];
+
     private int $writes = 0;
 
     private int $failAt = 0;
 
     private ?string $failed = null;
 
-    private bool $deadlock = false;
+    /** The write of the save's own transaction at which MySQL ends it, and what becomes of its rows then. */
+    private int $loseAt = 0;
+
+    private int $locked = 0;
+
+    private ?\Closure $onDeadlock = null;
+
+    /** @var list<string> the tables that hold rows in a database nobody has used */
+    private array $filled = [];
 
     private ?string $full = null;
 
@@ -181,6 +177,7 @@ class WholeEventSaveTest extends TestCase
     {
         parent::setUp();
 
+        $this->filled = $this->connectionsToTransact() === [] ? array_keys($this->everything()['rows']) : [];
         $this->start = now()->startOfSecond();
         Carbon::setTestNow($this->start);
         $this->watchTheDisk();
@@ -194,6 +191,9 @@ class WholeEventSaveTest extends TestCase
     {
         GeminiClient::fakeResponses(null);
         @unlink(storage_path('app/temp/whole_save_flyer.png'));
+        if ($this->connectionsToTransact() === []) {
+            $this->clearTheTables();
+        }
 
         parent::tearDown();
     }
@@ -201,7 +201,15 @@ class WholeEventSaveTest extends TestCase
     /** Every row a request writes is counted, and the one $failAt names is refused by the database. */
     private function watchTheRows(): void
     {
-        DB::connection()->beforeExecuting(function (string $sql) {
+        DB::connection()->beforeExecuting(function (string $sql, array $bindings) {
+            if ($this->loseAt > 0 && AfterCommit::waits() && preg_match('/^\s*(insert|update|delete)\b/i', $sql) && ++$this->locked === $this->loseAt) {
+                ($this->onDeadlock)();
+                $lost = new \PDOException('Deadlock found when trying to get lock; try restarting transaction');
+                $lost->errorInfo = ['40001', 1213, 'Deadlock found when trying to get lock'];
+
+                throw new QueryException('mysql', $sql, $bindings, $lost);
+            }
+
             // An audit row that cannot be written never stops what it records (AuditService), and
             // the daily counts are kept whatever becomes of the save. A webhook is sent, and its
             // delivery written, once the answer has gone.
@@ -212,12 +220,11 @@ class WholeEventSaveTest extends TestCase
             // A second later at every row, on a clock of the test's own: whether a row that is touched
             // twice is written twice must not depend on how fast the machine is.
             Carbon::setTestNow($this->start->copy()->addSeconds($this->writes + 1));
+            $this->written[] = strtolower($match[1]).' '.$match[2];
             if (++$this->writes === $this->failAt) {
-                $this->failed = strtolower($match[1]).' '.$match[2];
-                $lost = new \PDOException('Deadlock found when trying to get lock; try restarting transaction');
-                $lost->errorInfo = ['40001', 1213, 'Deadlock found when trying to get lock'];
+                $this->failed = end($this->written);
 
-                throw $this->deadlock ? new QueryException('mysql', $sql, [], $lost) : new \RuntimeException("the database fails at write {$this->failAt}: {$sql}");
+                throw new \RuntimeException("the database fails at write {$this->failAt}: {$sql}");
             }
         });
     }
@@ -225,6 +232,9 @@ class WholeEventSaveTest extends TestCase
     private function outsideCall(string $call): void
     {
         $this->outside[] = [$call, $this->writes];
+        if (AfterCommit::waits()) {
+            $this->whileLocked[] = $call;
+        }
     }
 
     /** Somebody else's servers, each request noted. */
@@ -243,6 +253,13 @@ class WholeEventSaveTest extends TestCase
             return $this->away ? null : [['Room' => 'Salle', 'Size' => 'Taille', 'Colour' => 'Couleur']];
         });
         Event::listen(MessageSending::class, fn () => $this->outsideCall('mail'));
+        // The cache is a table on the same connection on the hosted install: a key written in the
+        // transaction would hold its row as long. So is the queue, whose jobs are pushed after it.
+        Event::listen([KeyWritten::class, KeyForgotten::class, JobQueueing::class], function (object $event) {
+            if (AfterCommit::waits()) {
+                $this->whileLocked[] = $event instanceof JobQueueing ? 'job '.(is_object($event->job) ? $event->job::class : $event->job) : 'cache '.$event->key;
+            }
+        });
         Http::preventStrayRequests();
         Http::fake([
             'noembed.com/*' => function () {
@@ -533,7 +550,7 @@ class WholeEventSaveTest extends TestCase
         $this->flushSession();
         // What a request put off until its answer had gone would run again after every later one.
         (fn () => $this->terminatingCallbacks = [])->call($this->app);
-        [$this->failAt, $this->writes, $this->failed, $this->outside] = [0, 0, null, []];
+        [$this->failAt, $this->writes, $this->failed, $this->outside, $this->written] = [0, 0, null, [], []];
     }
 
     /**
@@ -577,7 +594,9 @@ class WholeEventSaveTest extends TestCase
         $asked = array_count_values(array_column($this->outside, 0));
         ksort($asked);
         $this->assertSame(self::ASKED[$door], $asked);
-        $total = $write - 1;
+        $this->assertSame([], $this->whileLocked, 'done while the event\'s rows were locked, which a buyer waits for');
+        // A calendar's own row is written once the calendar has answered, beside the save.
+        $total = max(array_keys(array_filter($this->written, fn (string $row) => ! in_array($row, ['insert calendar_syncs'], true)))) + 1;
         $between = array_column(array_filter($this->outside, fn (array $call) => $call[1] > 0 && $call[1] < $total), 0);
         $this->assertSame(
             ['left' => self::LEFT[$door] ?? [], 'files' => [], 'between' => self::BETWEEN[$door] ?? [], 'beside' => self::BESIDE[$door]],
@@ -725,19 +744,74 @@ class WholeEventSaveTest extends TestCase
         $this->assertSame(['caldav', 'webhook'], array_values(array_intersect($this->sorted(array_column($this->outside, 0)), ['caldav', 'webhook'])));
     }
 
-    #[DataProvider('doors')]
-    public function test_what_a_deadlock_leaves(string $door): void
+    /** A deadlock is tried again only by the outermost transaction, which in every other test is the test's own. */
+    protected function connectionsToTransact(): array
     {
-        $send = $this->door($door);
-        $before = $this->everything()['rows'];
-        [$this->failAt, $this->writes, $this->deadlock] = [8, 0, true];
+        return $this->name() === 'test_a_save_that_loses_a_deadlock_is_made_again_and_stored_once' ? [] : [null];
+    }
 
-        $response = $send();
-        $this->failAt = 0;
+    /** The rows a test that commits for real has stored go again: whatever table it filled was empty. */
+    private function clearTheTables(): void
+    {
+        DB::statement('SET FOREIGN_KEY_CHECKS = 0');
+        foreach (array_diff([...array_keys($this->everything()['rows']), 'usage_daily'], $this->filled) as $table) {
+            DB::table($table)->delete();
+        }
+        DB::statement('SET FOREIGN_KEY_CHECKS = 1');
+    }
 
-        $this->assertNotNull($this->failed);
-        $response->assertServerError();
-        $this->assertSame(in_array($door, self::DEADLOCK, true), $before !== $this->everything()['rows']);
+    /** @return array<string, array{0: string}> */
+    public static function wholeDoors(): array
+    {
+        return array_intersect_key(self::doors(), array_flip(['the form, a new event', 'the form, an update', 'the API, an update']));
+    }
+
+    /**
+     * MySQL ends the transaction of the save it picks, and with it every row of it, at one place after
+     * another. The save is made again from the start, on models that remember a save that never was:
+     * every row is there and there once, and everybody outside is told once.
+     */
+    #[DataProvider('wholeDoors')]
+    public function test_a_save_that_loses_a_deadlock_is_made_again_and_stored_once(string $door): void
+    {
+        $stored = null;
+
+        for ($at = 0; ; $at += 7) {
+            $this->clearTheTables();
+            Storage::delete(Storage::allFiles());
+            Cache::flush();
+            auth()->forgetGuards();
+            $this->flushSession();
+            $this->event = null;
+            $send = $this->door($door);
+            $before = $this->event?->name;
+            [$this->outside, $this->whileLocked, $this->locked, $this->loseAt, $lost] = [[], [], 0, $at, false];
+            $this->onDeadlock = function () use (&$lost, $before) {
+                $lost = true;
+                DB::connection()->getPdo()->exec('ROLLBACK');
+                $this->assertSame($before, DB::table('events')->value('name'), 'fixture: MySQL has taken everything back');
+                // Each try is held to the number of its own queries.
+                QueryGuard::push('measure', 'the second try');
+            };
+
+            $response = $send();
+            $this->loseAt = 0;
+
+            if ($at > 0 && ! $lost) {
+                break;
+            }
+
+            $this->assertWentThrough($door, $response);
+            $asked = array_count_values(array_column($this->outside, 0));
+            ksort($asked);
+            $this->assertSame(self::ASKED[$door], $asked, "a deadlock at write {$at}");
+            $this->assertSame([], $this->whileLocked);
+            $rows = array_map('count', $this->everything()['rows']);
+            $stored ??= $rows;
+            $this->assertSame($stored, $rows, "a deadlock at write {$at}");
+        }
+
+        $this->assertGreaterThan(14, $at, 'fixture: the save was broken more than twice');
     }
 
     /** @return array<string, array{0: string, 1: array<string, mixed>, 2: int}> */

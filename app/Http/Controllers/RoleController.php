@@ -203,13 +203,8 @@ class RoleController extends Controller
             app(PublishFlyer::class)->handle($role, $user, $page['flyer']);
         } catch (\Exception $e) {
             report($e);
-            // It got as far as the event: that one is put right, and no second one offered.
-            if (! $event = $role->ownEvents()->first()) {
-                return null;
-            }
-            WaitingHandoff::pull();
 
-            return redirect()->route('event.edit', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)])->with('message', __('messages.created_schedule'));
+            return null;
         }
         WaitingHandoff::pull();
 

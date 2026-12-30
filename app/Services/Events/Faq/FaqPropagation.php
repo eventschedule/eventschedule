@@ -5,6 +5,7 @@ namespace App\Services\Events\Faq;
 use App\Models\Event;
 use App\Models\EventFaq;
 use App\Models\User;
+use App\Support\LostTransaction;
 use Illuminate\Support\Collection;
 
 /**
@@ -96,6 +97,7 @@ final class FaqPropagation
                 $changed++;
                 $touched[$row->event_id] = true;
             } catch (\Throwable $e) {
+                LostTransaction::rethrow($e);
                 // One event that cannot be written must not undo the save the organizer pressed.
                 report($e);
             }

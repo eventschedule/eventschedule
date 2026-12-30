@@ -7,8 +7,10 @@ use App\Models\EventFaq;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Events\Faq\FaqPropagation;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use PDOException;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -151,5 +153,27 @@ class EventFaqPropagationTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $this->assertSame('Up to a week before.', $same->fresh()->answer);
+    }
+
+    /** MySQL has taken the whole save back by then: gone on with, it would store half of itself and say it was saved. */
+    public function test_an_event_that_cannot_be_written_is_left_out_but_a_lost_transaction_is_not_passed_over(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $event = $this->event($role);
+        $this->faq($event, 'Refunds?', 'No refunds.');
+        $this->faq($this->event($role, 14), 'Refunds?', 'No refunds.');
+
+        $failure = 'Incorrect string value';
+        EventFaq::updating(function () use (&$failure) {
+            throw new QueryException('mysql', 'update event_faqs', [], new PDOException($failure));
+        });
+        $apply = fn () => app(FaqPropagation::class)->apply($event, $owner, 'Refunds?', 'No refunds.', 'Up to a day before.');
+
+        $this->assertSame(0, $apply());
+
+        $failure = 'SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction';
+        $this->expectException(QueryException::class);
+        $apply();
     }
 }

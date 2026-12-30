@@ -7,6 +7,7 @@ use App\Models\CalendarExposure;
 use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\Role;
+use App\Models\Ticket;
 use App\Models\TicketPreset;
 use App\Services\Admin\AuditService;
 use App\Services\Calendars\CalendarArrival;
@@ -17,15 +18,26 @@ use App\Services\Events\Occurrences;
 use App\Services\Seating\SeatingMapService;
 use App\Services\Storage\PendingFiles;
 use App\Services\Ticketing\TicketPresets;
+use App\Support\ModelsAsTheyWere;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
- * The rows of an event's save, from what SaveEvent prepared: the venue and the performers, the event,
- * the schedules it is on, its tickets, its FAQ and agenda, and what is worked out from all of them
- * once they are stored.
+ * The rows of an event's save, all of them or none, in one transaction: the venue and the performers,
+ * the event, the schedules it is on, its tickets, its FAQ and agenda, and what is worked out from all
+ * of them once they are stored. Nothing in it may leave the machine or touch a stored file. Those are
+ * asked before it (SaveEvent::prepare()) or done after it (OutsideTheSave, and what the models' hooks
+ * hand to AfterCommit), so a buyer waits for the event's rows as long as the database takes and no
+ * longer, and a rollback takes everything back.
+ *
+ * The order of the locks is a checkout's, because the two meet on every busy event (lockRows()).
  */
 final class WriteEvent
 {
+    /** A deadlock with somebody else's transaction is tried again, from everything as it was prepared. */
+    private const ATTEMPTS = 3;
+
     public function __construct(
         private ResolveVenue $resolveVenue,
         private ResolveParticipants $resolveParticipants,
@@ -35,7 +47,97 @@ final class WriteEvent
         private SyncTicketSetup $syncTicketSetup,
     ) {}
 
+    /** @throws Throwable when nothing was written, and only then */
     public function handle(PreparedEvent $save, PendingFiles $files): WrittenEvent
+    {
+        $written = null;
+        $committed = false;
+        $tries = 0;
+        $before = new ModelsAsTheyWere($save->event, $save->venue, $save->currentRole, $save->actor, $save->user);
+        $sales = $this->salesThatMove($save);
+
+        try {
+            DB::transaction(function () use ($save, $files, $before, $sales, &$written, &$committed, &$tries) {
+                DB::afterCommit(function () use (&$committed) {
+                    $committed = true;
+                });
+
+                if ($tries++) {
+                    $before->restore();
+                }
+
+                $this->lockRows($save->event, $sales);
+                $written = $this->write($save, $files);
+            }, self::ATTEMPTS);
+        } catch (Throwable $e) {
+            // Something else that waited for the commit failed (a queue that is away). The rows are
+            // stored, so the save has not failed.
+            if (! $committed || ! $written) {
+                throw $e;
+            }
+
+            report($e);
+        }
+
+        return $written;
+    }
+
+    /**
+     * The sales a one-time event takes with it when it moves to another time, read ahead of the
+     * transaction: a plain read inside it, before its locks, would make every later one see the
+     * event as it was before them.
+     *
+     * @return list<int>
+     */
+    private function salesThatMove(PreparedEvent $save): array
+    {
+        $event = $save->event;
+        $startsAt = $event && $save->fields->has('starts_at') ? $save->fields->input('starts_at') : $event?->starts_at;
+
+        if (! $event || $event->days_of_week || ! $startsAt) {
+            return [];
+        }
+
+        try {
+            $timezone = $save->captureTimezone ?? $save->venue->timezone ?? $save->user->timezone ?? config('app.timezone');
+            $stays = FillEvent::inUtc($startsAt, $timezone) === $event->starts_at;
+        } catch (InvalidFormatException) {
+            // No time at all, which the save refuses where it reads it.
+            $stays = true;
+        }
+
+        return $stays ? [] : $event->sales()->orderBy('id')->pluck('id')->all();
+    }
+
+    /**
+     * The rows a save shares with the people buying from the event, in the order they take them. A
+     * payment, a refund and a cancelled order lock the sale and then its ticket; a checkout, a pass
+     * booking and the box office lock every ticket of the event and then, for the sale they write,
+     * the event itself. In another order the two would each hold what the other waits for, and the
+     * database would end one of them: the save, which is tried again, or somebody's order. The
+     * schedules come after them, as in WriteSchedule.
+     *
+     * The sales one by one, each found by its id, though in one statement. A list of ids is read as a
+     * walk over the table when it names much of it, and that locks the place after the last sale,
+     * where the next one is written: every buyer then waited for the save while it waited for them.
+     *
+     * @param  list<int>  $sales
+     */
+    private function lockRows(?Event $event, array $sales): void
+    {
+        if (! $event) {
+            return;
+        }
+
+        foreach (array_chunk($sales, 500) as $ids) {
+            DB::select('select `sales`.`id` from (select '.implode(' as `id` union all select ', $ids).' as `id`) as `moved` straight_join `sales` on `sales`.`id` = `moved`.`id` for update');
+        }
+
+        Ticket::where('event_id', $event->id)->lockForUpdate()->pluck('id');
+        Event::whereKey($event->id)->lockForUpdate()->value('id');
+    }
+
+    private function write(PreparedEvent $save, PendingFiles $files): WrittenEvent
     {
         [$input, $fields, $currentRole, $user] = [$save->input, $save->fields, $save->currentRole, $save->user];
 

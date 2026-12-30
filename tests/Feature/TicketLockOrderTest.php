@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\Save\EventFields;
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Ticketing\PassBookingService;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -45,13 +49,15 @@ class TicketLockOrderTest extends TestCase
         $this->holder = $this->createSale($this->event, $this->role, ['email' => 'holder@gmail.com'], $pass);
     }
 
-    /** @return list<string> the rows taken, in order: every ticket of the event, one of them, or the event */
+    /** @return list<string> the rows taken, in order: the sales that move, every ticket of the event, one of them, or the event */
     private function locks(callable $work): array
     {
         $locks = [];
         DB::listen(function ($query) use (&$locks) {
             if (str_starts_with($query->sql, 'insert into `sales`')) {
                 $locks[] = 'the event';
+            } elseif (str_contains($query->sql, 'straight_join `sales`')) {
+                $locks[] = 'the sales';
             } elseif (str_ends_with($query->sql, 'for update') && preg_match('/from `(tickets|events)`/', $query->sql, $match)) {
                 $locks[] = match (true) {
                     $match[1] === 'events' => 'the event',
@@ -98,5 +104,34 @@ class TicketLockOrderTest extends TestCase
                 $this->assertSame(1, Sale::where('email', "buyer{$ticket->id}@gmail.com")->count());
             }));
         }
+    }
+
+    private function save(array $fields): array
+    {
+        return $this->locks(fn () => app(SaveEvent::class)->handle(new SaveEventInput(
+            $this->role, new EventFields($fields + ['name' => 'Moved', 'starts_at' => $this->event->localStartsAt()]), $this->role->user, $this->event->fresh()
+        )));
+    }
+
+    public function test_a_saved_event_takes_every_ticket_and_then_the_event(): void
+    {
+        $this->assertSame(['every ticket', 'the event'], array_slice($this->save([]), 0, 2));
+    }
+
+    /** A payment, a refund and a cancelled order hold the sale when they come for its ticket. */
+    public function test_an_event_that_moves_takes_the_sales_it_moves_before_the_tickets(): void
+    {
+        $this->createSale($this->event, $this->role, ['email' => 'another@gmail.com']);
+        $asked = null;
+        DB::listen(function ($query) use (&$asked) {
+            $asked ??= str_contains($query->sql, 'straight_join `sales`') ? $query->sql : null;
+        });
+
+        $moved = Carbon::parse($this->event->localStartsAt())->addDay()->format('Y-m-d H:i:s');
+        $this->assertSame(['the sales', 'every ticket', 'the event'], array_slice($this->save(['starts_at' => $moved]), 0, 3));
+
+        // Each found by its id. Read as a walk over the table, they are locked with the place after
+        // the last one, where every buyer's next sale is written.
+        $this->assertSame('eq_ref', collect(DB::select('explain '.$asked))->firstWhere('table', 'sales')->type);
     }
 }

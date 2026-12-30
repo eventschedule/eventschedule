@@ -337,15 +337,19 @@ final class FillEvent
         // UTC instant is self-describing and off-timezone events are detectable later.
         if ($event->starts_at) {
             $timezone = $captureTimezone ?? $venue->timezone ?? $user->timezone ?? config('app.timezone');
-            $event->starts_at = Carbon::createFromFormat('Y-m-d H:i:s', $event->starts_at, $timezone)
-                ->setTimezone('UTC')
-                ->format('Y-m-d H:i:s');
+            $event->starts_at = self::inUtc($event->starts_at, $timezone);
             $event->timezone = $timezone;
         } else {
             // No time means no meaningful capture timezone; never persist a client-supplied value
             // ('timezone' is fillable for backup round-tripping).
             $event->timezone = null;
         }
+    }
+
+    /** The start as it was entered, on a clock in this timezone, as it is stored. */
+    public static function inUtc($startsAt, $timezone): string
+    {
+        return Carbon::createFromFormat('Y-m-d H:i:s', $startsAt, $timezone)->setTimezone('UTC')->format('Y-m-d H:i:s');
     }
 
     private function applySlug(EventFields $fields, Event $event, bool $isNewEvent, $currentRole, ?Role $venue): void

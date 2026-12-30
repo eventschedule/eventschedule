@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Events\FlyerHandoff;
+use App\Support\AfterCommit;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 
@@ -24,7 +25,11 @@ final class PublishFlyer
 {
     public function __construct(private SaveEvent $saveEvent) {}
 
-    /** @param array<string, mixed> $flyer the waiting hand-off (FlyerHandoff::find()) */
+    /**
+     * @param  array<string, mixed>  $flyer  the waiting hand-off (FlyerHandoff::find())
+     *
+     * @throws \Throwable when there is no event, and only then
+     */
     public function handle(Role $role, User $user, array $flyer): Event
     {
         $event = new Event;
@@ -60,7 +65,7 @@ final class PublishFlyer
             venue: VenueChoice::fromFields($fields, matchesExisting: false),
         ))->event;
         // Spent, whether or not its picture could still be read.
-        FlyerHandoff::used($flyer['token']);
+        AfterCommit::attempt(fn () => FlyerHandoff::used($flyer['token']));
 
         return $saved;
     }

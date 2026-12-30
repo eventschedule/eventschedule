@@ -10,6 +10,8 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\SeatingTable;
+use App\Support\LostTransaction;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -120,6 +122,8 @@ class SeatingMapService
                 return $map->refresh();
             });
         } catch (QueryException $e) {
+            LostTransaction::rethrow($e);
+
             // Backstop for the case the gap lock does not cover (a non-default isolation
             // level): the unique index rejected the insert, so another transaction has
             // already committed one. A fresh read must therefore find it.
@@ -406,9 +410,9 @@ class SeatingMapService
      * purpose (a sold one must not lose its history) which is exactly why they have to be
      * filtered out of anything that decides what can still be sold.
      *
-     * @return \Illuminate\Database\Eloquent\Builder<SeatingSeat>
+     * @return Builder<SeatingSeat>
      */
-    public function seatsForMap(EventSeatingMap $map): \Illuminate\Database\Eloquent\Builder
+    public function seatsForMap(EventSeatingMap $map): Builder
     {
         return SeatingSeat::where('event_seating_map_id', $map->id)->inLiveSection();
     }

@@ -19,7 +19,6 @@ use App\Services\Events\ToolHandoff;
 use App\Services\GuestPages\LightsDesign;
 use App\Services\GuestPages\PageDesign;
 use App\Services\Marketing\HeroExperiment;
-use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -357,8 +356,8 @@ class HomeFlyerTest extends TestCase
         $this->assertNotNull(FlyerPage::find($second));
     }
 
-    /** A save that fails once the event is there opens that event, and offers no second one. */
-    public function test_a_publish_that_breaks_half_way_opens_the_event_it_made(): void
+    /** A save that fails on its last rows leaves no half of the event, and the form opens with the flyer. */
+    public function test_a_publish_that_breaks_half_way_leaves_no_event_and_opens_the_form_with_the_flyer(): void
     {
         $user = User::factory()->create();
         $token = $this->token();
@@ -367,9 +366,9 @@ class HomeFlyerTest extends TestCase
         $this->actingAs($user)->withSession([WaitingHandoff::KEY => $token]);
         $role = $this->submitNewScheduleForm('venue', ['publish_flyer' => $token]);
 
-        $event = $role->events()->sole();
-        $this->scheduleStoreResponse->assertRedirect(route('event.edit', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)]));
-        $this->get($this->scheduleStoreResponse->headers->get('Location'))->assertOk();
+        $this->assertSame(0, Event::count());
+        $this->scheduleStoreResponse->assertRedirect(route('event.create', ['subdomain' => $role->subdomain, 'flyer' => $token]));
+        $this->get($this->scheduleStoreResponse->headers->get('Location'))->assertOk()->assertSee('Harbor Soul Night');
         $this->assertFalse(WaitingHandoff::exists());
     }
 
