@@ -43,10 +43,10 @@ use Tests\TestCase;
  * switches and Google's publish switch, webhook and "reading started" note, the link lists, the
  * blank second language, the curators a member can reach, the phone verification, the mail
  * settings merge, the demo account's notification address, the schedule's gallery and its two
- * messages, the page style, the venue map's queue head start, and a picture refused after the
- * save. Each is caught here now, with four of 20 breaks in the helpers update() calls (an empty
- * short link name, a Google direction that is not one, the webhook a sync that starts reading asks
- * for, a curator's audit row for a new source).
+ * messages, the page style, the venue map's queue head start, and a refused picture. Each is caught
+ * here now, with four of 20 breaks in the helpers update() calls (an empty short link name, a
+ * Google direction that is not one, the webhook a sync that starts reading asks for, a curator's
+ * audit row for a new source).
  *
  * Added for S2.3(b)'s typed input: what a save that did not draw Aurora, the next-event switch,
  * the ticket reminders or the categories leaves alone, and the pre-approved schedules and import
@@ -147,21 +147,23 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
     }
 
     /**
-     * A picture is refused after the settings are saved: the form goes back, WITHOUT what was
-     * typed (the typed values are saved by then), and nothing says "updated".
+     * A picture of a type the app does not store refuses the save before anything is written, and
+     * the form goes back with what was typed. Until 2026-12-30 the settings were saved by then, the
+     * sponsors, the gallery and the guest page's settings were not, and the form came back without
+     * its input (WholeScheduleSaveTest).
      */
-    public function test_a_refused_picture_goes_back_after_the_save_without_the_input(): void
+    public function test_a_refused_picture_goes_back_with_what_was_typed_and_saves_nothing(): void
     {
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'talent');
 
-        $this->save($owner, $role, ['name' => 'Saved Before The Picture'], ['header_image_url' => UploadedFile::fake()->image('header.bmp', 1200, 400)])
+        $this->save($owner, $role, ['name' => 'Typed Beside The Picture'], ['header_image_url' => UploadedFile::fake()->image('header.bmp', 1200, 400)])
             ->assertRedirect(route('role.edit', ['subdomain' => $role->subdomain]))
             ->assertSessionHasErrors(['header_image_url'])
-            ->assertSessionMissing('_old_input')
+            ->assertSessionHasInput('name', 'Typed Beside The Picture')
             ->assertSessionMissing('message');
 
-        $this->assertSame('Saved Before The Picture', $role->fresh()->name);
+        $this->assertSame($role->name, $role->fresh()->name);
     }
 
     public function test_the_schedules_gallery_is_committed_and_its_first_photos_are_announced(): void

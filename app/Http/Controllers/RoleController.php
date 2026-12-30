@@ -297,18 +297,16 @@ class RoleController extends Controller
 
         $result = $updateSchedule->handle($request->toInput($role, $isOwner));
 
+        if ($result instanceof UpdateScheduleRefused) {
+            // The post as sent, not as ScheduleSaveGuard left it: withInput() reads the app's own
+            // request, which the guard never touched (RoleUpdateDoorCharacterizationTest).
+            return redirect()->back()->withInput()->withErrors($result->errors);
+        }
+
         // What a step asked to tell the member, flashed before the response's own, as the steps
         // flashed it before the redirect was built.
         foreach ($result->notices as [$key, $message]) {
             session()->flash($key, $message);
-        }
-
-        if ($result instanceof UpdateScheduleRefused) {
-            $back = redirect()->back();
-
-            // The post as sent, not as ScheduleSaveGuard left it: withInput() reads the app's own
-            // request, which the guard never touched (RoleUpdateDoorCharacterizationTest).
-            return ($result->withInput ? $back->withInput() : $back)->withErrors($result->errors);
         }
 
         $redirect = redirect(route('role.view_admin', ['subdomain' => $result->role->subdomain, 'tab' => 'schedule']));

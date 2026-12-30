@@ -182,7 +182,7 @@ class RoleUpdateSectionsCharacterizationTest extends TestCase
         $this->assertSame(['our_sponsors'], array_keys((array) $role->fresh()->custom_labels));
     }
 
-    public function test_a_header_image_is_stored_and_one_of_another_type_is_refused_after_the_settings_are_saved(): void
+    public function test_a_header_image_is_stored_and_one_of_another_type_is_refused_with_the_whole_save(): void
     {
         Storage::fake(config('filesystems.default'));
         $owner = $this->createOwner();
@@ -192,11 +192,11 @@ class RoleUpdateSectionsCharacterizationTest extends TestCase
         $stored = $role->fresh()->getAttributes()['header_image_url'];
         $this->assertStringStartsWith('header_', (string) $stored);
 
-        $this->save($owner, $role->fresh(), ['name' => 'Renamed before the image'], ['header_image_url' => UploadedFile::fake()->image('header.bmp', 1200, 400)])
+        $this->save($owner, $role->fresh(), ['name' => 'Renamed beside the image'], ['header_image_url' => UploadedFile::fake()->image('header.bmp', 1200, 400)])
             ->assertSessionHasErrors(['header_image_url']);
 
         $role->refresh();
-        $this->assertSame('Renamed before the image', $role->name, 'the settings were saved before the image was refused');
+        $this->assertNotSame('Renamed beside the image', $role->name, 'a refused save leaves nothing behind');
         $this->assertSame($stored, $role->getAttributes()['header_image_url']);
     }
 

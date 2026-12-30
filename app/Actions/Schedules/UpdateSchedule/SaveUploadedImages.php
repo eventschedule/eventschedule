@@ -7,49 +7,43 @@ use App\Models\Role;
 use App\Services\Storage\StoredFiles;
 use Illuminate\Support\Str;
 
-/** A step of UpdateSchedule: the profile image, header and background uploaded with the form, stored on the schedule's disk. Answers the errors that refuse the save, or null. */
+/**
+ * A step of UpdateSchedule: the profile image, header and background uploaded with the form, stored
+ * on the schedule's disk. In two parts: whether one of them refuses the save, asked before anything
+ * is written, and the storing.
+ */
 final class SaveUploadedImages
 {
-    public function handle(ScheduleForm $request, Role $role): ?array
+    private const EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+
+    private const MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+
+    /**
+     * The error that refuses the save, or null: a type the form request's image rule lets through
+     * and this app does not store.
+     */
+    public function refusal(ScheduleForm $request, Role $role): ?array
     {
-        if ($request->hasFile('profile_image')) {
-            $file = $request->file('profile_image');
+        foreach ($this->uploads($request, $role) as [$input]) {
+            $file = $request->file($input);
 
-            // Validate file extension and MIME type
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-            $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-            $extension = strtolower($file->getClientOriginalExtension());
-            if (! in_array($extension, $allowedExtensions) || ! in_array($file->getMimeType(), $allowedMimeTypes)) {
-                return ['profile_image' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp'];
+            if (! in_array($this->extension($request, $input), self::EXTENSIONS) || ! in_array($file->getMimeType(), self::MIME_TYPES)) {
+                return [$input => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp'];
             }
-
-            StoredFiles::delete($role->getAttributes()['profile_image_url'] ?? null);
-
-            $filename = strtolower('profile_'.Str::random(32).'.'.$extension);
-            StoredFiles::store($file, $filename);
-
-            $role->profile_image_url = $filename;
-
-            $role->save();
         }
 
-        if ($request->hasFile('header_image_url')) {
-            $file = $request->file('header_image_url');
+        return null;
+    }
 
-            // Validate file extension and MIME type
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-            $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-            $extension = strtolower($file->getClientOriginalExtension());
-            if (! in_array($extension, $allowedExtensions) || ! in_array($file->getMimeType(), $allowedMimeTypes)) {
-                return ['header_image_url' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp'];
-            }
+    public function handle(ScheduleForm $request, Role $role): void
+    {
+        foreach ($this->uploads($request, $role) as [$input, $column, $prefix]) {
+            StoredFiles::delete($role->getAttributes()[$column] ?? null);
 
-            StoredFiles::delete($role->getAttributes()['header_image_url'] ?? null);
+            $filename = strtolower($prefix.'_'.Str::random(32).'.'.$this->extension($request, $input));
+            StoredFiles::store($request->file($input), $filename);
 
-            $filename = strtolower('header_'.Str::random(32).'.'.$extension);
-            StoredFiles::store($file, $filename);
-
-            $role->header_image_url = $filename;
+            $role->{$column} = $filename;
 
             $role->save();
         }
@@ -57,27 +51,27 @@ final class SaveUploadedImages
         if ($role->background == 'image' && $request->background_image) {
             $role->background_image = $request->background_image;
             $role->save();
-        } elseif ($role->background == 'image' && $request->hasFile('background_image_url')) {
-            $file = $request->file('background_image_url');
-
-            // Validate file extension and MIME type
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-            $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-            $extension = strtolower($file->getClientOriginalExtension());
-            if (! in_array($extension, $allowedExtensions) || ! in_array($file->getMimeType(), $allowedMimeTypes)) {
-                return ['background_image_url' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp'];
-            }
-
-            StoredFiles::delete($role->getAttributes()['background_image_url'] ?? null);
-
-            $filename = strtolower('background_'.Str::random(32).'.'.$extension);
-            StoredFiles::store($file, $filename);
-
-            $role->background_image_url = $filename;
-
-            $role->save();
         }
+    }
 
-        return null;
+    /**
+     * The pictures this save uploads, as [field, column, prefix of the stored name]. A background
+     * counts only for a picture background with none chosen from the list, so it is asked once the
+     * schedule is filled.
+     *
+     * @return list<array{0: string, 1: string, 2: string}>
+     */
+    private function uploads(ScheduleForm $request, Role $role): array
+    {
+        return array_values(array_filter([
+            ['profile_image', 'profile_image_url', 'profile'],
+            ['header_image_url', 'header_image_url', 'header'],
+            $role->background == 'image' && ! $request->background_image ? ['background_image_url', 'background_image_url', 'background'] : null,
+        ], fn ($upload) => $upload && $request->hasFile($upload[0])));
+    }
+
+    private function extension(ScheduleForm $request, string $input): string
+    {
+        return strtolower($request->file($input)->getClientOriginalExtension());
     }
 }

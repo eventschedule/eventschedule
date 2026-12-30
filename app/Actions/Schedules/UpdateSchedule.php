@@ -42,11 +42,11 @@ use Illuminate\Support\Facades\Cache;
  * Save a schedule: from its settings form (RoleController::update()) and from the API
  * (ApiScheduleController::update(), S2.10), docs/REFACTOR_PLAN.md S2.3(b). Each door has authorised
  * the member and built the input through ScheduleSaveGuard; this is the save, as the list of its
- * steps (each a class under Actions\Schedules\UpdateSchedule) in the order it has always run: what
- * is read before anything is written and the refusals that come first, the fill and the steps that
- * change the schedule in memory (the calendar steps save as they go), the schedule's own save, the
- * lists and tables beside it, the pictures, which can still refuse after the rest is saved
- * (UpdateScheduleRefused::$afterSave), and what the page the save lands on is told.
+ * steps (each a class under Actions\Schedules\UpdateSchedule): what is read before anything is
+ * written, the fill, and everything that can refuse the save (UpdateScheduleRefused), a picture of
+ * the wrong type included; then the calendar steps, which save as they go, the steps that change
+ * the schedule in memory, the schedule's own save, the lists and tables beside it, the pictures,
+ * and what the page the save lands on is told.
  *
  * Everything it reads comes with the input (A3): who is saving and whether it is the demo
  * account, never auth(); each field it acts on as a typed field, null when the form did not
@@ -102,8 +102,8 @@ final class UpdateSchedule
 
         $existingSettings = $role->getEmailSettings();
 
-        // Asked here, before the calendar blocks below, which save as they go: a refusal after
-        // them would leave a half-saved form behind.
+        // Every refusal comes before anything is written: one after the calendar blocks below,
+        // which save as they go, would leave a half-saved form behind.
         if (ScheduleSaveGuard::mailServerMovedWithoutPassword($existingSettings, $input->emailSettingsSent)) {
             return $this->refused(['email_settings.password' => __('messages.email_settings_password_again')]);
         }
@@ -138,9 +138,6 @@ final class UpdateSchedule
 
         $this->logoWall->handle($input, $role);
 
-        // The calendar syncs, from what was read before fill() (SaveCalendarSync).
-        $this->calendarSync->handle($input, $role, $calendar);
-
         // Read before the rename, for the custom domain's cache after the save.
         $storedSubdomain = $role->getOriginal('subdomain');
         if ($errors = $this->rename->handle($input, $role)) {
@@ -152,6 +149,14 @@ final class UpdateSchedule
         if ($errors = $this->importLists->handle($input, $role)) {
             return $this->refused($errors);
         }
+
+        if ($errors = $this->uploadedImages->refusal($request, $role)) {
+            return $this->refused($errors);
+        }
+
+        // Nothing below refuses: everything that can has been asked, and nothing is written yet.
+        // The calendar syncs, from what was read before fill() (SaveCalendarSync).
+        $this->calendarSync->handle($input, $role, $calendar);
 
         ScheduleFormFields::applyImportFormFields($request, $role);
         ScheduleFormFields::applyBookingFormConfig($request, $role);
@@ -181,12 +186,11 @@ final class UpdateSchedule
 
         $this->forgetRenamedDomain->handle($role, $storedSubdomain, $oldCustomDomainHost);
 
-        // The ticket presets (SaveTicketPresets), before the image checks below can return early.
         $this->ticketPresets->handle($input, $role);
         $this->newEventSettings->handle($input, $role);
 
-        // A new shared address is sent its confirmation now, before the image checks below can
-        // return early; the result is flashed at the end, in place of the success toast.
+        // A new shared address is sent its confirmation now; the result is flashed at the end, in
+        // place of the success toast.
         $notificationEmailResult = $this->notifications->confirmSharedAddress($input, $role, $notificationEmailChanged);
 
         $renamedEventCount = $this->recordCategoryChanges->handle($input, $role, $eventCategoriesSubmitted, $oldEventCategories);
@@ -206,9 +210,7 @@ final class UpdateSchedule
         // the delete above would hand back a group id that is about to disappear.
         ScheduleFormFields::saveEventSources($role, $request);
 
-        if ($errors = $this->uploadedImages->handle($request, $role)) {
-            return $this->refused($errors, withInput: false, afterSave: true);
-        }
+        $this->uploadedImages->handle($request, $role);
 
         $aiImageRejected = $this->aiImages->handle($request, $role);
 
@@ -229,9 +231,9 @@ final class UpdateSchedule
         return $this->saved($role, $with, $flashKey, $flashMessage);
     }
 
-    private function refused(array $errors, bool $withInput = true, bool $afterSave = false): UpdateScheduleRefused
+    private function refused(array $errors): UpdateScheduleRefused
     {
-        return new UpdateScheduleRefused($errors, $withInput, $afterSave, $this->notices);
+        return new UpdateScheduleRefused($errors);
     }
 
     private function saved(Role $role, array $with, string $flashKey, mixed $flashMessage): UpdateScheduleOutcome

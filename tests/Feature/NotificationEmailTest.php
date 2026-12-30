@@ -275,10 +275,10 @@ class NotificationEmailTest extends TestCase
     }
 
     /**
-     * update() stores the address, then later returns early on a file type the image rule lets
-     * through but the upload code refuses. The confirmation must already be on its way by then.
+     * A file type the image rule lets through and the app does not store refuses the whole save, so
+     * the address is not stored either and no confirmation goes out for it.
      */
-    public function test_a_save_that_ends_early_still_sends_the_confirmation(): void
+    public function test_a_refused_save_stores_no_address_and_sends_no_confirmation(): void
     {
         Mail::fake();
         $owner = $this->createOwner();
@@ -289,8 +289,8 @@ class NotificationEmailTest extends TestCase
             'profile_image' => UploadedFile::fake()->image('square.bmp', 200, 200),
         ])->assertSessionHasErrors('profile_image');
 
-        $this->assertSame(self::SHARED, $role->fresh()->notification_email);
-        Mail::assertSent(NotificationEmailConfirmation::class, fn ($mail) => $mail->hasTo(self::SHARED));
+        $this->assertNull($role->fresh()->notification_email);
+        Mail::assertNothingSent();
     }
 
     public function test_resend_returns_to_the_notifications_tab(): void
