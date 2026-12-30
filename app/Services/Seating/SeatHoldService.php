@@ -32,6 +32,9 @@ class SeatHoldService
      */
     public const HOLD_SECONDS = 720;
 
+    /** Somebody else taking the same seats at the same moment can end a hold's transaction; it is made again. */
+    private const ATTEMPTS = 3;
+
     /**
      * Hold EXACTLY these seats for this token, releasing anything else the token was holding.
      *
@@ -43,16 +46,14 @@ class SeatHoldService
      */
     public function acquire(EventSeatingMap $map, array $seatIds, string $token, ?Carbon $now = null, bool $isBoxOffice = false, bool $orphanAdvisory = false): array
     {
-        $warning = null;
-
         $now = $now ?: now();
         // Sorted so concurrent carts always take row locks in the same order. Two carts grabbing
         // an overlapping pair in opposite orders is a textbook deadlock.
         $seatIds = array_values(array_unique(array_map('intval', $seatIds)));
         sort($seatIds);
 
-        return DB::transaction(function () use ($map, $seatIds, $token, $now, $isBoxOffice, $orphanAdvisory, &$warning) {
-            $seats = collect();
+        $result = DB::transaction(function () use ($map, $seatIds, $token, $now, $isBoxOffice, $orphanAdvisory) {
+            [$seats, $mine, $warning] = [collect(), null, null];
 
             if ($seatIds) {
                 // inLiveSection(), like every other seat read. Without it a guest whose picker was
@@ -92,12 +93,7 @@ class SeatHoldService
                 // quiet exactly when the buyer starts adjusting their selection.
                 //
                 // Same set the release below acts on, so the two cannot disagree.
-                $mine = SeatingSeat::where('event_seating_map_id', $map->id)
-                    ->where('hold_token', $token)
-                    ->where('hold_kind', 'cart')
-                    ->where('status', 'held')
-                    ->pluck('id')
-                    ->all();
+                $mine = $this->cartSeatIds($map, $token);
 
                 if (! $isBoxOffice) {
                     app(AccessibleSeatingRule::class)->validate($map, $seats, $mine);
@@ -130,15 +126,7 @@ class SeatHoldService
 
             // Drop the token's other cart holds first, so a shrinking selection frees seats
             // immediately rather than at expiry.
-            SeatingSeat::where('event_seating_map_id', $map->id)
-                ->where('hold_token', $token)
-                ->where('hold_kind', 'cart')
-                ->where('status', 'held')
-                ->whereNotIn('id', $seatIds ?: [0])
-                ->update([
-                    'status' => 'available', 'hold_kind' => null, 'hold_token' => null,
-                    'hold_expires_at' => null, 'state_version' => $version,
-                ]);
+            $this->free(array_diff($mine ?? $this->cartSeatIds($map, $token), $seatIds), $token, $version);
 
             if ($seatIds) {
                 SeatingSeat::whereIn('id', $seatIds)->update([
@@ -148,28 +136,69 @@ class SeatHoldService
             }
 
             return ['seat_ids' => $seatIds, 'expires_at' => $expires, 'version' => $version, 'warning' => $warning];
-        });
+        }, self::ATTEMPTS);
+
+        // Two presses of one visitor that arrive together and share no seat cannot see each other's
+        // hold above. The later one frees what the earlier one took, now that both are stored.
+        if ($earlier = $this->cartSeatIds($map, $token, $result['version'])) {
+            $this->free($earlier, $token, $map->bumpVersion());
+        }
+
+        return $result;
+    }
+
+    /**
+     * The seats of the map this token holds in its cart, or those it took before a version of the map.
+     *
+     * Read, and only then locked by their ids. An update that looks for them by what they hold goes
+     * through an index of every held seat there is, and locks those as well: two buyers pressing
+     * different seats, at different events even, each had the other's, and one was told no.
+     *
+     * @return list<int>
+     */
+    private function cartSeatIds(EventSeatingMap $map, string $token, ?int $before = null): array
+    {
+        return SeatingSeat::where('event_seating_map_id', $map->id)
+            ->where('hold_token', $token)
+            ->where('hold_kind', 'cart')
+            ->where('status', 'held')
+            ->when($before !== null, fn ($query) => $query->where('state_version', '<', $before))
+            ->orderBy('id')
+            ->pluck('id')
+            ->all();
+    }
+
+    /** Put these back on sale, those of them the token still holds in its cart. */
+    private function free(array $seatIds, string $token, int $version): void
+    {
+        if (! $seatIds) {
+            return;
+        }
+
+        SeatingSeat::whereIn('id', $seatIds)
+            ->where('hold_token', $token)
+            ->where('hold_kind', 'cart')
+            ->where('status', 'held')
+            ->update([
+                'status' => 'available', 'hold_kind' => null, 'hold_token' => null,
+                'hold_expires_at' => null, 'state_version' => $version,
+            ]);
     }
 
     /** Free everything this token holds on the map. Safe to call when it holds nothing. */
     public function release(EventSeatingMap $map, string $token): void
     {
         DB::transaction(function () use ($map, $token) {
-            $held = SeatingSeat::where('event_seating_map_id', $map->id)
+            $held = SeatingSeat::whereIn('id', $this->cartSeatIds($map, $token))
                 ->where('hold_token', $token)->where('hold_kind', 'cart')->where('status', 'held')
-                ->lockForUpdate()->pluck('id');
+                ->orderBy('id')->lockForUpdate()->pluck('id')->all();
 
-            if ($held->isEmpty()) {
+            if (! $held) {
                 return;
             }
 
-            $version = $map->bumpVersion();
-
-            SeatingSeat::whereIn('id', $held)->update([
-                'status' => 'available', 'hold_kind' => null, 'hold_token' => null,
-                'hold_expires_at' => null, 'state_version' => $version,
-            ]);
-        });
+            $this->free($held, $token, $map->bumpVersion());
+        }, self::ATTEMPTS);
     }
 
     /**
@@ -181,7 +210,7 @@ class SeatHoldService
         $now = $now ?: now();
         $expires = $now->copy()->addSeconds(self::HOLD_SECONDS);
 
-        $live = SeatingSeat::where('event_seating_map_id', $map->id)
+        $live = SeatingSeat::whereIn('id', $this->cartSeatIds($map, $token))
             ->where('hold_token', $token)->where('hold_kind', 'cart')->where('status', 'held')
             ->where('hold_expires_at', '>=', $now);
 
@@ -215,7 +244,12 @@ class SeatHoldService
     {
         $now = $now ?: now();
 
-        $seats = SeatingSeat::where('event_seating_map_id', $map->id)
+        // Found first and locked by their ids, for the reason cartSeatIds() gives: a buyer paying must
+        // not wait for, or lock, a seat somebody else is choosing.
+        $ids = SeatingSeat::where('event_seating_map_id', $map->id)->heldByToken($token, $now)->orderBy('id')->pluck('id');
+
+        $seats = SeatingSeat::whereIn('id', $ids)
+            ->where('event_seating_map_id', $map->id)
             ->heldByToken($token, $now)
             ->inLiveSection()
             ->orderBy('id')
@@ -485,14 +519,16 @@ class SeatHoldService
     {
         $now = $now ?: now();
 
-        return SeatingSeat::where('status', 'held')
+        $lapsed = fn () => SeatingSeat::where('status', 'held')
             ->where('hold_kind', 'cart')
             ->whereNotNull('hold_expires_at')
-            ->where('hold_expires_at', '<', $now)
-            ->update([
-                'status' => 'available', 'hold_kind' => null,
-                'hold_token' => null, 'hold_expires_at' => null, 'checked_in_at' => null,
-            ]);
+            ->where('hold_expires_at', '<', $now);
+
+        // By their ids, for the reason cartSeatIds() gives.
+        return $lapsed()->orderBy('id')->pluck('id')->chunk(500)->sum(fn ($ids) => $lapsed()->whereIn('id', $ids)->update([
+            'status' => 'available', 'hold_kind' => null,
+            'hold_token' => null, 'hold_expires_at' => null, 'checked_in_at' => null,
+        ]));
     }
 
     /** The seats this token still holds, lapsed ones excluded. */

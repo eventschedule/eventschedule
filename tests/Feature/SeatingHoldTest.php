@@ -20,6 +20,7 @@ use App\Services\Seating\SeatingMapService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -924,5 +925,64 @@ class SeatingHoldTest extends TestCase
         ])->assertOk()->assertJson(['held' => []]);
 
         $this->assertSame('available', $foreign->fresh()->status);
+    }
+
+    /**
+     * Looked for by what they hold, the seats of one buyer were found through an index of every held
+     * seat, and the update locked those of the others too: two buyers pressing different seats at one
+     * moment ended with one of them told that the hold failed.
+     */
+    public function test_a_buyer_locks_the_seats_they_choose_and_nobody_elses(): void
+    {
+        [$event, $map, $ids] = $this->mapOfSeats();
+        $free = array_slice($ids, 0, 3);
+        $locks = [];
+        DB::listen(function ($query) use (&$locks) {
+            if (str_contains($query->sql, '`seating_seats`') && (str_starts_with($query->sql, 'update') || str_ends_with($query->sql, 'for update'))) {
+                $locks[] = $query->sql;
+            }
+        });
+
+        $this->holds()->acquire($map, $free, 'one', orphanAdvisory: true);
+        $this->holds()->acquire($map, [$ids[0]], 'one', orphanAdvisory: true);
+        $this->holds()->extend($map, 'one');
+        $this->holds()->release($map, 'one');
+        $this->holds()->acquire($map, [$ids[0]], 'one', orphanAdvisory: true);
+        $sale = $this->createSale($event, $event->creatorRole, [], $event->tickets->first());
+        $this->assertSame([1], array_values($this->holds()->claimForSale($map, 'one', $sale)));
+
+        $this->assertNotEmpty($locks);
+        foreach ($locks as $sql) {
+            $this->assertMatchesRegularExpression('/`id` (in|=)/', $sql);
+        }
+    }
+
+    /** The picker posts on every press, so the first of two can still be on its way when the second looks. */
+    public function test_two_presses_that_cross_leave_the_later_selection(): void
+    {
+        [, $map, $ids] = $this->mapOfSeats();
+        $crossed = false;
+        DB::listen(function ($query) use (&$crossed, $map, $ids) {
+            if (! $crossed && str_starts_with($query->sql, 'update `event_seating_maps`')) {
+                $crossed = true;
+                SeatingSeat::whereKey($ids[0])->update(['status' => 'held', 'hold_kind' => 'cart', 'hold_token' => 'one', 'hold_expires_at' => now()->addMinutes(5), 'state_version' => $map->version]);
+            }
+        });
+
+        $this->holds()->acquire($map, [$ids[5]], 'one', orphanAdvisory: true);
+
+        $this->assertTrue($crossed);
+        $this->assertSame([$ids[5]], $this->holds()->heldByToken($map, 'one')->pluck('id')->all());
+        $this->assertTrue(SeatingSeat::find($ids[0])->isAvailable());
+    }
+
+    /** @return array{0: Event, 1: EventSeatingMap, 2: list<int>} */
+    private function mapOfSeats(): array
+    {
+        $role = $this->createRole($this->createOwner(), 'venue');
+        $event = $this->seatedEvent($role, $this->makePlan($role));
+        $map = $this->maps()->materialize($event);
+
+        return [$event, $map, SeatingSeat::where('event_seating_map_id', $map->id)->orderBy('id')->pluck('id')->all()];
     }
 }
