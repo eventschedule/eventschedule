@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Notifications\AddedMemberNotification;
 use App\Services\Admin\AuditService;
+use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
@@ -242,6 +243,47 @@ class TeamMemberAddCharacterizationTest extends TestCase
 
             $this->assertNull($account->fresh()->phone, $name);
             $this->assertSame('admin', $this->level($role, $account));
+        }
+    }
+
+    /** Invited with a typo, taken off, invited again: the account the first invite made takes both. */
+    public function test_an_invite_nobody_opened_can_be_put_right(): void
+    {
+        [$owner, $role] = $this->team();
+        $this->add($owner, $role, ['name' => 'X', 'email' => 'tpyo@gmail.com']);
+        $invited = User::where('email', 'tpyo@gmail.com')->sole();
+        $remove = fn () => $this->actingAs($owner)->delete(route('role.remove_member', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($invited->id)]));
+
+        $remove();
+        $this->add($owner, $role, ['name' => 'X', 'email' => 'tpyo@gmail.com', 'phone' => '+447700900321'])->assertSessionHas('message', __('messages.member_added'));
+        $this->assertSame('+447700900321', $invited->fresh()->phone);
+
+        $remove();
+        $this->add($owner, $role, ['name' => 'X', 'email' => 'Typo@gmail.com', 'phone' => '+447700900321'])->assertSessionHas('message', __('messages.member_added'));
+        $this->assertSame('typo@gmail.com', $invited->fresh()->email);
+        $this->assertSame('admin', $this->level($role, $invited));
+
+        // Once it is opened, it is its owner's.
+        $remove();
+        $invited->fresh()->forceFill(['password' => 'hashed'])->save();
+        $this->add($owner, $role, ['name' => 'X', 'email' => 'again@gmail.com', 'phone' => '+447700900321']);
+        $this->assertSame('typo@gmail.com', $invited->fresh()->email);
+    }
+
+    /** Another schedule's invite made it: this one's cannot move it, even when it is on no team now. */
+    public function test_an_account_another_schedules_invite_made_keeps_its_address(): void
+    {
+        [$owner, $role] = $this->team();
+        $theirs = $this->createRole($this->createOwner());
+        $this->add($theirs->user, $theirs, ['name' => 'X', 'email' => 'invited@gmail.com', 'phone' => '+447700900321']);
+        $invited = User::where('email', 'invited@gmail.com')->sole();
+        $theirs->users()->detach($invited->id);
+
+        foreach (range(1, 2) as $time) {
+            $this->add($owner, $role, ['name' => 'X', 'email' => 'mine@gmail.com', 'phone' => '+447700900321'])
+                ->assertSessionHas('warning', __('messages.member_added_email_failed'));
+            $this->assertSame('invited@gmail.com', $invited->fresh()->email);
+            $role->users()->detach($invited->id);
         }
     }
 
