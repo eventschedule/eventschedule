@@ -22,12 +22,15 @@ use App\Services\Links\WebAddresses;
 use App\Services\Media\RemoteImage;
 use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleCategories;
+use App\Support\AfterCommit;
+use App\Support\ModelsAsTheyWere;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * What a feed writes: the event it makes from a row, and the changes it makes to that event
@@ -132,27 +135,38 @@ class FeedEventWriter
         $before = Auth::user();
         Auth::setUser($owner);
 
+        $itemBefore = new ModelsAsTheyWere($item);
+
         try {
             $event = $this->saveEvent->handle(new SaveEventInput(
                 $role, $fields, $owner, null, true, $role->captureTimezone(),
                 importSource: Event::IMPORT_FEED,
                 importBatch: $batch,
-            ))->event;
+            ), function (Event $event) use ($item, $wanted, $itemBefore) {
+                // The entry says which event it became in the event's own transaction: an event whose
+                // entry did not know of it was made once more by the next read.
+                $itemBefore->restore();
+                // The picture is not there yet: what the source says about it is recorded when it is.
+                $this->remember($item, $event, ['flyer' => null] + $wanted, null);
+                $item->forceFill([
+                    'event_id' => $event->id,
+                    'state' => EventFeedItem::STATE_IMPORTED,
+                    'image_pending' => $wanted['flyer'] !== null,
+                    'image_source' => $wanted['flyer'],
+                ])->save();
+            })->event;
+        } catch (Throwable $e) {
+            // The read goes on with the entry, which still waits for its event.
+            $itemBefore->restore();
+
+            throw $e;
         } finally {
             $before ? Auth::setUser($before) : Auth::forgetUser();
         }
 
-        // What the operator's page looks for, read once as the event is made (CalendarExposureWatch).
-        CalendarExposureWatch::record($event);
-
-        // The picture is not there yet: what the source says about it is recorded when it is.
-        $this->remember($item, $event, ['flyer' => null] + $wanted, null);
-        $item->forceFill([
-            'event_id' => $event->id,
-            'state' => EventFeedItem::STATE_IMPORTED,
-            'image_pending' => $wanted['flyer'] !== null,
-            'image_source' => $wanted['flyer'],
-        ])->save();
+        // What the operator's page looks for, read once as the event is made (CalendarExposureWatch),
+        // and by its sweep where that failed.
+        AfterCommit::attempt(fn () => CalendarExposureWatch::record($event));
 
         return $event;
     }

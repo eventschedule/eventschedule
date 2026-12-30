@@ -10,9 +10,11 @@ use App\Models\User;
 use App\Services\Ai\EventParser;
 use App\Services\Media\ImageUtils;
 use App\Services\Outbound\SafeFetch;
+use App\Support\AfterCommit;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -677,7 +679,7 @@ class ImportCuratorEvents extends Command
             }
 
             // Create a mock request object with the event data
-            $request = new \Illuminate\Http\Request;
+            $request = new Request;
             $request->merge([
                 'venue_name' => $eventData['venue_name'] ?? null,
                 'venue_name_en' => $eventData['venue_name_en'] ?? null,
@@ -718,10 +720,10 @@ class ImportCuratorEvents extends Command
 
             if ($imageData && $imageUrl) {
                 // Use the already-downloaded image data
-                $filename = ImageUtils::saveImageData($imageData, $imageUrl);
-
-                $event->flyer_image_url = $filename;
-                $event->save();
+                AfterCommit::attempt(function () use ($event, $imageData, $imageUrl) {
+                    $event->flyer_image_url = ImageUtils::saveImageData($imageData, $imageUrl);
+                    $event->save();
+                });
             }
 
             if ($event) {

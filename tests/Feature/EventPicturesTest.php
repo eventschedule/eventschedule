@@ -141,18 +141,15 @@ class EventPicturesTest extends TestCase
         is_dir(storage_path('app/temp')) || mkdir(storage_path('app/temp'), 0755, true);
         $path = $name !== '' ? storage_path('app/temp/'.$name) : null;
         $path && file_put_contents($path, 'waiting');
-        $event = $this->createEvent($this->role);
 
         try {
-            app(EventFlyer::class)->keepWaiting($event, '../temp/'.$name);
-            $this->assertSame($kept ? [$this->flyerOf($event)] : [], Storage::allFiles());
-            $this->assertSame($kept, $this->flyerOf($event) !== null);
+            $stored = app(EventFlyer::class)->putWaiting('../temp/'.$name, new PendingFiles);
+            $this->assertSame($kept ? [$stored] : [], Storage::allFiles());
+            $this->assertSame($kept, $stored !== null);
 
             // One the disk does not take is left out.
             $this->fillTheDisk();
-            $other = $this->createEvent($this->role);
-            app(EventFlyer::class)->keepWaiting($other, $name);
-            $this->assertNull($this->flyerOf($other));
+            $this->assertNull(app(EventFlyer::class)->putWaiting($name, new PendingFiles));
             $this->assertCount($kept ? 1 : 0, Storage::allFiles());
         } finally {
             $path && @unlink($path);
@@ -161,13 +158,10 @@ class EventPicturesTest extends TestCase
 
     public function test_a_name_that_is_not_a_files_name_is_nothing(): void
     {
-        $event = $this->eventWithFlyer();
-
         foreach ([null, ['a.png'], 7, '.', '..', 'no-such.png'] as $name) {
-            app(EventFlyer::class)->keepWaiting($event, $name);
+            $this->assertNull(app(EventFlyer::class)->putWaiting($name, new PendingFiles));
         }
-
-        $this->assertSame('flyer_old.png', $this->flyerOf($event));
+        $this->assertSame([], Storage::allFiles());
     }
 
     public function test_a_flyer_whose_row_is_not_written_goes_and_the_one_there_is_stays(): void

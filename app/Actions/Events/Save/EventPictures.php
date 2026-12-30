@@ -29,14 +29,16 @@ final class EventPictures
      * @param  ?UploadedFile  $flyer  a flyer the caller hands over as a file of its own (the API, for a
      *                                picture it fetched from an address): it stands where an uploaded
      *                                one would, and outranks the two below exactly as an upload does
+     * @param  mixed  $waitingFlyer  the name of a picture an import or a visitor's form left waiting
+     *                               (EventFlyer::putWaiting()), which outranks them all and refuses nothing
      *
      * @throws ValidationException when a file is not a picture, or the disk does not take it
      */
-    public function prepare(EventFields $fields, ?Event $event, $currentRole, ?UploadedFile $flyer, PendingFiles $files): PreparedPictures
+    public function prepare(EventFields $fields, ?Event $event, $currentRole, ?UploadedFile $flyer, PendingFiles $files, mixed $waitingFlyer = null): PreparedPictures
     {
         $pictures = new PreparedPictures;
 
-        $this->flyer($fields, $event, $currentRole, $flyer, $files, $pictures);
+        $this->flyer($fields, $event, $currentRole, $flyer, $waitingFlyer, $files, $pictures);
         $this->sponsors($fields, $event, $currentRole, $files, $pictures);
 
         return $pictures;
@@ -61,13 +63,15 @@ final class EventPictures
         }
     }
 
-    private function flyer(EventFields $fields, ?Event $event, $currentRole, ?UploadedFile $flyer, PendingFiles $files, PreparedPictures $pictures): void
+    private function flyer(EventFields $fields, ?Event $event, $currentRole, ?UploadedFile $flyer, mixed $waitingFlyer, PendingFiles $files, PreparedPictures $pictures): void
     {
         $file = $flyer ?? ($fields->hasFile('flyer_image') ? $fields->file('flyer_image') : null);
         $stored = $event?->getAttributes()['flyer_image_url'] ?? null;
-        $name = null;
+        $name = $this->flyers->putWaiting($waitingFlyer, $files);
 
-        if ($file) {
+        if ($name !== null) {
+            $pictures->added[] = $name;
+        } elseif ($file) {
             $name = $pictures->added[] = $this->flyers->put($file, $files);
         } elseif ($aiName = $fields->input('ai_flyer_image')) {
             // The name EventAiController::generateFlyer() wrote, posted back by the form. It is stored and

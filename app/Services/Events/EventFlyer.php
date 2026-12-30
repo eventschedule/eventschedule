@@ -88,16 +88,16 @@ final class EventFlyer
     }
 
     /**
-     * A picture that waits in storage/app/temp under this name (an import read it, or a visitor's
-     * form sent it ahead) made the flyer of the event just saved. The event is what was asked for, so
-     * one that is gone, is no picture or does not fit on the disk is left out.
+     * Store a picture that waits in storage/app/temp under this name (an import read it, or a
+     * visitor's form sent it ahead) as a flyer no event names yet, and answer its name. The event is
+     * what was asked for, so for one that is gone, is no picture or does not fit on the disk it is null.
      */
-    public function keepWaiting(Event $event, mixed $name): void
+    public function putWaiting(mixed $name, PendingFiles $files): ?string
     {
         $folder = realpath(storage_path('app/temp'));
         $path = $folder && is_string($name) && $name !== '' ? realpath($folder.'/'.basename($name)) : false;
         if (! $path || ! str_starts_with($path, $folder.DIRECTORY_SEPARATOR) || ! is_file($path)) {
-            return;
+            return null;
         }
 
         // The app wrote what is in the folder, and looked at a picture's bytes as it did. Its other
@@ -105,23 +105,12 @@ final class EventFlyer
         $file = new UploadedFile($path, basename($path));
         $extension = strtolower($file->getClientOriginalExtension());
         if (! in_array($extension, self::EXTENSIONS, true)) {
-            return;
+            return null;
         }
 
-        $files = new PendingFiles;
         $filename = strtolower('flyer_'.Str::random(32).'.'.$extension);
 
-        try {
-            if ($files->add($file, $filename)) {
-                $this->name($event, $filename, $files);
-            } else {
-                $files->discard();
-            }
-        } catch (Throwable $e) {
-            $files->discard();
-
-            throw $e;
-        }
+        return $files->add($file, $filename) ? $filename : null;
     }
 
     /** Take the flyer off an event. The model's saving hook removes its resized copies. */

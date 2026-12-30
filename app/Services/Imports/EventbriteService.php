@@ -3,7 +3,6 @@
 namespace App\Services\Imports;
 
 use App\Models\Event;
-use App\Services\Events\EventFlyer;
 use App\Services\Outbound\SafeFetch;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -206,19 +205,6 @@ class EventbriteService
             'venue' => $venue,
             'is_online' => $raw['online_event'] ?? false,
         ];
-    }
-
-    /**
-     * The picture downloadImage() left in storage/app/temp, kept as the imported event's flyer
-     * (EventbriteController::import()). It is removed whether or not it could be stored.
-     */
-    public static function keepAsFlyer(Event $event, string $imageFilename): void
-    {
-        try {
-            app(EventFlyer::class)->keepWaiting($event, $imageFilename);
-        } finally {
-            @unlink(storage_path('app/temp').'/'.basename($imageFilename));
-        }
     }
 
     /**

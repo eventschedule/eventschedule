@@ -350,7 +350,7 @@ final class SaveEvent
 
         // And the new pictures are stored: a file that is no picture, or that the disk does not take,
         // refuses the save while there is nothing of it.
-        $pictures = $this->eventPictures->prepare($fields, $event, $currentRole, $input->flyer, $files);
+        $pictures = $this->eventPictures->prepare($fields, $event, $currentRole, $input->flyer, $files, $input->waitingFlyer);
         $addonPictures = $this->syncTicketSetup->storePictures($tickets, $mayEditTickets && $ticketsEnabled && $ticketExtrasAllowed, $files);
 
         return new PreparedEvent(

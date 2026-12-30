@@ -20,7 +20,6 @@ use App\Models\Role;
 use App\Queries\Schedules\ScheduleConnections;
 use App\Services\Ai\AiImageIssuance;
 use App\Services\Ai\EventParser;
-use App\Services\Events\EventFlyer;
 use App\Services\Events\EventUrls;
 use App\Services\Events\PerformerAdding;
 use App\Services\Imports\LinkImportService;
@@ -459,11 +458,8 @@ class EventImportController extends Controller
             // run was closed. What it saves then starts a run of its own instead of belonging
             // to none, which left it uncounted and beyond Undo.
             importBatch: ImportRunSession::batch($role) ?? ImportRunSession::begin($role),
-        ))->event;
-
-        app(EventFlyer::class)->keepWaiting($event, $request->social_image);
-
-        app(AutoCurateEvent::class)->handle($role, $event, $request->user());
+            waitingFlyer: $request->social_image,
+        ), fn (Event $event) => app(AutoCurateEvent::class)->handle($role, $event, $request->user()))->event;
 
         // Get venue data to return to client for future imports
         $venueData = null;

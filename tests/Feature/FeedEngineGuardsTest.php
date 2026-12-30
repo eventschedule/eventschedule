@@ -489,6 +489,26 @@ class FeedEngineGuardsTest extends TestCase
         $this->assertSame(0, $feed->fresh()->failure_count);
     }
 
+    /** An event is there with its entry knowing of it, or not at all: the next read made a second one of it. */
+    public function test_an_entry_that_cannot_say_which_event_it_became_makes_none(): void
+    {
+        $feed = $this->feed();
+        $this->entries = [$this->entry('a', 'Before'), $this->entry('b', 'Forgotten', 11), $this->entry('c', 'After', 12)];
+        $broken = true;
+        EventFeedItem::saving(function (EventFeedItem $item) use (&$broken) {
+            if ($broken && $item->event_id && Event::whereKey($item->event_id)->value('name') === 'Forgotten') {
+                throw new \RuntimeException('the entry');
+            }
+        });
+
+        $result = $this->read($feed);
+
+        $this->assertSame(['After', 'Before'], Event::orderBy('name')->pluck('name')->all());
+        $item = $this->itemFor($feed, 'b');
+        $this->assertSame([null, EventFeedItem::STATE_NEW, 'failed'], [$item->event_id, $item->state, $item->pending['left_out']]);
+        $this->assertSame(1, $result['left_out']);
+    }
+
     /** "Publish all" is the owner's own drafts: it does not wait on a source that is down. */
     public function test_what_was_asked_to_be_published_does_not_wait_on_the_source(): void
     {

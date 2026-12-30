@@ -12,6 +12,7 @@ use App\Services\Schedules\Subdomains;
 use App\Utils\TimezoneUtils;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
@@ -266,9 +267,15 @@ class GuestAccountService
 
     /**
      * Create a minimal talent schedule owned by the user. Contact fields are intentionally left
-     * null so the auto-created page stays noindex until the owner adds details.
+     * null so the auto-created page stays noindex until the owner adds details. The page and its
+     * owner's place on it, or neither.
      */
     public function createTalentSchedule(User $user, string $name, $timezone = null, $languageCode = null): Role
+    {
+        return DB::transaction(fn () => $this->newTalentSchedule($user, $name, $timezone, $languageCode), 3);
+    }
+
+    private function newTalentSchedule(User $user, string $name, $timezone, $languageCode): Role
     {
         $talent = new Role;
         $talent->type = 'talent';

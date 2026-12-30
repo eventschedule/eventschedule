@@ -59,11 +59,10 @@ use Tests\TestCase;
  * One request that changes something in every step is broken at one place after another, and what is
  * left behind is compared with what was there.
  *
- * The event form and the API are whole. An event sent in is not yet: its door makes an account or a
- * page for the sender first, and puts the event before the host after it. What it leaves is listed here by name (LEFT, BETWEEN, BROKEN) and each list is held exactly, so a step that makes the save more whole
- * takes its lines out in the same change, and nothing may add one. Its pictures are whole: whatever
- * fails, a row names a file that is there and no file is left without a row. When every
- * list is empty this is WholeScheduleSaveTest's promise for an event (docs/REFACTOR_PLAN.md, F-Safe 4).
+ * Whatever fails, nothing is: this is WholeScheduleSaveTest's promise for an event (docs/REFACTOR_PLAN.md,
+ * F-Safe 4), and its pictures keep it too, a row names a file that is there and no file is left without
+ * a row. One thing comes before the save and stays: a person who sends an event in and has no page of
+ * their own is given one, which their next try finds and uses.
  */
 class WholeEventSaveTest extends TestCase
 {
@@ -71,19 +70,6 @@ class WholeEventSaveTest extends TestCase
     use RefreshDatabase;
 
     private const AGENDA_PHOTO = 'agenda_abcdefghijklmnopqrstuvwxyz012345.png';
-
-    /**
-     * The writes that leave rows behind when the database fails at one of them, by door. Everything
-     * before the first of them leaves nothing: the rest of a door's writes are all here.
-     *
-     * @var array<string, list<string>>
-     */
-    private const LEFT = [
-        'sent in by a guest' => ['update events'],
-        'sent in with an account' => [
-            'delete event_parts', 'insert event_role', 'insert events', 'insert role_user', 'insert roles', 'update event_role', 'update events', 'update tickets', 'update users',
-        ],
-    ];
 
     /**
      * The writes that can fail with the save done all the same, by door: a step beside the save, which
@@ -101,14 +87,13 @@ class WholeEventSaveTest extends TestCase
 
     /**
      * Who is asked or told something outside between the first row of the save and its last, by door.
-     * What the save has to know it asks first (SaveEvent, EventSaveAsksAheadTest). A person who sends an event in
-     * and has no page of their own is given one before it is saved, and the map service is asked after that.
+     * What the save has to know it asks first (SaveEvent, EventSaveAsksAheadTest). The page a person who
+     * sends an event in is given is stored, whole, before the save asks for what it needs.
      *
      * @var array<string, list<string>>
      */
     private const BETWEEN = [
-        'sent in by a guest' => ['mail'],
-        'sent in with an account' => ['google maps', 'mail', 'noembed'],
+        'sent in with an account' => ['google maps', 'noembed'],
     ];
 
     /**
@@ -145,8 +130,8 @@ class WholeEventSaveTest extends TestCase
     /** @var list<string> the same, for what was asked or told while the save held its rows */
     private array $whileLocked = [];
 
-    /** @var list<string> the rows written, in order */
-    private array $written = [];
+    /** How many rows had been written when the last transaction wrote its last. */
+    private int $stored = 0;
 
     private int $writes = 0;
 
@@ -217,9 +202,13 @@ class WholeEventSaveTest extends TestCase
             // A second later at every row, on a clock of the test's own: whether a row that is touched
             // twice is written twice must not depend on how fast the machine is.
             Carbon::setTestNow($this->start->copy()->addSeconds($this->writes + 1));
-            $this->written[] = strtolower($match[1]).' '.$match[2];
-            if (++$this->writes === $this->failAt) {
-                $this->failed = end($this->written);
+            $this->writes++;
+            // A calendar's own row, once it has answered, is stored by itself.
+            if (AfterCommit::waits() && $match[2] !== 'calendar_syncs') {
+                $this->stored = $this->writes;
+            }
+            if ($this->writes === $this->failAt) {
+                $this->failed = strtolower($match[1]).' '.$match[2];
 
                 throw new \RuntimeException("the database fails at write {$this->failAt}: {$sql}");
             }
@@ -556,7 +545,7 @@ class WholeEventSaveTest extends TestCase
         $this->flushSession();
         // What a request put off until its answer had gone would run again after every later one.
         (fn () => $this->terminatingCallbacks = [])->call($this->app);
-        [$this->failAt, $this->writes, $this->failed, $this->outside, $this->written] = [0, 0, null, [], []];
+        [$this->failAt, $this->writes, $this->failed, $this->outside, $this->stored] = [0, 0, null, [], 0];
     }
 
     /**
@@ -588,7 +577,7 @@ class WholeEventSaveTest extends TestCase
 
                 continue;
             }
-            if ($before['rows'] !== $after['rows']) {
+            if ($before['rows'] !== $this->withoutTheirPage($after['rows'])) {
                 $left[$failed] = true;
             }
             foreach ($this->strayFiles($after) as $stray) {
@@ -601,14 +590,41 @@ class WholeEventSaveTest extends TestCase
         ksort($asked);
         $this->assertSame(self::ASKED[$door], $asked);
         $this->assertSame([], $this->whileLocked, 'done while the event\'s rows were locked, which a buyer waits for');
-        // A calendar's own row is written once the calendar has answered, beside the save.
-        $total = max(array_keys(array_filter($this->written, fn (string $row) => ! in_array($row, ['insert calendar_syncs'], true)))) + 1;
-        $between = array_column(array_filter($this->outside, fn (array $call) => $call[1] > 0 && $call[1] < $total), 0);
+        // What a calendar or a mail leaves behind (its own row, the request marked as told) comes after the save.
+        $between = array_column(array_filter($this->outside, fn (array $call) => $call[1] > 0 && $call[1] < $this->stored), 0);
         $this->assertSame(
-            ['left' => self::LEFT[$door] ?? [], 'files' => [], 'between' => self::BETWEEN[$door] ?? [], 'beside' => self::BESIDE[$door]],
+            ['left' => [], 'files' => [], 'between' => self::BETWEEN[$door] ?? [], 'beside' => self::BESIDE[$door]],
             ['left' => $this->sorted(array_keys($left)), 'files' => $this->sorted(array_keys($files)), 'between' => $this->sorted($between), 'beside' => $this->sorted(array_keys($beside))],
             'a list shrinks with the change that makes the save more whole, and nothing is ever added to one'
         );
+    }
+
+    /**
+     * The rows but for the page somebody who sent an event in was given for it, which is there with
+     * its owner on it or not at all.
+     */
+    private function withoutTheirPage(array $rows): array
+    {
+        $page = DB::table('roles')->where('name', 'Sender page')->value('id');
+        if (! $page) {
+            return $rows;
+        }
+
+        $this->assertSame(1, DB::table('role_user')->where('role_id', $page)->where('level', 'owner')->count());
+        foreach ($rows as $table => $stored) {
+            $rows[$table] = array_values(array_filter($stored, function (string $row) use ($table, $page) {
+                $row = json_decode($row, true);
+
+                return ! match ($table) {
+                    'roles' => $row['id'] === $page,
+                    'role_user' => $row['role_id'] === $page,
+                    'audit_logs' => $row['model_id'] === $page && $row['action'] === 'schedule.create',
+                    default => false,
+                };
+            }));
+        }
+
+        return array_filter($rows);
     }
 
     /**
@@ -771,23 +787,17 @@ class WholeEventSaveTest extends TestCase
         DB::statement('SET FOREIGN_KEY_CHECKS = 1');
     }
 
-    /** @return array<string, array{0: string}> */
-    public static function wholeDoors(): array
-    {
-        return array_intersect_key(self::doors(), array_flip(['the form, a new event', 'the form, an update', 'the API, an update']));
-    }
-
     /**
      * MySQL ends the transaction of the save it picks, and with it every row of it, at one place after
      * another. The save is made again from the start, on models that remember a save that never was:
      * every row is there and there once, and everybody outside is told once.
      */
-    #[DataProvider('wholeDoors')]
+    #[DataProvider('doors')]
     public function test_a_save_that_loses_a_deadlock_is_made_again_and_stored_once(string $door): void
     {
         $stored = null;
 
-        for ($at = 0; ; $at += 7) {
+        for ($at = 0; ; $at += 5) {
             $this->clearTheTables();
             Storage::delete(Storage::allFiles());
             Cache::flush();
@@ -822,7 +832,7 @@ class WholeEventSaveTest extends TestCase
             $this->assertSame($stored, $rows, "a deadlock at write {$at}");
         }
 
-        $this->assertGreaterThan(14, $at, 'fixture: the save was broken more than twice');
+        $this->assertGreaterThan(10, $at, 'fixture: the save was broken more than twice');
     }
 
     /** The transaction reads the tables as they were when it first read them, and the vote is not in them. */

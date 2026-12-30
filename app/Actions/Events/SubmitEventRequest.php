@@ -7,9 +7,9 @@ use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
+use App\Models\User;
 use App\Services\Accounts\GuestAccountService;
 use App\Services\Demo\DemoService;
-use App\Services\Events\EventFlyer;
 use App\Services\Events\PendingRequestNotice;
 use App\Services\Outbound\ScheduleWebhooks;
 use App\Services\Schedules\ScheduleAccess;
@@ -49,7 +49,7 @@ final class SubmitEventRequest
     /** What the import page sends of each performer. */
     private const PERFORMER_FIELDS = ['name', 'name_en', 'email', 'website', 'youtube_url', 'language_code'];
 
-    public function __construct(private SaveEvent $saveEvent, private EventFlyer $flyers) {}
+    public function __construct(private SaveEvent $saveEvent) {}
 
     public function handle(SubmitEventRequestInput $input): SubmitEventRequestOutcome|SubmitEventRequestRefused
     {
@@ -94,11 +94,10 @@ final class SubmitEventRequest
         $role = $input->role;
         $fields = $input->eventFields;
 
-        $event = $this->saveEvent->handle(new SaveEventInput($role, $fields, $input->submitter, null, false, $role->captureTimezone(), writesExistingSchedules: $this->runs($input)))->event;
-
-        $this->flyers->keepWaiting($event, $input->socialImage);
-
-        app(AutoCurateEvent::class)->handle($role, $event, $input->submitter);
+        $event = $this->saveEvent->handle(
+            new SaveEventInput($role, $fields, $input->submitter, null, false, $role->captureTimezone(), writesExistingSchedules: $this->runs($input), waitingFlyer: $input->socialImage),
+            fn (Event $event) => app(AutoCurateEvent::class)->handle($role, $event, $input->submitter),
+        )->event;
 
         // A request still waiting for approval has no public page on this schedule yet: the
         // event's own URL answers 404 to everyone outside it, the person who just sent it included.
@@ -151,16 +150,6 @@ final class SubmitEventRequest
             $talent = app(GuestAccountService::class)->createTalentSchedule($user, $name, $role->timezone, $contentLang ?: $user->language_code);
         }
 
-        // Auto-follow the curator (the form discloses this). Demo users never follow.
-        if (! DemoService::isDemoUser($user) && ! $user->isConnected($role->subdomain)) {
-            $user->roles()->attach($role->id, ['level' => 'follower', 'created_at' => now()]);
-            ScheduleWebhooks::followed($role, $user);
-        }
-        if (! $user->follow_consent_dismissed) {
-            $user->follow_consent_dismissed = true;
-            $user->saveQuietly();
-        }
-
         // The one acceptance rule (ScheduleAccess::autoAcceptsEventFrom()), not a copy of half of it. The
         // copy that was here knew "approval is off" and "pre-approved" and nothing else, so a
         // schedule nobody owns told the submitter it would review their event and email them,
@@ -193,39 +182,24 @@ final class SubmitEventRequest
             // captureTimezone() rather than ->timezone: a curator with no timezone of its own used
             // to pass null here, which fell through to saveEvent()'s venue-first chain and shifted
             // the time it was meant to pin.
-            $event = $this->saveEvent->handle(new SaveEventInput($talent, $fields, $input->submitter, null, false, $role->captureTimezone(), writesExistingSchedules: $this->runs($input)))->event;
+            $event = $this->saveEvent->handle(
+                new SaveEventInput($talent, $fields, $user, null, false, $role->captureTimezone(), writesExistingSchedules: $this->runs($input), waitingFlyer: $input->socialImage),
+                function (Event $event) use ($input, $talent, $isAccepted, $curatorCustomFieldValues) {
+                    $this->follow($input->submitter, $input->role);
 
-            if (! empty($curatorCustomFieldValues)) {
-                $event->custom_field_values = $curatorCustomFieldValues;
-                // Keyed by the curator's fields, not the talent that created the event.
-                $event->custom_field_values_role_id = $role->id;
-                $event->save();
-            }
-
-            $this->flyers->keepWaiting($event, $input->socialImage);
-
-            // Link the event to the curator. saveEvent()'s sync() only manages the talent's
-            // own schedules, so attach here (after the save).
-            if (! $event->roles()->where('roles.id', $role->id)->exists()) {
-                $pivot = ['is_accepted' => $isAccepted ?: null];
-
-                // Only honor a sub-schedule that actually belongs to this curator.
-                if ($input->curatorGroupId !== null) {
-                    $groupId = UrlUtils::decodeId($input->curatorGroupId);
-                    if ($groupId && Group::where('id', $groupId)->where('role_id', $role->id)->exists()) {
-                        $pivot['group_id'] = $groupId;
+                    if (! empty($curatorCustomFieldValues)) {
+                        $event->custom_field_values = $curatorCustomFieldValues;
+                        // Keyed by the curator's fields, not the talent that created the event.
+                        $event->custom_field_values_role_id = $input->role->id;
+                        $event->save();
                     }
-                }
 
-                $event->roles()->attach($role->id, $pivot);
+                    $this->offerTo($input, $event, $isAccepted);
 
-                if (! $isAccepted) {
-                    ScheduleWebhooks::requested($role, $event);
-                }
-            }
-
-            // Cascade to the talent's own default curators, matching the other import paths.
-            app(AutoCurateEvent::class)->handle($talent, $event, $user);
+                    // Cascade to the talent's own default curators, matching the other import paths.
+                    app(AutoCurateEvent::class)->handle($talent, $event, $input->submitter);
+                },
+            )->event;
         } catch (QueryException $e) {
             report($e);
 
@@ -239,6 +213,45 @@ final class SubmitEventRequest
         }
 
         return new SubmitEventRequestOutcome($event, $talent, $isAccepted);
+    }
+
+    /** Auto-follow the curator (the form discloses this). Demo users never follow. */
+    private function follow(User $user, Role $role): void
+    {
+        if (! DemoService::isDemoUser($user) && ! $user->isConnected($role->subdomain)) {
+            $user->roles()->attach($role->id, ['level' => 'follower', 'created_at' => now()]);
+            ScheduleWebhooks::followed($role, $user);
+        }
+        if (! $user->follow_consent_dismissed) {
+            $user->follow_consent_dismissed = true;
+            $user->saveQuietly();
+        }
+    }
+
+    /** Link the event to the curator: the save's own listings are the talent's schedules only. */
+    private function offerTo(SubmitEventRequestInput $input, Event $event, bool $isAccepted): void
+    {
+        $role = $input->role;
+
+        if ($event->roles()->where('roles.id', $role->id)->exists()) {
+            return;
+        }
+
+        $pivot = ['is_accepted' => $isAccepted ?: null];
+
+        // Only honor a sub-schedule that actually belongs to this curator.
+        if ($input->curatorGroupId !== null) {
+            $groupId = UrlUtils::decodeId($input->curatorGroupId);
+            if ($groupId && Group::where('id', $groupId)->where('role_id', $role->id)->exists()) {
+                $pivot['group_id'] = $groupId;
+            }
+        }
+
+        $event->roles()->attach($role->id, $pivot);
+
+        if (! $isAccepted) {
+            ScheduleWebhooks::requested($role, $event);
+        }
     }
 
     /**

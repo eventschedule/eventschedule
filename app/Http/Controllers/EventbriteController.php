@@ -145,7 +145,7 @@ class EventbriteController extends Controller
             'venue_id' => 'nullable|string|max:20',
         ]);
 
-        // Set before the try: the catch blocks tidy the image up, and the description is fetched first.
+        // Set before the try, which tidies the image up at its end, and the description is fetched first.
         $imageFilename = null;
 
         try {
@@ -204,14 +204,8 @@ class EventbriteController extends Controller
                 $role, $eventRequest, null, false,
                 importSource: Event::IMPORT_EVENTBRITE,
                 importBatch: ImportRunSession::batch($role),
-            ))->event;
-
-            // Store downloaded image
-            if ($imageFilename) {
-                EventbriteService::keepAsFlyer($event, $imageFilename);
-            }
-
-            app(AutoCurateEvent::class)->handle($role, $event, auth()->user());
+                waitingFlyer: $imageFilename,
+            ), fn (Event $event) => app(AutoCurateEvent::class)->handle($role, $event, auth()->user()))->event;
 
             // Get venue data for deduplication
             $venueData = null;
@@ -231,23 +225,19 @@ class EventbriteController extends Controller
         } catch (ValidationException $e) {
             // A refusal with a reason the person can act on (the schedule's ticket preset cannot be
             // used, say), not a failure: said as it is, and not reported.
-            if ($imageFilename) {
-                @unlink(storage_path('app/temp').'/'.$imageFilename);
-            }
-
             return response()->json([
                 'error' => collect($e->errors())->flatten()->first() ?: __('messages.eventbrite_import_failed'),
             ], 422);
         } catch (\Exception $e) {
-            if ($imageFilename) {
-                @unlink(storage_path('app/temp').'/'.$imageFilename);
-            }
-
             report($e);
 
             return response()->json([
                 'error' => __('messages.eventbrite_import_failed'),
             ], 500);
+        } finally {
+            if ($imageFilename) {
+                @unlink(storage_path('app/temp').'/'.$imageFilename);
+            }
         }
     }
 

@@ -51,6 +51,9 @@ final class PendingFiles
             report($e);
         }
 
+        array_pop($this->added);
+        $this->delete([$filename]);
+
         return false;
     }
 

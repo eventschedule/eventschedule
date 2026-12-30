@@ -9,7 +9,6 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Ai\EventParser;
-use App\Services\Events\EventFlyer;
 use App\Services\Messaging\WhatsAppService;
 use App\Services\Schedules\ScheduleLimits;
 use Carbon\Carbon;
@@ -120,12 +119,9 @@ class WhatsAppWebhookController extends Controller
             }
 
             $fakeRequest = $this->buildSaveRequest($eventData, $role, $user);
-            $event = $this->saveEvent->handle(SaveEventInput::fromRequest($role, $fakeRequest, null, false))->event;
-
-            app(EventFlyer::class)->keepWaiting($event, $eventData['social_image'] ?? null);
-
-            // Auto-curate into default curator schedules
-            app(AutoCurateEvent::class)->handle($role, $event, auth()->user());
+            $event = $this->saveEvent->handle(SaveEventInput::fromRequest($role, $fakeRequest, null, false, waitingFlyer: $eventData['social_image'] ?? null),
+                // Auto-curate into default curator schedules
+                fn (Event $event) => app(AutoCurateEvent::class)->handle($role, $event, auth()->user()))->event;
 
             $message = self::confirmation($event, $role, $user);
 

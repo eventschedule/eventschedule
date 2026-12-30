@@ -280,7 +280,13 @@ class ApiEventController extends Controller
         }
 
         try {
-            $event = $this->saveEvent->handle(SaveEventInput::fromRequest($write->role, $request, $event, true, $write->scheduleTz, flyer: $write->flyer, keep: $write->keep, faqs: FaqRows::fromApi($request->input('faqs'))))->event;
+            $event = $this->saveEvent->handle(SaveEventInput::fromRequest($write->role, $request, $event, true, $write->scheduleTz, flyer: $write->flyer, keep: $write->keep, faqs: FaqRows::fromApi($request->input('faqs'))), function (Event $event) use ($write) {
+                if ($write->removeFlyer) {
+                    $this->flyers->remove($event);
+                }
+
+                KeptPassEvents::putBack($event, $write->passEventsKept);
+            })->event;
         } catch (QueryException $e) {
             if (! ExternalIds::isDuplicateExternalId($e)) {
                 throw $e;
@@ -296,14 +302,9 @@ class ApiEventController extends Controller
             FlyerByAddress::forgetFlyer($write->flyer);
         }
 
-        if ($write->removeFlyer) {
-            $this->flyers->remove($event);
-        }
         if ($write->flyer) {
             FlyerByAddress::rememberFlyerSource($event->fresh() ?? $event, $write->flyerUrl);
         }
-
-        KeptPassEvents::putBack($event, $write->passEventsKept);
 
         $event->load(['roles', 'tickets', 'addons', 'parts', 'faqs']);
 

@@ -48,6 +48,8 @@ final readonly class SaveEventInput
          * an event sent in by a visitor: theirs is put on the event as stored, and a new one is nobody's.
          */
         public bool $writesExistingSchedules = true,
+        /** A picture that waits in storage/app/temp under this name, as the request had it: the event's flyer, or left out where it cannot be (EventFlyer::putWaiting()). */
+        public mixed $waitingFlyer = null,
     ) {}
 
     /**
