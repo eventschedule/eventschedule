@@ -952,6 +952,17 @@ class CalDAVService
                 return false;
             }
 
+            // Somebody else's event, which this schedule only lists or turned down: its calendar's
+            // copy says nothing about the event itself (EventCalendarSync::takesChangesFrom()). The
+            // etag is kept, so the same change is not read again on every run.
+            if (! (new EventCalendarSync($event))->takesChangesFrom($role)) {
+                if (($eventData['etag'] ?? null) !== null) {
+                    $event->roles()->updateExistingPivot($role->id, ['caldav_event_etag' => $eventData['etag']]);
+                }
+
+                return false;
+            }
+
             $event->name = $eventData['summary'] ?: __('messages.untitled_event');
 
             // Only overwrite the description when the remote provides one, so an

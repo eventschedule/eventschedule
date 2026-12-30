@@ -29,6 +29,35 @@ final class EventCalendarSync
     public function __construct(private Event $event) {}
 
     /**
+     * Whether what a schedule's calendar says about this event may be written to it: only where
+     * the person whose calendar it is could type it into the event's own form. A curator's
+     * calendar holds copies of events it merely lists, and a venue's of ones it turned down, and a
+     * copy changed there is changed there alone.
+     */
+    public function takesChangesFrom(Role $role): bool
+    {
+        return (int) $this->event->creator_role_id === (int) $role->id
+            || ($role->user && (new EventRights($role->user))->canEditEvent($this->event));
+    }
+
+    /** Whether a deletion in this schedule's calendar ends the event itself, or only takes it off the schedule. */
+    private function endsWithCalendarOf(Role $role): bool
+    {
+        $owning = (int) $this->event->creator_role_id;
+
+        if ($owning === (int) $role->id) {
+            return true;
+        }
+
+        // Of an event with no owning schedule on record, the only one it is on is taken to be it.
+        if (! $owning && $this->event->roles()->count() <= 1) {
+            return true;
+        }
+
+        return $this->event->isOwnedByRole($role) && $role->user && (new EventRights($role->user))->runsEvent($this->event);
+    }
+
+    /**
      * Apply a remote calendar deletion to this event, honoring the schedule's calendar_delete_action.
      * Returns the outcome ('ignored', 'deleted', 'cancelled', or 'guarded_cancelled') so the caller
      * can audit-log it. Loop-safe: never dispatches an outbound calendar sync.
@@ -48,7 +77,8 @@ final class EventCalendarSync
         // just because ONE schedule's calendar copy was removed. When the deletion is triggered by a
         // role that does not own the event, detach that role instead - the event stays intact for its
         // owner and the other schedules. Only the owner/creator role may delete or cancel it outright.
-        if ($triggeringRole && ! $this->event->isOwnedByRole($triggeringRole) && $this->event->roles()->count() > 1) {
+        // "Made by the schedule's owner" is owning it only while they still run the event's schedule.
+        if ($triggeringRole && ! $this->endsWithCalendarOf($triggeringRole)) {
             $this->event->roles()->detach($triggeringRole->id);
 
             return 'detached';
