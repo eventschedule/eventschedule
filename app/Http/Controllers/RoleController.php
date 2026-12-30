@@ -439,7 +439,7 @@ class RoleController extends Controller
         $role->save();
 
         // Its own events: a schedule an event is merely linked to does not rename that event's address.
-        $events = $role->ownEvents()->with('roles')->get();
+        $events = $role->ownEvents()->with(['roles', 'tickets'])->get();
         $count = 0;
         $usedSlugs = [];
 

@@ -247,6 +247,23 @@ class EventListingRightsTest extends TestCase
         $this->assertSame('their-show', $after->slug, 'slug');
     }
 
+    /** QueryGuard fails this one if the tickets are read event by event again. */
+    public function test_new_addresses_with_a_price_in_them_read_the_tickets_at_once(): void
+    {
+        $owner = $this->createOwner();
+        $venue = $this->createRole($owner, 'venue');
+        $events = collect([10, 20, 30])->map(function (int $price) use ($venue) {
+            $event = $this->createEvent($venue, ['name' => 'Show', 'creator_role_id' => $venue->id]);
+            $this->createTicket($event, ['price' => $price]);
+
+            return $event;
+        });
+
+        $this->actingAs($owner)->postJson(route('role.update_all_slugs', ['subdomain' => $venue->subdomain]), ['slug_pattern' => '{event_name}-{price}'])->assertOk();
+
+        $this->assertSame(['show-10', 'show-20', 'show-30'], $events->map(fn (Event $event) => $event->fresh()->slug)->all());
+    }
+
     public function test_bulk_actions_still_reach_the_schedules_own_events(): void
     {
         $caller = $this->createOwner();
