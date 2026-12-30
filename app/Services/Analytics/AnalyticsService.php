@@ -516,7 +516,7 @@ class AnalyticsService
      *    deliberately never repairs it) and it still works, because canViewEventTraffic()
      *    short-circuits on events.user_id exactly as Event::scopeManagedThrough()'s first arm does.
      *    Requiring a pivot would hide a schedule's own event from it.
-     *  - a curator counts somebody else's event once it ACCEPTED it: acceptance is what put the
+     *  - somebody else's event counts once the schedule ACCEPTED it: acceptance is what put the
      *    event on the page whose views these are. A decline leaves is_accepted = false rather than
      *    detaching, so it stays out, and syncCuratorSources()'s pending auto-attachments cannot
      *    flood either surface.
@@ -542,13 +542,7 @@ class AnalyticsService
                     }
 
                     $q->where('creator_role_id', $roleId)
-                        ->orWhereHas('roles', function ($r) use ($roleId, $isCurator) {
-                            $r->where('roles.id', $roleId);
-
-                            if ($isCurator) {
-                                $r->where('event_role.is_accepted', true);
-                            }
-                        });
+                        ->orWhereHas('roles', fn ($r) => $r->where('roles.id', $roleId)->where('event_role.is_accepted', true));
                 });
             }
         });
@@ -701,7 +695,8 @@ class AnalyticsService
      * visible to this user, scoped to the given role set. Events attached
      * via a curator role are excluded unless the curator also created the
      * event - curators that only list/promote an event don't own the
-     * creator's private data.
+     * creator's private data. Somebody else's event counts for a venue or a
+     * performer once it accepted it (EventRights::canViewEventData()).
      */
     protected function ownedEventIdsForRoles(User $user, Collection $roleIds): Collection
     {
@@ -714,8 +709,8 @@ class AnalyticsService
             ->join('events', 'events.id', '=', 'event_role.event_id')
             ->whereIn('event_role.role_id', $roleIds)
             ->where(function ($q) {
-                $q->where('roles.type', '!=', 'curator')
-                    ->orWhereColumn('events.creator_role_id', 'event_role.role_id');
+                $q->whereColumn('events.creator_role_id', 'event_role.role_id')
+                    ->orWhere(fn ($accepted) => $accepted->where('roles.type', '!=', 'curator')->where('event_role.is_accepted', true));
             })
             ->pluck('event_role.event_id')
             ->unique();
