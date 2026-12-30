@@ -28,9 +28,9 @@ class GalleryImageObserver
     }
 
     // Every delete goes through the model (GalleryUtils::purge() exists because the DB
-    // cascades on events and roles would skip this), so the file and its derivatives go too:
-    // inside a transaction once it commits, because a rollback brings the row back.
-    public function deleting(GalleryImage $image): void
+    // cascades on events and roles would skip this), so the file and its derivatives go too, after
+    // the row: a row that could not be deleted still shows its picture. Inside a transaction once it commits, because a rollback brings the row back.
+    public function deleted(GalleryImage $image): void
     {
         $raw = $image->imageVariantSource();
 

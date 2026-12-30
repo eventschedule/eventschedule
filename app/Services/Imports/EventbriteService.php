@@ -3,13 +3,11 @@
 namespace App\Services\Imports;
 
 use App\Models\Event;
+use App\Services\Events\EventFlyer;
 use App\Services\Outbound\SafeFetch;
-use App\Services\Storage\StoredFiles;
 use Carbon\Carbon;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 
 class EventbriteService
 {
@@ -212,25 +210,14 @@ class EventbriteService
 
     /**
      * The picture downloadImage() left in storage/app/temp, kept as the imported event's flyer
-     * (EventbriteController::import()). Only a file inside that folder is read, and it is removed
-     * whether or not it could be stored.
+     * (EventbriteController::import()). It is removed whether or not it could be stored.
      */
     public static function keepAsFlyer(Event $event, string $imageFilename): void
     {
-        $tempDir = storage_path('app/temp');
-        $imagePath = $tempDir.'/'.$imageFilename;
-        $realPath = realpath($imagePath);
-        if ($realPath && str_starts_with($realPath, realpath($tempDir).DIRECTORY_SEPARATOR) && file_exists($realPath)) {
-            try {
-                $file = new UploadedFile($realPath, basename($realPath));
-                $filename = strtolower('flyer_'.Str::random(32).'.'.$file->getClientOriginalExtension());
-                StoredFiles::store($file, $filename);
-
-                $event->flyer_image_url = $filename;
-                $event->save();
-            } finally {
-                @unlink($realPath);
-            }
+        try {
+            app(EventFlyer::class)->keepWaiting($event, $imageFilename);
+        } finally {
+            @unlink(storage_path('app/temp').'/'.basename($imageFilename));
         }
     }
 

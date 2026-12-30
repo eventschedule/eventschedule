@@ -22,6 +22,7 @@ use App\Services\Marketing\HeroExperiment;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -361,7 +362,8 @@ class HomeFlyerTest extends TestCase
     {
         $user = User::factory()->create();
         $token = $this->token();
-        Event::updated(fn (Event $event) => $event->wasChanged('flyer_image_url') ? throw new \RuntimeException('the picture') : null);
+        // Its agenda, the last rows a save writes.
+        DB::connection()->beforeExecuting(fn (string $sql) => str_starts_with($sql, 'delete from `event_parts`') ? throw new \RuntimeException('the agenda') : null);
         $this->actingAs($user)->withSession([WaitingHandoff::KEY => $token]);
         $role = $this->submitNewScheduleForm('venue', ['publish_flyer' => $token]);
 

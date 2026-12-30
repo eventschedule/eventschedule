@@ -2,6 +2,8 @@
 
 namespace App\Services\Storage;
 
+use App\Support\AfterCommit;
+use Closure;
 use Illuminate\Http\UploadedFile;
 use Throwable;
 
@@ -24,11 +26,23 @@ final class PendingFiles
     /** Store an upload under this name. False when the disk would not take it, which is reported. */
     public function add(UploadedFile $file, string $filename): bool
     {
+        return $this->take($filename, fn () => StoredFiles::store($file, $filename));
+    }
+
+    /** The same for a file's contents. */
+    public function put(string $contents, string $filename): bool
+    {
+        return $this->take($filename, fn () => StoredFiles::put($filename, $contents));
+    }
+
+    /** @param  Closure(): (string|bool)  $store */
+    private function take(string $filename, Closure $store): bool
+    {
         // Noted first: a disk that fills up half way leaves a part of the file.
         $this->added[] = $filename;
 
         try {
-            if (StoredFiles::store($file, $filename) !== false) {
+            if ($store() !== false) {
                 return true;
             }
 
@@ -48,6 +62,22 @@ final class PendingFiles
         }
     }
 
+    /**
+     * A row that names these new files, and no longer those old ones, is written. Once it is
+     * committed (at once with no transaction open) the new ones stay whatever becomes of the rest of
+     * the save, and the old ones go. For a save that writes more than one row that names files.
+     *
+     * @param  list<string>  $added
+     * @param  list<?string>  $replaced  stored names, in any form a column holds them
+     */
+    public function named(array $added, array $replaced): void
+    {
+        AfterCommit::run(function () use ($added, $replaced) {
+            $this->added = array_values(array_diff($this->added, $added));
+            $this->delete($replaced);
+        });
+    }
+
     /** The save is committed: what it replaced goes. */
     public function settle(): void
     {
@@ -60,7 +90,7 @@ final class PendingFiles
         $this->delete($this->added);
     }
 
-    /** @param  list<string>  $files */
+    /** @param  list<?string>  $files */
     private function delete(array $files): void
     {
         foreach ($files as $file) {

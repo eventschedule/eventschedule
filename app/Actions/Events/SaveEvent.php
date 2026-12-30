@@ -4,6 +4,7 @@ namespace App\Actions\Events;
 
 use App\Actions\Events\Save\ApplyRecurrence;
 use App\Actions\Events\Save\EventFields;
+use App\Actions\Events\Save\EventPictures;
 use App\Actions\Events\Save\KeepSoldFirstDate;
 use App\Actions\Events\Save\KeepUnsent;
 use App\Actions\Events\Save\LimitPerformers;
@@ -35,7 +36,6 @@ use App\Models\TicketPreset;
 use App\Models\User;
 use App\Services\Admin\AuditService;
 use App\Services\Admin\UsageTrackingService;
-use App\Services\Ai\AiImageIssuance;
 use App\Services\Calendars\CalendarArrival;
 use App\Services\Calendars\CalendarExposureWatch;
 use App\Services\CustomFields\CustomFieldDisplay;
@@ -43,7 +43,6 @@ use App\Services\Events\DefaultCategory;
 use App\Services\Events\EventAnnouncer;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventChangeNotifier;
-use App\Services\Events\EventFlyer;
 use App\Services\Events\EventTranslationEdits;
 use App\Services\Events\EventTranslations;
 use App\Services\Events\EventUrls;
@@ -55,9 +54,8 @@ use App\Services\Schedules\ScheduleCalendars;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\ScheduleSelling;
-use App\Services\Schedules\SponsorUtils;
 use App\Services\Seating\SeatingMapService;
-use App\Services\Storage\StoredFiles;
+use App\Services\Storage\PendingFiles;
 use App\Services\Ticketing\ElsewherePrice;
 use App\Services\Ticketing\ElsewhereSaleState;
 use App\Services\Ticketing\EventSelling;
@@ -67,13 +65,12 @@ use App\Services\Translation\CustomFieldNames;
 use App\Utils\MoneyUtils;
 use App\Utils\SlugUtils;
 use Carbon\Carbon;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Save an event: what every door that writes one calls (docs/REFACTOR_PLAN.md S2.7(b)). Moved
@@ -92,10 +89,7 @@ final class SaveEvent
     /** How many of lastNotifiedCount are interest-list rows rather than ticket holders. */
     public ?int $lastNotifiedInterestCount = null;
 
-    /** Whether the most recent save ignored a posted ai_flyer_image that was not issued to the schedule. */
-    public bool $aiImageRejected = false;
-
-    public function __construct(private EventFlyer $flyers, private EventAnnouncer $announcer, private ResolveVenue $resolveVenue, private ResolveParticipants $resolveParticipants, private LimitPerformers $limitPerformers, private SyncTicketSetup $syncTicketSetup, private SyncListings $syncListings, private ApplyRecurrence $applyRecurrence, private KeepSoldFirstDate $keepSoldFirstDate) {}
+    public function __construct(private EventPictures $eventPictures, private EventAnnouncer $announcer, private ResolveVenue $resolveVenue, private ResolveParticipants $resolveParticipants, private LimitPerformers $limitPerformers, private SyncTicketSetup $syncTicketSetup, private SyncListings $syncListings, private ApplyRecurrence $applyRecurrence, private KeepSoldFirstDate $keepSoldFirstDate) {}
 
     /**
      * Columns only the server writes: which schedule an event belongs to, its sold counter and its
@@ -324,6 +318,20 @@ final class SaveEvent
      */
     public function handle(SaveEventInput $input): SaveEventOutcome
     {
+        $files = new PendingFiles;
+
+        try {
+            return $this->save($input, $files);
+        } catch (Throwable $e) {
+            // The new pictures no stored row names.
+            $files->discard();
+
+            throw $e;
+        }
+    }
+
+    private function save(SaveEventInput $input, PendingFiles $files): SaveEventOutcome
+    {
         [$currentRole, $fields, $actor, $event, $followNewRoles, $timezoneOverride, $allowExistingVenueClaim, $importSource, $importBatch, $externalId, $flyer]
             = [$input->schedule, $input->fields, $input->actor, $input->event, $input->followNewRoles, $input->timezoneOverride, $input->allowExistingVenueClaim, $input->importSource, $input->importBatch, $input->externalId, $input->flyer];
 
@@ -380,6 +388,11 @@ final class SaveEvent
         $this->resolveVenue->askAhead($venueChoice, $currentRole, $venue, $postedVenueIsGone, $input->writesExistingSchedules);
         $this->resolveParticipants->askAhead($participants, $isGuestSubmission ? null : $user, $input->writesExistingSchedules);
 
+        // And the new pictures are stored: a file that is no picture, or that the disk does not take,
+        // refuses the save while there is nothing of it.
+        $pictures = $this->eventPictures->prepare($fields, $event, $currentRole, $flyer, $files);
+        $addonPictures = $this->syncTicketSetup->storePictures($tickets, $mayEditTickets && $ticketsEnabled && $ticketExtrasAllowed, $files);
+
         $venue = $this->resolveVenue->handle($venueChoice, $currentRole, $venue, $user, $followNewRoles, $captureTimezone, $postedVenueIsGone, $wantsClaim, $mayClaimExisting, $actor, $input->writesExistingSchedules);
 
         [$roles, $roleIds, $reusedMemberIds] = $this->resolveParticipants->handle($participants, $currentRole, $user, $isGuestSubmission, $followNewRoles, $captureTimezone, $event, $input->writesExistingSchedules);
@@ -429,26 +442,14 @@ final class SaveEvent
 
         $this->applyRecurrence->handle($input->recurrence ?? RecurrenceChoice::fromFields($fields), $event);
 
-        /*
-        if (auth()->user()->isMember($venue->subdomain) || !$venue->user_id) {
-            $event->is_accepted = true;
-            $message = __('messages.event_created');
-        } else {
-            //$subdomain = $role->subdomain;
-            $message = __('messages.event_requested');
-
-            $emails = $venue->members()->pluck('email');
-            //Notification::route('mail', $emails)->notify(new EventRequestNotification($venue, $role));
-        }
-        */
-
         $this->applyFanSettings($fields, $event, $currentRole);
 
-        $this->applySponsors($fields, $event, $currentRole);
+        $this->eventPictures->putOn($event, $pictures);
 
         [$wasDraftBeforeSave, $wasJustUnpublished, $notifyOld, $notifyRequested] = $this->beforeSave($fields, $event, $isNewEvent);
 
         $this->saveTakingSeatMap($event);
+        $this->eventPictures->stored($pictures, $files);
 
         // Anti-abuse: count this newly-created event toward the schedule's / user's daily cap.
         // Hosted-only and silent-fail inside track(); mirrors the enforcement guard above.
@@ -458,11 +459,9 @@ final class SaveEvent
 
         $roles = $this->syncListings->handle($input->listing ?? ListingChoice::fromFields($fields), $event, $currentRole, $user, $venue, $roles, $roleIds, $reusedMemberIds, $keptNotNamed);
 
-        $this->saveFlyerImage($fields, $event, $currentRole, $flyer);
-
         $this->inviteUnclaimedSchedules($fields, $event, $roles);
 
-        $this->syncTicketSetup->handle($tickets, $event, $currentRole, $mayEditTickets, $ticketExtrasAllowed, $seatingAllowed);
+        $this->syncTicketSetup->handle($tickets, $event, $currentRole, $mayEditTickets, $ticketExtrasAllowed, $seatingAllowed, $addonPictures, $files);
 
         $this->confirmTicketPreset($presetToConfirm, $event);
 
@@ -470,7 +469,7 @@ final class SaveEvent
 
         $this->afterSave($fields, $event, $currentRole, $user, $wasDraftBeforeSave, $wasJustUnpublished, $notifyOld, $notifyRequested);
 
-        return new SaveEventOutcome($event, $this->lastNotifiedCount, $this->lastNotifiedInterestCount, $this->aiImageRejected, $this->memberKeyMap());
+        return new SaveEventOutcome($event, $this->lastNotifiedCount, $this->lastNotifiedInterestCount, $pictures->aiImageRejected, $this->memberKeyMap());
     }
 
     /**
@@ -1021,160 +1020,6 @@ final class SaveEvent
         }
     }
 
-    private function applySponsors(EventFields $fields, Event $event, $currentRole): void
-    {
-        // An event's own sponsors (a Pro feature), changed by the Sponsors tab and by nothing else.
-        //
-        // The plan that counts is the event's OWN schedule's as well as the one the form was opened
-        // from: gated on $currentRole alone, the same owner saving from their Free venue schedule,
-        // and a Free curator that listed the event, each wiped its sponsors. And only a request
-        // that carries sponsor_mode had the tab on the page: read with a default, every update
-        // through the API (which never sends it) switched the event back to the schedule's
-        // sponsors and deleted its logo files. EventSponsorProtectionTest holds each of these.
-        $ownRole = $event->exists ? (new EventSelling($event))->ticketingRole() : null;
-        $sponsorsOnPlan = ($currentRole && $currentRole->isPro()) || ($ownRole && $ownRole->isPro());
-
-        if (is_demo_mode() || ($sponsorsOnPlan && ! $fields->has('sponsor_mode'))) {
-            // Nothing here was asked to change. Put back what is stored: both columns are fillable,
-            // so the fill() above has already taken whatever the request posted for them.
-            $event->sponsor_mode = $event->getOriginal('sponsor_mode');
-            $event->sponsor_logos = $event->getOriginal('sponsor_logos');
-        } elseif ($sponsorsOnPlan) {
-            $sponsorMode = $fields->input('sponsor_mode', 'default');
-            $event->sponsor_mode = in_array($sponsorMode, ['default', 'none', 'custom']) ? $sponsorMode : 'default';
-
-            if ($sponsorMode === 'custom') {
-                $oldSponsors = json_decode($event->getOriginal('sponsor_logos') ?? '[]', true) ?: [];
-                $oldLogoFiles = array_filter(array_column($oldSponsors, 'logo'));
-
-                // Process existing sponsors (reordered via drag-and-drop). The browser builds this
-                // list, so a logo in it is kept only when this event already holds it.
-                $existingSponsorsJson = $fields->input('existing_event_sponsors', '[]');
-                $sponsors = SponsorUtils::keepStoredLogos(json_decode($existingSponsorsJson, true), $oldLogoFiles);
-
-                // Process new sponsor uploads
-                $newFiles = $fields->file('event_sponsor_logos', []);
-                $newNames = $fields->input('event_sponsor_names', []);
-                $newUrls = $fields->input('event_sponsor_urls', []);
-                $newTiers = $fields->input('event_sponsor_tiers', []);
-                // Where each upload stands in the list on the screen. Without it (the API, a page
-                // from before it was sent) the uploads go after the others, as they always did.
-                $newPositions = $fields->input('event_sponsor_positions', []);
-
-                $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-                $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-
-                $maxSponsors = config('app.max_sponsors');
-                $uploaded = [];
-
-                foreach ($newFiles as $index => $file) {
-                    if (count($sponsors) + count($uploaded) >= $maxSponsors) {
-                        break;
-                    }
-
-                    $extension = strtolower($file->getClientOriginalExtension());
-                    if (! in_array($extension, $allowedExtensions) || ! in_array($file->getMimeType(), $allowedMimeTypes)) {
-                        continue;
-                    }
-
-                    $filename = strtolower('sponsor_'.Str::random(32).'.'.$extension);
-                    StoredFiles::store($file, $filename);
-
-                    $uploaded[] = ['at' => is_array($newPositions) ? ($newPositions[$index] ?? null) : null, 'sponsor' => [
-                        'name' => $newNames[$index] ?? '',
-                        'logo' => $filename,
-                        'url' => ! empty($newUrls[$index]) ? $newUrls[$index] : null,
-                        'tier' => $newTiers[$index] ?? '',
-                    ]];
-                }
-
-                $sponsors = array_slice(SponsorUtils::placeUploads($sponsors, $uploaded), 0, $maxSponsors);
-
-                // Delete orphaned logo files
-                $currentLogoFiles = array_filter(array_column($sponsors, 'logo'));
-                $orphanedFiles = array_diff($oldLogoFiles, $currentLogoFiles);
-                foreach ($orphanedFiles as $orphanedFile) {
-                    StoredFiles::delete($orphanedFile);
-                }
-
-                $event->sponsor_logos = ! empty($sponsors) ? json_encode(array_values($sponsors)) : null;
-            } else {
-                // Switching away from custom: clean up old logo files
-                $oldSponsors = json_decode($event->getOriginal('sponsor_logos') ?? '[]', true) ?: [];
-                foreach ($oldSponsors as $sponsor) {
-                    StoredFiles::delete($sponsor['logo'] ?? null);
-                }
-                $event->sponsor_logos = null;
-            }
-        } else {
-            // Neither schedule is on a plan with sponsors: cleared, as it always was.
-            $event->sponsor_mode = null;
-            $event->sponsor_logos = null;
-        }
-    }
-
-    private function saveFlyerImage(EventFields $fields, Event $event, $currentRole, ?UploadedFile $flyer): void
-    {
-        // A flyer the caller hands over as a file of its own (the API, for a picture it fetched
-        // from an address) stands where an uploaded one would, and outranks the two below
-        // exactly as an upload does.
-        $flyerFile = $flyer ?? ($fields->hasFile('flyer_image') ? $fields->file('flyer_image') : null);
-
-        if ($flyerFile) {
-            $this->flyers->store($event, $flyerFile);
-        }
-
-        // The name EventAiController::generateFlyer() wrote, posted back by the form. It is stored and
-        // the flyer it replaces deleted, so it has to be a name issued to the schedule this event
-        // is saved under (AiImageIssuance). The shape check alone accepted any PNG flyer, which an
-        // uploaded one is too, and refused every AI flyer saved as a JPEG or WebP. Anything else is
-        // ignored and deletes nothing; the name already stored is the same form posted again.
-        if (! $flyerFile && $fields->input('ai_flyer_image')) {
-            $aiFilename = $fields->input('ai_flyer_image');
-
-            if ($aiFilename !== ($event->getAttributes()['flyer_image_url'] ?? null)) {
-                $aiFilename = $currentRole ? AiImageIssuance::accept('flyer', $aiFilename, $currentRole) : null;
-
-                if ($aiFilename) {
-                    StoredFiles::delete($event->getAttributes()['flyer_image_url'] ?? null);
-                    $event->flyer_image_url = $aiFilename;
-                    $event->save();
-
-                    // Used up right after the save that stores it, not when accepted: a save that
-                    // failed before this point can be posted again. Not at the end of saveEvent()
-                    // either, or a create that failed past here would let its retry put the same
-                    // file on a second event.
-                    AiImageIssuance::consume($aiFilename);
-                } else {
-                    $this->aiImageRejected = true;
-                }
-            }
-        }
-
-        // Cloned events carry the source flyer's raw filename. Copy it to a fresh file so the
-        // clone's flyer is independent: deleting or replacing it never touches the original's
-        // file. Lowest priority - skipped if the user uploaded or AI-generated a flyer instead.
-        // Read + re-write (not Storage::copy) so the destination inherits the disk's default
-        // public visibility - the same write path as a normal upload. Storage::copy() would
-        // instead retain the source ACL, which is unreliable on S3/Spaces and could 403.
-        if (! $flyerFile && ! $fields->input('ai_flyer_image') && $fields->input('clone_flyer_image')) {
-            $cloneFilename = $fields->input('clone_flyer_image');
-            if (is_string($cloneFilename) && preg_match('/^flyer_[a-z0-9]+\.(jpg|jpeg|png|gif|webp)$/', $cloneFilename)) {
-                $sourcePath = StoredFiles::path($cloneFilename);
-                if (Storage::exists($sourcePath)) {
-                    $extension = strtolower(pathinfo($cloneFilename, PATHINFO_EXTENSION));
-                    $newFilename = strtolower('flyer_'.Str::random(32).'.'.$extension);
-                    $newPath = StoredFiles::path($newFilename);
-                    $contents = Storage::get($sourcePath);
-                    if ($contents !== null && Storage::put($newPath, $contents)) {
-                        $event->flyer_image_url = $newFilename;
-                        $event->save();
-                    }
-                }
-            }
-        }
-    }
-
     private function inviteUnclaimedSchedules(EventFields $fields, Event $event, array $roles): void
     {
         if (config('app.hosted') && ! $event->is_draft) {
@@ -1491,8 +1336,6 @@ final class SaveEvent
      */
     private function begin(SaveEventInput $input): array
     {
-        $this->aiImageRejected = false;
-
         if ($input->keep !== null && $input->event) {
             return KeepUnsent::apply($input->fields, $input->event, $input->schedule, $input->keep);
         }

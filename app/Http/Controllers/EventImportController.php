@@ -20,6 +20,7 @@ use App\Models\Role;
 use App\Queries\Schedules\ScheduleConnections;
 use App\Services\Ai\AiImageIssuance;
 use App\Services\Ai\EventParser;
+use App\Services\Events\EventFlyer;
 use App\Services\Events\EventUrls;
 use App\Services\Events\PerformerAdding;
 use App\Services\Imports\LinkImportService;
@@ -31,7 +32,6 @@ use App\Services\Ticketing\ElsewherePrice;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -461,19 +461,7 @@ class EventImportController extends Controller
             importBatch: ImportRunSession::batch($role) ?? ImportRunSession::begin($role),
         ))->event;
 
-        if ($request->social_image) {
-            $tempDir = storage_path('app/temp');
-            $imagePath = $tempDir.'/'.basename($request->social_image);
-            $realPath = realpath($imagePath);
-            if ($realPath && str_starts_with($realPath, $tempDir.DIRECTORY_SEPARATOR) && file_exists($realPath)) {
-                $file = new UploadedFile($realPath, basename($realPath));
-                $filename = strtolower('flyer_'.Str::random(32).'.'.$file->getClientOriginalExtension());
-                StoredFiles::store($file, $filename);
-
-                $event->flyer_image_url = $filename;
-                $event->save();
-            }
-        }
+        app(EventFlyer::class)->keepWaiting($event, $request->social_image);
 
         app(AutoCurateEvent::class)->handle($role, $event, $request->user());
 

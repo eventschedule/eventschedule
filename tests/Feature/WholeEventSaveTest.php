@@ -52,8 +52,9 @@ use Tests\TestCase;
  * left behind is compared with what was there.
  *
  * It is NOT whole yet: the save has no transaction. What it leaves is listed here by name (LEFT,
- * FILES, BETWEEN, FULL_DISK, DEADLOCK, BROKEN) and each list is held exactly, so a step that makes
- * the save more whole takes its lines out in the same change, and nothing may add one. When every
+ * BETWEEN, DEADLOCK, BROKEN) and each list is held exactly, so a step that makes the save more whole
+ * takes its lines out in the same change, and nothing may add one. Its pictures are whole: whatever
+ * fails, a row names a file that is there and no file is left without a row. When every
  * list is empty this is WholeScheduleSaveTest's promise for an event (docs/REFACTOR_PLAN.md, F-Safe 4).
  */
 class WholeEventSaveTest extends TestCase
@@ -92,20 +93,6 @@ class WholeEventSaveTest extends TestCase
     ];
 
     /**
-     * The pictures the rows and the disk disagree about after a failure at one write or another, by
-     * door (strayFiles()).
-     *
-     * @var array<string, list<string>>
-     */
-    private const FILES = [
-        'the form, a new event' => ['left addon', 'left flyer', 'left sponsor'],
-        'the form, an update' => ['left addon', 'left flyer', 'left sponsor', 'lost addon', 'lost flyer', 'lost gallery', 'lost sponsor'],
-        'the API, an update' => ['left flyer', 'lost addon', 'lost flyer'],
-        'sent in by a guest' => ['left flyer'],
-        'sent in with an account' => ['left flyer'],
-    ];
-
-    /**
      * Who is asked or told something outside between the first row of the save and its last, by door.
      * What the save has to know it asks first (SaveEvent, EventSaveAsksAheadTest). A person who sends an event in
      * and has no page of their own is given one before it is saved, and the map service is asked after that.
@@ -131,24 +118,6 @@ class WholeEventSaveTest extends TestCase
         'the API, an update' => ['google calendar createEvent' => 1, 'translator' => 2, 'webhook' => 1],
         'sent in by a guest' => ['google maps' => 1, 'mail' => 1, 'noembed' => 1],
         'sent in with an account' => ['google maps' => 1, 'mail' => 1, 'noembed' => 1],
-    ];
-
-    /**
-     * What a disk that takes no more of one kind of picture leaves, by door and kind. The save goes
-     * through and says so; one that is not here is refused with nothing changed.
-     *
-     * @var array<string, list<string>>
-     */
-    private const FULL_DISK = [
-        'the form, a new event: flyer' => ['torn flyer'],
-        'the form, a new event: sponsor' => ['torn sponsor'],
-        'the form, a new event: addon' => ['torn addon'],
-        'the form, an update: flyer' => ['torn flyer'],
-        'the form, an update: sponsor' => ['torn sponsor'],
-        'the form, an update: addon' => ['torn addon'],
-        'the API, an update: flyer' => ['torn flyer'],
-        'sent in by a guest: flyer' => ['torn flyer'],
-        'sent in with an account: flyer' => ['torn flyer'],
     ];
 
     /**
@@ -595,7 +564,7 @@ class WholeEventSaveTest extends TestCase
         $total = $write - 1;
         $between = array_column(array_filter($this->outside, fn (array $call) => $call[1] > 0 && $call[1] < $total), 0);
         $this->assertSame(
-            ['left' => self::LEFT[$door] ?? [], 'files' => self::FILES[$door] ?? [], 'between' => self::BETWEEN[$door] ?? [], 'shrugged' => str_starts_with($door, 'sent in') ? ['update event_role', 'update roles'] : ($door === 'the API, an update' ? [] : ['update participant_bookings'])],
+            ['left' => self::LEFT[$door] ?? [], 'files' => [], 'between' => self::BETWEEN[$door] ?? [], 'shrugged' => str_starts_with($door, 'sent in') ? ['update event_role', 'update roles'] : ($door === 'the API, an update' ? [] : ['update participant_bookings'])],
             ['left' => $this->sorted(array_keys($left)), 'files' => $this->sorted(array_keys($files)), 'between' => $this->sorted($between), 'shrugged' => $this->sorted(array_keys($shrugged))],
             'a list shrinks with the change that makes the save more whole, and nothing is ever added to one'
         );
@@ -671,6 +640,10 @@ class WholeEventSaveTest extends TestCase
         return $disks;
     }
 
+    /**
+     * A disk that takes no more of one kind of picture refuses the save with nothing changed, and an
+     * event sent in goes on without its picture.
+     */
     #[DataProvider('fullDisks')]
     public function test_what_a_full_disk_leaves(string $door, string $kind): void
     {
@@ -679,19 +652,17 @@ class WholeEventSaveTest extends TestCase
         $this->full = $kind.'_';
         $response = $send();
         $after = $this->everything();
-        $known = self::FULL_DISK["{$door}: {$kind}"] ?? null;
 
-        if ($known === null) {
+        if (! str_starts_with($door, 'sent in')) {
             $response->isRedirect() ? $response->assertSessionHasErrors() : $response->assertUnprocessable();
             $this->assertSame($before, $after);
 
             return;
         }
 
-        $this->assertContains($response->getStatusCode(), [200, 302]);
-        $torn = array_filter($after['files'], fn (string $contents) => $contents === 'part of it');
-        $this->assertNotEmpty($torn);
-        $this->assertSame($known, $this->sorted(array_merge($this->strayFiles($after), array_map(fn (string $file) => 'torn '.strstr(basename($file), '_', true), array_keys($torn)))));
+        $response->assertOk();
+        $this->assertNull(ScheduledEvent::where('name', 'After')->sole()->getRawOriginal('flyer_image_url'));
+        $this->assertSame([], $this->strayFiles($after));
     }
 
     /** The translator, the map service, the calendar, the webhook's address and the mail server are all away. */

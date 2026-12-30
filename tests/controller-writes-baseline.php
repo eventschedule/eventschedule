@@ -50,7 +50,7 @@ return [
     'app/Http/Controllers/EventAiController.php' => 1,
     'app/Http/Controllers/EventController.php' => 2,
     'app/Http/Controllers/EventFanContentController.php' => 7,
-    'app/Http/Controllers/EventImportController.php' => 6,
+    'app/Http/Controllers/EventImportController.php' => 5,
     'app/Http/Controllers/EventInterestController.php' => 3,
     'app/Http/Controllers/EventListingController.php' => 3,
     'app/Http/Controllers/EventPollController.php' => 2,
@@ -96,5 +96,4 @@ return [
     'app/Http/Controllers/VenueMapController.php' => 2,
     'app/Http/Controllers/WaitlistController.php' => 3,
     'app/Http/Controllers/WebhookSettingsController.php' => 4,
-    'app/Http/Controllers/WhatsAppWebhookController.php' => 1,
 ];

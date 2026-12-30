@@ -7,11 +7,12 @@ use App\Models\PromoCode;
 use App\Models\SeatingPlan;
 use App\Models\Ticket;
 use App\Services\Seating\SeatingMapService;
-use App\Services\Storage\StoredFiles;
+use App\Services\Storage\PendingFiles;
 use App\Services\Ticketing\TicketVolumeDiscount;
 use App\Services\Translation\CustomFieldNames;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The Tickets tab's three lists as an event save writes them: the ticket types (their passes,
@@ -22,11 +23,12 @@ use Illuminate\Support\Str;
  */
 final class SyncTicketSetup
 {
-    public function handle(TicketSetup $setup, Event $event, $currentRole, bool $mayEditTickets, bool $ticketExtrasAllowed, bool $seatingAllowed): void
+    /** @param  array<int|string, string>  $addonPictures  storePictures() */
+    public function handle(TicketSetup $setup, Event $event, $currentRole, bool $mayEditTickets, bool $ticketExtrasAllowed, bool $seatingAllowed, array $addonPictures, PendingFiles $files): void
     {
         $savedKeys = $this->syncTickets($setup, $event, $currentRole, $mayEditTickets, $ticketExtrasAllowed, $seatingAllowed);
 
-        $this->syncAddons($setup, $event, $mayEditTickets, $ticketExtrasAllowed);
+        $this->syncAddons($setup, $event, $mayEditTickets, $ticketExtrasAllowed, $addonPictures, $files);
 
         $this->syncPromoCodes($setup, $event, $mayEditTickets, $ticketExtrasAllowed, $savedKeys);
     }
@@ -386,117 +388,110 @@ final class SyncTicketSetup
         return [$seatingBand, $ticketQuantity];
     }
 
-    private function syncAddons(TicketSetup $setup, Event $event, bool $mayEditTickets, bool $ticketExtrasAllowed): void
+    /**
+     * Store the pictures sent for the add-ons, before the save writes anything. Each arrives as a data
+     * URL under its row's place in the list; one that is no picture is left out.
+     *
+     * @return array<int|string, string> the stored names, by the row's place
+     *
+     * @throws ValidationException when the disk does not take one
+     */
+    public function storePictures(TicketSetup $setup, bool $savesAddons, PendingFiles $files): array
     {
-        // Save add-ons (Pro; see $ticketExtrasAllowed)
-        if (! $mayEditTickets) {
-            // Not theirs to change: see $mayEditTickets at the top.
-        } elseif ($event->tickets_enabled && $ticketExtrasAllowed) {
-            $addonData = StoredRows::layOver($setup->input('addons', []), fn () => $event->addons()->get(), fn (Ticket $row) => StoredRows::addon($row));
-            $addonImageData = $setup->input('addon_image_data', []);
+        $names = [];
+        $sent = $savesAddons ? $setup->input('addon_image_data', []) : [];
+
+        foreach (is_iterable($sent) ? $sent : [] as $index => $dataUrl) {
+            if (! is_string($dataUrl) || ! preg_match('/^data:image\/(jpe?g|png|gif|webp);base64,/', $dataUrl, $matches)) {
+                continue;
+            }
+
+            $contents = base64_decode(substr($dataUrl, strlen($matches[0])), true);
+            $type = $contents === false ? false : @getimagesizefromstring($contents);
+            if ($type === false || ! in_array($type['mime'], ['image/jpeg', 'image/png', 'image/gif', 'image/webp'])) {
+                continue;
+            }
+
+            $names[$index] = strtolower('addon_'.Str::random(32).'.'.($matches[1] === 'jpeg' ? 'jpg' : $matches[1]));
+            if (! $files->put($contents, $names[$index])) {
+                throw ValidationException::withMessages(['addons' => __('messages.an_error_occurred')]);
+            }
+        }
+
+        return $names;
+    }
+
+    /** @param  array<int|string, string>  $pictures  storePictures() */
+    private function syncAddons(TicketSetup $setup, Event $event, bool $mayEditTickets, bool $ticketExtrasAllowed, array $pictures, PendingFiles $files): void
+    {
+        // Only wipe add-ons when the schedule is actually allowed to manage them. Without the
+        // $ticketExtrasAllowed guard, a free schedule saving any event would fall in here and
+        // silently destroy the add-ons a previously-Pro schedule still owns. Dormant is correct;
+        // deleted is not, and they come back on upgrade.
+        if ($mayEditTickets && $ticketExtrasAllowed) {
             $addonIds = [];
 
-            foreach ($addonData as $index => $data) {
+            foreach ($event->tickets_enabled ? $this->addonRows($setup, $event) : [] as $index => $data) {
                 if (empty($data['type'])) {
                     continue;
                 }
 
-                if (! empty($data['id'])) {
-                    $addon = Ticket::find($data['id']);
-                    // Not an add-on of this event: the row is skipped whole, its picture included.
-                    if (! $addon || $addon->event_id != $event->id || ! $addon->is_addon) {
-                        continue;
-                    }
-
-                    $addon->update([
-                        'type' => $data['type'] ?? null,
-                        'quantity' => $data['quantity'] ?? null,
-                        'max_per_order' => ! empty($data['max_per_order']) ? (int) $data['max_per_order'] : null,
-                        'price' => $data['price'] ?? null,
-                        'description' => $data['description'] ?? null,
-                        'url' => $data['url'] ?? null,
-                    ]);
-                    $addonIds[] = $addon->id;
-                } else {
-                    $addon = Ticket::create([
-                        'event_id' => $event->id,
-                        'type' => $data['type'] ?? null,
-                        'quantity' => $data['quantity'] ?? null,
-                        'max_per_order' => ! empty($data['max_per_order']) ? (int) $data['max_per_order'] : null,
-                        'price' => $data['price'] ?? null,
-                        'description' => $data['description'] ?? null,
-                        'url' => $data['url'] ?? null,
-                        'is_addon' => true,
-                    ]);
-                    $addonIds[] = $addon->id;
-                }
-
-                // Handle addon image removal
-                if (! empty($data['remove_image'])) {
-                    StoredFiles::delete($addon->getAttributes()['image_url'] ?? null);
-                    $addon->update(['image_url' => null]);
-                }
-
-                // Handle addon image from base64 data URL
-                if (isset($addonImageData[$index]) && str_starts_with($addonImageData[$index], 'data:image/')) {
-                    $dataUrl = $addonImageData[$index];
-                    $commaPos = strpos($dataUrl, ',');
-
-                    if ($commaPos !== false) {
-                        $header = substr($dataUrl, 0, $commaPos);
-                        $base64Data = substr($dataUrl, $commaPos + 1);
-
-                        if (preg_match('/^data:image\/(jpe?g|png|gif|webp);base64$/', $header, $matches)) {
-                            $extension = ($matches[1] === 'jpeg' || $matches[1] === 'jpg') ? 'jpg' : $matches[1];
-                            $content = base64_decode($base64Data, true);
-
-                            if ($content !== false) {
-                                $imageInfo = @getimagesizefromstring($content);
-                                if ($imageInfo !== false) {
-                                    $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-                                    if (in_array($imageInfo['mime'], $allowedMimeTypes)) {
-                                        // Delete old image if exists
-                                        StoredFiles::delete($addon->getAttributes()['image_url'] ?? null);
-
-                                        $filename = strtolower('addon_'.Str::random(32).'.'.$extension);
-                                        StoredFiles::put($filename, $content);
-                                        $addon->update(['image_url' => $filename]);
-                                    }
-                                }
-                            }
-                        }
-                    }
+                $addonId = $this->saveAddon($event, $data, $pictures[$index] ?? null, $files);
+                if ($addonId !== null) {
+                    $addonIds[] = $addonId;
+                    unset($pictures[$index]);
                 }
             }
 
-            // Clean up images for addons being soft-deleted
-            $addonsToDelete = $event->addons()
-                ->whereNotIn('id', $addonIds)
-                ->whereNotNull('image_url')
-                ->get();
-            foreach ($addonsToDelete as $addonToDelete) {
-                StoredFiles::delete($addonToDelete->getAttributes()['image_url'] ?? null);
-            }
-
-            $event->addons()
-                ->whereNotIn('id', $addonIds)
-                ->update(['is_deleted' => true]);
-        } elseif ($ticketExtrasAllowed) {
-            // Only wipe add-ons when the schedule is actually allowed to manage them. Without the
-            // $ticketExtrasAllowed guard, a free schedule saving any event would fall in here and
-            // silently destroy the add-ons a previously-Pro schedule still owns. Dormant is correct;
-            // deleted is not, and they come back on upgrade.
-
-            // Clean up images for all addons before soft-deleting
-            $addonsWithImages = $event->addons()
-                ->whereNotNull('image_url')
-                ->get();
-            foreach ($addonsWithImages as $addonToDelete) {
-                StoredFiles::delete($addonToDelete->getAttributes()['image_url'] ?? null);
-            }
-
-            $event->addons()->update(['is_deleted' => true]);
+            $dropped = $event->addons()->whereNotIn('id', $addonIds);
+            $droppedPictures = (clone $dropped)->whereNotNull('image_url')->get()->map(fn (Ticket $addon) => $addon->getAttributes()['image_url'])->all();
+            $dropped->update(['is_deleted' => true]);
+            $files->named([], $droppedPictures);
         }
+
+        // Sent for a row that was not saved.
+        $files->named($pictures, array_values($pictures));
+    }
+
+    private function addonRows(TicketSetup $setup, Event $event): mixed
+    {
+        return StoredRows::layOver($setup->input('addons', []), fn () => $event->addons()->get(), fn (Ticket $row) => StoredRows::addon($row));
+    }
+
+    /** The id the row was saved under; null for one that is not an add-on of this event, which is skipped whole, its picture included. */
+    private function saveAddon(Event $event, $data, ?string $picture, PendingFiles $files): ?int
+    {
+        $row = [
+            'type' => $data['type'] ?? null,
+            'quantity' => $data['quantity'] ?? null,
+            'max_per_order' => ! empty($data['max_per_order']) ? (int) $data['max_per_order'] : null,
+            'price' => $data['price'] ?? null,
+            'description' => $data['description'] ?? null,
+            'url' => $data['url'] ?? null,
+        ];
+        $changesPicture = $picture !== null || ! empty($data['remove_image']);
+        if ($changesPicture) {
+            $row['image_url'] = $picture;
+        }
+
+        if (empty($data['id'])) {
+            $addon = Ticket::create($row + ['event_id' => $event->id, 'is_addon' => true]);
+            $replaced = null;
+        } else {
+            $addon = Ticket::find($data['id']);
+            if (! $addon || $addon->event_id != $event->id || ! $addon->is_addon) {
+                return null;
+            }
+
+            $replaced = $addon->getAttributes()['image_url'] ?? null;
+            $addon->update($row);
+        }
+
+        if ($changesPicture) {
+            $files->named(array_filter([$picture]), [$replaced]);
+        }
+
+        return $addon->id;
     }
 
     /** @param  array<string, int>  $savedKeys  a new ticket type's posted key => its id (syncTickets()) */

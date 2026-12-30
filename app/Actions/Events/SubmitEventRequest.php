@@ -9,15 +9,13 @@ use App\Models\Group;
 use App\Models\Role;
 use App\Services\Accounts\GuestAccountService;
 use App\Services\Demo\DemoService;
+use App\Services\Events\EventFlyer;
 use App\Services\Events\PendingRequestNotice;
 use App\Services\Outbound\ScheduleWebhooks;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCustomFields;
-use App\Services\Storage\StoredFiles;
 use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Str;
 
 /**
  * File an event a visitor sent a schedule from its "Submit your event" or import request page.
@@ -51,7 +49,7 @@ final class SubmitEventRequest
     /** What the import page sends of each performer. */
     private const PERFORMER_FIELDS = ['name', 'name_en', 'email', 'website', 'youtube_url', 'language_code'];
 
-    public function __construct(private SaveEvent $saveEvent) {}
+    public function __construct(private SaveEvent $saveEvent, private EventFlyer $flyers) {}
 
     public function handle(SubmitEventRequestInput $input): SubmitEventRequestOutcome|SubmitEventRequestRefused
     {
@@ -98,7 +96,7 @@ final class SubmitEventRequest
 
         $event = $this->saveEvent->handle(new SaveEventInput($role, $fields, $input->submitter, null, false, $role->captureTimezone(), writesExistingSchedules: $this->runs($input)))->event;
 
-        $this->attachGuestFlyerImage($input->socialImage, $event);
+        $this->flyers->keepWaiting($event, $input->socialImage);
 
         app(AutoCurateEvent::class)->handle($role, $event, $input->submitter);
 
@@ -204,7 +202,7 @@ final class SubmitEventRequest
                 $event->save();
             }
 
-            $this->attachGuestFlyerImage($input->socialImage, $event);
+            $this->flyers->keepWaiting($event, $input->socialImage);
 
             // Link the event to the curator. saveEvent()'s sync() only manages the talent's
             // own schedules, so attach here (after the save).
@@ -250,24 +248,5 @@ final class SubmitEventRequest
     private function runs(SubmitEventRequestInput $input): bool
     {
         return (bool) $input->submitter?->isEditor($input->role->subdomain);
-    }
-
-    private function attachGuestFlyerImage(mixed $socialImage, Event $event): void
-    {
-        if (! $socialImage) {
-            return;
-        }
-
-        $tempDir = storage_path('app/temp');
-        $imagePath = $tempDir.'/'.basename($socialImage);
-        $realPath = realpath($imagePath);
-        if ($realPath && str_starts_with($realPath, $tempDir.DIRECTORY_SEPARATOR) && file_exists($realPath)) {
-            $file = new UploadedFile($realPath, basename($realPath));
-            $filename = strtolower('flyer_'.Str::random(32).'.'.$file->getClientOriginalExtension());
-            StoredFiles::store($file, $filename);
-
-            $event->flyer_image_url = $filename;
-            $event->save();
-        }
     }
 }

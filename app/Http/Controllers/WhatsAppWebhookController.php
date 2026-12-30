@@ -9,9 +9,9 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Ai\EventParser;
+use App\Services\Events\EventFlyer;
 use App\Services\Messaging\WhatsAppService;
 use App\Services\Schedules\ScheduleLimits;
-use App\Services\Storage\StoredFiles;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -122,20 +122,7 @@ class WhatsAppWebhookController extends Controller
             $fakeRequest = $this->buildSaveRequest($eventData, $role, $user);
             $event = $this->saveEvent->handle(SaveEventInput::fromRequest($role, $fakeRequest, null, false))->event;
 
-            // Handle flyer image
-            if (! empty($eventData['social_image'])) {
-                $tempDir = storage_path('app/temp');
-                $imagePath = $tempDir.'/'.basename($eventData['social_image']);
-                $realPath = realpath($imagePath);
-                if ($realPath && str_starts_with($realPath, $tempDir.DIRECTORY_SEPARATOR) && file_exists($realPath)) {
-                    $imageFile = new UploadedFile($realPath, basename($realPath));
-                    $filename = strtolower('flyer_'.Str::random(32).'.'.$imageFile->getClientOriginalExtension());
-                    StoredFiles::store($imageFile, $filename);
-
-                    $event->flyer_image_url = $filename;
-                    $event->save();
-                }
-            }
+            app(EventFlyer::class)->keepWaiting($event, $eventData['social_image'] ?? null);
 
             // Auto-curate into default curator schedules
             app(AutoCurateEvent::class)->handle($role, $event, auth()->user());
