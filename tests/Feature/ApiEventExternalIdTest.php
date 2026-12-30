@@ -466,8 +466,8 @@ class ApiEventExternalIdTest extends TestCase
         $export->setAccessible(true);
         $images = [];
 
-        $ownedData = $export->invokeArgs($exporter, [$owned->fresh(), $role, false, &$images]);
-        $listedData = $export->invokeArgs($exporter, [$listed->fresh(), $role, false, &$images]);
+        $ownedData = $export->invokeArgs($exporter, [$owned->fresh(), $role, false, &$images, true]);
+        $listedData = $export->invokeArgs($exporter, [$listed->fresh(), $role, false, &$images, true]);
 
         $this->assertSame('mine', $ownedData['external_id']);
         $this->assertArrayNotHasKey('external_id', $listedData);

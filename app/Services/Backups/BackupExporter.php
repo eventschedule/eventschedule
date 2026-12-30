@@ -105,9 +105,19 @@ final class BackupExporter
         $groupsData = $this->exportGroups($role);
 
         $events = $role->events()->get();
+        $ownIds = $role->ownEvents()->pluck('events.id')->flip();
         $eventsData = [];
         foreach ($events as $event) {
-            $eventsData[] = $this->exportEvent($event, $role, $includeImages, $imageFiles);
+            // The rule the sales pages ask (EventRights::canViewEventData()), for the schedule: its
+            // own events, and one it accepted as the venue or a performer. A listing, a request
+            // nobody answered and a declined one are the public event and nothing more, and one no
+            // guest can open is left out.
+            $whole = $ownIds->has($event->id) || (! $role->isCurator() && $event->pivot->is_accepted);
+            if (! $whole && ($event->is_draft || $event->is_internal || $event->isPasswordProtected() || $event->appointment_type_id)) {
+                continue;
+            }
+
+            $eventsData[] = $this->exportEvent($event, $role, $includeImages, $imageFiles, $whole);
         }
 
         $newsletters = Newsletter::where('role_id', $role->id)->get();
@@ -605,7 +615,31 @@ final class BackupExporter
         })->toArray();
     }
 
-    private function exportEvent(Event $event, Role $role, bool $includeImages, array &$imageFiles): array
+    /** What a guest could read of an event that is somebody else's: no buyers, no codes, no private links. */
+    private function publicPartOf(array $eventData): array
+    {
+        foreach (['sales', 'waitlists', 'interests', 'feedbacks', 'promo_codes', 'seating_maps'] as $rows) {
+            $eventData[$rows] = [];
+        }
+
+        foreach (['custom_field_values', 'event_password', 'event_url', 'ticket_notes', 'payment_instructions', 'agenda_ai_prompt', 'rsvp_sold'] as $field) {
+            $eventData[$field] = null;
+        }
+
+        $eventData['tickets'] = array_map(fn ($ticket) => ['sold' => null] + $ticket, $eventData['tickets']);
+        foreach (['comments', 'videos'] as $rows) {
+            $eventData[$rows] = array_values(array_filter($eventData[$rows], fn ($row) => $row['is_approved']));
+        }
+        $eventData['polls'] = array_map(
+            fn ($poll) => ['pending_options' => null] + $poll,
+            array_values(array_filter($eventData['polls'], fn ($poll) => $poll['is_active']))
+        );
+
+        return $eventData;
+    }
+
+    /** $whole: the schedule may read who bought (exportRole()); otherwise only the public part goes in. */
+    private function exportEvent(Event $event, Role $role, bool $includeImages, array &$imageFiles, bool $whole): array
     {
         $pivot = $event->pivot ?? $event->roles()->where('role_id', $role->id)->first()?->pivot;
 
@@ -662,10 +696,12 @@ final class BackupExporter
         $eventData['is_guest_submission'] = (bool) $event->is_guest_submission;
         // Also not fillable (deliberately - see the migration): the details of whoever sent a guest
         // booking request. They are the owner's own record of their own requests, so a restore that
-        // dropped them would leave every pending request unanswerable all over again.
-        $eventData['contact_name'] = $event->contact_name;
-        $eventData['contact_email'] = $event->contact_email;
-        $eventData['contact_phone'] = $event->contact_phone;
+        // dropped them would leave every pending request unanswerable all over again. Only the
+        // schedule whose form it was has them (RequestSummary::isFormRequestTo()).
+        $theirRequest = $whole && ($event->creator_role_id === null || (int) $event->creator_role_id === (int) $role->id);
+        $eventData['contact_name'] = $theirRequest ? $event->contact_name : null;
+        $eventData['contact_email'] = $theirRequest ? $event->contact_email : null;
+        $eventData['contact_phone'] = $theirRequest ? $event->contact_phone : null;
         // Also not fillable: which translations a person corrected by hand. Without it a restored
         // event's corrections would read as automatic, and the next change of the original would
         // throw them away.
@@ -677,7 +713,7 @@ final class BackupExporter
         }
 
         if ($includeImages) {
-            BackupImages::collectEventImages($event, $eventData, $imageFiles);
+            BackupImages::collectEventImages($event, $eventData, $imageFiles, approvedOnly: ! $whole);
         }
 
         $eventData['tickets'] = $this->exportTickets($event);
@@ -697,7 +733,7 @@ final class BackupExporter
         $eventData['_seating_plan_ref_id'] = $event->seating_plan_id;
         $eventData['seating_maps'] = $this->exportSeatingMaps($event);
 
-        return $eventData;
+        return $whole ? $eventData : $this->publicPartOf($eventData);
     }
 
     private function exportTickets(Event $event): array

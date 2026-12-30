@@ -89,7 +89,7 @@ final class BackupImages
         return $gallery;
     }
 
-    public static function collectEventImages(Event $event, array &$eventData, array &$imageFiles): void
+    public static function collectEventImages(Event $event, array &$eventData, array &$imageFiles, bool $approvedOnly = false): void
     {
         $rawFlyer = $event->getAttributes()['flyer_image_url'] ?? null;
         if ($rawFlyer && ! str_starts_with($rawFlyer, 'http')) {
@@ -115,7 +115,7 @@ final class BackupImages
             }
         }
 
-        $photos = EventPhoto::where('event_id', $event->id)->get();
+        $photos = EventPhoto::where('event_id', $event->id)->when($approvedOnly, fn ($query) => $query->where('is_approved', true))->get();
         $photosData = [];
         foreach ($photos as $photo) {
             $rawPhoto = $photo->getAttributes()['photo_url'] ?? null;
