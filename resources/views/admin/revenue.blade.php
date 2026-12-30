@@ -108,10 +108,13 @@
                             <td class="c-mono c-quiet" title="{{ $sale->transaction_reference }}">{{ $sale->transaction_reference ? \Illuminate\Support\Str::limit($sale->transaction_reference, 15) : '' }}</td>
                             <td class="c-date" title="{{ $sale->created_at->format('Y-m-d H:i:s') }}">{{ $sale->created_at->diffForHumans() }}</td>
                             <td class="c-actions">
+                                {{-- A deleted one gave its tickets back (AdminSaleController refuses it): only its money is left to return. --}}
+                                @unless ($sale->is_deleted)
                                 <form method="POST" action="{{ route('admin.sale.approve', $sale->id) }}">
                                     @csrf
                                     <button type="submit" class="event-link" data-confirm="{{ __('messages.approve_sale_confirm') }}">@lang('messages.approve_sale')</button>
                                 </form>
+                                @endunless
                                 {{-- Asked of the driver, because the row's transaction_reference being
                                      non-empty proves nothing: a hand-marked sale carries the translated
                                      manual_payment string, and Invoice Ninja carries an invoice id. Offering

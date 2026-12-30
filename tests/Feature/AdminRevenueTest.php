@@ -189,4 +189,19 @@ class AdminRevenueTest extends TestCase
             ->assertOk()
             ->assertDontSee(__('messages.admin_mrr_by_plan'));
     }
+
+    /** A deleted one is listed while the gateway holds its money: it can be refunded, and not approved. */
+    public function test_a_deleted_mismatch_offers_its_refund_and_no_approval(): void
+    {
+        $role = $this->createRole($this->createOwner());
+        $event = $this->createEvent($role);
+        $attrs = ['status' => 'amount_mismatch', 'payment_method' => 'stripe'];
+        $waiting = $this->createSale($event, $role, $attrs + ['transaction_reference' => 'pi_waiting']);
+        $deleted = $this->createSale($event, $role, $attrs + ['transaction_reference' => 'pi_deleted', 'is_deleted' => true]);
+
+        $this->withSession(['admin_password_confirmed_at' => now()->timestamp])->actingAs($this->createOwner(true))
+            ->get('/admin/revenue')->assertOk()
+            ->assertSee(route('admin.sale.approve', $waiting->id))->assertSee(route('admin.sale.refund', $waiting->id))
+            ->assertSee(route('admin.sale.refund', $deleted->id))->assertDontSee(route('admin.sale.approve', $deleted->id));
+    }
 }
