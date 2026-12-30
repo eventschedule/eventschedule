@@ -33,10 +33,10 @@ class TeamRolesAndLeaversTest extends TestCase
     use RefreshDatabase;
 
     /** @return array{0: User, 1: Role, 2: User} the owner, the schedule, and a member at $level */
-    private function team(string $level, bool $free = false): array
+    private function team(string $level, bool $free = false, string $type = 'venue'): array
     {
         $owner = $this->createOwner();
-        $role = $free ? $this->createFreeRole($owner, 'venue') : $this->createRole($owner, 'venue');
+        $role = $free ? $this->createFreeRole($owner, $type) : $this->createRole($owner, $type);
         $member = $this->createOwner();
         $role->users()->attach($member->id, ['level' => $level]);
 
@@ -216,6 +216,45 @@ class TeamRolesAndLeaversTest extends TestCase
         $this->assertTrue($role->fresh()->isEnterprise());
         $this->assertTrue($admin->isEditor($role->subdomain));
         $this->assertTrue($admin->canEditEvent($event));
+    }
+
+    /** The calendar's data, the videos and the event graphic follow the schedule's tab page (viewAdmin()). */
+    public function test_after_a_downgrade_the_schedules_pages_are_the_owners(): void
+    {
+        config(['app.hosted' => true, 'app.is_nexus' => true]);
+        $statuses = function (User $user, Role $role): array {
+            $at = ['subdomain' => $role->subdomain];
+
+            return array_map(fn (string $page) => $this->actingAs($user->fresh())->getJson(route($page, $at + ['requestId' => 'x', 'q' => 'x']))->status(), [
+                'calendar' => 'role.admin_calendar_events',
+                'videos' => 'role.talent_roles_without_videos',
+                'search' => 'role.search_youtube',
+                'graphic' => 'event.generate_graphic',
+                'picture' => 'event.generate_graphic_data',
+                'words' => 'event.graphic_ai_poll',
+            ]);
+        };
+        // The page itself sends people elsewhere; the poll of a caption nobody asked for finds nothing.
+        $closed = ['calendar' => 403, 'videos' => 403, 'search' => 403, 'graphic' => 302, 'picture' => 403, 'words' => 403];
+        $open = ['calendar' => 200, 'videos' => 200, 'search' => 200, 'graphic' => 200, 'picture' => 200, 'words' => 404];
+
+        foreach (['admin', 'viewer'] as $level) {
+            [$owner, $role, $member] = $this->team($level, free: true, type: 'curator'); // only a curator matches videos
+            $this->assertSame($closed, $statuses($member, $role), "{$level} on a plan without a team");
+            $this->assertSame($open, $statuses($owner, $role), 'the owner on any plan');
+            $member->forceFill(['is_admin' => true])->save();
+            $this->assertSame($open, $statuses($member, $role), 'an operator on the team');
+
+            [, $enterprise, $colleague] = $this->team($level, type: 'curator');
+            $this->assertSame($open, $statuses($colleague, $enterprise), "{$level} on Enterprise");
+        }
+
+        // A selfhost install has no plan to close a team.
+        foreach (['admin', 'viewer'] as $level) {
+            [, $role, $member] = $this->team($level, free: true, type: 'curator');
+            config(['app.hosted' => false, 'app.is_nexus' => false]); // createFreeRole() sets hosted
+            $this->assertSame($open, $statuses($member, $role), "{$level} on selfhost");
+        }
     }
 
     public function test_after_a_downgrade_a_team_admin_does_not_reach_the_schedules_feeds(): void

@@ -29,7 +29,7 @@ class RoleVideoController extends Controller
      */
     public function getTalentRolesWithoutVideos(Request $request, $subdomain)
     {
-        if (! auth()->user()->isMember($subdomain)) {
+        if (! auth()->user()->isActiveMember($subdomain)) {
             return response()->json(['success' => false, 'message' => __('messages.not_authorized')], 403);
         }
 
@@ -50,7 +50,7 @@ class RoleVideoController extends Controller
 
     public function searchYouTube(Request $request, $subdomain)
     {
-        if (! auth()->user()->isMember($subdomain)) {
+        if (! auth()->user()->isActiveMember($subdomain)) {
             return response()->json(['success' => false, 'message' => __('messages.not_authorized')], 403);
         }
 

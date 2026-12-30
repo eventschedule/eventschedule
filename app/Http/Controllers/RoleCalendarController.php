@@ -247,7 +247,7 @@ class RoleCalendarController extends Controller
 
     public function adminCalendarEvents(Request $request, $subdomain): JsonResponse
     {
-        if (! auth()->user()->isMember($subdomain)) {
+        if (! auth()->user()->isActiveMember($subdomain)) {
             return response()->json(['error' => 'Not authorized'], 403);
         }
 

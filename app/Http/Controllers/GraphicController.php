@@ -31,7 +31,7 @@ class GraphicController extends Controller
     {
         $role = Role::subdomain($subdomain)->firstOrFail();
 
-        if (! auth()->user()->isMember($subdomain)) {
+        if (! auth()->user()->isActiveMember($subdomain)) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
         }
 
@@ -68,7 +68,7 @@ class GraphicController extends Controller
     {
         $role = Role::subdomain($subdomain)->firstOrFail();
 
-        if (! auth()->user()->isMember($subdomain)) {
+        if (! auth()->user()->isActiveMember($subdomain)) {
             return response()->json(['error' => __('messages.not_authorized')], 403);
         }
 
@@ -219,7 +219,7 @@ class GraphicController extends Controller
     {
         $role = Role::subdomain($subdomain)->firstOrFail();
 
-        if (! auth()->user()->isMember($subdomain)) {
+        if (! auth()->user()->isActiveMember($subdomain)) {
             return response()->json(['error' => __('messages.not_authorized')], 403);
         }
 
@@ -408,7 +408,7 @@ class GraphicController extends Controller
     {
         $role = Role::subdomain($subdomain)->firstOrFail();
 
-        if (! auth()->user()->isMember($subdomain)) {
+        if (! auth()->user()->isActiveMember($subdomain)) {
             return response()->json(['error' => __('messages.not_authorized')], 403);
         }
 
@@ -461,7 +461,7 @@ class GraphicController extends Controller
 
     public function pollGraphicAIText($subdomain, $requestId)
     {
-        if (! auth()->check() || ! auth()->user()->isMember($subdomain)) {
+        if (! auth()->check() || ! auth()->user()->isActiveMember($subdomain)) {
             return response()->json(['error' => __('messages.not_authorized')], 403);
         }
 
@@ -478,7 +478,7 @@ class GraphicController extends Controller
     {
         $role = Role::subdomain($subdomain)->firstOrFail();
 
-        if (! auth()->user()->isMember($subdomain)) {
+        if (! auth()->user()->isActiveMember($subdomain)) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
         }
 

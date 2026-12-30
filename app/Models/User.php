@@ -551,6 +551,18 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->member()->where('subdomain', $subdomain)->exists();
     }
 
+    /**
+     * A member, on a schedule whose plan still has a team: what the schedule's own pages ask before
+     * they show anything (RoleAdminController::viewAdmin()). isMember() alone also counts people on
+     * a team the plan has closed since. An operator who is on the team is not asked about the plan.
+     */
+    public function isActiveMember($subdomain): bool
+    {
+        $role = $this->member()->where('subdomain', $subdomain)->first();
+
+        return $role !== null && ($this->planAllowsTeamAccess($role) || $this->isAdmin());
+    }
+
     public function isEditor($subdomain): bool
     {
         $role = $this->editor()->where('subdomain', $subdomain)->first();
