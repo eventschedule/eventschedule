@@ -27,7 +27,8 @@ class AdminSaleController extends Controller
 
         $sale = Sale::find($saleId);
 
-        if (! $sale || $sale->status !== 'amount_mismatch') {
+        // A deleted one gave its tickets back, so it can be refunded and not approved.
+        if (! $sale || $sale->status !== 'amount_mismatch' || $sale->is_deleted) {
             return redirect()->back()->with('error', __('messages.sale_not_found'));
         }
 
@@ -39,7 +40,7 @@ class AdminSaleController extends Controller
             // (or one double-click) both passed it and both ran this body: analytics counted twice,
             // webhooks fired twice, and - now that this method sends the confirmation - the buyer
             // received their tickets twice.
-            if (! $sale || $sale->status !== 'amount_mismatch') {
+            if (! $sale || $sale->status !== 'amount_mismatch' || $sale->is_deleted) {
                 return false;
             }
 

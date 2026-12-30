@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Actions\Appointments\BookingCancelledBy;
 use App\Actions\Appointments\CancelBooking;
 use App\Models\Event;
+use App\Models\GiftCard;
+use App\Models\PromoCode;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
@@ -13,7 +15,10 @@ use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Concerns\CreatesScheduleData;
+use Tests\Feature\Concerns\FakesStripeRefunds;
 use Tests\TestCase;
 
 /**
@@ -24,6 +29,7 @@ use Tests\TestCase;
 class SalesCountersFollowTheSaleTest extends TestCase
 {
     use CreatesScheduleData;
+    use FakesStripeRefunds;
     use RefreshDatabase;
 
     private User $owner;
@@ -228,5 +234,129 @@ class SalesCountersFollowTheSaleTest extends TestCase
 
         $this->assertSame(['2027-01-20' => 0], $this->ticketsSold());
         $this->assertSame(2, Sale::where('is_deleted', true)->count());
+    }
+
+    /** What a site admin does with a payment that did not match: the platform's page, not the owner's. */
+    private function decide(Sale $sale, string $decision): TestResponse
+    {
+        return $this->actingAs($this->createOwner(true))->withSession(['admin_password_confirmed_at' => now()->timestamp])
+            ->post(route('admin.sale.'.$decision, ['sale' => $sale->id]));
+    }
+
+    /**
+     * Eight tickets of other buyers, and an order whose payment did not match: one sale of two
+     * tickets, a party of two, or a cart of two legs.
+     */
+    private function mismatched(string $shape, array $attrs = []): Sale
+    {
+        $this->sale(['status' => 'paid'], 8);
+        $sale = $this->sale($attrs + ['payment_method' => 'stripe'], $shape === 'single' ? 2 : 1);
+
+        if ($shape !== 'single') {
+            $other = $this->sale(['payment_method' => 'stripe']);
+            Sale::whereIn('id', [$sale->id, $other->id])->update([$shape === 'party' ? 'group_id' : 'order_id' => $sale->id]);
+        }
+
+        $this->assertSame('amount_mismatch', app(SaleSettlementService::class)->settle($sale->fresh(), 'pi_short', 10.0, 'stripe'));
+        $this->assertSame(['2027-01-20' => 10], $this->ticketsSold());
+
+        return $sale->fresh();
+    }
+
+    public static function shapes(): array
+    {
+        return ['a single sale' => ['single'], 'a party' => ['party'], 'a cart' => ['cart']];
+    }
+
+    /** The gateway still holds the money of a deleted one, so it is refunded; its tickets are back already. */
+    #[DataProvider('shapes')]
+    public function test_refunding_a_deleted_mismatch_gives_its_tickets_back_no_second_time(string $shape): void
+    {
+        $refunds = $this->fakeStripeRefunds();
+        $sale = $this->mismatched($shape);
+
+        $this->act($sale, 'delete');
+        $this->assertSame(['2027-01-20' => 8], $this->ticketsSold());
+        $this->act($sale, 'delete');
+        $this->assertSame(['2027-01-20' => 8], $this->ticketsSold(), 'deleted twice');
+
+        $this->decide($sale, 'refund')->assertSessionHas('success');
+
+        $this->assertSame(['refunded', 1], [$sale->fresh()->status, count($refunds->calls)]);
+        $this->assertSame(['2027-01-20' => 8], $this->ticketsSold(), 'the other buyers hold eight');
+    }
+
+    #[DataProvider('shapes')]
+    public function test_refunding_a_mismatch_nobody_deleted_gives_its_tickets_back_once(string $shape): void
+    {
+        $this->fakeStripeRefunds();
+        $sale = $this->mismatched($shape);
+
+        $this->decide($sale, 'refund')->assertSessionHas('success');
+        $this->assertSame(['refunded', ['2027-01-20' => 8]], [$sale->fresh()->status, $this->ticketsSold()]);
+
+        $this->act($sale, 'delete');
+        $this->assertSame(['2027-01-20' => 8], $this->ticketsSold(), 'deleted after its refund');
+    }
+
+    /** Deleting left the promo code and the gift card alone, so the refund is what gives those back. */
+    public function test_refunding_a_deleted_mismatch_gives_back_its_promo_code_and_gift_card(): void
+    {
+        $this->fakeStripeRefunds();
+        $code = PromoCode::create(['event_id' => $this->event->id, 'code' => 'EARLY', 'type' => 'fixed', 'value' => 5, 'is_active' => true, 'times_used' => 3]);
+        $card = new GiftCard;
+        $card->forceFill([
+            'role_id' => $this->role->id, 'code' => 'GIFT-1', 'secret' => 'secret-1', 'recipient_name' => 'A Guest', 'recipient_email' => 'guest@gmail.com', 'amount' => 50, 'remaining_amount' => 30, 'currency_code' => 'USD', 'status' => 'active',
+            'purchaser_name' => 'A Friend', 'purchaser_email' => 'friend@gmail.com', 'payment_method' => 'cash',
+        ])->save();
+        $held = fn (): array => [(int) $code->fresh()->times_used, (float) $card->fresh()->remaining_amount];
+        $sale = $this->mismatched('single', ['promo_code_id' => $code->id, 'gift_card_id' => $card->id, 'gift_card_amount' => 20]);
+
+        $this->act($sale, 'delete');
+        $this->assertSame([3, 30.0], $held());
+
+        $this->decide($sale, 'refund')->assertSessionHas('success');
+        $this->assertSame([2, 50.0], $held());
+    }
+
+    /** Its tickets are on sale again, so nobody is told they hold them. */
+    public function test_a_deleted_mismatch_cannot_be_approved(): void
+    {
+        $sale = $this->mismatched('single');
+        $this->act($sale, 'delete');
+
+        $this->decide($sale, 'approve')->assertSessionHas('error', __('messages.sale_not_found'));
+
+        $this->assertSame(['amount_mismatch', ['2027-01-20' => 8]], [$sale->fresh()->status, $this->ticketsSold()]);
+        $this->assertSame(0.0, (float) array_sum(array_column($this->booked(), 1)));
+    }
+
+    /** Nor one the owner deletes while the admin's click is on its way. */
+    public function test_a_mismatch_deleted_under_the_admins_click_is_not_approved(): void
+    {
+        $sale = $this->mismatched('single');
+        $raced = false;
+        Sale::retrieved(function (Sale $read) use ($sale, &$raced) {
+            if (! $raced && $read->id === $sale->id) {
+                $raced = true;
+                DB::table('sales')->where('id', $sale->id)->update(['is_deleted' => true]);
+            }
+        });
+
+        $this->decide($sale, 'approve')->assertSessionHas('error', __('messages.sale_not_found'));
+
+        $this->assertSame([true, 'amount_mismatch'], [$raced, $sale->fresh()->status]);
+    }
+
+    /** A payment that arrives late, or in full, does not bring one back either; nor does the owner. */
+    public function test_nothing_else_makes_a_deleted_mismatch_paid(): void
+    {
+        $sale = $this->mismatched('single');
+        $this->act($sale, 'delete');
+
+        $this->assertSame('deleted', app(SaleSettlementService::class)->settle($sale->fresh(), 'pi_full', 80.0, 'stripe'));
+        $this->act($sale, 'mark_paid');
+
+        $this->assertSame(['amount_mismatch', ['2027-01-20' => 8]], [$sale->fresh()->status, $this->ticketsSold()]);
     }
 }

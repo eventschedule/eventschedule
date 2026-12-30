@@ -141,7 +141,7 @@ class SaleObserver
                 if (! $sale->group_id || $sale->isPrimarySale()) {
                     AnalyticsEventsDaily::decrementSale($sale->event_id, 0, $sale->created_at->toDateString());
                 }
-            } else {
+            } elseif (! $this->ticketsWentBackAtItsDelete($sale)) {
                 foreach ($sale->saleTickets as $saleTicket) {
                     if ($saleTicket->ticket) {
                         $saleTicket->ticket->updateSold($sale->event_date, -$saleTicket->quantity);
@@ -225,5 +225,20 @@ class SaleObserver
                 }
             }
         }
+    }
+
+    /**
+     * A sale whose payment did not match keeps its status when it is deleted, and its delete put its
+     * tickets back on sale (HandlesSaleStatusActions::putMismatchedTicketsBack()). The gateway still
+     * holds the money, so it is refunded later, and the tickets must not come off `sold` again: by
+     * then somebody else may hold them. Its promo code, gift card and appointment were left alone by
+     * the delete, so those are still this release's to give back.
+     *
+     * What the row was BEFORE this save, because every other delete releases first and marks the row
+     * deleted after.
+     */
+    private function ticketsWentBackAtItsDelete(Sale $sale): bool
+    {
+        return $sale->getOriginal('status') === 'amount_mismatch' && $sale->getOriginal('is_deleted');
     }
 }
