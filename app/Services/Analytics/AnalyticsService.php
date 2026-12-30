@@ -1280,7 +1280,7 @@ class AnalyticsService
     /**
      * Get boost-attributed sales and revenue for given roles in a date range
      */
-    public function getBoostSalesStats(Collection $roleIds, Carbon $start, Carbon $end): array
+    public function getBoostSalesStats(User $user, Collection $roleIds, Carbon $start, Carbon $end): array
     {
         $eventIds = DB::table('event_role')
             ->whereIn('role_id', $roleIds)
@@ -1300,7 +1300,7 @@ class AnalyticsService
         }
 
         $byCurrency = $this->salesByCurrency($eventIds, $start, $end, 'payment_amount',
-            fn ($q) => $q->whereNotNull('sales.boost_campaign_id')
+            fn ($q) => $this->creditedTo($q->whereNotNull('sales.boost_campaign_id'), 'sales.boost_campaign_id', 'boost_campaigns', $user, $roleIds)
         );
 
         return [
@@ -1310,6 +1310,17 @@ class AnalyticsService
             'currency_count' => count($byCurrency),
             'primary_currency' => $byCurrency[0]['currency_code'] ?? null,
         ];
+    }
+
+    /**
+     * The sales a campaign or a newsletter brought, of the schedules' own events, and of the others
+     * on their pages only what their own campaign or newsletter brought.
+     */
+    private function creditedTo($sales, string $column, string $table, User $user, Collection $roleIds): void
+    {
+        $sales->where(fn ($q) => $q
+            ->whereIn('sales.event_id', $this->ownedEventIdsForRoles($user, $roleIds))
+            ->orWhereIn($column, DB::table($table)->select('id')->whereIn('role_id', $roleIds)));
     }
 
     /**
@@ -1384,7 +1395,7 @@ class AnalyticsService
 
         // Boost-attributed page views and sales
         $boostViews = $this->getBoostAttributedViews($roleIds, $start, $end);
-        $boostSalesStats = $this->getBoostSalesStats($roleIds, $start, $end);
+        $boostSalesStats = $this->getBoostSalesStats($user, $roleIds, $start, $end);
 
         $costPerView = $boostViews > 0 ? round((float) $totalSpend / $boostViews, 2) : 0;
         $costPerSale = $boostSalesStats['sales'] > 0 ? round((float) $totalSpend / $boostSalesStats['sales'], 2) : 0;
@@ -1451,7 +1462,7 @@ class AnalyticsService
     /**
      * Get newsletter-attributed sales and revenue for given roles in a date range
      */
-    public function getNewsletterSalesStats(Collection $roleIds, Carbon $start, Carbon $end): array
+    public function getNewsletterSalesStats(User $user, Collection $roleIds, Carbon $start, Carbon $end): array
     {
         $eventIds = DB::table('event_role')
             ->whereIn('role_id', $roleIds)
@@ -1471,7 +1482,7 @@ class AnalyticsService
         }
 
         $byCurrency = $this->salesByCurrency($eventIds, $start, $end, 'payment_amount',
-            fn ($q) => $q->whereNotNull('sales.newsletter_id')
+            fn ($q) => $this->creditedTo($q->whereNotNull('sales.newsletter_id'), 'sales.newsletter_id', 'newsletters', $user, $roleIds)
         );
 
         return [
@@ -1823,7 +1834,7 @@ class AnalyticsService
 
         // Newsletter-attributed page views and sales
         $newsletterViews = $this->getNewsletterAttributedViews($roleIds, $start, $end);
-        $newsletterSalesStats = $this->getNewsletterSalesStats($roleIds, $start, $end);
+        $newsletterSalesStats = $this->getNewsletterSalesStats($user, $roleIds, $start, $end);
 
         return [
             'has_data' => true,
