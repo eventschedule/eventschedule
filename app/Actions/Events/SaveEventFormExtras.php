@@ -16,20 +16,25 @@ use App\Services\Media\GalleryUtils;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Ticketing\EventSelling;
 use App\Services\Ticketing\TicketPresets;
+use App\Support\AfterCommit;
+use App\Support\LostTransaction;
+use App\Utils\TextUtils;
 use App\Utils\UrlUtils;
+use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
- * What the event form saves beside the event itself, once SaveEvent has saved it: the Participants
+ * What the event form saves beside the event itself, in the transaction of its save: the Participants
  * tab's booking details linked to the participants the save attached, the gallery, the polls, "Save
  * these tickets as a preset", the agenda's prompt, the photo an agenda scan kept and the agenda
  * settings the schedule remembers, the prompt made the schedule's default, and for a new event the
  * schedule's default curators. Only the form sends these: SaveEvent, which every door shares (the
  * API, the importers, the feeds, guest submissions), never reads them.
  *
- * The two doors, EventController::store() and update(), call it right after the save with what the
- * form sent as the save left it (SaveEventInput::$fields); each keeps its lookups, its refusals and
- * its answers. Moved out of the doors as they were (docs/REFACTOR_PLAN.md, lane 14i): the reads of
- * the request read the same fields, and the person saving is the save's actor. A new event and an
+ * SaveEventForm hands it to the save with what the form sent as the save left it
+ * (SaveEventInput::$fields). It runs while the event's rows are locked and again when the save is
+ * tried again, so nothing here asks or tells anybody outside, or touches a stored file: what has to
+ * waits for the commit (AfterCommit). A new event and an
  * update differ where the doors differed (EventFormDoorsCharacterizationTest).
  */
 final class SaveEventFormExtras
@@ -103,7 +108,8 @@ final class SaveEventFormExtras
 
             $talentNow = $event->roles()->where('roles.type', 'talent')->pluck('roles.id')->all();
             ParticipantBookings::linkByName($role, array_diff($talentNow, $talentBefore));
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
+            LostTransaction::rethrow($e);
             report($e);
         }
 
@@ -215,8 +221,8 @@ final class SaveEventFormExtras
                 $event->agenda_image_url = $agendaUrl;
                 $event->save();
 
-                // Used up right after the save that stores it, as a flyer is in saveEvent().
-                AiImageIssuance::consume($agendaUrl);
+                // Used up once the save that stores it is, as a flyer is (EventPictures).
+                AfterCommit::run(fn () => AiImageIssuance::consume($agendaUrl));
             } else {
                 $agendaImageRejected = true;
             }
@@ -256,19 +262,25 @@ final class SaveEventFormExtras
             }
         }
 
-        if ($settings) {
-            $role->writeOperationalColumns($settings);
+        // Only one that changes (none chosen is a setting of its own). The rows written so far point to the schedule, which holds its row
+        // for others to read: two people saving events of one schedule could neither go on to write it.
+        $stored = $settings ? (array) DB::table('roles')->where('id', $role->id)->first(array_keys($settings)) : [];
+        $changed = array_filter($settings, fn (bool $on, string $column) => $stored[$column] === null || $on !== (bool) $stored[$column], ARRAY_FILTER_USE_BOTH);
+
+        if ($changed) {
+            $role->writeOperationalColumns($changed);
         }
     }
 
     /**
-     * "Make this the schedule's default": the agenda prompt the form sent becomes it.
+     * "Make this the schedule's default": the agenda prompt the form sent becomes it. A targeted
+     * write for the reasons above, and because a save would ask the map service where the schedule is
+     * while the event's rows are locked; so the text is cut here as the schedule's hook would.
      */
     private function saveAiPromptDefault(EventFields $fields, Role $role): void
     {
         if ($fields->input('save_ai_prompt_default')) {
-            $role->agenda_ai_prompt = $fields->input('agenda_ai_prompt');
-            $role->save();
+            $role->writeOperationalColumns(['agenda_ai_prompt' => TextUtils::clamp(TextUtils::normalizeNewlines($fields->input('agenda_ai_prompt')), 500)]);
         }
     }
 }

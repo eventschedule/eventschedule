@@ -27,7 +27,9 @@ final class EditPoll
                 'require_option_approval' => $input->requireOptionApproval,
             ];
 
-            if (! $poll->votes()->exists()) {
+            // Asked of the table as it is now. In a transaction that has read before (an event's
+            // save) a plain read answers as of then, without the vote that came since.
+            if (! $poll->votes()->lockForUpdate()->value('id')) {
                 $data['options'] = $input->options;
             }
 

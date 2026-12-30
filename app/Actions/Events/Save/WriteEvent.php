@@ -20,6 +20,7 @@ use App\Services\Storage\PendingFiles;
 use App\Services\Ticketing\TicketPresets;
 use App\Support\ModelsAsTheyWere;
 use Carbon\Exceptions\InvalidFormatException;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -47,8 +48,12 @@ final class WriteEvent
         private SyncTicketSetup $syncTicketSetup,
     ) {}
 
-    /** @throws Throwable when nothing was written, and only then */
-    public function handle(PreparedEvent $save, PendingFiles $files): WrittenEvent
+    /**
+     * @param  ?Closure(Event, array<string, int>): void  $beside  what the door writes in the same transaction (SaveEvent::handle())
+     *
+     * @throws Throwable when nothing was written, and only then
+     */
+    public function handle(PreparedEvent $save, PendingFiles $files, ?Closure $beside = null): WrittenEvent
     {
         $written = null;
         $committed = false;
@@ -57,7 +62,7 @@ final class WriteEvent
         $sales = $this->salesThatMove($save);
 
         try {
-            DB::transaction(function () use ($save, $files, $before, $sales, &$written, &$committed, &$tries) {
+            DB::transaction(function () use ($save, $files, $beside, $before, $sales, &$written, &$committed, &$tries) {
                 DB::afterCommit(function () use (&$committed) {
                     $committed = true;
                 });
@@ -68,6 +73,10 @@ final class WriteEvent
 
                 $this->lockRows($save->event, $sales);
                 $written = $this->write($save, $files);
+
+                if ($beside) {
+                    $beside($written->event, $written->memberKeyMap);
+                }
             }, self::ATTEMPTS);
         } catch (Throwable $e) {
             // Something else that waited for the commit failed (a queue that is away). The rows are

@@ -20,6 +20,7 @@ use App\Models\SeatingSection;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Webhook;
+use App\Services\Ai\AiImageIssuance;
 use App\Services\Ai\GeminiClient;
 use App\Services\Calendars\CalDAVService;
 use App\Services\Calendars\GoogleCalendarService;
@@ -58,8 +59,8 @@ use Tests\TestCase;
  * One request that changes something in every step is broken at one place after another, and what is
  * left behind is compared with what was there.
  *
- * The save itself is whole; what the event form writes beside it, and an event sent in, are not yet.
- * What they leave is listed here by name (LEFT, BETWEEN, BROKEN) and each list is held exactly, so a step that makes the save more whole
+ * The event form and the API are whole. An event sent in is not yet: its door makes an account or a
+ * page for the sender first, and puts the event before the host after it. What it leaves is listed here by name (LEFT, BETWEEN, BROKEN) and each list is held exactly, so a step that makes the save more whole
  * takes its lines out in the same change, and nothing may add one. Its pictures are whole: whatever
  * fails, a row names a file that is there and no file is left without a row. When every
  * list is empty this is WholeScheduleSaveTest's promise for an event (docs/REFACTOR_PLAN.md, F-Safe 4).
@@ -69,6 +70,8 @@ class WholeEventSaveTest extends TestCase
     use CreatesScheduleData;
     use RefreshDatabase;
 
+    private const AGENDA_PHOTO = 'agenda_abcdefghijklmnopqrstuvwxyz012345.png';
+
     /**
      * The writes that leave rows behind when the database fails at one of them, by door. Everything
      * before the first of them leaves nothing: the rest of a door's writes are all here.
@@ -76,10 +79,6 @@ class WholeEventSaveTest extends TestCase
      * @var array<string, list<string>>
      */
     private const LEFT = [
-        'the form, a new event' => ['insert event_polls', 'insert ticket_presets', 'update events', 'update gallery_images', 'update roles', 'update ticket_presets'],
-        'the form, an update' => [
-            'delete gallery_images', 'insert event_polls', 'insert ticket_presets', 'update event_polls', 'update events', 'update gallery_images', 'update roles', 'update ticket_presets',
-        ],
         'sent in by a guest' => ['update events'],
         'sent in with an account' => [
             'delete event_parts', 'insert event_role', 'insert events', 'insert role_user', 'insert roles', 'update event_role', 'update events', 'update tickets', 'update users',
@@ -108,8 +107,6 @@ class WholeEventSaveTest extends TestCase
      * @var array<string, list<string>>
      */
     private const BETWEEN = [
-        'the form, a new event' => ['google calendar createEvent'],
-        'the form, an update' => ['google calendar createEvent'],
         'sent in by a guest' => ['mail'],
         'sent in with an account' => ['google maps', 'mail', 'noembed'],
     ];
@@ -329,6 +326,9 @@ class WholeEventSaveTest extends TestCase
         ]);
         RoleUser::where('role_id', $this->role->id)->where('user_id', $this->owner->id)->update(['google_calendar_id' => 'cal']);
         $this->curator = $this->createCurator($this->owner, ['name' => 'City guide']);
+        // Every new event of the schedule is offered to one more curator, and the schedule has an
+        // address the map service has not been asked about: a save of its row would ask.
+        $this->role->forceFill(['default_curator_ids' => [$this->createCurator($this->createOwner(), ['name' => 'Night guide', 'accept_requests' => true, 'require_approval' => true])->id], 'address1' => '5 Side Street'])->saveQuietly();
         Webhook::create(['user_id' => $this->owner->id, 'url' => 'https://93.184.216.34/hook', 'secret' => 'secret', 'event_types' => ['event.created', 'event.updated'], 'is_active' => true]);
 
         foreach (['Old hall' => ['venue', '1 Old Street'], 'Trio' => ['talent', null], 'Quartet' => ['talent', null]] as $name => [$type, $address]) {
@@ -436,7 +436,7 @@ class WholeEventSaveTest extends TestCase
             ],
             'gallery_images' => json_encode(array_values(array_filter([$image('gallery_draft.png'), $image('gallery_kept.png')]))),
             'gallery_draft_token' => str_repeat('ab', 16),
-            'agenda_show_times' => '1', 'agenda_show_description' => '0', 'agenda_ai_prompt' => 'Read the times',
+            'agenda_show_times' => '1', 'agenda_show_description' => '0', 'agenda_ai_prompt' => 'Read the times', 'save_ai_prompt_default' => '1',
         ];
     }
 
@@ -457,7 +457,13 @@ class WholeEventSaveTest extends TestCase
         if ($door === 'the form, a new event') {
             $form = $this->form();
 
-            return fn () => $this->actingAs($this->owner->fresh())->call('POST', route('event.store', ['subdomain' => $this->role->subdomain]), $form, [], $this->files());
+            return function () use ($form) {
+                // The photo an agenda scan kept, which is this schedule's to use once.
+                AiImageIssuance::record(self::AGENDA_PHOTO, $this->role->id, $this->owner->id);
+                $form['agenda_image_url'] = self::AGENDA_PHOTO;
+
+                return $this->actingAs($this->owner->fresh())->call('POST', route('event.store', ['subdomain' => $this->role->subdomain]), $form, [], $this->files());
+            };
         }
         if ($door === 'the form, an update') {
             $this->storedEvent();
@@ -652,7 +658,12 @@ class WholeEventSaveTest extends TestCase
             return;
         }
 
-        $this->assertEqualsCanonicalizing(['The Band', 'Quartet', 'Newcomer', 'New hall', 'City guide'], $event->roles->pluck('name')->all());
+        $this->assertEqualsCanonicalizing(array_merge(['The Band', 'Quartet', 'Newcomer', 'New hall', 'City guide'], $this->event ? [] : ['Night guide']), $event->roles->pluck('name')->all());
+        $this->assertSame(['Read the times', true, false], [$this->role->refresh()->agenda_ai_prompt, (bool) $this->role->agenda_show_times, (bool) $this->role->agenda_show_description]);
+        if (! $this->event) {
+            $this->assertSame(self::AGENDA_PHOTO, $event->getAttributes()['agenda_image_url']);
+            $this->assertNull(AiImageIssuance::accept('agenda', self::AGENDA_PHOTO, $this->role), 'used up');
+        }
         $this->assertSame('Salle', $event->custom_fields['f1']['name_en']);
         $this->assertSame(['NEW', 'OLD'], PromoCode::where('event_id', $event->id)->orderBy('code')->pluck('code')->all());
         $this->assertSame(['Which one?', 'Another?'], EventPoll::where('event_id', $event->id)->orderBy('sort_order')->pluck('question')->all());
@@ -747,7 +758,7 @@ class WholeEventSaveTest extends TestCase
     /** A deadlock is tried again only by the outermost transaction, which in every other test is the test's own. */
     protected function connectionsToTransact(): array
     {
-        return $this->name() === 'test_a_save_that_loses_a_deadlock_is_made_again_and_stored_once' ? [] : [null];
+        return in_array($this->name(), ['test_a_save_that_loses_a_deadlock_is_made_again_and_stored_once', 'test_a_vote_that_comes_during_the_save_keeps_the_choices_it_was_for'], true) ? [] : [null];
     }
 
     /** The rows a test that commits for real has stored go again: whatever table it filled was empty. */
@@ -812,6 +823,26 @@ class WholeEventSaveTest extends TestCase
         }
 
         $this->assertGreaterThan(14, $at, 'fixture: the save was broken more than twice');
+    }
+
+    /** The transaction reads the tables as they were when it first read them, and the vote is not in them. */
+    public function test_a_vote_that_comes_during_the_save_keeps_the_choices_it_was_for(): void
+    {
+        $send = $this->door('the form, an update');
+        $poll = EventPoll::sole();
+        $guest = $this->createOwner();
+        config(['database.connections.voter' => config('database.connections.'.DB::getDefaultConnection())]);
+        $voted = false;
+        DB::listen(function ($query) use (&$voted, $poll, $guest) {
+            if (! $voted && AfterCommit::waits() && str_starts_with($query->sql, 'update `events`')) {
+                $voted = DB::connection('voter')->table('event_poll_votes')->insert(['event_poll_id' => $poll->id, 'user_id' => $guest->id, 'option_index' => 1, 'event_date' => '']);
+            }
+        });
+
+        $send()->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertTrue($voted);
+        $this->assertSame(['Which one?', ['A', 'B']], [$poll->refresh()->question, $poll->options]);
     }
 
     /** @return array<string, array{0: string, 1: array<string, mixed>, 2: int}> */

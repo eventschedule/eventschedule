@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Events\SaveEvent;
-use App\Actions\Events\SaveEventFormExtras;
-use App\Actions\Events\SaveEventFormExtrasInput;
+use App\Actions\Events\SaveEventForm;
 use App\Actions\Events\SaveEventFormExtrasOutcome;
 use App\Actions\Events\SaveEventOutcome;
 use App\Actions\Media\RemovePicture;
@@ -316,7 +314,7 @@ class EventController extends Controller
         return view('event/edit', (new EventFormPage)->forOpen($user, $role, $effectiveRole, $event, $subdomain, $this->monthOnScreen($request), RefusedPosts::read()));
     }
 
-    public function update(EventUpdateRequest $request, SaveEvent $saveEvent, SaveEventFormExtras $saveExtras, $subdomain, $hash)
+    public function update(EventUpdateRequest $request, SaveEventForm $saveForm, $subdomain, $hash)
     {
         if (! auth()->user()->isEditor($subdomain)) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
@@ -350,12 +348,7 @@ class EventController extends Controller
 
         $this->refuseUnsavablePreset($request, (new EventSelling($event))->ticketingRole() ?? $role);
 
-        // Who was on the event before this save, so the Participants tab can tell who is new.
-        $talentBefore = $event->roles()->where('roles.type', 'talent')->pluck('roles.id')->all();
-
-        $saved = $saveEvent->handle($input = $request->toInput($role, $event));
-
-        $extras = $saveExtras->handle(new SaveEventFormExtrasInput($role, $event, $input->fields, $input->actor, false, $talentBefore, $saved->memberKeyMap));
+        [$saved, $extras] = $saveForm->handle($role, $request->toInput($role, $event));
         $this->warnOfBookingsKeptUnlinked($extras);
         $gallery = $extras->gallery;
 
@@ -533,7 +526,7 @@ class EventController extends Controller
         }
     }
 
-    public function store(EventCreateRequest $request, SaveEvent $saveEvent, SaveEventFormExtras $saveExtras, $subdomain)
+    public function store(EventCreateRequest $request, SaveEventForm $saveForm, $subdomain)
     {
         if (! auth()->user()->isEditor($subdomain)) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
@@ -550,9 +543,8 @@ class EventController extends Controller
 
         $this->refuseUnsavablePreset($request, $role);
 
-        $event = ($saved = $saveEvent->handle($input = $request->toInput($role)))->event;
-
-        $extras = $saveExtras->handle(new SaveEventFormExtrasInput($role, $event, $input->fields, $input->actor, true, [], $saved->memberKeyMap));
+        [$saved, $extras] = $saveForm->handle($role, $input = $request->toInput($role));
+        $event = $saved->event;
         $this->warnOfBookingsKeptUnlinked($extras);
         $gallery = $extras->gallery;
         $agendaImageRejected = $extras->agendaImageRejected;

@@ -8,7 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 
 /**
- * What SaveEventFormExtras is handed by the event form's two doors, right after SaveEvent.
+ * What SaveEventFormExtras is handed by the event form's save (SaveEventForm), once the event's own rows are written.
  */
 final readonly class SaveEventFormExtrasInput
 {

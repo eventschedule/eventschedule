@@ -29,6 +29,7 @@ use App\Services\Ticketing\EventSelling;
 use App\Services\Ticketing\TicketPresets;
 use App\Services\Translation\CustomFieldNames;
 use App\Utils\MoneyUtils;
+use Closure;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -269,14 +270,18 @@ final class SaveEvent
      * ALREADY EXISTS (ownerless ones only - see claimVenueOwnership()). It is a capability the
      * caller grants explicitly, and it defaults to false, because there is nothing about the
      * request itself that can tell the two cases apart safely - see the gate below.
+     *
+     * @param  ?Closure(Event, array<string, int>): void  $beside  rows a door writes beside the event, stored with it or not at all:
+     *                                                             called in the save's transaction with the event as saved and what each posted performer
+     *                                                             key became, and again when the save is tried again, so it asks and tells nobody outside
      */
-    public function handle(SaveEventInput $input): SaveEventOutcome
+    public function handle(SaveEventInput $input, ?Closure $beside = null): SaveEventOutcome
     {
         $files = new PendingFiles;
 
         try {
             $save = $this->prepare($input, $files);
-            $written = $this->write->handle($save, $files);
+            $written = $this->write->handle($save, $files, $beside);
         } catch (Throwable $e) {
             // The new pictures no stored row names.
             $files->discard();

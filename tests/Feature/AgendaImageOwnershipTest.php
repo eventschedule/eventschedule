@@ -152,7 +152,7 @@ class AgendaImageOwnershipTest extends TestCase
         });
 
         $this->create($owner, $role, $name)->assertStatus(500);
-        $this->assertNull($this->latestEvent()->getRawOriginal('agenda_image_url'), 'fixture: the failed save stored nothing');
+        $this->assertSame(0, Event::count(), 'an event without its agenda photo');
 
         // Taking the name used to use it up, so this was told to scan the agenda again.
         $this->create($owner, $role, $name)
