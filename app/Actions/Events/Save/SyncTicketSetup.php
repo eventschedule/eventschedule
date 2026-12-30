@@ -439,17 +439,20 @@ final class SyncTicketSetup
 
                 if (! empty($data['id'])) {
                     $addon = Ticket::find($data['id']);
-                    if ($addon && $addon->event_id == $event->id && $addon->is_addon) {
-                        $addon->update([
-                            'type' => $data['type'] ?? null,
-                            'quantity' => $data['quantity'] ?? null,
-                            'max_per_order' => ! empty($data['max_per_order']) ? (int) $data['max_per_order'] : null,
-                            'price' => $data['price'] ?? null,
-                            'description' => $data['description'] ?? null,
-                            'url' => $data['url'] ?? null,
-                        ]);
-                        $addonIds[] = $addon->id;
+                    // Not an add-on of this event: the row is skipped whole, its picture included.
+                    if (! $addon || $addon->event_id != $event->id || ! $addon->is_addon) {
+                        continue;
                     }
+
+                    $addon->update([
+                        'type' => $data['type'] ?? null,
+                        'quantity' => $data['quantity'] ?? null,
+                        'max_per_order' => ! empty($data['max_per_order']) ? (int) $data['max_per_order'] : null,
+                        'price' => $data['price'] ?? null,
+                        'description' => $data['description'] ?? null,
+                        'url' => $data['url'] ?? null,
+                    ]);
+                    $addonIds[] = $addon->id;
                 } else {
                     $addon = Ticket::create([
                         'event_id' => $event->id,
