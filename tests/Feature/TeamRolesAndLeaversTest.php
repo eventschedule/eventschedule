@@ -4,12 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\EventFeed;
+use App\Models\EventFeedback;
 use App\Models\Role;
 use App\Models\TicketWaitlist;
 use App\Models\User;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -213,6 +215,55 @@ class TeamRolesAndLeaversTest extends TestCase
         }
         $this->actingAs($admin->fresh())->postJson(route('waitlist.remove', ['id' => UrlUtils::encodeId($waiting->id)]))->assertNotFound();
         $this->assertModelExists($waiting);
+    }
+
+    /**
+     * The three ways a place on a team ends, for an event the person made there that has sold: taken
+     * off the team, made a viewer, or the plan closes the team. Every list, export and API read of
+     * its buyers is asked, first while they are on the team, so that a page which shows nobody
+     * anything cannot pass. A viewer keeps the door: /scan still offers them the event.
+     */
+    public function test_every_read_of_a_sold_events_buyers_closes_with_the_place_on_the_team(): void
+    {
+        config(['app.hosted' => true, 'app.is_nexus' => true]);
+
+        $ends = [
+            'removed' => fn (User $owner, Role $role, User $maker) => $this->actingAs($owner)->delete(route('role.remove_member', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($maker->id)])),
+            'made a viewer' => fn (User $owner, Role $role, User $maker) => $this->actingAs($owner)->patch(route('role.update_member_level', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($maker->id)]), ['level' => 'viewer']),
+            'plan closed the team' => fn (User $owner, Role $role) => $role->fresh()->forceFill(['plan_type' => 'free', 'plan_expires' => null])->save(),
+        ];
+
+        foreach ($ends as $how => $end) {
+            [$owner, $role, $maker] = $this->team('admin');
+            $this->createRole($maker, 'venue'); // a paid schedule of their own, so that every page opens
+            $event = $this->createEvent($role, ['name' => 'Sold night', 'creator_role_id' => $role->id, 'user_id' => $maker->id, 'tickets_enabled' => true, 'starts_at' => now()->setTime(12, 0)->format('Y-m-d H:i:s')]);
+            $sale = $this->createSale($event, $role, ['status' => 'paid', 'name' => 'Bea Buyer', 'email' => 'bea@people.dev'], $this->createTicket($event));
+            TicketWaitlist::create(['event_id' => $event->id, 'event_date' => $sale->event_date, 'name' => 'Wes Waiting', 'email' => 'wes@people.dev', 'subdomain' => $role->subdomain, 'status' => 'waiting']);
+            EventFeedback::create(['event_id' => $event->id, 'sale_id' => $sale->id, 'event_date' => $sale->event_date, 'rating' => 5, 'comment' => 'Fine praise']);
+            $key = 'leaver_'.Str::random(24);
+            $maker->forceFill(['api_key' => substr(hash('sha256', $key), 0, 8), 'api_key_hash' => Hash::make($key)])->save();
+
+            $reads = [
+                route('sales') => 'Bea Buyer', route('sales.export') => 'bea@people.dev', route('sales.export_feedback') => 'Fine praise',
+                route('waitlist.index') => 'Wes Waiting', route('checkin.index') => 'Sold night', route('ticket.scan') => 'Sold night',
+                '/api/sales' => 'bea@people.dev', '/api/feedback' => 'Fine praise',
+            ];
+            $shows = function () use ($reads, $maker, $key): array {
+                return array_map(function (string $url, string $words) use ($maker, $key): bool {
+                    app()->forgetInstance('userRoles'); // one app serves every request of a test
+                    $page = str_starts_with($url, '/api/')
+                        ? $this->getJson($url, ['X-API-Key' => $key])->assertOk()
+                        : $this->actingAs($maker->fresh())->get($url)->assertOk();
+
+                    return str_contains($page->baseResponse instanceof StreamedResponse ? $page->streamedContent() : $page->getContent(), $words);
+                }, array_keys($reads), $reads);
+            };
+
+            $this->assertSame(array_fill(0, 8, true), $shows(), "{$how}: before");
+            $end($owner, $role, $maker);
+            $this->assertSame($maker->id, (int) Event::find($event->id)->user_id, "{$how}: a sold event still names its maker");
+            $this->assertSame([false, false, false, false, false, $how === 'made a viewer', false, false], $shows(), "{$how}: after");
+        }
     }
 
     public function test_being_made_a_viewer_ends_the_same_rights(): void
