@@ -103,6 +103,10 @@ class AdminAlertService
         // refundable balance, so until a person resolves it the owner's Refund control is gone.
         'refunds_unconfirmed',
         'boosts_mismatch',
+        // Amber, after the money a person has to settle: the nightly look found an event whose count
+        // of tickets, registrations or revenue is not what its sales add up to (SalesBooksWatch).
+        // Nobody is out of pocket, but a count that is too low sells a place twice.
+        'sales_books_differ',
         'promos_pending',
         // Boost partners: a partner share waiting for the one-time confirmation, a partner boost
         // that has sat approved and paid without reaching Meta, and a monthly fee that failed.
@@ -412,6 +416,9 @@ class AdminAlertService
             // because nothing here will ever retry it. Shares its predicate with the panel on
             // /admin/revenue that lists them, so the badge and the table cannot disagree.
             'refunds_unconfirmed' => fn () => self::unconfirmedRefunds()->count(),
+
+            // One condition however many counts are off, like the jobs that wait: the card lists them.
+            'sales_books_differ' => fn () => SalesBooksWatch::found() ? 1 : 0,
 
             'boosts_mismatch' => fn () => BoostCampaign::where('billing_status', 'amount_mismatch')->count(),
 
@@ -781,6 +788,7 @@ class AdminAlertService
             'boosts_failed' => ['manage', 'boost', 'admin.boost', [], '#boost-alerts', 'red', 'Boost'],
             'sales_mismatch' => ['insights', 'revenue', 'admin.revenue', [], '#amount-mismatch', 'red', __('messages.revenue')],
             'refunds_unconfirmed' => ['insights', 'revenue', 'admin.revenue', [], '#unconfirmed-refunds', 'red', __('messages.revenue')],
+            'sales_books_differ' => ['system', 'queue', 'admin.queue', [], '#sales-books', 'amber', __('messages.queue')],
             'boosts_mismatch' => ['insights', 'revenue', 'admin.revenue', [], '#amount-mismatch', 'red', __('messages.revenue')],
             // Points at the existing Boost screen rather than adding a nav item, so there is
             // no new Route::has failure mode and the badge lands where the operator already

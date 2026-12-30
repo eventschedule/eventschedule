@@ -207,6 +207,7 @@
                     }
                 ]
             },
+            "salesBooks": [],
             "scheduledTasks": {
                 "@collection": "Illuminate\\Support\\Collection",
                 "items": [
@@ -734,6 +735,15 @@
                         "name": "app-update-geoip",
                         "expression": "0 0 1 * *",
                         "interval": 2678400,
+                        "row": null,
+                        "state": "not_yet_run",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-check-sales-books",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
                         "row": null,
                         "state": "not_yet_run",
                         "lastSeenAt": null
@@ -1131,6 +1141,7 @@
                     }
                 ]
             },
+            "salesBooks": [],
             "scheduledTasks": {
                 "@collection": "Illuminate\\Support\\Collection",
                 "items": [
@@ -1586,6 +1597,15 @@
                         "name": "app-update-geoip",
                         "expression": "0 0 1 * *",
                         "interval": 2678400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-check-sales-books",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
                         "row": null,
                         "state": "unknown",
                         "lastSeenAt": null
@@ -1930,6 +1950,7 @@
                     }
                 ]
             },
+            "salesBooks": [],
             "scheduledTasks": {
                 "@collection": "Illuminate\\Support\\Collection",
                 "items": [
@@ -2385,6 +2406,15 @@
                         "name": "app-update-geoip",
                         "expression": "0 0 1 * *",
                         "interval": 2678400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-check-sales-books",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
                         "row": null,
                         "state": "unknown",
                         "lastSeenAt": null
@@ -2711,6 +2741,7 @@
                 "@collection": "Illuminate\\Support\\Collection",
                 "items": []
             },
+            "salesBooks": [],
             "scheduledTasks": {
                 "@collection": "Illuminate\\Support\\Collection",
                 "items": [
@@ -3166,6 +3197,15 @@
                         "name": "app-update-geoip",
                         "expression": "0 0 1 * *",
                         "interval": 2678400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-check-sales-books",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
                         "row": null,
                         "state": "unknown",
                         "lastSeenAt": null

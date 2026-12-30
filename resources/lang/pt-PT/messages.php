@@ -1898,6 +1898,8 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'account_unsubscribe_body' => 'Deixará de receber newsletters, sugestões, resumos semanais e novidades sobre os seus pedidos de eventos. Recibos, redefinições de palavra-passe e notificações que ativou para as suas agendas continuarão a chegar.',
     'email_updates_help' => 'Newsletters, sugestões, lembretes de configuração, resumos semanais e novidades sobre os seus pedidos de eventos. Recibos e redefinições de palavra-passe são sempre enviados.',
     'admin_alert_realtime_prune_stalled' => '{1} As visualizações de página em tempo real não estão a ser eliminadas|[2,*] As visualizações de página em tempo real não estão a ser eliminadas',
+    'admin_alert_sales_books_differ' => '{1} Os bilhetes, as inscrições ou a receita não correspondem às vendas|[2,*] Os bilhetes, as inscrições ou a receita não correspondem às vendas',
+    'sales_books_help' => 'Todas as noites, os bilhetes, as inscrições e a receita contados para cada evento são comparados com as suas vendas. Estes não correspondiam. Nada foi alterado. Para reescrever as contagens a partir das vendas, execute este comando no servidor:',
     'realtime_reconnecting' => 'A religar',
     'realtime_signed_in' => 'Com sessão iniciada',
     'realtime_anonymous' => 'Sem sessão iniciada',

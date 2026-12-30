@@ -462,6 +462,13 @@ Schedule::call(function () {
     Artisan::call('app:update-geoip');
 })->monthly()->name('app-update-geoip')->withoutOverlapping(60)->appendOutputTo(storage_path('logs/scheduler.log'));
 
+// What an event counts beside its sales, compared with the sales (App\Services\Admin\SalesBooksWatch):
+// it changes nothing, and what differs is a row on /admin. Reads every ticket type a few hundred at a
+// time, so it stands down here with the long ones. Keep in sync with AppController::translateData().
+Schedule::call(function () {
+    Artisan::call('app:check-data', ['check' => 'sales-books', '--keep' => true]);
+})->daily()->name('app-check-sales-books')->withoutOverlapping(60)->appendOutputTo(storage_path('logs/scheduler.log'));
+
 // The demo reset: about three minutes and the most memory of anything here, since it drops and
 // re-seeds every demo schedule. Near the END on purpose. Everything due in a minute runs in one
 // schedule:run process, one task after another, so a task killed mid-run takes every task listed

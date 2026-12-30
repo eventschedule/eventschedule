@@ -445,6 +445,23 @@
             @endif
         </x-page-card>
 
+        {{-- The nightly look at each event's counts (SalesBooksWatch): only while something differs. --}}
+        @if ($salesBooks)
+        <x-page-card id="sales-books" :title="__('messages.sales_books_title')">
+            <p class="sys-text">{{ __('messages.sales_books_help') }} <bdi dir="ltr" class="sys-mono">php artisan app:check-data sales-books --fix</bdi></p>
+            @foreach ($salesBooks as $found)
+            <ul class="mt-3 space-y-1" dir="ltr">
+                @foreach ($found['lines'] as $line)
+                <li class="sys-text sys-mono">{{ $line }}</li>
+                @endforeach
+                @if ($found['count'] > count($found['lines']))
+                <li class="sys-text sys-mono sys-quiet">+{{ number_format($found['count'] - count($found['lines'])) }}</li>
+                @endif
+            </ul>
+            @endforeach
+        </x-page-card>
+        @endif
+
         @include('admin.partials._work-backlog')
 
         {{-- The jobs table in figures: one strip, as on the Logs and Audit Log pages. --}}

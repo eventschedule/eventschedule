@@ -2,10 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\Ticketing\CorrectSalesBooks;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\RoleUser;
-use App\Models\Ticket;
+use App\Queries\Ticketing\SalesBooks;
+use App\Queries\Ticketing\SalesBooksDifference;
+use App\Services\Admin\SalesBooksWatch;
 use App\Services\Events\EventUrls;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -19,7 +22,7 @@ class CheckData extends Command
      *
      * @var string
      */
-    protected $signature = 'app:check-data {check? : The specific check to run} {--fix : Attempt to fix the detected issues}';
+    protected $signature = 'app:check-data {check? : The specific check to run} {--fix : Attempt to fix the detected issues} {--keep : For sales-books, every night: change nothing, and show what can still be acted on to the admins}';
 
     /**
      * The console command description.
@@ -61,15 +64,10 @@ class CheckData extends Command
         if (! $check || $check === 'role-subdomains') {
             $this->checkRoleSubdomains($errors);
         }
-        if (! $check || $check === 'sales-analytics') {
-            $this->checkSalesAnalytics($errors, $shouldFix);
-        }
-        if (! $check || $check === 'ticket-sold') {
-            $this->checkTicketSold($errors, $shouldFix);
-        }
-        if (! $check || $check === 'rsvp-sold') {
-            $this->checkRsvpSold($errors, $shouldFix);
-        }
+        // The three counts beside a sale, by name or together as sales-books.
+        $this->checkSalesBooks($errors, ! $check || $check === 'sales-books'
+            ? SalesBooks::CHECKS
+            : array_values(array_intersect(SalesBooks::CHECKS, [$check])), $shouldFix);
 
         if (count($errors) > 0) {
             $this->error('Errors found:');
@@ -356,248 +354,33 @@ class CheckData extends Command
             });
     }
 
-    private function checkSalesAnalytics(array &$errors, bool $shouldFix): void
+    /**
+     * The counts an event keeps beside its sales (SalesBooks): what it finds, printed like every other
+     * check, corrected with --fix, and with --keep put where the admin's dashboard reads it.
+     *
+     * @param  list<string>  $checks
+     */
+    private function checkSalesBooks(array &$errors, array $checks, bool $shouldFix): void
     {
-        // Actual paid sales aggregated per event
-        $actualData = DB::table('sales')
-            ->select('event_id', DB::raw('COUNT(*) as sales_count'), DB::raw('COALESCE(SUM(payment_amount), 0) as revenue'))
-            ->where('status', 'paid')
-            ->where('is_deleted', false)
-            ->where(function ($q) {
-                $q->whereNull('group_id')
-                    ->orWhereColumn('group_id', 'id');
-            })
-            ->groupBy('event_id')
-            ->get()
-            ->keyBy('event_id');
+        if ($this->option('keep')) {
+            $found = app(SalesBooksWatch::class)->look($checks);
+            array_push($errors, ...array_map(fn (SalesBooksDifference $difference) => $difference->message, $found));
 
-        // Actual promo sales aggregated per event
-        $actualPromoData = DB::table('sales')
-            ->select('event_id', DB::raw('COUNT(*) as promo_sales_count'), DB::raw('COALESCE(SUM(discount_amount), 0) as promo_discount_total'))
-            ->where('status', 'paid')
-            ->where('is_deleted', false)
-            ->where('discount_amount', '>', 0)
-            ->where(function ($q) {
-                $q->whereNull('group_id')
-                    ->orWhereColumn('group_id', 'id');
-            })
-            ->groupBy('event_id')
-            ->get()
-            ->keyBy('event_id');
-
-        // Cached analytics aggregated per event
-        $cachedData = DB::table('analytics_events_daily')
-            ->select('event_id', DB::raw('COALESCE(SUM(sales_count), 0) as sales_count'), DB::raw('COALESCE(SUM(revenue), 0) as revenue'))
-            ->groupBy('event_id')
-            ->havingRaw('SUM(sales_count) > 0 OR SUM(revenue) > 0')
-            ->get()
-            ->keyBy('event_id');
-
-        // Cached promo analytics aggregated per event
-        $cachedPromoData = DB::table('analytics_events_daily')
-            ->select('event_id', DB::raw('COALESCE(SUM(promo_sales_count), 0) as promo_sales_count'), DB::raw('COALESCE(SUM(promo_discount_total), 0) as promo_discount_total'))
-            ->groupBy('event_id')
-            ->havingRaw('SUM(promo_sales_count) > 0 OR SUM(promo_discount_total) > 0')
-            ->get()
-            ->keyBy('event_id');
-
-        // Check all events that appear in any dataset
-        $allEventIds = $actualData->keys()->merge($cachedData->keys())
-            ->merge($actualPromoData->keys())->merge($cachedPromoData->keys())->unique();
-
-        foreach ($allEventIds as $eventId) {
-            $actual = $actualData->get($eventId);
-            $cached = $cachedData->get($eventId);
-
-            $actualCount = $actual ? (int) $actual->sales_count : 0;
-            $actualRevenue = $actual ? round((float) $actual->revenue, 2) : 0;
-            $cachedCount = $cached ? (int) $cached->sales_count : 0;
-            $cachedRevenue = $cached ? round((float) $cached->revenue, 2) : 0;
-
-            $actualPromo = $actualPromoData->get($eventId);
-            $cachedPromo = $cachedPromoData->get($eventId);
-
-            $actualPromoCount = $actualPromo ? (int) $actualPromo->promo_sales_count : 0;
-            $actualPromoDiscount = $actualPromo ? round((float) $actualPromo->promo_discount_total, 2) : 0;
-            $cachedPromoCount = $cachedPromo ? (int) $cachedPromo->promo_sales_count : 0;
-            $cachedPromoDiscount = $cachedPromo ? round((float) $cachedPromo->promo_discount_total, 2) : 0;
-
-            $salesMismatch = $actualCount !== $cachedCount || abs($actualRevenue - $cachedRevenue) > 0.01;
-            $promoMismatch = $actualPromoCount !== $cachedPromoCount || abs($actualPromoDiscount - $cachedPromoDiscount) > 0.01;
-
-            if ($salesMismatch) {
-                $errors[] = "Sales analytics mismatch for event {$eventId}: actual={$actualCount} sales / \${$actualRevenue}, cached={$cachedCount} sales / \${$cachedRevenue}";
-            }
-
-            if ($promoMismatch) {
-                $errors[] = "Promo analytics mismatch for event {$eventId}: actual={$actualPromoCount} promo sales / \${$actualPromoDiscount} discount, cached={$cachedPromoCount} promo sales / \${$cachedPromoDiscount} discount";
-            }
-
-            if ($shouldFix && ($salesMismatch || $promoMismatch)) {
-                // Reset all analytics columns for this event
-                DB::table('analytics_events_daily')
-                    ->where('event_id', $eventId)
-                    ->update(['sales_count' => 0, 'revenue' => 0, 'promo_sales_count' => 0, 'promo_discount_total' => 0]);
-
-                // Re-aggregate all four columns from sales grouped by date
-                $salesByDate = DB::table('sales')
-                    ->select(
-                        DB::raw('DATE(created_at) as sale_date'),
-                        DB::raw('COUNT(*) as cnt'),
-                        DB::raw('COALESCE(SUM(payment_amount), 0) as rev'),
-                        DB::raw('SUM(CASE WHEN discount_amount > 0 THEN 1 ELSE 0 END) as promo_cnt'),
-                        DB::raw('COALESCE(SUM(CASE WHEN discount_amount > 0 THEN discount_amount ELSE 0 END), 0) as promo_disc')
-                    )
-                    ->where('event_id', $eventId)
-                    ->where('status', 'paid')
-                    ->where('is_deleted', false)
-                    ->where(function ($q) {
-                        $q->whereNull('group_id')
-                            ->orWhereColumn('group_id', 'id');
-                    })
-                    ->groupBy('sale_date')
-                    ->get();
-
-                foreach ($salesByDate as $row) {
-                    DB::statement(
-                        'INSERT INTO analytics_events_daily (event_id, date, sales_count, revenue, promo_sales_count, promo_discount_total)
-                         VALUES (?, ?, ?, ?, ?, ?)
-                         ON DUPLICATE KEY UPDATE sales_count = ?, revenue = ?, promo_sales_count = ?, promo_discount_total = ?',
-                        [$eventId, $row->sale_date, $row->cnt, $row->rev, $row->promo_cnt, $row->promo_disc,
-                            $row->cnt, $row->rev, $row->promo_cnt, $row->promo_disc]
-                    );
-                }
-
-                $this->info("Fixed sales analytics for event {$eventId}");
-            }
-        }
-    }
-
-    private function checkTicketSold(array &$errors, bool $shouldFix): void
-    {
-        // Actual ticket quantities from sale_tickets joined with active sales
-        $actualData = DB::table('sale_tickets')
-            ->join('sales', 'sale_tickets.sale_id', '=', 'sales.id')
-            ->select('sale_tickets.ticket_id', 'sales.event_date', DB::raw('SUM(sale_tickets.quantity) as total_sold'))
-            ->whereIn('sales.status', ['paid', 'unpaid', 'amount_mismatch'])
-            ->where('sales.is_deleted', false)
-            ->groupBy('sale_tickets.ticket_id', 'sales.event_date')
-            ->get();
-
-        // Build lookup: ticket_id => [date => quantity]
-        $actualByTicket = [];
-        foreach ($actualData as $row) {
-            $actualByTicket[$row->ticket_id][$row->event_date] = (int) $row->total_sold;
+            return;
         }
 
-        $processTicket = function ($ticket) use (&$errors, $shouldFix, $actualByTicket) {
-            $cachedSold = $ticket->sold ? json_decode($ticket->sold, true) : [];
-            $actualSold = $actualByTicket[$ticket->id] ?? [];
-
-            $allDates = array_unique(array_merge(array_keys($cachedSold), array_keys($actualSold)));
-
-            foreach ($allDates as $date) {
-                $cachedQty = $cachedSold[$date] ?? 0;
-                $actualQty = $actualSold[$date] ?? 0;
-
-                if ((int) $cachedQty !== $actualQty) {
-                    $errors[] = "Ticket sold mismatch for ticket {$ticket->id} on {$date}: actual={$actualQty}, cached={$cachedQty}";
-                }
-            }
+        foreach ($checks as $check) {
+            $found = app(SalesBooks::class)->differences($check);
+            array_push($errors, ...array_map(fn (SalesBooksDifference $difference) => $difference->message, $found));
 
             if ($shouldFix) {
-                $newSold = ! empty($actualSold) ? json_encode($actualSold) : null;
-                $currentSold = ! empty($cachedSold) ? json_encode($cachedSold) : null;
-
-                if ($newSold !== $currentSold) {
-                    $ticket->sold = $newSold;
-                    $ticket->save();
-                    $this->info("Fixed sold data for ticket {$ticket->id}");
+                foreach (array_unique(array_map(fn (SalesBooksDifference $difference) => $difference->id, $found)) as $id) {
+                    app(CorrectSalesBooks::class)->handle($check, $id);
+                    $this->info("Fixed {$check} for {$id}");
                 }
+
+                SalesBooksWatch::forget($check);
             }
-        };
-
-        // Chunk through all tickets that have a sold JSON value
-        $processedTicketIds = [];
-        Ticket::whereNotNull('sold')->where('sold', '!=', '')->chunkById(500, function ($tickets) use ($processTicket, &$processedTicketIds) {
-            foreach ($tickets as $ticket) {
-                $processedTicketIds[] = $ticket->id;
-                $processTicket($ticket);
-            }
-        });
-
-        // Also check tickets that have actual sales but no cached sold value
-        $missingCacheIds = array_diff(array_keys($actualByTicket), $processedTicketIds);
-        if (! empty($missingCacheIds)) {
-            Ticket::whereIn('id', $missingCacheIds)->chunkById(500, function ($tickets) use ($processTicket) {
-                foreach ($tickets as $ticket) {
-                    $processTicket($ticket);
-                }
-            });
-        }
-    }
-
-    private function checkRsvpSold(array &$errors, bool $shouldFix): void
-    {
-        // Actual RSVP counts from paid RSVP sales
-        $actualData = DB::table('sales')
-            ->select('event_id', 'event_date', DB::raw('COUNT(*) as rsvp_count'))
-            ->where('payment_method', 'rsvp')
-            ->where('status', 'paid')
-            ->where('is_deleted', false)
-            ->groupBy('event_id', 'event_date')
-            ->get();
-
-        // Build lookup: event_id => [date => count]
-        $actualByEvent = [];
-        foreach ($actualData as $row) {
-            $actualByEvent[$row->event_id][$row->event_date] = (int) $row->rsvp_count;
-        }
-
-        $processEvent = function ($event) use (&$errors, $shouldFix, $actualByEvent) {
-            $cachedRsvp = $event->rsvp_sold ? json_decode($event->rsvp_sold, true) : [];
-            $actualRsvp = $actualByEvent[$event->id] ?? [];
-
-            $allDates = array_unique(array_merge(array_keys($cachedRsvp), array_keys($actualRsvp)));
-
-            foreach ($allDates as $date) {
-                $cachedCount = $cachedRsvp[$date] ?? 0;
-                $actualCount = $actualRsvp[$date] ?? 0;
-
-                if ((int) $cachedCount !== $actualCount) {
-                    $errors[] = "RSVP sold mismatch for event {$event->id} on {$date}: actual={$actualCount}, cached={$cachedCount}";
-                }
-            }
-
-            if ($shouldFix) {
-                $newRsvp = ! empty($actualRsvp) ? json_encode($actualRsvp) : null;
-                $currentRsvp = ! empty($cachedRsvp) ? json_encode($cachedRsvp) : null;
-
-                if ($newRsvp !== $currentRsvp) {
-                    $event->rsvp_sold = $newRsvp;
-                    $event->save();
-                    $this->info("Fixed rsvp_sold data for event {$event->id}");
-                }
-            }
-        };
-
-        // Chunk through all events that have rsvp_sold data
-        $processedEventIds = [];
-        Event::whereNotNull('rsvp_sold')->where('rsvp_sold', '!=', '')->chunkById(500, function ($events) use ($processEvent, &$processedEventIds) {
-            foreach ($events as $event) {
-                $processedEventIds[] = $event->id;
-                $processEvent($event);
-            }
-        });
-
-        // Also check events that have actual RSVP sales but no cached value
-        $missingCacheIds = array_diff(array_keys($actualByEvent), $processedEventIds);
-        if (! empty($missingCacheIds)) {
-            Event::whereIn('id', $missingCacheIds)->chunkById(500, function ($events) use ($processEvent) {
-                foreach ($events as $event) {
-                    $processEvent($event);
-                }
-            });
         }
     }
 }

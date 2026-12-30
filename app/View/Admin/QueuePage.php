@@ -3,6 +3,7 @@
 namespace App\View\Admin;
 
 use App\Services\Admin\AdminAlertService;
+use App\Services\Admin\SalesBooksWatch;
 use App\Services\Scheduler\SchedulerHealth;
 use App\Services\Scheduler\WorkBacklog;
 use Carbon\Carbon;
@@ -62,7 +63,11 @@ final class QueuePage
 
         $jobBatches = $this->jobBatches();
 
+        // What the nightly look at the counts beside each event's sales found, if anything.
+        $salesBooks = SalesBooksWatch::found();
+
         return compact(
+            'salesBooks',
             'pendingJobsCount',
             'failedJobsCount',
             'jobBatchesCount',

@@ -662,6 +662,14 @@ class AppController extends Controller
                 $this->commandFailed('app:import-curator-events', $e);
             }
         }
+
+        // What an event counts beside its sales, compared with the sales. The last of the day's: it reads
+        // every ticket type. Keep in sync with routes/console.php.
+        try {
+            \Artisan::call('app:check-data', ['check' => 'sales-books', '--keep' => true]);
+        } catch (\Throwable $e) {
+            $this->commandFailed('app:check-data', $e);
+        }
     }
 
     private function runDailyAtNoon(): void
