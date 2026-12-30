@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\EventFeed;
 use App\Models\Role;
+use App\Models\TicketWaitlist;
 use App\Models\User;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -172,6 +174,45 @@ class TeamRolesAndLeaversTest extends TestCase
         $this->assertSame($admin->id, (int) $event->user_id, 'refunds look up the maker\'s payment account');
         $this->assertFalse($admin->fresh()->canEditEvent($event));
         $this->assertFalse($admin->fresh()->canViewEventData($event));
+    }
+
+    /**
+     * The same rule where the lists are read: Event::managedBy() and scannableBy() kept "I made it"
+     * for good, so the row above, which still names its maker, went on listing its buyers to them.
+     */
+    public function test_the_leaver_no_longer_sees_who_bought(): void
+    {
+        [$owner, $role, $admin] = $this->team('admin');
+        $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'user_id' => $admin->id, 'tickets_enabled' => true]);
+        $sale = $this->createSale($event, $role, ['status' => 'paid', 'name' => 'Bea Buyer', 'email' => 'bea@people.dev'], $this->createTicket($event));
+        $waiting = TicketWaitlist::create(['event_id' => $event->id, 'event_date' => $sale->event_date, 'name' => 'Wes Waiting', 'email' => 'wes@people.dev', 'subdomain' => $role->subdomain, 'status' => 'waiting']);
+        // A schedule of their own, so that every page opens; an event made there, and one with no schedule at all.
+        $own = $this->createRole($admin, 'venue');
+        $mine = $this->createEvent($own, ['creator_role_id' => $own->id, 'user_id' => $admin->id]);
+        $loose = $this->createEvent($own, ['user_id' => $admin->id]);
+        DB::table('event_role')->where('event_id', $loose->id)->delete();
+        $lists = fn (User $user) => [
+            Event::managedBy($user->fresh())->orderBy('id')->pluck('id')->all(),
+            Event::scannableBy($user->fresh())->orderBy('id')->pluck('id')->all(),
+        ];
+        $this->assertSame(array_fill(0, 2, [$event->id, $mine->id, $loose->id]), $lists($admin), 'on the team');
+
+        $this->actingAs($owner)->delete(route('role.remove_member', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($admin->id)]));
+
+        $this->assertSame(array_fill(0, 2, [$mine->id, $loose->id]), $lists($admin));
+        $this->assertSame(array_fill(0, 2, [$event->id]), $lists($owner));
+        foreach ([route('sales') => 'Bea Buyer', route('sales.export') => 'Bea Buyer', route('waitlist.index') => 'Wes Waiting'] as $url => $name) {
+            $read = function (User $user) use ($url): string {
+                app()->forgetInstance('userRoles'); // one app serves every request of a test
+                $page = $this->actingAs($user->fresh())->get($url)->assertOk();
+
+                return $page->baseResponse instanceof StreamedResponse ? $page->streamedContent() : $page->getContent();
+            };
+            $this->assertStringContainsString($name, $read($owner), $url);
+            $this->assertStringNotContainsString($name, $read($admin), $url);
+        }
+        $this->actingAs($admin->fresh())->postJson(route('waitlist.remove', ['id' => UrlUtils::encodeId($waiting->id)]))->assertNotFound();
+        $this->assertModelExists($waiting);
     }
 
     public function test_being_made_a_viewer_ends_the_same_rights(): void
