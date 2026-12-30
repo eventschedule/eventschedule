@@ -9,7 +9,6 @@ use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
 use App\Services\Admin\AuditService;
 use App\Services\Admin\UsageTrackingService;
-use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
 use App\Services\Promotions\MetaAdsService;
 use App\Utils\MoneyUtils;
@@ -388,25 +387,24 @@ class InstallmentService
             );
         });
 
-        // After the commit, never inside: a deadlock on the counter's row, which every payment on
-        // the install shares, would take this payment with it. PaymentDeadlockTest holds it.
-        if ($outcome === 'settled') {
-            UsageTrackingService::track(UsageTrackingService::STRIPE_PAYMENT);
-        }
+        $sale = $saleBecamePaid ? $plan->fresh()?->sale : null;
+        $legs = $sale ? array_filter($paidLegs, fn (Sale $leg) => $leg->status === 'paid') : [];
 
-        // Outside the transaction on purpose: this is the one part of the capture that talks to
-        // Stripe, and the plan row was locked in there. A replayed webhook returns early inside it
-        // without an API call; a dead plan is skipped outright, since nothing will ever charge it
-        // again and the card would only be described to nobody.
-        if ($paymentIntentObject && $outcome !== 'dead_plan') {
-            $this->captureCardDisplay($plan->fresh(), $describedMethod);
-        }
-
-        if ($saleBecamePaid) {
-            $this->onSaleBecamePaid($plan->fresh(), $paidLegs);
-        }
-
-        $this->announce($plan, $installment, $outcome, $paidAmount, $reference);
+        // The buyer's mail, when this payment is what made the sale paid, then these in this order.
+        app(PaidSaleNews::class)->tell($sale, ...[
+            ...array_map(fn (Sale $leg) => fn () => $this->bookRevenue($leg), $legs),
+            ...array_map(fn (Sale $leg) => fn () => $this->announcePaidLeg($leg), $legs),
+            // After the commit, never inside: a deadlock on the counter's row, which every payment on
+            // the install shares, would take this payment with it. PaymentDeadlockTest holds it.
+            fn () => $outcome === 'settled' ? UsageTrackingService::track(UsageTrackingService::STRIPE_PAYMENT) : null,
+            // Outside the transaction on purpose: this is the one part of the capture that talks to
+            // Stripe, and the plan row was locked in there. A replayed webhook returns early inside it
+            // without an API call; a dead plan is skipped outright, since nothing will ever charge it
+            // again and the card would only be described to nobody.
+            fn () => $paymentIntentObject && $outcome !== 'dead_plan' ? $this->captureCardDisplay($plan->fresh(), $describedMethod) : null,
+            fn () => $this->announce($plan, $installment, $outcome, $paidAmount, $reference),
+            ...array_map(fn (Sale $leg) => fn () => app()->make(MetaAdsService::class)->sendSaleConversion($leg, $leg->legTotalPayment()), $legs),
+        ]);
 
         return $outcome;
     }
@@ -591,45 +589,27 @@ class InstallmentService
     }
 
     /**
-     * Everything the ordinary paid-sale path does, which the installment branch used to skip
-     * because it `break`s before the webhook's own sale block: analytics revenue, the `sale.paid`
-     * webhook (silently broken for existing Pro subscribers otherwise) and the buyer's emails.
+     * What the first payment of a plan earns its event, once: the installment branch used to skip it,
+     * because it `break`s before the webhook's own sale block. The buyer's mail, the `sale.paid` webhook
+     * and the conversion report to Meta belong to that same block and are told by settle() beside this.
      */
-    private function onSaleBecamePaid(?SaleInstallmentPlan $plan, array $legs): void
+    private function bookRevenue(Sale $leg): void
     {
-        $sale = $plan?->sale;
+        AnalyticsEventsDaily::incrementSale($leg->event_id, $leg->legTotalPayment());
 
-        if (! $sale) {
-            return;
+        $legPromo = $leg->legTotalDiscount();
+        if ($legPromo > 0) {
+            AnalyticsEventsDaily::incrementPromoSale($leg->event_id, $legPromo);
         }
+    }
 
-        foreach ($legs as $leg) {
-            if ($leg->status !== 'paid') {
-                continue;
-            }
+    private function announcePaidLeg(Sale $leg): void
+    {
+        WebhookService::dispatch('sale.paid', $leg);
 
-            $legTotal = $leg->legTotalPayment();
-
-            AnalyticsEventsDaily::incrementSale($leg->event_id, $legTotal);
-
-            $legPromo = $leg->legTotalDiscount();
-            if ($legPromo > 0) {
-                AnalyticsEventsDaily::incrementPromoSale($leg->event_id, $legPromo);
-            }
-
-            // The ordinary paid path reports this from StripeController; the installment branch
-            // breaks out before that block, so without this an event running a boost campaign
-            // recorded no conversion at all for a payment-plan purchase and Meta optimised against
-            // a sale it never saw. Same leg total the analytics credit above uses.
-            app()->make(MetaAdsService::class)->sendSaleConversion($leg, $legTotal);
-
-            WebhookService::dispatch('sale.paid', $leg);
-            foreach ($leg->guestSales()->get() as $guestSale) {
-                WebhookService::dispatch('sale.paid', $guestSale);
-            }
+        foreach ($leg->guestSales()->get() as $guestSale) {
+            WebhookService::dispatch('sale.paid', $guestSale);
         }
-
-        (new EmailService)->sendSaleConfirmationEmails($sale);
     }
 
     /**

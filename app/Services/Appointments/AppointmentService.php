@@ -619,8 +619,18 @@ class AppointmentService
             // replaced: unreachable by a later delete, and blocking that time on the owner's real calendar
             // forever. Every provider's updateEvent() falls back to createEvent() when no external id is
             // recorded (Google, Microsoft and CalDAV all do), so a first confirmation is unaffected.
-            (new EventCalendarSync($event))->dispatchCalendarSync('update');
-            (new EmailService)->sendAppointmentConfirmationEmails($sale);
+            $calendars = new EventCalendarSync($event);
+            $steps = [
+                fn () => app(EmailService::class)->sendAppointmentConfirmationEmails($sale),
+                fn () => $calendars->dispatchCalendarSync('update'),
+            ];
+
+            // The mail first: the calendars are asked here and now, each of them another company's server,
+            // and with confirmed_at taken a mail that is not queued now is never sent. Only a Teams meeting
+            // comes before it, because the mail carries its address.
+            foreach ($calendars->makesTheMeetingLink() ? array_reverse($steps) : $steps as $step) {
+                rescue($step);
+            }
         });
     }
 

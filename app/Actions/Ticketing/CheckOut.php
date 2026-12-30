@@ -87,13 +87,16 @@ final class CheckOut
 
         // Dispatch sale.created webhook (outside transaction). One delivery per row, across every
         // leg of the order - a subscriber told only about the anchoring leg never learns the other
-        // events were bought at all.
-        foreach ($sale->orderLegs() as $leg) {
-            WebhookService::dispatch('sale.created', $leg);
-            foreach ($leg->guestSales()->get() as $gs) {
-                WebhookService::dispatch('sale.created', $gs);
+        // events were bought at all. One that fails keeps nobody from their tickets: a free order is
+        // settled below, and only that sends them.
+        rescue(function () use ($sale) {
+            foreach ($sale->orderLegs() as $leg) {
+                WebhookService::dispatch('sale.created', $leg);
+                foreach ($leg->guestSales()->get() as $gs) {
+                    WebhookService::dispatch('sale.created', $gs);
+                }
             }
-        }
+        });
 
         if ($input->recordOnly) {
             // Marked paid inside the order when there was nothing to pay (recordFreeLeg()), so the

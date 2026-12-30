@@ -197,7 +197,7 @@ class AppointmentController extends Controller
         }
 
         AuditService::log(AuditService::SALE_CHECKOUT, $sale->user_id, 'Sale', $sale->id, null, null, 'appointment:event_id:'.$sale->event_id);
-        WebhookService::dispatch('sale.created', $sale);
+        rescue(fn () => WebhookService::dispatch('sale.created', $sale)); // the mail comes next, whatever this does
 
         return $this->answerNextStep($this->flow()->next($type, $role, $sale));
     }

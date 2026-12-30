@@ -63,12 +63,13 @@ final class SettleGiftCard
         });
 
         if ($issued) {
+            // The change was made to the locked copy. The mail first: a door that asks again is told the
+            // card is issued, so what is not sent now is never sent.
+            $this->mail->sendGiftCardEmails($input->giftCard->refresh());
+
             if ($input->usageMetric) {
                 UsageTrackingService::track($input->usageMetric);
             }
-
-            // The change was made to the locked copy.
-            $this->mail->sendGiftCardEmails($input->giftCard->refresh());
         }
 
         return $issued;

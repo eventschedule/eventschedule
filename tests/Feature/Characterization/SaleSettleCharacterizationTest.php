@@ -179,15 +179,16 @@ class SaleSettleCharacterizationTest extends TestCase
         $this->assertSame('paid', $this->settle($sale, 'ref-1', 100.0, UsageTrackingService::STRIPE_PAYMENT));
 
         // Level 1 is RefreshDatabase's own transaction, so @2 is inside settle()'s and @1 after it.
+        // The buyer's mail is the first thing told (PaidSaleNews), and Meta, another server, the last.
         $this->assertSame([
             'lock the sale@2',
             'write the sale@2',
             'audit@2',
             'revenue@2',
-            'conversion '.$sale->id.' 100@1',
-            'usage '.UsageTrackingService::STRIPE_PAYMENT.'@1',
-            'webhooks@1',
             'usage '.UsageTrackingService::EMAIL_TICKET.'@1',
+            'webhooks@1',
+            'usage '.UsageTrackingService::STRIPE_PAYMENT.'@1',
+            'conversion '.$sale->id.' 100@1',
         ], $this->trace);
         $this->assertSame([], $this->logged);
         $this->assertSame([$sale->id], $this->webhooks());
@@ -228,7 +229,7 @@ class SaleSettleCharacterizationTest extends TestCase
 
         $this->assertSame([
             'lock the sale@2', 'write the sale@2', 'audit@2', 'revenue@2',
-            'conversion '.$sale->id.' 100@1', 'webhooks@1', 'usage '.UsageTrackingService::EMAIL_TICKET.'@1',
+            'usage '.UsageTrackingService::EMAIL_TICKET.'@1', 'webhooks@1', 'conversion '.$sale->id.' 100@1',
         ], $this->trace);
         $this->assertNull($sale->transaction_reference);
         $this->assertSame(100.0, (float) $sale->payment_amount);

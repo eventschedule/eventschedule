@@ -271,7 +271,8 @@ class ApiAppointmentController extends Controller
         }
 
         AuditService::log(AuditService::SALE_CHECKOUT, auth()->id(), 'Sale', $sale->id, null, null, 'appointment_api:event_id:'.$sale->event_id);
-        WebhookService::dispatch('sale.created', $sale);
+        // A webhook that fails keeps nobody from the mail about their booking, which comes next.
+        rescue(fn () => WebhookService::dispatch('sale.created', $sale));
 
         $mail = app(EmailService::class);
         // The same test the guest mails apply (a reserved test address is never mailed).

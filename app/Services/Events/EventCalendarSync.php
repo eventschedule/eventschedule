@@ -122,6 +122,17 @@ final class EventCalendarSync
     }
 
     /**
+     * Whether sending the event out is what gives it its online address: an owner whose schedule makes a
+     * Teams meeting of an event with no venue and no link (MicrosoftCalendarService::createEvent()).
+     */
+    public function makesTheMeetingLink(): bool
+    {
+        return empty($this->event->event_url) && ! $this->event->venue
+            && $this->event->roles->contains(fn (Role $role) => $role->microsoft_create_teams_meetings
+                && (new ScheduleCalendars($role))->syncsToMicrosoft() && $role->user?->microsoft_token);
+    }
+
+    /**
      * Why "Sync Now" will not copy this event to a calendar, or null when it may. A save pushes
      * only a published event that is not cancelled (SaveEvent), and the button
      * follows the same rule: a draft or internal event is not for guests, and cancelling took it

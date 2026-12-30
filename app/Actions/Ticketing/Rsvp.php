@@ -8,11 +8,11 @@ use App\Models\Event;
 use App\Models\Sale;
 use App\Queries\Events\EventStock;
 use App\Services\Admin\AuditService;
-use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
 use App\Services\Ticketing\AudienceOptIn;
 use App\Services\Ticketing\CheckOutRefusal;
 use App\Services\Ticketing\CheckOutRefused;
+use App\Services\Ticketing\PaidSaleNews;
 use App\Services\Ticketing\SaleDate;
 use App\Services\Ticketing\SaleIdentity;
 use Illuminate\Database\QueryException;
@@ -49,10 +49,18 @@ final class Rsvp
 
         AuditService::log(AuditService::SALE_CHECKOUT, $sale->user_id, 'Sale', $sale->id, null, null, 'rsvp:event_id:'.$event->id);
 
-        // Record RSVP sale in analytics (0 revenue)
-        AnalyticsEventsDaily::incrementSale($event->id, 0);
+        app(PaidSaleNews::class)->tell(
+            $sale,
+            // Record RSVP sale in analytics (0 revenue)
+            fn () => AnalyticsEventsDaily::incrementSale($event->id, 0),
+            fn () => $this->announce($sale),
+        );
 
-        // Dispatch webhooks
+        return $sale;
+    }
+
+    private function announce(Sale $sale): void
+    {
         WebhookService::dispatch('sale.created', $sale);
         WebhookService::dispatch('sale.paid', $sale);
         if ($sale->group_id && $sale->isPrimarySale()) {
@@ -61,10 +69,6 @@ final class Rsvp
                 WebhookService::dispatch('sale.paid', $gs);
             }
         }
-
-        (new EmailService)->sendSaleConfirmationEmails($sale);
-
-        return $sale;
     }
 
     /** The registration's rows, inside the transaction. Returns the primary sale. */

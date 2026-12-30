@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\AnalyticsEventsDaily;
 use App\Models\Sale;
 use App\Services\Admin\AuditService;
-use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
+use App\Services\Ticketing\PaidSaleNews;
 use App\Services\Ticketing\SaleRefundService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -87,9 +87,7 @@ class AdminSaleController extends Controller
         // neither of which happened before, leaving an approved sale invisible to both. Guarded on
         // $approved so a losing double-submit sends nothing.
         $sale->refresh();
-        $this->announcePaid($sale);
-
-        (new EmailService)->sendSaleConfirmationEmails($sale);
+        app(PaidSaleNews::class)->tell($sale, fn () => $this->announcePaid($sale));
 
         AuditService::log(AuditService::ADMIN_UPDATE, auth()->id(), 'Sale', $sale->id, null, null, 'Approved amount_mismatch sale');
 

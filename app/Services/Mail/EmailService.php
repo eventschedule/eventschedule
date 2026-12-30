@@ -28,6 +28,7 @@ use App\Services\Appointments\AppointmentService;
 use App\Services\Messaging\OneSignalService;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleMailServer;
+use App\Support\LostTransaction;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
@@ -140,7 +141,7 @@ class EmailService
             }
 
             return true;
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Failed to send ticket email: '.$e->getMessage(), [
                 'sale_id' => $sale->id,
                 'error' => $e->getMessage(),
@@ -427,31 +428,28 @@ class EmailService
                 return;
             }
 
+            // A group is one leg's tickets, so every row is this event's.
+            $tickets = $event->individual_tickets && $sale->group_id && $sale->isPrimarySale()
+                ? Sale::where('group_id', $sale->id)->get()->each->setRelation('event', $event)
+                : collect([$sale]);
+
+            // The mail before the push: with no queue of its own an install sends each here and now, and
+            // the push asks OneSignal's server.
+            $role = $event->getRoleWithEmailSettings();
+            foreach ($role ? $tickets : [] as $ticketSale) {
+                $this->sendTicketEmail($ticketSale, $role);
+            }
+
             // Push is an independent channel: send buyer confirmation push(es)
             // even when no email transport is configured. Resolve any associated
             // role for the Pro-gate and notification branding.
-            $pushRole = $event->getRoleWithEmailSettings() ?: $event->roles->first();
-            if ($event->individual_tickets && $sale->group_id && $sale->isPrimarySale()) {
-                foreach (Sale::where('group_id', $sale->id)->get() as $groupSale) {
-                    $this->pushTicketConfirmation($groupSale, $event, $pushRole);
-                }
-            } else {
-                $this->pushTicketConfirmation($sale, $event, $pushRole);
+            $pushRole = $role ?: $event->roles->first();
+            foreach ($tickets as $ticketSale) {
+                $this->pushTicketConfirmation($ticketSale, $event, $pushRole);
             }
 
-            $role = $event->getRoleWithEmailSettings();
             if (! $role) {
                 return;
-            }
-
-            if ($event->individual_tickets && $sale->group_id && $sale->isPrimarySale()) {
-                // A group is one leg's tickets, so every row is this event's.
-                $groupedSales = Sale::where('group_id', $sale->id)->get()->each->setRelation('event', $event);
-                foreach ($groupedSales as $groupSale) {
-                    $this->sendTicketEmail($groupSale, $role);
-                }
-            } else {
-                $this->sendTicketEmail($sale, $role);
             }
 
             // Is this the event's first paid sale? Counted excluding this one, and excluding the
@@ -470,7 +468,9 @@ class EmailService
                 ->exists();
 
             $this->sendNewSaleNotification($sale, $event, $role, $isFirstSale);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            LostTransaction::rethrow($e);
+            // Whatever it was, the other events of the order still get their tickets.
             Log::error('Failed to send sale confirmation emails: '.$e->getMessage(), [
                 'sale_id' => $sale->id,
                 'event_id' => $sale->event_id,

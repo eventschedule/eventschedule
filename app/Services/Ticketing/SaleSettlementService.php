@@ -5,7 +5,6 @@ namespace App\Services\Ticketing;
 use App\Models\Sale;
 use App\Services\Admin\AuditService;
 use App\Services\Admin\UsageTrackingService;
-use App\Services\Mail\EmailService;
 use App\Services\Promotions\MetaAdsService;
 use App\Traits\HandlesSaleStatusActions;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +28,7 @@ use Illuminate\Support\Facades\Log;
  *    owner to look at rather than quietly counting as settled;
  *  - read the legs BEFORE the save, because the paid cascade rewrites their statuses;
  *  - fire emails and webhooks AFTER the transaction commits, so nothing is announced that a
- *    rollback then unmakes.
+ *    rollback then unmakes, and the buyer's mail before all the rest.
  */
 class SaleSettlementService
 {
@@ -247,7 +246,7 @@ class SaleSettlementService
     }
 
     /**
-     * Tell everybody a sale has been paid for.
+     * Tell everybody a sale has been paid for: the buyer first (PaidSaleNews).
      *
      * @param  list<array{0: Sale, 1: float}>  $conversions
      */
@@ -270,16 +269,12 @@ class SaleSettlementService
         // seats. Neither belongs anywhere near a transaction that owns money.
         $sale->refresh();
 
-        foreach ($conversions as [$leg, $amount]) {
-            app()->make(MetaAdsService::class)->sendSaleConversion($leg, $amount);
-        }
-
-        if ($usageMetric) {
-            UsageTrackingService::track($usageMetric);
-        }
-
-        $this->dispatchSaleWebhookAcrossOrder('sale.paid', $sale);
-
-        (new EmailService)->sendSaleConfirmationEmails($sale);
+        app(PaidSaleNews::class)->tell(
+            $sale,
+            fn () => $this->dispatchSaleWebhookAcrossOrder('sale.paid', $sale),
+            fn () => $usageMetric ? UsageTrackingService::track($usageMetric) : null,
+            // Last, and for the same reason: half a minute for each event of the order.
+            ...array_map(fn (array $conversion) => fn () => app()->make(MetaAdsService::class)->sendSaleConversion(...$conversion), $conversions),
+        );
     }
 }
