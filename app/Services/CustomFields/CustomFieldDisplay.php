@@ -140,6 +140,30 @@ class CustomFieldDisplay
     }
 
     /**
+     * The event's answers to $role's own fields, for a text the schedule writes from them. An event
+     * with no schedule on record belongs to the one it was first put on, as
+     * EventRights::owningScheduleId() reads it.
+     *
+     * @return array<string, mixed>
+     */
+    public static function answersTo(?Event $event, ?Role $role): array
+    {
+        $answers = (array) $event?->custom_field_values;
+
+        if ($answers === [] || ! $role || ! self::customFieldValuesBelongTo($event, $role, unknownCounts: true)) {
+            return [];
+        }
+
+        if (($event->custom_field_values_role_id ?? $event->creator_role_id) === null && $event->exists) {
+            $first = $event->loadMissing('roles')->roles->sortBy('pivot.id')->first();
+
+            return ! $first || (int) $first->id === (int) $role->id ? $answers : [];
+        }
+
+        return $answers;
+    }
+
+    /**
      * The custom field values a guest viewing $role's calendar may filter and search by: only
      * values keyed by $role's own fields (customFieldValuesBelongTo()), minus the private ones,
      * and nothing unless $role is Pro, the tier custom fields belong to.

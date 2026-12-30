@@ -2259,30 +2259,12 @@ abstract class AbstractEventDesign
                 '{original_price}' => $event->original_price,
             ];
 
-            // Add custom field replacements using stable indices
-            $customFieldValues = $event->custom_field_values ?? [];
-            $roleCustomFields = $this->role->event_custom_fields ?? [];
+            // The caption's own custom fields: this schedule's answers, and never a private one.
             for ($i = 1; $i <= 10; $i++) {
                 $replacements['{custom_'.$i.'}'] = '';
             }
-            $fallbackIndex = 1;
-            foreach ($roleCustomFields as $fieldKey => $fieldConfig) {
-                $index = $fieldConfig['index'] ?? $fallbackIndex;
-                $fallbackIndex++;
-                // A private answer is the owner's alone: it is not written into an address, a text or a
-                // graphic that other people are shown. Its token stays empty.
-                if (! empty($fieldConfig['private'])) {
-                    continue;
-                }
-
-                if ($index >= 1 && $index <= 10) {
-                    $value = $customFieldValues[$fieldKey] ?? '';
-                    if (($fieldConfig['type'] ?? '') === 'switch') {
-                        $isOn = $value === '1' || $value === 1 || $value === true;
-                        $value = trans($isOn ? 'messages.yes' : 'messages.no', [], $this->forceEnglish ? 'en' : null);
-                    }
-                    $replacements['{custom_'.$index.'}'] = $value;
-                }
+            foreach (EventTextGenerator::customFieldTokens($event, $this->role, $this->forceEnglish) as $index => $value) {
+                $replacements['{custom_'.$index.'}'] = $value;
             }
 
             $result = str_replace(array_keys($replacements), array_values($replacements), $template);

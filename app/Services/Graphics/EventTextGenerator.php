@@ -3,6 +3,7 @@
 namespace App\Services\Graphics;
 
 use App\Models\Role;
+use App\Services\CustomFields\CustomFieldDisplay;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleUrls;
 use App\View\Events\EventPrices;
@@ -266,13 +267,15 @@ class EventTextGenerator
      * What {custom_N} prints, keyed by N: the schedule's fields by their stored index (or their
      * order, for a field saved before indices existed), a switch as Yes/No, and never a private
      * field. The AI caption rewrite is handed the same list, so it sees no more than the caption.
+     * The answers are this schedule's own (CustomFieldDisplay::answersTo()): every
+     * schedule's first field has the same key, so another's answers would print under these names.
      *
      * @return array<int, mixed>
      */
     public static function customFieldTokens($event, $role, bool $forceEnglish = false): array
     {
         $tokens = [];
-        $customFieldValues = $event->custom_field_values ?? [];
+        $customFieldValues = CustomFieldDisplay::answersTo($event, $role);
         $roleCustomFields = $role->event_custom_fields ?? [];
         // Fill in values using stored index, or fallback to iteration order for backward compatibility
         $fallbackIndex = 1;

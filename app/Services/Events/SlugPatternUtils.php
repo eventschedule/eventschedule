@@ -5,6 +5,7 @@ namespace App\Services\Events;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\Ai\Translator;
+use App\Services\CustomFields\CustomFieldDisplay;
 use App\Utils\SlugUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
@@ -179,7 +180,7 @@ class SlugPatternUtils
         ]);
 
         // Add custom field replacements using stable indices
-        $customFieldValues = $event->custom_field_values ?? [];
+        $customFieldValues = CustomFieldDisplay::answersTo($event, $role);
         $roleCustomFields = $role->event_custom_fields ?? [];
         // Initialize all custom fields to empty
         for ($i = 1; $i <= 10; $i++) {
