@@ -60,7 +60,7 @@ return [
     'App\\Http\\Controllers\\EventAiController::generateFlyer' => 114,
     'App\\Http\\Controllers\\EventController::store' => 68,
     'App\\Http\\Controllers\\EventController::update' => 90,
-    'App\\Http\\Controllers\\EventFanContentController::downloadPhotos' => 65,
+    'App\\Http\\Controllers\\EventFanContentController::downloadPhotos' => 64,
     'App\\Http\\Controllers\\EventFanContentController::photoGallery' => 110,
     'App\\Http\\Controllers\\EventImportController::import' => 88,
     'App\\Http\\Controllers\\EventImportController::parseEventParts' => 99,

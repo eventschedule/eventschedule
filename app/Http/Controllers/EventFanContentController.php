@@ -458,7 +458,8 @@ class EventFanContentController extends Controller
 
         // Romanized so a non-Latin event name does not download as "photos--2026-08-07.zip".
         $zipFilename = 'photos-'.SlugUtils::slugOrRomanize($event->name, 'event').'-'.now()->format('Y-m-d').'.zip';
-        $zipPath = storage_path('app/temp/'.$zipFilename);
+        // A file of this download's own: two events can have one name, and be somebody else's.
+        $zipPath = storage_path('app/temp/photos_'.Str::random(32).'.zip');
 
         if (! is_dir(storage_path('app/temp'))) {
             mkdir(storage_path('app/temp'), 0755, true);
@@ -485,8 +486,6 @@ class EventFanContentController extends Controller
                 }
             } catch (\Exception $e) {
                 report($e);
-
-                continue;
             }
         }
 
