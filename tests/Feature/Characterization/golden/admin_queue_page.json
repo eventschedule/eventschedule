@@ -309,6 +309,15 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "app-queue-owed-mail",
+                        "expression": "*/5 * * * *",
+                        "interval": 300,
+                        "row": null,
+                        "state": "not_yet_run",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "app-release-tickets",
                         "expression": "0 * * * *",
                         "interval": 3600,
@@ -1171,6 +1180,15 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "app-queue-owed-mail",
+                        "expression": "*/5 * * * *",
+                        "interval": 300,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "app-release-tickets",
                         "expression": "0 * * * *",
                         "interval": 3600,
@@ -1980,6 +1998,15 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "app-queue-owed-mail",
+                        "expression": "*/5 * * * *",
+                        "interval": 300,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "app-release-tickets",
                         "expression": "0 * * * *",
                         "interval": 3600,
@@ -2768,6 +2795,15 @@
                         },
                         "state": "failed",
                         "lastSeenAt": "2026-12-02 14:00:00"
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-queue-owed-mail",
+                        "expression": "*/5 * * * *",
+                        "interval": 300,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
                     },
                     {
                         "@object": "stdClass",

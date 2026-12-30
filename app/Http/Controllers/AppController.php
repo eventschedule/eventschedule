@@ -177,6 +177,14 @@ class AppController extends Controller
         if (! Cache::has('td_5min')) {
             Cache::put('td_5min', true, now()->addMinutes(5));
 
+            // The buyer's mail of a paid sale whose process was stopped before it was queued. First,
+            // because somebody who has paid is waiting. Keep in sync with routes/console.php.
+            try {
+                \Artisan::call('app:queue-owed-mail');
+            } catch (\Throwable $e) {
+                $this->commandFailed('app:queue-owed-mail', $e);
+            }
+
             if (config('app.hosted')) {
                 try {
                     \Artisan::call('app:sync-domain-statuses');

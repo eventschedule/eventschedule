@@ -59,6 +59,15 @@ Schedule::call(function () {
     Artisan::call('app:retry-failed-jobs');
 })->everyFiveMinutes()->name('retry-failed-jobs')->withoutOverlapping(10)->appendOutputTo(storage_path('logs/scheduler.log'));
 
+// The buyer's mail of a paid sale whose process was stopped before it was queued
+// (App\Actions\Ticketing\QueueOwedMail): one read of an index when nobody is waiting. Ungated, on
+// both rails; the mark on the sale, not this lock, is what keeps the two rails and a settlement
+// from mailing anybody twice. It starts no sale after 120 seconds. Keep in sync with
+// AppController::translateData().
+Schedule::call(function () {
+    Artisan::call('app:queue-owed-mail');
+})->everyFiveMinutes()->name('app-queue-owed-mail')->withoutOverlapping(10)->appendOutputTo(storage_path('logs/scheduler.log'));
+
 Schedule::call(function () {
     Artisan::call('app:release-tickets');
 })->hourly()->name('app-release-tickets')->withoutOverlapping(30)->appendOutputTo(storage_path('logs/scheduler.log'));
