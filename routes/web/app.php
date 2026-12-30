@@ -152,7 +152,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::get('/new/{type}', [RoleController::class, 'create'])->name('new')->where('type', 'talent|venue|curator');
     Route::post('/validate_address', [RoleController::class, 'validateAddress'])->name('validate_address')->middleware('throttle:25,1440');
     Route::post('/store', [RoleController::class, 'store'])->name('role.store');
-    Route::get('/search-roles', [RoleSearchController::class, 'search'])->name('role.search');
+    Route::get('/search-roles', [RoleSearchController::class, 'search'])->name('role.search')->middleware('throttle:30,1,role_search');
     Route::get('/search-subdomains', [RoleSearchController::class, 'searchSubdomains'])->name('role.search-subdomains');
     Route::get('/search-events/{subdomain}', [RoleSearchController::class, 'searchEvents'])->name('role.search_events');
     Route::get('/admin-edit-event/{hash}', [EventController::class, 'editAdmin'])->name('event.edit_admin');
