@@ -60,11 +60,7 @@ class RoleObserver
         if ($model->phone) {
             $model->phone = PhoneUtils::normalize($model->phone);
         }
-        if ($model->country_code) {
-            // Normalize to lowercase ISO 3166-1 alpha-2 (e.g. "ISR" -> "il"). The country
-            // picker (intl-tel-input) only accepts alpha-2, so alpha-3 values throw.
-            $model->country_code = CountryUtils::normalizeCountryCode($model->country_code);
-        }
+        self::normalizeCountry($model);
 
         // roles.website is a varchar(255) under a strict connection, so an over-long value is
         // a QueryException (MySQL 1406), not a truncation - pasting a 390-character Facebook
@@ -155,20 +151,7 @@ class RoleObserver
      */
     private function geocode(Role $model): void
     {
-        // geo_address is the address the stored geocode belongs to: the one Google last
-        // resolved, or the one it last said it could not find. Recording the misses is what
-        // makes this converge. It used to be written only on a hit, so a schedule whose
-        // address Google cannot resolve was sent back to the (billed) Geocoding API on every
-        // save for ever - and `saving` fires before Eloquent's dirty check, so a sync cursor
-        // or a no-op save paid for it too.
-        //
-        // Skipped on a narrowed hydrate: with the address columns absent the composed address
-        // reads as empty (which would wipe the stored geocode) or as partial (which would
-        // geocode the wrong place and store it), and with geo_lat absent a resolved schedule
-        // reads as one Google could not place (which would ask again on every save).
-        $address = self::columnsLoaded($model, [...Role::ADDRESS_PARTS, 'country_code', 'geo_address', 'geo_lat'])
-            ? (new ScheduleAddress($model))->fullAddressRaw()
-            : null;
+        $address = self::addressOf($model);
 
         if ($address === '' && $model->geo_address) {
             $model->geo_address = null;
@@ -180,42 +163,88 @@ class RoleObserver
             self::forgetMapImages($model);
         }
 
-        if (config('services.google.backend') && $address) {
-            $watermark = self::geocodeWatermark($address);
+        if ($address && self::asksGoogle($model, $address)) {
+            $geocode = GeocodingService::lookup($address);
 
-            // Asked when the address is not the one the stored result belongs to - and again
-            // for one Google could not place, so that an address it learns later resolves
-            // without anyone having to retype it. GeocodingService answers that second kind
-            // from its cache for 30 days, so it costs one request a month per address, not
-            // one per save.
-            if ($watermark !== $model->geo_address || blank($model->geo_lat)) {
-                $geocode = GeocodingService::lookup($address);
+            if (GeocodingService::isResolved($geocode) || GeocodingService::isDefinitiveMiss($geocode)) {
+                // All five together, on a miss as well: coordinates left over from the
+                // previous address would otherwise be published as this one's - on the
+                // map, in the JSON-LD, on a wallet pass and in an ad's geo-targeting.
+                $model->geo_address = self::geocodeWatermark($address);
+                $model->geo_lat = $geocode['lat']; // @phpstan-ignore assign.propertyType (a decimal column, which takes a float)
+                $model->geo_lon = $geocode['lng']; // @phpstan-ignore assign.propertyType (a decimal column, which takes a float)
+                // Both are varchar(255) on a strict connection. A formatted address can
+                // be clamped; a place ID cannot - Google sets no maximum length on one,
+                // and a truncated ID is an invalid one - so an over-long ID is dropped
+                // and the guest map falls back to the address.
+                $model->formatted_address = TextUtils::clamp($geocode['formatted_address'], 255);
+                $model->google_place_id = mb_strlen((string) $geocode['place_id']) <= 255
+                    ? $geocode['place_id']
+                    : null;
 
-                if (GeocodingService::isResolved($geocode) || GeocodingService::isDefinitiveMiss($geocode)) {
-                    // All five together, on a miss as well: coordinates left over from the
-                    // previous address would otherwise be published as this one's - on the
-                    // map, in the JSON-LD, on a wallet pass and in an ad's geo-targeting.
-                    $model->geo_address = $watermark;
-                    $model->geo_lat = $geocode['lat']; // @phpstan-ignore assign.propertyType (a decimal column, which takes a float)
-                    $model->geo_lon = $geocode['lng']; // @phpstan-ignore assign.propertyType (a decimal column, which takes a float)
-                    // Both are varchar(255) on a strict connection. A formatted address can
-                    // be clamped; a place ID cannot - Google sets no maximum length on one,
-                    // and a truncated ID is an invalid one - so an over-long ID is dropped
-                    // and the guest map falls back to the address.
-                    $model->formatted_address = TextUtils::clamp($geocode['formatted_address'], 255);
-                    $model->google_place_id = mb_strlen((string) $geocode['place_id']) <= 255
-                        ? $geocode['place_id']
-                        : null;
-
-                    if ($model->isDirty(['geo_lat', 'geo_lon'])) {
-                        self::forgetMapImages($model);
-                    }
+                if ($model->isDirty(['geo_lat', 'geo_lon'])) {
+                    self::forgetMapImages($model);
                 }
-                // Anything else is a failure of the request, not a verdict on the address, so
-                // the row is left as it was and the next save asks again (GeocodingService
-                // holds the failure for a few minutes, which is what bounds that).
             }
+            // Anything else is a failure of the request, not a verdict on the address, so
+            // the row is left as it was and the next save asks again (GeocodingService
+            // holds the failure for a few minutes, which is what bounds that).
         }
+    }
+
+    /**
+     * Ask Google now about the address this schedule is about to be saved with, for a save that runs
+     * inside a transaction: the hook above then has its answer, and does not hold the row locked for
+     * as long as Google takes (up to ten seconds).
+     */
+    public static function geocodeAhead(Role $model): void
+    {
+        $model = clone $model;
+        self::normalizeCountry($model);
+        $address = self::addressOf($model);
+
+        if ($address && self::asksGoogle($model, $address)) {
+            GeocodingService::lookupAhead($address);
+        }
+    }
+
+    private static function normalizeCountry(Role $model): void
+    {
+        if ($model->country_code) {
+            // Normalize to lowercase ISO 3166-1 alpha-2 (e.g. "ISR" -> "il"). The country
+            // picker (intl-tel-input) only accepts alpha-2, so alpha-3 values throw.
+            $model->country_code = CountryUtils::normalizeCountryCode($model->country_code);
+        }
+    }
+
+    /** The composed address, '' for a schedule with none, or null for one this instance cannot see whole. */
+    private static function addressOf(Role $model): ?string
+    {
+        // geo_address is the address the stored geocode belongs to: the one Google last
+        // resolved, or the one it last said it could not find. Recording the misses is what
+        // makes this converge. It used to be written only on a hit, so a schedule whose
+        // address Google cannot resolve was sent back to the (billed) Geocoding API on every
+        // save for ever - and `saving` fires before Eloquent's dirty check, so a sync cursor
+        // or a no-op save paid for it too.
+        //
+        // Skipped on a narrowed hydrate: with the address columns absent the composed address
+        // reads as empty (which would wipe the stored geocode) or as partial (which would
+        // geocode the wrong place and store it), and with geo_lat absent a resolved schedule
+        // reads as one Google could not place (which would ask again on every save).
+        return self::columnsLoaded($model, [...Role::ADDRESS_PARTS, 'country_code', 'geo_address', 'geo_lat'])
+            ? (new ScheduleAddress($model))->fullAddressRaw()
+            : null;
+    }
+
+    private static function asksGoogle(Role $model, string $address): bool
+    {
+        // Asked when the address is not the one the stored result belongs to - and again
+        // for one Google could not place, so that an address it learns later resolves
+        // without anyone having to retype it. GeocodingService answers that second kind
+        // from its cache for 30 days, so it costs one request a month per address, not
+        // one per save.
+        return config('services.google.backend')
+            && (self::geocodeWatermark($address) !== $model->geo_address || blank($model->geo_lat));
     }
 
     // When the translation TARGET changes, every stored `_en` value is now in the wrong
@@ -401,7 +430,7 @@ class RoleObserver
         }
 
         if ($model->wasChanged('translation_language_code') || self::startedOrStoppedTranslating($model)) {
-            RegenerateRoleTranslations::dispatch($model)->afterCommit();
+            AfterCommit::run(static fn () => RegenerateRoleTranslations::dispatch($model));
         }
 
         if ($model->wasChanged('language_code')) {
@@ -436,11 +465,18 @@ class RoleObserver
         // federatableQuery() filters is_deleted, so those pushes would be dropped anyway -
         // this is churn, not a leak - but re-queueing a deleted schedule is still wrong.
         if ($model->wasChanged(Role::FEDERATION_FIELDS) && ! $model->is_deleted) {
-            Event::whereIn('id', $model->events()->pluck('events.id'))
+            // Read first, so that a schedule with nothing on the network (most installs) locks none
+            // of its events: an UPDATE locks every row it looks at, and a sale locks an event and
+            // then this schedule.
+            $federated = Event::whereIn('id', $model->events()->pluck('events.id'))
                 ->where(function ($q) {
                     $q->whereNotNull('federated_at')->orWhereNotNull('federated_skipped_at');
                 })
-                ->update(['federated_at' => null, 'federated_skipped_at' => null]);
+                ->pluck('id');
+
+            if ($federated->isNotEmpty()) {
+                Event::whereIn('id', $federated)->update(['federated_at' => null, 'federated_skipped_at' => null]);
+            }
         }
     }
 
@@ -537,8 +573,8 @@ class RoleObserver
      * Queue the resized WebP derivatives of one of this schedule's images (a slot of
      * imageVariantSlots()), if it has one worth resizing.
      *
-     * afterCommit() for the same reason as EventObserver::queueImageVariants(): schedules are saved inside
-     * transactions (calendar sync, merges), and on the `sync` queue the job would otherwise do
+     * After the commit for the same reason as EventObserver::queueImageVariants(): schedules are saved inside
+     * transactions (their own form, calendar sync, merges), and on the `sync` queue the job would otherwise do
      * S3 reads and writes inside the open transaction. The job itself swallows every failure on
      * `sync`, so it cannot turn a successful save into a 500.
      */
@@ -551,6 +587,6 @@ class RoleObserver
             return;
         }
 
-        GenerateRoleImageVariants::dispatch($model->id, $raw, $slot)->afterCommit();
+        AfterCommit::run(static fn () => GenerateRoleImageVariants::dispatch($model->id, $raw, $slot));
     }
 }

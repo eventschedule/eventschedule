@@ -120,6 +120,18 @@ class GeocodingService
     }
 
     /**
+     * Ask about an address ahead of the transaction that will save it: whatever comes back, a failure
+     * included, is what lookup() answers in this process for the next minutes, so the saving hook
+     * neither waits for Google nor reads the shared cache while it holds the row.
+     */
+    public static function lookupAhead(string $address): void
+    {
+        if (config('services.google.backend')) {
+            Cache::store('array')->put(self::cacheKey($address), self::lookup($address), now()->addMinutes(self::TRANSIENT_TTL_MINUTES));
+        }
+    }
+
+    /**
      * This process now, the shared store once the caller's transaction has committed - see the
      * class docblock. DB::afterCommit() runs the callback at once when no transaction is open.
      */

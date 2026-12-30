@@ -19,18 +19,15 @@ final class SaveSubSchedules
 
     /**
      * @param  array<int|string, array<string, mixed>>  $rows  by the id of one the schedule has, or any other key for a new one; a row with no name is not one
+     * @param  array<string, string>|null  $translations  what translate() answered, for a caller that asked ahead of its transaction; null asks now
      * @param  bool  $removeOthers  that the list was on the page: absent is not empty, and a save that never showed it used to delete every sub-schedule
      */
-    public function handle(Role $role, array $rows, bool $removeOthers): void
+    public function handle(Role $role, array $rows, bool $removeOthers, ?array $translations = null): void
     {
         $existing = $role->groups()->get()->keyBy('id');
-        $rows = array_filter($rows, fn ($row) => ! empty($row['name']));
+        $translations ??= $this->translate($role, $rows);
+        $rows = $this->named($rows);
         $isNew = fn ($key, $row) => $existing->get($key)?->name !== $row['name'];
-
-        $translations = $this->names->translate($role, array_values(array_unique(array_column(
-            array_filter($rows, fn ($row, $key) => $isNew($key, $row) && empty($row['name_en']), ARRAY_FILTER_USE_BOTH),
-            'name'
-        ))));
 
         foreach ($rows as $key => $row) {
             $this->save->handle($role, new SubScheduleInput(
@@ -45,5 +42,31 @@ final class SaveSubSchedules
         if ($removeOthers) {
             $existing->diffKeys($rows)->each(fn (Group $group) => $group->delete());
         }
+    }
+
+    /**
+     * The new names in the schedule's second language, asked in one call.
+     *
+     * @param  array<int|string, array<string, mixed>>  $rows
+     * @return array<string, string> by name
+     */
+    public function translate(Role $role, array $rows): array
+    {
+        $rows = $this->named($rows);
+        $names = $rows ? $role->groups()->pluck('name', 'id') : collect();
+
+        return $this->names->translate($role, array_values(array_unique(array_column(
+            array_filter($rows, fn ($row, $key) => $names->get($key) !== $row['name'] && empty($row['name_en']), ARRAY_FILTER_USE_BOTH),
+            'name'
+        ))));
+    }
+
+    /**
+     * @param  array<int|string, array<string, mixed>>  $rows
+     * @return array<int|string, array<string, mixed>>
+     */
+    private function named(array $rows): array
+    {
+        return array_filter($rows, fn ($row) => ! empty($row['name']));
     }
 }

@@ -150,15 +150,14 @@ final class ScheduleFormFields
     }
 
     /**
-     * Persist the curator's event sources and relink its calendar.
-     *
-     * Adding a source can move thousands of event_role rows, so this both audit-logs each
-     * change and leans on CuratorSourceService's set queries rather than looping rows.
+     * Persist the curator's event sources, audit-logging each change. Answers whether the form sent
+     * them: the curator's calendar is then to be relinked (CuratorSourceService::reconcile()), which
+     * can move thousands of event_role rows and is the caller's, once this is committed.
      */
-    public static function saveEventSources(Role $role, $request): void
+    public static function saveEventSources(Role $role, $request): bool
     {
         if (! $request->boolean('source_schedules_submitted') || ! $role->isCurator()) {
-            return;
+            return false;
         }
 
         $subdomains = array_map('trim', (array) $request->input('source_schedules', []));
@@ -211,9 +210,6 @@ final class ScheduleFormFields
             }
         }
 
-        // pruneDeclined: editing the source list is the one moment a per-event removal should be
-        // cleared, so re-adding a source restores everything it covers. Events still covered by a
-        // remaining source are unaffected - they never become ineligible.
-        $curatorSources->reconcile($role, null, true);
+        return true;
     }
 }

@@ -67,7 +67,7 @@ use Tests\TestCase;
  * only on the save that switches it on, and a custom domain's main address is stored only in Direct mode.
  *
  * And before the glossary and the ticket presets become steps: the demo account cannot change the
- * glossary, and a glossary that cannot be saved is reported while the rest of the save goes on.
+ * glossary, and a glossary that cannot be saved is reported.
  *
  * And before the calendar values are read into one value: the Schedule tab is told a calendar
  * started reading in for Outlook and for CalDAV (only with a connection), and not for a Google
@@ -467,8 +467,11 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
         $this->assertSame(0, DB::table('translation_glossary_entries')->where('role_id', $role->id)->count());
     }
 
-    /** A glossary that cannot be saved does not stop the rest of the save: the member is told, and the schedule is saved. */
-    public function test_a_glossary_that_cannot_be_saved_is_reported_and_the_save_goes_on(): void
+    /**
+     * A glossary that cannot be saved takes the whole save with it: the member is told, and has the
+     * form back with what was typed. Until 2026-12-30 the rest was saved beside the same message.
+     */
+    public function test_a_glossary_that_cannot_be_saved_is_reported_and_nothing_else_is_saved(): void
     {
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'talent');
@@ -479,11 +482,12 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
         });
 
         $this->save($owner, $role, ['name' => 'Renamed Band', 'glossary_submitted' => '1', 'glossary' => [['term' => 'Band', 'translation' => 'Banda']]])
-            ->assertRedirect(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule']))
-            ->assertSessionHas('error', __('messages.an_error_occurred'))
-            ->assertSessionHas('message', __('messages.updated_schedule'));
+            ->assertRedirect(route('role.edit', ['subdomain' => $role->subdomain]))
+            ->assertSessionHasErrors(['glossary' => __('messages.an_error_occurred')])
+            ->assertSessionHasInput('name', 'Renamed Band')
+            ->assertSessionMissing('message');
 
-        $this->assertSame('Renamed Band', $role->fresh()->name);
+        $this->assertSame($role->name, DB::table('roles')->where('id', $role->id)->value('name'));
     }
 
     /**

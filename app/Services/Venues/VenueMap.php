@@ -11,6 +11,7 @@ use App\Models\VenueMapMark;
 use App\Models\VenueMapSetting;
 use App\Queries\Events\EventConstraints;
 use App\Queries\Events\UpcomingEvents;
+use App\Support\AfterCommit;
 use App\Utils\DateUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -114,7 +115,7 @@ class VenueMap
      */
     public static function changed(Role $role): void
     {
-        Cache::forever(self::VERSION_KEY.$role->id, ((int) Cache::get(self::VERSION_KEY.$role->id, 0)) + 1);
+        AfterCommit::run(static fn () => Cache::forever(self::VERSION_KEY.$role->id, ((int) Cache::get(self::VERSION_KEY.$role->id, 0)) + 1));
     }
 
     /**

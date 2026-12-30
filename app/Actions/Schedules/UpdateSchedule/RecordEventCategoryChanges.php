@@ -10,13 +10,13 @@ use App\Services\Admin\AuditService;
 /** A step of UpdateSchedule: what a change of the event categories does to the events filed under them, and its audit trail. Answers how many events took a renamed category's new name. */
 final class RecordEventCategoryChanges
 {
-    public function handle(UpdateScheduleInput $input, Role $role, bool $eventCategoriesSubmitted, $oldEventCategories): int
+    public function handle(UpdateScheduleInput $input, Role $role, $oldEventCategories): int
     {
         $renamedEventCount = 0;
 
         // Bulk-update events.category_name for renames (always — no toggle) and
         // emit audit log entries for adds / renames / removes.
-        if ($eventCategoriesSubmitted) {
+        if ($input->eventCategories !== null) {
             $oldMap = [];
             foreach (($oldEventCategories ?? []) as $entry) {
                 if (is_array($entry) && isset($entry['id']) && empty($entry['disabled'])) {

@@ -5,12 +5,17 @@ namespace App\Actions\Schedules\UpdateSchedule;
 use App\Actions\Schedules\ScheduleForm;
 use App\Models\Role;
 use App\Services\Ai\AiImageIssuance;
-use App\Services\Storage\StoredFiles;
+use App\Services\Storage\PendingFiles;
 
-/** A step of UpdateSchedule: the pictures the AI generator made for this schedule, put in place when the form chose them. Answers whether one was refused. */
+/** A step of UpdateSchedule: the pictures the AI generator made for this schedule, put on it when the form chose them; its own save writes them. */
 final class ApplyAiImages
 {
-    public function handle(ScheduleForm $request, Role $role): bool
+    /**
+     * @return array{0: bool, 1: list<string>} whether one was refused, and the names it took, whose
+     *                                         records are used up once the schedule holds them
+     *                                         (AiImageIssuance::consume()): a save that fails can be posted again
+     */
+    public function handle(ScheduleForm $request, Role $role, PendingFiles $files): array
     {
         // AI-generated images. generateStyle() and generateStyleImage() already wrote the file, and
         // the form posts back its bare name, which is stored and the image it replaces deleted. So
@@ -34,33 +39,17 @@ final class ApplyAiImages
             $aiImageRejected = $aiImageRejected || $aiImages[$slot] === null;
         }
 
-        if (! empty($aiImages['profile'])) {
-            StoredFiles::delete($role->getAttributes()['profile_image_url'] ?? null);
-            $role->profile_image_url = $aiImages['profile'];
+        foreach (array_filter($aiImages) as $slot => $filename) {
+            $column = $slot.'_image_url';
+            $files->replace($role->getAttributes()[$column] ?? null);
+            $role->{$column} = $filename;
 
-            $role->save();
+            if ($slot === 'background') {
+                $role->background = 'image';
+                $role->background_image = null;
+            }
         }
 
-        if (! empty($aiImages['header'])) {
-            StoredFiles::delete($role->getAttributes()['header_image_url'] ?? null);
-            $role->header_image_url = $aiImages['header'];
-
-            $role->save();
-        }
-
-        if (! empty($aiImages['background'])) {
-            StoredFiles::delete($role->getAttributes()['background_image_url'] ?? null);
-            $role->background_image_url = $aiImages['background'];
-            $role->background = 'image';
-            $role->background_image = null;
-
-            $role->save();
-        }
-
-        // Used up only now that the schedule holds them, so a save that failed before this point
-        // can be posted again (AiImageIssuance::consume()).
-        AiImageIssuance::consume(...array_values(array_filter($aiImages)));
-
-        return $aiImageRejected;
+        return [$aiImageRejected, array_values(array_filter($aiImages))];
     }
 }

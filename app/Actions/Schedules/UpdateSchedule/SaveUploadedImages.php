@@ -4,13 +4,13 @@ namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Actions\Schedules\ScheduleForm;
 use App\Models\Role;
-use App\Services\Storage\StoredFiles;
+use App\Services\Storage\PendingFiles;
 use Illuminate\Support\Str;
 
 /**
  * A step of UpdateSchedule: the profile image, header and background uploaded with the form, stored
- * on the schedule's disk. In two parts: whether one of them refuses the save, asked before anything
- * is written, and the storing.
+ * on the schedule's disk and put on the schedule, which its own save then writes. Whether one of
+ * them refuses the save is asked before anything is stored.
  */
 final class SaveUploadedImages
 {
@@ -35,23 +35,25 @@ final class SaveUploadedImages
         return null;
     }
 
-    public function handle(ScheduleForm $request, Role $role): void
+    /** The error that refuses the save, or null: a disk that would not take a picture. */
+    public function handle(ScheduleForm $request, Role $role, PendingFiles $files): ?array
     {
         foreach ($this->uploads($request, $role) as [$input, $column, $prefix]) {
-            StoredFiles::delete($role->getAttributes()[$column] ?? null);
-
             $filename = strtolower($prefix.'_'.Str::random(32).'.'.$this->extension($request, $input));
-            StoredFiles::store($request->file($input), $filename);
 
+            if (! $files->add($request->file($input), $filename)) {
+                return [$input => __('messages.an_error_occurred')];
+            }
+
+            $files->replace($role->getAttributes()[$column] ?? null);
             $role->{$column} = $filename;
-
-            $role->save();
         }
 
         if ($role->background == 'image' && $request->background_image) {
             $role->background_image = $request->background_image;
-            $role->save();
         }
+
+        return null;
     }
 
     /**

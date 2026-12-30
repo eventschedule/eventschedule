@@ -6,13 +6,14 @@ use App\Actions\Schedules\ScheduleForm;
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
 use App\Services\Schedules\SponsorUtils;
-use App\Services\Storage\StoredFiles;
+use App\Services\Storage\PendingFiles;
 use Illuminate\Support\Str;
 
-/** A step of UpdateSchedule: the sponsors of a Pro schedule as the form listed them, with their logos, the old ones' files removed. */
+/** A step of UpdateSchedule: the sponsors of a Pro schedule as the form listed them, with their logos, put on the schedule, which its own save then writes. */
 final class SaveSponsors
 {
-    public function handle(UpdateScheduleInput $input, ScheduleForm $request, Role $role): void
+    /** The error that refuses the save, or null: a disk that would not take a logo. */
+    public function handle(UpdateScheduleInput $input, ScheduleForm $request, Role $role, PendingFiles $files): ?array
     {
         // Handle sponsor logos (Pro feature). Only on a save that carries the sponsor list: the
         // block rebuilds the stored list from existing_sponsors and deletes every logo file the
@@ -49,7 +50,9 @@ final class SaveSponsors
                 }
 
                 $filename = strtolower('sponsor_'.Str::random(32).'.'.$extension);
-                StoredFiles::store($file, $filename);
+                if (! $files->add($file, $filename)) {
+                    return ['new_sponsor_logos' => __('messages.an_error_occurred')];
+                }
 
                 $sponsors[] = [
                     'name' => $newNames[$index] ?? '',
@@ -61,11 +64,11 @@ final class SaveSponsors
 
             $sponsors = array_slice($sponsors, 0, $maxSponsors);
 
-            // Delete orphaned logo files
+            // The files of logos no longer on the list
             $currentLogoFiles = array_filter(array_column($sponsors, 'logo'));
             $orphanedFiles = array_diff($oldLogoFiles, $currentLogoFiles);
             foreach ($orphanedFiles as $orphanedFile) {
-                StoredFiles::delete($orphanedFile);
+                $files->replace($orphanedFile);
             }
 
             $role->sponsor_logos = ! empty($sponsors) ? json_encode(array_values($sponsors)) : null;
@@ -76,8 +79,8 @@ final class SaveSponsors
             if (empty($sponsors)) {
                 $role->show_sponsors = true;
             }
-
-            $role->save();
         }
+
+        return null;
     }
 }

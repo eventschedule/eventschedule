@@ -412,6 +412,17 @@ final class Aurora
      */
     public static function saveFromForm(Role $role, ScheduleForm $request): void
     {
+        self::saveSettings($role, ...self::fromForm($role, $request));
+    }
+
+    /**
+     * What saveFromForm() stores, for a save that asks before its transaction: Match header may read
+     * the picture from the disk.
+     *
+     * @return array{palette: string, colors: ?string, seed: ?int, motion: bool}
+     */
+    public static function fromForm(Role $role, ScheduleForm $request): array
+    {
         // What the post did not carry is kept, as every other part of a schedule save keeps it.
         $stored = $role->auroraSetting;
         $palette = $request->has('aurora_palette') ? (string) $request->input('aurora_palette') : ($stored->palette ?: 'accent');
@@ -438,7 +449,7 @@ final class Aurora
             $colors = $stored->colors;
         }
 
-        self::saveSettings($role, $palette, $colors, $seed, $motion);
+        return ['palette' => $palette, 'colors' => $colors, 'seed' => $seed, 'motion' => $motion];
     }
 
     /**

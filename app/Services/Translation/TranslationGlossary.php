@@ -336,20 +336,13 @@ class TranslationGlossary
     // ------------------------------------------------------------------
 
     /**
-     * Replace a schedule's glossary with the rows the form posted, in their order. An empty term is
-     * a row nobody filled in and is dropped; an empty translation means "keep as written"; a term
-     * that repeats (without regard to case) keeps its first row; past MAX_ENTRIES rows are dropped.
+     * What save() is about to store, and what is stored, each by the key that calls two terms one.
      *
-     * $seen is the terms the form SHOWED when it was opened (glossary_seen[]): a stored term it did
-     * not show (added from another tab since) is kept, after the posted rows. Null replaces the
-     * whole list (a restore).
-     *
-     * @param  array<int|string, mixed>  $rows  [['term' => ..., 'translation' => ...], ...]
+     * @param  array<int|string, mixed>  $rows
      * @param  array<int, string>|null  $seen
-     * @return array<int, array{term: string, before: array{translation: ?string}|null, after: array{translation: ?string}|null}>
-     *                                                                                                                            what changed, for requeue()
+     * @return array{0: array<string, array{term: string, translation: ?string}>, 1: array<string, array{term: string, translation: ?string}>}
      */
-    public static function save(Role $role, array $rows, ?array $seen = null): array
+    private static function resolve(Role $role, array $rows, ?array $seen): array
     {
         $clean = [];
         foreach ($rows as $row) {
@@ -394,6 +387,43 @@ class TranslationGlossary
                 }
             }
         }
+
+        return [$clean, $stored];
+    }
+
+    /**
+     * The schedule as save() with the same arguments would leave it, with nothing written: a copy of
+     * it that carries those terms. For asking the translator before a save's transaction begins.
+     *
+     * @param  array<int|string, mixed>  $rows
+     * @param  array<int, string>|null  $seen
+     */
+    public static function preview(Role $role, array $rows, ?array $seen = null): Role
+    {
+        [$clean] = self::resolve($role, $rows, $seen);
+
+        return (clone $role)->setRelation('translationGlossaryEntries', (new TranslationGlossaryEntry)->newCollection(
+            array_map(fn (array $entry) => new TranslationGlossaryEntry($entry), array_values($clean))
+        ));
+    }
+
+    /**
+     * Replace a schedule's glossary with the rows the form posted, in their order. An empty term is
+     * a row nobody filled in and is dropped; an empty translation means "keep as written"; a term
+     * that repeats (without regard to case) keeps its first row; past MAX_ENTRIES rows are dropped.
+     *
+     * $seen is the terms the form SHOWED when it was opened (glossary_seen[]): a stored term it did
+     * not show (added from another tab since) is kept, after the posted rows. Null replaces the
+     * whole list (a restore).
+     *
+     * @param  array<int|string, mixed>  $rows  [['term' => ..., 'translation' => ...], ...]
+     * @param  array<int, string>|null  $seen
+     * @return array<int, array{term: string, before: array{translation: ?string}|null, after: array{translation: ?string}|null}>
+     *                                                                                                                            what changed, for requeue()
+     */
+    public static function save(Role $role, array $rows, ?array $seen = null): array
+    {
+        [$clean, $stored] = self::resolve($role, $rows, $seen);
 
         $changes = [];
         foreach ($clean as $key => $entry) {

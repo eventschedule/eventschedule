@@ -23,7 +23,7 @@ class GalleryImageObserver
         $raw = $image->imageVariantSource();
 
         if ($raw) {
-            GenerateGalleryImageVariants::dispatch($image->id, $raw)->afterCommit();
+            AfterCommit::run(static fn () => GenerateGalleryImageVariants::dispatch($image->id, $raw));
         }
     }
 

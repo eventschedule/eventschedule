@@ -15,20 +15,42 @@ use App\Services\Venues\VenueMap;
 /**
  * A step of UpdateSchedule: what the schedule's guest page shows and how its ticket holders are
  * reminded, each in a table beside the schedule (`roles` is at its row limit), and each written
- * only from a save whose form carried it, because absent is not off. Run after the schedule's
- * own save and its pictures, so Aurora's Match header samples the header this save leaves.
+ * only from a save whose form carried it, because absent is not off.
  */
 final class SaveGuestPageSettings
 {
-    /** Whether the venue map was on before this save, which decides what the page is told. */
-    public function handle(UpdateScheduleInput $input, Role $role): bool
+    /**
+     * Aurora's palette, arrangement and motion as this save leaves them, or null for one whose form
+     * did not draw the Background row (aurora_submitted). Asked before the save's transaction, because
+     * Match header reads the header picture from the disk: with the new pictures on the schedule, so
+     * it samples the header this save leaves it with.
+     *
+     * @return array{palette: string, colors: ?string, seed: ?int, motion: bool}|null
+     */
+    public function aurora(UpdateScheduleInput $input, Role $role): ?array
     {
-        // Aurora's palette, arrangement and motion, which live beside the schedule
-        // (aurora_settings) as the map's switches below do. Only on a save whose form drew the
-        // Background row (aurora_submitted), and after the header pictures (UpdateSchedule saves them first), so Match header
-        // samples the header this save leaves the schedule with.
-        if ($input->auroraSubmitted) {
-            Aurora::saveFromForm($role, $input->form);
+        if (! $input->auroraSubmitted) {
+            return null;
+        }
+
+        // The sizes on the row are the old header's until its save (RoleObserver) clears them.
+        if ($role->isDirty('header_image_url')) {
+            $role = (clone $role)->forceFill(['header_image_variants' => null]);
+        }
+
+        return Aurora::fromForm($role, $input->form);
+    }
+
+    /**
+     * Whether the venue map was on before this save, which decides what the page is told.
+     *
+     * @param  array{palette: string, colors: ?string, seed: ?int, motion: bool}|null  $aurora
+     */
+    public function handle(UpdateScheduleInput $input, Role $role, ?array $aurora): bool
+    {
+        // Beside the schedule (aurora_settings), as the map's switches below are.
+        if ($aurora) {
+            Aurora::saveSettings($role, ...$aurora);
         }
 
         // What the guest page shows (guest_page_settings), beside the schedule for the reason
@@ -97,6 +119,12 @@ final class SaveGuestPageSettings
             );
         }
 
+        return $venueMapWasOn;
+    }
+
+    /** After the commit: a map still without its first pass is given its start. */
+    public function startVenueMap(Role $role): void
+    {
         // A venue map that has not had its first pass: note its venues' addresses now, and give
         // them a head start from the queue (a dozen or so, a second apart). The timer does the
         // rest at four a minute, so a map of thirty venues is on the page in about five minutes.
@@ -111,7 +139,5 @@ final class SaveGuestPageSettings
                 PlaceScheduleVenues::dispatch($role->id);
             }
         }
-
-        return $venueMapWasOn;
     }
 }
