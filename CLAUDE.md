@@ -362,7 +362,9 @@ list every command (`php artisan schedule:list` prints the scheduler rail):
   `/release_tickets`).
 
 The queue is drained by the `process-queue` entry inside the schedule, not by a resident worker, so
-dispatch latency is up to about a minute. Both rails stamp `scheduler.last_run_at` every tick;
+dispatch latency is up to about a minute. Whatever drains the default queue reads the `urgent` one
+first, asked for every job by the app's own worker and named only in `App\Queue\UrgentQueue`, so a new
+drain needs no `--queue` (`UrgentQueueTest`). Both rails stamp `scheduler.last_run_at` every tick;
 `AdminAlertService`'s `scheduler_stalled` row alerts when that goes stale.
 
 **Deploying the hosted install is documented in `docs/NEXUS_RELEASE.md`.** The deploy moves the

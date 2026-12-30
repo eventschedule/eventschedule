@@ -15,6 +15,8 @@ use Illuminate\Queue\Worker as LaravelWorker;
  * where pcntl is missing altogether: no per-job timeout alarm and no graceful stop on a signal,
  * which the scheduler's --max-time and --stop-when-empty bound anyway.
  *
+ * And it takes the urgent queue's jobs before the default queue's, whoever started it (UrgentQueue).
+ *
  * Bound over the framework's in AppServiceProvider (`queue.worker`).
  */
 class Worker extends LaravelWorker
@@ -27,6 +29,12 @@ class Worker extends LaravelWorker
 
     /** Every pcntl function the framework's worker calls once it decides it has signals. */
     private const SIGNAL_FUNCTIONS = ['pcntl_async_signals', 'pcntl_signal', 'pcntl_alarm'];
+
+    /** Asked again for every job, so one that is put on the urgent queue during a long drain goes next. */
+    protected function getNextJob($connection, $queue)
+    {
+        return parent::getNextJob($connection, UrgentQueue::ahead($connection->getConnectionName(), (string) $queue));
+    }
 
     protected function supportsAsyncSignals()
     {

@@ -26,6 +26,10 @@ The queue is drained by the `process-queue` entry inside that schedule, which ru
 HTTP cron used, so queue behaviour after the cutover is identical to before it: dispatch latency is
 up to about 60 seconds by design. See "Known limits" if that ever needs to change.
 
+There are two queues, `urgent` and the default one. Every worker the app starts, and one an operator
+starts by hand, takes what is on `urgent` first and asks again before every job
+(`App\Queue\UrgentQueue`, `App\Queue\Worker`), so no command has to name either of them.
+
 `GET /translate_data?secret=...` (`AppController::translateData()`) is the legacy rail. It is a
 complete second copy of the schedule, still used by selfhost installs that cannot run a cron
 process, and kept on hosted purely as an emergency restore. `CLAUDE.md` requires that any command
