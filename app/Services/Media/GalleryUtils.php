@@ -505,7 +505,7 @@ class GalleryUtils
         $query->delete();
 
         foreach (array_chunk($filenames, 500) as $chunk) {
-            DeleteGalleryFiles::dispatch($chunk);
+            DeleteGalleryFiles::dispatch($chunk)->afterCommit();
         }
     }
 

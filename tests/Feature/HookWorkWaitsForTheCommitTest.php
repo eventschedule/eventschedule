@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Event;
 use App\Models\GalleryImage;
 use App\Models\Role;
 use App\Notifications\VerifyEmail;
 use App\Services\Marketing\DiscoveryWalls;
+use App\Services\Media\GalleryUtils;
 use App\Services\Media\ImageUtils;
 use App\Services\Storage\StoredFiles;
 use App\Support\AfterCommit;
@@ -20,7 +22,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * What a schedule's and a gallery picture's hooks do outside the database: files taken off the disk,
+ * What a schedule's, an event's and a gallery picture's hooks do outside the database: files taken off the disk,
  * the verification mail, the walls' cache, the queued work. Inside a transaction each waits for the
  * commit and is dropped by a rollback, because the row then still holds the old picture and the old
  * address; with no transaction open each happens at once, as it always has.
@@ -153,6 +155,80 @@ class HookWorkWaitsForTheCommitTest extends TestCase
             Storage::assertExists(StoredFiles::path('gallery_a.png'));
         });
         Storage::assertMissing(StoredFiles::path('gallery_a.png'));
+    }
+
+    private function flyered(): Event
+    {
+        $role = $this->createRole($this->createOwner(), 'venue');
+        $event = $this->createEvent($role, ['creator_role_id' => $role->id]);
+        DB::table('events')->where('id', $event->id)->update(['flyer_image_url' => 'flyer_old.png', 'sponsor_logos' => json_encode([['name' => 'A', 'logo' => 'sponsor_a.png'], ['name' => 'B']])]);
+        Storage::put($this->flyerVariant(), 'derivative');
+        Storage::put(StoredFiles::path('sponsor_a.png'), 'logo');
+        Cache::put(DiscoveryWalls::wallCacheKey(), 'the wall');
+
+        return $event->fresh();
+    }
+
+    private function flyerVariant(): string
+    {
+        return ImageUtils::storagePathFor(ImageUtils::variantFilename('flyer_old.png', 480));
+    }
+
+    public function test_a_replaced_flyers_sizes_and_the_walls_go_with_the_commit_and_stay_with_a_rollback(): void
+    {
+        $event = $this->flyered();
+        $replace = fn () => Event::find($event->id)->forceFill(['flyer_image_url' => null])->save();
+
+        $this->rolledBack($replace);
+        Storage::assertExists($this->flyerVariant());
+        $this->assertSame('the wall', Cache::get(DiscoveryWalls::wallCacheKey()));
+
+        DB::transaction(function () use ($replace) {
+            $replace();
+            Storage::assertExists($this->flyerVariant());
+            $this->assertSame('the wall', Cache::get(DiscoveryWalls::wallCacheKey()));
+        });
+        Storage::assertMissing($this->flyerVariant());
+        $this->assertNull(Cache::get(DiscoveryWalls::wallCacheKey()));
+    }
+
+    public function test_an_events_files_go_with_the_commit_of_its_delete(): void
+    {
+        $event = $this->flyered();
+        $files = [$this->flyerVariant(), StoredFiles::path('sponsor_a.png')];
+
+        $this->rolledBack(fn () => Event::find($event->id)->delete());
+        Storage::assertExists($files);
+        $this->assertSame('the wall', Cache::get(DiscoveryWalls::wallCacheKey()));
+
+        DB::transaction(function () use ($event, $files) {
+            Event::find($event->id)->delete();
+            Storage::assertExists($files);
+            $this->assertSame('the wall', Cache::get(DiscoveryWalls::wallCacheKey()));
+        });
+        Storage::assertMissing($files);
+        $this->assertNull(Cache::get(DiscoveryWalls::wallCacheKey()));
+    }
+
+    /** A long gallery's files are taken off by a job, a short one's by each picture's own hook. */
+    public function test_a_long_gallerys_files_are_deleted_after_the_commit(): void
+    {
+        $event = $this->flyered();
+        GalleryImage::withoutEvents(function () use ($event) {
+            foreach (range(0, GalleryUtils::INLINE_PURGE_LIMIT) as $n) {
+                GalleryImage::forceCreate(['role_id' => $event->creator_role_id, 'event_id' => $event->id, 'user_id' => $event->user_id, 'filename' => "gallery_{$n}.png"]);
+            }
+        });
+        Storage::put(StoredFiles::path('gallery_0.png'), 'picture');
+
+        $this->rolledBack(fn () => GalleryUtils::purge(GalleryImage::where('event_id', $event->id)));
+        Storage::assertExists(StoredFiles::path('gallery_0.png'));
+
+        DB::transaction(function () use ($event) {
+            GalleryUtils::purge(GalleryImage::where('event_id', $event->id));
+            Storage::assertExists(StoredFiles::path('gallery_0.png'));
+        });
+        Storage::assertMissing(StoredFiles::path('gallery_0.png'));
     }
 
     /** On the sync queue a job runs where it is dispatched, which was inside the transaction. */

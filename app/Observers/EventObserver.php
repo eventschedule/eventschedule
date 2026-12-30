@@ -21,6 +21,7 @@ use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCategories;
 use App\Services\Seating\SeatingMapService;
 use App\Services\Storage\StoredFiles;
+use App\Support\AfterCommit;
 use App\Utils\MarkdownUtils;
 use App\Utils\TextUtils;
 use Illuminate\Support\Facades\DB;
@@ -349,7 +350,7 @@ class EventObserver
             // derivatives of its own.
             $previousFlyer = $model->getRawOriginal('flyer_image_url');
             if (is_string($previousFlyer) && $previousFlyer !== '') {
-                ImageUtils::deleteStoredVariants($previousFlyer);
+                AfterCommit::run(static fn () => ImageUtils::deleteStoredVariants($previousFlyer));
             }
 
             $model->image_variants = null;
@@ -401,7 +402,7 @@ class EventObserver
         // wasChanged() is blind to it - and a brand new event is exactly the thing most
         // likely to belong on the wall.
         if ($model->wasRecentlyCreated || $model->wasChanged(Event::WALL_CACHE_FIELDS)) {
-            DiscoveryWalls::forget();
+            AfterCommit::run(static fn () => DiscoveryWalls::forget());
         }
     }
 
@@ -411,12 +412,19 @@ class EventObserver
         // object storage forever.
         $raw = $model->getAttributes()['flyer_image_url'] ?? null;
         if (is_string($raw) && $raw !== '') {
-            ImageUtils::deleteStoredVariants($raw);
+            AfterCommit::run(static fn () => ImageUtils::deleteStoredVariants($raw));
         }
 
-        DiscoveryWalls::forget();
+        AfterCommit::run(static fn () => DiscoveryWalls::forget());
     }
 
+    /**
+     * The files of a deleted event wait for the commit when it is deleted inside a transaction
+     * (AfterCommit). Its boosts and its copies in other calendars cannot: which campaigns and which
+     * calendar entries they are is read from rows that go with the event's own (calendar_syncs
+     * cascades), so nothing may delete an event inside a transaction that can still be rolled back
+     * for a reason of its own.
+     */
     public function deleting(Event $event): void
     {
         // Before the row goes: gallery_images.event_id cascades in the database, which would
@@ -458,9 +466,11 @@ class EventObserver
         // Clean up event sponsor logo files
         if ($event->sponsor_logos) {
             $sponsors = json_decode($event->sponsor_logos, true) ?: [];
-            foreach ($sponsors as $sponsor) {
-                StoredFiles::delete($sponsor['logo'] ?? null);
-            }
+            AfterCommit::run(static function () use ($sponsors) {
+                foreach ($sponsors as $sponsor) {
+                    StoredFiles::delete($sponsor['logo'] ?? null);
+                }
+            });
         }
 
         // Sync deletion to Google Calendar and CalDAV for all roles that have sync enabled.
