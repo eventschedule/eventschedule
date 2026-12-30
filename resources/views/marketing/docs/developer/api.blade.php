@@ -693,10 +693,10 @@
                             <li>Releases its custom domain</li>
                             <li>Tears down its {{ outlook_sync_offered() ? 'Google Calendar and Outlook sync subscriptions' : 'Google Calendar sync subscription' }}</li>
                             <li>Cancels any running boost campaign and refunds it where money is owed</li>
-                            <li>Stops the installment plans of tickets sold for its events</li>
+                            <li>Stops the installment plans of tickets sold for its own events</li>
                             <li>Emails the schedule's members to tell them it was deleted</li>
                         </ul>
-                        <p class="text-gray-600 dark:text-gray-300 mb-6">Events are not swept up automatically. The exception is an event schedule (type <code class="doc-inline-code">talent</code>): an event whose only member was that schedule is deleted with it, so nothing is left orphaned.</p>
+                        <p class="text-gray-600 dark:text-gray-300 mb-6">The schedule's own events go with it, and so do their tickets and sales. An event another schedule owns stays as it is, and only loses this schedule.</p>
                         <p class="text-gray-600 dark:text-gray-300 mb-6">A schedule with a paid plan has its subscription cancelled first, at once and not at the end of the billing period. If that cancellation fails the reply is <code class="doc-inline-code">502</code> and nothing is deleted, so the call is safe to repeat.</p>
                     </div>
                     <div class="api-endpoint-code">
