@@ -77,7 +77,7 @@ class AnalyticsAcceptedEventsTest extends TestCase
             $html = $this->get('/analytics?tab='.$tab)->assertOk()->getContent();
             $this->assertSame($there, str_contains($html, 'Sold Night'), "$who, $tab");
             if ($tab === 'revenue') {
-                $this->assertSame($there, (bool) preg_match('/7,?315/', $html), "$who, the takings");
+                $this->assertSame($there, (bool) preg_match('/\$7,315|[,[]7315[],]/', $html), "$who, the takings");
             }
         }
     }

@@ -1056,6 +1056,7 @@ class PaymentDoorsCharacterizationTest extends TestCase
 
     public function test_a_landing_is_added_to_the_ones_of_the_last_day(): void
     {
+        $this->freezeSecond();
         $this->bought('cash');
         $now = now()->getTimestamp();
         $this->withSession(['purchase_landed' => [11 => $now - 86399, 12 => $now - 86401, 13 => 'text', 14 => $now + 5]]);
