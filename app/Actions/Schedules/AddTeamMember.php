@@ -3,6 +3,7 @@
 namespace App\Actions\Schedules;
 
 use App\Jobs\SendQueuedSms;
+use App\Models\AuditLog;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
@@ -17,9 +18,10 @@ use Illuminate\Support\Str;
 
 /**
  * A person is added to a schedule's team (RoleTeamController::storeMember()). They are found by the
- * address typed, then by the number; a waiting account found by its number takes the address typed
- * when it is on no other team; somebody new gets a waiting account of their own; an account with no
- * number is given the one typed when nobody else has it. A follower is promoted in place, anyone else
+ * address typed, then by the number; somebody new gets a waiting account of their own. An account
+ * this schedule did not make keeps its address and its number as they are, whatever is typed here:
+ * only a waiting account an invite of this very schedule made, on no other schedule and not opened
+ * yet, takes the address or the number typed (a typo put right by inviting again). A follower is promoted in place, anyone else
  * is attached at the level asked for (admin unless viewer). They are invited by text where
  * SmsService allows one, by email otherwise, and the add is audited. The door decides who may add
  * and whether the plan and the team's size allow it, and words the outcome.
@@ -48,10 +50,10 @@ final class AddTeamMember
 
         // Update stub's email to match admin input so the invite goes to the right address
         // (after membership check to avoid side effects on early return)
-        // Only update if the stub has no other team memberships (besides this schedule) to avoid corrupting another invite
+        $ours = $user && $this->isOurOwnUnopenedInvite($user, $role);
         $emailUpdateFailed = false;
         if ($user && $userFoundByPhone && ! empty($data['phone']) && $user->isStub() && $user->email !== strtolower($data['email'])) {
-            if ($user->roles()->where('roles.id', '!=', $role->id)->count() === 0) {
+            if ($ours) {
                 try {
                     $user->email = strtolower($data['email']);
                     $user->saveQuietly();
@@ -103,7 +105,7 @@ final class AddTeamMember
                     throw $e;
                 }
             }
-        } elseif (! $user->phone && ! empty($data['phone'])) {
+        } elseif ($ours && ! $user->phone && ! empty($data['phone'])) {
             if (! User::where('phone', PhoneUtils::normalize($data['phone']))->where('id', '!=', $user->id)->exists()) {
                 try {
                     $user->phone = $data['phone'];
@@ -144,9 +146,24 @@ final class AddTeamMember
             Notification::send($user, new AddedMemberNotification($role, $user, $inviter));
         }
 
-        AuditService::log(AuditService::SCHEDULE_MEMBER_ADD, $inviter->id, 'Role', $role->id, null, null, $user->name);
+        AuditService::log(AuditService::SCHEDULE_MEMBER_ADD, $inviter->id, 'Role', $role->id, null, ['user_id' => $user->id, 'account_made' => $isNewStub], $user->name);
 
         return new AddedTeamMember($user, $sendSms, $emailUpdateFailed, $phoneAssignFailed, $userFoundByPhone);
+    }
+
+    /**
+     * Whether this is a waiting account that an invite of this schedule made, that nobody has opened
+     * and that is on no other schedule. The add's own audit row says who made it: no row (an older
+     * invite, or one past the log's 90 days) means it is not ours to change.
+     */
+    private function isOurOwnUnopenedInvite(User $user, Role $role): bool
+    {
+        return $user->isStub()
+            && $user->roles()->where('roles.id', '!=', $role->id)->doesntExist()
+            && AuditLog::where('action', AuditService::SCHEDULE_MEMBER_ADD)
+                ->where('model_type', 'Role')->where('model_id', $role->id)
+                ->latest('id')->get(['new_values'])
+                ->contains(fn (AuditLog $add) => ($add->new_values['account_made'] ?? false) && (int) $add->new_values['user_id'] === (int) $user->id);
     }
 
     /**

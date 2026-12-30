@@ -229,22 +229,29 @@ class TeamMemberAddCharacterizationTest extends TestCase
         $this->assertSame('viewer', $this->level($role, $follower));
     }
 
-    public function test_an_account_with_no_number_is_given_the_one_typed(): void
+    /** A number is its owner's to enter. */
+    public function test_an_account_with_no_number_is_left_without_one(): void
     {
         [$owner, $role] = $this->team();
-        $known = User::factory()->create(['email' => 'nonumber@gmail.com', 'phone' => null]);
 
-        $this->add($owner, $role, ['name' => 'X', 'email' => 'nonumber@gmail.com', 'phone' => '+447700900321'])
-            ->assertSessionHas('message', __('messages.member_added'));
+        foreach (['known' => [], 'waiting' => ['password' => null, 'email_verified_at' => null]] as $name => $attrs) {
+            $account = User::factory()->create(['email' => "{$name}@gmail.com", 'phone' => null] + $attrs);
 
-        $this->assertSame('+447700900321', $known->fresh()->phone);
+            $this->add($owner, $role, ['name' => 'X', 'email' => "{$name}@gmail.com", 'phone' => '+447700900321'])
+                ->assertSessionHas('message', __('messages.member_added'));
+
+            $this->assertNull($account->fresh()->phone, $name);
+            $this->assertSame('admin', $this->level($role, $account));
+        }
     }
 
     public function test_a_number_somebody_else_has_is_not_given_and_the_owner_is_told(): void
     {
         [$owner, $role] = $this->team();
         User::factory()->create(['email' => 'holder@gmail.com', 'phone' => '+447700900321']);
-        $known = User::factory()->create(['email' => 'nonumber@gmail.com', 'phone' => null]);
+        $this->add($owner, $role, ['name' => 'X', 'email' => 'nonumber@gmail.com']);
+        $known = User::where('email', 'nonumber@gmail.com')->sole();
+        $role->users()->detach($known->id);
 
         $this->add($owner, $role, ['name' => 'X', 'email' => 'nonumber@gmail.com', 'phone' => '+447700900321'])
             ->assertRedirect($this->teamTab($role))
@@ -255,15 +262,15 @@ class TeamMemberAddCharacterizationTest extends TestCase
         Notification::assertSentTo($known, AddedMemberNotification::class);
     }
 
-    public function test_a_waiting_account_found_by_its_number_takes_the_address_typed(): void
+    public function test_a_waiting_account_found_by_its_number_keeps_its_address(): void
     {
         [$owner, $role] = $this->team();
         $stub = User::factory()->create(['email' => 'old.stub@gmail.com', 'phone' => '+447700900555', 'password' => null, 'email_verified_at' => null]);
 
         $this->add($owner, $role, ['name' => 'X', 'email' => 'New.Stub@gmail.com', 'phone' => '+447700900555'])
-            ->assertSessionHas('message', __('messages.member_added'));
+            ->assertSessionHas('warning', __('messages.member_added_email_failed'));
 
-        $this->assertSame('new.stub@gmail.com', $stub->fresh()->email);
+        $this->assertSame('old.stub@gmail.com', $stub->fresh()->email);
         $this->assertSame('admin', $this->level($role, $stub));
         Notification::assertSentTo($stub, AddedMemberNotification::class);
     }
@@ -275,9 +282,9 @@ class TeamMemberAddCharacterizationTest extends TestCase
         $stub = User::factory()->create(['email' => 'old.stub@gmail.com', 'phone' => '+447700900555', 'password' => null, 'email_verified_at' => null]);
 
         $this->add($owner, $role, ['name' => 'X', 'email' => 'new.stub@gmail.com', 'phone' => '+447700900555'])
-            ->assertSessionHas('message', __('messages.member_added_sms_sent'));
+            ->assertSessionHas('warning', __('messages.member_added_sms_email_not_updated'));
 
-        $this->assertSame('new.stub@gmail.com', $stub->fresh()->email);
+        $this->assertSame('old.stub@gmail.com', $stub->fresh()->email);
         Bus::assertDispatched(SendQueuedSms::class);
         Notification::assertNothingSent();
     }
