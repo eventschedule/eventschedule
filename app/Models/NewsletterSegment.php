@@ -144,7 +144,9 @@ class NewsletterSegment extends Model
     }
 
     /**
-     * Event ids whose buyers this schedule may mail: its ACCEPTED attachments.
+     * Event ids whose buyers this schedule may mail: its own events, and those it is on as a venue
+     * or a performer and ACCEPTED. A curator's listing of somebody else's event is neither: listing
+     * an event is not running it (Event::managedBy() reads the sales by the same rule).
      *
      * Keyed on the event_role pivot, NOT sales.subdomain. That column is a booking-time snapshot of
      * the storefront the buyer checked out through, and RoleController::update() never rewrites it
@@ -180,7 +182,7 @@ class NewsletterSegment extends Model
                     // Somebody else's: only once this schedule accepted it. A legacy row with a
                     // null creator_role_id fails the arm above and lands here, which is the
                     // pre-existing behaviour.
-                    ->orWhere('event_role.is_accepted', true);
+                    ->when(! $this->role->isCurator(), fn ($own) => $own->orWhere('event_role.is_accepted', true));
             })
             ->select('event_role.event_id');
     }
