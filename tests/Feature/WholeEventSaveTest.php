@@ -21,6 +21,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Services\Ai\GeminiClient;
+use App\Services\Calendars\CalDAVService;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Seating\SeatingMapService;
 use App\Services\Storage\StoredFiles;
@@ -35,6 +36,7 @@ use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -70,18 +72,18 @@ class WholeEventSaveTest extends TestCase
      */
     private const LEFT = [
         'the form, a new event' => [
-            'delete event_parts', 'delete promo_codes', 'insert calendar_syncs', 'insert event_faqs', 'insert event_parts', 'insert event_polls', 'insert event_role', 'insert events',
+            'delete event_parts', 'delete promo_codes', 'insert event_faqs', 'insert event_parts', 'insert event_polls', 'insert event_role', 'insert events',
             'insert promo_codes', 'insert role_user', 'insert roles', 'insert ticket_presets', 'insert tickets', 'update event_role', 'update events', 'update gallery_images', 'update roles',
             'update ticket_presets', 'update tickets',
         ],
         'the form, an update' => [
-            'delete event_faqs', 'delete event_parts', 'delete event_role', 'delete gallery_images', 'delete promo_codes', 'insert calendar_syncs', 'insert event_faqs', 'insert event_parts',
+            'delete event_faqs', 'delete event_parts', 'delete event_role', 'delete gallery_images', 'delete promo_codes', 'insert event_faqs', 'insert event_parts',
             'insert event_polls', 'insert event_role', 'insert promo_codes', 'insert role_user', 'insert roles', 'insert ticket_presets', 'insert tickets', 'update event_faqs', 'update event_parts',
             'update event_polls', 'update event_role', 'update event_seating_maps', 'update events', 'update gallery_images', 'update promo_codes', 'update roles', 'update sales',
             'update seating_sections', 'update ticket_presets', 'update tickets',
         ],
         'the API, an update' => [
-            'delete event_faqs', 'delete event_parts', 'delete event_role', 'delete promo_codes', 'insert calendar_syncs', 'insert event_faqs', 'insert event_parts', 'insert event_role',
+            'delete event_faqs', 'delete event_parts', 'delete event_role', 'delete promo_codes', 'insert event_faqs', 'insert event_parts', 'insert event_role',
             'insert tickets', 'update event_faqs', 'update event_parts', 'update event_role', 'update event_seating_maps', 'update events', 'update seating_sections', 'update tickets',
         ],
         'sent in by a guest' => [
@@ -90,6 +92,20 @@ class WholeEventSaveTest extends TestCase
         'sent in with an account' => [
             'delete event_parts', 'insert event_role', 'insert events', 'insert role_user', 'insert roles', 'update event_role', 'update events', 'update tickets', 'update users',
         ],
+    ];
+
+    /**
+     * The writes that can fail with the save done all the same, by door: a step beside the save, which
+     * says so in the log and lets the rest go on. A calendar is told once the event is stored.
+     *
+     * @var array<string, list<string>>
+     */
+    private const BESIDE = [
+        'the form, a new event' => ['insert calendar_syncs', 'update participant_bookings'],
+        'the form, an update' => ['insert calendar_syncs', 'update participant_bookings'],
+        'the API, an update' => ['insert calendar_syncs'],
+        'sent in by a guest' => ['update event_role', 'update roles'],
+        'sent in with an account' => ['update event_role', 'update roles'],
     ];
 
     /**
@@ -530,7 +546,7 @@ class WholeEventSaveTest extends TestCase
         $before = $this->everything();
         $this->assertSame([], $this->strayFiles($before));
         DB::statement('SAVEPOINT the_start');
-        $left = $files = $shrugged = [];
+        $left = $files = $beside = [];
 
         for ($write = 1; ; $write++) {
             $this->backTo($before);
@@ -545,7 +561,7 @@ class WholeEventSaveTest extends TestCase
             $after = $this->everything();
             // A step beside the save that says so and goes on (a booking's link).
             if ($response->isSuccessful() || ($response->isRedirect() && ! session('errors'))) {
-                $shrugged[$failed] = true;
+                $beside[$failed] = true;
 
                 continue;
             }
@@ -564,8 +580,8 @@ class WholeEventSaveTest extends TestCase
         $total = $write - 1;
         $between = array_column(array_filter($this->outside, fn (array $call) => $call[1] > 0 && $call[1] < $total), 0);
         $this->assertSame(
-            ['left' => self::LEFT[$door] ?? [], 'files' => [], 'between' => self::BETWEEN[$door] ?? [], 'shrugged' => str_starts_with($door, 'sent in') ? ['update event_role', 'update roles'] : ($door === 'the API, an update' ? [] : ['update participant_bookings'])],
-            ['left' => $this->sorted(array_keys($left)), 'files' => $this->sorted(array_keys($files)), 'between' => $this->sorted($between), 'shrugged' => $this->sorted(array_keys($shrugged))],
+            ['left' => self::LEFT[$door] ?? [], 'files' => [], 'between' => self::BETWEEN[$door] ?? [], 'beside' => self::BESIDE[$door]],
+            ['left' => $this->sorted(array_keys($left)), 'files' => $this->sorted(array_keys($files)), 'between' => $this->sorted($between), 'beside' => $this->sorted(array_keys($beside))],
             'a list shrinks with the change that makes the save more whole, and nothing is ever added to one'
         );
     }
@@ -682,6 +698,31 @@ class WholeEventSaveTest extends TestCase
         if (! str_starts_with($door, 'sent in')) {
             $this->assertSame([2, 2, 2, 2], [$event->tickets()->count(), $event->addons()->count(), $event->parts()->count(), $event->faqs()->count()]);
         }
+    }
+
+    /** Not away but broken: what a calendar throws is the log's, and the next one and the webhook are told all the same. */
+    public function test_a_calendar_that_throws_keeps_nobody_else_from_hearing_of_the_save(): void
+    {
+        $send = $this->door('the form, an update');
+        $this->role->forceFill(['caldav_settings' => ['server_url' => 'https://93.184.216.34/dav', 'username' => 'lisa', 'password' => 'secret', 'calendar_url' => 'https://93.184.216.34/dav/a/'], 'caldav_sync_direction' => 'to'])->saveQuietly();
+        $this->mock(GoogleCalendarService::class, function ($mock) {
+            $mock->shouldReceive('ensureValidToken')->andThrow(new \RuntimeException('Google is broken'));
+        });
+        $this->mock(CalDAVService::class, function ($mock) {
+            $mock->shouldReceive('createEvent')->once()->andReturnUsing(function () {
+                $this->outsideCall('caldav');
+
+                return 'dav-1';
+            });
+            $mock->shouldIgnoreMissing();
+        });
+        Exceptions::fake();
+
+        $send()->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('error');
+
+        Exceptions::assertReported(fn (\RuntimeException $e) => $e->getMessage() === 'Google is broken');
+        $this->assertSame('After', $this->event->fresh()->name);
+        $this->assertSame(['caldav', 'webhook'], array_values(array_intersect($this->sorted(array_column($this->outside, 0)), ['caldav', 'webhook'])));
     }
 
     #[DataProvider('doors')]

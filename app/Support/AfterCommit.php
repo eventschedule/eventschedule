@@ -38,6 +38,24 @@ final class AfterCommit
     }
 
     /**
+     * One of several things a save does once its rows are stored: what it throws is reported and no
+     * more, with a transaction open or without, so it neither undoes the save nor keeps the next one
+     * from being done.
+     *
+     * @param  Closure(): mixed  $work
+     */
+    public static function attempt(Closure $work): void
+    {
+        self::run(static function () use ($work) {
+            try {
+                $work();
+            } catch (Throwable $e) {
+                report($e);
+            }
+        });
+    }
+
+    /**
      * Whether a transaction is open that work has to wait for. Not DB::transactionLevel(): the one
      * a test runs inside never commits, and Laravel's own afterCommit() does not wait for it either.
      */

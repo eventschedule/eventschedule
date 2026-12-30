@@ -8,7 +8,6 @@ use App\Services\Ai\AiImageIssuance;
 use App\Services\Schedules\CuratorSourceService;
 use App\Services\Storage\PendingFiles;
 use App\Support\AfterCommit;
-use Closure;
 use Illuminate\Database\DetectsConcurrencyErrors;
 use Throwable;
 
@@ -42,23 +41,23 @@ final class OutsideTheSave
         $role = $written->role;
         $confirmation = null;
 
-        $this->attempt(fn () => $files->settle());
-        $this->attempt(fn () => AiImageIssuance::consume(...$aiImages));
-        $this->attempt(fn () => $this->forgetRenamedDomain->handle($role, $stored->subdomain, $stored->customDomainHost));
-        $this->attempt(fn () => $this->calendarSync->outside($role, $calendar));
+        AfterCommit::attempt(fn () => $files->settle());
+        AfterCommit::attempt(fn () => AiImageIssuance::consume(...$aiImages));
+        AfterCommit::attempt(fn () => $this->forgetRenamedDomain->handle($role, $stored->subdomain, $stored->customDomainHost));
+        AfterCommit::attempt(fn () => $this->calendarSync->outside($role, $calendar));
 
         if ($written->glossaryChanges) {
-            $this->attempt(fn () => RetranslateGlossaryTerms::dispatch($role, $written->glossaryChanges));
+            AfterCommit::attempt(fn () => RetranslateGlossaryTerms::dispatch($role, $written->glossaryChanges));
         }
 
         // A new shared address is sent its confirmation; the result is flashed at the end, in place
         // of the success toast.
-        $this->attempt(function () use ($input, $role, $notificationEmailChanged, &$confirmation) {
+        AfterCommit::attempt(function () use ($input, $role, $notificationEmailChanged, &$confirmation) {
             $confirmation = $this->notifications->confirmSharedAddress($input, $role, $notificationEmailChanged);
         });
 
         if ($input->customDomainShown) {
-            $this->attempt(fn () => $this->customDomain->handle($role, $stored->customDomainHost, $stored->customDomainMode, $stored->customDomainStatus));
+            AfterCommit::attempt(fn () => $this->customDomain->handle($role, $stored->customDomainHost, $stored->customDomainMode, $stored->customDomainStatus));
         }
 
         // pruneDeclined: editing the source list is the one moment a per-event removal should be
@@ -67,22 +66,11 @@ final class OutsideTheSave
         // rows: it reads other people's events, up to 50,000 of them. Two saves relinking at once can
         // deadlock, and each of its statements may run twice, so it is tried again.
         if ($written->sourcesSubmitted) {
-            $this->attempt(fn () => retry(3, fn () => $this->curatorSources->reconcile($role, null, true), 50, fn (Throwable $e) => $this->causedByConcurrencyError($e)));
+            AfterCommit::attempt(fn () => retry(3, fn () => $this->curatorSources->reconcile($role, null, true), 50, fn (Throwable $e) => $this->causedByConcurrencyError($e)));
         }
 
-        $this->attempt(fn () => $this->guestPageSettings->startVenueMap($role));
+        AfterCommit::attempt(fn () => $this->guestPageSettings->startVenueMap($role));
 
         return $confirmation;
-    }
-
-    private function attempt(Closure $work): void
-    {
-        AfterCommit::run(static function () use ($work) {
-            try {
-                $work();
-            } catch (Throwable $e) {
-                report($e);
-            }
-        });
     }
 }

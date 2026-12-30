@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Services\Outbound\WebhookService;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleCalendars;
+use App\Support\AfterCommit;
 
 /**
  * Tells the outside that a published event was saved: the calendars its schedule is connected to and
@@ -24,6 +25,9 @@ final class EventAnnouncer
      * writes the model directly because a save reads everything a request does not carry as
      * emptied.
      *
+     * The event is stored whatever comes of it, so each is told on its own (AfterCommit::attempt()):
+     * a calendar that fails is reported, and the next calendar and the webhook still hear of it.
+     *
      * @param  bool  $isNewOrJustPublished  The outside has not seen this event before.
      */
     public function announceSave(Event $event, ?Role $currentRole, bool $isNewOrJustPublished): void
@@ -32,48 +36,49 @@ final class EventAnnouncer
         // cancel()), and the calendar jobs create the entry when they find no mapping for it:
         // saving a cancelled event used to put it straight back. It returns when it is restored.
         if (! $event->is_cancelled) {
-            // Sync to Google Calendar for the current role
-            if ($currentRole && (new ScheduleCalendars($currentRole))->syncsToGoogle()) {
-                if ($isNewOrJustPublished) {
-                    (new EventCalendarSync($event))->syncToGoogleCalendar('create');
-                } else {
-                    (new EventCalendarSync($event))->syncToGoogleCalendar('update');
-                }
-            } elseif ($currentRole) {
-                // Sync for members even when owner sync is not enabled
-                $memberAction = $isNewOrJustPublished ? 'create' : 'update';
-                foreach ((new NotificationEmails($currentRole))->getMembersWithCalendarSync() as $member) {
-                    if ($member->google_token) {
-                        SyncEventToGoogleCalendar::dispatchSync(
-                            $event, $currentRole, $memberAction, $member, $member->pivot->google_calendar_id
-                        );
-                    }
-                }
-            }
+            $this->tellCalendars($event, $currentRole, $isNewOrJustPublished ? 'create' : 'update');
+        }
 
-            // Sync to Outlook / Microsoft calendar for the current role
-            if ($currentRole && (new ScheduleCalendars($currentRole))->syncsToMicrosoft()) {
-                if ($isNewOrJustPublished) {
-                    (new EventCalendarSync($event))->syncToMicrosoftCalendar('create');
-                } else {
-                    (new EventCalendarSync($event))->syncToMicrosoftCalendar('update');
-                }
-            }
+        AfterCommit::attempt(fn () => WebhookService::dispatch(
+            $isNewOrJustPublished ? 'event.created' : 'event.updated',
+            $event
+        ));
+    }
 
-            // Sync to CalDAV for the current role
-            if ($currentRole && (new ScheduleCalendars($currentRole))->syncsToCalDAV()) {
-                if ($isNewOrJustPublished) {
-                    (new EventCalendarSync($event))->syncToCalDAV('create');
-                } else {
-                    (new EventCalendarSync($event))->syncToCalDAV('update');
+    /** An event that was published until this save: its copies in the calendars go. */
+    public function takeOffCalendars(Event $event, ?Role $currentRole): void
+    {
+        $this->tellCalendars($event, $currentRole, 'delete');
+    }
+
+    private function tellCalendars(Event $event, ?Role $currentRole, string $action): void
+    {
+        if (! $currentRole) {
+            return;
+        }
+
+        $calendars = new ScheduleCalendars($currentRole);
+        $sync = new EventCalendarSync($event);
+
+        if ($calendars->syncsToGoogle()) {
+            AfterCommit::attempt(fn () => $sync->syncToGoogleCalendar($action));
+        } else {
+            // The members' own calendars, where the schedule's own does not sync.
+            foreach ((new NotificationEmails($currentRole))->getMembersWithCalendarSync() as $member) {
+                if ($member->google_token) {
+                    AfterCommit::attempt(fn () => SyncEventToGoogleCalendar::dispatchSync(
+                        $event, $currentRole, $action, $member, $member->pivot->google_calendar_id
+                    ));
                 }
             }
         }
 
-        // Dispatch webhook
-        WebhookService::dispatch(
-            $isNewOrJustPublished ? 'event.created' : 'event.updated',
-            $event
-        );
+        if ($calendars->syncsToMicrosoft()) {
+            AfterCommit::attempt(fn () => $sync->syncToMicrosoftCalendar($action));
+        }
+
+        if ($calendars->syncsToCalDAV()) {
+            AfterCommit::attempt(fn () => $sync->syncToCalDAV($action));
+        }
     }
 }

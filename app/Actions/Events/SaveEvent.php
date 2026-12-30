@@ -7,6 +7,7 @@ use App\Actions\Events\Save\EventPictures;
 use App\Actions\Events\Save\KeepSoldFirstDate;
 use App\Actions\Events\Save\KeepUnsent;
 use App\Actions\Events\Save\LimitPerformers;
+use App\Actions\Events\Save\OutsideTheSave;
 use App\Actions\Events\Save\ParticipantsChoice;
 use App\Actions\Events\Save\PreparedEvent;
 use App\Actions\Events\Save\RecurrenceChoice;
@@ -37,12 +38,12 @@ use Throwable;
  * answers every question the request answered and takes the changes the request took, and who
  * saves from the input's actor, never from a Request.
  *
- * It asks and refuses here, before there is anything of the save, and hands what it found out to
- * Save\WriteEvent, which writes the rows.
+ * It asks and refuses here, before there is anything of the save (prepare()); Save\WriteEvent writes
+ * the rows, and Save\OutsideTheSave tells everybody else once they are stored.
  */
 final class SaveEvent
 {
-    public function __construct(private EventPictures $eventPictures, private ResolveVenue $resolveVenue, private ResolveParticipants $resolveParticipants, private LimitPerformers $limitPerformers, private SyncTicketSetup $syncTicketSetup, private KeepSoldFirstDate $keepSoldFirstDate, private WriteEvent $write) {}
+    public function __construct(private EventPictures $eventPictures, private ResolveVenue $resolveVenue, private ResolveParticipants $resolveParticipants, private LimitPerformers $limitPerformers, private SyncTicketSetup $syncTicketSetup, private KeepSoldFirstDate $keepSoldFirstDate, private WriteEvent $write, private OutsideTheSave $outside) {}
 
     /**
      * Columns only the server writes: which schedule an event belongs to, its sold counter and its
@@ -274,16 +275,21 @@ final class SaveEvent
         $files = new PendingFiles;
 
         try {
-            return $this->save($input, $files);
+            $save = $this->prepare($input, $files);
+            $written = $this->write->handle($save, $files);
         } catch (Throwable $e) {
             // The new pictures no stored row names.
             $files->discard();
 
             throw $e;
         }
+
+        [$notified, $notifiedInterest] = $this->outside->handle($save, $written);
+
+        return new SaveEventOutcome($written->event, $notified, $notifiedInterest, $save->pictures->aiImageRejected, $written->memberKeyMap);
     }
 
-    private function save(SaveEventInput $input, PendingFiles $files): SaveEventOutcome
+    private function prepare(SaveEventInput $input, PendingFiles $files): PreparedEvent
     {
         [$currentRole, $fields, $actor, $event, $timezoneOverride]
             = [$input->schedule, $input->fields, $input->actor, $input->event, $input->timezoneOverride];
@@ -342,7 +348,7 @@ final class SaveEvent
         $pictures = $this->eventPictures->prepare($fields, $event, $currentRole, $input->flyer, $files);
         $addonPictures = $this->syncTicketSetup->storePictures($tickets, $mayEditTickets && $ticketsEnabled && $ticketExtrasAllowed, $files);
 
-        return $this->write->handle(new PreparedEvent(
+        return new PreparedEvent(
             input: $input,
             currentRole: $currentRole,
             fields: $fields,
@@ -367,7 +373,7 @@ final class SaveEvent
             keptNotNamed: $keptNotNamed,
             pictures: $pictures,
             addonPictures: $addonPictures,
-        ), $files);
+        );
     }
 
     /**

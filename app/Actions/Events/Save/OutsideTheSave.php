@@ -5,29 +5,56 @@ namespace App\Actions\Events\Save;
 use App\Jobs\NotifyEventChange;
 use App\Jobs\SendQueuedEmail;
 use App\Jobs\SendQueuedSms;
-use App\Jobs\SyncEventToGoogleCalendar;
 use App\Mail\ClaimRole;
 use App\Mail\ClaimVenue;
 use App\Models\Event;
+use App\Services\Admin\UsageTrackingService;
 use App\Services\Events\EventAnnouncer;
-use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventChangeNotifier;
 use App\Services\Messaging\SmsService;
-use App\Services\Schedules\NotificationEmails;
-use App\Services\Schedules\ScheduleCalendars;
+use App\Support\AfterCommit;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
- * Who an event's save tells: the performers and the venue nobody runs yet, invited to claim their
- * page, the calendars and the webhooks, and the people who hold a ticket to an event that changed.
+ * What an event's save does once its rows are stored: the event counted toward the day's cap, the
+ * performers and the venue nobody runs yet invited to claim their page, the calendars and the
+ * webhooks told, and the people who hold a ticket to an event that changed.
+ *
+ * The save has happened by now, so none of these can undo it or be reported to the organizer as a
+ * save that failed, and one that fails does not stop the next: each is reported and the rest go on.
  */
 final class OutsideTheSave
 {
     public function __construct(private EventAnnouncer $announcer) {}
 
-    public function inviteUnclaimedSchedules(EventFields $fields, Event $event, array $roles): void
+    /** @return array{0: ?int, 1: ?int} how many attendees were told of a change, and how many of those are on the interest list */
+    public function handle(PreparedEvent $save, WrittenEvent $written): array
+    {
+        [$event, $fields, $currentRole] = [$written->event, $save->fields, $save->currentRole];
+        $notified = [null, null];
+
+        // Anti-abuse: count this newly-created event toward the schedule's / user's daily cap.
+        // Hosted-only and silent-fail inside track(); mirrors the enforcement guard in SaveEvent.
+        if ($written->isNew && $currentRole) {
+            AfterCommit::attempt(fn () => UsageTrackingService::track(UsageTrackingService::EVENT_CREATE, $currentRole->id));
+        }
+
+        AfterCommit::attempt(fn () => $this->inviteUnclaimedSchedules($fields, $event, $written->roles));
+
+        AfterCommit::attempt(fn () => $this->announce($event, $currentRole, $written->wasDraft, $written->wasUnpublished));
+
+        if ($written->changes && $fields->boolean('notify_attendees')) {
+            AfterCommit::attempt(function () use ($event, $fields, $written, &$notified) {
+                $notified = $this->notifyAttendees($event, $written->changes, $fields->input('notify_message'));
+            });
+        }
+
+        return $notified;
+    }
+
+    private function inviteUnclaimedSchedules(EventFields $fields, Event $event, array $roles): void
     {
         if (config('app.hosted') && ! $event->is_draft) {
             $sendEmailToMembers = $fields->input('send_email_to_members', []);
@@ -93,33 +120,13 @@ final class OutsideTheSave
     }
 
     /** The calendars the schedule is connected to and the event webhooks, for an event that is published or was until now. */
-    public function announce(Event $event, $currentRole, bool $wasDraftBeforeSave, bool $wasJustUnpublished): void
+    private function announce(Event $event, $currentRole, bool $wasDraftBeforeSave, bool $wasJustUnpublished): void
     {
         // Skip external sync and webhooks for draft events
         if (! $event->is_draft) {
-            $isNewOrJustPublished = $event->wasRecentlyCreated || $wasDraftBeforeSave;
-
-            $this->announcer->announceSave($event, $currentRole, $isNewOrJustPublished);
+            $this->announcer->announceSave($event, $currentRole, $event->wasRecentlyCreated || $wasDraftBeforeSave);
         } elseif ($wasJustUnpublished) {
-            // Remove from external calendars when un-publishing
-            if ($currentRole && (new ScheduleCalendars($currentRole))->syncsToGoogle()) {
-                (new EventCalendarSync($event))->syncToGoogleCalendar('delete');
-            } elseif ($currentRole) {
-                // Delete from member calendars even when owner sync is not enabled
-                foreach ((new NotificationEmails($currentRole))->getMembersWithCalendarSync() as $member) {
-                    if ($member->google_token) {
-                        SyncEventToGoogleCalendar::dispatchSync(
-                            $event, $currentRole, 'delete', $member, $member->pivot->google_calendar_id
-                        );
-                    }
-                }
-            }
-            if ($currentRole && (new ScheduleCalendars($currentRole))->syncsToMicrosoft()) {
-                (new EventCalendarSync($event))->syncToMicrosoftCalendar('delete');
-            }
-            if ($currentRole && (new ScheduleCalendars($currentRole))->syncsToCalDAV()) {
-                (new EventCalendarSync($event))->syncToCalDAV('delete');
-            }
+            $this->announcer->takeOffCalendars($event, $currentRole);
         }
     }
 
@@ -128,7 +135,7 @@ final class OutsideTheSave
      *
      * @return array{0: ?int, 1: ?int} how many are told, and how many of those are on the interest list
      */
-    public function notifyAttendees(Event $event, array $changes, $note): array
+    private function notifyAttendees(Event $event, array $changes, $note): array
     {
         $isPast = ! $event->days_of_week
             && $event->starts_at

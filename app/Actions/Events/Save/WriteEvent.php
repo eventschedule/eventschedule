@@ -3,14 +3,12 @@
 namespace App\Actions\Events\Save;
 
 use App\Actions\Events\SaveEventInput;
-use App\Actions\Events\SaveEventOutcome;
 use App\Models\CalendarExposure;
 use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\Role;
 use App\Models\TicketPreset;
 use App\Services\Admin\AuditService;
-use App\Services\Admin\UsageTrackingService;
 use App\Services\Calendars\CalendarArrival;
 use App\Services\Calendars\CalendarExposureWatch;
 use App\Services\Events\EventChangeNotifier;
@@ -35,10 +33,9 @@ final class WriteEvent
         private EventPictures $eventPictures,
         private SyncListings $syncListings,
         private SyncTicketSetup $syncTicketSetup,
-        private OutsideTheSave $outside,
     ) {}
 
-    public function handle(PreparedEvent $save, PendingFiles $files): SaveEventOutcome
+    public function handle(PreparedEvent $save, PendingFiles $files): WrittenEvent
     {
         [$input, $fields, $currentRole, $user] = [$save->input, $save->fields, $save->currentRole, $save->user];
 
@@ -57,20 +54,12 @@ final class WriteEvent
 
         $presetToConfirm = $this->fill->handle($save, $event, $isNewEvent, $venue);
 
-        [$wasDraftBeforeSave, $wasJustUnpublished, $notifyOld, $notifyRequested] = $this->beforeSave($fields, $event, $isNewEvent);
+        [$wasDraftBeforeSave, $wasJustUnpublished, $notifyOld] = $this->beforeSave($event, $isNewEvent);
 
         $this->saveTakingSeatMap($event);
         $this->eventPictures->stored($save->pictures, $files);
 
-        // Anti-abuse: count this newly-created event toward the schedule's / user's daily cap.
-        // Hosted-only and silent-fail inside track(); mirrors the enforcement guard in SaveEvent.
-        if ($isNewEvent && $currentRole) {
-            UsageTrackingService::track(UsageTrackingService::EVENT_CREATE, $currentRole->id);
-        }
-
         $roles = $this->syncListings->handle($input->listing ?? ListingChoice::fromFields($fields), $event, $currentRole, $user, $venue, $roles, $roleIds, $reusedMemberIds, $save->keptNotNamed);
-
-        $this->outside->inviteUnclaimedSchedules($fields, $event, $roles);
 
         $this->syncTicketSetup->handle($save->tickets, $event, $currentRole, $save->mayEditTickets, $save->ticketExtrasAllowed, $save->seatingAllowed, $save->addonPictures, $files);
 
@@ -78,9 +67,9 @@ final class WriteEvent
 
         $this->syncParts($fields, $event, $input);
 
-        [$notified, $notifiedInterest] = $this->afterSave($fields, $event, $currentRole, $user, $wasDraftBeforeSave, $wasJustUnpublished, $notifyOld, $notifyRequested);
+        $changes = $this->afterSave($event, $user, $wasDraftBeforeSave, $notifyOld);
 
-        return new SaveEventOutcome($event, $notified, $notifiedInterest, $save->pictures->aiImageRejected, $this->resolveParticipants->memberKeyMap());
+        return new WrittenEvent($event, $roles, $this->resolveParticipants->memberKeyMap(), $isNewEvent, $wasDraftBeforeSave, $wasJustUnpublished, $changes);
     }
 
     /**
@@ -122,9 +111,9 @@ final class WriteEvent
      * What afterSave() needs to know about the event as it was, read before save() resets the
      * dirty tracking: whether it leaves or enters draft, and what attendees would be told changed.
      *
-     * @return array{0: bool, 1: bool, 2: ?array, 3: bool}
+     * @return array{0: bool, 1: bool, 2: ?array}
      */
-    private function beforeSave(EventFields $fields, Event $event, bool $isNewEvent): array
+    private function beforeSave(Event $event, bool $isNewEvent): array
     {
         // Capture draft transition before save() resets dirty tracking
         $wasDraftBeforeSave = $event->isDirty('is_draft') && $event->getOriginal('is_draft');
@@ -133,9 +122,8 @@ final class WriteEvent
         // Snapshot OLD values for attendee change notifications + the iCal sequence bump (issue #94).
         // Captured for any existing, non-cancelled event update so a material change still advances the
         // iCal SEQUENCE even when the organizer chooses not to notify; the notification itself is
-        // dispatched below only when notify_attendees was set. The venue is read here, before
+        // sent only when notify_attendees was set (OutsideTheSave). The venue is read here, before
         // roles()->sync() runs below, so $event->venue is still the OLD venue.
-        $notifyRequested = $fields->boolean('notify_attendees');
         $notifyOld = null;
         if (! $isNewEvent && ! $event->is_cancelled) {
             $oldVenue = $event->venue;
@@ -150,7 +138,7 @@ final class WriteEvent
             ];
         }
 
-        return [$wasDraftBeforeSave, $wasJustUnpublished, $notifyOld, $notifyRequested];
+        return [$wasDraftBeforeSave, $wasJustUnpublished, $notifyOld];
     }
 
     private function saveTakingSeatMap(Event $event): void
@@ -234,12 +222,12 @@ final class WriteEvent
     /**
      * What is worked out once the event and everything beside it is stored.
      *
-     * @return array{0: ?int, 1: ?int} how many attendees were told of a change, and how many of those are on the interest list
+     * @return array what a ticket holder would be told changed, empty for nothing
      */
-    private function afterSave(EventFields $fields, Event $event, $currentRole, $user, bool $wasDraftBeforeSave, bool $wasJustUnpublished, ?array $notifyOld, bool $notifyRequested): array
+    private function afterSave(Event $event, $user, bool $wasDraftBeforeSave, ?array $notifyOld): array
     {
         $event->load(['tickets', 'addons', 'roles']);
-        $notified = [null, null];
+        $changes = [];
 
         // A draft a calendar sync was holding, published on the form: the owner's decision, which
         // the sync honours for the text it was made on (CalendarArrival).
@@ -254,8 +242,6 @@ final class WriteEvent
             CalendarExposureWatch::record($event);
         }
 
-        $this->outside->announce($event, $currentRole, $wasDraftBeforeSave, $wasJustUnpublished);
-
         // Audit log: single chokepoint for every create/update path (web, API,
         // imports, webhooks). wasRecentlyCreated distinguishes insert from update.
         AuditService::log(
@@ -268,7 +254,7 @@ final class WriteEvent
             $event->name,
         );
 
-        // Notify registered attendees of a material change (issue #94). $event is reloaded above, so
+        // What registered attendees may be told of a material change (issue #94). $event is reloaded above, so
         // $event->venue reflects the NEW venue. Date changes only fire for non-recurring events; venue /
         // online-link changes fire for all (recurring scoped to upcoming occurrences in the notifier).
         if ($notifyOld && ! $event->is_draft && ! $wasDraftBeforeSave) {
@@ -284,10 +270,6 @@ final class WriteEvent
             if (! empty($changes)) {
                 // Bump the iCal sequence so subscribed calendars pick up the change.
                 $event->forceFill(['ical_sequence' => (int) $event->ical_sequence + 1])->saveQuietly();
-
-                if ($notifyRequested) {
-                    $notified = $this->outside->notifyAttendees($event, $changes, $fields->input('notify_message'));
-                }
             }
         }
 
@@ -295,6 +277,6 @@ final class WriteEvent
         // the event is now translated into (it moved venue) is given back to app:translate.
         (new EventTranslations($event))->dropCorrectionsInAnotherLanguage();
 
-        return $notified;
+        return $changes;
     }
 }
