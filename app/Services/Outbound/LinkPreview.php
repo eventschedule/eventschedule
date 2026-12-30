@@ -2,6 +2,10 @@
 
 namespace App\Services\Outbound;
 
+use GuzzleHttp\Exception\GuzzleException;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
+
 /**
  * What a link is, read from the page it opens: a video's title and thumbnail (noembed), a page's
  * final address and its Open Graph picture, fetched through SafeFetch's guard.
@@ -15,47 +19,33 @@ final class LinkPreview
             return null;
         }
 
-        $title = '';
-        $thumbnail_url = '';
-        $lookup_url = 'https://noembed.com/embed?dataType=json&url='.urlencode($url);
-
-        // Use cURL instead of file_get_contents for better security control
-        $ch = curl_init();
-        curl_setopt_array($ch, [
-            CURLOPT_URL => $lookup_url,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 10,
-            CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_MAXREDIRS => 3,
-            CURLOPT_USERAGENT => 'EventSchedule/1.0',
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-            CURLOPT_FOLLOWLOCATION => true,
-        ]);
-
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-
-        if ($response && $httpCode >= 200 && $httpCode < 300) {
-            $json = json_decode($response);
-
-            if (property_exists($json, 'title')) {
-                $title = $json->title;
-            }
-
-            if (property_exists($json, 'thumbnail_url')) {
-                $thumbnail_url = $json->thumbnail_url;
-            }
-        }
+        [$title, $thumbnail] = self::titleAndThumbnail($url);
 
         $obj = new \stdClass;
         $obj->name = $title;
         $obj->url = rtrim($url, '/');
-        $obj->thumbnail_url = $thumbnail_url;
+        $obj->thumbnail_url = $thumbnail;
 
         return $obj;
+    }
+
+    /** @return array{0: string, 1: string} both empty when noembed does not say */
+    private static function titleAndThumbnail(string $url): array
+    {
+        try {
+            $response = Http::withUserAgent('EventSchedule/1.0')
+                ->connectTimeout(5)
+                ->timeout(10)
+                ->withOptions(['allow_redirects' => ['max' => 3, 'protocols' => ['http', 'https']]])
+                ->get('https://noembed.com/embed?dataType=json&url='.urlencode($url));
+        } catch (ConnectionException|GuzzleException) {
+            return ['', ''];
+        }
+
+        $said = $response->successful() ? $response->json() : null;
+        $text = fn (string $key) => is_array($said) && is_string($said[$key] ?? null) ? $said[$key] : '';
+
+        return [$text('title'), $text('thumbnail_url')];
     }
 
     private const MAX_IMAGE_BYTES = 5242880;
