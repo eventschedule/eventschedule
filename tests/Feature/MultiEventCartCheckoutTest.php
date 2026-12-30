@@ -394,11 +394,6 @@ class MultiEventCartCheckoutTest extends TestCase
     {
         [$eventA, $eventB, $ticketA, $ticketB] = $this->twoEvents();
 
-        $this->checkout([$this->leg($eventA, $ticketA), $this->leg($eventB, $ticketB)]);
-
-        $sales = Sale::where('email', 'cart@example.com')->orderBy('id')->get();
-        $this->assertCount(2, $sales);
-
         // Recorded at the seam rather than through the mail transport, whose own gates (test
         // domains, demo schedules, configured sender) would decide the outcome instead.
         $recorder = new class extends EmailService
@@ -413,11 +408,20 @@ class MultiEventCartCheckoutTest extends TestCase
             }
         };
 
-        $recorder->sendSaleConfirmationEmails($sales->first()->fresh());
+        $this->app->instance(EmailService::class, $recorder);
+
+        $this->checkout([$this->leg($eventA, $ticketA), $this->leg($eventB, $ticketB)]);
+
+        $sales = Sale::where('email', 'cart@example.com')->orderBy('id')->get();
+        $this->assertCount(2, $sales);
 
         // One ticket per event. Driving this from the order primary alone sent the buyer the first
         // leg's ticket and never told them about the second event they had paid for.
         $this->assertEqualsCanonicalizing($sales->pluck('id')->all(), $recorder->ticketed);
+
+        // And once: an order that was mailed is not mailed again, whoever asks (BuyersMail).
+        $recorder->sendSaleConfirmationEmails($sales->first()->fresh());
+        $this->assertCount(2, $recorder->ticketed);
     }
 
     public function test_a_cart_refused_by_validation_shows_the_reason(): void

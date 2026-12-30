@@ -6,6 +6,7 @@ use App\Models\AnalyticsEventsDaily;
 use App\Models\Sale;
 use App\Services\Admin\AuditService;
 use App\Services\Outbound\WebhookService;
+use App\Services\Ticketing\BuyersMail;
 use App\Services\Ticketing\PaidSaleNews;
 use App\Services\Ticketing\SaleRefundService;
 use Illuminate\Http\Request;
@@ -53,14 +54,14 @@ class AdminSaleController extends Controller
             // only this one leaves the others at zero while a later refund (which does work per
             // leg) decrements them anyway, clawing the difference out of other buyers' sales.
             //
-            // Read before the save, for the same reason the trait does.
-            // Same rule as HandlesSaleStatusActions: a leg the paid cascade will not move must
-            // not be credited. Released legs are dropped outright (an owner is free to cancel one
-            // leg while the anchor sits in amount_mismatch), and an already-paid leg keeps the
-            // revenue it was credited when it was paid.
+            // Read before the save, by the rule of HandlesSaleStatusActions: a leg the paid cascade
+            // will not move must not be credited. Released legs are dropped outright (an owner is
+            // free to cancel one leg while the anchor sits in amount_mismatch), and an already-paid
+            // leg keeps the revenue it was credited when it was paid.
             $legs = $sale->orderLegs()
                 ->reject(fn ($leg) => in_array($leg->status, ['cancelled', 'refunded', 'expired', 'paid'], true))
                 ->map(fn ($leg) => [
+                    'id' => $leg->id,
                     'event_id' => $leg->event_id,
                     'amount' => $leg->legTotalPayment(),
                     'promo' => $leg->legTotalDiscount(),
@@ -68,6 +69,7 @@ class AdminSaleController extends Controller
 
             $sale->status = 'paid';
             $sale->save();
+            app(BuyersMail::class)->owe(array_column($legs, 'id'));
 
             foreach ($legs as $leg) {
                 AnalyticsEventsDaily::incrementSale($leg['event_id'], $leg['amount']);

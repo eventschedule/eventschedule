@@ -28,7 +28,9 @@ use App\Services\Appointments\AppointmentService;
 use App\Services\Messaging\OneSignalService;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleMailServer;
+use App\Services\Ticketing\BuyersMail;
 use App\Support\LostTransaction;
+use Illuminate\Contracts\Mail\Mailable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
@@ -41,6 +43,9 @@ class EmailService
     const ERROR_SEND_FAILED = 'send_failed';
 
     const ERROR_SKIPPED = 'skipped';
+
+    /** Whether a buyer's mail is being queued in one transaction with the mark that says so (BuyersMail::once()). */
+    private bool $withTheMark = false;
 
     /**
      * Whether mail can go out on a schedule's behalf, under the one transport rule the sends share.
@@ -123,15 +128,7 @@ class EmailService
             $mailable = new TicketPurchase($sale, $event, $role);
 
             if ($queue) {
-                // The language the guest bought in (Sale::guestLanguage()), else the request's,
-                // as before: SetUserLanguage ignores the POST's ?lang, so without the record a
-                // guest who read the translation was mailed in the other language.
-                SendQueuedEmail::dispatch(
-                    $mailable,
-                    $sale->email,
-                    $role?->id,
-                    $sale->mailLocale(app()->getLocale())
-                );
+                $this->queueForBuyer($mailable, $sale, $role);
             } else {
                 if (config('app.hosted') && $role) {
                     app(RoleMailerService::class)->sendForRole($role, $sale->email, $mailable);
@@ -142,6 +139,7 @@ class EmailService
 
             return true;
         } catch (\Throwable $e) {
+            LostTransaction::rethrow($e);
             Log::error('Failed to send ticket email: '.$e->getMessage(), [
                 'sale_id' => $sale->id,
                 'error' => $e->getMessage(),
@@ -415,12 +413,74 @@ class EmailService
     }
 
     /**
+     * Take the sale's mark and queue its buyer's mail with $queue, which answers whether every mail got
+     * there. False when this call did not queue it: somebody else has, or it failed, and then nobody else
+     * is told either. Where the mark and the queue are one transaction, a mail that did not get there undoes
+     * both, and the sweep tries again (QueueOwedMail).
+     */
+    private function mailOnce(Sale $sale, callable $queue, bool $atomic = true, ?callable $when = null): bool
+    {
+        try {
+            return app(BuyersMail::class)->once($sale, function (bool $together) use ($sale, $queue) {
+                $this->withTheMark = $together;
+
+                try {
+                    if (! $queue() && $together) {
+                        throw new \RuntimeException('The mail of sale '.$sale->id.' could not be queued');
+                    }
+                } finally {
+                    $this->withTheMark = false;
+                }
+            }, $atomic, $when);
+        } catch (\Throwable $e) {
+            LostTransaction::rethrow($e);
+            Log::error('Failed to queue the mail of a paid sale: '.$e->getMessage(), ['sale_id' => $sale->id]);
+            report($e);
+
+            return false;
+        }
+    }
+
+    /**
+     * Queue each ticket of a sale to whoever holds it; false when one could not be.
+     *
+     * @param  iterable<Sale>  $tickets
+     */
+    private function ticketsQueued(iterable $tickets, ?Role $role): bool
+    {
+        $all = true;
+        foreach ($tickets as $ticket) {
+            $all = $this->sendTicketEmail($ticket, $role) !== self::ERROR_SEND_FAILED && $all;
+        }
+
+        return $all;
+    }
+
+    /**
+     * A mail to a buyer, in the language they bought in (Sale::guestLanguage()), else the request's:
+     * SetUserLanguage ignores the POST's ?lang, so without the record a guest who read the translation
+     * was mailed in the other language.
+     *
+     * A queued mail waits for the open transaction to commit (SendQueuedEmail), so that no worker finds
+     * a sale that is not there yet. Not one that is stored WITH the mark: its job is a row of the same
+     * transaction, which no worker sees before the sale either, and waiting would open the very gap the
+     * transaction closes.
+     */
+    private function queueForBuyer(Mailable $mailable, Sale $sale, ?Role $role): void
+    {
+        $job = new SendQueuedEmail($mailable, $sale->email, $role?->id, $sale->mailLocale(app()->getLocale()));
+
+        dispatch($this->withTheMark ? $job->beforeCommit() : $job);
+    }
+
+    /**
      * The buyer's ticket and the owner's new-sale notice for ONE event's sale.
      *
      * Split out of sendSaleConfirmationEmails() so a multi-event order can run it per leg; the
-     * group (individual-tickets) fan-out inside a single leg is unchanged.
+     * group (individual-tickets) fan-out inside a single leg is unchanged. The sweep asks it for one
+     * leg too (QueueOwedMail), with $atomic false on its last try and $when, its own last look at the sale.
      */
-    private function sendLegConfirmationEmails(Sale $sale): void
+    public function sendLegConfirmationEmails(Sale $sale, bool $atomic = true, ?callable $when = null): void
     {
         try {
             $event = $sale->event;
@@ -434,10 +494,10 @@ class EmailService
                 : collect([$sale]);
 
             // The mail before the push: with no queue of its own an install sends each here and now, and
-            // the push asks OneSignal's server.
+            // the push asks OneSignal's server. Once a sale, whoever asks (BuyersMail).
             $role = $event->getRoleWithEmailSettings();
-            foreach ($role ? $tickets : [] as $ticketSale) {
-                $this->sendTicketEmail($ticketSale, $role);
+            if (! $this->mailOnce($sale, fn () => $this->ticketsQueued($role ? $tickets : [], $role), $atomic, $when)) {
+                return;
             }
 
             // Push is an independent channel: send buyer confirmation push(es)
@@ -478,17 +538,42 @@ class EmailService
         }
     }
 
-    /** Guest confirmation + owner "new booking" notification (called by AppointmentService::confirm). */
-    public function sendAppointmentConfirmationEmails(Sale $sale): void
+    /**
+     * Guest confirmation + owner "new booking" notification (called by AppointmentService::confirm).
+     *
+     * $owed when the booking was paid and its guest has heard nothing yet: then it is that mail, once,
+     * whether the payment, the owner's Accept or the sweep comes to it first. Otherwise the guest was
+     * told "request received", or owes nothing, and confirm()'s own latch keeps this to one.
+     */
+    public function sendAppointmentConfirmationEmails(Sale $sale, bool $owed = false, bool $atomic = true, ?callable $when = null): void
     {
-        $this->sendAppointmentGuestMail($sale, AppointmentConfirmed::class);
+        $mail = fn () => $this->sendAppointmentGuestMail($sale, AppointmentConfirmed::class);
+
+        if (! $owed) {
+            $mail();
+        } elseif (! $this->mailOnce($sale, $mail, $atomic, $when)) {
+            return;
+        }
+
         $this->sendAppointmentOwnerNotification($sale, 'booked');
     }
 
-    /** Guest "request received" + owner "new request" notification (approval-required bookings). */
-    public function sendAppointmentPendingEmails(Sale $sale): void
+    /**
+     * Guest "request received" + owner "new request" notification (approval-required bookings).
+     *
+     * Of a paid booking, once, and not when the owner has said yes in the meantime (confirm() then
+     * writes to both).
+     */
+    public function sendAppointmentPendingEmails(Sale $sale, bool $atomic = true, ?callable $when = null): void
     {
-        $this->sendAppointmentGuestMail($sale, AppointmentPending::class);
+        $mail = fn () => $this->sendAppointmentGuestMail($sale, AppointmentPending::class);
+
+        if ($sale->status !== 'paid') {
+            $mail();
+        } elseif (! $this->mailOnce($sale, $mail, $atomic, fn (Sale $now) => ! $now->confirmed_at && ($when === null || $when($now)))) {
+            return;
+        }
+
         $this->sendAppointmentOwnerNotification($sale, 'pending');
     }
 
@@ -575,26 +660,27 @@ class EmailService
         );
     }
 
-    protected function sendAppointmentGuestMail(Sale $sale, string $mailClass, array $extraArgs = []): void
+    /** False when there was a mail to send and it could not be queued. */
+    protected function sendAppointmentGuestMail(Sale $sale, string $mailClass, array $extraArgs = []): bool
     {
         try {
             $event = $sale->event;
             if (! $event) {
-                return;
+                return true;
             }
             $role = $event->getRoleWithEmailSettings() ?: $event->creatorRole;
             if (! $this->appointmentGuestMailGoesOut($sale)) {
-                return;
+                return true;
             }
 
-            SendQueuedEmail::dispatch(
-                new $mailClass($sale, $event, $role, $event->appointmentType, ...$extraArgs),
-                $sale->email,
-                $role?->id,
-                $sale->mailLocale(app()->getLocale())
-            );
+            $this->queueForBuyer(new $mailClass($sale, $event, $role, $event->appointmentType, ...$extraArgs), $sale, $role);
+
+            return true;
         } catch (\Exception $e) {
+            LostTransaction::rethrow($e);
             Log::error('Failed to send appointment guest mail: '.$e->getMessage(), ['sale_id' => $sale->id]);
+
+            return false;
         }
     }
 

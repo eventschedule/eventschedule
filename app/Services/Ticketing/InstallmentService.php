@@ -372,11 +372,13 @@ class InstallmentService
                 $locked = Sale::lockForUpdate()->find($sale->id);
 
                 if ($locked && $locked->status === 'unpaid') {
+                    $paidBefore = $locked->orderLegs()->where('status', 'paid')->pluck('id');
                     $locked->status = 'paid';
                     $locked->transaction_reference = $reference;
                     $locked->save();
                     $saleBecamePaid = true;
                     $paidLegs = $locked->orderLegs()->all();
+                    app(BuyersMail::class)->owe(collect($paidLegs)->where('status', 'paid')->pluck('id')->diff($paidBefore));
                 }
             }
 

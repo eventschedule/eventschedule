@@ -10,6 +10,7 @@ use App\Queries\Events\EventStock;
 use App\Services\Admin\AuditService;
 use App\Services\Outbound\WebhookService;
 use App\Services\Ticketing\AudienceOptIn;
+use App\Services\Ticketing\BuyersMail;
 use App\Services\Ticketing\CheckOutRefusal;
 use App\Services\Ticketing\CheckOutRefused;
 use App\Services\Ticketing\PaidSaleNews;
@@ -185,6 +186,9 @@ final class Rsvp
 
         // Increment RSVP sold count
         $event->updateRsvpSold($input->eventDate, $rsvpQuantity);
+
+        // Paid from the start, so it owes its mail from the start (the party's go with it).
+        app(BuyersMail::class)->owe([$sale->id]);
 
         return $sale;
     }

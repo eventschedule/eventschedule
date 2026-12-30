@@ -67,6 +67,7 @@ class PersonalDataExportService
         'password_reset_tokens' => 'Credentials.',
         'promoter_links' => 'A schedule\'s promoter links (the name the organizer gave each, its code and its click count): settings of the schedule, exported with its backup and deleted with it.',
         'roles' => 'Schedules; summarised under schedules, the full content is in the schedule backup.',
+        'sale_mails' => 'Whether the mail of a paid sale was queued, and when (BuyersMail): the sale\'s number and two times, nothing about the buyer. Deleted with the account whose event it was.',
         'sale_refunds' => 'Refund bookkeeping, summarised on each purchase.',
         'support_messages' => 'Exported inside support_conversations.',
     ];

@@ -242,6 +242,9 @@ class SaleSettlementService
             $conversions[] = [$leg, (float) $leg->legTotalPayment()];
         }
 
+        // Stored with the payment, so a process stopped before announce() leaves a sale that says so.
+        app(BuyersMail::class)->owe(array_map(fn (array $conversion) => $conversion[0]->id, $conversions));
+
         return $conversions;
     }
 

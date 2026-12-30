@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Services\Audience\AudienceMailGuard;
 use App\Services\Growth\ActiveDays;
 use App\Services\Media\YouTubeThumbnails;
+use App\Services\Ticketing\BuyersMail;
 use Illuminate\Console\Command;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
@@ -129,6 +130,8 @@ class PrunePersonalData extends Command
                     ->where('event_date', '<', now()->subDays(self::AFTER_EVENT_DAYS)->format('Y-m-d'))
             ),
             'deleted sales' => $this->forgetDeletedBuyers(),
+            // Not a word about anybody, only that a sale's mail went: kept while it can still be asked.
+            'marks that a buyer was mailed' => app(BuyersMail::class)->prune(),
             'days an account was used' => ActiveDays::prune(self::ACTIVE_DAY_DAYS, self::SEEDED_ACTIVE_DAY_DAYS),
             'cached video thumbnails' => $this->pruneThumbnailCache(),
             'sign-up addresses' => $this->forgetSignupAddresses(),

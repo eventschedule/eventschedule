@@ -11,6 +11,7 @@ use App\Services\Appointments\AppointmentHostService;
 use App\Services\Audience\AudienceMailGuard;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Media\ImageUtils;
+use App\Services\Ticketing\BuyersMail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -79,6 +80,8 @@ class AccountDeletionService
         })->pluck('id')->all()) ?? [];
 
         $this->attempt(fn () => $this->purgeEventFiles($cascadingEventIds));
+        // Whether their buyers were mailed (sale_mails): no foreign key leads there from the sales.
+        $this->attempt(fn () => app(BuyersMail::class)->forgetEvents($cascadingEventIds));
         $this->attempt(fn () => $this->purgeRoleFiles($ownedRoleIds));
         // The venue map's address search keeps a venue's address and where it is, keyed by the
         // address itself and linked to nothing (place_lookups). A venue is often somebody's home.

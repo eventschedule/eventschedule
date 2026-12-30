@@ -24,7 +24,7 @@ trait LosesTransactions
         $this->deadlocks = 0;
 
         DB::connection()->beforeExecuting(function (string $sql, array $bindings) use ($table) {
-            if ($this->deadlocks > 0 || DB::transactionLevel() < 2 || ! preg_match('/^\s*insert into `?'.$table.'\b/i', $sql)) {
+            if ($this->deadlocks > 0 || DB::transactionLevel() < 2 || ! preg_match('/^\s*insert (?:ignore )?into `?'.$table.'\b/i', $sql)) {
                 return;
             }
 

@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Mail\EmailService;
+use App\Services\Ticketing\BuyersMail;
 use App\Utils\SlugUtils;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -331,6 +332,9 @@ class AppointmentService
             }
             $this->applyCustomValues($sale, $type, $data['custom_values'] ?? []);
             $sale->save();
+            if ($sale->status === 'paid') {
+                app(BuyersMail::class)->owe([$sale->id]);
+            }
 
             // The SaleTicket::created hook increments ticket.sold, holding the seat.
             $saleTicket = new SaleTicket;
@@ -592,7 +596,7 @@ class AppointmentService
      * create and send the guest confirmation, both after commit. No-ops while pending approval
      * (pivot is_accepted still null) or when the event is cancelled.
      */
-    public function confirm(Sale $sale): void
+    public function confirm(Sale $sale, ?callable $when = null): void
     {
         $event = $sale->event;
         if (! $event || ! $event->appointment_type_id || $event->is_cancelled) {
@@ -605,13 +609,18 @@ class AppointmentService
         // Atomic claim: only the first caller to flip confirmed_at proceeds. Guards against a
         // concurrent double-confirm (owner double-clicks Accept, or the Stripe webhook races
         // accept()) which would otherwise create a duplicate/orphaned calendar event + double email.
-        $claimed = Sale::whereKey($sale->id)->whereNull('confirmed_at')->update(['confirmed_at' => now()]);
+        // With it, whether a paid booking's guest has still heard nothing: then this is the mail the
+        // payment owes them, and the sweep may be the one to send it (BuyersMail).
+        [$claimed, $owed] = DB::transaction(fn () => [
+            Sale::whereKey($sale->id)->whereNull('confirmed_at')->update(['confirmed_at' => now()]),
+            app(BuyersMail::class)->isOwed($sale->id),
+        ]);
         if (! $claimed) {
             return;
         }
         $sale->confirmed_at = now(); // keep the in-memory model consistent for the closure below
 
-        DB::afterCommit(function () use ($event, $sale) {
+        DB::afterCommit(function () use ($event, $sale, $owed, $when) {
             // 'update', not 'create'. The confirmed_at latch above used to make 'create' safe because it
             // could only ever fire once - but reschedule() clears confirmed_at when a guest move sends an
             // approval-required booking back to pending, so a second approval re-arms this. createEvent()
@@ -621,13 +630,13 @@ class AppointmentService
             // recorded (Google, Microsoft and CalDAV all do), so a first confirmation is unaffected.
             $calendars = new EventCalendarSync($event);
             $steps = [
-                fn () => app(EmailService::class)->sendAppointmentConfirmationEmails($sale),
+                fn () => app(EmailService::class)->sendAppointmentConfirmationEmails($sale, $owed, when: $when),
                 fn () => $calendars->dispatchCalendarSync('update'),
             ];
 
             // The mail first: the calendars are asked here and now, each of them another company's server,
-            // and with confirmed_at taken a mail that is not queued now is never sent. Only a Teams meeting
-            // comes before it, because the mail carries its address.
+            // and with confirmed_at taken a mail that is not queued now waits for the sweep, or is never sent
+            // when nothing was paid. Only a Teams meeting comes before it, because the mail carries its address.
             foreach ($calendars->makesTheMeetingLink() ? array_reverse($steps) : $steps as $step) {
                 rescue($step);
             }
