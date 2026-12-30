@@ -131,7 +131,7 @@ final class ResolveParticipants
             ->first(fn (Role $role) => (new ScheduleAccess($role))->isEditableBy($user));
     }
 
-    public function handle(ParticipantsChoice $choice, $currentRole, $user, bool $isGuestSubmission, $followNewRoles, $captureTimezone, ?Event $event = null): array
+    public function handle(ParticipantsChoice $choice, $currentRole, $user, bool $isGuestSubmission, $followNewRoles, $captureTimezone, ?Event $event = null, bool $writesExisting = true): array
     {
         $roles = [];
         $roleIds = [];
@@ -226,10 +226,9 @@ final class ResolveParticipants
                     $role = Role::findOrFail($roleId);
 
                     // KNOWN WEAK, deliberately. $memberId is an arbitrary encoded role id off the
-                    // request and nothing here ties the sender to the row, so anyone who can edit
-                    // any schedule can rewrite an unclaimed act's name, contact and video. Since
-                    // /{subdomain}/claim hands a placeholder to whoever holds the address on it,
-                    // that is two requests from taking somebody else's page.
+                    // request and nothing here ties the sender to the row, so the event form of any
+                    // schedule can rewrite an unclaimed act's name, contact and video. An event
+                    // sent in by a visitor cannot ($writesExisting is false, SaveEventInput).
                     //
                     // An isEditableBy() guard was tried and reverted, because the legitimate action
                     // and the attack are the same request. That pivot is attached to one user, once,
@@ -247,7 +246,7 @@ final class ResolveParticipants
                     //
                     // That is for an act nobody runs. One that somebody does run keeps what its
                     // own people wrote, whether or not its contact is verified.
-                    if ($this->takesPostedDetails($role, $isGuestSubmission ? null : $user)) {
+                    if ($writesExisting && $this->takesPostedDetails($role, $isGuestSubmission ? null : $user)) {
                         $this->updatePlaceholder($role, (array) $member);
                     }
                 }

@@ -48,7 +48,7 @@ final class SubmitEventRequest
         $role = $input->role;
         $fields = $input->eventFields;
 
-        $event = $this->saveEvent->handle(new SaveEventInput($role, $fields, $input->submitter, null, false, $role->captureTimezone()))->event;
+        $event = $this->saveEvent->handle(new SaveEventInput($role, $fields, $input->submitter, null, false, $role->captureTimezone(), writesExistingSchedules: $this->runs($input)))->event;
 
         $this->attachGuestFlyerImage($input->socialImage, $event);
 
@@ -147,7 +147,7 @@ final class SubmitEventRequest
             // captureTimezone() rather than ->timezone: a curator with no timezone of its own used
             // to pass null here, which fell through to saveEvent()'s venue-first chain and shifted
             // the time it was meant to pin.
-            $event = $this->saveEvent->handle(new SaveEventInput($talent, $fields, $input->submitter, null, false, $role->captureTimezone()))->event;
+            $event = $this->saveEvent->handle(new SaveEventInput($talent, $fields, $input->submitter, null, false, $role->captureTimezone(), writesExistingSchedules: $this->runs($input)))->event;
 
             if (! empty($curatorCustomFieldValues)) {
                 $event->custom_field_values = $curatorCustomFieldValues;
@@ -193,6 +193,15 @@ final class SubmitEventRequest
         }
 
         return new SubmitEventRequestOutcome($event, $talent, $isAccepted);
+    }
+
+    /**
+     * Whether the event is sent in by somebody who runs the schedule it is sent to: they write to a
+     * performer or a venue nobody runs as they do from the event form, and a visitor does not.
+     */
+    private function runs(SubmitEventRequestInput $input): bool
+    {
+        return (bool) $input->submitter?->isEditor($input->role->subdomain);
     }
 
     private function attachGuestFlyerImage(mixed $socialImage, Event $event): void

@@ -42,6 +42,11 @@ final readonly class SaveEventInput
         public ?array $keep = null,
         /** The event's FAQ as the event form or the API sent it; null leaves it as stored. */
         public ?FaqRows $faqs = null,
+        /**
+         * Whether what was sent of a performer or a venue that is already here is written to it, where
+         * nobody runs it. False for an event sent in by a visitor: theirs is put on the event as stored.
+         */
+        public bool $writesExistingSchedules = true,
     ) {}
 
     /**

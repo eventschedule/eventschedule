@@ -48,7 +48,7 @@ final class ResolveVenue
         return [$venue, $postedVenueIsGone];
     }
 
-    public function handle(VenueChoice $choice, $currentRole, ?Role $venue, $user, $followNewRoles, $captureTimezone, bool $postedVenueIsGone, bool $wantsClaim, bool $mayClaimExisting, ?User $claimant): ?Role
+    public function handle(VenueChoice $choice, $currentRole, ?Role $venue, $user, $followNewRoles, $captureTimezone, bool $postedVenueIsGone, bool $wantsClaim, bool $mayClaimExisting, ?User $claimant, bool $writesExisting = true): ?Role
     {
         if ($choice->venue_name || $choice->venue_address1 || $choice->venue_address2 || $choice->venue_city || $choice->venue_state || $choice->venue_postal_code || $choice->venue_email || $choice->venue_phone || $choice->venue_website) {
             [$venue, $matchedExisting] = $this->lookupExisting($choice, $currentRole, $venue);
@@ -61,7 +61,7 @@ final class ResolveVenue
                 $venue = $this->makeVenue($choice, $currentRole, $user, $followNewRoles, $captureTimezone, $wantsClaim, $claimant);
             } elseif ($matchedExisting) {
                 $this->followMatchedVenue($venue, $user, $followNewRoles, $mayClaimExisting, $claimant);
-            } elseif (! $venue->user_id) {
+            } elseif (! $venue->user_id && $writesExisting) {
                 $this->editUnownedVenue($choice, $venue, $mayClaimExisting, $claimant);
             }
         }

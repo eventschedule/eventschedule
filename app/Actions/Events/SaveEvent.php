@@ -369,12 +369,12 @@ final class SaveEvent
 
         [$wantsClaim, $mayClaimExisting] = $this->venueClaim($venueChoice, $actor, $allowExistingVenueClaim);
 
-        $venue = $this->resolveVenue->handle($venueChoice, $currentRole, $venue, $user, $followNewRoles, $captureTimezone, $postedVenueIsGone, $wantsClaim, $mayClaimExisting, $actor);
+        $venue = $this->resolveVenue->handle($venueChoice, $currentRole, $venue, $user, $followNewRoles, $captureTimezone, $postedVenueIsGone, $wantsClaim, $mayClaimExisting, $actor, $input->writesExistingSchedules);
 
         // Only the performers already on the event, when its schedule has adding them off (LimitPerformers).
         $participants = $this->limitPerformers->handle($input->participants ?? ParticipantsChoice::fromFields($fields), $event, $currentRole);
 
-        [$roles, $roleIds, $reusedMemberIds] = $this->resolveParticipants->handle($participants, $currentRole, $user, $isGuestSubmission, $followNewRoles, $captureTimezone, $event);
+        [$roles, $roleIds, $reusedMemberIds] = $this->resolveParticipants->handle($participants, $currentRole, $user, $isGuestSubmission, $followNewRoles, $captureTimezone, $event, $input->writesExistingSchedules);
 
         // Ensure current role is included if it's not already in the list
         if ($currentRole && ! in_array($currentRole->id, $roleIds)) {
