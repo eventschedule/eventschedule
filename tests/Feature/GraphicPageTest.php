@@ -219,7 +219,7 @@ class GraphicPageTest extends TestCase
     {
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue');
-        $role->graphic_settings = ['enabled' => true, 'frequency' => 'daily', 'recipient_emails' => 'owner@gmail.com'];
+        $role->graphic_settings = ['enabled' => true, 'frequency' => 'daily', 'recipient_emails' => 'owner@gmail.com', 'ai_prompt' => 'Say it like a pirate', 'link_enabled' => true, 'link_key' => str_repeat('k7', 20), 'footer_text' => 'Doors at eight'];
         $role->save();
         $viewer = User::factory()->create(['email_verified_at' => now()]);
         $role->users()->attach($viewer->id, ['level' => 'viewer']);
@@ -227,14 +227,20 @@ class GraphicPageTest extends TestCase
         $mine = $this->actingAs($owner)->get($this->pageUrl($role))->assertOk()->getContent();
         $theirs = $this->actingAs($viewer)->get($this->pageUrl($role))->assertOk()->getContent();
 
-        foreach (['class="event-save-bar gfx-bar"', 'type="file"', '@click="sendTest"'] as $editorOnly) {
+        $settings = ['owner@gmail.com', 'pirate', 'data-tab="email"', 'data-tab="link"', $role->graphic_settings['link_key']];
+        foreach (['class="event-save-bar gfx-bar"', 'type="file"', '@click="sendTest"', ...$settings] as $editorOnly) {
             $this->assertStringContainsString($editorOnly, $mine, 'the owner lost '.$editorOnly);
             $this->assertStringNotContainsString($editorOnly, $theirs, 'a viewer is shown '.$editorOnly);
         }
         $this->assertStringContainsString(__('messages.graphic_viewer'), $theirs);
         $this->assertStringNotContainsString(__('messages.graphic_viewer'), $mine);
 
+        // What draws the picture stays: a viewer sees the schedule's own graphic.
+        $this->assertStringContainsString('Doors at eight', $theirs);
+
         // And the server agrees, in words the page prints.
+        $this->actingAs($viewer)->getJson(route('event.graphic_settings', ['subdomain' => $role->subdomain]))->assertStatus(403);
+        $this->actingAs($owner)->getJson(route('event.graphic_settings', ['subdomain' => $role->subdomain]))->assertOk()->assertJsonPath('settings.recipient_emails', 'owner@gmail.com');
         $this->actingAs($viewer)->postJson($this->saveUrl($role), ['layout' => 'row'])
             ->assertStatus(403)->assertJsonPath('error', __('messages.not_authorized'));
     }

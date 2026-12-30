@@ -629,8 +629,8 @@
             'enterprise' => (bool) $isEnterprise,
             'aiReady' => (bool) $aiReady,
             'hosted' => $hosted,
-            'linkUrl' => \App\Services\Graphics\GraphicLink::url($role),
-            'linkReady' => \App\Services\Graphics\GraphicLink::ready($role),
+            'linkUrl' => $link['url'],
+            'linkReady' => $link['ready'],
             'userEmail' => auth()->user()->email,
             'file' => $role->subdomain.'-upcoming-events.png',
             // The schedule's list, read in the language its wording is written in: the one in
@@ -1009,6 +1009,8 @@
                         @endif
                     </div>
 
+                    {{-- What is done with the graphic is read by the people who set it. --}}
+                    @if ($canEdit)
                     {{-- The scheduled email. --}}
                     <button type="button" class="event-subrow" :aria-expanded="open === 'email' ? 'true' : 'false'" data-row-group="graphic" data-tab="email" aria-controls="graphic-pane-email" @click="toggle('email')">
                         <span class="event-row-title">{{ __('messages.graphic_row_email') }}</span>
@@ -1129,6 +1131,7 @@
                         </div>
                         @endif
                     </div>
+                    @endif
                 </div>
             </div>
 

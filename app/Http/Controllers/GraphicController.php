@@ -68,7 +68,7 @@ class GraphicController extends Controller
     {
         $role = Role::subdomain($subdomain)->firstOrFail();
 
-        if (! auth()->user()->isActiveMember($subdomain)) {
+        if (! auth()->user()->isEditor($subdomain)) {
             return response()->json(['error' => __('messages.not_authorized')], 403);
         }
 

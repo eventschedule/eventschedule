@@ -223,10 +223,11 @@ class GraphicDoorsCharacterizationTest extends TestCase
         $this->actingAs($stranger)->get(route('event.download_graphic', $at))->assertRedirect()->assertSessionHas('error', __('messages.not_authorized'));
         $this->actingAs($stranger)->get(route('event.generate_graphic', $at))->assertRedirect()->assertSessionHas('error', __('messages.not_authorized'));
 
-        // A viewer may look and try, and changes nothing.
+        // A viewer may look and try, reads no settings and changes nothing.
         $viewer = $this->createOwner();
         $this->role->users()->attach($viewer->id, ['level' => 'viewer']);
-        $this->actingAs($viewer)->getJson(route('event.graphic_settings', $at))->assertOk()
+        $this->actingAs($viewer)->getJson(route('event.graphic_settings', $at))->assertStatus(403);
+        $this->actingAs($this->owner)->getJson(route('event.graphic_settings', $at))->assertOk()
             ->assertJson(['is_pro' => true, 'is_enterprise' => true])
             ->assertJsonStructure(['settings']);
         $this->actingAs($viewer)->postJson(route('event.save_graphic_settings', $at), ['layout' => 'row'])->assertStatus(403);

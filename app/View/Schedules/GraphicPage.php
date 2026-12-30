@@ -5,6 +5,7 @@ namespace App\View\Schedules;
 use App\Models\Role;
 use App\Services\Events\Occurrences;
 use App\Services\Graphics\EventTextGenerator;
+use App\Services\Graphics\GraphicLink;
 use App\Services\Storage\StoredFiles;
 use Carbon\Carbon;
 
@@ -13,7 +14,13 @@ use Carbon\Carbon;
  */
 final class GraphicPage
 {
-    /** The page's data. Saving, the header image and the scheduled email are an editor's; a viewer may look and try. */
+    /** What the schedule does with its graphic, and no part of the picture: read by owners and admins only. */
+    private const EDITORS_ONLY = ['enabled', 'frequency', 'send_days', 'send_day', 'send_hour', 'recipient_emails', 'link_enabled', 'ai_prompt'];
+
+    /**
+     * The page's data. Saving, the header image, the scheduled email, the public link and the AI
+     * instructions are an editor's; a viewer may look at the picture and try another look.
+     */
     public static function build(Role $role, string $layout, bool $canEdit): array
     {
         $isPro = $role->isPro();
@@ -31,9 +38,14 @@ final class GraphicPage
         // AI can rewrite the caption only where a key for it is set (the hosted install; a selfhoster's own).
         $aiReady = $isEnterprise && (config('services.google.gemini_key') || config('services.openai.api_key'));
         $pageSettings = self::pageSettings($role);
-        $lastSent = self::lastSentLabel($role);
+        if (! $canEdit) {
+            // The page's script reads every key, so a viewer's hold what a new schedule's would.
+            $pageSettings = array_merge($pageSettings, array_intersect_key(self::pageSettings(new Role), array_flip(self::EDITORS_ONLY)));
+        }
+        $lastSent = $canEdit ? self::lastSentLabel($role) : null;
+        $link = $canEdit ? ['url' => GraphicLink::url($role), 'ready' => GraphicLink::ready($role)] : ['url' => null, 'ready' => false];
 
-        return compact('role', 'layout', 'isPro', 'isEnterprise', 'graphicSettings', 'hasRecurringEvents', 'headerImagePreviewUrl', 'timezoneMismatchCount', 'canEdit', 'aiReady', 'pageSettings', 'lastSent');
+        return compact('role', 'layout', 'isPro', 'isEnterprise', 'link', 'hasRecurringEvents', 'headerImagePreviewUrl', 'timezoneMismatchCount', 'canEdit', 'aiReady', 'pageSettings', 'lastSent');
     }
 
     /**
