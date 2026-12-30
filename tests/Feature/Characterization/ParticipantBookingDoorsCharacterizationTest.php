@@ -103,6 +103,18 @@ class ParticipantBookingDoorsCharacterizationTest extends TestCase
         $this->assertSame(1, ParticipantBooking::count());
     }
 
+    /** What another schedule keeps about the same act is that schedule's: neither read nor written here. */
+    public function test_another_schedules_booking_of_the_same_act_is_left_alone(): void
+    {
+        $elsewhere = $this->createRole($this->createOwner(), 'venue');
+        $theirs = ParticipantBookings::forParticipant($elsewhere, $this->act);
+        $theirs->update(['notes' => 'Their fee']);
+
+        $this->post($this->url('save'), ['notes' => 'Our fee'])->assertSessionHas('message', __('messages.participant_booking_saved'));
+
+        $this->assertSame(['Their fee', 'Our fee'], [$theirs->fresh()->notes, $this->booking()->notes]);
+    }
+
     public function test_a_booking_made_by_name_keeps_its_name(): void
     {
         $booking = ParticipantBookings::createByName($this->venue, 'Not on yet');
@@ -165,6 +177,21 @@ class ParticipantBookingDoorsCharacterizationTest extends TestCase
 
         $this->postJson($this->url('update_item', ['item' => UrlUtils::encodeId($photo->id)]), ['label' => 'x', 'viewers_can_see' => '0'])->assertOk();
         $this->assertSame([null, true], [$photo->fresh()->label, $photo->fresh()->viewers_can_see]);
+    }
+
+    /** A photo that could not be written down leaves neither itself nor its small copy on the disk. */
+    public function test_a_file_that_is_not_kept_leaves_nothing_behind(): void
+    {
+        $stored = [];
+        ParticipantBookingItem::creating(function () use (&$stored) {
+            $stored = Storage::disk(config('filesystems.default'))->allFiles();
+            throw new \RuntimeException('no room');
+        });
+
+        $this->postJson($this->url('add_item'), ['kind' => 'photo', 'file' => UploadedFile::fake()->image('a.png', 40, 30)])->assertServerError();
+
+        $this->assertCount(2, $stored);
+        $this->assertSame([], Storage::disk(config('filesystems.default'))->allFiles());
     }
 
     public function test_there_is_room_for_so_many_and_photos_are_counted_apart(): void

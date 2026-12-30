@@ -116,11 +116,26 @@ class MicrosoftCalendarDoorsCharacterizationTest extends TestCase
         $this->assertSame(['cal-then', 'cal-owner'], $calendars);
     }
 
+    /** The same person's copy under another schedule is that schedule's: this one makes its own. */
+    public function test_a_copy_made_under_another_schedule_is_not_this_ones(): void
+    {
+        $there = $this->createRole($this->owner);
+        $this->mapped(['role_id' => $there->id]);
+        $this->outlook(function ($mock) {
+            $mock->shouldNotReceive('updateEvent');
+            $mock->shouldReceive('createEvent')->once()->andReturn(['id' => 'g-new']);
+        });
+
+        $this->actingAs($this->owner)->postJson($this->event('microsoft.calendar.sync_event'))->assertOk();
+
+        $this->assertSame([[$there->id, 'g-1'], [$this->role->id, 'g-new']], array_map(fn (array $sync) => [$sync['role_id'], $sync['microsoft_event_id']], $this->syncs()));
+    }
+
     public function test_an_event_microsoft_does_not_take_is_not_remembered(): void
     {
-        $this->outlook(fn ($mock) => $mock->shouldReceive('createEvent')->twice()->andReturnUsing(fn () => null, fn () => throw new \RuntimeException('down')));
+        $this->outlook(fn ($mock) => $mock->shouldReceive('createEvent')->times(3)->andReturnUsing(fn () => null, fn () => ['id' => ''], fn () => throw new \RuntimeException('down')));
 
-        foreach ([1, 2] as $time) {
+        foreach ([1, 2, 3] as $time) {
             $this->actingAs($this->owner)->postJson($this->event('microsoft.calendar.sync_event'))
                 ->assertStatus(500)->assertExactJson(['error' => 'Failed to sync event']);
         }
@@ -301,7 +316,7 @@ class MicrosoftCalendarDoorsCharacterizationTest extends TestCase
     {
         $this->owner->forceFill(['microsoft_token' => null, 'microsoft_refresh_token' => null])->save();
         $this->travelTo(now()->startOfSecond());
-        $id = 'h.'.rtrim(strtr(base64_encode(json_encode(['sub' => 'ms-1'])), '+/', '-_'), '=').'.s';
+        $id = 'h.'.rtrim(strtr(base64_encode(json_encode(['sub' => 'ms>>>???1'])), '+/', '-_'), '=').'.s';
         $this->outlook(function ($mock) use ($id) {
             $mock->shouldReceive('getAccessToken')->times(3)->with('c')->andReturn(
                 ['access_token' => 'new', 'refresh_token' => 'again', 'expires_in' => 600, 'id_token' => $id],
@@ -310,10 +325,11 @@ class MicrosoftCalendarDoorsCharacterizationTest extends TestCase
             );
             $mock->shouldReceive('forgetAuthorization')->once()->withArgs(fn ($user, $tell) => $user->is($this->owner) && $tell === true)->andThrow(new \RuntimeException('down'));
         });
+        $this->assertMatchesRegularExpression('/-.*_/', $id, 'the two letters base64url writes otherwise');
         $kept = fn () => array_values($this->owner->fresh()->only(['microsoft_id', 'microsoft_token', 'microsoft_refresh_token'])) + [3 => $this->owner->fresh()->microsoft_token_expires_at?->getTimestamp()];
 
         $this->backFromMicrosoft()->assertRedirect(route('profile.edit').'#section-microsoft-calendar')->assertSessionHas('message', 'Outlook Calendar connected successfully!');
-        $this->assertSame(['ms-1', 'new', 'again', now()->addSeconds(600)->getTimestamp()], $kept());
+        $this->assertSame(['ms>>>???1', 'new', 'again', now()->addSeconds(600)->getTimestamp()], $kept());
         $this->backFromMicrosoft()->assertSessionHas('message');
         $this->assertSame([null, 'newer', null, now()->addHour()->getTimestamp()], $kept());
         $this->backFromMicrosoft()->assertSessionHas('error', 'Outlook authorization failed: No');
@@ -322,8 +338,9 @@ class MicrosoftCalendarDoorsCharacterizationTest extends TestCase
         $this->assertSame('newer', $this->owner->fresh()->microsoft_token);
         $this->assertSame(2, AuditLog::where('action', AuditService::MICROSOFT_CALENDAR_CONNECT)->where('user_id', $this->owner->id)->count());
 
-        // Outlook not answering does not keep the connection.
-        $this->post(route('microsoft.calendar.disconnect'))->assertSessionHas('message', 'Outlook Calendar disconnected successfully.');
+        // Outlook not answering does not keep the connection, nor what would open it again.
+        $this->owner->fresh()->update(['microsoft_id' => 'ms-1', 'microsoft_refresh_token' => 'again']);
+        $this->actingAs($this->owner->fresh())->post(route('microsoft.calendar.disconnect'))->assertSessionHas('message', 'Outlook Calendar disconnected successfully.');
         $this->assertSame([null, null, null, null], $kept());
         $this->assertSame(1, AuditLog::where('action', AuditService::MICROSOFT_CALENDAR_DISCONNECT)->where('user_id', $this->owner->id)->count());
     }

@@ -205,6 +205,20 @@ class AdminPrivateCalendarsTest extends TestCase
         $this->assertTrue(AuditLog::where('action', AuditService::ADMIN_CALENDAR_PRIVACY_PUT_BACK)->exists());
     }
 
+    /** Put back undoes the operator's own Hide: what the sync took off the page is not the operator's to publish. */
+    public function test_put_back_leaves_what_the_sync_hid(): void
+    {
+        $c = $this->leakedCalendar();
+        $this->press('hide', $c['role']);
+        CalendarImportHold::where('event_id', $c['codes']->id)->sole()->forceFill(['held_by' => null])->save();
+
+        $this->press('put_back', $c['role']);
+
+        $this->assertTrue($c['codes']->fresh()->is_draft);
+        $this->assertTrue(CalendarImportHold::where('event_id', $c['codes']->id)->sole()->isOpen());
+        $this->assertFalse($c['thread']->fresh()->is_draft);
+    }
+
     public function test_pause_stops_reading_and_keeps_pushing_and_resume_puts_it_back(): void
     {
         $c = $this->leakedCalendar(['microsoft_sync_direction' => 'from']);
@@ -268,6 +282,7 @@ class AdminPrivateCalendarsTest extends TestCase
         $this->press('reviewed', $role)->assertSessionHas('message', __('messages.private_calendars_reviewed_done', ['name' => $role->name]));
         $this->assertSame([$this->admin->id, $role->id, null, "Marked {$role->subdomain} reviewed"], $this->audited(AuditService::ADMIN_CALENDAR_PRIVACY_REVIEWED));
         $this->assertNotNull($review()->reviewed_at);
+        $this->assertSame($this->admin->id, (int) $review()->reviewed_by);
     }
 
     /** Pressed again (twice, or for one that turned up since), Hide adds to what it hid: the owner is told the number. */

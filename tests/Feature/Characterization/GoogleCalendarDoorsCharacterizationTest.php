@@ -121,6 +121,21 @@ class GoogleCalendarDoorsCharacterizationTest extends TestCase
         $this->assertSame(['cal-then', 'cal-owner'], $calendars);
     }
 
+    /** The same person's copy under another schedule is that schedule's: this one makes its own. */
+    public function test_a_copy_made_under_another_schedule_is_not_this_ones(): void
+    {
+        $there = $this->createRole($this->owner);
+        $this->mapped(['role_id' => $there->id]);
+        $this->google(function ($mock) {
+            $mock->shouldNotReceive('updateEvent');
+            $mock->shouldReceive('createEvent')->once()->andReturn(new GoogleEvent(['id' => 'g-new']));
+        });
+
+        $this->actingAs($this->owner)->postJson($this->event('google.calendar.sync_event'))->assertOk();
+
+        $this->assertSame([[$there->id, 'g-1'], [$this->role->id, 'g-new']], array_map(fn (array $sync) => [$sync['role_id'], $sync['google_event_id']], $this->syncs()));
+    }
+
     public function test_an_event_google_does_not_take_is_not_remembered(): void
     {
         $this->google(fn ($mock) => $mock->shouldReceive('createEvent')->twice()->andReturnUsing(fn () => null, fn () => throw new \RuntimeException('down')));
@@ -430,5 +445,18 @@ class GoogleCalendarDoorsCharacterizationTest extends TestCase
         $this->google(fn ($mock) => $mock->shouldReceive('setAccessToken')->once()->withArgs(fn ($token) => $token['expires_in'] === 3600));
 
         $this->memberSync($member->fresh(), null)->assertOk();
+    }
+
+    /** Google not answering does not keep the connection, nor what would open it again. */
+    public function test_a_connection_is_let_go(): void
+    {
+        $this->owner->forceFill(['google_id' => 'g-user', 'google_refresh_token' => 'refresh'])->save();
+        $this->google(fn ($mock) => $mock->shouldReceive('forgetAuthorization')->once()
+            ->withArgs(fn ($user, $tell) => $user->is($this->owner) && $tell === true)->andThrow(new \RuntimeException('down')));
+
+        $this->actingAs($this->owner)->post(route('google.calendar.disconnect'))->assertSessionHas('message');
+
+        $this->assertSame([null, null, null, null], array_values($this->owner->fresh()->only(['google_id', 'google_token', 'google_refresh_token', 'google_token_expires_at'])));
+        $this->assertSame(1, AuditLog::where('action', AuditService::GOOGLE_CALENDAR_DISCONNECT)->where('user_id', $this->owner->id)->count());
     }
 }

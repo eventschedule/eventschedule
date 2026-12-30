@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Accounts\OpenBuyersAccount;
 use App\Models\Sale;
 use App\Models\User;
 use App\Services\Accounts\Blocklist;
+use App\Services\Accounts\SignupArrival;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -83,13 +86,32 @@ class AccountMadeAtCheckoutTest extends TestCase
     public function test_anybody_else_gets_the_account_and_the_place(string $door): void
     {
         [$url, $post, $eventId] = $this->door($door);
+        $this->freezeSecond();
 
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])
             ->post($url, ['email' => 'fan@xmail.com'] + self::ACCOUNT + $post)
             ->assertSessionHasNoErrors();
 
-        $this->assertNotNull(User::where('email', 'fan@xmail.com')->first());
+        // When they accepted the Terms, where they were, and a password that signs them in.
+        $user = User::where('email', 'fan@xmail.com')->sole();
+        $this->assertSame([(string) now(), '198.51.100.7'], [(string) $user->terms_accepted_at, $user->signup_ip]);
+        $this->assertTrue(Hash::check('correct-horse-battery', $user->password));
+        $this->assertFalse(Hash::check('another-password', $user->password));
         $this->assertSame(1, Sale::where('event_id', $eventId)->count());
+    }
+
+    /** Both doors refuse the form without its Terms ticked; an account opened any other way says nobody accepted them. */
+    #[DataProvider('doors')]
+    public function test_no_consent_is_written_down_that_nobody_gave(string $door): void
+    {
+        [$url, $post, $eventId] = $this->door($door);
+
+        $this->post($url, ['email' => 'fan@xmail.com', 'terms' => ''] + self::ACCOUNT + $post)->assertSessionHasErrors(['terms']);
+        $this->assertDatabaseMissing('users', ['email' => 'fan@xmail.com']);
+        $this->assertSame(0, Sale::where('event_id', $eventId)->count());
+
+        $user = app(OpenBuyersAccount::class)->handle('A Fan', 'fan@xmail.com', 'correct-horse-battery', $this->createOwner()->fresh(), new SignupArrival, '198.51.100.7', false);
+        $this->assertNull($user->fresh()->terms_accepted_at);
     }
 
     #[DataProvider('doors')]

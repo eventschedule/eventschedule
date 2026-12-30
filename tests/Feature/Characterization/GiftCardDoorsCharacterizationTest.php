@@ -279,6 +279,31 @@ class GiftCardDoorsCharacterizationTest extends TestCase
         }
     }
 
+    /**
+     * Two owners' Invoice Ninjas can number an invoice alike: only the card of the owner whose Invoice Ninja
+     * is speaking is paid for by it.
+     */
+    public function test_another_owners_invoice_ninja_pays_for_no_card_of_this_owner(): void
+    {
+        $card = $this->card();
+        $row = $card->fresh()->getAttributes();
+
+        $other = $this->createOwner();
+        $other->forceFill(['invoiceninja_api_key' => 'k', 'invoiceninja_webhook_secret' => 'their-secret'])->save();
+        $theirs = $this->card(['role_id' => $this->createRole($other)->id]);
+        $says = fn (string $secret) => $this->call('POST', route('invoiceninja.webhook'), [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_WEBHOOK_SECRET' => $secret], json_encode(['paymentables' => [['invoice_id' => 'inv-1', 'amount' => 50]]]));
+
+        $says('their-secret')->assertOk();
+        $this->assertSame('active', $theirs->fresh()->status);
+        $this->mails();
+        $this->assertUntouched($card, $row);
+
+        // With no card of their own by that number, theirs is nobody's here.
+        $theirs->delete();
+        $says('their-secret')->assertStatus(400)->assertExactJson(['status' => 'error', 'message' => 'Sale not found']);
+        $this->assertUntouched($card, $row);
+    }
+
     public function test_a_card_with_no_end_and_no_reference(): void
     {
         $card = $this->card(['valid_days' => null, 'transaction_reference' => null, 'payment_method' => 'cash']);
