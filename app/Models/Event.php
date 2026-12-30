@@ -990,9 +990,8 @@ class Event extends Model
      * Events User::canEditEvent() answers yes for, as one query: what the API's List Events
      * lists, so that it lists nothing Show Event refuses.
      *
-     * Not managedBy(), which is the money rule and differs from canEditEvent() twice: its "I
-     * made it" arm outlives a place on the team, and it leaves out a venue or talent that has
-     * not answered yet. The arms here are canEditEvent()'s:
+     * Not managedBy(), which is the money rule and differs from canEditEvent() once: it leaves
+     * out a venue or talent that has not answered yet. The arms here are canEditEvent()'s:
      *  - I made it, while I still run the event's own schedule (or it has none);
      *  - I run (owner or admin, plan permitting: manageableRoles()) the event's own schedule,
      *    or a venue or talent schedule it is on that did not turn it down. A curator that only
@@ -1005,7 +1004,7 @@ class Event extends Model
         $roles = $user->manageableRoles();
         $roleIds = $roles->pluck('id')->all();
         $nonCuratorIds = $roles->where('type', '!=', 'curator')->pluck('id')->all();
-        $owning = '(coalesce(events.creator_role_id, (select first_link.role_id from event_role as first_link where first_link.event_id = events.id order by first_link.id limit 1)))';
+        $owning = EventConstraints::OWNING_SCHEDULE;
 
         // Narrowed first, through indexes, to the events any arm could reach: mine by
         // events.user_id, my schedules' own by creator_role_id, the ones a venue or talent of
@@ -1036,9 +1035,7 @@ class Event extends Model
         $query->whereIn('events.id', DB::query()->fromSub($candidates, 'editable')->select('editable.event_id'));
 
         return $query->where(function ($q) use ($user, $roleIds, $nonCuratorIds, $owning) {
-            $q->where(fn ($made) => $made->where('events.user_id', $user->id)
-                ->where(fn ($o) => $o->whereRaw($owning.' is null')
-                    ->when($roleIds, fn ($r) => $r->orWhereIn(DB::raw($owning), $roleIds))));
+            EventConstraints::constrainMadeAndStillRun($q, $user, $roleIds);
 
             if (! $roleIds) {
                 return;
@@ -1093,7 +1090,7 @@ class Event extends Model
         array $curatorExemptRoleIds
     ): Builder {
         return $query->where(function ($q) use ($user, $roleIds, $curatorExemptRoleIds) {
-            $q->where('events.user_id', $user->id);
+            EventConstraints::constrainMadeAndStillRun($q, $user, $roleIds);
 
             if (! $roleIds) {
                 return;

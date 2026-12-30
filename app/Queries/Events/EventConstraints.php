@@ -3,6 +3,7 @@
 namespace App\Queries\Events;
 
 use App\Models\Event;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,22 @@ use Illuminate\Support\Facades\DB;
  */
 final class EventConstraints
 {
+    /** The event's own schedule in SQL, as EventRights::owningScheduleId() reads it for one event. */
+    public const OWNING_SCHEDULE = '(coalesce(events.creator_role_id, (select first_link.role_id from event_role as first_link where first_link.event_id = events.id order by first_link.id limit 1)))';
+
+    /**
+     * "I made it", which counts while the event's own schedule is one of $roleIds, the ones the
+     * person has a place on, or it has none: EventRights::madeAndStillRuns() for a list.
+     *
+     * @param  array<int, int>  $roleIds
+     */
+    public static function constrainMadeAndStillRun($query, User $user, array $roleIds)
+    {
+        return $query->where(fn ($made) => $made->where('events.user_id', $user->id)
+            ->where(fn ($own) => $own->whereRaw(self::OWNING_SCHEDULE.' is null')
+                ->when($roleIds, fn ($runs) => $runs->orWhereIn(DB::raw(self::OWNING_SCHEDULE), $roleIds))));
+    }
+
     /**
      * Rows FROM schedule $roleId, the events a platform admin's "Hide schedule" takes out of
      * discovery:
