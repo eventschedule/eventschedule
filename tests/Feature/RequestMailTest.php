@@ -368,6 +368,11 @@ class RequestMailTest extends TestCase
         $this->assertStringContainsString('WEST', $summary['time']);
         // And where: a schedule asking to be listed is asked "where?" first.
         $this->assertSame('Harbour Hall, Porto', $summary['where']);
+        // Whichever of its two venues the database returns first.
+        $event = $event->fresh('roles');
+        foreach ([$event->roles, $event->roles->reverse()] as $roles) {
+            $this->assertSame('Harbour Hall, Porto', RequestSummary::describe($event->setRelation('roles', $roles->values()), $venue)['where']);
+        }
         $this->assertStringNotContainsString('CEST', RequestSummary::describe($this->request($venue, 'Local'), $venue)['time']);
     }
 

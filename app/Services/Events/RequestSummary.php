@@ -47,10 +47,10 @@ class RequestSummary
 
         // Where: the venue, unless it is the schedule being written to or the one asking (both
         // are named already). An act asking a curator to list its night is asked "where?" first.
-        $venue = $event->venue;
-        if ($venue && ($venue->id === $role->id || $venue->id === $asker?->id)) {
-            $venue = null;
-        }
+        // Those two are left out first: an event at one venue that asks another is on both, and the
+        // database returns them in no promised order.
+        $event->loadMissing('roles');
+        $venue = $event->venueAmong($event->roles->reject(fn (Role $on) => in_array($on->id, [$role->id, $asker?->id], true)));
         $where = implode(' · ', array_filter([
             // array_unique(): a venue that is only a town is named after it (Role::fillNameFromAddress()).
             $venue ? implode(', ', array_unique(array_filter([$venue->name, $venue->city]))) : null,
