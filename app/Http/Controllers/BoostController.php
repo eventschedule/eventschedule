@@ -12,7 +12,7 @@ use App\Actions\Promotions\PauseOrResumeBoost;
 use App\Models\BoostCampaign;
 use App\Models\BoostPartner;
 use App\Models\Event;
-use App\Services\Events\ScheduleForEvent;
+use App\Models\Role;
 use App\Services\Promotions\BoostAudience;
 use App\Services\Promotions\BoostBillingService;
 use App\Services\Promotions\MetaAdsService;
@@ -22,6 +22,7 @@ use App\Services\Schedules\ScheduleLimits;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class BoostController extends Controller
 {
@@ -53,6 +54,15 @@ class BoostController extends Controller
         }
 
         return $role;
+    }
+
+    /** The schedules a boost of this event can be made for: the ones on it that the person asking runs. */
+    private function payingSchedules(Event $event): Collection
+    {
+        $event->loadMissing('roles.subscriptions');
+
+        return $event->roles->filter(fn (Role $role) => auth()->user()->isEditor($role->subdomain))
+            ->sortByDesc(fn (Role $role) => (int) $role->id === (int) $event->creator_role_id)->values();
     }
 
     /**
@@ -151,14 +161,8 @@ class BoostController extends Controller
         }
 
         // Get the role for this boost
-        $role = null;
-        if ($request->role_id) {
-            $roleId = UrlUtils::decodeId($request->role_id);
-            $role = $event->roles->firstWhere('id', $roleId);
-        }
-        if (! $role) {
-            $role = (new ScheduleForEvent($event))->getViewableRole();
-        }
+        $payers = $this->payingSchedules($event);
+        $role = $payers->firstWhere('id', UrlUtils::decodeId($request->role_id)) ?? $payers->first();
 
         if (! $role) {
             abort(404);
@@ -286,7 +290,7 @@ class BoostController extends Controller
             abort(403);
         }
 
-        $role = $event->roles->firstWhere('id', $roleId);
+        $role = $this->payingSchedules($event)->firstWhere('id', $roleId);
         if (! $role) {
             abort(403);
         }
@@ -552,17 +556,18 @@ class BoostController extends Controller
 
         $budget = (float) $request->budget;
 
-        $event->loadMissing('roles');
+        $payers = $this->payingSchedules($event);
         $role = $request->role_id
-            ? $event->roles->firstWhere('id', UrlUtils::decodeId($request->role_id))
-            : (new ScheduleForEvent($event))->getViewableRole();
+            ? $payers->firstWhere('id', UrlUtils::decodeId($request->role_id))
+            : $payers->first();
+        if (! $role) {
+            abort(403);
+        }
 
         // Check budget against trust-based limit
-        if ($role) {
-            $boostMaxBudget = (new ScheduleLimits($role))->getBoostMaxBudget();
-            if ($budget > $boostMaxBudget) {
-                return response()->json(['error' => __('messages.boost_exceeds_limit', ['limit' => MoneyUtils::format($boostMaxBudget, config('services.meta.default_currency', 'USD'))])], 422);
-            }
+        $boostMaxBudget = (new ScheduleLimits($role))->getBoostMaxBudget();
+        if ($budget > $boostMaxBudget) {
+            return response()->json(['error' => __('messages.boost_exceeds_limit', ['limit' => MoneyUtils::format($boostMaxBudget, config('services.meta.default_currency', 'USD'))])], 422);
         }
 
         $answer = (new OpenBoostPayment)->handle(new OpenBoostPaymentInput(

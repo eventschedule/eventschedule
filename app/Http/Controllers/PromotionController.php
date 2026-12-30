@@ -344,7 +344,7 @@ class PromotionController extends Controller
      *  - the role must be one of the EVENT's roles. `canEditEvent()` authorizes the event, not the
      *    role, so without this a caller can pair their own event with any role id on the instance.
      *    Mirrors BoostController::store().
-     *  - the caller must be a member of it. `role_id` arrives as a `UrlUtils::encodeId()` hash,
+     *  - the caller must run it (an owner or admin). `role_id` arrives as a `UrlUtils::encodeId()` hash,
      *    which is reversible obfuscation and not a secret - every schedule's id is derivable from
      *    its own public pages.
      *  - it must be Pro, which is the plan gate for buying promotion at all.
@@ -360,9 +360,10 @@ class PromotionController extends Controller
      */
     protected function resolveAdvertiserRole(Request $request, Event $event): ?Role
     {
+        $event->loadMissing('roles.subscriptions');
         $candidates = $event->roles->filter(
             fn ($r) => $r->isPro()
-                && auth()->user()->isMember($r->subdomain)
+                && auth()->user()->isEditor($r->subdomain)
                 && (bool) $r->pivot?->is_accepted
         );
 
