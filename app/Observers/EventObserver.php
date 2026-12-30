@@ -262,14 +262,21 @@ class EventObserver
 
                         if ($ticket->sold) {
                             $sold = json_decode($ticket->sold, true);
-                            if ($oldDate = array_key_first($sold)) {
-                                $quantity = $sold[$oldDate];
-                                $sold = [$newDate => $quantity];
-                                $ticket->sold = json_encode($sold);
+                            if ($sold) {
+                                // All of them: every sale below is moved, whichever date it was for.
+                                $ticket->sold = json_encode([$newDate => array_sum($sold)]);
                                 $ticket->save();
                             }
                         }
                     });
+
+                    // Registrations are counted on the event itself. Left under the old date the new one
+                    // began at none, and a full event took its whole limit again. As stored, not as the
+                    // copy being saved holds it: somebody may have registered since it was read.
+                    $registered = json_decode((string) Event::whereKey($model->id)->value('rsvp_sold'), true);
+                    if (is_array($registered) && $registered) {
+                        $model->rsvp_sold = json_encode([$newDate => array_sum($registered)]);
+                    }
 
                     $model->sales->each(function ($sale) use ($newDate) {
                         // A reminder already sent named the old day or time, so the holder is

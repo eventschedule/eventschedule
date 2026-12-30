@@ -142,4 +142,40 @@ class SalesCountersFollowTheSaleTest extends TestCase
 
         $this->assertSame(['2026-12-11' => [0, 0.0]], $this->booked());
     }
+
+    // ---------------------------------------------------------------- the date moved
+
+    /** A registration event moved to another day used to forget who had registered: its limit began again. */
+    public function test_a_moved_event_keeps_its_registrations(): void
+    {
+        $event = $this->createEvent($this->role, ['rsvp_enabled' => true, 'rsvp_limit' => 2, 'creator_role_id' => $this->role->id, 'starts_at' => '2027-01-20 18:00:00']);
+        $register = fn (string $email) => $this->post(route('event.rsvp', ['subdomain' => $this->role->subdomain]), [
+            'event_id' => UrlUtils::encodeId($event->id), 'event_date' => $event->fresh()->saleEventDateFromStartsAt(), 'name' => 'A Guest', 'email' => $email,
+        ]);
+        $register('one@gmail.com');
+        $register('two@gmail.com');
+
+        $moved = $event->fresh();
+        $moved->starts_at = '2027-01-27 18:00:00';
+        $moved->save();
+
+        $this->assertSame(['2027-01-27' => 2], json_decode($event->fresh()->rsvp_sold, true));
+        $register('three@gmail.com');
+        $this->assertSame(2, Sale::where('event_id', $event->id)->count(), 'the event was full before it moved, and still is');
+    }
+
+    /** Every sale moves with the event, so every ticket sold does too, whichever date it was kept under. */
+    public function test_a_moved_event_keeps_the_tickets_of_all_its_dates(): void
+    {
+        $this->sale(['event_date' => '2027-01-13'], 3);
+        $this->sale(['event_date' => '2027-01-20'], 2);
+        $this->assertSame(['2027-01-13' => 3, '2027-01-20' => 2], $this->ticketsSold());
+
+        $moved = $this->event->fresh();
+        $moved->starts_at = '2027-01-27 18:00:00';
+        $moved->save();
+
+        $this->assertSame(['2027-01-27'], Sale::distinct()->pluck('event_date')->all());
+        $this->assertSame(['2027-01-27' => 5], $this->ticketsSold());
+    }
 }
