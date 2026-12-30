@@ -443,12 +443,13 @@ class MicrosoftCalendarService
 
             $created = $response->json();
 
-            // Write the Teams join URL back to event_url when the event has no link yet.
+            // Write the Teams join URL back to event_url when the event has no link yet, and is
+            // this schedule's to change.
             // Reload a FULL model and saveQuietly() so partial-select *_html columns are
             // preserved and no outbound sync loop is triggered.
             if ($teams && ! empty($created['onlineMeeting']['joinUrl'])) {
                 $fresh = Event::find($event->id);
-                if ($fresh && empty($fresh->event_url)) {
+                if ($fresh && empty($fresh->event_url) && (new EventCalendarSync($fresh))->takesChangesFrom($role)) {
                     $fresh->forceFill(['event_url' => $created['onlineMeeting']['joinUrl']])->saveQuietly();
                 }
             } elseif ($teams) {
@@ -1123,6 +1124,12 @@ class MicrosoftCalendarService
         // what it last wrote: after one echo every field would read as edited, and the event
         // would stop following its source for good. EventProvenance::isFromFeed().
         if ((new EventProvenance($event))->isFromFeed()) {
+            return false;
+        }
+
+        // Somebody else's event, which this schedule only lists or turned down: its calendar's copy
+        // says nothing about the event itself (EventCalendarSync::takesChangesFrom()).
+        if (! (new EventCalendarSync($event))->takesChangesFrom($role)) {
             return false;
         }
 

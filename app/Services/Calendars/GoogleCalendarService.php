@@ -1342,6 +1342,12 @@ class GoogleCalendarService
             return false;
         }
 
+        // Somebody else's event, which this schedule only lists or turned down: its calendar's copy
+        // says nothing about the event itself (EventCalendarSync::takesChangesFrom()).
+        if (! (new EventCalendarSync($event))->takesChangesFrom($role)) {
+            return false;
+        }
+
         $event->name = $googleEvent['summary'] ?: __('messages.untitled_event');
 
         if (! empty($googleEvent['description'])) {
