@@ -21,11 +21,16 @@ class RoleSearchController extends Controller
     public function search(Request $request)
     {
         $type = $request->type;
-        $search = $request->search;
+        $search = $request->input('search');
+
+        if (! is_string($search) || trim($search) === '') {
+            return response()->json([]);
+        }
 
         $normalizedPhone = PhoneUtils::normalize($search);
 
         $roles = Role::whereIn('type', $type == 'venue' ? ['venue'] : ['talent'])
+            ->where('is_deleted', false)
             ->where(function ($query) use ($search, $normalizedPhone) {
                 $query->where('email', '=', $search)
                     ->orWhere('phone', '=', $normalizedPhone ?: $search);
