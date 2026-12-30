@@ -244,7 +244,10 @@ final class ResolveParticipants
                     // grants ownership", which needs the contact's provenance recorded. Until that
                     // decision is taken, unclaimed rows are weakly protected by design, for talent
                     // and venues alike. EventSaveMembersCharacterizationTest pins both halves.
-                    if (! $role->isClaimed()) {
+                    //
+                    // That is for an act nobody runs. One that somebody does run keeps what its
+                    // own people wrote, whether or not its contact is verified.
+                    if ($this->takesPostedDetails($role, $isGuestSubmission ? null : $user)) {
                         $this->updatePlaceholder($role, (array) $member);
                     }
                 }
@@ -265,6 +268,17 @@ final class ResolveParticipants
         }
 
         return [$roles, $roleIds, $reusedMemberIds];
+    }
+
+    /**
+     * Whether the form's row may be written to a schedule it names: one that nobody runs, or one the
+     * person saving runs whose contact is not verified yet. Not ! isClaimed() alone, which an owned
+     * schedule answers too for as long as a changed address waits to be confirmed.
+     */
+    private function takesPostedDetails(Role $role, ?User $saver): bool
+    {
+        return ! $role->isClaimed()
+            && (! $role->hasRealOwner() || ($saver && $saver->isEditor($role->subdomain)));
     }
 
     /** An unclaimed participant's row, as the form's row for it was posted (see the KNOWN WEAK note in handle()). */
