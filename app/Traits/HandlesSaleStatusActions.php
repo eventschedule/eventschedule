@@ -8,6 +8,7 @@ use App\Models\Sale;
 use App\Models\User;
 use App\Services\Outbound\WebhookService;
 use App\Services\Seating\SeatHoldService;
+use App\Services\Ticketing\BookedRevenue;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -96,7 +97,7 @@ trait HandlesSaleStatusActions
                 'event_id' => $leg->event_id,
                 'amount' => $leg->legTotalPayment(),
                 'promo' => $leg->legTotalDiscount(),
-                'date' => $leg->created_at?->toDateString(),
+                'booked_on' => $leg->status === 'paid' ? BookedRevenue::dayOf($leg) : null,
                 'status' => $leg->status,
             ])
             ->all();
@@ -132,18 +133,20 @@ trait HandlesSaleStatusActions
      * cancel and refund cascades deliberately DO reach a paid sibling (only expiry is narrowed to
      * unpaid), so cancelling an unpaid anchor released a paid leg while leaving its revenue on the
      * books - and cancelling a paid anchor debited unpaid legs that had never been credited.
+     *
+     * Off the day it was booked under, and nothing for a paid sale that never was (BookedRevenue).
      */
     private function decrementSaleAnalytics(array $legs): void
     {
         foreach ($legs as $leg) {
-            if ($leg['status'] !== 'paid') {
+            if ($leg['status'] !== 'paid' || $leg['booked_on'] === null) {
                 continue;
             }
 
-            AnalyticsEventsDaily::decrementSale($leg['event_id'], $leg['amount'], $leg['date']);
+            AnalyticsEventsDaily::decrementSale($leg['event_id'], $leg['amount'], $leg['booked_on']);
 
             if ($leg['promo'] > 0) {
-                AnalyticsEventsDaily::decrementPromoSale($leg['event_id'], $leg['promo'], $leg['date']);
+                AnalyticsEventsDaily::decrementPromoSale($leg['event_id'], $leg['promo'], $leg['booked_on']);
             }
         }
     }

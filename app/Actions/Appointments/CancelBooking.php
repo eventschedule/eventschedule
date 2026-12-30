@@ -5,6 +5,7 @@ namespace App\Actions\Appointments;
 use App\Models\AnalyticsEventsDaily;
 use App\Models\Sale;
 use App\Services\Mail\EmailService;
+use App\Services\Ticketing\BookedRevenue;
 use App\Services\Ticketing\CancelledBookingMail;
 use Illuminate\Support\Facades\DB;
 
@@ -29,7 +30,8 @@ final class CancelBooking
     /** @return bool whether this call is what cancelled it */
     public function handle(Sale $sale, BookingCancelledBy $by): bool
     {
-        $previous = DB::transaction(function () use ($sale): ?string {
+        $bookedOn = null;
+        $previous = DB::transaction(function () use ($sale, &$bookedOn): ?string {
             $locked = Sale::whereKey($sale->id)->lockForUpdate()->first();
 
             if (! $locked || in_array($locked->status, ['cancelled', 'refunded', 'expired'], true)) {
@@ -37,6 +39,7 @@ final class CancelBooking
             }
 
             $previous = $locked->status;
+            $bookedOn = $previous === 'paid' ? BookedRevenue::dayOf($locked) : null;
             $locked->status = 'cancelled';
             $locked->save();
 
@@ -50,8 +53,8 @@ final class CancelBooking
         // The change was made to the locked copy.
         $sale->refresh();
 
-        if ($previous === 'paid') {
-            AnalyticsEventsDaily::decrementSale($sale->event_id, (float) $sale->payment_amount, $sale->created_at->toDateString());
+        if ($bookedOn !== null) {
+            AnalyticsEventsDaily::decrementSale($sale->event_id, (float) $sale->payment_amount, $bookedOn);
         }
 
         $this->tell($sale, $by, refund: CancelledBookingMail::moneyToGiveBack($sale, $previous));
