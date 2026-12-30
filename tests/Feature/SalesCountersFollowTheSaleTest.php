@@ -109,6 +109,7 @@ class SalesCountersFollowTheSaleTest extends TestCase
         $this->travelTo(Carbon::parse('2026-12-12 15:00:00'));
         $this->act($sale, 'mark_paid');
 
+        $this->travelTo(Carbon::parse('2026-12-14 15:00:00'));
         app(CancelBooking::class)->handle($sale->fresh(), BookingCancelledBy::Guest);
 
         $this->assertSame(['2026-12-12' => [0, 0.0]], $this->booked());
@@ -153,9 +154,10 @@ class SalesCountersFollowTheSaleTest extends TestCase
             'event_id' => UrlUtils::encodeId($event->id), 'event_date' => $event->fresh()->saleEventDateFromStartsAt(), 'name' => 'A Guest', 'email' => $email,
         ]);
         $register('one@gmail.com');
-        $register('two@gmail.com');
 
+        // The second while the page that moves the event is open.
         $moved = $event->fresh();
+        $register('two@gmail.com');
         $moved->starts_at = '2027-01-27 18:00:00';
         $moved->save();
 
@@ -177,5 +179,54 @@ class SalesCountersFollowTheSaleTest extends TestCase
 
         $this->assertSame(['2027-01-27'], Sale::distinct()->pluck('event_date')->all());
         $this->assertSame(['2027-01-27' => 5], $this->ticketsSold());
+    }
+
+    // ---------------------------------------------------------------- a mismatch deleted
+
+    /** Its seats on a seating plan were given back, and the number of tickets left was not. */
+    public function test_deleting_a_sale_whose_payment_did_not_match_puts_its_tickets_back_on_sale(): void
+    {
+        $sale = $this->sale(['payment_method' => 'stripe'], 2);
+        $this->assertSame('amount_mismatch', app(SaleSettlementService::class)->settle($sale, 'ref', 10.0, 'stripe'));
+
+        $this->act($sale, 'delete');
+        $this->assertSame([true, ['2027-01-20' => 0]], [(bool) $sale->fresh()->is_deleted, $this->ticketsSold()]);
+
+        // Again, and it does not give back what somebody else holds.
+        $this->sale(['status' => 'paid']);
+        $this->act($sale->fresh(), 'delete');
+        $this->assertSame(['2027-01-20' => 1], $this->ticketsSold());
+    }
+
+    /** Any other sale gave its tickets back when it was released, and gives them back once. */
+    public function test_deleting_any_other_sale_gives_its_tickets_back_once(): void
+    {
+        $this->sale(['status' => 'paid'], 5);
+
+        foreach (['paid', 'unpaid'] as $status) {
+            $sale = $this->sale(['status' => $status], 2);
+            $this->act($sale, 'delete');
+            $this->assertSame(['2027-01-20' => 5], $this->ticketsSold(), $status);
+
+            $sale = $this->sale(['status' => $status], 2);
+            $this->act($sale, 'cancel');
+            $this->act($sale, 'delete');
+            $this->assertSame(['2027-01-20' => 5], $this->ticketsSold(), $status.', cancelled first');
+        }
+    }
+
+    /** The others of a party that paid the wrong sum hold a ticket each. */
+    public function test_a_party_whose_payment_did_not_match_gives_back_every_ticket(): void
+    {
+        $sale = $this->sale(['payment_method' => 'stripe']);
+        $guest = $this->sale(['payment_method' => 'stripe']);
+        Sale::whereIn('id', [$sale->id, $guest->id])->update(['group_id' => $sale->id]);
+        app(SaleSettlementService::class)->settle($sale->fresh(), 'ref', 10.0, 'stripe');
+        $this->assertSame(['2027-01-20' => 2], $this->ticketsSold());
+
+        $this->act($sale, 'delete');
+
+        $this->assertSame(['2027-01-20' => 0], $this->ticketsSold());
+        $this->assertSame(2, Sale::where('is_deleted', true)->count());
     }
 }

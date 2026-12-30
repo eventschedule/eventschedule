@@ -228,6 +228,7 @@ trait HandlesSaleStatusActions
             }
 
             $pre = $locked->status;
+            $wasDeleted = (bool) $locked->is_deleted;
 
             // Cancel first so SaleObserver releases the ticket inventory.
             if (in_array($locked->status, ['unpaid', 'paid'])) {
@@ -275,6 +276,10 @@ trait HandlesSaleStatusActions
                     $sibling->save();
                 }
 
+                if ($locked->status === 'amount_mismatch' && ! $wasDeleted) {
+                    $this->putMismatchedTicketsBack($locked);
+                }
+
                 // saleAnalyticsLegs() rejects rows already cancelled/refunded/expired, so $locked
                 // itself is correctly dropped - it was decremented when it was released. An
                 // `amount_mismatch` row survives that filter but decrementSaleAnalytics() only
@@ -312,6 +317,23 @@ trait HandlesSaleStatusActions
 
             return $pre;
         });
+    }
+
+    /**
+     * A sale whose payment did not match keeps its status when it is deleted, so nothing released
+     * what it held: its tickets go back on sale here, and the others of its party, still unpaid, are
+     * cancelled, which gives theirs back.
+     */
+    private function putMismatchedTicketsBack(Sale $locked): void
+    {
+        foreach ($locked->saleTickets()->with('ticket')->get() as $line) {
+            $line->ticket?->updateSold($locked->event_date, -$line->quantity);
+        }
+
+        foreach ($locked->isPrimarySale() ? $locked->guestSales()->where('status', 'unpaid')->get() : [] as $guest) {
+            $guest->status = 'cancelled';
+            $guest->save();
+        }
     }
 
     /**
