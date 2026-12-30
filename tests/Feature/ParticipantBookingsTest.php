@@ -163,6 +163,23 @@ class ParticipantBookingsTest extends TestCase
         $this->actingAs($owner)->get(route('participant_booking.item', ['subdomain' => $venue->subdomain, 'by' => 'p', 'ref' => UrlUtils::encodeId($act->id), 'item' => UrlUtils::encodeId($foreign->id)]))->assertNotFound();
     }
 
+    /** Two venues book the same act, and each keeps a card of its own about it. */
+    public function test_two_schedules_of_one_act_each_open_their_own_card(): void
+    {
+        [$first, $venue, $act] = $this->venueWithAct();
+        [$second, $other, , $event] = $this->venueWithAct();
+        $event->roles()->attach($act->id, ['is_accepted' => null]);
+        foreach ([[$venue, 'FEE OF THE FIRST'], [$other, 'FEE OF THE SECOND']] as [$schedule, $notes]) {
+            ParticipantBookings::forParticipant($schedule, $act)->forceFill(['notes' => $notes])->save();
+        }
+
+        $this->actingAs($first)->get($this->cardUrl($venue, $act))->assertOk()->assertSee('FEE OF THE FIRST')->assertDontSee('FEE OF THE SECOND');
+        $this->actingAs($second)->get($this->cardUrl($other, $act))->assertOk()->assertSee('FEE OF THE SECOND')->assertDontSee('FEE OF THE FIRST');
+
+        $this->actingAs($second)->post(route('participant_booking.save', ['subdomain' => $other->subdomain, 'by' => 'p', 'ref' => UrlUtils::encodeId($act->id)]), ['notes' => 'Changed'])->assertRedirect();
+        $this->assertSame(['FEE OF THE FIRST', 'Changed'], ParticipantBooking::where('participant_id', $act->id)->orderBy('id')->pluck('notes')->all());
+    }
+
     public function test_a_participant_not_on_the_list_is_not_found(): void
     {
         $owner = $this->createOwner();
