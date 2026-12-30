@@ -471,16 +471,19 @@ class PassBookingService
         }
 
         return DB::transaction(function () use ($event, $saleTicket, $passTicket, $eventId, $date, $now, $result) {
-            // Lock the event row first so concurrent bookings/checkouts serialize on this
-            // occurrence even when the event has no ticket rows of its own - a FOR UPDATE on
-            // tickets() locks nothing for a zero-row result, which would let the per-occurrence
-            // pass cap be exceeded under concurrency.
+            // The tickets first and then the event, the order a checkout takes them in: it locks its
+            // tickets and then writes a sale, whose foreign key locks the event's row. The other
+            // way round, a booking and a checkout of the same event each held what the other was
+            // waiting for, and MySQL ended one of the two.
+            //
+            // The tickets serialize a booking with checkouts and other bookings, and the seat
+            // counts are read from the locked rows, not a later snapshot read.
+            $lockedTickets = $event->tickets()->lockForUpdate()->get();
+
+            // And the event too, for one with no ticket rows of its own: a FOR UPDATE on tickets()
+            // keeps no other booking out there, and the per-occurrence pass cap would be exceeded.
             Event::whereKey($event->id)->lockForUpdate()->first();
 
-            // Acquire the occurrence's seat lock (serializes vs checkout + other
-            // bookings) and read seat counts from the locked rows, not a later
-            // snapshot read.
-            $lockedTickets = $event->tickets()->lockForUpdate()->get();
             $event->setRelation('tickets', $lockedTickets);
             $fresh = SaleTicket::lockForUpdate()->find($saleTicket->id);
             $usages = $fresh->pass_usages ?? [];

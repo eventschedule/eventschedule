@@ -39,6 +39,12 @@ final class LegStock
                 $eventDate = $event->saleEventDateFromStartsAt();
             }
 
+            // Every ticket of the event first, as a pass booking takes them. Taking the chosen one by
+            // its id and the rest afterwards left a buyer holding one row and waiting for another
+            // that a booking held, which was waiting for the first; the buyer's order was the one
+            // that was ended.
+            $event->tickets()->lockForUpdate()->pluck('id');
+
             // A season pass (valid for all dates) can't be combined with single-date
             // tickets in one order - the scan window would otherwise be ambiguous.
             $selectedTicketIds = collect($leg['tickets'])
