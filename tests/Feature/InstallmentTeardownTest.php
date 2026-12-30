@@ -3,13 +3,19 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
 use App\Models\Ticket;
+use App\Models\User;
+use App\Services\Schedules\ScheduleDeletionService;
 use App\Services\Ticketing\InstallmentService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -161,6 +167,77 @@ class InstallmentTeardownTest extends TestCase
 
         $response->assertRedirect();
         $this->assertNothingLeftToCharge($plan);
+    }
+
+    /**
+     * The plan of an event somebody else owns is theirs: their event and its buyers go on, whoever
+     * lists it, plays at it or was only asked to, and whichever way that schedule goes.
+     */
+    #[DataProvider('schedulesOnSomebodyElsesEvent')]
+    public function test_a_schedule_going_leaves_the_plans_of_events_it_does_not_own(string $road, string $type, ?bool $answer): void
+    {
+        [, $venue, $event, $sale] = $this->scaffold();
+        $event->forceFill(['creator_role_id' => $venue->id])->save();
+        $plan = $this->planFor($sale, $event);
+        $rows = $plan->installments->pluck('status', 'sequence')->all();
+
+        $schedule = $this->createRole($owner = $this->createOwner(), $type);
+        $event->roles()->attach($schedule->id, ['is_accepted' => $answer]);
+
+        match ($road) {
+            'web' => $this->actingAs($owner)->delete(route('role.delete', ['subdomain' => $schedule->subdomain]))->assertRedirect(),
+            'api' => $this->deleteJson('/api/schedules/'.$schedule->subdomain, [], ['X-API-Key' => $this->apiKey($owner)])->assertOk(),
+            'account' => $this->deleteAccount($owner),
+            'takedown' => app(ScheduleDeletionService::class)->markDeleted($schedule),
+        };
+
+        $gone = Role::find($schedule->id);
+        $this->assertTrue($gone === null || $gone->is_deleted, 'the schedule went');
+        $this->assertSame('active', $plan->fresh()->status);
+        $this->assertSame($rows, $plan->fresh('installments')->installments->pluck('status', 'sequence')->all());
+        $this->assertGreaterThan(0, collect($rows)->filter(fn ($status) => $status === 'scheduled')->count(), 'there was something left to charge');
+    }
+
+    /** @return iterable<string, array{string, string, ?bool}> */
+    public static function schedulesOnSomebodyElsesEvent(): iterable
+    {
+        foreach (['web', 'api', 'account', 'takedown'] as $road) {
+            foreach (['curator', 'talent', 'venue'] as $type) {
+                foreach (['accepted' => true, 'not answered' => null, 'declined' => false] as $answer => $value) {
+                    yield "$type, $answer, $road" => [$road, $type, $value];
+                }
+            }
+        }
+    }
+
+    private function deleteAccount(User $owner): void
+    {
+        $owner->forceFill(['password' => Hash::make('password')])->save();
+        $this->actingAs($owner->fresh())->delete(route('profile.destroy'), ['password' => 'password']);
+        $this->assertNull(User::find($owner->id));
+    }
+
+    private function apiKey(User $owner): string
+    {
+        $key = 'testapikey_'.Str::random(24);
+        $owner->forceFill(['api_key' => substr(hash('sha256', $key), 0, 8), 'api_key_hash' => Hash::make($key)])->save();
+
+        return $key;
+    }
+
+    /** An event the schedule owns goes with it, and its sale and plan go with the event: nothing is left to charge. */
+    public function test_an_own_event_that_goes_with_its_schedule_takes_the_plan_along(): void
+    {
+        [$owner, $role, $event, $sale] = $this->scaffold();
+        $event->forceFill(['creator_role_id' => $role->id])->save();
+        $plan = $this->planFor($sale, $event);
+
+        $this->actingAs($owner)->delete(route('role.delete', ['subdomain' => $role->subdomain]))->assertRedirect();
+
+        $this->assertNull(Event::find($event->id));
+        $this->assertNull(Sale::find($sale->id));
+        $this->assertNull(SaleInstallmentPlan::find($plan->id));
+        $this->assertSame(0, SaleInstallment::where('sale_installment_plan_id', $plan->id)->count());
     }
 
     /**
