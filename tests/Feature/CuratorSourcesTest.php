@@ -810,6 +810,25 @@ class CuratorSourcesTest extends TestCase
         $this->assertSame([$upcoming->id], $found);
     }
 
+    /** An event's save asks this among its own rows, so reading other people's schedules must hold none of them. */
+    public function test_one_event_is_linked_without_locking_what_was_read(): void
+    {
+        [$venue, $curator, $other] = [$this->createRole($this->createOwner(), 'venue'), $this->createCurator($this->createOwner()), $this->createCurator($this->createOwner())];
+        $group = $other->groups()->create(['name' => 'Halls', 'slug' => 'halls']);
+        $this->addSource($curator, $venue);
+        $this->addSource($other, $venue, $group);
+        $event = $this->createEvent($venue);
+        DB::enableQueryLog();
+
+        $this->assertSame(['added' => 2, 'removed' => 0], $this->service()->syncEvent($event));
+
+        $inserts = array_values(array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $sql) => str_starts_with($sql, 'insert')));
+        $this->assertCount(1, $inserts);
+        $this->assertStringNotContainsString('select', $inserts[0]);
+        $this->assertSame([[1, 1, null], [1, 1, $group->id]], array_map(fn (?object $row) => [(int) $row->is_accepted, (int) $row->is_auto_sourced, $row->group_id], [$this->pivot($curator, $event), $this->pivot($other, $event)]));
+        $this->assertSame(['added' => 0, 'removed' => 0], $this->service()->syncEvent($event));
+    }
+
     /**
      * Issue #137: MySQL 5.7 and MariaDB, both promised to selfhost installs, resolve a join's ON
      * clause against the subquery's own tables only. The unlink query named the outer row there

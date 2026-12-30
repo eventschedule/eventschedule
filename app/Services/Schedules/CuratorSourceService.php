@@ -108,10 +108,17 @@ class CuratorSourceService
 
         $this->applyEligibility($select, 'e');
 
-        $added = DB::table('event_role')->insertOrIgnoreUsing(
-            ['event_id', 'role_id', 'is_accepted', 'is_auto_sourced', 'group_id'],
-            $select
-        );
+        $columns = ['event_id', 'role_id', 'is_accepted', 'is_auto_sourced', 'group_id'];
+
+        // One event is read and then written, because its save asks for this among its own rows: an
+        // INSERT ... SELECT holds the rows it reads until the commit, and those are other people's
+        // schedules. An event has a handful of curators; everything at once is one statement.
+        if ($eventId) {
+            $rows = $select->get()->map(fn ($row) => array_combine($columns, [$row->event_id, $row->role_id, true, true, $row->group_id]));
+            $added = $rows->isEmpty() ? 0 : DB::table('event_role')->insertOrIgnore($rows->all());
+        } else {
+            $added = DB::table('event_role')->insertOrIgnoreUsing($columns, $select);
+        }
 
         if ($added >= $batch) {
             Log::info('CuratorSourceService: hit the per-run link ceiling; the rest follows next run', [
