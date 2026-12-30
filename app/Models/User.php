@@ -7,6 +7,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\SetPassword;
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\UserObserver;
+use App\Queue\UrgentQueue;
 use App\Services\Events\EventRights;
 use App\Services\Storage\StoredFiles;
 use Google\Service\Calendar;
@@ -210,7 +211,7 @@ class User extends Authenticatable implements MustVerifyEmail
             // sent through a schedule's custom SMTP or counted against its allowance.
             null,
             is_valid_language_code($this->language_code) ? $this->language_code : 'en',
-        );
+        )->onQueue(UrgentQueue::open());
     }
 
     /**

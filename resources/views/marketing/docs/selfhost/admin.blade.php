@@ -1129,7 +1129,7 @@
 
         <div class="doc-callout doc-callout-info mb-6">
             <div class="doc-callout-title">The cron entry runs the queue</div>
-            <p>No separate worker has to be kept running. Every minute the <a href="{{ route('marketing.docs.selfhost.installation') }}#cron" class="doc-link">cron entry</a> works through the queue until it is empty, so a queued job starts within about a minute. With the default <code class="doc-inline-code">QUEUE_CONNECTION=sync</code> nothing is queued at all: work happens inside the web request and the job lists stay empty, which is normal for a small install.</p>
+            <p>No separate worker has to be kept running. Every minute the <a href="{{ route('marketing.docs.selfhost.installation') }}#cron" class="doc-link">cron entry</a> works through the queue until it is empty, so a queued job starts within about a minute. Mail somebody is waiting for, such as a ticket or a booking, is sent ahead of newsletters and exports; the job lists show it under a queue named <code class="doc-inline-code">urgent</code>. With the default <code class="doc-inline-code">QUEUE_CONNECTION=sync</code> nothing is queued at all: work happens inside the web request and the job lists stay empty, which is normal for a small install.</p>
         </div>
         <x-doc-screenshot id="selfhost-admin--queue" alt="Admin Queue page: pending jobs, failed jobs, job batches and the oldest pending job above the failed and pending job lists" />
     </section>

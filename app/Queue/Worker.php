@@ -30,10 +30,22 @@ class Worker extends LaravelWorker
     /** Every pcntl function the framework's worker calls once it decides it has signals. */
     private const SIGNAL_FUNCTIONS = ['pcntl_async_signals', 'pcntl_signal', 'pcntl_alarm'];
 
+    /** @var array<string, int> When it last said which queues it reads (UrgentQueue::reading()). */
+    private array $saidSo = [];
+
     /** Asked again for every job, so one that is put on the urgent queue during a long drain goes next. */
     protected function getNextJob($connection, $queue)
     {
-        return parent::getNextJob($connection, UrgentQueue::ahead($connection->getConnectionName(), (string) $queue));
+        $name = $connection->getConnectionName();
+        $queue = UrgentQueue::ahead($name, (string) $queue);
+
+        // Once a minute at most: one that never stops asks every few seconds.
+        if (($this->saidSo[$name.' '.$queue] ?? 0) <= time() - 60) {
+            $this->saidSo[$name.' '.$queue] = time();
+            UrgentQueue::reading($name, $queue);
+        }
+
+        return parent::getNextJob($connection, $queue);
     }
 
     protected function supportsAsyncSignals()

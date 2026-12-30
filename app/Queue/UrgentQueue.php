@@ -2,6 +2,9 @@
 
 namespace App\Queue;
 
+use App\Support\LostTransaction;
+use Illuminate\Support\Facades\Cache;
+
 /**
  * The queue that is read before the default one, so that work somebody waits for (a ticket) does not
  * stand behind work nobody does (a newsletter, a backup). This class is the one place that names it.
@@ -10,6 +13,10 @@ namespace App\Queue;
  * one first: both cron rails, app:retry-failed-jobs, and a `queue:work` an owner keeps running that names
  * no queue. Never leave that to the callers: one drain that did not know of this queue would leave its
  * mail unsent on every install that has only that drain.
+ *
+ * What goes on it is said where it is dispatched, `->onQueue(UrgentQueue::open())`: one mail somebody is
+ * looking at their inbox for because of what they just did (a ticket, a booking, a password link). Never
+ * many at once, or the next buyer stands behind those instead.
  */
 final class UrgentQueue
 {
@@ -18,6 +25,9 @@ final class UrgentQueue
      * that was not throws before the worker gets to the default queue, so nothing would ever be drained.
      */
     private const DRIVERS = ['database', 'redis', 'beanstalkd'];
+
+    /** Longer than any job runs, since a worker says nothing while it is in one. */
+    private const SEEN_MINUTES = 15;
 
     /**
      * Its name on a connection, or null where there is none. An install that renamed its default queue
@@ -49,6 +59,43 @@ final class UrgentQueue
         }
 
         return $urgent.','.$queues;
+    }
+
+    /**
+     * The queue to put a job on, or null, which is the default queue, unless a worker was seen reading
+     * this one a moment ago. A worker started before an update and never restarted, or one still running
+     * the release before during a deploy, reads the default queue only, and it may be all an install has;
+     * so does whatever reads SQS. There a mail waits its turn, as it always did, and is sent.
+     */
+    public static function open(): ?string
+    {
+        $connection = (string) config('queue.default');
+
+        try {
+            $seen = (int) Cache::get(self::seenKey($connection));
+        } catch (\Throwable $e) {
+            LostTransaction::rethrow($e);
+
+            return null;
+        }
+
+        return $seen > now()->subMinutes(self::SEEN_MINUTES)->timestamp ? self::name($connection) : null;
+    }
+
+    /**
+     * A worker is about to read these queues. Kept with the time in it and no expiry: a payment asks
+     * open() inside its own transaction, where the database cache would delete an expired row.
+     */
+    public static function reading(string $connection, string $queues): void
+    {
+        if (in_array(self::name($connection), explode(',', $queues), true)) {
+            rescue(fn () => Cache::forever(self::seenKey($connection), now()->timestamp), report: false);
+        }
+    }
+
+    private static function seenKey(string $connection): string
+    {
+        return "queue_urgent_seen:{$connection}";
     }
 
     private static function defaultOf(string $connection): string

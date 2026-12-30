@@ -30,6 +30,14 @@ There are two queues, `urgent` and the default one. Every worker the app starts,
 starts by hand, takes what is on `urgent` first and asks again before every job
 (`App\Queue\UrgentQueue`, `App\Queue\Worker`), so no command has to name either of them.
 
+Mail somebody is waiting for goes on `urgent`: a buyer's tickets, a booking's mail, a gift card, a link
+to set a password, a new subscriber's confirmation. It does so only while a worker was seen reading that
+queue in the last 15 minutes, and otherwise goes on the default one, so a deploy needs no step of its own.
+
+**Before going back to a release that has no `UrgentQueue`**, know that its worker reads the default queue
+alone. After such a rollback run `UPDATE jobs SET queue = 'default' WHERE queue = 'urgent';` once the new
+containers are gone, or what was waiting there stays unsent.
+
 `GET /translate_data?secret=...` (`AppController::translateData()`) is the legacy rail. It is a
 complete second copy of the schedule, still used by selfhost installs that cannot run a cron
 process, and kept on hosted purely as an emergency restore. `CLAUDE.md` requires that any command
@@ -297,13 +305,36 @@ is refused even where `memory_limit` is already higher or absent, so a box with 
 cannot hand GD an unbounded allocation. Graphic generation deliberately does not put its raise
 back, so one oversized graphic leaves that process at its raised limit for the rest of the run.
 
-**Queue dispatch latency is up to about 60 seconds.** The queue is drained once a minute by the
-scheduler rather than by a resident worker. This matches the behaviour before the cutover.
+**A queued mail leaves up to about 60 seconds after it was queued.** The queue is drained once a minute
+by the scheduler rather than by a resident worker. During a drain a ticket waits for the job in progress
+and no other (measured behind 600 newsletters in batches of fifty: 340 seconds before the urgent queue, 4
+to 22 with it). What is left is the wait for the next minute, half a minute on average, and one long job: a backup
+export may run for ten minutes, of which a mail waits about six at most, because the drain's overlap lock
+expires then and the next minute starts another beside it.
 
-If that ever needs to be ~1 second instead, the change is: add a small supervisor script running
-`php artisan queue:work` alongside `php artisan schedule:work`, point the run command at it, and
-stand the inline drain down so the two do not compete. Keep it to one component - two workers is
-double the cost for a latency improvement nothing currently needs.
+If that ever needs to be about a second, add a worker for the urgent queue ALONE beside the scheduler, in
+the same component, and leave `process-queue` as it is. The run command:
+
+```
+sh -c 'while :; do timeout -s KILL 900 php artisan queue:work --queue=urgent --sleep=1 --tries=3 --max-time=600; sleep 5; done & exec php artisan schedule:work'
+```
+
+- **Urgent alone**, not `urgent,default`: the second would run a newsletter or a flyer beside whatever the
+  scheduler's drain is running, and one such job may use most of the box.
+- **What restarts it** is the loop, five seconds after it ends for any reason. It ends by itself every ten
+  minutes, so memory it leaked is given back.
+- **A stuck job.** PHP there has no `pcntl`, so no job is ever timed out from inside. `timeout` (check
+  `command -v timeout` first) ends the process after 15 minutes. Until then the scheduler's drain takes
+  the other urgent jobs, once a minute, as it does without this worker. The stuck one is handed out again
+  after `DB_QUEUE_RETRY_AFTER` (16 minutes).
+- **At a deploy** the signal reaches `schedule:work`, the container ends and the worker is killed with it,
+  in the middle of a job if there is one. That job is handed out again after 16 minutes, and a mail that
+  had left by then is sent twice. The same is true of the scheduler's drain today.
+- **Memory.** An idle worker holds 90 to 120 MB for good (measured on a Mac; read it on the container
+  first), on a box of 512 MB where the scheduler, the minute's run and one flyer (up to 384 MB) already
+  do not fit together. Take the next size up in the same change.
+- **To go back**, restore `php artisan schedule:work` as the run command. Nothing is left behind: the
+  scheduler's drain reads both queues.
 
 **Twelve `daily()` tasks fire together at 00:00 UTC**, sequentially, in one container. The old rail
 spread them across whatever minute its rolling cache key happened to expire on. If that block gets

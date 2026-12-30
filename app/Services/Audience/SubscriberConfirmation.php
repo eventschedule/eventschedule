@@ -6,6 +6,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\SubscriptionConfirmation;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
+use App\Queue\UrgentQueue;
 
 /**
  * The double opt-in email for an account-less subscriber: sent when somebody signs up on a
@@ -44,7 +45,7 @@ final class SubscriberConfirmation
         // The response body is identical in every case, which is the enumeration vector that
         // matters for an endpoint reachable on every schedule page.
         try {
-            self::dispatch($role, $subscriber, self::mailable($role, $subscriber));
+            self::dispatch($role, $subscriber, self::mailable($role, $subscriber), UrgentQueue::open());
         } catch (\Throwable $e) {
             report($e);
         }
@@ -78,13 +79,13 @@ final class SubscriberConfirmation
         );
     }
 
-    private static function dispatch(Role $role, RoleSubscriber $subscriber, SubscriptionConfirmation $mailable): void
+    private static function dispatch(Role $role, RoleSubscriber $subscriber, SubscriptionConfirmation $mailable, ?string $queue = null): void
     {
         SendQueuedEmail::dispatch(
             $mailable,
             $subscriber->email,
             $role->id,
             $subscriber->locale ?: ($role->language_code ?: app()->getLocale()),
-        );
+        )->onQueue($queue);
     }
 }

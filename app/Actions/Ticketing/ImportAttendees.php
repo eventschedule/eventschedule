@@ -108,7 +108,7 @@ final class ImportAttendees
         }
 
         if ($input->mail && $hasEmailSettings && ! empty($sentEmails)) {
-            $emailService = new EmailService;
+            $emailService = (new EmailService)->inBulk();
             $sales = Sale::with('event')->whereIn('id', $sentEmails)->get();
             foreach ($sales as $sale) {
                 $emailService->sendSaleConfirmationEmails($sale);

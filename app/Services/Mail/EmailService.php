@@ -22,6 +22,7 @@ use App\Models\GiftCard;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
+use App\Queue\UrgentQueue;
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Appointments\AppointmentHostService;
 use App\Services\Appointments\AppointmentService;
@@ -46,6 +47,20 @@ class EmailService
 
     /** Whether a buyer's mail is being queued in one transaction with the mark that says so (BuyersMail::once()). */
     private bool $withTheMark = false;
+
+    /** Whether these are many buyers' mails, none of whom is waiting for one (inBulk()). */
+    private bool $inBulk = false;
+
+    /**
+     * From here on this sends to many at once (an attendee list being imported), so its mail waits in the
+     * ordinary queue: on the urgent one, five hundred of them would stand before the next buyer's ticket.
+     */
+    public function inBulk(): static
+    {
+        $this->inBulk = true;
+
+        return $this;
+    }
 
     /**
      * Whether mail can go out on a schedule's behalf, under the one transport rule the sends share.
@@ -187,7 +202,8 @@ class EmailService
             $mailable = new PassBookingConfirmation($sale, $bookedEvent, $date, $role);
 
             if ($queue) {
-                SendQueuedEmail::dispatch($mailable, $sale->email, $role?->id, $sale->mailLocale(app()->getLocale()));
+                SendQueuedEmail::dispatch($mailable, $sale->email, $role?->id, $sale->mailLocale(app()->getLocale()))
+                    ->onQueue(UrgentQueue::open());
             } elseif (config('app.hosted') && $role) {
                 app(RoleMailerService::class)->sendForRole($role, $sale->email, $mailable);
             } else {
@@ -247,7 +263,7 @@ class EmailService
                     $giftCard->recipient_email,
                     $role->id,
                     app()->getLocale()
-                );
+                )->onQueue(UrgentQueue::open());
             }
 
             if ($recipientOnly) {
@@ -262,7 +278,7 @@ class EmailService
                     $giftCard->purchaser_email,
                     $role->id,
                     app()->getLocale()
-                );
+                )->onQueue(UrgentQueue::open());
             }
 
             $editors = (new NotificationEmails($role))->getEditorsWantingNotification('new_sale');
@@ -469,6 +485,8 @@ class EmailService
     private function queueForBuyer(Mailable $mailable, Sale $sale, ?Role $role): void
     {
         $job = new SendQueuedEmail($mailable, $sale->email, $role?->id, $sale->mailLocale(app()->getLocale()));
+
+        $job->onQueue($this->inBulk ? null : UrgentQueue::open());
 
         dispatch($this->withTheMark ? $job->beforeCommit() : $job);
     }
