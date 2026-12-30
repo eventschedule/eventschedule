@@ -388,7 +388,38 @@ class EventTextGeneratorTest extends TestCase
         }
     }
 
-    /** The date strip's own replacement map (AbstractEventDesign::parseOverlayText). */
+    /**
+     * Every schedule's first field has the same key, so an event's answers are printed for the
+     * schedule whose fields they answer and for no other one the event is on.
+     */
+    public function test_a_custom_field_prints_the_answers_to_this_schedules_own_fields(): void
+    {
+        $field = fn (string $name, string $type = 'string') => ['name' => $name, 'type' => $type, 'index' => $type === 'switch' ? 2 : 1];
+        $venue = $this->createRole($this->createOwner(), 'venue', ['language_code' => 'en']);
+        $venue->forceFill(['event_custom_fields' => ['new_0' => $field('Door code') + ['private' => true], 'new_1' => $field('Seated', 'switch')]])->save();
+        $curator = $this->createCurator($this->createOwner(), ['language_code' => 'en']);
+        $curator->forceFill(['event_custom_fields' => ['new_0' => $field('Speaker'), 'new_1' => $field('Free', 'switch')], 'slug_pattern' => 'night-{custom_1}'])->save();
+        $event = $this->createEvent($venue, ['creator_role_id' => $venue->id, 'custom_field_values' => ['new_0' => 'zebra-seven', 'new_1' => '1']]);
+        $event->roles()->attach($curator->id, ['is_accepted' => true]);
+
+        // With no schedule on record, it is the one the event was first put on.
+        $old = $this->createEvent($venue, ['custom_field_values' => ['new_0' => 'zebra-seven', 'new_1' => '1']]);
+        $old->roles()->attach($curator->id, ['is_accepted' => true]);
+
+        foreach ([[$event, ''], [$old, ''], [$this->createEvent($curator, ['creator_role_id' => $curator->id, 'custom_field_values' => ['new_0' => 'Ada', 'new_1' => '1']]), 'Ada']] as [$row, $speaker]) {
+            $row = $row->fresh(['roles', 'venue']);
+            $curator = $curator->fresh();
+            $says = '['.$speaker.'] ['.($speaker ? 'Yes' : 'No').']';
+
+            $this->assertSame($says, trim(EventTextGenerator::parseTemplate('[{custom_1}] [{custom_2}]', $row, $curator, false)));
+            $this->assertSame($speaker ? 'night-ada' : 'night', SlugPatternUtils::generateSlug($curator->slug_pattern, 'Night', null, $row, $curator));
+
+            if (extension_loaded('gd')) {
+                $this->assertSame($says, $this->overlay($curator, $row, '[{custom_1}] [{custom_2}]'));
+            }
+        }
+    }
+
     /**
      * On a Hebrew curator, an English venue's event (its translation target Hebrew) prints in
      * Hebrew, as the guest page shows it: `name` is the event's own language and `name_en` its
@@ -418,6 +449,7 @@ class EventTextGeneratorTest extends TestCase
         }
     }
 
+    /** The date strip's own replacement map (AbstractEventDesign::parseOverlayText). */
     private function overlay($role, $event, string $template): string
     {
         $design = new ListDesign($role, collect([$event]));
