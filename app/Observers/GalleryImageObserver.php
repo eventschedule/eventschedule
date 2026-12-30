@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Jobs\GenerateGalleryImageVariants;
 use App\Models\GalleryImage;
 use App\Services\Media\ImageUtils;
+use App\Support\AfterCommit;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -22,12 +23,13 @@ class GalleryImageObserver
         $raw = $image->imageVariantSource();
 
         if ($raw) {
-            GenerateGalleryImageVariants::dispatch($image->id, $raw);
+            GenerateGalleryImageVariants::dispatch($image->id, $raw)->afterCommit();
         }
     }
 
     // Every delete goes through the model (GalleryUtils::purge() exists because the DB
-    // cascades on events and roles would skip this), so the file and its derivatives go too.
+    // cascades on events and roles would skip this), so the file and its derivatives go too:
+    // inside a transaction once it commits, because a rollback brings the row back.
     public function deleting(GalleryImage $image): void
     {
         $raw = $image->imageVariantSource();
@@ -36,12 +38,14 @@ class GalleryImageObserver
             return;
         }
 
-        try {
-            Storage::delete(ImageUtils::storagePathFor($raw));
-        } catch (\Throwable $e) {
-            report($e);
-        }
+        AfterCommit::run(static function () use ($raw) {
+            try {
+                Storage::delete(ImageUtils::storagePathFor($raw));
+            } catch (\Throwable $e) {
+                report($e);
+            }
 
-        ImageUtils::deleteStoredVariants($raw);
+            ImageUtils::deleteStoredVariants($raw);
+        });
     }
 }

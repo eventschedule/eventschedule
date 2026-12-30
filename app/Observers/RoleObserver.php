@@ -20,6 +20,7 @@ use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleAddress;
 use App\Services\VendorMaps\VendorMapImages;
 use App\Services\Venues\GeocodingService;
+use App\Support\AfterCommit;
 use App\Utils\CountryUtils;
 use App\Utils\CssUtils;
 use App\Utils\MarkdownUtils;
@@ -247,7 +248,8 @@ class RoleObserver
         // rebuilds, and the files deleted because their names derive from the old filename -
         // once this row stops holding it nothing can address them. getRawOriginal(), because
         // getOriginal() runs the accessor and would hand back a URL. deleteStoredVariants()
-        // never throws, so this cannot fail the save.
+        // never throws, so this cannot fail the save; and inside a transaction they stay until
+        // it commits, because a rollback leaves the row holding the old picture.
         if (! $model->exists) {
             return;
         }
@@ -259,7 +261,7 @@ class RoleObserver
 
             $previous = $model->getRawOriginal($source);
             if (is_string($previous) && $previous !== '') {
-                ImageUtils::deleteStoredVariants($previous);
+                AfterCommit::run(static fn () => ImageUtils::deleteStoredVariants($previous));
             }
 
             $model->{$column} = null;
@@ -315,7 +317,7 @@ class RoleObserver
             // lost, not just the mail. Reachable from /admin/schedules, where an operator may
             // legitimately blank a junk schedule's address (the owner-facing form requires it).
             if ($model->email) {
-                $model->sendEmailVerificationNotification();
+                AfterCommit::run(static fn () => $model->sendEmailVerificationNotification());
             }
         }
 
@@ -395,11 +397,11 @@ class RoleObserver
             // photo change busts, as Event::WALL_CACHE_FIELDS' flyer does; recording the new
             // derivatives later does not (see recordImageVariants()). The header and the
             // background are not on the wall.
-            DiscoveryWalls::forget();
+            AfterCommit::run(static fn () => DiscoveryWalls::forget());
         }
 
         if ($model->wasChanged('translation_language_code') || self::startedOrStoppedTranslating($model)) {
-            RegenerateRoleTranslations::dispatch($model);
+            RegenerateRoleTranslations::dispatch($model)->afterCommit();
         }
 
         if ($model->wasChanged('language_code')) {
@@ -523,10 +525,12 @@ class RoleObserver
             return;
         }
 
-        // glob() answers false, not an empty list, when it cannot read the directory.
-        foreach (glob(storage_path('app/map_cache/'.$model->id.'_*')) ?: [] as $file) {
-            @unlink($file);
-        }
+        AfterCommit::run(static function () use ($model) {
+            // glob() answers false, not an empty list, when it cannot read the directory.
+            foreach (glob(storage_path('app/map_cache/'.$model->id.'_*')) ?: [] as $file) {
+                @unlink($file);
+            }
+        });
     }
 
     /**
