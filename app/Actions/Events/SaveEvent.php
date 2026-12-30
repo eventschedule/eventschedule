@@ -36,7 +36,6 @@ use App\Models\User;
 use App\Services\Admin\AuditService;
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Ai\AiImageIssuance;
-use App\Services\Ai\Translator;
 use App\Services\Calendars\CalendarArrival;
 use App\Services\Calendars\CalendarExposureWatch;
 use App\Services\CustomFields\CustomFieldDisplay;
@@ -64,7 +63,7 @@ use App\Services\Ticketing\ElsewhereSaleState;
 use App\Services\Ticketing\EventSelling;
 use App\Services\Ticketing\InstallmentService;
 use App\Services\Ticketing\TicketPresets;
-use App\Services\Translation\TranslationGlossary;
+use App\Services\Translation\CustomFieldNames;
 use App\Utils\MoneyUtils;
 use App\Utils\SlugUtils;
 use Carbon\Carbon;
@@ -369,10 +368,19 @@ final class SaveEvent
 
         [$wantsClaim, $mayClaimExisting] = $this->venueClaim($venueChoice, $actor, $allowExistingVenueClaim);
 
-        $venue = $this->resolveVenue->handle($venueChoice, $currentRole, $venue, $user, $followNewRoles, $captureTimezone, $postedVenueIsGone, $wantsClaim, $mayClaimExisting, $actor, $input->writesExistingSchedules);
-
         // Only the performers already on the event, when its schedule has adding them off (LimitPerformers).
         $participants = $this->limitPerformers->handle($input->participants ?? ParticipantsChoice::fromFields($fields), $event, $currentRole);
+
+        // The translator, the map service and noembed are asked before the first row is written, for
+        // what the steps below will need of them: a save must not hold rows while it waits for one.
+        $this->applyOrderCustomFields($fields, $currentRole, $event);
+        $tickets = $input->tickets ?? TicketSetup::fromFields($fields);
+        $ticketsEnabled = $fields->has('tickets_enabled') ? $fields->boolean('tickets_enabled') : (bool) $event?->tickets_enabled;
+        $this->syncTicketSetup->askAhead($tickets, $event, $currentRole, $mayEditTickets && $ticketsEnabled);
+        $this->resolveVenue->askAhead($venueChoice, $currentRole, $venue, $postedVenueIsGone, $input->writesExistingSchedules);
+        $this->resolveParticipants->askAhead($participants, $isGuestSubmission ? null : $user, $input->writesExistingSchedules);
+
+        $venue = $this->resolveVenue->handle($venueChoice, $currentRole, $venue, $user, $followNewRoles, $captureTimezone, $postedVenueIsGone, $wantsClaim, $mayClaimExisting, $actor, $input->writesExistingSchedules);
 
         [$roles, $roleIds, $reusedMemberIds] = $this->resolveParticipants->handle($participants, $currentRole, $user, $isGuestSubmission, $followNewRoles, $captureTimezone, $event, $input->writesExistingSchedules);
 
@@ -388,8 +396,6 @@ final class SaveEvent
         if ($isNewEvent) {
             $event = $this->newEvent($user, $isGuestSubmission, $creatorRoleId, $presetLocked, $presetOwningRole, $importSource, $importBatch, $externalId);
         }
-
-        $this->applyOrderCustomFields($fields, $currentRole, $event);
 
         $keepOtherScheduleCustomFieldValues = $this->applyCustomFieldValues($fields, $currentRole, $event);
 
@@ -456,7 +462,7 @@ final class SaveEvent
 
         $this->inviteUnclaimedSchedules($fields, $event, $roles);
 
-        $this->syncTicketSetup->handle($input->tickets ?? TicketSetup::fromFields($fields), $event, $currentRole, $mayEditTickets, $ticketExtrasAllowed, $seatingAllowed);
+        $this->syncTicketSetup->handle($tickets, $event, $currentRole, $mayEditTickets, $ticketExtrasAllowed, $seatingAllowed);
 
         $this->confirmTicketPreset($presetToConfirm, $event);
 
@@ -704,7 +710,7 @@ final class SaveEvent
         }
     }
 
-    private function applyOrderCustomFields(EventFields $fields, $currentRole, Event $event): void
+    private function applyOrderCustomFields(EventFields $fields, $currentRole, ?Event $event): void
     {
         // Per-order questions (the event's own custom_fields) are Pro. The form shows their editor
         // only on Pro and does not post them below it, but this method stored whatever was posted,
@@ -712,7 +718,7 @@ final class SaveEvent
         // current schedule's OR the event's own (as for sponsors below), and a request that does not
         // carry the field changes nothing: a Free save leaves stored questions as they are.
         if ($fields->has('custom_fields')) {
-            $orderFieldsOwnRole = $event->exists ? (new EventSelling($event))->ticketingRole() : null;
+            $orderFieldsOwnRole = $event?->exists ? (new EventSelling($event))->ticketingRole() : null;
             $orderFieldsOnPlan = ($currentRole && $currentRole->isPro())
                 || ($orderFieldsOwnRole && $orderFieldsOwnRole->isPro());
 
@@ -727,87 +733,8 @@ final class SaveEvent
 
         // Decode event-level custom_fields from JSON string
         if ($fields->has('custom_fields')) {
-            $customFields = json_decode($fields->input('custom_fields'), true);
-
-            if (! empty($customFields)) {
-                foreach ($customFields as $fieldKey => $fieldData) {
-                    if (isset($fieldData['options'])) {
-                        $customFields[$fieldKey]['options'] = implode(',', array_map('trim', explode(',', $fieldData['options'])));
-                    }
-                }
-            }
-
-            // Handle name_en for event-level custom fields
-            if (! empty($customFields) && $currentRole && $currentRole->offersTranslation()) {
-                $existingCustomFields = $event->custom_fields ? $event->custom_fields : [];
-                $fieldsNeedingTranslation = [];
-
-                foreach ($customFields as $fieldKey => $fieldData) {
-                    if (empty($fieldData['name'])) {
-                        continue;
-                    }
-
-                    if (! empty($fieldData['name_en'])) {
-                        // User provided a manual English name - already set
-                    } else {
-                        // Check if name changed or name_en is missing
-                        $existingField = $existingCustomFields[$fieldKey] ?? null;
-                        $existingName = $existingField['name'] ?? null;
-                        $existingNameEn = $existingField['name_en'] ?? null;
-
-                        if ($existingNameEn && $existingName === $fieldData['name']) {
-                            // Name unchanged, keep existing translation
-                            $customFields[$fieldKey]['name_en'] = $existingNameEn;
-                        } else {
-                            // Name changed or no translation exists - mark for translation
-                            $fieldsNeedingTranslation[$fieldKey] = $fieldData['name'];
-                        }
-                    }
-                }
-
-                // Batch translate field names that need translation
-                if (! empty($fieldsNeedingTranslation)) {
-                    try {
-                        $translations = Translator::translateCustomFieldNames(
-                            array_values($fieldsNeedingTranslation),
-                            $currentRole->language_code,
-                            $currentRole->translation_language_code,
-                            TranslationGlossary::relevant(TranslationGlossary::forRole($currentRole), array_values($fieldsNeedingTranslation))
-                        );
-
-                        foreach ($fieldsNeedingTranslation as $fieldKey => $fieldName) {
-                            if (isset($translations[$fieldName])) {
-                                $customFields[$fieldKey]['name_en'] = $translations[$fieldName];
-                            }
-                        }
-                    } catch (\Exception $e) {
-                        \Log::error('Failed to translate event custom field names: '.$e->getMessage());
-                    }
-                }
-            }
-
-            // De-duplicate indices as a safety net
-            if (! empty($customFields)) {
-                $usedIndices = [];
-                foreach ($customFields as $fieldKey => $fieldData) {
-                    $index = $fieldData['index'] ?? null;
-                    if ($index && ! in_array($index, $usedIndices)) {
-                        $usedIndices[] = $index;
-                    } elseif ($index) {
-                        // Duplicate index - reassign
-                        for ($i = 1; $i <= 10; $i++) {
-                            if (! in_array($i, $usedIndices)) {
-                                $customFields[$fieldKey]['index'] = $i;
-                                $usedIndices[] = $i;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
             $fields->merge([
-                'custom_fields' => $customFields,
+                'custom_fields' => CustomFieldNames::complete(json_decode($fields->input('custom_fields'), true), $event?->custom_fields ?: [], $currentRole),
             ]);
         }
     }

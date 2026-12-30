@@ -6,6 +6,7 @@ use App\Models\DismissedVenueMergeSuggestion;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Observers\RoleObserver;
 use App\Services\Events\PerformerAdding;
 use App\Services\Outbound\LinkPreview;
 use App\Services\Schedules\NameMatch;
@@ -129,6 +130,34 @@ final class ResolveParticipants
         return $sameName
             ->where('is_deleted', false)
             ->first(fn (Role $role) => (new ScheduleAccess($role))->isEditableBy($user));
+    }
+
+    /**
+     * Ask noembed and the map service now for what handle() will need of them: what a performer's
+     * video is called, and where a placeholder is whose row the form's is about to be written to
+     * (it may hold an address the map service has not been asked about, or could not find).
+     */
+    public function askAhead(ParticipantsChoice $choice, ?User $saver, bool $writesExisting = true): void
+    {
+        $rows = collect(is_iterable($choice->members) ? $choice->members : []);
+        $isNew = fn ($id) => ! $id || str_starts_with((string) $id, 'new_');
+        $asksPlaces = (bool) config('services.google.backend');
+
+        $posted = $rows->reject(fn ($row, $id) => $isNew($id) || (! $asksPlaces && empty($row['youtube_url'])));
+        $roles = $posted->isEmpty() ? collect() : Role::whereIn('id', $posted->keys()->map(fn ($id) => UrlUtils::decodeId($id)))->get()->keyBy('id');
+
+        foreach ($rows as $id => $row) {
+            $role = $isNew($id) ? null : $roles->get(UrlUtils::decodeId($id));
+            if (! $isNew($id) && ! ($role && $writesExisting && $this->takesPostedDetails($role, $saver))) {
+                continue;
+            }
+            if (! empty($row['youtube_url'])) {
+                LinkPreview::askAhead($row['youtube_url']);
+            }
+            if ($role) {
+                RoleObserver::geocodeAhead($role);
+            }
+        }
     }
 
     public function handle(ParticipantsChoice $choice, $currentRole, $user, bool $isGuestSubmission, $followNewRoles, $captureTimezone, ?Event $event = null, bool $writesExisting = true): array

@@ -4,6 +4,7 @@ namespace App\Services\Outbound;
 
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -19,7 +20,7 @@ final class LinkPreview
             return null;
         }
 
-        [$title, $thumbnail] = self::titleAndThumbnail($url);
+        [$title, $thumbnail] = Cache::store('array')->get(self::aheadKey($url)) ?? self::titleAndThumbnail($url);
 
         $obj = new \stdClass;
         $obj->name = $title;
@@ -27,6 +28,23 @@ final class LinkPreview
         $obj->thumbnail_url = $thumbnail;
 
         return $obj;
+    }
+
+    /**
+     * Ask about a link now, for a save that must not wait for an answer once it has begun to write:
+     * what comes back, nothing included, is what getUrlInfo() says of it in this process for the
+     * next minutes.
+     */
+    public static function askAhead(mixed $url): void
+    {
+        if (is_string($url) && SafeFetch::isUrlSafe($url)) {
+            Cache::store('array')->put(self::aheadKey($url), self::titleAndThumbnail($url), now()->addMinutes(5));
+        }
+    }
+
+    private static function aheadKey(string $url): string
+    {
+        return 'link_preview_'.hash('sha256', $url);
     }
 
     /** @return array{0: string, 1: string} both empty when noembed does not say */

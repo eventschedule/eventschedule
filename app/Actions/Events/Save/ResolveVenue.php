@@ -4,6 +4,7 @@ namespace App\Actions\Events\Save;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Observers\RoleObserver;
 use App\Services\Events\NewVenue;
 use App\Services\Schedules\NameMatch;
 use App\Utils\UrlUtils;
@@ -50,7 +51,7 @@ final class ResolveVenue
 
     public function handle(VenueChoice $choice, $currentRole, ?Role $venue, $user, $followNewRoles, $captureTimezone, bool $postedVenueIsGone, bool $wantsClaim, bool $mayClaimExisting, ?User $claimant, bool $writesExisting = true): ?Role
     {
-        if ($choice->venue_name || $choice->venue_address1 || $choice->venue_address2 || $choice->venue_city || $choice->venue_state || $choice->venue_postal_code || $choice->venue_email || $choice->venue_phone || $choice->venue_website) {
+        if ($this->describesAVenue($choice)) {
             [$venue, $matchedExisting] = $this->lookupExisting($choice, $currentRole, $venue);
 
             if (! $venue && $postedVenueIsGone) {
@@ -67,6 +68,52 @@ final class ResolveVenue
         }
 
         return $venue;
+    }
+
+    /** Whether the save says anything of a venue beside its id. */
+    private function describesAVenue(VenueChoice $choice): bool
+    {
+        return $choice->venue_name || $choice->venue_address1 || $choice->venue_address2 || $choice->venue_city || $choice->venue_state || $choice->venue_postal_code || $choice->venue_email || $choice->venue_phone || $choice->venue_website;
+    }
+
+    /**
+     * Ask the map service now where the venue is that handle() is about to make, or to give another
+     * address: the venue's saving hook then has its answer (RoleObserver::geocodeAhead()).
+     */
+    public function askAhead(VenueChoice $choice, $currentRole, ?Role $venue, bool $postedVenueIsGone, bool $writesExisting = true): void
+    {
+        if (! config('services.google.backend') || ! $this->describesAVenue($choice)) {
+            return;
+        }
+
+        if ($venue) {
+            if (! $venue->user_id && $writesExisting) {
+                $venue = clone $venue;
+                $this->applyDetails($choice, $venue);
+                RoleObserver::geocodeAhead($venue);
+            }
+        } elseif (! $postedVenueIsGone && ! $this->lookupExisting($choice, $currentRole, null)[0]) {
+            RoleObserver::geocodeAhead($this->newVenue->at($this->details($choice), $currentRole));
+        }
+    }
+
+    /** @return array<string, ?string> */
+    private function details(VenueChoice $choice): array
+    {
+        return [
+            'name' => $choice->venue_name,
+            'name_en' => $choice->venue_name_en,
+            'email' => $choice->venue_email,
+            'phone' => $choice->venue_phone,
+            'address1' => $choice->venue_address1,
+            'address2' => $choice->venue_address2,
+            'city' => $choice->venue_city,
+            'state' => $choice->venue_state,
+            'postal_code' => $choice->venue_postal_code,
+            'country_code' => $choice->venue_country_code,
+            'language_code' => $choice->venue_language_code,
+            'website' => $choice->venue_website,
+        ];
     }
 
     /**
@@ -120,20 +167,7 @@ final class ResolveVenue
      */
     private function makeVenue(VenueChoice $choice, $currentRole, $user, $followNewRoles, $captureTimezone, bool $wantsClaim, ?User $claimant): Role
     {
-        $venue = $this->newVenue->make([
-            'name' => $choice->venue_name,
-            'name_en' => $choice->venue_name_en,
-            'email' => $choice->venue_email,
-            'phone' => $choice->venue_phone,
-            'address1' => $choice->venue_address1,
-            'address2' => $choice->venue_address2,
-            'city' => $choice->venue_city,
-            'state' => $choice->venue_state,
-            'postal_code' => $choice->venue_postal_code,
-            'country_code' => $choice->venue_country_code,
-            'language_code' => $choice->venue_language_code,
-            'website' => $choice->venue_website,
-        ], $currentRole, $captureTimezone);
+        $venue = $this->newVenue->make($this->details($choice), $currentRole, $captureTimezone);
 
         // Authenticated user explicitly claimed ownership via the AI import checkbox.
         // Wins over the email/phone auto-match below.
@@ -204,11 +238,7 @@ final class ResolveVenue
         }
     }
 
-    /**
-     * A venue picked by id that nobody owns: the details the form may change are written to it,
-     * then the claim checkbox is honoured.
-     */
-    private function editUnownedVenue(VenueChoice $choice, Role $venue, bool $mayClaimExisting, ?User $claimant): void
+    private function applyDetails(VenueChoice $choice, Role $venue): void
     {
         // Venue was explicitly selected via venue_id and has no owner: persist the edits the
         // event edit form allows for unclaimed venues. The interactive form pre-loads each
@@ -250,6 +280,15 @@ final class ResolveVenue
         if ($choice->filled('venue_country_code')) {
             $venue->country_code = strtolower($choice->venue_country_code);
         }
+    }
+
+    /**
+     * A venue picked by id that nobody owns: the details the form may change are written to it,
+     * then the claim checkbox is honoured.
+     */
+    private function editUnownedVenue(VenueChoice $choice, Role $venue, bool $mayClaimExisting, ?User $claimant): void
+    {
+        $this->applyDetails($choice, $venue);
         $venue->save();
 
         // Honour the claim checkbox here too - this branch is already gated on an

@@ -107,15 +107,30 @@ class WholeEventSaveTest extends TestCase
 
     /**
      * Who is asked or told something outside between the first row of the save and its last, by door.
+     * What the save has to know it asks first (SaveEvent, EventSaveAsksAheadTest). A person who sends an event in
+     * and has no page of their own is given one before it is saved, and the map service is asked after that.
      *
      * @var array<string, list<string>>
      */
     private const BETWEEN = [
-        'the form, a new event' => ['google calendar createEvent', 'translator'],
-        'the form, an update' => ['google calendar createEvent', 'translator'],
-        'the API, an update' => ['google calendar createEvent', 'translator'],
+        'the form, a new event' => ['google calendar createEvent'],
+        'the form, an update' => ['google calendar createEvent'],
+        'the API, an update' => ['google calendar createEvent'],
         'sent in by a guest' => ['mail'],
-        'sent in with an account' => ['google maps', 'mail'],
+        'sent in with an account' => ['google maps', 'mail', 'noembed'],
+    ];
+
+    /**
+     * How often each is asked or told by one request, by door: nothing is asked twice.
+     *
+     * @var array<string, array<string, int>>
+     */
+    private const ASKED = [
+        'the form, a new event' => ['google calendar createEvent' => 1, 'google maps' => 1, 'noembed' => 1, 'translator' => 3, 'webhook' => 1],
+        'the form, an update' => ['google calendar createEvent' => 1, 'google maps' => 1, 'noembed' => 1, 'translator' => 3, 'webhook' => 1],
+        'the API, an update' => ['google calendar createEvent' => 1, 'translator' => 2, 'webhook' => 1],
+        'sent in by a guest' => ['google maps' => 1, 'mail' => 1, 'noembed' => 1],
+        'sent in with an account' => ['google maps' => 1, 'mail' => 1, 'noembed' => 1],
     ];
 
     /**
@@ -245,6 +260,11 @@ class WholeEventSaveTest extends TestCase
         Event::listen(MessageSending::class, fn () => $this->outsideCall('mail'));
         Http::preventStrayRequests();
         Http::fake([
+            'noembed.com/*' => function () {
+                $this->outsideCall('noembed');
+
+                return $this->away ? Http::response('', 500) : Http::response(['title' => 'Live']);
+            },
             'maps.googleapis.com/*' => function () {
                 $this->outsideCall('google maps');
 
@@ -379,7 +399,7 @@ class WholeEventSaveTest extends TestCase
             'members_submitted' => '1', 'role_type' => 'talent', 'members' => [
                 UrlUtils::encodeId($this->role->id) => ['name' => $this->role->name],
                 UrlUtils::encodeId($this->named('Quartet')->id) => ['name' => 'Quartet'],
-                'new_1' => ['name' => 'Newcomer', 'email' => ''],
+                'new_1' => ['name' => 'Newcomer', 'email' => '', 'youtube_url' => 'https://93.184.216.34/live'],
             ],
             'curators' => [UrlUtils::encodeId($this->curator->id)],
             'notify_attendees' => '1',
@@ -461,7 +481,7 @@ class WholeEventSaveTest extends TestCase
         $sender = $door === 'sent in with an account' ? $this->createOwner() : null;
         $body = ['name' => 'After', 'starts_at' => now()->addDays(30)->setTime(20, 0)->format('Y-m-d H:i:s'), 'duration' => 2, 'description' => 'New words',
             'venue_name' => 'New hall', 'venue_address1' => '9 New Street', 'venue_city' => 'Newtown', 'venue_country_code' => 'us',
-            'members' => ['new_1' => ['name' => 'Newcomer', 'email' => '']], 'custom_field_values' => ['f1' => 'Upstairs'], 'schedule_name' => 'Sender page',
+            'members' => ['new_1' => ['name' => 'Newcomer', 'email' => '', 'youtube_url' => 'https://93.184.216.34/live']], 'custom_field_values' => ['f1' => 'Upstairs'], 'schedule_name' => 'Sender page',
             'social_image' => 'whole_save_flyer.png'];
         @mkdir(storage_path('app/temp'), 0755, true);
 
@@ -569,6 +589,9 @@ class WholeEventSaveTest extends TestCase
         }
 
         $this->assertWentThrough($door, $response);
+        $asked = array_count_values(array_column($this->outside, 0));
+        ksort($asked);
+        $this->assertSame(self::ASKED[$door], $asked);
         $total = $write - 1;
         $between = array_column(array_filter($this->outside, fn (array $call) => $call[1] > 0 && $call[1] < $total), 0);
         $this->assertSame(

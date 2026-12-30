@@ -23,25 +23,17 @@ final class NewVenue
      */
     public function make(array $details, ?Role $for, ?string $timezone): Role
     {
-        $countryCode = ($details['country_code'] ?? null) ?: $for?->country_code;
-
-        $venue = new Role;
+        $venue = $this->at($details, $for);
         $venue->name = $details['name'] ?? null;
         $venue->name_en = $details['name_en'] ?? null;
         $venue->email = $details['email'] ?? null;
         $venue->phone = ($details['phone'] ?? null) ?: null;
         $venue->type = 'venue';
-        $venue->address1 = $details['address1'] ?? null;
-        $venue->address2 = $details['address2'] ?? null;
-        $venue->city = $details['city'] ?? null;
-        $venue->state = $details['state'] ?? null;
-        $venue->postal_code = $details['postal_code'] ?? null;
         // A place given by its address alone is named after it, and its address is made from that
         // name rather than from eight random letters, unless there was nothing to name it after.
         $named = trim((string) $venue->name) !== '' || trim((string) $venue->name_en) !== '' || $venue->nameFromAddress() !== null;
         $venue->fillNameFromAddress();
         $venue->subdomain = Subdomains::generateSubdomain($named ? $venue->name : null, $venue->name_en, shortest: false);
-        $venue->country_code = $countryCode ? strtolower($countryCode) : null;
         $venue->language_code = ($details['language_code'] ?? null) ?: $for?->language_code;
         $venue->timezone = $timezone;
         $venue->website = $details['website'] ?? null;
@@ -50,6 +42,24 @@ final class NewVenue
         $venue->font_color = '#ffffff';
         $venue->save();
         $venue->refresh();
+
+        return $venue;
+    }
+
+    /**
+     * The same schedule with its address and nothing else, not saved: what make() starts from, and
+     * what a save looks at to ask where that is before it writes anything (ResolveVenue::askAhead()).
+     *
+     * @param  array<string, ?string>  $details
+     */
+    public function at(array $details, ?Role $for): Role
+    {
+        $venue = new Role;
+        foreach (Role::ADDRESS_PARTS as $part) {
+            $venue->{$part} = $details[$part] ?? null;
+        }
+        $countryCode = ($details['country_code'] ?? null) ?: $for?->country_code;
+        $venue->country_code = $countryCode ? strtolower($countryCode) : null;
 
         return $venue;
     }

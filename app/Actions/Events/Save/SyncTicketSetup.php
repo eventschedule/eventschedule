@@ -6,11 +6,10 @@ use App\Models\Event;
 use App\Models\PromoCode;
 use App\Models\SeatingPlan;
 use App\Models\Ticket;
-use App\Services\Ai\Translator;
 use App\Services\Seating\SeatingMapService;
 use App\Services\Storage\StoredFiles;
 use App\Services\Ticketing\TicketVolumeDiscount;
-use App\Services\Translation\TranslationGlossary;
+use App\Services\Translation\CustomFieldNames;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Str;
 
@@ -45,14 +44,15 @@ final class SyncTicketSetup
         if (! $mayEditTickets) {
             // Not theirs to change: see $mayEditTickets at the top.
         } elseif ($event->tickets_enabled) {
-            $ticketData = StoredRows::layOver($setup->input('tickets', []), fn () => $event->tickets()->get(), fn (Ticket $row) => StoredRows::ticket($row));
+            $ticketData = $this->ticketRows($setup, $event);
+            $storedQuestions = $currentRole?->offersTranslation() ? $this->storedQuestions($ticketData, $event) : [];
             $ticketIds = [];
             $hasPassTicket = false;
             // Fetched at most once per save, not once per ticket.
             $seatingPlanForBands = null;
 
             foreach ($ticketData as $data) {
-                $ticketCustomFields = $this->ticketCustomFields($data, $currentRole);
+                $ticketCustomFields = CustomFieldNames::complete($this->questionsOf($data), $storedQuestions[$data['id'] ?? 0] ?? [], $currentRole);
 
                 $salesStartAt = ! empty($data['sales_start_at']) ? $data['sales_start_at'] : null;
                 $salesEndAt = ! empty($data['sales_end_at']) ? $data['sales_end_at'] : null;
@@ -136,82 +136,46 @@ final class SyncTicketSetup
         return $savedKeys;
     }
 
-    private function ticketCustomFields($data, $currentRole)
+    /**
+     * Ask the translator now for the names of the questions the ticket types ask, which it has not
+     * been asked before: handle() then has its answers and waits for nobody once rows are written.
+     */
+    public function askAhead(TicketSetup $setup, ?Event $event, $currentRole, bool $savesTicketTypes): void
     {
-        // Process custom_fields with name_en translation
-        $ticketCustomFields = isset($data['custom_fields']) ? json_decode($data['custom_fields'], true) : null;
-
-        if (! empty($ticketCustomFields)) {
-            foreach ($ticketCustomFields as $fieldKey => $fieldData) {
-                if (isset($fieldData['options'])) {
-                    $ticketCustomFields[$fieldKey]['options'] = implode(',', array_map('trim', explode(',', $fieldData['options'])));
-                }
-            }
+        if (! $savesTicketTypes || ! $currentRole?->offersTranslation()) {
+            return;
         }
 
-        if (! empty($ticketCustomFields) && $currentRole && $currentRole->offersTranslation()) {
-            $existingTicket = ! empty($data['id']) ? Ticket::find($data['id']) : null;
-            $existingCustomFields = $existingTicket && $existingTicket->custom_fields ? $existingTicket->custom_fields : [];
-            $fieldsNeedingTranslation = [];
+        $rows = $event ? $this->ticketRows($setup, $event) : $setup->input('tickets', []);
+        $stored = $this->storedQuestions($rows, $event);
 
-            foreach ($ticketCustomFields as $fieldKey => $fieldData) {
-                if (empty($fieldData['name'])) {
-                    continue;
-                }
-
-                if (empty($fieldData['name_en'])) {
-                    $existingField = $existingCustomFields[$fieldKey] ?? null;
-                    $existingName = $existingField['name'] ?? null;
-                    $existingNameEn = $existingField['name_en'] ?? null;
-
-                    if ($existingNameEn && $existingName === $fieldData['name']) {
-                        $ticketCustomFields[$fieldKey]['name_en'] = $existingNameEn;
-                    } else {
-                        $fieldsNeedingTranslation[$fieldKey] = $fieldData['name'];
-                    }
-                }
-            }
-
-            if (! empty($fieldsNeedingTranslation)) {
-                try {
-                    $translations = Translator::translateCustomFieldNames(
-                        array_values($fieldsNeedingTranslation),
-                        $currentRole->language_code,
-                        $currentRole->translation_language_code,
-                        TranslationGlossary::relevant(TranslationGlossary::forRole($currentRole), array_values($fieldsNeedingTranslation))
-                    );
-
-                    foreach ($fieldsNeedingTranslation as $fieldKey => $fieldName) {
-                        if (isset($translations[$fieldName])) {
-                            $ticketCustomFields[$fieldKey]['name_en'] = $translations[$fieldName];
-                        }
-                    }
-                } catch (\Exception $e) {
-                    \Log::error('Failed to translate ticket custom field names: '.$e->getMessage());
-                }
-            }
+        foreach (is_iterable($rows) ? $rows : [] as $row) {
+            CustomFieldNames::askAhead($this->questionsOf($row), $stored[$row['id'] ?? 0] ?? [], $currentRole);
         }
+    }
 
-        // De-duplicate indices as a safety net
-        if (! empty($ticketCustomFields)) {
-            $usedIndices = [];
-            foreach ($ticketCustomFields as $fieldKey => $fieldData) {
-                $index = $fieldData['index'] ?? null;
-                if ($index && ! in_array($index, $usedIndices)) {
-                    $usedIndices[] = $index;
-                } elseif ($index) {
-                    for ($i = 1; $i <= 10; $i++) {
-                        if (! in_array($i, $usedIndices)) {
-                            $ticketCustomFields[$fieldKey]['index'] = $i;
-                            $usedIndices[] = $i;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
+    private function ticketRows(TicketSetup $setup, Event $event): mixed
+    {
+        return StoredRows::layOver($setup->input('tickets', []), fn () => $event->tickets()->get(), fn (Ticket $row) => StoredRows::ticket($row));
+    }
 
-        return $ticketCustomFields;
+    private function questionsOf($row): mixed
+    {
+        return isset($row['custom_fields']) ? json_decode($row['custom_fields'], true) : null;
+    }
+
+    /**
+     * The questions this event's ticket types ask as they are stored, by the type's id.
+     *
+     * @return array<int, array<int|string, mixed>>
+     */
+    private function storedQuestions(mixed $rows, ?Event $event): array
+    {
+        $ids = $event ? collect($rows)->pluck('id')->filter(fn ($id) => $id && is_scalar($id))->all() : [];
+
+        return $ids
+            ? Ticket::where('event_id', $event->id)->whereIn('id', $ids)->pluck('custom_fields', 'id')->filter()->all()
+            : [];
     }
 
     private function volumeDiscount($data, Event $event)
