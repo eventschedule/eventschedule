@@ -1,0 +1,731 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\GenerateEventImageVariants;
+use App\Jobs\TranslateEventSoon;
+use App\Models\Event as ScheduledEvent;
+use App\Models\EventFaq;
+use App\Models\EventPart;
+use App\Models\EventPoll;
+use App\Models\EventSeatingMap;
+use App\Models\GalleryImage;
+use App\Models\ParticipantBooking;
+use App\Models\PromoCode;
+use App\Models\Role;
+use App\Models\RoleUser;
+use App\Models\SeatingLevel;
+use App\Models\SeatingPlan;
+use App\Models\SeatingSection;
+use App\Models\Ticket;
+use App\Models\User;
+use App\Models\Webhook;
+use App\Services\Ai\GeminiClient;
+use App\Services\Calendars\GoogleCalendarService;
+use App\Services\Seating\SeatingMapService;
+use App\Services\Storage\StoredFiles;
+use App\Utils\UrlUtils;
+use Carbon\Carbon;
+use Google\Service\Calendar\Event as GoogleEvent;
+use Illuminate\Database\QueryException;
+use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Concerns\CreatesScheduleData;
+use Tests\TestCase;
+
+/**
+ * How whole an event's save is, through the doors that write one: the event form (a new event and
+ * an update), the API's update, and an event sent in by a guest and by somebody with an account.
+ * One request that changes something in every step is broken at one place after another, and what is
+ * left behind is compared with what was there.
+ *
+ * It is NOT whole yet: the save has no transaction. What it leaves is listed here by name (LEFT,
+ * FILES, BETWEEN, FULL_DISK, DEADLOCK, BROKEN) and each list is held exactly, so a step that makes
+ * the save more whole takes its lines out in the same change, and nothing may add one. When every
+ * list is empty this is WholeScheduleSaveTest's promise for an event (docs/REFACTOR_PLAN.md, F-Safe 4).
+ */
+class WholeEventSaveTest extends TestCase
+{
+    use CreatesScheduleData;
+    use RefreshDatabase;
+
+    /**
+     * The writes that leave rows behind when the database fails at one of them, by door. Everything
+     * before the first of them leaves nothing: the rest of a door's writes are all here.
+     *
+     * @var array<string, list<string>>
+     */
+    private const LEFT = [
+        'the form, a new event' => [
+            'delete event_parts', 'delete promo_codes', 'insert calendar_syncs', 'insert event_faqs', 'insert event_parts', 'insert event_polls', 'insert event_role', 'insert events',
+            'insert promo_codes', 'insert role_user', 'insert roles', 'insert ticket_presets', 'insert tickets', 'update event_role', 'update events', 'update gallery_images', 'update roles',
+            'update ticket_presets', 'update tickets',
+        ],
+        'the form, an update' => [
+            'delete event_faqs', 'delete event_parts', 'delete event_role', 'delete gallery_images', 'delete promo_codes', 'insert calendar_syncs', 'insert event_faqs', 'insert event_parts',
+            'insert event_polls', 'insert event_role', 'insert promo_codes', 'insert role_user', 'insert roles', 'insert ticket_presets', 'insert tickets', 'update event_faqs', 'update event_parts',
+            'update event_polls', 'update event_role', 'update event_seating_maps', 'update events', 'update gallery_images', 'update promo_codes', 'update roles', 'update sales',
+            'update seating_sections', 'update ticket_presets', 'update tickets',
+        ],
+        'the API, an update' => [
+            'delete event_faqs', 'delete event_parts', 'delete event_role', 'delete promo_codes', 'insert calendar_syncs', 'insert event_faqs', 'insert event_parts', 'insert event_role',
+            'insert tickets', 'update event_faqs', 'update event_parts', 'update event_role', 'update event_seating_maps', 'update events', 'update seating_sections', 'update tickets',
+        ],
+        'sent in by a guest' => [
+            'delete event_parts', 'insert event_role', 'insert events', 'insert roles', 'update event_role', 'update events', 'update tickets',
+        ],
+        'sent in with an account' => [
+            'delete event_parts', 'insert event_role', 'insert events', 'insert role_user', 'insert roles', 'update event_role', 'update events', 'update tickets', 'update users',
+        ],
+    ];
+
+    /**
+     * The pictures the rows and the disk disagree about after a failure at one write or another, by
+     * door (strayFiles()).
+     *
+     * @var array<string, list<string>>
+     */
+    private const FILES = [
+        'the form, a new event' => ['left addon', 'left flyer', 'left sponsor'],
+        'the form, an update' => ['left addon', 'left flyer', 'left sponsor', 'lost addon', 'lost flyer', 'lost gallery', 'lost sponsor'],
+        'the API, an update' => ['left flyer', 'lost addon', 'lost flyer'],
+        'sent in by a guest' => ['left flyer'],
+        'sent in with an account' => ['left flyer'],
+    ];
+
+    /**
+     * Who is asked or told something outside between the first row of the save and its last, by door.
+     *
+     * @var array<string, list<string>>
+     */
+    private const BETWEEN = [
+        'the form, a new event' => ['google calendar createEvent', 'translator'],
+        'the form, an update' => ['google calendar createEvent', 'translator'],
+        'the API, an update' => ['google calendar createEvent', 'translator'],
+        'sent in by a guest' => ['mail'],
+        'sent in with an account' => ['google maps', 'mail'],
+    ];
+
+    /**
+     * What a disk that takes no more of one kind of picture leaves, by door and kind. The save goes
+     * through and says so; one that is not here is refused with nothing changed.
+     *
+     * @var array<string, list<string>>
+     */
+    private const FULL_DISK = [
+        'the form, a new event: flyer' => ['torn flyer'],
+        'the form, a new event: sponsor' => ['torn sponsor'],
+        'the form, a new event: addon' => ['torn addon'],
+        'the form, an update: flyer' => ['torn flyer'],
+        'the form, an update: sponsor' => ['torn sponsor'],
+        'the form, an update: addon' => ['torn addon'],
+        'the API, an update: flyer' => ['torn flyer'],
+        'sent in by a guest: flyer' => ['torn flyer'],
+        'sent in with an account: flyer' => ['torn flyer'],
+    ];
+
+    /**
+     * The doors where a deadlock with somebody else's save is the end of it: not tried again, and a
+     * part of the save left. One that is taken out of here needs WholeScheduleSaveTest's test of a
+     * deadlock, which commits for real: inside a test's own transaction nothing is tried again.
+     *
+     * @var list<string>
+     */
+    private const DEADLOCK = ['the form, a new event', 'the form, an update', 'the API, an update', 'sent in by a guest', 'sent in with an account'];
+
+    /**
+     * The requests the save cannot use and finds out about after its first row.
+     *
+     * @var list<string>
+     */
+    private const BROKEN = ['a start that is no date', 'a length that is no number', 'a performer that does not exist'];
+
+    private User $owner;
+
+    private Role $role;
+
+    private Role $curator;
+
+    private ?ScheduledEvent $event = null;
+
+    /** @var list<array{0: string, 1: int}> what was asked or told outside, and how many rows had been written by then */
+    private array $outside = [];
+
+    private int $writes = 0;
+
+    private int $failAt = 0;
+
+    private ?string $failed = null;
+
+    private bool $deadlock = false;
+
+    private ?string $full = null;
+
+    private bool $away = false;
+
+    private Carbon $start;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->start = now()->startOfSecond();
+        Carbon::setTestNow($this->start);
+        $this->watchTheDisk();
+        $this->watchTheRows();
+        $this->watchTheOutside();
+        // Made from a stored picture, and a translation of the whole event: both wait for the queue.
+        Queue::fake([GenerateEventImageVariants::class, TranslateEventSoon::class]);
+    }
+
+    protected function tearDown(): void
+    {
+        GeminiClient::fakeResponses(null);
+        @unlink(storage_path('app/temp/whole_save_flyer.png'));
+
+        parent::tearDown();
+    }
+
+    /** Every row a request writes is counted, and the one $failAt names is refused by the database. */
+    private function watchTheRows(): void
+    {
+        DB::connection()->beforeExecuting(function (string $sql) {
+            // An audit row that cannot be written never stops what it records (AuditService), and
+            // the daily counts are kept whatever becomes of the save. A webhook is sent, and its
+            // delivery written, once the answer has gone.
+            if ($this->failAt === 0 || preg_match('/usage_daily|audit_logs|webhook/', $sql)
+                || ! preg_match('/^\s*(insert|update|delete)\b(?: ignore)?(?: into| from)? `?(\w+)/i', $sql, $match)) {
+                return;
+            }
+            // A second later at every row, on a clock of the test's own: whether a row that is touched
+            // twice is written twice must not depend on how fast the machine is.
+            Carbon::setTestNow($this->start->copy()->addSeconds($this->writes + 1));
+            if (++$this->writes === $this->failAt) {
+                $this->failed = strtolower($match[1]).' '.$match[2];
+                $lost = new \PDOException('Deadlock found when trying to get lock; try restarting transaction');
+                $lost->errorInfo = ['40001', 1213, 'Deadlock found when trying to get lock'];
+
+                throw $this->deadlock ? new QueryException('mysql', $sql, [], $lost) : new \RuntimeException("the database fails at write {$this->failAt}: {$sql}");
+            }
+        });
+    }
+
+    private function outsideCall(string $call): void
+    {
+        $this->outside[] = [$call, $this->writes];
+    }
+
+    /** Somebody else's servers, each request noted. */
+    private function watchTheOutside(): void
+    {
+        config([
+            'app.hosted' => true,
+            // The page of a failed request, not the one that explains it, which takes longer than the save.
+            'app.debug' => false,
+            'services.google.gemini_key' => 'test-key',
+            'services.google.backend' => 'test-key',
+        ]);
+        GeminiClient::fakeResponses(function (string $prompt) {
+            $this->outsideCall('translator');
+
+            return $this->away ? null : [['Room' => 'Salle', 'Size' => 'Taille', 'Colour' => 'Couleur']];
+        });
+        Event::listen(MessageSending::class, fn () => $this->outsideCall('mail'));
+        Http::preventStrayRequests();
+        Http::fake([
+            'maps.googleapis.com/*' => function () {
+                $this->outsideCall('google maps');
+
+                return $this->away ? Http::response('', 500) : Http::response(['status' => 'OK', 'results' => [['geometry' => ['location' => ['lat' => 40.1, 'lng' => -73.9]], 'formatted_address' => '9 New Street', 'place_id' => 'place-9']]]);
+            },
+            '93.184.216.34/poster.jpg' => fn () => Http::response(UploadedFile::fake()->image('poster.jpg', 40, 30)->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            '93.184.216.34/hook' => function () {
+                $this->outsideCall('webhook');
+
+                return Http::response('', $this->away ? 500 : 200);
+            },
+        ]);
+        $this->mock(GoogleCalendarService::class, function ($mock) {
+            $mock->shouldReceive('ensureValidToken')->andReturn(true);
+            $mock->shouldReceive('setAccessToken');
+            // Both catch what Google answers and say null (GoogleCalendarService).
+            foreach (['createEvent', 'updateEvent'] as $method) {
+                $mock->shouldReceive($method)->andReturnUsing(function () use ($method) {
+                    $this->outsideCall("google calendar {$method}");
+
+                    return $this->away ? null : new GoogleEvent(['id' => 'google-new']);
+                });
+            }
+            $mock->shouldIgnoreMissing();
+        });
+    }
+
+    /** The disk of the test, which does not take a file whose name holds $this->full. */
+    private function watchTheDisk(): void
+    {
+        $fake = Storage::fake(config('filesystems.default'));
+
+        Storage::set(config('filesystems.default'), new class($fake->getDriver(), $fake->getAdapter(), $fake->getConfig(), fn (string $path) => $this->full === null || ! str_contains($path, $this->full)) extends FilesystemAdapter
+        {
+            public function __construct($driver, $adapter, array $config, private readonly \Closure $takes)
+            {
+                parent::__construct($driver, $adapter, $config);
+            }
+
+            public function put($path, $contents, $options = [])
+            {
+                // A disk that fills up half way leaves a part of the file.
+                return ($this->takes)((string) $path) ? parent::put($path, $contents, $options) : parent::put($path, 'part of it', $options) && false;
+            }
+        });
+    }
+
+    private function picture(string $name = 'new.png'): string
+    {
+        return UploadedFile::fake()->image($name, 60, 40)->getContent();
+    }
+
+    /** A schedule with a curator beside it, a calendar, a webhook, a performer and a venue nobody runs. */
+    private function schedule(): void
+    {
+        $this->owner = $this->createOwner();
+        $this->owner->forceFill(['google_token' => 'g', 'google_refresh_token' => 'g', 'google_token_expires_at' => now()->addHour()])->save();
+        $this->role = $this->createRole($this->owner, 'talent', [
+            'name' => 'The Band', 'language_code' => 'en', 'translation_language_code' => 'fr', 'country_code' => 'us', 'sync_direction' => 'both',
+        ]);
+        RoleUser::where('role_id', $this->role->id)->where('user_id', $this->owner->id)->update(['google_calendar_id' => 'cal']);
+        $this->curator = $this->createCurator($this->owner, ['name' => 'City guide']);
+        Webhook::create(['user_id' => $this->owner->id, 'url' => 'https://93.184.216.34/hook', 'secret' => 'secret', 'event_types' => ['event.created', 'event.updated'], 'is_active' => true]);
+
+        foreach (['Old hall' => ['venue', '1 Old Street'], 'Trio' => ['talent', null], 'Quartet' => ['talent', null]] as $name => [$type, $address]) {
+            $placeholder = $this->createRole($this->createOwner(), $type, ['name' => $name, 'email' => null, 'email_verified_at' => null, 'address1' => $address, 'country_code' => 'us']);
+            DB::table('role_user')->where('role_id', $placeholder->id)->update(['user_id' => $this->owner->id, 'level' => 'follower']);
+            DB::table('roles')->where('id', $placeholder->id)->update(['user_id' => null, 'email_verified_at' => null]);
+        }
+        (new ParticipantBooking)->forceFill(['role_id' => $this->role->id, 'name' => 'Newcomer', 'name_normalized' => ParticipantBooking::normalizeName('Newcomer')])->save();
+        $this->gallery('gallery_draft.png', null, str_repeat('ab', 16));
+    }
+
+    private function gallery(string $file, ?ScheduledEvent $event, ?string $draft = null): void
+    {
+        StoredFiles::put($file, $this->picture());
+        GalleryImage::create(['role_id' => $this->role->id, 'event_id' => $event?->id, 'user_id' => $this->owner->id, 'filename' => $file, 'width' => 60, 'height' => 40, 'draft_token' => $draft]);
+    }
+
+    private function named(string $name): Role
+    {
+        return Role::where('name', $name)->firstOrFail();
+    }
+
+    /** An event with something stored in every place a save changes: one ticket sold, and a seat map for its date. */
+    private function storedEvent(): ScheduledEvent
+    {
+        $plan = SeatingPlan::create(['role_id' => $this->role->id, 'name' => 'Main room']);
+        $level = SeatingLevel::create(['seating_plan_id' => $plan->id, 'name' => 'Ground']);
+        SeatingSection::create(['seating_plan_id' => $plan->id, 'seating_level_id' => $level->id, 'name' => 'Floor', 'band' => 'Floor', 'kind' => 'standing', 'capacity' => 50]);
+
+        $event = $this->createEvent($this->role, [
+            'name' => 'Before', 'creator_role_id' => $this->role->id, 'starts_at' => now()->addDays(20)->setTime(22, 0)->format('Y-m-d H:i:s'),
+            'tickets_enabled' => true, 'ticket_currency_code' => 'USD', 'payment_method' => 'cash', 'seating_plan_id' => $plan->id,
+            'sponsor_mode' => 'custom', 'sponsor_logos' => json_encode([['name' => 'Old sponsor', 'logo' => 'sponsor_old.png', 'url' => null, 'tier' => '']]),
+            'flyer_image_url' => 'flyer_old.png',
+        ]);
+        $event->roles()->attach([$this->named('Old hall')->id => ['is_accepted' => true], $this->named('Trio')->id => ['is_accepted' => true]]);
+        foreach (['flyer_old.png', 'sponsor_old.png', 'addon_replaced.png', 'addon_dropped.png'] as $file) {
+            StoredFiles::put($file, $this->picture());
+        }
+        $kept = $this->createTicket($event, ['type' => 'Entry', 'price' => 10, 'seating_band' => 'Floor']);
+        $this->createTicket($event, ['type' => 'Balcony', 'price' => 20]);
+        $this->createTicket($event, ['type' => 'Parking', 'price' => 4, 'is_addon' => true, 'image_url' => 'addon_replaced.png']);
+        $this->createTicket($event, ['type' => 'Poster', 'price' => 5, 'is_addon' => true, 'image_url' => 'addon_dropped.png']);
+        PromoCode::create(['event_id' => $event->id, 'code' => 'OLD', 'type' => 'percentage', 'value' => 5, 'is_active' => true]);
+        PromoCode::create(['event_id' => $event->id, 'code' => 'GONE', 'type' => 'percentage', 'value' => 5, 'is_active' => true]);
+        foreach (['Doors', 'Support'] as $order => $name) {
+            EventPart::create(['event_id' => $event->id, 'name' => $name, 'sort_order' => $order]);
+            (new EventFaq)->forceFill(['event_id' => $event->id, 'question' => "{$name}?", 'answer' => 'Yes', 'anchor' => strtolower($name), 'sort_order' => $order])->save();
+        }
+        EventPoll::create(['event_id' => $event->id, 'question' => 'Which?', 'options' => ['A', 'B'], 'is_active' => true, 'sort_order' => 0]);
+        $this->gallery('gallery_kept.png', $event);
+        $this->gallery('gallery_dropped.png', $event);
+        $this->createSale($event, $this->role, ['email' => 'buyer@gmail.com'], $kept);
+        app(SeatingMapService::class)->materialize($event->fresh());
+        $this->assertSame(1, EventSeatingMap::where('event_id', $event->id)->count());
+
+        return $this->event = $event->fresh();
+    }
+
+    /** What a request changes in every step, in the words of the event form. */
+    private function form(): array
+    {
+        $image = fn (string $file) => ($row = GalleryImage::where('filename', $file)->first()) ? ['id' => UrlUtils::encodeId($row->id), 'caption' => 'Late'] : null;
+        $row = fn (string $class, string $column, string $value) => $this->event ? $class::where('event_id', $this->event->id)->where($column, $value)->value('id') : null;
+
+        return [
+            'name' => 'After', 'starts_at' => now()->addDays(30)->setTime(20, 0)->format('Y-m-d H:i:s'), 'duration' => 2, 'schedule_type' => 'one_time',
+            'description' => 'New words', 'short_description' => 'New line',
+            'venue_submitted' => '1', 'venue_name' => 'New hall', 'venue_address1' => '9 New Street', 'venue_city' => 'Newtown', 'venue_country_code' => 'us',
+            'members_submitted' => '1', 'role_type' => 'talent', 'members' => [
+                UrlUtils::encodeId($this->role->id) => ['name' => $this->role->name],
+                UrlUtils::encodeId($this->named('Quartet')->id) => ['name' => 'Quartet'],
+                'new_1' => ['name' => 'Newcomer', 'email' => ''],
+            ],
+            'curators' => [UrlUtils::encodeId($this->curator->id)],
+            'notify_attendees' => '1',
+            'tickets_enabled' => '1', 'ticket_currency_code' => 'USD', 'payment_method' => 'cash', 'seating_plan_id' => $this->event?->seating_plan_id,
+            'custom_fields' => json_encode(['f1' => ['name' => 'Room', 'type' => 'string', 'index' => 1]]),
+            'tickets' => [
+                array_filter(['id' => $row(Ticket::class, 'type', 'Entry')]) + ['type' => 'Entry', 'price' => '12', 'quantity' => '50', 'custom_fields' => json_encode(['f1' => ['name' => 'Size', 'type' => 'string', 'index' => 1]])],
+                ['type' => 'Late entry', 'price' => '8', 'quantity' => '20', 'key' => 'k1', 'custom_fields' => json_encode(['f1' => ['name' => 'Colour', 'type' => 'string', 'index' => 1]])],
+            ],
+            'addons' => [
+                array_filter(['id' => $row(Ticket::class, 'type', 'Parking')]) + ['type' => 'Parking', 'price' => '6'],
+                ['type' => 'Shirt', 'price' => '20'],
+            ],
+            'addon_image_data' => ['data:image/png;base64,'.base64_encode($this->picture()), 'data:image/png;base64,'.base64_encode($this->picture())],
+            'promo_codes' => [
+                array_filter(['id' => $row(PromoCode::class, 'code', 'OLD')]) + ['code' => 'OLD', 'type' => 'percentage', 'value' => '10', 'is_active' => '1'],
+                ['code' => 'NEW', 'type' => 'fixed', 'value' => '2', 'is_active' => '1', 'ticket_ids' => json_encode(['k1'])],
+            ],
+            'save_ticket_preset' => '1', 'ticket_preset_name' => 'Usual', 'ticket_preset_default' => '1',
+            'sponsor_mode' => 'custom', 'existing_event_sponsors' => '[]', 'event_sponsor_names' => ['New sponsor'], 'event_sponsor_urls' => [''], 'event_sponsor_tiers' => [''],
+            'event_parts' => [
+                array_filter(['id' => $row(EventPart::class, 'name', 'Doors')]) + ['name' => 'Doors open', 'start_time' => '19:00'],
+                ['name' => 'Encore'],
+            ],
+            'faqs_submitted' => '1', 'faqs' => [
+                array_filter(['id' => $row(EventFaq::class, 'anchor', 'doors')]) + ['question' => 'Doors?', 'answer' => 'At seven'],
+                ['question' => 'Parking?', 'answer' => 'Behind the hall'],
+            ],
+            'polls' => [
+                array_filter(['hash' => ($poll = $row(EventPoll::class, 'question', 'Which?')) ? UrlUtils::encodeId($poll) : null]) + ['question' => 'Which one?', 'options' => json_encode(['A', 'C'])],
+                ['question' => 'Another?', 'options' => json_encode(['Yes', 'No'])],
+            ],
+            'gallery_images' => json_encode(array_values(array_filter([$image('gallery_draft.png'), $image('gallery_kept.png')]))),
+            'gallery_draft_token' => str_repeat('ab', 16),
+            'agenda_show_times' => '1', 'agenda_show_description' => '0', 'agenda_ai_prompt' => 'Read the times',
+        ];
+    }
+
+    private function files(): array
+    {
+        return ['flyer_image' => UploadedFile::fake()->image('new.png', 60, 40), 'event_sponsor_logos' => [UploadedFile::fake()->image('logo.png', 50, 50)]];
+    }
+
+    /**
+     * The doors, each with something stored and the one request that is sent.
+     *
+     * @return \Closure(): TestResponse
+     */
+    private function door(string $door): \Closure
+    {
+        $this->schedule();
+
+        if ($door === 'the form, a new event') {
+            $form = $this->form();
+
+            return fn () => $this->actingAs($this->owner->fresh())->call('POST', route('event.store', ['subdomain' => $this->role->subdomain]), $form, [], $this->files());
+        }
+        if ($door === 'the form, an update') {
+            $this->storedEvent();
+            $form = $this->form();
+
+            return fn () => $this->actingAs($this->owner->fresh())->call('PUT', route('event.update', ['subdomain' => $this->role->subdomain, 'hash' => UrlUtils::encodeId($this->event->id)]), $form, [], $this->files());
+        }
+        if ($door === 'the API, an update') {
+            $this->storedEvent();
+            $this->owner->forceFill(['api_key' => substr(hash('sha256', 'whole-save-key'), 0, 8), 'api_key_hash' => Hash::make('whole-save-key')])->save();
+            $body = array_intersect_key($this->form(), array_flip(['name', 'starts_at', 'description', 'tickets', 'addons', 'event_parts', 'faqs']))
+                + ['venue_id' => UrlUtils::encodeId($this->createRole($this->createOwner(), 'venue', ['name' => 'Hall of their own'])->id), 'flyer_image_url' => 'https://93.184.216.34/poster.jpg'];
+            foreach (['tickets' => 'tickets', 'addons' => 'addons', 'event_parts' => 'parts', 'faqs' => 'faqs'] as $list => $relation) {
+                $body[$list] = array_map(fn (array $row) => isset($row['id']) ? ['id' => UrlUtils::encodeId($row['id'])] + $row : $row, $body[$list]);
+            }
+
+            return fn () => $this->putJson('/api/events/'.UrlUtils::encodeId($this->event->id), $body, ['X-API-Key' => 'whole-save-key']);
+        }
+
+        // An event sent in: to a schedule that asks for no account, or by somebody who has one and no page of their own.
+        $host = $this->createCurator($this->createOwner(), ['name' => 'Town events', 'accept_requests' => true, 'require_approval' => true, 'require_account' => $door === 'sent in with an account',
+            'language_code' => 'en', 'country_code' => 'us', 'event_custom_fields' => ['f1' => ['name' => 'Room', 'type' => 'string', 'on_request_form' => true, 'index' => 1]]]);
+        $sender = $door === 'sent in with an account' ? $this->createOwner() : null;
+        $body = ['name' => 'After', 'starts_at' => now()->addDays(30)->setTime(20, 0)->format('Y-m-d H:i:s'), 'duration' => 2, 'description' => 'New words',
+            'venue_name' => 'New hall', 'venue_address1' => '9 New Street', 'venue_city' => 'Newtown', 'venue_country_code' => 'us',
+            'members' => ['new_1' => ['name' => 'Newcomer', 'email' => '']], 'custom_field_values' => ['f1' => 'Upstairs'], 'schedule_name' => 'Sender page',
+            'social_image' => 'whole_save_flyer.png'];
+        @mkdir(storage_path('app/temp'), 0755, true);
+
+        return function () use ($host, $sender, $body) {
+            file_put_contents(storage_path('app/temp/whole_save_flyer.png'), $this->picture());
+            $sender ? $this->actingAs($sender->fresh()) : auth()->logout();
+
+            return $this->postJson(route('event.guest_import.store', ['subdomain' => $host->subdomain]), $body);
+        };
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function doors(): array
+    {
+        $doors = ['the form, a new event', 'the form, an update', 'the API, an update', 'sent in by a guest', 'sent in with an account'];
+
+        return array_combine($doors, array_map(fn (string $door) => [$door], $doors));
+    }
+
+    /** Every row of every table but the daily counts, and every stored file with what is in it. */
+    private function everything(): array
+    {
+        $rows = [];
+        foreach (Schema::getTableListing(Schema::getCurrentSchemaName(), schemaQualified: false) as $table) {
+            if ($table !== 'usage_daily' && $stored = DB::table($table)->get()->map(fn ($row) => json_encode((array) $row))->sort()->values()->all()) {
+                $rows[$table] = $stored;
+            }
+        }
+
+        return ['rows' => $rows, 'files' => collect(Storage::allFiles())->sort()->mapWithKeys(fn ($file) => [$file => Storage::get($file)])->all()];
+    }
+
+    /**
+     * The pictures an event's rows and the disk disagree about: "left" is on the disk and named by no
+     * row, "lost" is named by one and not there. A retired add-on names a picture it no longer has.
+     *
+     * @return list<string>
+     */
+    private function strayFiles(array $everything): array
+    {
+        $rows = $everything['rows'];
+        $rows['tickets'] = array_filter($rows['tickets'] ?? [], fn (string $row) => ! json_decode($row, true)['is_deleted']);
+        preg_match_all('/\b(?:flyer|sponsor|addon|gallery)_\w+\.\w+/', json_encode($rows), $named);
+        $stored = array_map('basename', array_keys($everything['files']));
+        $kind = fn (string $what) => fn (string $file) => $what.' '.strstr($file, '_', true);
+
+        return array_values(array_unique(array_merge(
+            array_map($kind('left'), array_diff($stored, $named[0])),
+            array_map($kind('lost'), array_diff(array_unique($named[0]), $stored)),
+        )));
+    }
+
+    /** The same request from the same start, whatever the one before it left. */
+    private function backTo(array $before): void
+    {
+        DB::statement('ROLLBACK TO SAVEPOINT the_start');
+        Storage::delete(Storage::allFiles());
+        foreach ($before['files'] as $file => $contents) {
+            Storage::put($file, $contents);
+        }
+        Cache::flush();
+        Carbon::setTestNow($this->start);
+        auth()->forgetGuards();
+        $this->flushSession();
+        // What a request put off until its answer had gone would run again after every later one.
+        (fn () => $this->terminatingCallbacks = [])->call($this->app);
+        [$this->failAt, $this->writes, $this->failed, $this->outside] = [0, 0, null, []];
+    }
+
+    /**
+     * The database fails at the first row the save writes, then at the second, and so on to the last.
+     */
+    #[DataProvider('doors')]
+    public function test_what_a_save_that_fails_at_any_row_leaves(string $door): void
+    {
+        $send = $this->door($door);
+        $before = $this->everything();
+        $this->assertSame([], $this->strayFiles($before));
+        DB::statement('SAVEPOINT the_start');
+        $left = $files = $shrugged = [];
+
+        for ($write = 1; ; $write++) {
+            $this->backTo($before);
+            $this->failAt = $write;
+            $response = $send();
+            [$failed, $this->failAt] = [$this->failed, 0];
+
+            if ($failed === null) {
+                break;
+            }
+
+            $after = $this->everything();
+            // A step beside the save that says so and goes on (a booking's link).
+            if ($response->isSuccessful() || ($response->isRedirect() && ! session('errors'))) {
+                $shrugged[$failed] = true;
+
+                continue;
+            }
+            if ($before['rows'] !== $after['rows']) {
+                $left[$failed] = true;
+            }
+            foreach ($this->strayFiles($after) as $stray) {
+                $files[$stray] = true;
+            }
+        }
+
+        $this->assertWentThrough($door, $response);
+        $total = $write - 1;
+        $between = array_column(array_filter($this->outside, fn (array $call) => $call[1] > 0 && $call[1] < $total), 0);
+        $this->assertSame(
+            ['left' => self::LEFT[$door] ?? [], 'files' => self::FILES[$door] ?? [], 'between' => self::BETWEEN[$door] ?? [], 'shrugged' => str_starts_with($door, 'sent in') ? ['update event_role', 'update roles'] : ($door === 'the API, an update' ? [] : ['update participant_bookings'])],
+            ['left' => $this->sorted(array_keys($left)), 'files' => $this->sorted(array_keys($files)), 'between' => $this->sorted($between), 'shrugged' => $this->sorted(array_keys($shrugged))],
+            'a list shrinks with the change that makes the save more whole, and nothing is ever added to one'
+        );
+    }
+
+    /**
+     * @param  list<string>  $list
+     * @return list<string>
+     */
+    private function sorted(array $list): array
+    {
+        $list = array_values(array_unique($list));
+        sort($list);
+
+        return $list;
+    }
+
+    /** The request let through: every step stored what it was sent, and the pictures are the rows'. */
+    private function assertWentThrough(string $door, TestResponse $response): void
+    {
+        $this->assertContains($response->getStatusCode(), [200, 302], (string) $response->getContent());
+        $response->isRedirect() && $response->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $everything = $this->everything();
+        $this->assertSame([], $this->strayFiles($everything));
+
+        $event = ScheduledEvent::where('name', 'After')->sole();
+        $this->assertNotNull($event->getAttributes()['flyer_image_url']);
+        $this->assertNotContains('flyer_old.png', array_map('basename', array_keys($everything['files'])));
+
+        if (str_starts_with($door, 'sent in')) {
+            $this->assertEqualsCanonicalizing(['New hall', 'Newcomer', 'Town events'], $event->roles->pluck('name')->diff(['Sender page'])->values()->all());
+            $this->assertSame(['f1' => 'Upstairs'], $event->custom_field_values);
+
+            return;
+        }
+
+        $this->assertSame(['Entry', 'Late entry'], $event->tickets()->reorder('id')->pluck('type')->all());
+        $this->assertSame(['Taille', 'Couleur'], $event->tickets()->reorder('id')->get()->map(fn (Ticket $ticket) => $ticket->custom_fields['f1']['name_en'])->all());
+        $this->assertSame(['Parking', 'Shirt'], $event->addons()->reorder('id')->pluck('type')->all());
+        $this->assertSame(['Doors open', 'Encore'], $event->parts()->pluck('name')->all());
+        $this->assertSame(['At seven', 'Behind the hall'], $event->faqs()->pluck('answer')->all());
+        $this->assertSame('google-new', DB::table('calendar_syncs')->where('event_id', $event->id)->value('google_event_id'));
+        if ($this->event) {
+            $date = $event->saleEventDateFromStartsAt();
+            $this->assertSame([$date, $date], [DB::table('sales')->where('event_id', $event->id)->value('event_date'), DB::table('event_seating_maps')->where('event_id', $event->id)->value('event_date')]);
+        }
+        if ($door === 'the API, an update') {
+            $this->assertSame(['GONE', 'OLD'], PromoCode::where('event_id', $event->id)->orderBy('code')->pluck('code')->all());
+
+            return;
+        }
+
+        $this->assertEqualsCanonicalizing(['The Band', 'Quartet', 'Newcomer', 'New hall', 'City guide'], $event->roles->pluck('name')->all());
+        $this->assertSame('Salle', $event->custom_fields['f1']['name_en']);
+        $this->assertSame(['NEW', 'OLD'], PromoCode::where('event_id', $event->id)->orderBy('code')->pluck('code')->all());
+        $this->assertSame(['Which one?', 'Another?'], EventPoll::where('event_id', $event->id)->orderBy('sort_order')->pluck('question')->all());
+        $this->assertContains('gallery_draft.png', GalleryImage::where('event_id', $event->id)->pluck('filename')->all());
+        $this->assertSame(['New sponsor'], array_column(json_decode($event->sponsor_logos, true), 'name'));
+        $this->assertSame(1, DB::table('ticket_presets')->where('role_id', $this->role->id)->where('name', 'Usual')->where('is_default', true)->count());
+        $this->assertNotNull(DB::table('participant_bookings')->where('name', 'Newcomer')->value('participant_id'));
+    }
+
+    /** @return array<string, array{0: string, 1: string}> */
+    public static function fullDisks(): array
+    {
+        $disks = [];
+        foreach (self::doors() as [$door]) {
+            foreach (str_starts_with($door, 'the form') ? ['flyer', 'sponsor', 'addon'] : ['flyer'] as $kind) {
+                $disks["{$door}: {$kind}"] = [$door, $kind];
+            }
+        }
+
+        return $disks;
+    }
+
+    #[DataProvider('fullDisks')]
+    public function test_what_a_full_disk_leaves(string $door, string $kind): void
+    {
+        $send = $this->door($door);
+        $before = $this->everything();
+        $this->full = $kind.'_';
+        $response = $send();
+        $after = $this->everything();
+        $known = self::FULL_DISK["{$door}: {$kind}"] ?? null;
+
+        if ($known === null) {
+            $response->isRedirect() ? $response->assertSessionHasErrors() : $response->assertUnprocessable();
+            $this->assertSame($before, $after);
+
+            return;
+        }
+
+        $this->assertContains($response->getStatusCode(), [200, 302]);
+        $torn = array_filter($after['files'], fn (string $contents) => $contents === 'part of it');
+        $this->assertNotEmpty($torn);
+        $this->assertSame($known, $this->sorted(array_merge($this->strayFiles($after), array_map(fn (string $file) => 'torn '.strstr(basename($file), '_', true), array_keys($torn)))));
+    }
+
+    /** The translator, the map service, the calendar, the webhook's address and the mail server are all away. */
+    #[DataProvider('doors')]
+    public function test_what_fails_outside_takes_nothing_of_the_save_with_it(string $door): void
+    {
+        $send = $this->door($door);
+        $this->away = true;
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1]);
+
+        $response = $send();
+
+        $this->assertContains($response->getStatusCode(), [200, 302], (string) $response->getContent());
+        $response->isRedirect() && $response->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $event = ScheduledEvent::where('name', 'After')->sole();
+        $this->assertSame([], $this->strayFiles($this->everything()));
+        if (! str_starts_with($door, 'sent in')) {
+            $this->assertSame([2, 2, 2, 2], [$event->tickets()->count(), $event->addons()->count(), $event->parts()->count(), $event->faqs()->count()]);
+        }
+    }
+
+    #[DataProvider('doors')]
+    public function test_what_a_deadlock_leaves(string $door): void
+    {
+        $send = $this->door($door);
+        $before = $this->everything()['rows'];
+        [$this->failAt, $this->writes, $this->deadlock] = [8, 0, true];
+
+        $response = $send();
+        $this->failAt = 0;
+
+        $this->assertNotNull($this->failed);
+        $response->assertServerError();
+        $this->assertSame(in_array($door, self::DEADLOCK, true), $before !== $this->everything()['rows']);
+    }
+
+    /** @return array<string, array{0: string, 1: array<string, mixed>, 2: int}> */
+    public static function broken(): array
+    {
+        return [
+            'a start that is no date' => ['a start that is no date', ['starts_at' => 'not a date'], 500],
+            'a length that is no number' => ['a length that is no number', ['duration' => 'long'], 500],
+            'a performer that does not exist' => ['a performer that does not exist', ['members' => ['no-such-id' => ['name' => 'Nobody']]], 404],
+            'a venue that does not exist' => ['a venue that does not exist', ['venue_id' => 'no-such-id'], 404],
+        ];
+    }
+
+    /** A request no form sends, which the save finds out by itself: BROKEN names those it finds out about after its first row. */
+    #[DataProvider('broken')]
+    public function test_what_a_request_the_save_cannot_use_leaves(string $name, array $fields, int $status): void
+    {
+        $this->schedule();
+        $form = array_merge($this->form(), json_decode(str_replace('no-such-id', UrlUtils::encodeId(99999999), json_encode($fields)), true));
+        $before = $this->everything()['rows'];
+
+        $this->actingAs($this->owner->fresh())->call('POST', route('event.store', ['subdomain' => $this->role->subdomain]), $form, [], $this->files())->assertStatus($status);
+
+        $this->assertSame(in_array($name, self::BROKEN, true), $before !== $this->everything()['rows']);
+    }
+}
