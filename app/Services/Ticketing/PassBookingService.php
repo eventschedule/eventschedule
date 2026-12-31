@@ -444,47 +444,37 @@ class PassBookingService
         $schedule = $this->homeSchedule($sale);
 
         $event = Event::with(['tickets', 'creatorRole', 'roles'])->find($eventId);
-        if (! $event || ! $passTicket->covers($event, $schedule)) {
-            $result->status = 'not_covered';
+        if ($refused = $this->whyNotOn($event, $saleTicket, $schedule, $date, $now)) {
+            $result->status = $refused;
 
             return $result;
         }
 
-        // Must be a real, sellable, future-or-today occurrence of this event. Resolve the
-        // occurrence in the schedule's timezone so book() agrees with the dates
-        // upcomingDates() offered, and with what redeem() will accept at the door.
-        $dateCarbon = Carbon::parse($date)->startOfDay();
-        $isPast = $date < $event->scheduleToday($now);
-        if ($isPast || ! $event->matchesDate($dateCarbon, $event->scheduleTimezone()) || ! $event->canSellTickets($date)) {
-            $result->status = 'invalid_date';
-
-            return $result;
-        }
-
-        // Expiry is a precise instant; reject a date only if its occurrence start is
-        // after expiry, so every bookable date is still redeemable at the event
-        // (book() and redeem() then agree on the boundary).
-        if ($saleTicket->pass_expires_at && $event->occurrenceStartUtc($date)->gt($saleTicket->pass_expires_at)) {
-            $result->status = 'expired';
-
-            return $result;
-        }
-
-        return DB::transaction(function () use ($event, $saleTicket, $passTicket, $eventId, $date, $now, $result) {
-            // The tickets first and then the event, the order a checkout takes them in: it locks its
-            // tickets and then writes a sale, whose foreign key locks the event's row. The other
-            // way round, a booking and a checkout of the same event each held what the other was
-            // waiting for, and MySQL ended one of the two.
+        return DB::transaction(function () use ($sale, $saleTicket, $passTicket, $schedule, $eventId, $date, $now, $result) {
+            // The order everything takes them in (EventTickets): the pass's own sale, every ticket of
+            // the event, the event, the pass's line, a seat. A checkout locks its tickets and then
+            // writes a sale, whose foreign key locks the event's row; the other way round, a booking
+            // and a checkout of the same event each held what the other was waiting for, and MySQL
+            // ended one of the two.
             //
-            // The tickets serialize a booking with checkouts and other bookings, and the seat
-            // counts are read from the locked rows, not a later snapshot read.
-            $lockedTickets = $event->tickets()->lockForUpdate()->get();
+            // The tickets serialize a booking with checkouts and other bookings, the event one with
+            // no ticket rows of its own, and what is decided is read after the wait for them: the
+            // organizer may have cancelled or moved the event, or refunded the pass, in the meantime.
+            if (Sale::whereKey($sale->id)->sharedLock()->value('status') !== 'paid') {
+                $result->status = 'not_bookable';
 
-            // And the event too, for one with no ticket rows of its own: a FOR UPDATE on tickets()
-            // keeps no other booking out there, and the per-occurrence pass cap would be exceeded.
-            Event::whereKey($event->id)->lockForUpdate()->first();
+                return $result;
+            }
 
-            $event->setRelation('tickets', $lockedTickets);
+            EventTickets::lock($eventId);
+            $event = Event::with(['tickets', 'creatorRole', 'roles'])->lockForUpdate()->find($eventId);
+
+            if ($refused = $this->whyNotOn($event, $saleTicket, $schedule, $date, $now)) {
+                $result->status = $refused;
+
+                return $result;
+            }
+
             $fresh = SaleTicket::lockForUpdate()->find($saleTicket->id);
             $usages = $fresh->pass_usages ?? [];
 
@@ -556,6 +546,31 @@ class PassBookingService
         });
     }
 
+    /** Why the pass cannot book this date of the event, or null. book() asks it before its locks and again under them. */
+    private function whyNotOn(?Event $event, SaleTicket $saleTicket, ?Role $schedule, string $date, Carbon $now): ?string
+    {
+        if (! $event || ! $saleTicket->ticket->covers($event, $schedule)) {
+            return 'not_covered';
+        }
+
+        // Must be a real, sellable, future-or-today occurrence of this event. Resolve the
+        // occurrence in the schedule's timezone so book() agrees with the dates
+        // upcomingDates() offered, and with what redeem() will accept at the door.
+        $isPast = $date < $event->scheduleToday($now);
+        if ($isPast || ! $event->matchesDate(Carbon::parse($date)->startOfDay(), $event->scheduleTimezone()) || ! $event->canSellTickets($date)) {
+            return 'invalid_date';
+        }
+
+        // Expiry is a precise instant; reject a date only if its occurrence start is
+        // after expiry, so every bookable date is still redeemable at the event
+        // (book() and redeem() then agree on the boundary).
+        if ($saleTicket->pass_expires_at && $event->occurrenceStartUtc($date)->gt($saleTicket->pass_expires_at)) {
+            return 'expired';
+        }
+
+        return null;
+    }
+
     /** Minutes after making a booking during which it may always be undone with credit. */
     public const CANCEL_GRACE_MINUTES = 15;
 
@@ -592,7 +607,7 @@ class PassBookingService
 
         return DB::transaction(function () use ($event, $saleTicket, $eventId, $date, $now, $allowForfeit, $result) {
             if ($event) {
-                $event->tickets()->lockForUpdate()->get();
+                EventTickets::lock($eventId);
             }
             $fresh = SaleTicket::lockForUpdate()->find($saleTicket->id);
             $usages = $fresh->pass_usages ?? [];

@@ -52,73 +52,13 @@ final class LegGate
                 return new CheckOutRefused($visibility === 'not_on_schedule' ? CheckOutRefused::NOT_ON_SCHEDULE : CheckOutRefused::HIDDEN);
             }
 
-            // Per-attendee events cannot be bought from the cart: it collects one name and email
-            // for the whole purchase and carries no guest list, so the order would silently become
-            // one anonymous multi-seat sale. The Add to cart button is hidden for them, so this
-            // only catches a hand-built request - but it is the difference between refusing and
-            // quietly discarding the attendee details the organizer asked for.
-            if ($isCart && $event->individual_tickets) {
-                // Its own message: the event is perfectly available, it just cannot be carted, and
-                // "no longer available" would send the buyer to delete something they can still buy
-                // from its own page.
-                return new CheckOutRefused(CheckOutRefused::CART_LEG_NEEDS_OWN_CHECKOUT, leg: $leg, event: $event);
+            $leg = self::sells($leg, $event, $isCart);
+
+            if ($leg instanceof CheckOutRefused) {
+                return $leg;
             }
 
-            // Verify event can sell tickets (checks past dates, tickets_enabled, and the plan gate)
-            if (! $event->canSellTickets($leg['event_date'])) {
-                return $isCart
-                    ? new CheckOutRefused(CheckOutRefused::CART_LEG_UNAVAILABLE, leg: $leg, event: $event)
-                    : new CheckOutRefused(CheckOutRefused::TICKETS_NOT_AVAILABLE);
-            }
-
-            // Per-row plan gate. canSellTickets() above answers "is this event selling at all",
-            // which stays true while a $0 row remains; this refuses the individual PAID rows a
-            // free schedule may not sell, so a cart of free tiers still goes through.
-            //
-            // Whose plan decides, and whether the grandfather stamp applies, are settled inside
-            // Ticket::isSellable() -> Event::canSellPaidTickets(), which is the same code the guest
-            // form filters on. Keeping one definition is what stops the buy button and the write
-            // path disagreeing.
-            //
-            // ADD-ONS ARE CHECKED SEPARATELY, and must be: $event->tickets is scoped
-            // where('is_addon', false), so an add-on never appears in the loop below. Without the
-            // second pass a free schedule could sell an arbitrarily priced add-on beside a $0
-            // admission row.
-            $unsellable = collect($leg['tickets'])
-                ->filter(fn ($quantity) => (int) $quantity > 0)
-                ->keys()
-                ->map(fn ($hash) => $event->tickets->firstWhere('id', UrlUtils::decodeId($hash)))
-                ->filter()
-                ->contains(fn ($ticket) => ! $ticket->setRelation('event', $event)->isSellable());
-
-            $unsellable = $unsellable || collect($leg['addons'] ?? [])
-                ->filter(fn ($quantity) => (int) $quantity > 0)
-                ->keys()
-                ->map(fn ($hash) => $event->addons->firstWhere('id', UrlUtils::decodeId($hash)))
-                ->filter()
-                ->contains(fn ($addon) => ! $addon->setRelation('event', $event)->isSellable());
-
-            if ($unsellable) {
-                return $isCart
-                    ? new CheckOutRefused(CheckOutRefused::CART_LEG_UNAVAILABLE, leg: $leg, event: $event)
-                    : new CheckOutRefused(CheckOutRefused::TICKETS_NOT_AVAILABLE);
-            }
-
-            // A donation: only where the event asks for one, on its own checkout (the cart panel
-            // offers none, so this is a hand-built request), within its limits, and rounded to
-            // what its currency can charge. Refused rather than dropped: a buyer who chose to give
-            // must never pay less, or more, than they saw.
-            if ($leg['donation'] > 0) {
-                $donation = self::donation($event, $leg['tickets'], $leg['donation'], $isCart);
-
-                if ($donation instanceof CheckOutRefused) {
-                    return $donation;
-                }
-
-                $legs[$index]['donation'] = $donation;
-            }
-
-            $legs[$index]['event'] = $event;
+            $legs[$index] = $leg;
         }
 
         if ($code = self::cartIneligibility($legs)) {
@@ -136,6 +76,85 @@ final class LegGate
         usort($legs, fn ($a, $b) => $a['event']->id <=> $b['event']->id);
 
         return $legs;
+    }
+
+    /**
+     * Whether the event sells what one leg asks for, whoever is asking: the leg with its Event under
+     * 'event' and its donation rounded to its currency, or why not. Asked twice: by check(), before
+     * anything is written, and by LegsNow under the order's locks, because the event may have been
+     * changed while the order waited for them.
+     */
+    public static function sells(array $leg, Event $event, bool $isCart): array|CheckOutRefused
+    {
+        // Per-attendee events cannot be bought from the cart: it collects one name and email
+        // for the whole purchase and carries no guest list, so the order would silently become
+        // one anonymous multi-seat sale. The Add to cart button is hidden for them, so this
+        // only catches a hand-built request - but it is the difference between refusing and
+        // quietly discarding the attendee details the organizer asked for.
+        if ($isCart && $event->individual_tickets) {
+            // Its own message: the event is perfectly available, it just cannot be carted, and
+            // "no longer available" would send the buyer to delete something they can still buy
+            // from its own page.
+            return new CheckOutRefused(CheckOutRefused::CART_LEG_NEEDS_OWN_CHECKOUT, leg: $leg, event: $event);
+        }
+
+        // Verify event can sell tickets (checks past dates, tickets_enabled, and the plan gate)
+        if (! $event->canSellTickets($leg['event_date'])) {
+            return $isCart
+                ? new CheckOutRefused(CheckOutRefused::CART_LEG_UNAVAILABLE, leg: $leg, event: $event)
+                : new CheckOutRefused(CheckOutRefused::TICKETS_NOT_AVAILABLE);
+        }
+
+        // Per-row plan gate. canSellTickets() above answers "is this event selling at all",
+        // which stays true while a $0 row remains; this refuses the individual PAID rows a
+        // free schedule may not sell, so a cart of free tiers still goes through.
+        //
+        // Whose plan decides, and whether the grandfather stamp applies, are settled inside
+        // Ticket::isSellable() -> Event::canSellPaidTickets(), which is the same code the guest
+        // form filters on. Keeping one definition is what stops the buy button and the write
+        // path disagreeing.
+        //
+        // ADD-ONS ARE CHECKED SEPARATELY, and must be: $event->tickets is scoped
+        // where('is_addon', false), so an add-on never appears in the loop below. Without the
+        // second pass a free schedule could sell an arbitrarily priced add-on beside a $0
+        // admission row.
+        $unsellable = collect($leg['tickets'])
+            ->filter(fn ($quantity) => (int) $quantity > 0)
+            ->keys()
+            ->map(fn ($hash) => $event->tickets->firstWhere('id', UrlUtils::decodeId($hash)))
+            ->filter()
+            ->contains(fn ($ticket) => ! $ticket->setRelation('event', $event)->isSellable());
+
+        $unsellable = $unsellable || collect($leg['addons'] ?? [])
+            ->filter(fn ($quantity) => (int) $quantity > 0)
+            ->keys()
+            ->map(fn ($hash) => $event->addons->firstWhere('id', UrlUtils::decodeId($hash)))
+            ->filter()
+            ->contains(fn ($addon) => ! $addon->setRelation('event', $event)->isSellable());
+
+        if ($unsellable) {
+            return $isCart
+                ? new CheckOutRefused(CheckOutRefused::CART_LEG_UNAVAILABLE, leg: $leg, event: $event)
+                : new CheckOutRefused(CheckOutRefused::TICKETS_NOT_AVAILABLE);
+        }
+
+        // A donation: only where the event asks for one, on its own checkout (the cart panel
+        // offers none, so this is a hand-built request), within its limits, and rounded to
+        // what its currency can charge. Refused rather than dropped: a buyer who chose to give
+        // must never pay less, or more, than they saw.
+        if ($leg['donation'] > 0) {
+            $donation = self::donation($event, $leg['tickets'], $leg['donation'], $isCart);
+
+            if ($donation instanceof CheckOutRefused) {
+                return $donation;
+            }
+
+            $leg['donation'] = $donation;
+        }
+
+        $leg['event'] = $event;
+
+        return $leg;
     }
 
     /**
@@ -183,7 +202,7 @@ final class LegGate
      * Invoice Ninja is excluded outright: payment-link mode stores its subscription on the event
      * and redirects to that event's purchase page, so it cannot represent an order.
      */
-    private static function cartIneligibility(array $legs): ?string
+    public static function cartIneligibility(array $legs): ?string
     {
         if (count($legs) < 2) {
             return null;

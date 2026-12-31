@@ -103,6 +103,9 @@ class TicketCheckoutController extends Controller
 
         GuestFunnel::count('checkout_start', GuestVisits::of($request), $subdomain);
 
+        // The event as the order was opened on it, which is not the one read above when it was
+        // changed in between.
+        $event = $outcome->event;
         $sale = $outcome->sale;
         $total = $outcome->total;
         $isEmbed = $request->boolean('embed');
@@ -182,6 +185,7 @@ class TicketCheckoutController extends Controller
                 CheckOutRefused::DUPLICATE_GUEST_EMAILS => __('messages.duplicate_guest_emails'),
                 CheckOutRefused::GUESTS_DO_NOT_FIT => __('messages.error'),
                 CheckOutRefused::SEATS_NO_LONGER_HELD => __('messages.seating_seats_no_longer_held'),
+                CheckOutRefused::RSVP_UNAVAILABLE => __('messages.rsvp_unavailable'),
                 CheckOutRefused::RSVP_FULL => __('messages.rsvp_full'),
                 CheckOutRefused::RSVP_ALREADY_REGISTERED => __('messages.rsvp_already_registered'),
                 CheckOutRefused::RULE => $refusal->message,

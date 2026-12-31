@@ -275,6 +275,7 @@ class TicketCheckoutRequest extends FormRequest
             seatHoldToken: $seated ? SeatHoldToken::of($this) : null,
             audienceOptIn: $this->boolean('audience_opt_in'),
             giftCardCode: $this->gift_card_code,
+            isCart: $this->isCart(),
         );
     }
 }

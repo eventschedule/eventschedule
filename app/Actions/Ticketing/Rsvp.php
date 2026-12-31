@@ -13,6 +13,7 @@ use App\Services\Ticketing\AudienceOptIn;
 use App\Services\Ticketing\BuyersMail;
 use App\Services\Ticketing\CheckOutRefusal;
 use App\Services\Ticketing\CheckOutRefused;
+use App\Services\Ticketing\EventSelling;
 use App\Services\Ticketing\PaidSaleNews;
 use App\Services\Ticketing\SaleDate;
 use App\Services\Ticketing\SaleIdentity;
@@ -75,8 +76,13 @@ final class Rsvp
     /** The registration's rows, inside the transaction. Returns the primary sale. */
     private function register(RsvpInput $input): Sale
     {
-        // Lock the event row to prevent race conditions
+        // Lock the event row to prevent race conditions. What the door asked of the event it read is
+        // asked of this one again: it may have been changed while the registration waited here.
         $event = Event::lockForUpdate()->find($input->event->id);
+
+        if (! $event || ! (new EventSelling($event))->canAcceptRsvp($input->eventDate)) {
+            throw CheckOutRefusal::because(CheckOutRefused::RSVP_UNAVAILABLE);
+        }
 
         SaleDate::assertIsTheEvents($event, $input->eventDate);
 

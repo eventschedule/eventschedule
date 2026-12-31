@@ -24,6 +24,7 @@ final readonly class CheckOutInput
      * @param  string|null  $origin  sales.origin, when something other than the buyer placed the sale ('api')
      * @param  bool  $bestAvailableSeats  seat the order on the best seats left, for a door with no seat picker, instead of claiming the visitor's held ones
      * @param  bool  $recordOnly  the sale is recorded, never collected: no payment link, and an order with nothing to pay is marked paid where it is written, with no settlement (no mail, no conversion), then announced with sale.paid
+     * @param  bool  $isCart  the buyer came with a cart: a leg that no longer sells is named in the refusal (LegGate::check())
      */
     public function __construct(
         public string $subdomain,
@@ -42,5 +43,6 @@ final readonly class CheckOutInput
         public ?string $origin = null,
         public bool $bestAvailableSeats = false,
         public bool $recordOnly = false,
+        public bool $isCart = false,
     ) {}
 }

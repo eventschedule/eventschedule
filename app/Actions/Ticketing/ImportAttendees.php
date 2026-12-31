@@ -9,7 +9,9 @@ use App\Models\Ticket;
 use App\Models\TicketWaitlist;
 use App\Services\Mail\EmailService;
 use App\Services\Seating\SeatHoldService;
+use App\Services\Ticketing\EventTickets;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -55,6 +57,16 @@ final class ImportAttendees
                 $input, $event, $subdomain, $eventCustomFieldIndices, $ticketCustomFieldIndices,
                 &$imported, &$skipped, &$sentEmails, &$seenEmails
             ) {
+                // The door checked the date and the ticket type of the event it read; this one is as
+                // it is once nobody else is changing it.
+                EventTickets::lock($event->id);
+                $event = Event::with(['tickets', 'roles', 'creatorRole'])->sharedLock()->find($event->id);
+                $fallbackTicket = $event?->tickets->firstWhere('id', $input->ticket->id)
+                    ?? throw new BusinessException(__('messages.ticket_not_found'));
+                if ($input->eventDate && ! $event->matchesDate(Carbon::parse($input->eventDate), $event->scheduleTimezone())) {
+                    throw new BusinessException(__('messages.invalid_event_date'));
+                }
+
                 foreach ($input->entries as $i => $entry) {
                     $rowNum = $i + 1;
 
@@ -71,7 +83,7 @@ final class ImportAttendees
                         continue;
                     }
 
-                    $ticket = $this->ticketFor($event, $input->ticket, $entry);
+                    $ticket = $this->ticketFor($event, $fallbackTicket, $entry);
 
                     $quantity = (int) ($entry['quantity'] ?? 1);
                     if ($quantity < 1) {
@@ -87,7 +99,7 @@ final class ImportAttendees
                         continue;
                     }
 
-                    $sale = $this->record($input, $subdomain, $entry, $email, $ticket, $quantity, $eventCustomFieldIndices, $ticketCustomFieldIndices[$ticket->id] ?? []);
+                    $sale = $this->record($input, $event, $subdomain, $entry, $email, $ticket, $quantity, $eventCustomFieldIndices, $ticketCustomFieldIndices[$ticket->id] ?? []);
 
                     $seenEmails[$email] = true;
                     $imported++;
@@ -154,9 +166,8 @@ final class ImportAttendees
      * @param  array<int, int>  $eventCustomFieldIndices
      * @param  array<int, int>  $ticketCustomFieldIndices
      */
-    private function record(ImportAttendeesInput $input, string $subdomain, array $entry, string $email, Ticket $ticket, int $quantity, array $eventCustomFieldIndices, array $ticketCustomFieldIndices): Sale
+    private function record(ImportAttendeesInput $input, Event $event, string $subdomain, array $entry, string $email, Ticket $ticket, int $quantity, array $eventCustomFieldIndices, array $ticketCustomFieldIndices): Sale
     {
-        $event = $input->event;
         $eventDate = $input->eventDate;
         $defaultStatus = $input->defaultStatus;
 

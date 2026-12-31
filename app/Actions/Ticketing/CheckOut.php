@@ -12,6 +12,7 @@ use App\Services\Outbound\WebhookService;
 use App\Services\Seating\SeatHoldService;
 use App\Services\Seating\SeatingMapService;
 use App\Services\Ticketing\AudienceOptIn;
+use App\Services\Ticketing\Checkout\LegsNow;
 use App\Services\Ticketing\Checkout\LegStock;
 use App\Services\Ticketing\Checkout\PriceLeg;
 use App\Services\Ticketing\CheckOutRefusal;
@@ -23,10 +24,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Open an order for legs LegGate has passed: one sale per event, each checked against its stock,
- * priced and given its seats inside one transaction, then the audit row and the sale.created
- * webhooks, and an order with nothing to collect settled on the spot. Anything still to pay is the
- * door's to hand to a gateway. Built out of TicketCheckoutController::checkout() and
+ * Open an order for legs LegGate has passed: one sale per event, each asked again of its event as it
+ * is once the tickets are locked (LegsNow), checked against its stock, priced and given its seats
+ * inside one transaction, then the audit row and the sale.created webhooks, and an order with
+ * nothing to collect settled on the spot. Anything still to pay is the door's to hand to a gateway. Built out of TicketCheckoutController::checkout() and
  * OpenLegSale (docs/REFACTOR_PLAN.md, Stage 4); the API's POST /api/sales came onto it in S2.10,
  * recorded rather than collected and seated on the best seats left (CheckOutInput).
  */
@@ -34,33 +35,10 @@ final class CheckOut
 {
     public function handle(CheckOutInput $input): CheckOutOutcome|CheckOutRefused
     {
-        // Order-level fields below read from the first leg's event, which LegGate has proven
-        // shares its owner, currency and payment method with every other leg.
-        $event = $input->legs[0]['event'];
-
-        // In payment link mode, quantities are selected on the Invoice Ninja purchase page. A sale
-        // that is only recorded is never collected, so it has no purchase page to go to.
-        $isPaymentLink = ! $input->recordOnly
-            && $event->payment_method === 'invoiceninja'
-            && $event->user->invoiceninja_mode === 'payment_link';
-
-        // Allocated seating cannot work in payment-link mode: the quantities are chosen on the
-        // Invoice Ninja page, so there is nothing to size a seat claim against until the webhook
-        // fires - and the webhook creates the SaleTickets long after the buyer's holds would have
-        // lapsed. Refused here rather than only at save time because invoiceninja_mode is a
-        // per-user setting that can change after the event was configured.
-        if ($isPaymentLink) {
-            foreach ($input->legs as $leg) {
-                if ($leg['event']->hasAllocatedSeating()) {
-                    return new CheckOutRefused(CheckOutRefused::SEATING_PAYMENT_LINK_UNSUPPORTED);
-                }
-            }
-        }
-
         // Use database transaction with row locking to prevent race conditions
         // that could lead to overselling tickets
         try {
-            $sale = DB::transaction(fn () => $this->openOrder($input, $isPaymentLink));
+            [$sale, $event, $isPaymentLink] = DB::transaction(fn () => $this->openOrder($input));
         } catch (QueryException $e) {
             report($e);
 
@@ -128,14 +106,24 @@ final class CheckOut
 
     /**
      * The order's rows, inside the transaction: one sale per leg, the order id that ties several
-     * together, and the audience opt-in. Returns the order primary.
+     * together, and the audience opt-in. Everything is decided on the legs' events as they are once
+     * their tickets are locked (LegsNow), not on the ones the door read. Returns the order primary,
+     * the event the order-level fields come from, and whether it is paid on an Invoice Ninja page.
+     *
+     * @return array{0: Sale, 1: Event, 2: bool}
      */
-    private function openOrder(CheckOutInput $input, bool $isPaymentLink): Sale
+    private function openOrder(CheckOutInput $input): array
     {
-        $legs = $input->legs;
+        $legs = LegsNow::underLock($input->legs, $input->isCart, $input->recordOnly);
         $sales = [];
 
-        // Locked once for the whole order, then drawn down leg by leg. See the method.
+        // Order-level fields below read from the first leg's event, which LegGate has proven
+        // shares its owner, currency and payment method with every other leg.
+        $event = $legs[0]['event'];
+        $isPaymentLink = $this->isPaymentLink($input, $legs);
+
+        // Locked once for the whole order, then drawn down leg by leg. See the method. After the
+        // tickets, as a cancelled order takes them when it gives the card its money back.
         $giftCard = PriceLeg::resolveOrderGiftCard($input->giftCardCode, $legs);
 
         foreach ($legs as $leg) {
@@ -181,7 +169,7 @@ final class CheckOut
         }
 
         if (! $input->recordOnly && ! $isPaymentLink) {
-            $this->assertCanBePaid($sales[0], $legs[0]['event']);
+            $this->assertCanBePaid($sales[0], $event);
         }
 
         // Every distinct schedule in the basket, which is what the cart's own label
@@ -189,7 +177,34 @@ final class CheckOut
         // unchanged.
         AudienceOptIn::captureAudienceOptIn($input->audienceOptIn, array_column($legs, 'event'), $sales[0]->email, $sales[0]->name, $input->subdomain);
 
-        return $sales[0];
+        return [$sales[0], $event, $isPaymentLink];
+    }
+
+    /**
+     * In payment link mode, quantities are selected on the Invoice Ninja purchase page. A sale
+     * that is only recorded is never collected, so it has no purchase page to go to.
+     *
+     * Allocated seating cannot work there: the quantities are chosen on the Invoice Ninja page, so
+     * there is nothing to size a seat claim against until the webhook fires - and the webhook
+     * creates the SaleTickets long after the buyer's holds would have lapsed. Refused here rather
+     * than only at save time because invoiceninja_mode is a per-user setting that can change after
+     * the event was configured.
+     */
+    private function isPaymentLink(CheckOutInput $input, array $legs): bool
+    {
+        $event = $legs[0]['event'];
+
+        if ($input->recordOnly || $event->payment_method !== 'invoiceninja' || $event->user->invoiceninja_mode !== 'payment_link') {
+            return false;
+        }
+
+        foreach ($legs as $leg) {
+            if ($leg['event']->hasAllocatedSeating()) {
+                throw CheckOutRefusal::because(CheckOutRefused::SEATING_PAYMENT_LINK_UNSUPPORTED);
+            }
+        }
+
+        return true;
     }
 
     /**

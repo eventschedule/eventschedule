@@ -90,6 +90,9 @@ final readonly class CheckOutRefused
 
     public const SEATS_NO_LONGER_HELD = 'seats_no_longer_held';
 
+    /** The event takes no registrations (any more): cancelled, closed or over (EventSelling::canAcceptRsvp()). */
+    public const RSVP_UNAVAILABLE = 'rsvp_unavailable';
+
     public const RSVP_FULL = 'rsvp_full';
 
     public const RSVP_ALREADY_REGISTERED = 'rsvp_already_registered';

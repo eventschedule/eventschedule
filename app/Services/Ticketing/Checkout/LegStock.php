@@ -11,8 +11,8 @@ use App\Services\Ticketing\SaleDate;
 use App\Utils\UrlUtils;
 
 /**
- * Whether one leg's tickets and add-ons are still there to sell, under row locks, inside the
- * checkout's transaction. Was OpenLegSale's (docs/REFACTOR_PLAN.md, S1.2), unchanged; the rest of
+ * Whether one leg's tickets and add-ons are still there to sell, under the row locks that LegsNow
+ * has taken, inside the checkout's transaction. Was OpenLegSale's (docs/REFACTOR_PLAN.md, S1.2), unchanged; the rest of
  * OpenLegSale is now the CheckOut Action's own (Stage 4).
  *
  * A shortfall's refusal carries the row (`ticket` or `addon`, the leg's own key for it) and what is
@@ -21,11 +21,9 @@ use App\Utils\UrlUtils;
 final class LegStock
 {
     /**
-     * Row-lock every selected ticket and add-on for one event and refuse the order if any of them
-     * cannot cover the requested quantity. Throws a CheckOutRefusal on a shortfall.
-     *
-     * Scoped to a single event on purpose: a cart spanning several events must call this once per
-     * leg, and must do so in a stable event order, or two overlapping carts deadlock on the locks.
+     * Refuse the order if any ticket or add-on it asks one event for cannot cover the requested
+     * quantity. Throws a CheckOutRefusal on a shortfall. Every ticket of every leg's event is locked
+     * by now (LegsNow), and $event is the event as it was read after that.
      */
     public static function assertLegTicketsAvailable(array $leg, Event $event, bool $isPaymentLink): void
     {
@@ -38,12 +36,6 @@ final class LegStock
             if (! $eventDate && $event->starts_at) {
                 $eventDate = $event->saleEventDateFromStartsAt();
             }
-
-            // Every ticket of the event first, as a pass booking takes them. Taking the chosen one by
-            // its id and the rest afterwards left a buyer holding one row and waiting for another
-            // that a booking held, which was waiting for the first; the buyer's order was the one
-            // that was ended.
-            $event->tickets()->lockForUpdate()->pluck('id');
 
             // A season pass (valid for all dates) can't be combined with single-date
             // tickets in one order - the scan window would otherwise be ambiguous.

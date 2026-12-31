@@ -7,7 +7,6 @@ use App\Models\CalendarExposure;
 use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\Role;
-use App\Models\Ticket;
 use App\Models\TicketPreset;
 use App\Services\Admin\AuditService;
 use App\Services\Calendars\CalendarArrival;
@@ -17,6 +16,7 @@ use App\Services\Events\EventTranslations;
 use App\Services\Events\Occurrences;
 use App\Services\Seating\SeatingMapService;
 use App\Services\Storage\PendingFiles;
+use App\Services\Ticketing\EventTickets;
 use App\Services\Ticketing\TicketPresets;
 use App\Support\ModelsAsTheyWere;
 use Carbon\Exceptions\InvalidFormatException;
@@ -142,7 +142,7 @@ final class WriteEvent
             DB::select('select `sales`.`id` from (select '.implode(' as `id` union all select ', $ids).' as `id`) as `moved` straight_join `sales` on `sales`.`id` = `moved`.`id` for update');
         }
 
-        Ticket::where('event_id', $event->id)->lockForUpdate()->pluck('id');
+        EventTickets::lock($event->id);
         Event::whereKey($event->id)->lockForUpdate()->value('id');
     }
 
