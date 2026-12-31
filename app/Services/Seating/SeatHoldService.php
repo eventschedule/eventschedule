@@ -477,7 +477,15 @@ class SeatHoldService
         return $this->releaseForSaleIds([$sale->id]);
     }
 
-    /** Same, for a set of sales - a delete cascades to siblings via a raw update that fires no hooks. */
+    /**
+     * Same, for a set of sales - a delete cascades to siblings via a raw update that fires no hooks.
+     *
+     * The seats by their ids and then the map, as a claim and the box office take them: the version
+     * first, and a release held it while it waited for a seat that a claim held, which was waiting
+     * for the version. What is freed is what the sales hold once the seats are locked: the box office
+     * may have moved one of these people to another seat since they were read, and the seat they left
+     * may be somebody else's by now.
+     */
     public function releaseForSaleIds(array $saleIds): int
     {
         $saleIds = array_values(array_filter($saleIds));
@@ -486,13 +494,22 @@ class SeatHoldService
             return 0;
         }
 
-        $seats = SeatingSeat::whereIn('sale_id', $saleIds)->get(['id', 'event_seating_map_id']);
+        $read = SeatingSeat::whereIn('sale_id', $saleIds)->orderBy('id')->pluck('id');
 
-        if ($seats->isEmpty()) {
+        if ($read->isEmpty()) {
             return 0;
         }
 
-        foreach ($seats->groupBy('event_seating_map_id') as $mapId => $group) {
+        $held = fn ($query) => $query->orderBy('id')->lockForUpdate()->get(['id', 'event_seating_map_id', 'sale_id'])->whereIn('sale_id', $saleIds);
+        $seats = $held(SeatingSeat::whereIn('id', $read));
+
+        // Only when one of them is no longer theirs. Asked by the sale, a locking read also closes the
+        // place after it in the index, where the next buyers' seats are written.
+        if ($seats->count() !== $read->count()) {
+            $seats = $held(SeatingSeat::whereIn('sale_id', $saleIds));
+        }
+
+        foreach ($seats->groupBy('event_seating_map_id')->sortKeys() as $mapId => $group) {
             $map = EventSeatingMap::find($mapId);
             $version = $map ? $map->bumpVersion() : 0;
 

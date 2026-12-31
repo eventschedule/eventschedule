@@ -11,6 +11,8 @@ use App\Models\TicketWaitlist;
 use App\Services\Appointments\AppointmentService;
 use App\Services\Seating\SeatHoldService;
 use App\Services\Ticketing\InstallmentService;
+use App\Services\Ticketing\SaleLines;
+use App\Support\AfterCommit;
 use App\Utils\PhoneUtils;
 
 /**
@@ -142,11 +144,7 @@ class SaleObserver
                     AnalyticsEventsDaily::decrementSale($sale->event_id, 0, $sale->created_at->toDateString());
                 }
             } elseif (! $this->ticketsWentBackAtItsDelete($sale)) {
-                foreach ($sale->saleTickets as $saleTicket) {
-                    if ($saleTicket->ticket) {
-                        $saleTicket->ticket->updateSold($sale->event_date, -$saleTicket->quantity);
-                    }
-                }
+                SaleLines::putBack($sale);
             }
 
             // Allocated seats go back to the map. Here rather than in the trait methods for the
@@ -185,9 +183,12 @@ class SaleObserver
                 }
             }
 
-            // Only dispatch waitlist notification from primary or ungrouped sales
+            // Only dispatch waitlist notification from primary or ungrouped sales. Told once the
+            // release is stored: with no queue worker the job runs where it is dispatched, and it
+            // mailed the next in line for tickets that were still locked and could yet be kept.
             if (! $sale->group_id || $sale->isPrimarySale()) {
-                NotifyWaitlist::dispatch($sale->event_id, $sale->event_date);
+                [$eventId, $date] = [$sale->event_id, $sale->event_date];
+                AfterCommit::run(static fn () => NotifyWaitlist::dispatch($eventId, $date));
             }
 
             // Cascade cancel/refund/expired to the rest of the order, or of the group.
@@ -211,10 +212,10 @@ class SaleObserver
                         // no refund, and the revenue left on the books.
                         ->when($sale->status === 'expired', fn ($query) => $query->where('status', 'unpaid'))
                         // What each sibling's save reads in the branch above, loaded once for
-                        // the order. Safe to read ahead: updateSold() and updateRsvpSold()
-                        // re-read their row under a lock, and cancelFromSale() skips an event
-                        // an earlier leg already cancelled.
-                        ->with(['installmentPlan', 'event', 'saleTickets.ticket'])
+                        // the order. Safe to read ahead: updateRsvpSold() re-reads its row
+                        // under a lock, and cancelFromSale() skips an event an earlier leg
+                        // already cancelled. Not its lines, which are read when they are locked.
+                        ->with(['installmentPlan', 'event'])
                         ->get();
                     foreach ($affected as $sibling) {
                         $sibling->status = $sale->status;

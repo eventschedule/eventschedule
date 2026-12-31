@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
+use App\Actions\Ticketing\CancelSale;
+use App\Actions\Ticketing\CancelSaleInput;
 use App\Exceptions\BusinessException;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
@@ -22,6 +24,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Tests\Feature\Concerns\ChangesDuringAWait;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -33,6 +36,7 @@ use Tests\TestCase;
  */
 class SeatingBoxOfficeTest extends TestCase
 {
+    use ChangesDuringAWait;
     use CreatesScheduleData;
     use RefreshDatabase;
 
@@ -181,7 +185,7 @@ class SeatingBoxOfficeTest extends TestCase
         $line = $sale->saleTickets()->firstOrFail();
         $this->assertSame(3, (int) $line->quantity);
 
-        $this->svc()->releaseSeat($map, $seats->first()->id);
+        $this->svc()->releaseSeats($map, [$seats->first()->id]);
 
         $freed = $seats->first()->fresh();
         $this->assertSame('available', $freed->status);
@@ -206,11 +210,53 @@ class SeatingBoxOfficeTest extends TestCase
         $date = $event->saleEventDateFromStartsAt();
         $this->assertSame(2, $ticket->fresh()->soldCountFor($date));
 
-        $this->svc()->releaseSeat($map, $seats->first()->id);
+        $this->svc()->releaseSeats($map, [$seats->first()->id]);
 
         // SaleTicket only takes stock on CREATE, so an update would leave this high - and
         // SaleObserver reads it when the rest of the order is later cancelled.
         $this->assertSame(1, $ticket->fresh()->soldCountFor($date));
+    }
+
+    /** The box office takes one seat out of an order while the same order is being cancelled. */
+    public function test_an_order_cancelled_as_the_desk_releases_one_of_its_seats_gives_each_ticket_back_once(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'venue');
+        $event = $this->seatedEvent($role, $this->makePlan($role));
+        $map = $this->maps()->materialize($event);
+        $seats = $this->seats($map);
+        $sale = $this->buy($role, $event, $seats->take(3));
+        $this->buy($role, $event, $seats->slice(5, 2));
+        $ticket = $event->tickets()->sole();
+        $date = $event->saleEventDateFromStartsAt();
+        $this->whileWaitingFor('tickets', fn () => $this->svc()->releaseSeats($map, [$seats[0]->id]));
+
+        app(CancelSale::class)->handle(new CancelSaleInput($sale->fresh(), $role->user_id));
+
+        $this->assertTrue($this->changed, 'fixture: the cancel waited');
+        $this->assertSame('cancelled', $sale->fresh()->status);
+        $this->assertSame(2, $ticket->fresh()->soldCountFor($date));
+        $this->assertSame(2, SeatingSeat::where('event_seating_map_id', $map->id)->where('status', 'sold')->count());
+    }
+
+    /** Moved to another seat while their order is being cancelled: the seat they left is somebody else's. */
+    public function test_an_order_cancelled_as_the_desk_moves_its_seat_frees_the_one_it_holds(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'venue');
+        $event = $this->seatedEvent($role, $this->makePlan($role));
+        $map = $this->maps()->materialize($event);
+        [$left, $taken] = $this->seats($map)->all();
+        $sale = $this->buy($role, $event, collect([$left]));
+        $walkUp = null;
+        $this->whileWaitingFor('(?:seating_seats|event_seating_maps)', function () use ($map, $left, $taken, $role, &$walkUp) {
+            $this->svc()->exchange($map, $left->id, $taken->id);
+            $walkUp = $this->svc()->bookSeats($map, [$left->id], ['name' => 'Walk-up', 'email' => null, 'phone' => null, 'status' => 'paid', 'amount' => null, 'subdomain' => $role->subdomain]);
+        });
+
+        DB::transaction(fn () => $sale->fresh()->forceFill(['status' => 'cancelled'])->save());
+
+        $this->assertTrue($this->changed, 'fixture: the cancel waited');
+        $this->assertSame(['sold', $walkUp->id], [$left->fresh()->status, (int) $left->fresh()->sale_id]);
+        $this->assertSame(['available', null], [$taken->fresh()->status, $taken->fresh()->sale_id]);
     }
 
     public function test_exchanging_a_seat_moves_the_booking_with_it(): void
@@ -353,7 +399,7 @@ class SeatingBoxOfficeTest extends TestCase
     /**
      * Lock ORDER, not just lock presence.
      *
-     * releaseSeat() carries a long note explaining that the tickets rows must be taken BEFORE the
+     * releaseSeats() carries a note explaining that the tickets rows must be taken BEFORE the
      * map row, because PassBookingService::book() locks every ticket of the event and only then
      * reaches the map, and guest checkout does the same (assertLegTicketsAvailable locks tickets,
      * then claimSeatsForLeg bumps the version). bookSeats() took them the other way round -
@@ -409,7 +455,7 @@ class SeatingBoxOfficeTest extends TestCase
         $this->assertLessThan(
             $mapWrite,
             $ticketLock,
-            'tickets must be locked BEFORE event_seating_maps - see the note on releaseSeat()',
+            'tickets must be locked BEFORE event_seating_maps - see the note on lockTickets()',
         );
     }
 
@@ -590,13 +636,7 @@ class SeatingBoxOfficeTest extends TestCase
         $role = $this->createRole($this->createOwner(), 'venue');
         $event = $this->seatedEvent($role, $this->makePlan($role));
         $map = $this->maps()->materialize($event);
-        $saved = false;
-        DB::connection()->beforeExecuting(function (string $sql) use (&$saved, $event, $fields) {
-            if (! $saved && DB::transactionLevel() > 1 && str_contains($sql, 'from `tickets`') && str_ends_with($sql, 'for update')) {
-                $saved = true;
-                $event->fresh()->forceFill($fields)->save();
-            }
-        });
+        $this->whileWaitingFor('tickets', fn () => $event->fresh()->forceFill($fields)->save());
 
         return [$role, $event, $map];
     }
@@ -1095,7 +1135,7 @@ class SeatingBoxOfficeTest extends TestCase
 
         foreach ([
             'a sale' => fn () => $this->svc()->bookSeats($map, array_slice($ids, 0, 4), ['name' => 'Walk Up', 'email' => null, 'phone' => null, 'status' => 'paid', 'amount' => null, 'subdomain' => $role->subdomain]),
-            'one seat released' => fn () => $this->svc()->releaseSeat($map, $ids[0]),
+            'one seat released' => fn () => $this->svc()->releaseSeats($map, [$ids[0]]),
             'two seats released' => fn () => $this->svc()->releaseSeats($map, [$ids[1], $ids[2]]),
         ] as $what => $work) {
             $locks = [];

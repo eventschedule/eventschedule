@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Outbound\WebhookService;
 use App\Services\Seating\SeatHoldService;
 use App\Services\Ticketing\BookedRevenue;
+use App\Services\Ticketing\SaleLines;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -326,9 +327,7 @@ trait HandlesSaleStatusActions
      */
     private function putMismatchedTicketsBack(Sale $locked): void
     {
-        foreach ($locked->saleTickets()->with('ticket')->get() as $line) {
-            $line->ticket?->updateSold($locked->event_date, -$line->quantity);
-        }
+        SaleLines::putBack($locked);
 
         foreach ($locked->isPrimarySale() ? $locked->guestSales()->where('status', 'unpaid')->get() : [] as $guest) {
             $guest->status = 'cancelled';

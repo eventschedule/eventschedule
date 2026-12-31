@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Concerns\ChangesDuringAWait;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -27,6 +28,7 @@ use Tests\TestCase;
  */
 class EventChangedDuringTheWaitTest extends TestCase
 {
+    use ChangesDuringAWait;
     use CreatesScheduleData;
     use RefreshDatabase;
 
@@ -39,8 +41,6 @@ class EventChangedDuringTheWaitTest extends TestCase
     private Ticket $ticket;
 
     private string $date;
-
-    private bool $changed = false;
 
     protected function setUp(): void
     {
@@ -60,19 +60,7 @@ class EventChangedDuringTheWaitTest extends TestCase
         return [$event, $this->createTicket($event, ['type' => 'General', 'quantity' => 50, 'price' => 10])];
     }
 
-    /** What somebody else stores while the next request waits for a lock on this table, stored once. */
-    private function whileWaitingFor(string $table, callable $change): void
-    {
-        DB::connection()->beforeExecuting(function (string $sql) use ($table, $change) {
-            if (! $this->changed && DB::transactionLevel() > 1 && str_contains($sql, "from `{$table}`") && str_ends_with($sql, 'for update')) {
-                $this->changed = true;
-                $change();
-            }
-        });
-    }
-
-    /** @param  list<array{0: Event, 1: Ticket}>  $cart */
-    private function buy(string $door, array $cart = [])
+    private function buy(string $door)
     {
         $order = ['name' => 'Buyer', 'email' => 'buyer@gmail.com'];
         $one = [

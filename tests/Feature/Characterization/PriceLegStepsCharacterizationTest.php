@@ -293,7 +293,8 @@ class PriceLegStepsCharacterizationTest extends TestCase
      * A code on one sale per attendee across several ticket types is worked out from tickets that
      * already know their event, so the event is not read again for each of them. Counted here,
      * because at three types the extra reads stay under QueryGuard's repeat limit, and at five the
-     * ticket lookups already pass it.
+     * ticket lookups already pass it. One of the seven is the order reading its event again once it
+     * holds the tickets (LegsNow).
      */
     public function test_a_code_across_ticket_types_per_attendee_reads_the_event_no_more_often(): void
     {
@@ -325,7 +326,7 @@ class PriceLegStepsCharacterizationTest extends TestCase
         $this->assertSame([9.0, 9.9, 10.8], array_map(fn ($row) => $row['payment_amount'], $this->rows([$event->id])));
         $this->assertSame([1.0, 1.1, 1.2], array_map(fn ($row) => $row['discount_amount'], $this->rows([$event->id])));
         $this->assertSame(1, (int) $promo->fresh()->times_used);
-        $this->assertSame(6, $eventReads);
+        $this->assertSame(7, $eventReads);
     }
 
     /** A gift card on an order that costs nothing is not drawn on, and the sale names no card. */
