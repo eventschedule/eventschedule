@@ -92,8 +92,26 @@ class SubmissionLeavesSchedulesAloneTest extends TestCase
             }
         }
 
-        // A venue named as a performer and the other way round: the id is any schedule's.
-        return $cases + ['a venue named as a performer' => ['venue', 'a performer', 'signed out'], 'a performer named as a venue' => ['talent', 'a venue', 'signed out']];
+        return $cases;
+    }
+
+    /** The id is any schedule's: a venue named as a performer, or the other way round, is neither. */
+    #[DataProvider('misnamed')]
+    public function test_a_schedule_named_as_what_it_is_not_is_left_off_the_event(string $type, string $as): void
+    {
+        $role = $this->placeholder($type);
+        $before = $this->stored($role);
+
+        $event = $this->send($this->host(), $this->typed($role, $as));
+
+        $this->assertSame($before, $this->stored($role));
+        $this->assertFalse($event->roles->contains('id', $role->id));
+    }
+
+    /** @return array<string, array{0: string, 1: string}> */
+    public static function misnamed(): array
+    {
+        return ['a venue named as a performer' => ['venue', 'a performer'], 'a performer named as a venue' => ['talent', 'a venue']];
     }
 
     #[DataProvider('submissions')]
@@ -145,11 +163,11 @@ class SubmissionLeavesSchedulesAloneTest extends TestCase
     {
         $event = $this->send($this->host(), [
             'members' => ['new_1' => ['name' => 'New act', 'email' => 'act@gmail.com', 'phone' => '']],
-            'venue_name' => 'New hall', 'venue_email' => 'hall@gmail.com', 'venue_address1' => '9 New Street', 'venue_city' => 'Newtown', 'venue_country_code' => 'us',
+            'venue_name' => 'New hall', 'venue_address1' => '9 New Street', 'venue_city' => 'Newtown', 'venue_country_code' => 'us',
         ]);
 
         $this->assertSame('act@gmail.com', $event->roles->firstWhere('name', 'New act')->email);
-        $this->assertSame(['hall@gmail.com', '9 New Street', 'Newtown'], [$event->venue->email, $event->venue->address1, $event->venue->city]);
+        $this->assertSame(['New hall', '9 New Street', 'Newtown'], [$event->venue->name, $event->venue->address1, $event->venue->city]);
         $this->assertNotNull($event->venue->geo_lat);
     }
 

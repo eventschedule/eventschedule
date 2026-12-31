@@ -264,8 +264,6 @@ class EventSubmissionController extends Controller
 
         $this->validateSubmission($request);
 
-        $this->dropVisibility($request);
-
         $this->checkRequestFormAnswers($request, $role);
 
         // Curators that require an account collect the account + schedule + event on this one
@@ -394,19 +392,6 @@ class EventSubmissionController extends Controller
         ElsewherePrice::validate($request->all());
     }
 
-    private function dropVisibility(Request $request): void
-    {
-        // Prevent guests from injecting any visibility state. Both callers of this endpoint post
-        // JSON, and Request::getInputSource() reads the JSON bag for those - so removing from
-        // $request->request alone does nothing to what $request->all() (and therefore
-        // $event->fill()) sees. Clear both bags. Unset rather than force false, so the schedule's
-        // default_event_visibility still applies.
-        foreach (['is_draft', 'is_private', 'is_internal'] as $visibilityKey) {
-            $request->json()->remove($visibilityKey);
-            $request->request->remove($visibilityKey);
-        }
-    }
-
     private function checkRequestFormAnswers(Request $request, Role $role): void
     {
         // Custom fields the schedule opted to ask on its request form. Normalizing before the rules
@@ -530,7 +515,7 @@ class EventSubmissionController extends Controller
 
     /**
      * The input SubmitEventRequest files from, built here for both of guestImport()'s paths: the
-     * request itself as the event's fields (SaveEvent fills from it), and the page's
+     * request as the event's fields (SubmitEventRequest::FIELDS of it are saved), and the page's
      * own values, each only when it was filled, as the code that moved read them.
      */
     private function eventRequestInput(Request $request, Role $role, ?User $submitter): SubmitEventRequestInput

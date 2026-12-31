@@ -2,9 +2,11 @@
 
 namespace App\Actions\Events;
 
+use App\Actions\Events\Save\EventFields;
 use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\Event;
 use App\Models\Group;
+use App\Models\Role;
 use App\Services\Accounts\GuestAccountService;
 use App\Services\Demo\DemoService;
 use App\Services\Events\PendingRequestNotice;
@@ -32,14 +34,60 @@ use Illuminate\Support\Str;
  */
 final class SubmitEventRequest
 {
+    /**
+     * What the two pages ask of an event, which is what is saved of one. A field added to either
+     * page is added here (GuestSubmitFieldsTest reads both pages and fails otherwise).
+     */
+    public const FIELDS = [
+        'name', 'name_en', 'short_name', 'short_name_en', 'short_description', 'short_description_en', 'description',
+        'starts_at', 'duration', 'event_url', 'registration_url', 'category_id', 'custom_field_values', 'current_role_group_id',
+        'ticket_price', 'ticket_price_max', 'ticket_price_from', 'ticket_currency_code', 'external_sale_state',
+        'coupon_code', 'coupon_discount', 'coupon_discount_type',
+        'venue_id', 'venue_name', 'venue_name_en', 'venue_address1', 'venue_address1_en', 'venue_address2',
+        'venue_city', 'venue_city_en', 'venue_state', 'venue_state_en', 'venue_postal_code', 'venue_country_code',
+        'venue_language_code', 'claim_venue_ownership', 'members',
+    ];
+
+    /** What the import page sends of each performer. */
+    private const PERFORMER_FIELDS = ['name', 'name_en', 'email', 'website', 'youtube_url', 'language_code'];
+
     public function __construct(private SaveEvent $saveEvent) {}
 
     public function handle(SubmitEventRequestInput $input): SubmitEventRequestOutcome|SubmitEventRequestRefused
     {
+        $this->keepWhatThePagesAsk($input->eventFields);
+
         // The door took the same branch (it asks for the account first where this is true).
         return $input->role->require_account
             ? $this->onSubmittersSchedule($input)
             : $this->onTheSchedule($input);
+    }
+
+    /** The fields of the two pages, with a venue for the venue and performers for the performers. */
+    private function keepWhatThePagesAsk(EventFields $fields): void
+    {
+        $fields->keepOnly(self::FIELDS);
+
+        if ($fields->filled('venue_id') && ! $this->isOfType($fields->input('venue_id'), 'venue')) {
+            $fields->merge(['venue_id' => null]);
+        }
+
+        if ($fields->has('members')) {
+            $performers = array_filter(
+                (array) $fields->input('members'),
+                fn ($id) => str_starts_with((string) $id, 'new_') || $this->isOfType($id, 'talent'),
+                ARRAY_FILTER_USE_KEY,
+            );
+            $fields->merge(['members' => array_map(
+                fn ($performer) => array_intersect_key((array) $performer, array_flip(self::PERFORMER_FIELDS)),
+                $performers,
+            )]);
+        }
+    }
+
+    private function isOfType(mixed $encodedId, string $type): bool
+    {
+        return Role::whereKey(UrlUtils::decodeId($encodedId))->where('type', $type)->exists();
     }
 
     /** A schedule that does not require an account: the event is its own. */

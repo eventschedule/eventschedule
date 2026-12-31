@@ -146,6 +146,15 @@ final class EventFields
         return $this;
     }
 
+    /** Of all that was sent, only these fields, wherever they came from: the body, the address or an upload. */
+    public function keepOnly(array $keys): void
+    {
+        $named = array_flip($keys);
+        $this->body = array_intersect_key($this->body, $named);
+        $this->query = array_intersect_key($this->query, $named);
+        $this->files = array_intersect_key($this->files, $named);
+    }
+
     /** As `$request->request->remove()`: the body, which a GET request reads nothing from. */
     public function removeFromBody(string $key): void
     {
