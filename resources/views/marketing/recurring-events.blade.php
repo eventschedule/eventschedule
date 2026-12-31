@@ -390,7 +390,7 @@
 
         // The field guide. Each pattern as people say it, as the iCalendar standard
         // writes it (RFC 5545 RRULE, what Google, Outlook and Apple all read), and as
-        // it is set here. Every "here" cell is checked against Occurrences::matchesFrequency():
+        // it is set here. Every "here" cell is checked against App\Services\Events\Recurrence:
         // monthly_weekday is the nth weekday by ceil(day / 7), so there is no "last",
         // and monthly_date is an exact day of the month, so the 31st skips short months.
         // RecurrenceMapper's docblock lists the same limits for imports.
