@@ -171,6 +171,25 @@ class SubmissionLeavesSchedulesAloneTest extends TestCase
         $this->assertNotNull($event->venue->geo_lat);
     }
 
+    /** The address is typed by whoever sends the event: the act waits for its person to ask for it. */
+    #[DataProvider('senders')]
+    public function test_a_performer_a_submission_makes_is_put_in_nobodys_account(string $sender): void
+    {
+        $person = User::factory()->create(['email' => 'act@gmail.com', 'email_verified_at' => now(), 'default_role_id' => null]);
+
+        $event = $this->send($this->host($sender), ['members' => ['new_1' => ['name' => 'New act', 'email' => 'act@gmail.com']]], $sender === 'signed out' ? null : $this->createOwner());
+
+        $act = $event->roles->firstWhere('name', 'New act');
+        $this->assertSame(['act@gmail.com', null, null, false], [$act->email, $act->user_id, $act->email_verified_at, $act->isClaimed()]);
+        $this->assertSame([0, null], [$person->roles()->count(), $person->fresh()->default_role_id]);
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function senders(): array
+    {
+        return array_combine(self::SENDERS, array_map(fn ($sender) => [$sender], self::SENDERS));
+    }
+
     /** @return array<string, array{0: string}> */
     public static function runners(): array
     {

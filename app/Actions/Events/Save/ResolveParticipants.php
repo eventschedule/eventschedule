@@ -189,11 +189,13 @@ final class ResolveParticipants
                     $role->save();
                     $role->refresh();
 
+                    // Never for an event sent in by a visitor, as in SubmitBookingRequest::placeOf(): the
+                    // address is typed by a stranger, and the schedule would be in its person's account.
                     $matchingUser = null;
-                    if ($role->email) {
+                    if ($role->email && $writesExisting) {
                         $matchingUser = User::whereEmail($role->email)->first();
                     }
-                    if (! $matchingUser && $role->phone) {
+                    if (! $matchingUser && $role->phone && $writesExisting) {
                         $matchingUser = User::where('phone', $role->phone)->whereNotNull('phone_verified_at')->first();
                     }
 

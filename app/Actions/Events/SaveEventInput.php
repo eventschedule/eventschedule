@@ -44,7 +44,8 @@ final readonly class SaveEventInput
         public ?FaqRows $faqs = null,
         /**
          * Whether what was sent of a performer or a venue that is already here is written to it, where
-         * nobody runs it. False for an event sent in by a visitor: theirs is put on the event as stored.
+         * nobody runs it, and a new performer goes to the account of the address typed for it. False for
+         * an event sent in by a visitor: theirs is put on the event as stored, and a new one is nobody's.
          */
         public bool $writesExistingSchedules = true,
     ) {}
