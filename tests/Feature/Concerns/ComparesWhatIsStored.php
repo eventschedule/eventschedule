@@ -3,10 +3,8 @@
 namespace Tests\Feature\Concerns;
 
 use App\Support\AfterCommit;
-use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\Support\QueryGuard;
@@ -42,12 +40,6 @@ trait ComparesWhatIsStored
                 $this->written[$match[1]] = $match[1];
             }
         });
-        Event::listen(TransactionBeginning::class, function () {
-            // The colours of a page made for a new performer are drawn in it.
-            if (DB::transactionLevel() === 1) {
-                mt_srand(1);
-            }
-        });
     }
 
     /** @return array<string, list<string>> every row of every table, a random word as the word it is and not as which */
@@ -56,7 +48,7 @@ trait ComparesWhatIsStored
         $rows = [];
         foreach (Schema::getTableListing(Schema::getCurrentSchemaName(), schemaQualified: false) as $table) {
             // What is stored encrypted is another string every time, and a random word a new one.
-            if ($stored = DB::table($table)->get()->map(fn ($row) => $this->withoutWords(json_encode((array) $row)))->sort()->values()->all()) {
+            if ($stored = DB::table($table)->get()->map(fn ($row) => $this->withoutWords(json_encode($this->schedulesInOneOrder((array) $row))))->sort()->values()->all()) {
                 $rows[$table] = $stored;
             }
         }
@@ -64,9 +56,22 @@ trait ComparesWhatIsStored
         return $rows;
     }
 
+    /** Nothing says in which order a webhook names an event's schedules, and the database does not keep to one. */
+    private function schedulesInOneOrder(array $row): array
+    {
+        $payload = json_decode($row['payload'] ?? '', true);
+        if (is_array($payload['data']['schedules'] ?? null)) {
+            $payload['data']['schedules'] = collect($payload['data']['schedules'])->sortBy('id')->values()->all();
+            $row['payload'] = json_encode($payload);
+        }
+
+        return $row;
+    }
+
     private function withoutWords(string $stored): string
     {
-        return preg_replace(['/"eyJpdiI6[^"]+"/', '#\$2y\$[\w./\\\\$]+#', '/x+\d+/'], ['"encrypted"', 'hashed', 'random'], $stored);
+        // The colours of a page made for a new performer or place are drawn.
+        return preg_replace(['/"eyJpdiI6[^"]+"/', '#\$2y\$[\w./\\\\$]+#', '/x+\d+/', '/"background_colors":"[^"]*","background_rotation":\d+/'], ['"encrypted"', 'hashed', 'random', '"background":"drawn"'], $stored);
     }
 
     /** @return array<string, list<string>> the rows of the one that the other does not have */
