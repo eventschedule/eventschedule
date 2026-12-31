@@ -259,6 +259,26 @@ class SeatingBoxOfficeTest extends TestCase
         $this->assertSame(['available', null], [$taken->fresh()->status, $taken->fresh()->sale_id]);
     }
 
+    /** The door counts an order's slots, and the seat that went back admits nobody. */
+    public function test_an_order_that_gave_a_seat_back_admits_one_fewer(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'venue');
+        $event = $this->seatedEvent($role, $this->makePlan($role));
+        $map = $this->maps()->materialize($event);
+        $seats = $this->seats($map);
+        $line = $this->buy($role, $event, $seats->take(4))->saleTickets()->sole();
+        $line->update(['seats' => json_encode([1 => null, 2 => 1700000000, 3 => null, 4 => null])]);
+
+        $this->svc()->releaseSeats($map, [$seats[0]->id]);
+        $this->assertSame('{"1":1700000000,"2":null,"3":null}', $line->fresh()->seats);
+
+        $this->svc()->releaseSeats($map, [$seats[1]->id, $seats[2]->id]);
+        $this->assertSame('{"1":1700000000}', $line->fresh()->seats);
+
+        $this->svc()->releaseSeats($map, [$seats[3]->id]);
+        $this->assertSame([[], 0], [json_decode($line->fresh()->seats, true), (int) $line->fresh()->quantity]);
+    }
+
     public function test_exchanging_a_seat_moves_the_booking_with_it(): void
     {
         $role = $this->createRole($this->createOwner(), 'venue');

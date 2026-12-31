@@ -7,6 +7,7 @@ use App\Jobs\NotifyWaitlist;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
 use App\Models\Sale;
+use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
 use App\Services\Ticketing\EventTickets;
 use App\Services\Ticketing\SaleLines;
@@ -207,6 +208,7 @@ class BoxOfficeSeatingService
 
             foreach ($lines as $line) {
                 $line->quantity = max(0, (int) $line->quantity - $perLine[$line->id]);
+                $line->seats = $this->slotsLeft($line);
                 $line->save();
             }
         }, LostTransaction::TRIES);
@@ -215,6 +217,24 @@ class BoxOfficeSeatingService
         $this->notifyWaitlist($map);
 
         return $released;
+    }
+
+    /**
+     * The line's check-in slots, one for each person it still admits: the door counts them, and an
+     * order of four that gave one seat back went on admitting four. A slot nobody has used goes
+     * first; the slots do not say which seat each is.
+     */
+    private function slotsLeft(SaleTicket $line): ?string
+    {
+        $slots = $line->seats ? json_decode($line->seats, true) : null;
+
+        if (! is_array($slots) || count($slots) <= $line->quantity) {
+            return $line->seats;
+        }
+
+        $kept = array_slice([...array_filter($slots), ...array_filter($slots, fn ($used) => ! $used)], 0, (int) $line->quantity);
+
+        return json_encode($kept === [] ? [] : array_combine(range(1, count($kept)), $kept));
     }
 
     /**
