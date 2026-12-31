@@ -34,7 +34,10 @@ class GuestTicketPageTest extends TestCase
 
         // A venue's own event: Event::role() (the performer) is null, which is the case the old
         // page had no schedule for.
-        $this->venue = $this->createRole($this->createOwner(), 'venue', [
+        // The page prints the organizer's address, and a made-up one is now and then violet@...
+        $owner = $this->createOwner();
+        $owner->forceFill(['email' => 'organizer@thehall.test'])->save();
+        $this->venue = $this->createRole($owner, 'venue', [
             'name' => 'The Blue Room',
             'accent_color' => '#dc2626',
             'address1' => '12 Canal Street',
