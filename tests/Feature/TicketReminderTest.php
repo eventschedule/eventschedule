@@ -105,6 +105,19 @@ class TicketReminderTest extends TestCase
         $this->assertCount(1, $this->remindedEmails());
     }
 
+    public function test_one_event_nobody_can_read_costs_nobody_else_their_reminder(): void
+    {
+        // What a restored backup may hold; its sale is for the sooner date, so it is asked first.
+        $odd = $this->eventStartingIn(18);
+        $this->sale($odd);
+        Event::whereKey($odd->id)->update(['days_of_week' => '1111111', 'recurring_frequency' => 'weekly', 'recurring_end_type' => 'on_date', 'recurring_end_value' => 'when it rains']);
+        $sale = $this->sale($this->eventStartingIn(23));
+
+        $this->sendReminders();
+
+        $this->assertSame([$sale->email], $this->remindedEmails());
+    }
+
     public function test_nobody_is_reminded_before_the_reminder_moment(): void
     {
         $this->sale($this->eventStartingIn(30));
