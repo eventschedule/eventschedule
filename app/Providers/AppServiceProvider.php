@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Controllers\Api\SelfhostSupportController;
+use App\Http\Middleware\StartSession;
 use App\Listeners\MarkRealtimeAdminVisits;
 use App\Listeners\VerifyApplicationHealth;
 use App\Models\CarpoolOffer;
@@ -43,7 +44,10 @@ use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskSkipped;
 use Illuminate\Console\Events\ScheduledTaskStarting;
+use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Session\Middleware\StartSession as BaseStartSession;
+use Illuminate\Session\SessionManager;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
@@ -69,6 +73,13 @@ class AppServiceProvider extends ServiceProvider
         // The queue worker, asking for pcntl's FUNCTIONS and not only the extension: a shared host
         // that disables them crashed every queue run (App\Queue\Worker).
         $this->app->extend('queue.worker', fn ($worker) => Worker::from($worker));
+
+        // Laravel's session middleware, in which a picture or a poll does not take the message a
+        // refused save left for its page. Built as SessionServiceProvider builds Laravel's.
+        $this->app->singleton(BaseStartSession::class, fn ($app) => new StartSession(
+            $app->make(SessionManager::class),
+            fn () => $app->make(CacheFactory::class),
+        ));
 
         // Singleton so the driver instances and the config read behind
         // PaymentGatewayManager::all() are shared across a request. The sales table asks it about
