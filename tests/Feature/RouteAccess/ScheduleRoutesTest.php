@@ -169,7 +169,7 @@ class ScheduleRoutesTest extends RouteAccessTestCase
             'POST /{subdomain}/feeds/check' => $at(['with' => ['address' => 'https://93.184.216.34/new.ics'], 'http' => ['93.184.216.34/*' => self::calendar()], 'gives' => 'From the feed']),
             'POST /{subdomain}/feeds' => fn (World $at, World $its) => [
                 'to' => ['subdomain' => $at->sub()],
-                'with' => ['publish_mode' => 'draft', 'feed_token' => encrypt(['r' => $its->role->id, 'b' => $its->owner->id, 't' => time(), 'k' => EventFeed::KIND_CALENDAR, 'u' => 'https://93.184.216.34/new.ics', 'n' => 'New'])],
+                'with' => ['publish_mode' => 'draft', 'feed_token' => encrypt(['r' => $its->role->id, 'b' => $its->owner->id, 't' => now()->getTimestamp(), 'k' => EventFeed::KIND_CALENDAR, 'u' => 'https://93.184.216.34/new.ics', 'n' => 'New'])],
                 // The token is the person's own: the admin has their own from their own check.
                 'may' => ['owner'], 'not' => ['guest', 'stranger', 'follower', 'viewer', 'removed', 'rival', 'admin'],
             ],
