@@ -10,6 +10,17 @@
 //      renders empty until a focus event forces a repaint. We refresh() it the
 //      moment it first becomes visible.
 
+// What every EasyMDE editor spreads into its options, so that the page fetches nothing from a CDN. EasyMDE
+// adds Font Awesome's stylesheet from bootstrapcdn.com unless it is told not to, for icons this
+// toolbar does not have (editorToolbar), and its spell checker reads an English dictionary from
+// jsdelivr.net. The browser's own checker is asked for instead, in the visitor's language: it
+// underlines where CodeMirror types into the page itself, which is phones and tablets.
+export const EDITOR_OFFLINE = {
+    autoDownloadFontAwesome: false,
+    spellChecker: false,
+    nativeSpellcheck: true,
+};
+
 // Strong directional character ranges (Hebrew + Arabic blocks and their presentation
 // forms vs. Latin), used to work out which way the content reads.
 const RTL_CHAR = /[֐-׿יִ-ﭏ؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;

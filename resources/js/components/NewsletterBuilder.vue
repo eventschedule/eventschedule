@@ -969,6 +969,7 @@ import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } 
 import EasyMDE from 'easymde';
 import 'easymde/dist/easymde.min.css';
 import {
+    EDITOR_OFFLINE,
     applyEditorDirection,
     attachDirectionShortcut,
     attachEditorChrome,
@@ -1836,8 +1837,7 @@ function initEasyMDE(blockId) {
         toolbar: editorToolbar(EasyMDE, el),
         initialValue: block.data.content || '',
         minHeight: "200px",
-        spellChecker: true,
-        nativeSpellcheck: true,
+        ...EDITOR_OFFLINE,
         status: false,
         direction: initialDir,
     });

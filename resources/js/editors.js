@@ -4,6 +4,7 @@
 import EasyMDE from 'easymde';
 import 'easymde/dist/easymde.min.css';
 import {
+    EDITOR_OFFLINE,
     applyEditorDirection,
     attachDirectionShortcut,
     attachEditorChrome,
@@ -22,8 +23,7 @@ function initEasyMDEOn(element) {
         element: element,
         toolbar: editorToolbar(EasyMDE, element),
         minHeight: "200px",
-        spellChecker: true,
-        nativeSpellcheck: true,
+        ...EDITOR_OFFLINE,
         status: false,
         // Passing the direction here rather than only setting it afterwards avoids a
         // full CodeMirror redraw on init (setDirection invalidates every line's order).
@@ -68,7 +68,7 @@ window.initTinyMDE = function(element, onChange) {
         element: element,
         toolbar: editorToolbar(EasyMDE, element, { compact: true }),
         minHeight: "80px",
-        spellChecker: false,
+        ...EDITOR_OFFLINE,
         status: false,
         direction: initialDir,
     });
