@@ -8,12 +8,12 @@ use App\Queries\Events\DiscoverableEvents;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * Which events stand on the marketing site's walls: the homepage's, /browse's and the rail on
  * /for-talent. What may stand there at all is DiscoverableEvents; how /browse's are picked and laid
- * out is BrowseWall. The homepage's and /browse's choices are cached, and forget() drops both.
+ * out is BrowseWall. The homepage's and /browse's choices are kept (KeptList) as ids, and each
+ * visitor's page reads those rows again through the same rules.
  */
 final class DiscoveryWalls
 {
@@ -29,36 +29,37 @@ final class DiscoveryWalls
      * schedule, as on /browse. A short list is this page's honest state, and with fewer than
      * HomeStreet::FEWEST the section is not there at all.
      *
-     * Cached for `marketing.wall_cache_seconds`: this is the single most-hit page on the site, and the
-     * answer only moves when somebody publishes an event or one ends, which HomeStreet leaves out by
-     * itself. Keyed on the app URL so a white-label nexus install cannot be served another install's
-     * events, and busted by forget() from Event's saved/deleted hooks - the admin Hide/Unhide button
-     * is rendered ON this page, so a stale list would contradict its own flash message and flip the
-     * event back on a re-click.
-     *
-     * A TTL of 0 (the test default) skips the cache entirely.
+     * What is chosen is kept, and read again for each page: an event that was hidden, cancelled, made
+     * private, given a password or deleted since, or is over, is not on it.
      */
-    public static function home()
+    public static function home(): Collection
     {
-        // Picked INSIDE the closure, so the cache holds StreetPick::LIMIT models at most and never
-        // the whole pool.
-        $build = function () {
-            $now = Carbon::now('UTC');
-            $listed = fn (Builder $events) => $events
-                ->where('is_hidden_from_discovery', false)
-                ->whereNotNull('flyer_image_url')
-                ->where('flyer_image_url', '!=', '');
+        $now = Carbon::now('UTC');
+        $listed = fn (Builder $events) => $events
+            ->where('is_hidden_from_discovery', false)
+            ->whereNotNull('flyer_image_url')
+            ->where('flyer_image_url', '!=', '');
 
-            return StreetPick::pick(self::dated($listed, $now)->concat(self::series($listed)), $now);
-        };
+        $chosen = KeptList::read(self::wallCacheKey(), fn () => [
+            'ids' => StreetPick::pick(self::dated($listed, $now)->concat(self::series($listed)), $now)->pluck('id')->all(),
+        ]);
 
-        $ttl = (int) config('marketing.wall_cache_seconds');
+        return self::again($listed, $chosen['ids'])->filter(fn (Event $event) => BrowseWall::next($event, $now))->values();
+    }
 
-        if ($ttl <= 0) {
-            return $build();
-        }
+    /**
+     * The chosen events as they are now, in the order they were chosen, without those the rules no
+     * longer let through.
+     *
+     * @param  \Closure(Builder): Builder  $listed
+     */
+    private static function again(\Closure $listed, array $ids): Collection
+    {
+        $place = array_flip($ids);
 
-        return Cache::remember(self::wallCacheKey(), $ttl, $build);
+        return $ids
+            ? $listed(DiscoverableEvents::all())->whereIntegerInRaw('events.id', $ids)->get()->sortBy(fn (Event $event) => $place[$event->id])
+            : collect();
     }
 
     /**
@@ -170,10 +171,10 @@ final class DiscoveryWalls
      * photo); a listing always has one. The FAQ on the page describes these rules, so keep the two
      * in step.
      *
-     * The ids are cached with the homepage wall's (marketing.wall_cache_seconds, 0 in tests) and
-     * dropped with it. Each request reloads those rows through the same visibility rules
-     * (listable() for a listing, so an admin's Hide is immediate) and picks again, so an event that
-     * has ended or been unpublished since is gone at once and only a NEW event waits out the cache.
+     * What is chosen is kept as ids, like the homepage's. Each request reads those rows again
+     * through the same visibility rules (listable() for a listing, so an admin's Hide is immediate)
+     * and picks again, so an event that has ended or been unpublished since is gone at once, and only
+     * a NEW event waits for the next list.
      *
      * @return array{0: Collection, 1: array<string, bool>, 2: int, 3: Collection}
      */
@@ -193,7 +194,7 @@ final class DiscoveryWalls
                     });
             });
 
-        $build = function () use ($listed, $now) {
+        $chosen = KeptList::read(self::browseCacheKey(), function () use ($listed, $now) {
             $dated = self::dated($listed, $now);
             $series = self::series($listed);
 
@@ -217,57 +218,58 @@ final class DiscoveryWalls
                 'teaser' => $network->reject(fn ($listing) => in_array($listing->id, $remote, true))
                     ->take(self::NETWORK_TEASER)->pluck('id')->values()->all(),
             ];
-        };
+        });
 
-        $ttl = (int) config('marketing.wall_cache_seconds');
-        $chosen = $ttl > 0 ? Cache::remember(self::browseCacheKey(), $ttl, $build) : $build();
-
-        $events = ($chosen['ids'] ?? []) ? $listed(DiscoverableEvents::all())->whereIn('events.id', $chosen['ids'])->get() : collect();
+        $events = self::again($listed, $chosen['ids']);
         // The wall's listings and the next few after it, in one read.
-        $remoteIds = array_merge($chosen['remote'] ?? [], $chosen['teaser'] ?? []);
+        $remoteIds = array_merge($chosen['remote'], $chosen['teaser']);
         $read = $remoteIds ? FederatedEvent::listable()->whereIn('id', $remoteIds)->get() : collect();
-        $listings = $read->whereIn('id', $chosen['remote'] ?? [])->values();
-        $teaser = BrowseWall::networkPick($read->whereIn('id', $chosen['teaser'] ?? [])->values(), $now);
+        $listings = $read->whereIn('id', $chosen['remote'])->values();
+        $teaser = BrowseWall::networkPick($read->whereIn('id', $chosen['teaser'])->values(), $now);
 
         return [
             BrowseWall::pickMixed($events, $listings, BrowseWall::LIMIT, BrowseWall::NETWORK_CAP, $now),
-            $chosen['more'] ?? [],
-            (int) ($chosen['network_total'] ?? 0),
+            $chosen['more'],
+            $chosen['network_total'],
             $teaser,
         ];
     }
 
     /**
-     * The cache key home() reads and writes.
+     * The key home()'s choice is kept under. browse()'s is built on it.
      *
      * Per app URL: a white-label nexus install shares this process's cache store on the hosted
-     * deploy and must never be served another install's wall.
+     * deploy and must never be served another install's wall. And v2 for its shape: while a deploy
+     * rolls out, the code before it reads the same store, and is given nothing it cannot read.
      */
     public static function wallCacheKey(): string
     {
-        return 'marketing.wall.'.md5((string) config('app.url'));
+        return 'marketing.wall.v2.'.md5((string) config('app.url'));
     }
 
-    /**
-     * The cache key browse() reads and writes: which events and listings /browse's wall is
-     * chosen from. Named for its shape (v2: local and network ids, the teaser and the count): a
-     * copy cached under the old name by the code before it would not hold the new keys.
-     */
     public static function browseCacheKey(): string
     {
-        return self::wallCacheKey().'.browse.v2';
+        return self::wallCacheKey().'.browse';
     }
 
     /**
-     * Drop the cached homepage wall, and what /browse's wall is chosen from.
-     *
-     * Called from Event's saved/deleted hooks (see Event::WALL_CACHE_FIELDS) and from the admin
-     * discovery toggle. Two Cache::forgets, so it is cheap enough to run on every qualifying
-     * save; the next hit on each page pays for its rebuild.
+     * Somebody published, changed or took down an event: both lists are made again, and nobody
+     * waits for them. Called from the hooks of a schedule and an event (Event::WALL_CACHE_FIELDS).
+     */
+    public static function outdate(): void
+    {
+        KeptList::outdate(self::wallCacheKey());
+        KeptList::outdate(self::browseCacheKey());
+    }
+
+    /**
+     * Both lists are thrown away, and the next page waits for its own. For the admin's Hide and
+     * Unhide, whose button stands ON these pages: an old list has no place for an event that was
+     * hidden, so Unhide would seem to have done nothing.
      */
     public static function forget(): void
     {
-        Cache::forget(self::wallCacheKey());
-        Cache::forget(self::browseCacheKey());
+        KeptList::forget(self::wallCacheKey());
+        KeptList::forget(self::browseCacheKey());
     }
 }

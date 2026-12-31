@@ -8,7 +8,6 @@ use App\Models\Event;
 use App\Models\FederatedEvent;
 use App\Models\FederatedInstance;
 use App\Services\Marketing\BrowseWall;
-use App\Services\Marketing\DiscoveryWalls;
 use App\Services\Media\ImageUtils;
 use App\Utils\UrlUtils;
 use App\View\Marketing\BrowsePage;
@@ -358,15 +357,6 @@ class BrowseNetworkWallTest extends TestCase
         $listing->save();
 
         $this->assertCount(0, $this->remoteTiles($this->get('/browse')->viewData('wall')['tiles']));
-    }
-
-    /** A copy cached in the shape before this one is read without an error. */
-    public function test_a_cached_choice_without_the_network_keys_is_read_safely(): void
-    {
-        config(['marketing.wall_cache_seconds' => 600]);
-        Cache::put(DiscoveryWalls::browseCacheKey(), ['ids' => [], 'more' => []], 600);
-
-        $this->get('/browse')->assertOk();
     }
 
     /** The old address of their section, which welcome mail already sent names, goes to the view. */

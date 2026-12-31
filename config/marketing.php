@@ -7,11 +7,11 @@ return [
     | Homepage event cache
     |--------------------------------------------------------------------------
     |
-    | How long DiscoveryWalls::home() caches the events that stand on the
-    | homepage ("Already in lights."). That query is five correlated subqueries, and picking
-    | from its answer looks at the pictures, on the most-hit page on the site. It is invalidated
-    | eagerly (Event's saved/deleted hooks call DiscoveryWalls::forget()), so the
-    | TTL is only a backstop for the writes that go around Eloquent.
+    | How long the choice of events for the homepage and for /browse is current
+    | (App\Services\Marketing\KeptList). A save that may change one says so at once
+    | (DiscoveryWalls::outdate(), from the hooks of an event and a schedule), so this is only a
+    | backstop for the writes that go around Eloquent. No visitor waits for a new choice: the old
+    | one is shown until the new one is made.
     |
     | Set to 0 to disable the cache entirely, which is what the test suite does: the `array`
     | store survives RefreshDatabase within a process, so a wall cached by one test would
@@ -21,7 +21,7 @@ return [
     | value here and `?:` would map it straight back to 600, breaking the pin phpunit.xml relies
     | on. A second argument to env() is wrong for the opposite reason: it never fires for a
     | present-but-empty var, and (int) '' is 0 - so a blank entry on a deployed app spec would
-    | silently disable the cache and put five correlated subqueries on every origin hit of `/`.
+    | silently disable the cache and have every origin hit of `/` make its own choice.
     | is_numeric() is the only form that separates "unset or blank" from "deliberately zero":
     | null and '' fail it, '0' passes.
     |

@@ -421,12 +421,9 @@ class RoleObserver
         }
 
         if ($model->wasChanged('profile_image_url')) {
-            // Events wearing this photo on the wall are cached with it, and the saving hook
-            // above just deleted the derivative files the cached copy points at. Only the
-            // photo change busts, as Event::WALL_CACHE_FIELDS' flyer does; recording the new
-            // derivatives later does not (see recordImageVariants()). The header and the
-            // background are not on the wall.
-            AfterCommit::run(static fn () => DiscoveryWalls::forget());
+            // An event with no flyer stands on a wall for this photo, so whether it may has
+            // changed. The header and the background are not on the wall.
+            AfterCommit::run(static fn () => DiscoveryWalls::outdate());
         }
 
         if ($model->wasChanged('translation_language_code') || self::startedOrStoppedTranslating($model)) {

@@ -401,9 +401,24 @@ class EventObserver
         // wasRecentlyCreated for the same reason as above: an insert never syncs changes, so
         // wasChanged() is blind to it - and a brand new event is exactly the thing most
         // likely to belong on the wall.
-        if ($model->wasRecentlyCreated || $model->wasChanged(Event::WALL_CACHE_FIELDS)) {
-            AfterCommit::run(static fn () => DiscoveryWalls::forget());
+        if (($model->wasRecentlyCreated || $model->wasChanged(Event::WALL_CACHE_FIELDS)) && ! self::wasAndIsOffTheWalls($model)) {
+            AfterCommit::run(static fn () => DiscoveryWalls::outdate());
         }
+    }
+
+    /**
+     * Private before this save and after it, or a draft, or cancelled: bookings, a synced calendar's
+     * own entries, an event nobody has published yet. No wall held it and none will.
+     */
+    private static function wasAndIsOffTheWalls(Event $model): bool
+    {
+        foreach (['is_private', 'is_draft', 'is_cancelled'] as $off) {
+            if ($model->{$off} && ! $model->wasChanged($off)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function deleted(Event $model): void
@@ -415,7 +430,9 @@ class EventObserver
             AfterCommit::run(static fn () => ImageUtils::deleteStoredVariants($raw));
         }
 
-        AfterCommit::run(static fn () => DiscoveryWalls::forget());
+        if (! self::wasAndIsOffTheWalls($model)) {
+            AfterCommit::run(static fn () => DiscoveryWalls::outdate());
+        }
     }
 
     /**

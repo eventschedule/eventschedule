@@ -348,6 +348,23 @@ anything urgent, so for an urgent marketing fix purge the zone (Caching -> Confi
 Purge Everything, or purge the affected URLs) after the deploy finishes. Automating a zone
 purge from the release flow is the obvious follow-up and is not wired up.
 
+## The events on the homepage and on /browse
+
+Which events stand there is worked out from every upcoming event, so the choice is kept in the
+application's cache (`App\Services\Marketing\KeptList`, as ids). `/browse` is never at the edge
+(see "The origin contract"), so without that every visitor would wait for it.
+
+- **Nobody waits for a new choice.** Publishing, changing or deleting a public event marks both as
+  out of date (`DiscoveryWalls::outdate()`). The next visitor is shown the old choice, and the new one
+  is made after their page has gone out, by one process, for the visitor after them. After
+  `MARKETING_WALL_CACHE_SECONDS` (600) the same happens with no save. Only an empty cache, or a list a
+  day old, makes a visitor wait.
+- **An old choice shows nothing it should not.** The rows are read again for every page through the
+  rules in `DiscoverableEvents`, so an event that was cancelled, made private, given a password,
+  hidden or deleted, or has ended, is gone at once. Only something new waits for the next choice.
+- **The admin's Hide and Unhide throw both away** (`DiscoveryWalls::forget()`), and the page after
+  the press makes its own.
+
 ## What moved into the browser
 
 Two things the origin used to do per page view cannot happen when the origin never sees the

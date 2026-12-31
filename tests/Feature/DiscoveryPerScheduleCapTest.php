@@ -412,7 +412,7 @@ class DiscoveryPerScheduleCapTest extends TestCase
 
     public function test_the_homepage_caches_the_chosen_list_not_the_raw_pool(): void
     {
-        // Choosing after Cache::remember would re-run the walk on every request for nothing,
+        // Choosing after the list is kept would re-run the walk on every request for nothing,
         // and would put the whole candidate pool in the cache instead of the few the street wants.
         //
         // This asserts on the CACHED VALUE, with a schedule that has three events in the pool,
@@ -440,13 +440,12 @@ class DiscoveryPerScheduleCapTest extends TestCase
         $this->settleForTheHomepage();
         $this->get('/')->assertOk();
 
-        $cached = Cache::get(DiscoveryWalls::wallCacheKey());
+        $cached = Event::findMany(Cache::get(DiscoveryWalls::wallCacheKey().'.list')['ids'])->sortBy('starts_at');
 
-        $this->assertNotNull($cached, 'The homepage wall must be cached');
         $this->assertSame(
             ['loud1.png', 'quiet.png'],
-            $this->flyerNames($cached),
-            'The cached collection must already be one per schedule, not the raw candidate pool'
+            array_values($this->flyerNames($cached)),
+            'The kept list must already be one per schedule, not the raw candidate pool'
         );
     }
 
