@@ -111,7 +111,7 @@ class GridDesign extends AbstractEventDesign
     protected function addEventTextOverlay(Event $event, int $x, int $y): void
     {
         // Text overlay functionality removed - just show flyers
-        return;
+
     }
 
     /**
@@ -122,7 +122,7 @@ class GridDesign extends AbstractEventDesign
     protected function addTextBackground(int $x, int $y): void
     {
         // Text background functionality removed
-        return;
+
     }
 
     /**
@@ -225,6 +225,10 @@ class GridDesign extends AbstractEventDesign
      */
     protected function addEventQRCode(Event $event, int $x, int $y): void
     {
+        if (! $this->drawsQrCodes()) {
+            return;
+        }
+
         try {
             // Generate the event URL for the QR code
             $eventUrl = $event->getGuestUrl($this->role->subdomain);

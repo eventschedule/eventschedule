@@ -263,6 +263,25 @@ class GraphicPageTest extends TestCase
         $this->assertTrue($this->bootSettings($html)['profile_image']);
     }
 
+    public function test_the_border_the_codes_and_the_lettering_survive_a_reload(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue');
+
+        $before = $this->bootSettings($this->actingAs($owner)->get($this->pageUrl($role))->assertOk()->getContent());
+        $this->assertSame(['', true, ''], [$before['border'], $before['qr_codes'], $before['date_style']], 'as every graphic was drawn until now');
+
+        $this->actingAs($owner)->postJson($this->saveUrl($role), ['border' => 'black', 'qr_codes' => false, 'date_style' => 'poster'])->assertOk();
+        $after = $this->bootSettings($this->actingAs($owner)->get($this->pageUrl($role))->assertOk()->getContent());
+        $this->assertSame(['black', false, 'poster'], [$after['border'], $after['qr_codes'], $after['date_style']]);
+
+        $this->actingAs($owner)->postJson($this->saveUrl($role), ['border' => null, 'qr_codes' => true, 'date_style' => null])->assertOk();
+        $this->assertSame('', $this->bootSettings($this->actingAs($owner)->get($this->pageUrl($role))->getContent())['border']);
+
+        $this->actingAs($owner)->postJson($this->saveUrl($role), ['border' => 'url(x)'])->assertJsonValidationErrors('border');
+        $this->actingAs($owner)->postJson($this->saveUrl($role), ['date_style' => 'papyrus'])->assertJsonValidationErrors('date_style');
+    }
+
     public function test_nobodys_text_is_compiled_by_the_pages_own_mount(): void
     {
         $owner = $this->createOwner();

@@ -4,6 +4,7 @@ namespace App\Services\VendorMaps;
 
 use App\Models\Role;
 use App\Models\VendorMap;
+use App\Services\Graphics\VisualText;
 use App\Services\Media\ImageUtils;
 use App\Services\Media\QrCodeUtils;
 use GdImage;
@@ -770,93 +771,12 @@ class VendorMapPng
         return trim(preg_replace('/\s+/u', ' ', $text) ?? '');
     }
 
-    /**
-     * A line of text in the order GD should draw it, left to right, as pieces of one font each.
-     * A small form of the Unicode bidi rules: the first strong letter sets the line's direction,
-     * spaces and punctuation take the direction of the letters around them (or the line's), a
-     * Hebrew run is reversed with its brackets mirrored, and numbers and Latin stay as written.
-     *
-     * @return array<int, array{0: string, 1: string}>
-     */
-    private static function visual(string $text): array
-    {
-        $chars = mb_str_split($text);
-        if (! $chars) {
-            return [];
-        }
-
-        $cls = [];
-        foreach ($chars as $c) {
-            $cls[] = self::containsHebrew($c) ? 'R' : (preg_match('/[\p{L}\p{N}]/u', $c) ? 'L' : 'N');
-        }
-
-        $base = 'L';
-        foreach ($cls as $c) {
-            if ($c !== 'N') {
-                $base = $c;
-                break;
-            }
-        }
-
-        $n = count($cls);
-        for ($i = 0; $i < $n; $i++) {
-            if ($cls[$i] !== 'N') {
-                continue;
-            }
-            $j = $i;
-            while ($j < $n && $cls[$j] === 'N') {
-                $j++;
-            }
-            $prev = $i > 0 ? $cls[$i - 1] : $base;
-            $next = $j < $n ? $cls[$j] : $base;
-            for ($t = $i; $t < $j; $t++) {
-                $cls[$t] = $prev === $next ? $prev : $base;
-            }
-            $i = $j - 1;
-        }
-
-        $runs = [];
-        foreach ($chars as $i => $c) {
-            $last = array_key_last($runs);
-            if ($last !== null && $runs[$last][0] === $cls[$i]) {
-                $runs[$last][1][] = $c;
-            } else {
-                $runs[] = [$cls[$i], [$c]];
-            }
-        }
-
-        $mirror = ['(' => ')', ')' => '(', '[' => ']', ']' => '[', '{' => '}', '}' => '{', '<' => '>', '>' => '<', '«' => '»', '»' => '«'];
-        foreach ($runs as $i => $run) {
-            if ($run[0] === 'R') {
-                $runs[$i][1] = array_map(fn ($c) => $mirror[$c] ?? $c, array_reverse($run[1]));
-            }
-        }
-        if ($base === 'R') {
-            $runs = array_reverse($runs);
-        }
-
-        $pieces = [];
-        foreach ($runs as $run) {
-            foreach ($run[1] as $c) {
-                $script = self::containsHebrew($c) ? 'hebrew' : 'latin';
-                $last = array_key_last($pieces);
-                if ($last !== null && $pieces[$last][1] === $script) {
-                    $pieces[$last][0] .= $c;
-                } else {
-                    $pieces[] = [$c, $script];
-                }
-            }
-        }
-
-        return $pieces;
-    }
-
     /** Width in pixels of a line drawn at $px pixels. */
     private static function measure(string $text, float $px, bool $bold): float
     {
         $text = self::clean($text);
         $width = 0.0;
-        foreach (self::visual($text) as [$piece, $script]) {
+        foreach (VisualText::pieces($text) as [$piece, $script]) {
             $box = imagettfbbox($px * 0.75, 0, self::fontPath($script, $bold), $piece);
             $width += $box ? $box[2] - $box[0] : 0;
         }
@@ -882,7 +802,7 @@ class VendorMapPng
             default => $x,
         };
 
-        foreach (self::visual($text) as [$piece, $script]) {
+        foreach (VisualText::pieces($text) as [$piece, $script]) {
             $font = self::fontPath($script, $bold);
             $box = imagettfbbox($px * 0.75, 0, $font, $piece);
             imagettftext($im, $px * 0.75, 0, (int) round($cursor), (int) round($baseline), $color, $font, $piece);

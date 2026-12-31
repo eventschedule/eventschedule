@@ -4,11 +4,16 @@ namespace App\Services\Graphics\Designs;
 
 use App\Models\Event;
 use App\Services\Graphics\AbstractEventDesign;
+use App\Services\Graphics\PosterLettering;
 use App\Services\Media\QrCodeUtils;
 
+/**
+ * Rows of flyers, each flyer in the shape its picture has: nothing is cropped. The rows are filled
+ * evenly in the events' order, and each is as tall as makes its flyers fill the width.
+ */
 class RowDesign extends AbstractEventDesign
 {
-    // Row-specific configuration
+    // A row's height before it is fitted to the width, which sets how large the picture is
     protected const TARGET_HEIGHT = 400;
 
     protected const MIN_FLYER_WIDTH = 200;
@@ -17,10 +22,26 @@ class RowDesign extends AbstractEventDesign
 
     protected const DEFAULT_ASPECT_RATIO = 5 / 6; // Default 5:6 aspect ratio if image fails
 
-    protected const DEFAULT_MAX_PER_ROW = 100; // Large default means single row behavior by default
+    protected const DEFAULT_MAX_PER_ROW = 6; // What Auto is
 
-    // Date bar configuration
-    protected const DATE_BAR_HEIGHT = 32;
+    protected const MARGIN = 10;
+
+    /** Under the last row, for the credit a hosted graphic carries, so it is not written on a flyer. */
+    protected const CREDIT_ROOM = 8;
+
+    /** Between two flyers, and between two rows. */
+    protected const GAP = 9;
+
+    /** A row is not blown up past this to fill the width: it stands in the middle instead. */
+    protected const MAX_ROW_HEIGHT = 600;
+
+    // The date written above a flyer, on the background itself
+    protected const DATE_LINE_HEIGHT = 50;
+
+    protected const DATE_LINE_FONT_SIZE = 34;
+
+    /** How tall the digits of the poster lettering are (option 'date_style'). */
+    protected const POSTER_DIGIT_HEIGHT = 40;
 
     protected const DATE_OVERLAY_HEIGHT = 36;
 
@@ -35,6 +56,9 @@ class RowDesign extends AbstractEventDesign
     protected int $numRows;
 
     protected array $rowAssignments = [];
+
+    /** @var array<int, int> each row's flyer height */
+    protected array $rowHeights = [];
 
     protected function calculateDimensions(): void
     {
@@ -60,35 +84,75 @@ class RowDesign extends AbstractEventDesign
 
         $maxPerRowOption = (int) $this->getOption('max_per_row', self::DEFAULT_MAX_PER_ROW);
         $this->maxPerRow = max(1, min($maxPerRowOption, $eventCount)); // Clamp to valid range
+        $this->rowAssignments = $this->fillRows(array_column($this->flyerDimensions, 'width'), $this->maxPerRow);
+        $this->numRows = count($this->rowAssignments);
 
-        // Calculate number of rows needed
-        $this->numRows = (int) ceil($eventCount / $this->maxPerRow);
+        // As wide as the widest row is at its natural height; every other row grows to meet it.
+        $this->totalWidth = (self::MARGIN * 2) + max(array_map(
+            fn (array $row) => $this->rowWidth($row) + (self::GAP * (count($row) - 1)),
+            $this->rowAssignments
+        ));
 
-        // Assign events to rows and calculate row widths
-        $this->rowAssignments = [];
-        for ($i = 0; $i < $eventCount; $i++) {
-            $rowIndex = (int) floor($i / $this->maxPerRow);
-            if (! isset($this->rowAssignments[$rowIndex])) {
-                $this->rowAssignments[$rowIndex] = [];
+        $this->rowHeights = array_map(function (array $row) {
+            $width = $this->totalWidth - (self::MARGIN * 2) - (self::GAP * (count($row) - 1));
+
+            return (int) min(self::MAX_ROW_HEIGHT, round(self::TARGET_HEIGHT * $width / $this->rowWidth($row)));
+        }, $this->rowAssignments);
+
+        $this->totalHeight = (self::MARGIN * 2) + array_sum($this->rowHeights)
+            + ($this->dateLineHeight() * $this->numRows) + (self::GAP * ($this->numRows - 1))
+            + (config('app.hosted') ? self::CREDIT_ROOM : 0);
+    }
+
+    /** The width of a row's flyers at their natural height, without the gaps. */
+    private function rowWidth(array $row): int
+    {
+        return array_sum(array_map(fn (int $i) => $this->flyerDimensions[$i]['width'], $row));
+    }
+
+    /** What a date written above each flyer takes of a row's height. */
+    private function dateLineHeight(): int
+    {
+        return $this->getOption('date_position') === 'above' ? self::DATE_LINE_HEIGHT : 0;
+    }
+
+    /**
+     * The flyers in rows, in their order: as few rows as hold them, each as near as can be to the
+     * same width, the shorter ones first. Filling each row to the brim left one flyer alone on the last.
+     *
+     * @param  array<int, int>  $widths
+     * @return array<int, array<int, int>>
+     */
+    private function fillRows(array $widths, int $maxPerRow): array
+    {
+        $count = count($widths);
+        $rows = (int) ceil($count / $maxPerRow);
+
+        // $best[$r][$n]: the first $n flyers in $r rows, as [sum of the rows' squared widths, where the last row starts].
+        $best = [[0 => [0, 0]]];
+        for ($r = 1; $r <= $rows; $r++) {
+            for ($n = $r; $n <= min($count, $r * $maxPerRow); $n++) {
+                $width = 0;
+                for ($start = $n - 1; $start >= max(0, $n - $maxPerRow); $start--) {
+                    $width += $widths[$start];
+                    if (isset($best[$r - 1][$start])) {
+                        $cost = $best[$r - 1][$start][0] + ($width ** 2);
+                        if (! isset($best[$r][$n]) || $cost <= $best[$r][$n][0]) {
+                            $best[$r][$n] = [$cost, $start];
+                        }
+                    }
+                }
             }
-            $this->rowAssignments[$rowIndex][] = $i;
         }
 
-        // Calculate the width based on the first row (which has maxPerRow flyers, unless total < maxPerRow)
-        $flyersInFirstRow = count($this->rowAssignments[0]);
-        $totalFlyerWidth = 0;
-        foreach ($this->rowAssignments[0] as $eventIndex) {
-            $totalFlyerWidth += $this->flyerDimensions[$eventIndex]['width'];
+        $filled = [];
+        for ($r = $rows, $end = $count; $r > 0; $r--) {
+            $start = $best[$r][$end][1];
+            array_unshift($filled, range($start, $end - 1));
+            $end = $start;
         }
 
-        $this->totalWidth = $totalFlyerWidth + (self::MARGIN * ($flyersInFirstRow + 1));
-
-        // Calculate height (includes date bar if position is "above") for multiple rows
-        $flyerHeight = self::TARGET_HEIGHT;
-        if ($this->getOption('date_position') === 'above') {
-            $flyerHeight += self::DATE_BAR_HEIGHT;
-        }
-        $this->totalHeight = ($flyerHeight * $this->numRows) + (self::MARGIN * ($this->numRows + 1));
+        return $filled;
     }
 
     /**
@@ -154,51 +218,26 @@ class RowDesign extends AbstractEventDesign
 
     protected function generateEventLayout(): void
     {
-        $flyerHeight = self::TARGET_HEIGHT;
-        $dateBarHeight = $this->getOption('date_position') === 'above' ? self::DATE_BAR_HEIGHT : 0;
-        $totalFlyerHeight = $flyerHeight + $dateBarHeight;
-
-        // Available width for flyers (canvas width minus margins on both sides)
-        $availableWidth = $this->totalWidth - (self::MARGIN * 2);
+        $y = self::MARGIN + $this->headerHeight + $this->headerTextHeight;
 
         foreach ($this->rowAssignments as $rowIndex => $eventIndices) {
-            // Reverse order for RTL languages so first event appears on the right
-            if ($this->rtl) {
-                $eventIndices = array_reverse($eventIndices);
-            }
+            $height = $this->rowHeights[$rowIndex];
+            $scale = $height / self::TARGET_HEIGHT;
+            $rowWidth = ($this->rowWidth($eventIndices) * $scale) + (self::GAP * (count($eventIndices) - 1));
 
-            // Calculate the natural total width of flyers in this row
-            $naturalRowWidth = 0;
+            // The first event of a right-to-left schedule stands on the right
+            $eventIndices = $this->rtl ? array_reverse($eventIndices) : $eventIndices;
+
+            // Positions are kept unrounded, so the last flyer ends where the row does
+            $x = ($this->totalWidth - $rowWidth) / 2;
             foreach ($eventIndices as $eventIndex) {
-                $naturalRowWidth += $this->flyerDimensions[$eventIndex]['width'];
+                $end = $x + ($this->flyerDimensions[$eventIndex]['width'] * $scale);
+                $left = (int) round($x);
+                $this->generateSingleFlyer($this->events[$eventIndex], $left, $y, (int) round($end) - $left, $height, $eventIndex + 1);
+                $x = $end + self::GAP;
             }
 
-            // Add margins between flyers (not on edges, those are handled separately)
-            $marginsWidth = self::MARGIN * (count($eventIndices) - 1);
-            $totalNaturalWidth = $naturalRowWidth + $marginsWidth;
-
-            // Calculate scale factor to stretch row to fill available width
-            $scaleFactor = $availableWidth / $totalNaturalWidth;
-
-            // Calculate Y position for this row
-            $currentY = self::MARGIN + $this->headerHeight + $this->headerTextHeight + ($rowIndex * ($totalFlyerHeight + self::MARGIN));
-
-            // Position flyers in this row with scaled widths
-            $currentX = self::MARGIN;
-            foreach ($eventIndices as $eventIndex) {
-                $event = $this->events[$eventIndex];
-                $dims = $this->flyerDimensions[$eventIndex] ?? [
-                    'width' => (int) (self::TARGET_HEIGHT * self::DEFAULT_ASPECT_RATIO),
-                    'height' => self::TARGET_HEIGHT,
-                ];
-
-                // Scale the width to fill the row
-                $scaledWidth = (int) ($dims['width'] * $scaleFactor);
-
-                $this->generateSingleFlyer($event, $currentX, $currentY, $scaledWidth, $dims['height'], $eventIndex + 1);
-
-                $currentX += $scaledWidth + (int) (self::MARGIN * $scaleFactor);
-            }
+            $y += $this->dateLineHeight() + $height + self::GAP;
         }
     }
 
@@ -206,12 +245,10 @@ class RowDesign extends AbstractEventDesign
     {
         $datePosition = $this->getOption('date_position');
 
-        // If date is above, add date bar first and offset the flyer
-        $flyerY = $y;
         if ($datePosition === 'above') {
             $this->addDateAbove($event, $x, $y, $width);
-            $flyerY = $y + self::DATE_BAR_HEIGHT;
         }
+        $flyerY = $y + $this->dateLineHeight();
 
         // Add the event flyer image
         $this->addEventFlyerImage($event, $x, $flyerY, $width, $height);
@@ -364,6 +401,9 @@ class RowDesign extends AbstractEventDesign
     protected function applyRoundedCorners($image, int $width, int $height): void
     {
         $cornerRadius = $this->getCornerRadius();
+        if ($cornerRadius === 0) {
+            return;
+        }
 
         $mask = imagecreatetruecolor($width, $height);
         if (! $mask) {
@@ -453,6 +493,10 @@ class RowDesign extends AbstractEventDesign
      */
     protected function addEventQRCode(Event $event, int $x, int $y, int $width, int $height): void
     {
+        if (! $this->drawsQrCodes()) {
+            return;
+        }
+
         try {
             $eventUrl = $event->getGuestUrl($this->role->subdomain);
             if ($this->directRegistration && $event->registrationHref()) {
@@ -530,35 +574,102 @@ class RowDesign extends AbstractEventDesign
     }
 
     /**
-     * Add date bar above the flyer (separate from flyer image)
-     * Solid dark background with white text
+     * The date above its flyer: large, on the background itself, in the schedule's own font color
+     * where that can be read there and in black or white where it cannot.
      */
     protected function addDateAbove(Event $event, int $x, int $y, int $width): void
     {
-        $text = $this->getOverlayText($event);
+        $text = $this->sanitizeText($this->getOverlayText($event));
+        $color = $this->readableOn($x, $y, $width, self::DATE_LINE_HEIGHT);
 
-        // Create solid dark background
-        $bgColor = imagecolorallocate($this->im, 51, 51, 51); // #333333
-        imagefilledrectangle(
-            $this->im,
-            $x,
-            $y,
-            $x + $width,
-            $y + self::DATE_BAR_HEIGHT,
-            $bgColor
-        );
+        if ($this->getOption('date_style') === 'poster'
+            && PosterLettering::draw($this->im, $text, $x, $y, $width, self::DATE_LINE_HEIGHT, self::POSTER_DIGIT_HEIGHT, $color)) {
+            return;
+        }
 
-        // Calculate text position (centered)
-        // Use getSmartFontPath for consistent font selection with addText()
         $fontPath = $this->getSmartFontPath($text, 'bold');
-        $fontSize = self::DATE_FONT_SIZE;
-        $textWidth = $this->getTextWidth($text, $fontSize, $fontPath);
-        $leftOffset = $this->getTextLeftOffset($text, $fontSize, $fontPath);
-        $textX = $x + ($width - $textWidth) / 2 - $leftOffset;
-        $textY = $y + 8; // Padding from top
+        $fontSize = self::DATE_LINE_FONT_SIZE;
+        while ($fontSize > self::DATE_FONT_SIZE && $this->getTextWidth($text, $fontSize, $fontPath) > $width) {
+            $fontSize--;
+        }
 
-        // Add white text
-        $this->addText($text, (int) $textX, $textY, $fontSize, $this->c['white'], 'bold');
+        $textWidth = $this->getTextWidth($text, $fontSize, $fontPath);
+        $textX = (int) ($x + (($width - $textWidth) / 2) - $this->getTextLeftOffset($text, $fontSize, $fontPath));
+        $textY = (int) ($y + ((self::DATE_LINE_HEIGHT - $this->getTextHeight($text, $fontSize, $fontPath)) / 2));
+
+        // Drawn twice, a pixel apart, for the weight of a poster's lettering
+        $this->addText($text, $textX, $textY, $fontSize, $color, 'bold');
+        $this->addText($text, $textX + 1, $textY, $fontSize, $color, 'bold');
+    }
+
+    /**
+     * The font color, black or white: the first that reads on what is drawn in this box. Over a
+     * busy picture none of them reads everywhere, so there the box is evened out first.
+     */
+    private function readableOn(int $x, int $y, int $width, int $height): int
+    {
+        $grounds = [];
+        for ($atY = $y; $atY < $y + $height; $atY += 5) {
+            for ($atX = $x; $atX < $x + $width; $atX += 8) {
+                $grounds[] = $this->luminance(imagecolorat($this->im, $atX, $atY));
+            }
+        }
+        sort($grounds);
+        $count = count($grounds);
+        // Nine tenths of the box decide, so a stray line in a drawing does not
+        [$darkest, $lightest] = [$grounds[(int) ($count / 20)], $grounds[(int) (($count - 1) * 0.95)]];
+        $contrast = fn (float $ink) => min(array_map(
+            fn (float $ground) => (max($ink, $ground) + 0.05) / (min($ink, $ground) + 0.05),
+            [$darkest, $lightest]
+        ));
+
+        if ($contrast($this->luminance($this->c['font'])) >= 4.5) {
+            return $this->c['font'];
+        }
+
+        $dark = $contrast(0.0) >= $contrast(1.0);
+        if (max($contrast(0.0), $contrast(1.0)) < 4.5) {
+            $shade = $dark ? 255 : 0;
+            $even = imagecolorallocatealpha($this->im, $shade, $shade, $shade, 45);
+            imagefilledrectangle($this->im, $x, $y, $x + $width - 1, $y + $height - 1, $even);
+        }
+
+        return $dark ? $this->c['black'] : $this->c['white'];
+    }
+
+    /** WCAG's relative luminance of a color, 0 to 1. */
+    private function luminance(int $color): float
+    {
+        $channel = function (int $value): float {
+            $value /= 255;
+
+            return $value <= 0.03928 ? $value / 12.92 : (($value + 0.055) / 1.055) ** 2.4;
+        };
+
+        return 0.2126 * $channel(($color >> 16) & 0xFF) + 0.7152 * $channel(($color >> 8) & 0xFF) + 0.0722 * $channel($color & 0xFF);
+    }
+
+    /** A header made for these rows is as wide as they are: up to a quarter of that tall, it is drawn whole. */
+    protected function maxHeaderHeight(): int
+    {
+        return max(parent::maxHeaderHeight(), (int) ($this->totalWidth / 4));
+    }
+
+    /** The background is what the dates and the gaps are made of: at full strength, as on the schedule's page. */
+    protected function backgroundStrength(): int
+    {
+        return 100;
+    }
+
+    protected function brandingPadding(): int
+    {
+        return 5;
+    }
+
+    /** The flyers stand edge to edge, corners and all. */
+    protected function getCornerRadius(): int
+    {
+        return 0;
     }
 
     // Public getter methods for row information
