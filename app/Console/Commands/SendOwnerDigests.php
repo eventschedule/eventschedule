@@ -275,7 +275,8 @@ class SendOwnerDigests extends Command
             // Seven days including today.
             $last = $today->copy()->addDays(6);
 
-            foreach ((new Occurrences($event))->adminOccurrenceDates(0, 7, 14) as $date) {
+            // An event whose dates cannot be read is left out, and nobody's digest with it.
+            foreach (rescue(fn () => (new Occurrences($event))->adminOccurrenceDates(0, 7, 14), []) as $date) {
                 $day = Carbon::parse($date);
                 if ($day->betweenIncluded($today, $last)) {
                     // Date, then time of day: a series' starts_at is its first date, so the SQL

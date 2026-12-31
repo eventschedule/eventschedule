@@ -117,6 +117,24 @@ class OwnerDigestTest extends TestCase
         $this->assertLessThanOrEqual(5, count($upcoming));
     }
 
+    /** What a restored backup may hold: it is left out, and every digest still goes. */
+    public function test_a_series_nobody_can_read_costs_nobody_their_digest(): void
+    {
+        $startsAt = now()->subDays(60)->setTime(20, 0)->format('Y-m-d H:i:s');
+        foreach (['Odd Room', 'Quiet Room'] as $name) {
+            $role = $this->createRole($this->owner(), 'venue', ['name' => $name]);
+            $this->createRecurringEvent($role, ['name' => 'Open Mic', 'starts_at' => $startsAt, 'creator_role_id' => $role->id]);
+            $odd = $this->createRecurringEvent($role, ['name' => 'Unreadable', 'starts_at' => $startsAt, 'creator_role_id' => $role->id]);
+            DB::table('events')->where('id', $odd->id)->update(['recurring_frequency' => 'every_n_weeks', 'recurring_interval' => 0]);
+        }
+
+        $this->run_();
+
+        $digests = $this->digests();
+        $this->assertCount(2, $digests);
+        $this->assertSame(['Open Mic'], array_values(array_unique(array_column($digests[0]['mailable']->sections[0]['upcoming'], 'name'))));
+    }
+
     /** 542 dormant schedules: an unbounded audience would be a mailshot to all of them. */
     public function test_a_dormant_schedule_gets_nothing(): void
     {

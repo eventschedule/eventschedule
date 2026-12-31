@@ -127,7 +127,8 @@ class SendTicketReminders extends Command
             }
 
             $event = $events->get($occurrence->event_id);
-            $moment = $event ? $this->dueMoment($event, $occurrence->event_date) : null;
+            // One event whose dates cannot be read costs nobody else their reminder.
+            $moment = $event ? rescue(fn () => $this->dueMoment($event, $occurrence->event_date)) : null;
 
             if (! $moment) {
                 continue;
