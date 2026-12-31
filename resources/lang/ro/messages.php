@@ -3887,6 +3887,7 @@ return [
     'rsvp_limit_help' => 'Numărul maxim de înregistrări pe dată. Lăsați gol pentru nelimitat.',
     'rsvp_full' => 'Înregistrarea este completă pentru această dată.',
     'rsvp_unavailable' => 'Înregistrarea nu este disponibilă pentru acest eveniment.',
+    'event_date_has_changed' => 'Data acestui eveniment s-a schimbat. Te rugăm să deschizi din nou evenimentul.',
     'rsvp_already_registered' => 'Sunteți deja înregistrat pentru acest eveniment.',
     'duplicate_guest_emails' => 'Fiecare invitat trebuie să aibă o adresă de e-mail unică.',
     'registration_confirmation' => 'Confirmare înregistrare',

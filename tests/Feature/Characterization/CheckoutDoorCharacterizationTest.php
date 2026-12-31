@@ -265,7 +265,7 @@ class CheckoutDoorCharacterizationTest extends TestCase
 
         $refused(['gift_card_code' => 'NOSUCHCARD'])->assertSessionHas('error', __('messages.gift_card_invalid'));
 
-        $refused(['event_date' => '2031-02-03'])->assertSessionHas('error', __('messages.invalid_request'));
+        $refused(['event_date' => '2031-02-03'])->assertSessionHas('error', __('messages.event_date_has_changed'));
 
         $this->assertSame(0, Sale::count());
     }

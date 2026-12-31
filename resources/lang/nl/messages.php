@@ -3869,6 +3869,7 @@ return [
     'rsvp_limit_help' => 'Maximaal aantal registraties per datum. Laat leeg voor onbeperkt.',
     'rsvp_full' => 'De registratie voor deze datum is vol.',
     'rsvp_unavailable' => 'Registratie is niet beschikbaar voor dit evenement.',
+    'event_date_has_changed' => 'De datum van dit evenement is gewijzigd. Open het evenement opnieuw.',
     'rsvp_already_registered' => 'U bent al geregistreerd voor dit evenement.',
     'duplicate_guest_emails' => 'Elke gast moet een uniek e-mailadres hebben.',
     'registration_confirmation' => 'Registratiebevestiging',

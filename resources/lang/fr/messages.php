@@ -3870,6 +3870,7 @@ return [
     'rsvp_limit_help' => 'Nombre maximum d\'inscriptions par date. Laissez vide pour illimité.',
     'rsvp_full' => 'Les inscriptions sont complètes pour cette date.',
     'rsvp_unavailable' => 'L\'inscription n\'est pas disponible pour cet événement.',
+    'event_date_has_changed' => 'La date de cet événement a changé. Veuillez ouvrir à nouveau l\'événement.',
     'rsvp_already_registered' => 'Vous êtes déjà inscrit à cet événement.',
     'duplicate_guest_emails' => 'Chaque invité doit avoir une adresse e-mail unique.',
     'registration_confirmation' => 'Confirmation d\'inscription',

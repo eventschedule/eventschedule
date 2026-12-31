@@ -179,7 +179,7 @@ class TicketCheckoutController extends Controller
                 CheckOutRefused::CART_EVENTS_INCOMPATIBLE => __('messages.cart_events_incompatible'),
                 CheckOutRefused::CART_PAYMENT_METHOD_UNSUPPORTED => __('messages.cart_payment_method_unsupported'),
                 CheckOutRefused::SEATING_PAYMENT_LINK_UNSUPPORTED => __('messages.seating_payment_link_unsupported'),
-                CheckOutRefused::INVALID_DATE => __('messages.invalid_request'),
+                CheckOutRefused::INVALID_DATE => __('messages.event_date_has_changed'),
                 CheckOutRefused::PASS_CANNOT_COMBINE => __('messages.pass_cannot_combine'),
                 CheckOutRefused::TICKET_NOT_FOUND => __('messages.ticket_not_found'),
                 CheckOutRefused::EXCEEDED_MAX_PER_ORDER => __('messages.exceeded_max_per_order', ['max' => $refusal->params['max']]),

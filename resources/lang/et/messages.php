@@ -3866,6 +3866,7 @@ return [
     'rsvp_limit_help' => 'Maksimaalne registreerimiste arv kuupäeva kohta. Jätke tühjaks piiramatuks.',
     'rsvp_full' => 'Registreerimine on sellel kuupäeval täis.',
     'rsvp_unavailable' => 'Registreerimine ei ole selle sündmuse jaoks saadaval.',
+    'event_date_has_changed' => 'Selle sündmuse kuupäev on muutunud. Palun ava sündmus uuesti.',
     'rsvp_already_registered' => 'Olete sellele sündmusele juba registreerunud.',
     'duplicate_guest_emails' => 'Igal külalisel peab olema unikaalne e-posti aadress.',
     'registration_confirmation' => 'Registreerimise kinnitus',

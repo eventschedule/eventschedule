@@ -60,12 +60,12 @@ class EventChangedDuringTheWaitTest extends TestCase
         return [$event, $this->createTicket($event, ['type' => 'General', 'quantity' => 50, 'price' => 10])];
     }
 
-    private function buy(string $door)
+    private function buy(string $door, bool $dated = true)
     {
         $order = ['name' => 'Buyer', 'email' => 'buyer@gmail.com'];
         $one = [
             'event_id' => UrlUtils::encodeId($this->event->id),
-            'event_date' => $this->date,
+            'event_date' => $dated ? $this->date : null,
             'tickets' => [UrlUtils::encodeId($this->ticket->id) => 2],
         ];
 
@@ -97,7 +97,7 @@ class EventChangedDuringTheWaitTest extends TestCase
             'cancelled' => [['is_cancelled' => true], [], 'tickets_not_available', 'Event does not have tickets enabled or is not a Pro account'],
             'taken off sale' => [['tickets_enabled' => false], [], 'tickets_not_available', 'Event does not have tickets enabled or is not a Pro account'],
             'moved into the past' => [['starts_at' => '2020-01-01 12:00:00'], [], 'tickets_not_available', 'Cannot sell tickets for events in the past'],
-            'moved to another day' => [['starts_at' => '2090-01-01 12:00:00'], [], 'invalid_request', 'The event does not take place on this event_date'],
+            'moved to another day' => [['starts_at' => '2090-01-01 12:00:00'], [], 'event_date_has_changed', 'The date of the event has changed. Read the event again.'],
             'its sales over' => [[], ['sales_end_at' => '2020-01-01 12:00:00'], 'tickets_not_available', 'Event does not have tickets enabled or is not a Pro account'],
             'fewer left than asked for' => [[], ['quantity' => 1], 'tickets_not_available', 'Tickets not available for ticket '],
             'its house one pool, with one left' => [['total_tickets_mode' => 'combined'], ['quantity' => 1], 'tickets_not_available', 'Tickets not available'],
@@ -154,6 +154,16 @@ class EventChangedDuringTheWaitTest extends TestCase
         $named && $response->assertSessionHas('cart_invalid_legs', [UrlUtils::encodeId($this->event->id).'|'.$this->date]);
     }
 
+    /** A caller that left the date to us is not told that the date it sent is wrong. */
+    public function test_an_api_caller_that_sent_no_date_is_told_that_the_date_has_changed(): void
+    {
+        $this->whileWaitingFor('tickets', fn () => Event::whereKey($this->event->id)->update(['starts_at' => '2090-01-01 12:00:00']));
+
+        $this->buy('the API', dated: false)->assertUnprocessable()->assertExactJson(['error' => 'The date of the event has changed. Read the event again.']);
+
+        $this->assertSame(0, Sale::count());
+    }
+
     /** What somebody pays is what the ticket costs when it is sold. */
     #[DataProvider('doors')]
     public function test_a_price_changed_during_the_wait_is_the_price(string $door): void
@@ -206,7 +216,7 @@ class EventChangedDuringTheWaitTest extends TestCase
             'cancelled' => [['is_cancelled' => true], 'rsvp_unavailable'],
             'closed' => [['rsvp_enabled' => false], 'rsvp_unavailable'],
             'moved into the past' => [['starts_at' => '2020-01-01 12:00:00'], 'rsvp_unavailable'],
-            'moved to another day' => [['starts_at' => '2090-01-01 12:00:00'], 'invalid_request'],
+            'moved to another day' => [['starts_at' => '2090-01-01 12:00:00'], 'event_date_has_changed'],
             'full' => [['rsvp_limit' => 1, 'rsvp_sold' => '{"DATE":1}'], 'rsvp_full'],
         ];
     }

@@ -3869,6 +3869,7 @@ return [
     'rsvp_limit_help' => 'Maximale Anzahl an Registrierungen pro Datum. Leer lassen für unbegrenzt.',
     'rsvp_full' => 'Die Registrierung für dieses Datum ist voll.',
     'rsvp_unavailable' => 'Die Registrierung ist für diese Veranstaltung nicht verfügbar.',
+    'event_date_has_changed' => 'Das Datum dieser Veranstaltung hat sich geändert. Bitte öffnen Sie die Veranstaltung erneut.',
     'rsvp_already_registered' => 'Sie sind bereits für diese Veranstaltung registriert.',
     'duplicate_guest_emails' => 'Jeder Gast muss eine eindeutige E-Mail-Adresse haben.',
     'registration_confirmation' => 'Registrierungsbestätigung',

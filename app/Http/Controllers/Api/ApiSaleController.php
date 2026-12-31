@@ -357,7 +357,7 @@ class ApiSaleController extends Controller
         $outcome = app(CheckOut::class)->handle($this->checkOutInput($request, $event, $eventDate, $tickets, $donation, $subdomain));
 
         if ($outcome instanceof CheckOutRefused) {
-            return $this->refused($outcome);
+            return $this->refused($outcome, pastTheGate: true);
         }
 
         // Reload sale with relationships for API response
@@ -414,8 +414,11 @@ class ApiSaleController extends Controller
     /**
      * Why CheckOut said no, in this API's own words and status: English, and the row and the count
      * left where a shortfall names them, as the answers were before S2.10.
+     *
+     * @param  bool  $pastTheGate  the order was refused after its wait: a date that passed the gate is
+     *                             the event's no more, and the caller may have sent none
      */
-    private function refused(CheckOutRefused $refusal): JsonResponse
+    private function refused(CheckOutRefused $refusal, bool $pastTheGate = false): JsonResponse
     {
         $params = $refusal->params;
 
@@ -429,7 +432,7 @@ class ApiSaleController extends Controller
             CheckOutRefused::TICKET_NOT_FOUND => isset($params['addon']) ? 'Add-on not found: '.$params['addon'] : 'Ticket no longer available',
             CheckOutRefused::EXCEEDED_MAX_PER_ORDER => 'Quantity exceeds the maximum per order. Maximum: '.$params['max'],
             CheckOutRefused::PASS_CANNOT_COMBINE => 'A pass cannot be combined with other tickets in one sale',
-            CheckOutRefused::INVALID_DATE => 'The event does not take place on this event_date',
+            CheckOutRefused::INVALID_DATE => $pastTheGate ? 'The date of the event has changed. Read the event again.' : 'The event does not take place on this event_date',
             CheckOutRefused::GIFT_CARD_INVALID => 'Gift card not found or cannot be used for this event',
             CheckOutRefused::DONATION_NOT_AVAILABLE => 'This event does not accept this donation',
             CheckOutRefused::DONATION_OUT_OF_RANGE => 'Donation must be between '.$params['min'].' and '.$params['max'].' '.$params['currency'],

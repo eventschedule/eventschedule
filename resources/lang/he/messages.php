@@ -3926,6 +3926,7 @@ return [
     'rsvp_limit_help' => 'מספר מירבי של הרשמות לכל תאריך. השאר ריק ללא הגבלה.',
     'rsvp_full' => 'ההרשמה מלאה לתאריך זה.',
     'rsvp_unavailable' => 'ההרשמה אינה זמינה לאירוע זה.',
+    'event_date_has_changed' => 'תאריך האירוע השתנה. פתחו את האירוע מחדש.',
     'rsvp_already_registered' => 'אתה כבר רשום לאירוע זה.',
     'duplicate_guest_emails' => 'לכל אורח חייבת להיות כתובת אימייל ייחודית.',
     'registration_confirmation' => 'אישור הרשמה',

@@ -4310,6 +4310,7 @@ return [
     'rsvp_limit_help' => 'Tarih başına en fazla kayıt sayısı. Sınırsız için boş bırakın.',
     'rsvp_full' => 'Bu tarih için kayıtlar doldu.',
     'rsvp_unavailable' => 'Bu etkinlik için kayıt yapılamıyor.',
+    'event_date_has_changed' => 'Bu etkinliğin tarihi değişti. Lütfen etkinliği yeniden açın.',
     'rsvp_already_registered' => 'Bu etkinliğe zaten kayıtlısınız.',
     'duplicate_guest_emails' => 'Her misafirin farklı bir e-posta adresi olmalıdır.',
     'register' => 'Kayıt ol',

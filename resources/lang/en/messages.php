@@ -4310,6 +4310,7 @@ return [
     'rsvp_limit_help' => 'Maximum number of registrations per date. Leave blank for unlimited.',
     'rsvp_full' => 'Registration is full for this date.',
     'rsvp_unavailable' => 'Registration is not available for this event.',
+    'event_date_has_changed' => 'The date of this event has changed. Please open the event again.',
     'rsvp_already_registered' => 'You are already registered for this event.',
     'duplicate_guest_emails' => 'Each guest must have a unique email address.',
     'register' => 'Register',
