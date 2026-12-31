@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\BoostCampaign;
 use App\Models\Setting;
 use App\Services\Promotions\MetaAdsService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -27,7 +28,9 @@ class ConsentCategoriesTest extends TestCase
 
     public function test_the_consent_cookie_maps_to_categories(): void
     {
-        $now = time();
+        // Before the day a bare "granted" stops counting, which the next test holds.
+        $this->travelTo(Carbon::parse('2026-12-01 12:00:00'));
+        $now = now()->getTimestamp();
         $cases = [
             "analytics.marketing.{$now}" => [true, true],
             "marketing.analytics.{$now}" => [true, true],
@@ -63,10 +66,10 @@ class ConsentCategoriesTest extends TestCase
     {
         $request = Request::create('/', 'GET', [], ['cookie_consent' => 'granted']);
 
-        $this->travelTo(\Carbon\Carbon::parse('2027-01-03 23:59:59'));
+        $this->travelTo(Carbon::parse('2027-01-03 23:59:59'));
         $this->assertTrue(consent_granted('analytics', $request));
 
-        $this->travelTo(\Carbon\Carbon::parse('2027-01-04 00:00:00'));
+        $this->travelTo(Carbon::parse('2027-01-04 00:00:00'));
         $this->assertFalse(consent_granted('analytics', $request));
 
         $this->travelBack();

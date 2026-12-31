@@ -177,8 +177,9 @@ class HomeDashboardTest extends TestCase
 
         $this->createSale($pounds, $role, ['payment_amount' => 30]);
         // One checkout, two named guests: two rows, one purchase.
-        $this->createSale($pounds, $role, ['payment_amount' => 12, 'group_id' => 77]);
-        $this->createSale($pounds, $role, ['payment_amount' => 12, 'group_id' => 77]);
+        $buyer = $this->createSale($pounds, $role, ['payment_amount' => 12]);
+        DB::table('sales')->where('id', $buyer->id)->update(['group_id' => $buyer->id]);
+        $this->createSale($pounds, $role, ['payment_amount' => 12, 'group_id' => $buyer->id]);
         $this->createSale($euros, $role, ['payment_amount' => 20]);
         $this->createSale($pounds, $role, ['payment_amount' => 500, 'is_deleted' => true, 'name' => 'Deleted Buyer']);
         $this->createSale($pounds, $role, ['payment_amount' => 500, 'status' => 'unpaid']);
