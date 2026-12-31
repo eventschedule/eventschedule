@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Accounts\OpenBuyersAccount;
 use App\Actions\Ticketing\CheckOut;
+use App\Actions\Ticketing\ExpireSale;
 use App\Actions\Ticketing\Rsvp;
 use App\Actions\Ticketing\RsvpInput;
 use App\Http\Requests\TicketCheckoutRequest;
@@ -33,6 +34,7 @@ use App\Services\Ticketing\PromoterLinks;
 use App\Services\Ticketing\SaleSettlementService;
 use App\Support\GuestLanguage;
 use App\Support\GuestVisits;
+use App\Support\LostTransaction;
 use App\Support\PaymentDoor;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
@@ -112,46 +114,47 @@ class TicketCheckoutController extends Controller
 
         if ($outcome->settled) {
             return PaymentDoor::show(NextPage::landing($sale, $event, $isEmbed));
-        } else {
-            // Installment plan, created HERE rather than inside the pricing transaction above.
-            // A gift card can zero an order, in which case the branch above marks the sale paid
-            // and returns - a plan created earlier would be left `active` forever, with
-            // installments that are never charged, against a sale that owes nothing.
-            //
-            // Every eligibility condition is re-derived from the database. The guest form's copy
-            // of this logic is a convenience for the buyer, never the authority.
-            if ($request->filled('installments')
-                && payment_gateways()->get($event->payment_method)?->supportsInstallments()
-                && count($legs) === 1) {
+        }
 
-                $installments = app(InstallmentService::class);
-                $currency = $event->ticket_currency_code ?: 'USD';
-                $hasPass = $sale->saleTickets->contains(fn ($st) => $st->ticket?->is_pass);
+        if ($request->filled('installments') && count($legs) === 1) {
+            $this->payInParts($request, $sale, $event, (float) $total);
+        }
 
-                $reason = $hasPass
-                    ? 'messages.installments_not_offered'
-                    : $installments->ineligibleReason($event, (float) $total, $currency, $sale->event_date);
+        // Every gateway drives its own checkout. This used to be a switch on a payment-method
+        // string with one arm per rail, each arm's body a few hundred lines further down this
+        // file; the bodies now live with their drivers.
+        //
+        // An unknown method falls back to cash, exactly as the switch's default always did:
+        // CashGateway inherits the base startCheckout(), which lands the buyer on their ticket
+        // with the sale left unpaid. Reachable for a legacy row whose method an installation has
+        // since removed from config('payments.gateways').
+        $gateway = payment_gateways()->get($event->payment_method)
+            ?? payment_gateways()->get('cash');
 
-                if ($reason === null) {
-                    $installments->createPlan(
-                        $sale, $event, (float) $total, $currency,
-                        $request->ip(), $request->boolean('installments_consent'),
-                    );
-                }
-            }
+        return PaymentDoor::show($gateway->startCheckout(new CheckoutContext($sale, $event, $subdomain, $isEmbed, $request->user())));
+    }
 
-            // Every gateway drives its own checkout. This used to be a switch on a payment-method
-            // string with one arm per rail, each arm's body a few hundred lines further down this
-            // file; the bodies now live with their drivers.
-            //
-            // An unknown method falls back to cash, exactly as the switch's default always did:
-            // CashGateway inherits the base startCheckout(), which lands the buyer on their ticket
-            // with the sale left unpaid. Reachable for a legacy row whose method an installation has
-            // since removed from config('payments.gateways').
-            $gateway = payment_gateways()->get($event->payment_method)
-                ?? payment_gateways()->get('cash');
+    /**
+     * Installment plan, created HERE rather than inside the pricing transaction of the order.
+     * A gift card can zero an order, in which case it is marked paid and never gets here - a plan
+     * created earlier would be left `active` forever, with installments that are never charged,
+     * against a sale that owes nothing.
+     *
+     * Every eligibility condition is re-derived from the database. The guest form's copy of this
+     * logic is a convenience for the buyer, never the authority.
+     */
+    private function payInParts(TicketCheckoutRequest $request, Sale $sale, Event $event, float $total): void
+    {
+        if (! payment_gateways()->get($event->payment_method)?->supportsInstallments()
+            || $sale->saleTickets->contains(fn ($st) => $st->ticket?->is_pass)) {
+            return;
+        }
 
-            return PaymentDoor::show($gateway->startCheckout(new CheckoutContext($sale, $event, $subdomain, $isEmbed, $request->user())));
+        $installments = app(InstallmentService::class);
+        $currency = $event->ticket_currency_code ?: 'USD';
+
+        if ($installments->isEligible($event, $total, $currency, $sale->event_date)) {
+            $installments->createPlan($sale, $event, $total, $currency, $request->ip(), $request->boolean('installments_consent'));
         }
     }
 
@@ -442,21 +445,7 @@ class TicketCheckoutController extends Controller
             abort(403);
         }
 
-        $expired = DB::transaction(function () use ($sale) {
-            $sale = Sale::lockForUpdate()->find($sale->id);
-            if ($sale->status !== 'unpaid') {
-                return false;
-            }
-            $sale->status = 'expired';
-            $sale->save();
-
-            return true;
-        });
-
-        if ($expired) {
-            AuditService::log(AuditService::SALE_EXPIRED, $sale->user_id, 'Sale', $sale->id,
-                ['status' => 'unpaid'], ['status' => 'expired'], 'guest_abandon:event_id:'.$sale->event_id);
-
+        if (app(ExpireSale::class)->handle($sale->id, 'guest_abandon')) {
             PaymentReturns::flashCancelled($sale);
         }
 
@@ -535,21 +524,7 @@ class TicketCheckoutController extends Controller
             abort(403, 'Invalid secret');
         }
 
-        $expired = DB::transaction(function () use ($sale) {
-            $sale = Sale::lockForUpdate()->find($sale->id);
-            if ($sale->status !== 'unpaid') {
-                return false;
-            }
-            $sale->status = 'expired';
-            $sale->save();
-
-            return true;
-        });
-
-        if ($expired) {
-            AuditService::log(AuditService::SALE_EXPIRED, $sale->user_id, 'Sale', $sale->id,
-                ['status' => 'unpaid'], ['status' => 'expired'], 'payment_url_abandon:event_id:'.$sale->event_id);
-
+        if (app(ExpireSale::class)->handle($sale->id, 'payment_url_abandon')) {
             // The payment page is the organizer's own: the order was not placed, and whether
             // money moved there is not ours to say.
             PaymentReturns::flashCancelled($sale, chargeUnknown: true);
@@ -613,7 +588,7 @@ class TicketCheckoutController extends Controller
             $sale->save();
 
             return true;
-        });
+        }, LostTransaction::TRIES);
 
         $event = $sale->event;
 

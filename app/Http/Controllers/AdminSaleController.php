@@ -9,6 +9,7 @@ use App\Services\Outbound\WebhookService;
 use App\Services\Ticketing\BuyersMail;
 use App\Services\Ticketing\PaidSaleNews;
 use App\Services\Ticketing\SaleRefundService;
+use App\Support\LostTransaction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -80,7 +81,7 @@ class AdminSaleController extends Controller
             }
 
             return true;
-        });
+        }, LostTransaction::TRIES);
 
         if (! $approved) {
             return redirect()->back()->with('error', __('messages.sale_not_found'));

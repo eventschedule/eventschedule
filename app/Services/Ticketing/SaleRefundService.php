@@ -5,6 +5,7 @@ namespace App\Services\Ticketing;
 use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\SaleRefund;
+use App\Support\LostTransaction;
 use App\Traits\HandlesSaleStatusActions;
 use App\Utils\MoneyUtils;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +32,7 @@ use Stripe\Exception\UnknownApiErrorException;
  *    Sale.status, because saving that fires SaleObserver's released branch - about ten side effects
  *    including InstallmentService::cancelPlan(), and that path takes SALE then PLAN while the
  *    installment service takes PLAN then INSTALLMENT then SALE. That inversion is documented in
- *    InstallmentService and DB::transaction does not retry a deadlock, so nothing new goes inside.
+ *    InstallmentService, so nothing new goes inside.
  *
  *  - CALL, after the commit, with no row lock held. Holding a lock across a gateway round trip is
  *    exactly what SaleSettlementService's own comment forbids.
@@ -331,7 +332,7 @@ class SaleRefundService
                 // On that rail the figure is named once anything has gone back; the cent-stranding
                 // argument above still applies to the first, untouched refund, which still omits it.
             ]), $requestedFull && ! $leg && ($omissionMeansRemainder || ! $hasPriorRefund), false];
-        });
+        }, LostTransaction::TRIES);
     }
 
     /**
@@ -505,12 +506,12 @@ class SaleRefundService
      */
     private function record(Sale $sale, SaleRefund $claim, string $refundId): SaleRefundResult
     {
-        DB::transaction(function () use ($claim, $refundId) {
-            $claim->update([
-                'status' => 'succeeded',
-                'gateway_refund_id' => $refundId,
-            ]);
-        });
+        // Written by id and not through the model: the money has moved, and a second try must write it
+        // again, where a model that has saved once believes it has nothing left to save.
+        DB::transaction(fn () => SaleRefund::whereKey($claim->id)->update([
+            'status' => 'succeeded',
+            'gateway_refund_id' => $refundId,
+        ]), LostTransaction::TRIES);
 
         $claim->refresh();
         $sale->refresh();
@@ -548,7 +549,7 @@ class SaleRefundService
                     $locked->status = 'refunded';
                     $locked->save();
                 }
-            });
+            }, LostTransaction::TRIES);
         } else {
             $this->refundSale($sale);
         }

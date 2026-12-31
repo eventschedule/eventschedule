@@ -17,6 +17,7 @@ use App\Services\Ticketing\EventSelling;
 use App\Services\Ticketing\PaidSaleNews;
 use App\Services\Ticketing\SaleDate;
 use App\Services\Ticketing\SaleIdentity;
+use App\Support\LostTransaction;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -34,7 +35,7 @@ final class Rsvp
         $event = $input->event;
 
         try {
-            $sale = DB::transaction(fn () => $this->register($input));
+            $sale = DB::transaction(fn () => $this->register($input), LostTransaction::TRIES);
         } catch (QueryException $e) {
             report($e);
 

@@ -89,7 +89,7 @@ return [
     'app/Http/Controllers/SubscriptionWebhookController.php' => 5,
     'app/Http/Controllers/SupportChatController.php' => 5,
     'app/Http/Controllers/SupportChatGuestController.php' => 3,
-    'app/Http/Controllers/TicketCheckoutController.php' => 4,
+    'app/Http/Controllers/TicketCheckoutController.php' => 2,
     'app/Http/Controllers/VendorMapController.php' => 3,
     'app/Http/Controllers/VendorMapLayoutController.php' => 1,
     'app/Http/Controllers/VendorSpotController.php' => 1,

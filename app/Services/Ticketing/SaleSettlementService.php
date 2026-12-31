@@ -6,6 +6,7 @@ use App\Models\Sale;
 use App\Services\Admin\AuditService;
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Promotions\MetaAdsService;
+use App\Support\LostTransaction;
 use App\Traits\HandlesSaleStatusActions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -73,6 +74,7 @@ class SaleSettlementService
         $conversions = [];
 
         $outcome = DB::transaction(function () use ($sale, $reference, $receivedAmount, $context, $onlyWhenUnpaid, &$conversions) {
+            $conversions = [];
             $locked = Sale::lockForUpdate()->find($sale->id);
 
             if (! $locked) {
@@ -94,7 +96,7 @@ class SaleSettlementService
             $conversions = $this->bookPayment($locked, $reference, $receivedAmount, $context);
 
             return 'paid';
-        });
+        }, LostTransaction::TRIES);
 
         if ($outcome === 'paid') {
             $this->announce($sale, $conversions, $usageMetric);

@@ -13,6 +13,8 @@ use App\Services\Payments\CheckoutContext;
 use App\Services\Payments\InvoiceNinja;
 use App\Services\Payments\NextPage;
 use App\Services\Payments\PaymentGatewayDriver;
+use App\Services\Ticketing\EventTickets;
+use App\Support\LostTransaction;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 
@@ -396,6 +398,7 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
 
         // Mark sale as paid with row locking
         \DB::transaction(function () use ($sale, $event, $payload, &$readyToSettle) {
+            $readyToSettle = false;
             $sale = Sale::lockForUpdate()->find($sale->id);
             if ($sale->status !== 'unpaid') {
                 return;
@@ -405,7 +408,8 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
             if ($sale->saleTickets()->count() === 0) {
                 $lineItems = $payload['line_items'] ?? [];
 
-                // Lock ticket rows to prevent overselling (same pattern as LegStock::assertLegTicketsAvailable())
+                // Lock ticket rows to prevent overselling, as a checkout does (EventTickets)
+                EventTickets::lock($event->id);
                 $lockedTickets = $event->tickets()->lockForUpdate()->get()
                     ->merge($event->addons()->lockForUpdate()->get());
 
@@ -526,7 +530,7 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
             // here would be silently discarded and the sale would settle against a stale total.
             $sale->save();
             $readyToSettle = true;
-        });
+        }, LostTransaction::TRIES);
 
         return $readyToSettle;
     }

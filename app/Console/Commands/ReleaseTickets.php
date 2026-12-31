@@ -3,9 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Actions\GiftCards\CancelGiftCard;
+use App\Actions\Ticketing\ExpireSale;
 use App\Models\GiftCard;
 use App\Models\Sale;
-use App\Services\Admin\AuditService;
 use App\Services\Seating\SeatHoldService;
 use Illuminate\Console\Command;
 
@@ -24,6 +24,11 @@ class ReleaseTickets extends Command
      * @var string
      */
     protected $description = 'Command description';
+
+    public function __construct(private readonly ExpireSale $expireSale)
+    {
+        parent::__construct();
+    }
 
     /**
      * Execute the console command.
@@ -82,25 +87,9 @@ class ReleaseTickets extends Command
             }
             $handled[$targetId] = true;
 
-            // Re-read under lock: the target may be a different row than the one selected, and a
-            // second elapsed leg of the same order must not expire it twice.
-            $expired = \DB::transaction(function () use ($targetId) {
-                $target = Sale::lockForUpdate()->find($targetId);
-
-                if (! $target || $target->status !== 'unpaid') {
-                    return null;
-                }
-
-                $target->status = 'expired';
-                $target->save();
-
-                return $target;
-            });
-
-            if ($expired) {
-                AuditService::log(AuditService::SALE_EXPIRED, null, 'Sale', $expired->id,
-                    ['status' => 'unpaid'], ['status' => 'expired'], 'auto_expire:event_id:'.$expired->event_id);
-            }
+            // Read again under its lock there: the target may be a different row than the one
+            // selected, and a second elapsed leg of the same order must not expire it twice.
+            $this->expireSale->handle($targetId, 'auto_expire', byBuyer: false);
         }
 
         $this->releaseGiftCardHolds();
@@ -184,24 +173,10 @@ class ReleaseTickets extends Command
             }
             $handled[$targetId] = true;
 
-            // Re-fetch under a lock and re-check status: a webhook may have marked the sale paid
+            // Its status is asked again under a lock there: a webhook may have marked the sale paid
             // between the query above and here - flipping paid->expired would wrongly restore the
             // gift balance (double-credit) and release tickets on an order that was actually paid.
-            $expired = \DB::transaction(function () use ($targetId) {
-                $locked = Sale::lockForUpdate()->find($targetId);
-                if (! $locked || $locked->status !== 'unpaid') {
-                    return null;
-                }
-                $locked->status = 'expired';
-                $locked->save();
-
-                return $locked;
-            });
-
-            if ($expired) {
-                AuditService::log(AuditService::SALE_EXPIRED, null, 'Sale', $expired->id,
-                    ['status' => 'unpaid'], ['status' => 'expired'], 'gift_card_hold:event_id:'.$expired->event_id);
-            }
+            $this->expireSale->handle($targetId, 'gift_card_hold', byBuyer: false);
         }
     }
 

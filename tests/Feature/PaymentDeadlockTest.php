@@ -32,8 +32,10 @@ use Tests\TestCase;
  * buyer has paid, nothing records it, and the gateway does not ask again.
  *
  * So the counters run after the commit, and the two droppers let a deadlock through while a
- * transaction is open (App\Support\LostTransaction): the payment fails out loud, the gateway
- * retries, and the retry is booked.
+ * transaction is open (App\Support\LostTransaction): the payment is made again, and when it is lost
+ * for the third time it fails out loud, the gateway retries, and the retry is booked. The tries are
+ * TicketDoorsTryAgainTest's: here every payment is inside the test's own transaction, where there is
+ * one, so what is lost once here is what was lost three times.
  */
 class PaymentDeadlockTest extends TestCase
 {

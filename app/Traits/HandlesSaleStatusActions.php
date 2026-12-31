@@ -10,6 +10,7 @@ use App\Services\Outbound\WebhookService;
 use App\Services\Seating\SeatHoldService;
 use App\Services\Ticketing\BookedRevenue;
 use App\Services\Ticketing\SaleLines;
+use App\Support\LostTransaction;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -169,7 +170,7 @@ trait HandlesSaleStatusActions
             $this->incrementSaleAnalytics($legs);
 
             return 'unpaid';
-        });
+        }, LostTransaction::TRIES);
     }
 
     protected function refundSale(Sale $sale): ?string
@@ -191,7 +192,7 @@ trait HandlesSaleStatusActions
             }
 
             return 'paid';
-        });
+        }, LostTransaction::TRIES);
     }
 
     protected function cancelSale(Sale $sale): ?string
@@ -213,7 +214,7 @@ trait HandlesSaleStatusActions
             }
 
             return $pre;
-        });
+        }, LostTransaction::TRIES);
     }
 
     /**
@@ -317,7 +318,7 @@ trait HandlesSaleStatusActions
             app(SeatHoldService::class)->releaseForSaleIds($deletedIds);
 
             return $pre;
-        });
+        }, LostTransaction::TRIES);
     }
 
     /**

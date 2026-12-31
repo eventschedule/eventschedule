@@ -19,6 +19,7 @@ use App\Services\Ticketing\CheckOutRefusal;
 use App\Services\Ticketing\CheckOutRefused;
 use App\Services\Ticketing\SaleIdentity;
 use App\Services\Ticketing\SaleSettlementService;
+use App\Support\LostTransaction;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -38,7 +39,7 @@ final class CheckOut
         // Use database transaction with row locking to prevent race conditions
         // that could lead to overselling tickets
         try {
-            [$sale, $event, $isPaymentLink] = DB::transaction(fn () => $this->openOrder($input));
+            [$sale, $event, $isPaymentLink] = DB::transaction(fn () => $this->openOrder($input), LostTransaction::TRIES);
         } catch (QueryException $e) {
             report($e);
 

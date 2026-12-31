@@ -13,6 +13,7 @@ use App\Services\Events\Occurrences;
 use App\Services\Seating\BestAvailableService;
 use App\Services\Seating\SeatHoldService;
 use App\Services\Seating\SeatingMapService;
+use App\Support\LostTransaction;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -452,6 +453,8 @@ class PassBookingService
         }
 
         return DB::transaction(function () use ($sale, $saleTicket, $passTicket, $schedule, $eventId, $date, $now, $result) {
+            $result->ok = false;
+
             // The order everything takes them in (EventTickets): the pass's own sale, every ticket of
             // the event, the event, the pass's line, a seat. A checkout locks its tickets and then
             // writes a sale, whose foreign key locks the event's row; the other way round, a booking
@@ -544,7 +547,7 @@ class PassBookingService
             $result->date = $date;
 
             return $result;
-        });
+        }, LostTransaction::TRIES);
     }
 
     /** Why the pass cannot book this date of the event, or null. book() asks it before its locks and again under them. */
@@ -607,6 +610,8 @@ class PassBookingService
         $event = Event::with('tickets')->find($eventId);
 
         return DB::transaction(function () use ($event, $saleTicket, $eventId, $date, $now, $allowForfeit, $result) {
+            $result->ok = false;
+
             if ($event) {
                 EventTickets::lock($eventId);
             }
@@ -669,6 +674,6 @@ class PassBookingService
             $result->status = 'cancelled';
 
             return $result;
-        });
+        }, LostTransaction::TRIES);
     }
 }

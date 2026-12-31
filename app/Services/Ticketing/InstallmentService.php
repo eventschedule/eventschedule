@@ -11,6 +11,7 @@ use App\Services\Admin\AuditService;
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Outbound\WebhookService;
 use App\Services\Promotions\MetaAdsService;
+use App\Support\LostTransaction;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -260,7 +261,7 @@ class InstallmentService
             }
 
             return $plan->load('installments');
-        });
+        }, LostTransaction::TRIES);
     }
 
     /**
@@ -297,13 +298,14 @@ class InstallmentService
 
         // Lock order is PLAN -> INSTALLMENT -> SALE. Every teardown path takes the Sale lock first
         // and then the plan (refundSale -> SaleObserver -> cancelPlan), so those two orders are an
-        // ABBA inversion. DB::transaction defaults to a single attempt, so neither side retries a
-        // deadlock. The Sale row is therefore taken with a non-blocking read first and only locked
-        // when it actually needs writing, which removes the cycle in the common case.
+        // ABBA inversion. The Sale row is therefore taken with a non-blocking read first and only
+        // locked when it actually needs writing, which removes the cycle in the common case, and
+        // where the two still meet the one MySQL ends is made again (LostTransaction::TRIES).
         DB::transaction(function () use (
             $plan, $installment, $isPayoff, $paidAmount, $reference, $paymentIntentObject,
             $payoffIds, &$outcome, &$saleBecamePaid, &$paidLegs, &$describedMethod
         ) {
+            [$outcome, $saleBecamePaid, $paidLegs, $describedMethod] = ['settled', false, [], null];
             $lockedPlan = SaleInstallmentPlan::lockForUpdate()->find($plan->id);
 
             if (! $lockedPlan || in_array($lockedPlan->status, ['cancelled', 'completed'], true)) {
@@ -387,7 +389,7 @@ class InstallmentService
                 null, ['amount' => $paidAmount],
                 'installment:event_id:'.($sale->event_id ?? 0)
             );
-        });
+        }, LostTransaction::TRIES);
 
         $sale = $saleBecamePaid ? $plan->fresh()?->sale : null;
         $legs = $sale ? array_filter($paidLegs, fn (Sale $leg) => $leg->status === 'paid') : [];
@@ -1012,7 +1014,7 @@ class InstallmentService
 
             $locked->status = 'cancelled';
             $locked->save();
-        });
+        }, LostTransaction::TRIES);
     }
 
     /**

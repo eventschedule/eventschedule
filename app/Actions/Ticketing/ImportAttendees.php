@@ -10,6 +10,7 @@ use App\Models\TicketWaitlist;
 use App\Services\Mail\EmailService;
 use App\Services\Seating\SeatHoldService;
 use App\Services\Ticketing\EventTickets;
+use App\Support\LostTransaction;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -57,6 +58,8 @@ final class ImportAttendees
                 $input, $event, $subdomain, $eventCustomFieldIndices, $ticketCustomFieldIndices,
                 &$imported, &$skipped, &$sentEmails, &$seenEmails
             ) {
+                [$imported, $skipped, $sentEmails, $seenEmails] = [0, [], [], []];
+
                 // The door checked the date and the ticket type of the event it read; this one is as
                 // it is once nobody else is changing it.
                 EventTickets::lock($event->id);
@@ -107,7 +110,7 @@ final class ImportAttendees
                         $sentEmails[] = $sale->id;
                     }
                 }
-            });
+            }, LostTransaction::TRIES);
         } catch (BusinessException $e) {
             // Intentional and actionable - the seating band ran out of seats part way through the
             // import. The transaction rolled back, so the message names the real problem rather

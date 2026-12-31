@@ -7,6 +7,7 @@ use App\Models\Sale;
 use App\Services\Mail\EmailService;
 use App\Services\Ticketing\BookedRevenue;
 use App\Services\Ticketing\CancelledBookingMail;
+use App\Support\LostTransaction;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -32,6 +33,7 @@ final class CancelBooking
     {
         $bookedOn = null;
         $previous = DB::transaction(function () use ($sale, &$bookedOn): ?string {
+            $bookedOn = null;
             $locked = Sale::whereKey($sale->id)->lockForUpdate()->first();
 
             if (! $locked || in_array($locked->status, ['cancelled', 'refunded', 'expired'], true)) {
@@ -44,7 +46,7 @@ final class CancelBooking
             $locked->save();
 
             return $previous;
-        });
+        }, LostTransaction::TRIES);
 
         if ($previous === null) {
             return false;

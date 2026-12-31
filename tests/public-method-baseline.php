@@ -124,7 +124,7 @@ return [
     'App\\Http\\Controllers\\SetupGuideController::update' => 73,
     'App\\Http\\Controllers\\SubscriptionController::endTrial' => 69,
     'App\\Http\\Controllers\\SubscriptionController::store' => 131,
-    'App\\Http\\Controllers\\TicketCheckoutController::checkout' => 103,
+    'App\\Http\\Controllers\\TicketCheckoutController::checkout' => 83,
     'App\\Http\\Controllers\\TicketCheckoutController::rsvp' => 83,
     'App\\Http\\Controllers\\TicketCheckoutController::success' => 77,
     'App\\Http\\Controllers\\TicketHolderController::tickets' => 81,

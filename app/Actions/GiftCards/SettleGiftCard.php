@@ -6,6 +6,7 @@ use App\Models\GiftCard;
 use App\Services\Admin\AuditService;
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Mail\EmailService;
+use App\Support\LostTransaction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -60,7 +61,7 @@ final class SettleGiftCard
             $this->audit($giftCard, $previous, $input->context, $input->userId);
 
             return true;
-        });
+        }, LostTransaction::TRIES);
 
         if ($issued) {
             // The change was made to the locked copy. The mail first: a door that asks again is told the

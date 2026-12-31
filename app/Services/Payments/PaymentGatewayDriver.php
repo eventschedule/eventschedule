@@ -2,13 +2,12 @@
 
 namespace App\Services\Payments;
 
+use App\Actions\Ticketing\ExpireSale;
 use App\Models\Event;
 use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\User;
-use App\Services\Admin\AuditService;
 use App\Utils\UrlUtils;
-use Illuminate\Support\Facades\DB;
 
 /**
  * One payment gateway, as far as the rest of the app is concerned.
@@ -639,23 +638,7 @@ abstract class PaymentGatewayDriver
             return NextPage::at($this->appointmentManageUrl($sale).'?payment=cancelled');
         }
 
-        $expired = DB::transaction(function () use ($sale) {
-            $locked = Sale::lockForUpdate()->find($sale->id);
-            if (! $locked || $locked->status !== 'unpaid') {
-                return false;
-            }
-
-            $locked->status = 'expired';
-            $locked->save();
-
-            return true;
-        });
-
-        if ($expired) {
-            AuditService::log(AuditService::SALE_EXPIRED, $sale->user_id, 'Sale', $sale->id,
-                ['status' => 'unpaid'], ['status' => 'expired'],
-                $this->key().'_abandon:event_id:'.$sale->event_id);
-        }
+        $expired = app(ExpireSale::class)->handle($sale->id, $this->key().'_abandon');
 
         $event = $sale->event;
 
@@ -724,24 +707,7 @@ abstract class PaymentGatewayDriver
      */
     protected function releaseAbandonedSale(Sale $sale, string $reason): void
     {
-        $released = DB::transaction(function () use ($sale) {
-            $locked = Sale::lockForUpdate()->find($sale->id);
-
-            if (! $locked || $locked->status !== 'unpaid') {
-                return false;
-            }
-
-            // SaleObserver turns this into the seat and gift-card restore.
-            $locked->status = 'expired';
-            $locked->save();
-
-            return true;
-        });
-
-        if ($released) {
-            AuditService::log(AuditService::SALE_EXPIRED, $sale->user_id, 'Sale', $sale->id,
-                ['status' => 'unpaid'], ['status' => 'expired'], $reason.':event_id:'.$sale->event_id);
-        }
+        app(ExpireSale::class)->handle($sale->id, $reason);
     }
 
     /**
