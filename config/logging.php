@@ -1,5 +1,6 @@
 <?php
 
+use App\Logging\MaskPersonalData;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -59,15 +60,26 @@ return [
         ],
 
         'single' => [
-            'tap' => [App\Logging\MaskPersonalData::class],
+            'tap' => [MaskPersonalData::class],
             'driver' => 'single',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
         ],
 
+        // Where the log mailer (MAIL_MAILER=log, how an install starts) writes a mail, for
+        // config/mail.php. A channel of its own because the mailer writes at "debug" and
+        // .env.example ships LOG_LEVEL=warning: no mail was in the file, and the only admin of an
+        // install with no mail server had no way to a reset link.
+        'mail' => [
+            'tap' => [MaskPersonalData::class],
+            'driver' => 'single',
+            'path' => storage_path('logs/laravel.log'),
+            'level' => 'debug',
+        ],
+
         'daily' => [
-            'tap' => [App\Logging\MaskPersonalData::class],
+            'tap' => [MaskPersonalData::class],
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
@@ -97,7 +109,7 @@ return [
         ],
 
         'stderr' => [
-            'tap' => [App\Logging\MaskPersonalData::class],
+            'tap' => [MaskPersonalData::class],
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),
             'handler' => StreamHandler::class,
@@ -109,7 +121,7 @@ return [
         ],
 
         'syslog' => [
-            'tap' => [App\Logging\MaskPersonalData::class],
+            'tap' => [MaskPersonalData::class],
             'driver' => 'syslog',
             'level' => env('LOG_LEVEL', 'debug'),
             'facility' => env('LOG_SYSLOG_FACILITY', LOG_USER),
@@ -117,7 +129,7 @@ return [
         ],
 
         'errorlog' => [
-            'tap' => [App\Logging\MaskPersonalData::class],
+            'tap' => [MaskPersonalData::class],
             'driver' => 'errorlog',
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
