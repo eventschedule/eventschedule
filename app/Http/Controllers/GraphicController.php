@@ -87,7 +87,35 @@ class GraphicController extends Controller
             return response()->json(['error' => __('messages.not_authorized')], 403);
         }
 
-        $validated = $request->validate([
+        $validated = $request->validate($this->settingsRules());
+
+        $refused = $saveSettings->handle($role, $validated);
+
+        if ($refused) {
+            [$field, $message] = $refused->code === SaveGraphicSettingsRefused::SEND_DAYS_REQUIRED
+                ? ['send_days', __('messages.send_days_required')]
+                : ['recipient_emails', __('messages.email_required')];
+
+            return response()->json([
+                'success' => false,
+                'message' => $message,
+                'errors' => [$field => [$message]],
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => __('messages.settings_saved'),
+            'settings' => $role->graphic_settings,
+            'link_url' => GraphicLink::url($role),
+            'link_ready' => GraphicLink::ready($role),
+        ]);
+    }
+
+    /** What the page may send: a setting it leaves out keeps its stored value. */
+    private function settingsRules(): array
+    {
+        return [
             'enabled' => 'boolean',
             'frequency' => 'in:daily,weekly,monthly',
             'ai_prompt' => 'nullable|string|max:2000',
@@ -119,29 +147,7 @@ class GraphicController extends Controller
             'number_events' => 'boolean',
             'force_english' => 'boolean',
             'link_enabled' => 'boolean',
-        ]);
-
-        $refused = $saveSettings->handle($role, $validated);
-
-        if ($refused) {
-            [$field, $message] = $refused->code === SaveGraphicSettingsRefused::SEND_DAYS_REQUIRED
-                ? ['send_days', __('messages.send_days_required')]
-                : ['recipient_emails', __('messages.email_required')];
-
-            return response()->json([
-                'success' => false,
-                'message' => $message,
-                'errors' => [$field => [$message]],
-            ], 422);
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => __('messages.settings_saved'),
-            'settings' => $role->graphic_settings,
-            'link_url' => GraphicLink::url($role),
-            'link_ready' => GraphicLink::ready($role),
-        ]);
+        ];
     }
 
     public function sendTestEmail(Request $request, $subdomain)

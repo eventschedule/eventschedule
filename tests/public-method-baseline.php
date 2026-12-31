@@ -81,7 +81,6 @@ return [
     'App\\Http\\Controllers\\GoogleCalendarController::syncEvent' => 67,
     'App\\Http\\Controllers\\GoogleCalendarWebhookController::handle' => 74,
     'App\\Http\\Controllers\\GraphicController::generateGraphicData' => 89,
-    'App\\Http\\Controllers\\GraphicController::saveSettings' => 61,
     'App\\Http\\Controllers\\GraphicController::sendTestEmail' => 73,
     'App\\Http\\Controllers\\GrowthDataController::show' => 75,
     'App\\Http\\Controllers\\InstallmentController::pay' => 134,
