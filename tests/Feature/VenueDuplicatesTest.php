@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Event;
 use App\Models\Role;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -31,7 +33,7 @@ class VenueDuplicatesTest extends TestCase
     private function stubVenue(string $name, array $attrs = []): Role
     {
         $venue = new Role;
-        $venue->subdomain = 'stub'.strtolower(\Illuminate\Support\Str::random(10));
+        $venue->subdomain = 'stub'.strtolower(Str::random(10));
         $venue->type = 'venue';
         $venue->name = $name;
         $venue->address1 = $name;
@@ -127,10 +129,10 @@ class VenueDuplicatesTest extends TestCase
         $talent = $this->createRole($owner, 'talent');
 
         $upstairs = $this->createRole($owner, 'venue', ['name' => 'The Bar, Upstairs', 'country_code' => 'il']);
-        \App\Models\Role::where('id', $upstairs->id)->update(['address1' => null]);
+        Role::where('id', $upstairs->id)->update(['address1' => null]);
 
         $garden = $this->stubVenue('The Bar, Garden', ['country_code' => 'il']);
-        \App\Models\Role::where('id', $garden->id)->update(['address1' => null]);
+        Role::where('id', $garden->id)->update(['address1' => null]);
         $this->followRole($owner, $garden);
 
         $this->actingAs($owner);
@@ -426,7 +428,7 @@ class VenueDuplicatesTest extends TestCase
         ])->assertRedirect();
 
         $this->assertSame(1, Role::where('type', 'venue')->count());
-        $this->assertNull(\App\Models\Event::latest('id')->firstOrFail()->venue);
+        $this->assertNull(Event::latest('id')->firstOrFail()->venue);
     }
 
     public function test_following_page_skips_the_duplicate_scan_it_cannot_show(): void
@@ -479,6 +481,31 @@ class VenueDuplicatesTest extends TestCase
         );
     }
 
+    /**
+     * Copies that are ALL deleted are a clean-up that is already done: nothing of them is on any
+     * list, and merging them would bring one back. The notice counted them for ever.
+     */
+    public function test_copies_that_are_all_deleted_are_not_offered(): void
+    {
+        $owner = $this->createOwner();
+        foreach (['venue', 'talent'] as $type) {
+            foreach ([1, 2] as $i) {
+                $gone = $this->stubVenue('Long Gone', ['type' => $type, 'city' => 'Tel Aviv', 'country_code' => 'il', 'is_deleted' => true]);
+                $this->followRole($owner, $gone);
+            }
+        }
+
+        $following = $this->actingAs($owner)->get(route('following'))->assertOk();
+        $this->assertSame(0, $following->viewData('duplicateVenueCount'));
+        $this->assertSame(0, $following->viewData('duplicateParticipantCount'));
+        $this->assertCount(0, $this->get(route('following.merge_venues'))->viewData('groups'));
+        $this->assertCount(0, $this->get(route('following.merge_participants'))->viewData('groups'));
+
+        // One that is still there puts the group back, its deleted copies with it.
+        $this->followRole($owner, $this->stubVenue('Long Gone', ['city' => 'Tel Aviv', 'country_code' => 'il']));
+        $this->assertSame(3, $this->get(route('following'))->viewData('duplicateVenueCount'));
+    }
+
     public function test_saving_an_event_survives_a_venue_that_was_merged_away(): void
     {
         $owner = $this->createOwner();
@@ -495,7 +522,7 @@ class VenueDuplicatesTest extends TestCase
             'venue_country_code' => 'il',
         ])->assertRedirect();
 
-        $event = \App\Models\Event::latest('id')->firstOrFail();
+        $event = Event::latest('id')->firstOrFail();
         $this->assertSame($survivor->id, $event->venue->id);
         $this->assertSame(0, DB::table('event_role')->where('role_id', $merged->id)->count());
     }

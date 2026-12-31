@@ -510,7 +510,7 @@
         <p class="text-gray-600 dark:text-gray-300 mb-6">Work through the groups in any order, and skip any you are unsure about. Nothing is merged until you press the button on that group.</p>
         <p class="text-gray-600 dark:text-gray-300 mb-4">You can reach it two ways:</p>
         <ul class="doc-list mb-6">
-            <li><strong class="text-gray-900 dark:text-white">From Following</strong> - covers every venue you are connected to, however you got there. This is the one that finds venues an import or a calendar sync invented and never attached to anything, including ones already deleted.</li>
+            <li><strong class="text-gray-900 dark:text-white">From Following</strong> - covers every venue you are connected to, however you got there. This is the one that finds venues an import or a calendar sync invented and never attached to anything, and the deleted copies of a venue you still have. Copies that are all deleted are left out.</li>
             <li><strong class="text-gray-900 dark:text-white">From a Curator schedule</strong> - a banner on the <strong class="text-gray-900 dark:text-white">Schedule</strong> tab, scoped to the venues in that schedule's upcoming events.</li>
         </ul>
         <p class="text-gray-600 dark:text-gray-300">Duplicates are also collapsed in the venue picker when you add an event, so you only see one option per place. That is only done where it is safe: two venues that share a name but each carry their own contact details or address both stay on the list.</p>
