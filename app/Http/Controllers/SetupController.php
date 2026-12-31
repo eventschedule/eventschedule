@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use PDO;
 
 /**
  * The setup wizard of an install that has no account yet.
@@ -31,43 +32,42 @@ class SetupController extends Controller
             return response()->json(['success' => false, 'error' => 'Unauthorized'], 403);
         }
 
-        $host = $request->input('host');
-        $port = $request->input('port');
-        $database = $request->input('database');
-        $username = $request->input('username');
-        $password = $request->input('password');
+        // Asked with the driver the app itself uses: tried through mysqli, a PHP without pdo_mysql
+        // passed here and then could not create one table.
+        if (! in_array('mysql', $this->databaseDrivers(), true)) {
+            return response()->json(['success' => false, 'error' => __('messages.setup_php_extension_missing', ['extension' => 'pdo_mysql'])]);
+        }
+
+        $host = (string) $request->input('host');
 
         try {
-            $connection = @mysqli_connect($host, $username, $password, $database, (int) $port);
-            if (! $connection) {
-                // Don't expose detailed MySQL errors - they can reveal server information
-                \Log::warning('Database connection test failed', ['host' => $host, 'error' => mysqli_connect_error()]);
+            $connection = new PDO(
+                sprintf('mysql:host=%s;port=%d;dbname=%s', $host, (int) $request->input('port'), $request->input('database')),
+                (string) $request->input('username'),
+                (string) $request->input('password'),
+                [PDO::ATTR_TIMEOUT => 10, PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+            );
+        } catch (\Throwable $e) {
+            // Don't expose detailed MySQL errors - they can reveal server information
+            \Log::warning('Database connection test failed', ['host' => $host, 'error' => $e->getMessage()]);
 
-                return response()->json(['success' => false, 'error' => 'Unable to connect to database. Please check your credentials.']);
+            return response()->json(['success' => false, 'error' => __('messages.setup_database_unreachable')]);
+        }
+
+        try {
+            if ((int) $connection->query('SELECT COUNT(*) FROM users')->fetchColumn() > 0) {
+                return response()->json(['success' => true, 'has_existing_user' => true]);
             }
-
-            // After successful connection, check for existing users
-            try {
-                $result = mysqli_query($connection, 'SELECT COUNT(*) as count FROM users');
-                if ($result) {
-                    $row = mysqli_fetch_assoc($result);
-                    if ($row && (int) $row['count'] > 0) {
-                        mysqli_close($connection);
-
-                        return response()->json(['success' => true, 'has_existing_user' => true]);
-                    }
-                }
-            } catch (\Exception $e) {
-                // Table doesn't exist - that's fine, it's a fresh database
-            }
-
-            mysqli_close($connection);
-        } catch (\Exception $e) {
-            \Log::warning('Database connection test exception', ['host' => $host, 'error' => $e->getMessage()]);
-
-            return response()->json(['success' => false, 'error' => 'Unable to connect to database. Please check your credentials.']);
+        } catch (\PDOException $e) {
+            // Table doesn't exist - that's fine, it's a fresh database
         }
 
         return response()->json(['success' => true]);
+    }
+
+    /** @return list<string> */
+    protected function databaseDrivers(): array
+    {
+        return PDO::getAvailableDrivers();
     }
 }

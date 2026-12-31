@@ -1633,6 +1633,8 @@ return [
     'env_not_writable' => '.env dosyası yazılabilir değil. Ayarlar otomatik olarak kaydedilemez.',
     'setup_migration_failed' => 'Veritabanına bağlandık ancak tabloları oluşturamadık. Veritabanı kullanıcısının tam yetkiye sahip olduğundan ve storage dizininin yazılabilir olduğundan emin olun, sonra tekrar deneyin. Ayrıntılar için storage/logs/laravel.log dosyasına bakın.',
     'setup_migration_interrupted' => 'Sunucu, veritabanı hazır olmadan isteği sonlandırdı. Kaldığı yerden devam etmek için tekrar deneyin.',
+    'setup_php_extension_missing' => 'Bu sunucudaki PHP\'de, uygulamanın veritabanına erişmek için ihtiyaç duyduğu :extension eklentisi yok. Eklentiyi kurun veya etkinleştirin, PHP\'yi ya da web sunucusunu yeniden başlatın ve tekrar deneyin.',
+    'setup_database_unreachable' => 'Veritabanına bağlanılamadı. Ana bilgisayarı, bağlantı noktasını, adı, kullanıcı adını ve parolayı kontrol edin.',
     'setting_up_database' => 'Veritabanı kuruluyor...',
     'optional' => 'İsteğe bağlı',
     'i_accept_the_terms' => ':terms kabul ediyorum',

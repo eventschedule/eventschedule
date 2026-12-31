@@ -759,6 +759,8 @@ return [
     'env_not_writable' => 'Het .env-bestand is niet beschrijfbaar. Instellingen kunnen niet automatisch worden opgeslagen.',
     'setup_migration_failed' => 'We hebben verbinding gemaakt met de database, maar de tabellen konden niet worden aangemaakt. Zorg ervoor dat de databasegebruiker volledige rechten heeft en dat de map storage beschrijfbaar is, en probeer het opnieuw. Zie storage/logs/laravel.log voor meer details.',
     'setup_migration_interrupted' => 'De server heeft het verzoek beëindigd voordat de database klaar was. Probeer het opnieuw om verder te gaan waar het stopte.',
+    'setup_php_extension_missing' => 'PHP op deze server mist de extensie :extension, die de app nodig heeft om de database te bereiken. Installeer of activeer deze, herstart PHP of de webserver en probeer het opnieuw.',
+    'setup_database_unreachable' => 'Kan geen verbinding maken met de database. Controleer de host, poort, naam, gebruikersnaam en het wachtwoord.',
     'setting_up_database' => 'Database wordt ingesteld...',
     'optional' => 'Optioneel',
     'i_accept_the_terms' => 'Ik accepteer de :terms',

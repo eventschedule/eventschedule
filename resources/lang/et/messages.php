@@ -1293,6 +1293,8 @@ return [
     'env_not_writable' => 'Env-faili ei saa kirjutada. Seadeid ei saa automaatselt salvestada.',
     'setup_migration_failed' => 'Ühendus andmebaasiga õnnestus, kuid tabeleid ei õnnestunud luua. Veendu, et andmebaasi kasutajal on kõik õigused ja kaust storage on kirjutatav, seejärel proovi uuesti. Üksikasjad leiad failist storage/logs/laravel.log.',
     'setup_migration_interrupted' => 'Server lõpetas päringu enne, kui andmebaas oli valmis. Proovi uuesti, et jätkata sealt, kus see pooleli jäi.',
+    'setup_php_extension_missing' => 'Selle serveri PHP-l puudub laiendus :extension, mida rakendus vajab oma andmebaasi kasutamiseks. Paigalda või luba see, taaskäivita PHP või veebiserver ja proovi uuesti.',
+    'setup_database_unreachable' => 'Andmebaasiga ei õnnestunud ühendust luua. Kontrolli hosti, porti, nime, kasutajanime ja parooli.',
     'setting_up_database' => 'Andmebaasi seadistamine...',
     'optional' => 'Valikuline',
     'i_accept_the_terms' => 'Nõustun :terms',

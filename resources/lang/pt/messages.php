@@ -764,6 +764,8 @@ return [
     'env_not_writable' => 'O arquivo .env não é gravável. As configurações não podem ser salvas automaticamente.',
     'setup_migration_failed' => 'Conectamos ao banco de dados, mas não foi possível criar as tabelas. Verifique se o usuário do banco de dados tem todos os privilégios e se o diretório storage é gravável e tente novamente. Consulte storage/logs/laravel.log para mais detalhes.',
     'setup_migration_interrupted' => 'O servidor encerrou a solicitação antes de o banco de dados ficar pronto. Tente novamente para continuar de onde parou.',
+    'setup_php_extension_missing' => 'Falta ao PHP deste servidor a extensão :extension, de que o aplicativo precisa para acessar seu banco de dados. Instale ou ative a extensão, reinicie o PHP ou o servidor web e tente novamente.',
+    'setup_database_unreachable' => 'Não foi possível conectar ao banco de dados. Verifique o host, a porta, o nome, o usuário e a senha.',
     'setting_up_database' => 'Configurando o banco de dados...',
     'optional' => 'Opcional',
     'i_accept_the_terms' => 'Eu aceito os :terms',

@@ -1633,6 +1633,8 @@ return [
     'env_not_writable' => 'The .env file is not writable. Settings cannot be saved automatically.',
     'setup_migration_failed' => 'We connected to the database but could not create the tables. Make sure the database user has full privileges and that the storage directory is writable, then try again. Check storage/logs/laravel.log for details.',
     'setup_migration_interrupted' => 'The server ended the request before the database was ready. Try again to carry on from where it stopped.',
+    'setup_php_extension_missing' => 'PHP on this server is missing the :extension extension, which the app needs to reach its database. Install or enable it, restart PHP or the web server, and try again.',
+    'setup_database_unreachable' => 'Could not connect to the database. Check the host, port, name, username and password.',
     'setting_up_database' => 'Setting up the database...',
     'optional' => 'Optional',
     'i_accept_the_terms' => 'I accept the :terms',

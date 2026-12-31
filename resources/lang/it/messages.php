@@ -764,6 +764,8 @@ return [
     'env_not_writable' => 'Il file .env non e scrivibile. Le impostazioni non possono essere salvate automaticamente.',
     'setup_migration_failed' => 'Connessione al database riuscita, ma non è stato possibile creare le tabelle. Assicurati che l\'utente del database abbia tutti i privilegi e che la cartella storage sia scrivibile, quindi riprova. Controlla storage/logs/laravel.log per i dettagli.',
     'setup_migration_interrupted' => 'Il server ha terminato la richiesta prima che il database fosse pronto. Riprova per continuare da dove si è fermato.',
+    'setup_php_extension_missing' => 'Al PHP di questo server manca l\'estensione :extension, necessaria all\'app per raggiungere il suo database. Installala o attivala, riavvia PHP o il server web e riprova.',
+    'setup_database_unreachable' => 'Impossibile connettersi al database. Controlla host, porta, nome, nome utente e password.',
     'setting_up_database' => 'Configurazione del database in corso...',
     'optional' => 'Opzionale',
     'i_accept_the_terms' => 'Accetto i :terms',

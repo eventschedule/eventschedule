@@ -1254,6 +1254,8 @@ return [
     'env_not_writable' => 'El archivo .env no tiene permisos de escritura. La configuracion no se puede guardar automaticamente.',
     'setup_migration_failed' => 'Conectamos con la base de datos pero no se pudieron crear las tablas. Asegúrate de que el usuario de la base de datos tenga todos los privilegios y de que el directorio storage tenga permisos de escritura, y vuelve a intentarlo. Consulta storage/logs/laravel.log para más detalles.',
     'setup_migration_interrupted' => 'El servidor terminó la solicitud antes de que la base de datos estuviera lista. Inténtalo de nuevo para continuar desde donde se detuvo.',
+    'setup_php_extension_missing' => 'A PHP en este servidor le falta la extensión :extension, que la aplicación necesita para acceder a su base de datos. Instálala o actívala, reinicia PHP o el servidor web e inténtalo de nuevo.',
+    'setup_database_unreachable' => 'No se pudo conectar a la base de datos. Comprueba el host, el puerto, el nombre, el usuario y la contraseña.',
     'setting_up_database' => 'Configurando la base de datos...',
     'optional' => 'Opcional',
     'i_accept_the_terms' => 'Acepto los :terms',

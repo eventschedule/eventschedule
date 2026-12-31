@@ -196,6 +196,8 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'env_not_writable' => 'O ficheiro .env não é gravável. As definições não podem ser guardadas automaticamente.',
     'setup_migration_failed' => 'Ligámo-nos à base de dados, mas não foi possível criar as tabelas. Verifique se o utilizador da base de dados tem todos os privilégios e se o diretório storage é gravável e tente novamente. Consulte storage/logs/laravel.log para mais detalhes.',
     'setup_migration_interrupted' => 'O servidor encerrou o pedido antes de a base de dados ficar pronta. Tente novamente para continuar de onde parou.',
+    'setup_php_extension_missing' => 'Falta ao PHP deste servidor a extensão :extension, de que a aplicação precisa para aceder à sua base de dados. Instale ou ative a extensão, reinicie o PHP ou o servidor web e tente novamente.',
+    'setup_database_unreachable' => 'Não foi possível ligar à base de dados. Verifique o anfitrião, a porta, o nome, o utilizador e a palavra-passe.',
     'setting_up_database' => 'A configurar a base de dados...',
     'loading' => 'A carregar',
     'gemini_key_required' => 'Adicione GEMINI_API_KEY= ao ficheiro .env para importar eventos',

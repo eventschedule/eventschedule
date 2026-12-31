@@ -1246,6 +1246,8 @@ return [
     'env_not_writable' => 'Die .env-Datei ist nicht beschreibbar. Einstellungen können nicht automatisch gespeichert werden.',
     'setup_migration_failed' => 'Die Verbindung zur Datenbank war erfolgreich, aber die Tabellen konnten nicht erstellt werden. Stellen Sie sicher, dass der Datenbankbenutzer alle Rechte hat und das Verzeichnis storage beschreibbar ist, und versuchen Sie es erneut. Details finden Sie in storage/logs/laravel.log.',
     'setup_migration_interrupted' => 'Der Server hat die Anfrage beendet, bevor die Datenbank bereit war. Versuche es erneut, um dort weiterzumachen, wo es aufgehört hat.',
+    'setup_php_extension_missing' => 'PHP auf diesem Server fehlt die Erweiterung :extension, die die App für ihre Datenbank braucht. Installiere oder aktiviere sie, starte PHP oder den Webserver neu und versuche es erneut.',
+    'setup_database_unreachable' => 'Die Verbindung zur Datenbank ist fehlgeschlagen. Prüfe Host, Port, Name, Benutzername und Passwort.',
     'setting_up_database' => 'Datenbank wird eingerichtet...',
     'optional' => 'Optional',
     'i_accept_the_terms' => 'Ich akzeptiere die :terms',
