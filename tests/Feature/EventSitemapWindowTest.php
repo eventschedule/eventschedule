@@ -175,7 +175,7 @@ class EventSitemapWindowTest extends TestCase
                 'recurring_end_type' => 'after_events',
                 'recurring_end_value' => '9',
             ]), false],
-            // Two of them excluded push the ninth to 25 days ago: in. countOccurrences() skips an
+            // Two of them excluded push the ninth to 25 days ago: in. Recurrence::countTo() skips an
             // excluded date, so the window has to count them too.
             'nine occurrences, two excluded' => [$this->series(-95, [
                 'recurring_end_type' => 'after_events',
@@ -187,7 +187,7 @@ class EventSitemapWindowTest extends TestCase
                 'days_of_week' => '0000000',
                 'recurring_include_dates' => [$this->day(14)->format('Y-m-d')],
             ]), true],
-            // A daily series ignores days_of_week (matchesFrequency() never reads it).
+            // A daily series ignores days_of_week (Recurrence::fits() never reads it).
             'daily, no weekdays stored' => [$this->series(-100, [
                 'days_of_week' => '0000000',
                 'recurring_frequency' => 'daily',
@@ -230,7 +230,7 @@ class EventSitemapWindowTest extends TestCase
     }
 
     /**
-     * countOccurrences() counts only the months that have a monthly_weekday series' nth weekday. A
+     * Recurrence::countTo() counts only the months that have a monthly_weekday series' nth weekday. A
      * 5th weekday (a local 29th to 31st) can be 119 days after the one before, so a 35-day period
      * dropped such a series while it was still running. The evening one starts on a New York
      * month end, which in UTC is already the next month's 1st.
@@ -252,7 +252,7 @@ class EventSitemapWindowTest extends TestCase
 
     /**
      * Regression pins, not mutation-tested: these pass with the old SQL and the new alike, and are
-     * here so a later "tightening" of the periods cannot slip through. countOccurrences() counts
+     * here so a later "tightening" of the periods cannot slip through. Recurrence::countTo() counts
      * addMonth() and addYear() steps, which are at most 31 and 366 days, so those periods bound a
      * series on the 31st, which skips the short months, and one on Feb 29, which occurs every
      * fourth year.

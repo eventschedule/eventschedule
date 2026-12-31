@@ -400,6 +400,12 @@ final class Occurrences
         return Carbon::parse($this->getStartDateTime(null, true, $timezone)->format('Y-m-d H:i:s'));
     }
 
+    /** The series' days, from its first one on the calendar of the schedule. */
+    private function recurrence(?string $timezone): Recurrence
+    {
+        return new Recurrence($this->event, $this->localStartCarbon($timezone)->format('Y-m-d'));
+    }
+
     public function matchesDate($date, ?string $timezone = null)
     {
         if (! $this->event->starts_at) {
@@ -408,80 +414,43 @@ final class Occurrences
 
         // Reduce $date to a bare calendar day before anything else. Callers pass a mix of naive
         // and timezone-aware Carbons; localStartCarbon() always yields a naive one. Any instant
-        // comparison between the two silently mixes zones - matchesFrequency()'s every_n_weeks
-        // branch measures `startOfWeek()->diffInDays()`, so a +09:00 $date turns 14 days into
-        // 13.625 and floor(/7) loses a whole week, inverting every bi-weekly occurrence.
+        // comparison between the two silently mixes zones: a +09:00 $date once turned 14 days into
+        // 13.625, which lost a whole week and inverted every bi-weekly occurrence.
         $date = Carbon::parse(Carbon::parse($date)->format('Y-m-d'))->startOfDay();
 
         if ($this->event->days_of_week) {
-            $startDate = $this->localStartCarbon($timezone)->startOfDay();
-            $afterStartDate = $startDate->format('Y-m-d') <= $date->format('Y-m-d');
-
-            if (! $afterStartDate) {
-                return false;
-            }
-
-            $dateStr = Carbon::parse($date)->format('Y-m-d');
-
-            // Exclude dates have highest priority
-            if (! empty($this->event->recurring_exclude_dates) && in_array($dateStr, $this->event->recurring_exclude_dates)) {
-                return false;
-            }
-
-            // Include dates bypass pattern and end checks (but still require on/after start date)
-            if (! empty($this->event->recurring_include_dates) && in_array($dateStr, $this->event->recurring_include_dates)) {
-                return true;
-            }
-
-            // Check if date matches the frequency pattern
-            $frequency = $this->event->recurring_frequency ?? 'weekly';
-
-            if (! $this->matchesFrequency($frequency, $date, $startDate)) {
-                return false;
-            }
-
-            // Check recurring end conditions
-            $recurringEndType = $this->event->recurring_end_type ?? 'never';
-
-            if ($recurringEndType === 'on_date' && $this->event->recurring_end_value) {
-                $endDate = Carbon::createFromFormat('Y-m-d', $this->event->recurring_end_value)->startOfDay();
-                $checkDate = Carbon::parse($date)->startOfDay();
-                if ($checkDate->greaterThan($endDate)) {
-                    return false;
-                }
-            } elseif ($recurringEndType === 'after_events' && $this->event->recurring_end_value) {
-                $maxOccurrences = (int) $this->event->recurring_end_value;
-                $checkDate = Carbon::parse($date)->startOfDay();
-
-                $occurrenceCount = $this->countOccurrences($frequency, $startDate, $checkDate);
-
-                if ($occurrenceCount > $maxOccurrences) {
-                    return false;
-                }
-            }
-
-            return true;
-        } else {
-            $startDate = $this->localStartCarbon($timezone)->startOfDay();
-            if ($this->event->duration && $this->event->duration >= 24) {
-                $endDate = $this->localStartCarbon($timezone)->addMinutes($this->event->durationInMinutes())->startOfDay();
-                $dateStr = Carbon::parse($date)->format('Y-m-d');
-
-                // Calendar-date comparison, for the same reason as the recurring branch above.
-                return $dateStr >= $startDate->format('Y-m-d') && $dateStr <= $endDate->format('Y-m-d');
-            }
-
-            return $startDate->isSameDay($date);
+            return $this->recurrence($timezone)->fallsOn($date->format('Y-m-d'));
         }
+
+        [$first, $last] = $this->daysOfOneOff($timezone);
+
+        return $date->format('Y-m-d') >= $first && $date->format('Y-m-d') <= $last;
+    }
+
+    /**
+     * The first and the last day (Y-m-d) of an event that does not repeat: the same one, unless it
+     * is a day long or more.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function daysOfOneOff(?string $timezone): array
+    {
+        $first = $this->localStartCarbon($timezone)->format('Y-m-d');
+
+        if (! $this->event->duration || $this->event->duration < 24) {
+            return [$first, $first];
+        }
+
+        return [$first, $this->localStartCarbon($timezone)->addMinutes($this->event->durationInMinutes())->format('Y-m-d')];
     }
 
     /**
      * The next calendar day this event actually occurs on, at or after $from, or null if none.
      *
-     * Scans forward with matchesDate() rather than reading days_of_week directly, and that is the
-     * whole point. SaveEvent writes days_of_week = '1111111' for daily, monthly_date,
+     * Asks Recurrence day by day rather than reading days_of_week directly, and that is the whole
+     * point. SaveEvent writes days_of_week = '1111111' for daily, monthly_date,
      * monthly_weekday and yearly "for query compatibility" (:1066), so a weekday-only scan answers
-     * TODAY for a monthly event - a day it does not occur on. matchesDate() consults the frequency,
+     * TODAY for a monthly event - a day it does not occur on. Recurrence consults the frequency,
      * the exclude and include lists and the end conditions, so it answers the real question.
      *
      * Bounded, and the bound is load-bearing: a yearly event's next occurrence is up to a year out,
@@ -498,15 +467,14 @@ final class Occurrences
         $timezone = $this->event->scheduleTimezone();
         $cursor = ($from ? Carbon::parse($from) : Carbon::now($timezone))->startOfDay();
 
-        for ($i = 0; $i <= $withinDays; $i++) {
-            if ($this->matchesDate($cursor, $timezone)) {
-                return $cursor->format('Y-m-d');
-            }
-
-            $cursor->addDay();
+        if ($this->event->days_of_week) {
+            return $this->recurrence($timezone)->next($cursor->format('Y-m-d'), $withinDays);
         }
 
-        return null;
+        [$first, $last] = $this->daysOfOneOff($timezone);
+        $day = max($cursor->format('Y-m-d'), $first);
+
+        return $day <= min($last, $cursor->addDays($withinDays)->format('Y-m-d')) ? $day : null;
     }
 
     /**
@@ -638,147 +606,6 @@ final class Occurrences
 
             return [];
         }
-    }
-
-    protected function matchesFrequency(string $frequency, Carbon $date, Carbon $startDate): bool
-    {
-        switch ($frequency) {
-            case 'daily':
-                return true;
-
-            case 'weekly':
-                return $this->event->days_of_week[$date->dayOfWeek] === '1';
-
-            case 'every_n_weeks':
-                if ($this->event->days_of_week[$date->dayOfWeek] !== '1') {
-                    return false;
-                }
-                $interval = $this->event->recurring_interval ?? 2;
-                $daysDiff = $startDate->copy()->startOfWeek(Carbon::SUNDAY)->diffInDays($date->copy()->startOfWeek(Carbon::SUNDAY));
-                $weeksDiff = (int) floor($daysDiff / 7);
-
-                return $weeksDiff % $interval === 0;
-
-            case 'monthly_date':
-                return $date->day === $startDate->day;
-
-            case 'monthly_weekday':
-                // Match nth weekday (e.g., 2nd Tuesday)
-                $nthWeekday = (int) ceil($startDate->day / 7);
-                $targetDayOfWeek = $startDate->dayOfWeek;
-                $dateNthWeekday = (int) ceil($date->day / 7);
-
-                return $date->dayOfWeek === $targetDayOfWeek && $dateNthWeekday === $nthWeekday;
-
-            case 'yearly':
-                return $date->month === $startDate->month && $date->day === $startDate->day;
-
-            default:
-                return $this->event->days_of_week[$date->dayOfWeek] === '1';
-        }
-    }
-
-    protected function countOccurrences(string $frequency, Carbon $startDate, Carbon $checkDate): int
-    {
-        switch ($frequency) {
-            case 'daily':
-                $count = $startDate->diffInDays($checkDate) + 1;
-                break;
-
-            case 'monthly_date':
-                $count = 0;
-                $current = $startDate->copy();
-                while ($current->lte($checkDate)) {
-                    $count++;
-                    $current->addMonth();
-                }
-                break;
-
-            case 'monthly_weekday':
-                $count = 0;
-                $nthWeekday = (int) ceil($startDate->day / 7);
-                $targetDayOfWeek = $startDate->dayOfWeek;
-                $current = $startDate->copy()->startOfMonth();
-                while ($current->lte($checkDate)) {
-                    // Find the nth target weekday in this month
-                    $targetMonth = $current->month;
-                    $found = 0;
-                    $candidate = $current->copy();
-                    while ($candidate->month === $targetMonth) {
-                        if ($candidate->dayOfWeek === $targetDayOfWeek) {
-                            $found++;
-                            if ($found === $nthWeekday) {
-                                if ($candidate->gte($startDate) && $candidate->lte($checkDate)) {
-                                    $count++;
-                                }
-                                break;
-                            }
-                        }
-                        $candidate->addDay();
-                    }
-                    // Move to next month
-                    $current->addMonth()->startOfMonth();
-                }
-                break;
-
-            case 'yearly':
-                $count = 0;
-                $current = $startDate->copy();
-                while ($current->lte($checkDate)) {
-                    $count++;
-                    $current->addYear();
-                }
-                break;
-
-            case 'every_n_weeks':
-                $interval = $this->event->recurring_interval ?? 2;
-                $count = 0;
-                $currentDate = $startDate->copy();
-                while ($currentDate->lte($checkDate)) {
-                    $daysDiff = $startDate->copy()->startOfWeek(Carbon::SUNDAY)->diffInDays($currentDate->copy()->startOfWeek(Carbon::SUNDAY));
-                    $weeksDiff = (int) floor($daysDiff / 7);
-                    if ($weeksDiff % $interval === 0 && $this->event->days_of_week[$currentDate->dayOfWeek] === '1') {
-                        $count++;
-                    }
-                    $currentDate->addDay();
-                }
-                break;
-
-            case 'weekly':
-            default:
-                $count = 0;
-                $currentDate = $startDate->copy();
-                while ($currentDate->lte($checkDate)) {
-                    if ($this->event->days_of_week[$currentDate->dayOfWeek] === '1') {
-                        $count++;
-                    }
-                    $currentDate->addDay();
-                }
-                break;
-        }
-
-        // Adjust count for include/exclude dates
-        if (! empty($this->event->recurring_exclude_dates)) {
-            foreach ($this->event->recurring_exclude_dates as $excludeDateStr) {
-                $excludeDate = Carbon::createFromFormat('Y-m-d', $excludeDateStr)->startOfDay();
-                if ($excludeDate->gte($startDate) && $excludeDate->lte($checkDate)
-                    && $this->matchesFrequency($frequency, $excludeDate, $startDate)) {
-                    $count--;
-                }
-            }
-        }
-
-        if (! empty($this->event->recurring_include_dates)) {
-            foreach ($this->event->recurring_include_dates as $includeDateStr) {
-                $includeDate = Carbon::createFromFormat('Y-m-d', $includeDateStr)->startOfDay();
-                if ($includeDate->gte($startDate) && $includeDate->lte($checkDate)
-                    && ! $this->matchesFrequency($frequency, $includeDate, $startDate)) {
-                    $count++;
-                }
-            }
-        }
-
-        return max(0, $count);
     }
 
     /**

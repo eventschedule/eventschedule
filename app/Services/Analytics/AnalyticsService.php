@@ -583,9 +583,8 @@ class AnalyticsService
             // A recurring row's starts_at is its first occurrence, so on its own it reads as
             // a stale date sitting next to tonight's shows. Label it rather than replace it:
             // the date is still the only hint a reader gets that a series is long finished,
-            // and the 'after_events' end type cannot be evaluated here to drop those (its
-            // countOccurrences() walks day by day from starts_at, thousands of iterations per
-            // row), so the SQL in pickerQuery() keeps them.
+            // and the SQL in pickerQuery() cannot tell when an 'after_events' series ends, so it
+            // keeps those.
             'starts_at' => $event->days_of_week
                 ? __('messages.recurring').' · '.$event->getShortDateRangeDisplay('M j, Y')
                 : $event->getShortDateRangeDisplay('D, M j, Y'),
@@ -657,7 +656,7 @@ class AnalyticsService
                     // so a finished series is loaded and then discarded. Nothing re-filters this
                     // list, so unbounded would mean a series that ended in 2019 sits in the
                     // dropdown forever. 'on_date' is the only end SQL can evaluate - 'never' has no
-                    // end and 'after_events' counts occurrences in PHP (countOccurrences()) - so
+                    // end and 'after_events' counts occurrences in PHP (Recurrence::countTo()) - so
                     // both of those stay in.
                     ->orWhere(function ($q2) use ($cutoff) {
                         $q2->whereNotNull('days_of_week')
