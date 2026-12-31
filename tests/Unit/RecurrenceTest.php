@@ -101,6 +101,40 @@ class RecurrenceTest extends TestCase
         $this->assertNull($once(48)->nextOccurrenceFrom('2027-01-03'));
     }
 
+    /**
+     * A year is the year that is written. PHP's own date functions take 0 to 69 for 2000 to 2069 and 70
+     * to 100 for 1970 to 2000, which made 0027-01-07, from an address or a form, a second name for a
+     * night of 2027.
+     */
+    public function test_a_year_of_the_first_century_is_not_one_of_ours(): void
+    {
+        foreach (['daily', 'weekly', 'every_n_weeks', 'monthly_date', 'monthly_weekday', 'yearly'] as $frequency) {
+            // One series the years 26 to 69 would fall into, and one that the years 70 to 100 would.
+            foreach (['2026-03-04', '1969-03-05'] as $first) {
+                $series = $this->series($first, ['recurring_frequency' => $frequency, 'recurring_interval' => 1]);
+
+                foreach (['0000', '0001', '0026', '0027', '0069', '0070', '0099', '0100'] as $year) {
+                    for ($day = Carbon::parse('2024-03-01'); $day->month === 3; $day->addDay()) {
+                        $this->assertFalse($series->matchesDate($year.$day->format('-m-d')), "{$frequency} from {$first}: {$year}{$day->format('-m-d')}");
+                    }
+
+                    $this->assertNull($series->nextOccurrenceFrom($year.'-03-04'), "{$frequency} from {$first}, looked for from {$year}");
+                }
+            }
+        }
+
+        $weekly = ['recurring_exclude_dates' => ['2026-03-11', '0026-03-18'], 'recurring_end_type' => 'after_events', 'recurring_end_value' => '4'];
+        $series = $this->series('2026-03-04', $weekly);
+        $this->assertFalse($series->matchesDate('0026-03-11'), 'the night that was taken out, by its other name');
+        $this->assertTrue($series->matchesDate('2026-03-18'), 'an excluded date of the year 26 takes out no night of 2026');
+        $this->assertTrue($series->matchesDate('2026-04-01'), 'nor counts as one: this is the fourth');
+        $this->assertFalse($series->matchesDate('2026-04-08'));
+
+        $until = fn (string $end) => $this->series('2026-03-04', ['recurring_end_type' => 'on_date', 'recurring_end_value' => $end]);
+        $this->assertFalse($until('0026-12-31')->matchesDate('2026-03-04'), 'over since the year 26');
+        $this->assertTrue($until('2026-12-31')->matchesDate('2026-03-04'));
+    }
+
     /** Its nights are not counted one by one, nor again for every day it is asked. */
     public function test_a_series_that_ended_long_ago_is_soon_answered(): void
     {
