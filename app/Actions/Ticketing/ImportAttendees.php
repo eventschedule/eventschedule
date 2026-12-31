@@ -24,6 +24,12 @@ use Illuminate\Support\Str;
  * SaleImportController::importAttendeesStore() (docs/REFACTOR_PLAN.md, lane 14j), held by
  * AttendeeImportCharacterizationTest. A query that fails inside the transaction is reported and
  * answered as `failed`, which the door words without its message.
+ *
+ * One transaction for the whole list, though buyers of the event wait for it (500 rows are about a
+ * second, and 5,000 are allowed). In parts, a request that is stopped between two of them would answer
+ * nothing and leave some of the list imported, and a second run would record those people twice: no
+ * sale says which import it came from, and an address that already has a ticket may be given another.
+ * A list in parts needs that stored first.
  */
 final class ImportAttendees
 {
