@@ -206,6 +206,13 @@ trait FindsDuplicateSchedules
                 continue;
             }
 
+            // Copies that are all deleted are cleaned up already: they are on no list, and a merge
+            // would bring one of them back. The deleted copies of one that is still there stay in,
+            // because their events belong on it.
+            if (collect($shown)->every(fn (Role $role) => (bool) $role->is_deleted)) {
+                continue;
+            }
+
             $shownHash = DismissedVenueMergeSuggestion::hashForVenueIds(array_map(fn ($v) => $v->id, $shown));
 
             if (in_array($shownHash, $dismissedHashes, true)) {

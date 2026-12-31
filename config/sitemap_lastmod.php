@@ -42,7 +42,7 @@ return [
     '/docs/appointments' => '2026-11-23',
     '/docs/boost' => '2026-12-10',
     '/docs/creating-events' => '2026-12-22',
-    '/docs/creating-schedules' => '2026-12-22',
+    '/docs/creating-schedules' => '2026-12-31',
     '/docs/developer/api' => '2026-12-30',
     '/docs/developer/webhooks' => '2026-12-27',
     '/docs/event-graphics' => '2026-12-31',
