@@ -9670,4 +9670,6 @@ return [
     'page_design_classic' => 'Calm',
     'page_design_help' => 'Îndrăzneț îți arată numele ca o firmă luminoasă, cu afișele tale sub ea, în culoarea ta de accent sau în culorile aurorei, fără imagine de antet. Calm arată antetul și o listă a evenimentelor tale.',
     'new_here' => 'Ești nou aici?',
+    'form_cut_off_title' => 'Acest formular este prea mare',
+    'form_cut_off' => 'Nu s-a salvat nimic: acest formular este mai mare decât acceptă serverul o dată. Întoarce-te la pagină, unde ar trebui să fie încă ce ai scris, elimină câteva rânduri sau fișiere și salvează din nou.',
 ];

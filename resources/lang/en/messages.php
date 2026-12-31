@@ -9723,4 +9723,6 @@ return [
     'page_design_classic' => 'Calm',
     'page_design_help' => 'Bold puts your name up in lights with your flyers standing under it, in your accent or Aurora colors, without a header picture. Calm is your header and a list of your events.',
     'new_here' => 'New here?',
+    'form_cut_off_title' => 'This form is too big',
+    'form_cut_off' => 'Nothing was saved: this form is bigger than the server accepts in one go. Go back to the page, where what you typed should still be, remove some rows or files, and save again.',
 ];

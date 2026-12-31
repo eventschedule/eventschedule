@@ -9649,4 +9649,6 @@ return [
     'page_design_classic' => 'Sobrio',
     'page_design_help' => 'Audace mostra il tuo nome come un’insegna luminosa con le tue locandine sotto, nel tuo colore principale o in quelli di Aurora, senza immagine di intestazione. Sobrio mostra la tua intestazione e un elenco dei tuoi eventi.',
     'new_here' => 'Nuovo qui?',
+    'form_cut_off_title' => 'Questo modulo è troppo grande',
+    'form_cut_off' => 'Non è stato salvato nulla: questo modulo è più grande di quanto il server accetti in una volta. Torna alla pagina, dove dovrebbe esserci ancora ciò che hai scritto, rimuovi alcune righe o file e salva di nuovo.',
 ];

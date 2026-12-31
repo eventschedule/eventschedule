@@ -9723,4 +9723,6 @@ return [
     'page_design_classic' => 'Sakin',
     'page_design_help' => 'Cesur tasarım adınızı ışıklı bir tabela olarak, afişlerinizi de altında, vurgu renginizde veya Kutup ışığı renklerinde, başlık görseli olmadan gösterir. Sakin tasarım başlığınızı ve etkinliklerinizin listesini gösterir.',
     'new_here' => 'Yeni misiniz?',
+    'form_cut_off_title' => 'Bu form çok büyük',
+    'form_cut_off' => 'Hiçbir şey kaydedilmedi: bu form, sunucunun tek seferde kabul ettiğinden daha büyük. Yazdıklarınızın hâlâ durması gereken sayfaya geri dönün, birkaç satırı veya dosyayı kaldırın ve yeniden kaydedin.',
 ];

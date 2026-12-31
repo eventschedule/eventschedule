@@ -9655,4 +9655,6 @@ return [
     'page_design_classic' => 'Sobre',
     'page_design_help' => 'Audacieux affiche votre nom en enseigne lumineuse avec vos affiches en dessous, dans votre couleur d’accent ou celles d’Aurore, sans image d’en-tête. Sobre présente votre en-tête et la liste de vos événements.',
     'new_here' => 'Nouveau ici ?',
+    'form_cut_off_title' => 'Ce formulaire est trop volumineux',
+    'form_cut_off' => 'Rien n\'a été enregistré : ce formulaire dépasse ce que le serveur accepte en une fois. Revenez à la page, où votre saisie devrait encore se trouver, retirez quelques lignes ou fichiers, puis enregistrez à nouveau.',
 ];

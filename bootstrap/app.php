@@ -19,6 +19,7 @@ use App\Http\Middleware\RedirectIfAuthenticated;
 use App\Http\Middleware\RedirectPublicPath;
 use App\Http\Middleware\RedirectToAppSubdomain;
 use App\Http\Middleware\RedirectWwwHost;
+use App\Http\Middleware\RefuseCutOffForm;
 use App\Http\Middleware\ResolveCustomDomain;
 use App\Http\Middleware\SanitizeUserAgent;
 use App\Http\Middleware\SecurityHeaders;
@@ -29,6 +30,7 @@ use App\Http\Middleware\ThrottleRequests;
 use App\Http\Middleware\TrackMarketingVisit;
 use App\Models\Role;
 use App\Services\Schedules\ScheduleAccess;
+use App\Support\CutOffForm;
 use App\Support\OldClassNames;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -36,6 +38,9 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Sentry\Laravel\Integration;
+
+// First of all, while PHP's last warning is still the one about the form this request posted.
+CutOffForm::read(error_get_last());
 
 // Before any service provider is built: a package list cached before an update may still name the
 // provider of a package this release no longer ships (App\Support\OldClassNames::RETIRED), and
@@ -177,10 +182,14 @@ return Application::configure(basePath: dirname(__DIR__))
             // After the language is known (the sentence it sends to the sign-in page is the
             // person's own), before anything asks more of an account that is shut out.
             EnsureAccountNotBlocked::class,
+            // Before anything reads the form; after the language, which its answer is written in.
+            RefuseCutOffForm::class,
             EnsureEmailIsVerified::class,
             HandleBotTraffic::class,
             DemoAutoLogin::class,
         ]);
+
+        $middleware->api(prepend: [RefuseCutOffForm::class]);
 
         $middleware->alias([
             'guest' => RedirectIfAuthenticated::class,

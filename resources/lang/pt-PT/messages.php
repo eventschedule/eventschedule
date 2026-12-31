@@ -3238,4 +3238,6 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'page_design_help' => 'Marcante mostra o seu nome como um letreiro luminoso com os seus flyers por baixo, na sua cor de destaque ou nas cores Aurora, sem imagem de cabeçalho. Sereno é o seu cabeçalho e uma lista dos seus eventos.',
     'uncurate_confirm' => 'Retirar este evento da sua agenda? Todas as datas dele saem. O evento em si não é alterado nem eliminado.',
     'new_here' => 'É novo por aqui?',
+    'form_cut_off_title' => 'Este formulário é demasiado grande',
+    'form_cut_off' => 'Nada foi guardado: este formulário é maior do que o servidor aceita de uma só vez. Volte à página, onde o que escreveu ainda deve estar, remova algumas linhas ou ficheiros e guarde novamente.',
 ]);

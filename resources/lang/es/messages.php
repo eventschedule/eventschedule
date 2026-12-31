@@ -9650,4 +9650,6 @@ return [
     'page_design_classic' => 'Sereno',
     'page_design_help' => 'Llamativo muestra tu nombre como un letrero luminoso con tus flyers debajo, en tu color de acento o los de Aurora, sin imagen de cabecera. Sereno es tu cabecera y una lista de tus eventos.',
     'new_here' => '¿Eres nuevo?',
+    'form_cut_off_title' => 'Este formulario es demasiado grande',
+    'form_cut_off' => 'No se ha guardado nada: este formulario es más grande de lo que el servidor acepta de una vez. Vuelve a la página, donde debería seguir lo que escribiste, quita algunas filas o archivos y guarda de nuevo.',
 ];

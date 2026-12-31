@@ -9652,4 +9652,6 @@ return [
     'page_design_classic' => 'Rustig',
     'page_design_help' => 'Opvallend zet je naam in lichtletters met je flyers eronder, in je accentkleur of de Aurora-kleuren, zonder headerafbeelding. Rustig toont je header en een lijst van je evenementen.',
     'new_here' => 'Nieuw hier?',
+    'form_cut_off_title' => 'Dit formulier is te groot',
+    'form_cut_off' => 'Er is niets opgeslagen: dit formulier is groter dan de server in één keer accepteert. Ga terug naar de pagina, waar je invoer nog zou moeten staan, verwijder een paar rijen of bestanden en sla opnieuw op.',
 ];

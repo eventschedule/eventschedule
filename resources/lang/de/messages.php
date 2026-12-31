@@ -9650,4 +9650,6 @@ return [
     'page_design_classic' => 'Ruhig',
     'page_design_help' => 'Auffällig zeigt Ihren Namen als Leuchtschrift mit Ihren Flyern darunter, in Ihrer Akzentfarbe oder den Aurora-Farben, ohne Kopfzeilenbild. Ruhig zeigt Ihre Kopfzeile und eine Liste Ihrer Veranstaltungen.',
     'new_here' => 'Neu hier?',
+    'form_cut_off_title' => 'Dieses Formular ist zu groß',
+    'form_cut_off' => 'Es wurde nichts gespeichert: Dieses Formular ist größer, als der Server auf einmal annimmt. Gehen Sie zurück zur Seite, auf der Ihre Eingaben noch stehen sollten, entfernen Sie einige Zeilen oder Dateien und speichern Sie erneut.',
 ];

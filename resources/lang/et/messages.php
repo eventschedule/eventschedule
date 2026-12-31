@@ -9651,4 +9651,6 @@ return [
     'page_design_classic' => 'Rahulik',
     'page_design_help' => 'Julge kujundus näitab sinu nime valgusreklaamina ja plakateid selle all, sinu rõhuvärvis või Virmaliste värvides, ilma päisepildita. Rahulik näitab päist ja sündmuste loendit.',
     'new_here' => 'Uus siin?',
+    'form_cut_off_title' => 'See vorm on liiga suur',
+    'form_cut_off' => 'Midagi ei salvestatud: see vorm on suurem, kui server korraga vastu võtab. Mine tagasi lehele, kus sinu sisestatu peaks alles olema, eemalda mõned read või failid ja salvesta uuesti.',
 ];

@@ -9651,4 +9651,6 @@ return [
     'page_design_classic' => 'Sereno',
     'page_design_help' => 'Marcante mostra o seu nome como um letreiro luminoso com os seus flyers embaixo, na sua cor de destaque ou nas cores Aurora, sem imagem de cabeçalho. Sereno é o seu cabeçalho e uma lista dos seus eventos.',
     'new_here' => 'Novo por aqui?',
+    'form_cut_off_title' => 'Este formulário é grande demais',
+    'form_cut_off' => 'Nada foi salvo: este formulário é maior do que o servidor aceita de uma vez. Volte à página, onde o que você digitou ainda deve estar, remova algumas linhas ou arquivos e salve novamente.',
 ];
