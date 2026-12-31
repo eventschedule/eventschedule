@@ -75,15 +75,25 @@ class BrowseWall
      * at: the start, on the clock of the place it happens. ends: when that occurrence finishes.
      * running: it has started and not finished. date: for a series, the day of the occurrence.
      *
+     * An event whose dates cannot be read is reported and left out, as on its schedule's own page
+     * (UpcomingEvents::nextOccurrenceOrNull()).
+     *
      * @return array{at: Carbon, ends: Carbon, running: bool, date: ?string}|null
      */
     public static function next(Event $event, ?Carbon $now = null): ?array
     {
-        if (! $event->starts_at) {
+        try {
+            return $event->starts_at ? self::nextOn($event, $now ?? Carbon::now('UTC')) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
             return null;
         }
+    }
 
-        $now ??= Carbon::now('UTC');
+    /** @return array{at: Carbon, ends: Carbon, running: bool, date: ?string}|null */
+    private static function nextOn(Event $event, Carbon $now): ?array
+    {
         $length = $event->durationInMinutes() > 0 ? $event->durationInMinutes() : self::NO_LENGTH_HOURS * 60;
 
         if ($length > self::MAX_RUN_DAYS * 24 * 60) {
